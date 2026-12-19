@@ -1,0 +1,137 @@
+{
+ "1-brand": {
+  "label": "안1 · 앱 포인트 파랑 단색(기준)",
+  "art": {
+   "art_px": 354705,
+   "art_max_diff": 0,
+   "art_diff_px": 0,
+   "alpha_same": true
+  },
+  "blur": {
+   "k": null,
+   "checked_px": 0,
+   "blur_px": 0
+  },
+  "ratio": null
+ },
+ "before-2-wall": {
+  "label": "전 안2 · 벽+창 8배",
+  "art": {
+   "art_px": 354705,
+   "art_max_diff": 0,
+   "art_diff_px": 0,
+   "alpha_same": true
+  },
+  "blur": {
+   "k": 8,
+   "checked_px": 598908,
+   "blur_px": 0
+  },
+  "ratio": {
+   "head_px": 285,
+   "room_k": 8,
+   "items": {
+    "창": {
+     "px": 400,
+     "vs_head": 1.4
+    },
+    "레코드 선반": {
+     "px": 360,
+     "vs_head": 1.26
+    },
+    "주전자 선반": {
+     "px": 328,
+     "vs_head": 1.15
+    }
+   }
+  }
+ },
+ "before-3-floor": {
+  "label": "전 안3 · 바닥+가구 5배",
+  "art": {
+   "art_px": 354705,
+   "art_max_diff": 0,
+   "art_diff_px": 0,
+   "alpha_same": true
+  },
+  "blur": {
+   "k": 5,
+   "checked_px": 460276,
+   "blur_px": 0
+  },
+  "ratio": {
+   "head_px": 285,
+   "room_k": 5,
+   "items": {
+    "창": {
+     "px": 250,
+     "vs_head": 0.88
+    },
+    "책장(bookshelf)": {
+     "px": 240,
+     "vs_head": 0.84
+    },
+    "정수기": {
+     "px": 280,
+     "vs_head": 0.98
+    }
+   }
+  }
+ },
+ "ga": {
+  "label": "(가) · 15배 확대 일부만",
+  "art": {
+   "art_px": 354705,
+   "art_max_diff": 0,
+   "art_diff_px": 0,
+   "alpha_same": true
+  },
+  "blur": {
+   "k": 15,
+   "checked_px": 623453,
+   "blur_px": 0
+  },
+  "ratio": {
+   "head_px": 285,
+   "room_k": 15,
+   "items": {
+    "창": {
+     "px": 750,
+     "vs_head": 2.63
+    },
+    "주전자 선반": {
+     "px": 615,
+     "vs_head": 2.16
+    }
+   }
+  }
+ },
+ "na": {
+  "label": "(나) · 큰 창+키 큰 책장 11배",
+  "art": {
+   "art_px": 354705,
+   "art_max_diff": 0,
+   "art_diff_px": 0,
+   "alpha_same": true
+  },
+  "blur": {
+   "k": 11,
+   "checked_px": 637317,
+   "blur_px": 0
+  },
+  "ratio": {
+   "head_px": 285,
+   "room_k": 11,
+   "items": {
+    "창": {
+     "px": 550,
+     "vs_head": 1.93
+    },
+    "키 큰 책장(lv-tall-bookshelf)": {
+     "px": 550,
+     "vs_head": 1.93
+    }
+   }
+  }
+ }
+}

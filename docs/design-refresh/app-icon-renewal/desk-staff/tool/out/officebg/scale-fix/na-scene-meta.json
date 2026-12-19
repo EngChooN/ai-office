@@ -1,0 +1,484 @@
+{
+ "note": "art px 1x. Room = app artRoom(cols,rows,finish) (isoArt.ts) with renewal sheets; items = artItem + officeItem like drawItem (wall items with ~wL/~wR like IsoOfficeScene skins). Coordinates are in wall-scene.png (after crop). Fractional because WALL_T*HW = 2.88.",
+ "size": [
+  136,
+  121
+ ],
+ "room": {
+  "cols": 4,
+  "rows": 4,
+  "finish": {
+   "material": 3,
+   "floor": "wood",
+   "wall": "wall-cream",
+   "windows": 2
+  }
+ },
+ "cropOffsetInArtRoomCanvas": [
+  3,
+  2
+ ],
+ "artRoomCanvas": [
+  142,
+  128
+ ],
+ "roomOrigin_cell00_topVertex": [
+  67.88,
+  52
+ ],
+ "backCorner": {
+  "x": 67.88,
+  "floorY": 52,
+  "wallTopY": 4,
+  "note": "두 뒤 벽이 만나는 안쪽 모서리 선: x = 이 값, 바닥 y = floorY ~ 벽 위 wallTopY"
+ },
+ "constants": {
+  "HW": 16,
+  "HH": 8,
+  "WALL_H": 48,
+  "SLAB": 4,
+  "WALL_T": 0.18,
+  "tileStep": {
+   "gx": [
+    16,
+    8
+   ],
+   "gy": [
+    -16,
+    8
+   ]
+  }
+ },
+ "windows": [
+  {
+   "wall": "R (gy=0, 오른쪽 뒤 벽)",
+   "sheet": "window-R",
+   "alongCenter": 2,
+   "floorPointUnderCenter": [
+    99.88,
+    68
+   ],
+   "centerApprox": [
+    99.88,
+    43
+   ]
+  },
+  {
+   "wall": "L (gx=0, 왼쪽 뒤 벽)",
+   "sheet": "window-L",
+   "alongCenter": 2,
+   "floorPointUnderCenter": [
+    35.88,
+    68
+   ],
+   "centerApprox": [
+    35.88,
+    43
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "lv-tall-bookshelf",
+   "artKey": "lv-tall-bookshelf",
+   "skin": "lv-tall-bookshelf",
+   "wallSide": null,
+   "cell": [
+    1,
+    0
+   ],
+   "rot": 0,
+   "drawnAt": [
+    67,
+    16
+   ],
+   "size": [
+    52,
+    64
+   ],
+   "itemO": [
+    17,
+    44
+   ]
+  }
+ ],
+ "emptyFloorCells": [
+  "0,0",
+  "2,0",
+  "3,0",
+  "0,1",
+  "1,1",
+  "2,1",
+  "3,1",
+  "0,2",
+  "1,2",
+  "2,2",
+  "3,2",
+  "0,3",
+  "1,3",
+  "2,3",
+  "3,3"
+ ],
+ "floorFrontVertex": [
+  67.88,
+  116
+ ],
+ "floorCenter": [
+  67.88,
+  84
+ ],
+ "cells": {
+  "0,0": {
+   "top": [
+    67.88,
+    52
+   ],
+   "right": [
+    83.88,
+    60
+   ],
+   "bottom": [
+    67.88,
+    68
+   ],
+   "left": [
+    51.88,
+    60
+   ],
+   "center": [
+    67.88,
+    60
+   ]
+  },
+  "1,0": {
+   "top": [
+    83.88,
+    60
+   ],
+   "right": [
+    99.88,
+    68
+   ],
+   "bottom": [
+    83.88,
+    76
+   ],
+   "left": [
+    67.88,
+    68
+   ],
+   "center": [
+    83.88,
+    68
+   ]
+  },
+  "2,0": {
+   "top": [
+    99.88,
+    68
+   ],
+   "right": [
+    115.88,
+    76
+   ],
+   "bottom": [
+    99.88,
+    84
+   ],
+   "left": [
+    83.88,
+    76
+   ],
+   "center": [
+    99.88,
+    76
+   ]
+  },
+  "3,0": {
+   "top": [
+    115.88,
+    76
+   ],
+   "right": [
+    131.88,
+    84
+   ],
+   "bottom": [
+    115.88,
+    92
+   ],
+   "left": [
+    99.88,
+    84
+   ],
+   "center": [
+    115.88,
+    84
+   ]
+  },
+  "0,1": {
+   "top": [
+    51.88,
+    60
+   ],
+   "right": [
+    67.88,
+    68
+   ],
+   "bottom": [
+    51.88,
+    76
+   ],
+   "left": [
+    35.88,
+    68
+   ],
+   "center": [
+    51.88,
+    68
+   ]
+  },
+  "1,1": {
+   "top": [
+    67.88,
+    68
+   ],
+   "right": [
+    83.88,
+    76
+   ],
+   "bottom": [
+    67.88,
+    84
+   ],
+   "left": [
+    51.88,
+    76
+   ],
+   "center": [
+    67.88,
+    76
+   ]
+  },
+  "2,1": {
+   "top": [
+    83.88,
+    76
+   ],
+   "right": [
+    99.88,
+    84
+   ],
+   "bottom": [
+    83.88,
+    92
+   ],
+   "left": [
+    67.88,
+    84
+   ],
+   "center": [
+    83.88,
+    84
+   ]
+  },
+  "3,1": {
+   "top": [
+    99.88,
+    84
+   ],
+   "right": [
+    115.88,
+    92
+   ],
+   "bottom": [
+    99.88,
+    100
+   ],
+   "left": [
+    83.88,
+    92
+   ],
+   "center": [
+    99.88,
+    92
+   ]
+  },
+  "0,2": {
+   "top": [
+    35.88,
+    68
+   ],
+   "right": [
+    51.88,
+    76
+   ],
+   "bottom": [
+    35.88,
+    84
+   ],
+   "left": [
+    19.88,
+    76
+   ],
+   "center": [
+    35.88,
+    76
+   ]
+  },
+  "1,2": {
+   "top": [
+    51.88,
+    76
+   ],
+   "right": [
+    67.88,
+    84
+   ],
+   "bottom": [
+    51.88,
+    92
+   ],
+   "left": [
+    35.88,
+    84
+   ],
+   "center": [
+    51.88,
+    84
+   ]
+  },
+  "2,2": {
+   "top": [
+    67.88,
+    84
+   ],
+   "right": [
+    83.88,
+    92
+   ],
+   "bottom": [
+    67.88,
+    100
+   ],
+   "left": [
+    51.88,
+    92
+   ],
+   "center": [
+    67.88,
+    92
+   ]
+  },
+  "3,2": {
+   "top": [
+    83.88,
+    92
+   ],
+   "right": [
+    99.88,
+    100
+   ],
+   "bottom": [
+    83.88,
+    108
+   ],
+   "left": [
+    67.88,
+    100
+   ],
+   "center": [
+    83.88,
+    100
+   ]
+  },
+  "0,3": {
+   "top": [
+    19.88,
+    76
+   ],
+   "right": [
+    35.88,
+    84
+   ],
+   "bottom": [
+    19.88,
+    92
+   ],
+   "left": [
+    3.88,
+    84
+   ],
+   "center": [
+    19.88,
+    84
+   ]
+  },
+  "1,3": {
+   "top": [
+    35.88,
+    84
+   ],
+   "right": [
+    51.88,
+    92
+   ],
+   "bottom": [
+    35.88,
+    100
+   ],
+   "left": [
+    19.88,
+    92
+   ],
+   "center": [
+    35.88,
+    92
+   ]
+  },
+  "2,3": {
+   "top": [
+    51.88,
+    92
+   ],
+   "right": [
+    67.88,
+    100
+   ],
+   "bottom": [
+    51.88,
+    108
+   ],
+   "left": [
+    35.88,
+    100
+   ],
+   "center": [
+    51.88,
+    100
+   ]
+  },
+  "3,3": {
+   "top": [
+    67.88,
+    100
+   ],
+   "right": [
+    83.88,
+    108
+   ],
+   "bottom": [
+    67.88,
+    116
+   ],
+   "left": [
+    51.88,
+    108
+   ],
+   "center": [
+    67.88,
+    108
+   ]
+  }
+ }
+}
