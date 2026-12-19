@@ -1913,3 +1913,8 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 - 9 대표 답 대기: 표시는 이미 있음(`awaitingUser`·`waitingSince`). 문구 "대표님 확인 기다리는 중 · N분" + 60분에 한 번 다시 알림('검토 중'엔 안 검).
 - 10 병목: `task.history`로 기다림·작업·대표님 확인·확인 기다림·다시 N번. 줄 선 시간은 새 까닭 `'started'`로 가름.
 - 경계: 강백엔 = shared·main·`dict/staff.ts`·`dict/main.ts`, 정리드 = renderer·화면 dict. 모두 대표 미확인 가정.
+
+## 2026-12-19 중간 보고 카드에 '검토 완료' 버튼 (김기획 조사, 코드 안 고침)
+- 문서: `docs/plans/step-report-review-button.md`. 대표 요청으로 12-06 결정("중간 보고엔 버튼 없음")을 바꿈.
+- 원인: 고장 아님, `StepReportCard`가 일부러 버튼을 안 그림. 메시지 `taskId`·`reactChat`/`updateTask` 경로는 이미 있음 → 화면 쪽만 고치면 됨.
+- 규칙: 기획 단계 카드의 중간 보고 + 카드 `review` + 그 카드의 마지막 보고일 때만 [검토 완료]. 처리됨은 메시지 반응이 아니라 카드 상태(`done` + 검토 이력)로 판단. delegate 팀원 보고·착수 보고·연습·읽기 전용은 버튼 없음. 처리는 `markReviewed`.
