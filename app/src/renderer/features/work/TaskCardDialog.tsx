@@ -22,7 +22,7 @@ import { goToTaskReport } from '../ChatExtras'
 import { failedLineKey } from '../fault/faultView'
 import { workStateOf } from '@shared/workWait'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
-import type { Task, TaskHistoryNote, TaskRequest } from '@shared/types'
+import type { Task, TaskHistoryNote, TaskPlan, TaskRequest } from '@shared/types'
 import { useChatGroups } from '../chatRoomHooks'
 import { formatCost, formatTokens, useNow } from '../status'
 import { useTutorialResultOpened, useTutorialTaskId } from '../Tutorial'
@@ -40,6 +40,7 @@ import { FaultCard } from '../fault/FaultCard'
 import { useIsMemoOffline } from '../memo/phoneMemo'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
+import { PlanMarksLegend, PlanStepTags, parallelCount, planStepMarks } from './PlanStepTags'
 
 const NO_TASKS: Task[] = []
 /** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
@@ -254,7 +255,7 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   return (
     <WorkDialog open={open && Boolean(liveTask)} onOpenChange={onOpenChange} isDirty={Boolean(feedback.trim())} title={tab === 'sub' && children.length ? t('wk.sub.title', { title: task.title }) : task.title} desc={desc} head={head} left={left} actions={actions}>
       {tab === 'desc' && <DescTab task={task} parent={parent} children_={children} onSub={() => setTab('sub')} />}
-      {tab === 'sub' && <SubtasksTab list={children} />}
+      {tab === 'sub' && <SubtasksTab list={children} plan={plan?.status === 'approved' ? plan : undefined} isPractice={task.isPractice} />}
       {tab === 'report' && <ReportTab task={task} />}
       {tab === 'plan' && plan && (
         <PlanTab task={task} feedback={feedback} setFeedback={setFeedback} isWaiting={isPlanWaiting}>
@@ -414,6 +415,8 @@ function ReportTab({ task }: { task: Task }) {
 function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: Task; feedback: string; setFeedback: (v: string) => void; isWaiting: boolean; children?: ReactNode }) {
   const plan = task.plan!
   const staff = useOffice((s) => s.staff)
+  const marks = planStepMarks(plan, task.isPractice)
+  const parallelN = parallelCount(marks)
   return (
     <>
       {plan.status === 'revise' && <p className="text-muted-foreground text-sm phone:text-base">{t('wk.plan.revising')}{plan.feedback && `: ${plan.feedback}`}</p>}
@@ -434,16 +437,18 @@ function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: T
                   <b className="block text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base phone:leading-6">{st.title}</b>
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{st.assigneeName}</span>
                   {st.detail && <span className="text-muted-foreground line-clamp-2 block text-xs phone:text-sm">{st.detail}</span>}
+                  <PlanStepTags marks={marks[i]} />
                 </div>
               </div>
             )
           })}
         </div>
+        <PlanMarksLegend marks={marks} className="mt-2" />
       </Section>
       {isWaiting && (
         <>
           <Section title={t('wk.plan.effect')}>
-            <Impact items={[{ text: t('wk.plan.effectCards', { n: plan.subtasks.length }) }]} />
+            <Impact items={[{ text: parallelN > 0 ? t('wk.plan.effectCardsParallel', { n: plan.subtasks.length, m: parallelN }) : t('wk.plan.effectCards', { n: plan.subtasks.length }) }]} />
           </Section>
           <label className="flex flex-col gap-1.5">
             <span className="text-muted-foreground text-[13px] font-semibold phone:text-base">{t('wk.plan.feedback')}</span>
@@ -469,7 +474,8 @@ const SUB_BADGE: Record<SubKind, { cls: string; key: 'wk.badge.failed' | 'wk.sta
 }
 
 /** 하위 업무 (시안 subtasks): 진행 막대 + 상태 칩 + 찾기 + 줄(실패가 맨 위, 실패 줄엔 다시 시도) */
-function SubtasksTab({ list }: { list: Task[] }) {
+// plan이 있으면 단계 표시(동시에 진행·바로 넘김)를 그 단계 줄에 단다 — 목록은 상태순 정렬이라 childIds 번호로 단계를 찾는다
+function SubtasksTab({ list, plan, isPractice }: { list: Task[]; plan?: TaskPlan; isPractice?: boolean }) {
   const isOffline = useIsMemoOffline()
   const staff = useOffice((s) => s.staff)
   const now = useNow(60_000)
@@ -485,6 +491,7 @@ function SubtasksTab({ list }: { list: Task[] }) {
   }, [list, filter, query, queued, heldMap])
   // 한도 보류 수 — 진행 요약 줄에 대기와 섞지 않고 따로 적는다 (필터 칸은 '할 일'로 센다)
   const heldN = useMemo(() => list.filter((tk) => subKind(tk, queued, heldMap) === 'held').length, [list, queued, heldMap])
+  const marks = useMemo(() => (plan ? planStepMarks(plan, isPractice) : []), [plan, isPractice])
   if (list.length === 0) return <p className="text-muted-foreground text-sm phone:text-base">{t('wk.sub.none')}</p>
   const done = stats.done + stats.review
   const shown = isAll ? rows : rows.slice(0, SUB_SHOW)
@@ -549,6 +556,7 @@ function SubtasksTab({ list }: { list: Task[] }) {
                     {tk.title}
                   </button>
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
+                  <PlanStepTags marks={marks[plan?.childIds?.indexOf(tk.id) ?? -1]} />
                   {kind === 'failed' && <ErrorDetail raw={tk.failure?.reason} className="mt-0.5" />}
                 </div>
                 {heldItem ? (
@@ -581,6 +589,7 @@ function SubtasksTab({ list }: { list: Task[] }) {
           {t('wk.sub.more', { n: rows.length, m: rows.length - SUB_SHOW })}
         </LinkButton>
       )}
+      <PlanMarksLegend marks={marks} />
     </>
   )
 }

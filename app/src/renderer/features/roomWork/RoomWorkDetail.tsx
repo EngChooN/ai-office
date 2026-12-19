@@ -3,7 +3,7 @@ import { ChevronRightIcon, CircleAlertIcon, CircleMinusIcon, FileTextIcon, InfoI
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { reportKindOf, type ChatMessage, type Staff, type Task, type TaskRequest } from '@shared/types'
+import { reportKindOf, type ChatMessage, type Staff, type Task, type TaskPlan, type TaskRequest } from '@shared/types'
 import { isStaleItem, taskRowState, type RoomRowAction, type RoomTaskState, type RoomWork } from '@shared/roomWork'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { limitReasonText } from '@shared/limitReason'
@@ -17,6 +17,7 @@ import { ActionPill, QuitChip, ReviewPills, STATE_TEXT, topStateText, reportRowO
 import { DetailBox, DetailHead, RequestList, StateMark, UnresolvedChip } from './parts'
 import { useQueuedIds } from '../work/parts'
 import { TidyConfirm, type TidyKind } from './tidy'
+import { PlanMarksLegend, PlanStepTags, planStepMarks } from '../work/PlanStepTags'
 
 // 업무 상세 (49절 A안, 시안 room-history/a.html detailHTML — 업무 대화방의 '업무 정보'): 종류 · 제목 · 상태/담당 · 요청 목록 · (큰 일) 하위 업무 · 기록 흐름 · 버튼.
 // 옆 칸과 폰 시트가 같이 쓴다. 기획 카드면 예전 칸의 멈춤 안내·[이어서 진행]·[그만두기]·하위 줄 버튼·완료 보고 [보기]/[확인]·[업무 개요]·[멈추기]를 그대로 둔다.
@@ -108,8 +109,16 @@ function Flow({ lines, now }: { lines: FlowLine[]; now: number }) {
 }
 
 /** 기획의 하위 업무 줄 (시안 .sub) — 예전 칸 줄처럼 손써야 할 때 버튼, 완료 보고 줄은 확인 대기면 [보기]·[확인] */
-function PlanSubRows({ room, work, nameOf, isLocked, press, onLeave }: { room: string | undefined; work: RoomWork; nameOf: (id: string | null) => string; isLocked: (a: RoomRowAction) => boolean; press: (a: RoomRowAction, title: string) => Promise<void>; onLeave?: () => void }) {
+function PlanSubRows({ room, work, plan, isPractice, nameOf, isLocked, press, onLeave }: { room: string | undefined; work: RoomWork; plan?: TaskPlan; isPractice?: boolean; nameOf: (id: string | null) => string; isLocked: (a: RoomRowAction) => boolean; press: (a: RoomRowAction, title: string) => Promise<void>; onLeave?: () => void }) {
   const report = reportRowOf(work)
+  // 단계 표시(동시에 진행·바로 넘김): 하위 카드 줄은 childIds 번호로(승인된 기획만 — 고친 안 대기 중엔 번호가 어긋남), 아직 카드가 없는 줄은 '기획 id:순번'으로 단계를 찾는다
+  const marks = plan ? planStepMarks(plan, isPractice) : []
+  const stepOf = (id: string) => {
+    if (!plan) return -1
+    const pre = `${work.taskId}:`
+    if (id.startsWith(pre)) return Number(id.slice(pre.length))
+    return plan.status === 'approved' ? (plan.childIds?.indexOf(id) ?? -1) : -1
+  }
   const reportId = useReportMessage(room, work.taskId, { reportChatId: work.reportChatId, since: report?.review?.since, leaderId: report?.assigneeId })
   if (work.rows.length === 0) return null
   return (
@@ -127,6 +136,7 @@ function PlanSubRows({ room, work, nameOf, isLocked, press, onLeave }: { room: s
                 <span className="text-muted-foreground text-xs leading-[18px] max-md:text-sm">
                   {[r.assigneeId ? nameOf(r.assigneeId) : (r.assigneeName ?? t('talk.work.noOne')), t(r.action?.kind === 'releaseHold' ? 'talk.work.held' : r.review ? 'talk.work.reportReview' : STATE_TEXT[r.state])].join(' · ')}
                 </span>
+                {!r.isReport && <PlanStepTags marks={marks[stepOf(r.id)]} className="mt-0" />}
                 {r.review && <ReviewPills reportId={reportId} taskId={r.review.taskId} onLeave={onLeave} />}
                 {r.action && (
                   <span className="pt-1">
@@ -143,6 +153,7 @@ function PlanSubRows({ room, work, nameOf, isLocked, press, onLeave }: { room: s
           )
         })}
       </DetailBox>
+      <PlanMarksLegend marks={marks} className="mt-2 px-1" />
     </section>
   )
 }
@@ -253,7 +264,7 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
       </div>
       {work && <PausedNote work={work} isLocked={isLocked} press={press} busy={!!controls.busy} onQuit={() => setAsk('quit')} />}
       <RequestList requests={reqs} now={now} onOpen={(r) => r.chatId !== undefined && go(r.chatId, r.room || null)} />
-      {work && <PlanSubRows room={room} work={work} nameOf={nameOf} isLocked={isLocked} press={press} onLeave={onLeave} />}
+      {work && <PlanSubRows room={room} work={work} plan={work.taskId === task.id ? (task.plan ?? undefined) : undefined} isPractice={task.isPractice} nameOf={nameOf} isLocked={isLocked} press={press} onLeave={onLeave} />}
       {!isPlan && state === 'review' && (
         <div className="mt-4">
           <ReviewPills reportId={undefined} taskId={task.id} />

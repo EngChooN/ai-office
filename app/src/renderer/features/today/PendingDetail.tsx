@@ -39,6 +39,7 @@ import { FaultCard } from '../fault/FaultCard'
 import { failedLineKey } from '../fault/faultView'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
+import { PlanMarksLegend, PlanStepTags, planStepMarks } from '../work/PlanStepTags'
 
 // 회의 결정 상자는 회의 화면 것을 그대로 쓰되, 첫 화면(오늘의 업무)이 회의 화면 묶음을 함께 받지 않게 열 때 불러온다
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
@@ -666,6 +667,7 @@ function PlanDetail(p: DetailProps & { task: Task }) {
   const kindName = t('pending.kind.plan')
   if (!plan) return null
   const names = [...new Set(plan.subtasks.map((st) => st.assigneeName).filter(Boolean))]
+  const marks = planStepMarks(plan, task.isPractice)
   if (s.phase === 'done') {
     const isApproved = s.act === 'approve'
     return (
@@ -749,10 +751,12 @@ function PlanDetail(p: DetailProps & { task: Task }) {
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {st.title}
                 {st.assigneeName && <span className="text-muted-foreground"> · {st.assigneeName}</span>}
+                <PlanStepTags marks={marks[i]} />
               </span>
             </li>
           ))}
         </ol>
+        <PlanMarksLegend marks={marks} className="mt-2" />
       </DSec>
       <DSec title={t('pending.ap.changes')}>
         <ImpactTable

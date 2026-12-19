@@ -21,6 +21,7 @@ import { openWorkCard } from '@/features/work/workUi'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { BubbleMenuButton, ReplyBarLine, ReplyQuoteLine, useBubbleActions, type SheetAction } from './talkKit'
+import { PlanMarksLegend, PlanStepTags, planStepMarks } from './work/PlanStepTags'
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
 
@@ -378,6 +379,8 @@ export function PlanNotice({ plan }: { plan: NonNullable<ChatMessage['plan']> })
   const [isBusy, setIsBusy] = useState(false)
   const [isFailed, setIsFailed] = useState(false)
   const subtasks = cur && cur.proposedAt === plan.proposedAt ? cur.subtasks : []
+  // 단계 표시(동시에 진행·바로 넘김) — 펼쳐 둔 단계에만 달고, 뜻은 그 표시가 보일 때만 아래 한 줄씩
+  const marks = cur && subtasks.length ? planStepMarks(cur, task?.isPractice).slice(0, SUBTASKS_SHOWN) : []
   const review = async (isApproved: boolean) => {
     setIsBusy(true)
     setIsFailed(false)
@@ -399,12 +402,16 @@ export function PlanNotice({ plan }: { plan: NonNullable<ChatMessage['plan']> })
           {subtasks.slice(0, SUBTASKS_SHOWN).map((st, i) => (
             <div key={i} className="contents">
               <dt className="text-muted-foreground font-semibold">{st.assigneeName || t('talk.work.noOne')}</dt>
-              <dd className="m-0 [overflow-wrap:anywhere]">{st.title}</dd>
+              <dd className="m-0 [overflow-wrap:anywhere]">
+                {st.title}
+                <PlanStepTags marks={marks[i]} />
+              </dd>
             </div>
           ))}
           {subtasks.length > SUBTASKS_SHOWN && <dd className="text-muted-foreground col-span-2 m-0 text-xs">{t('talk.card.planMore', { count: subtasks.length - SUBTASKS_SHOWN })}</dd>}
         </dl>
       )}
+      <PlanMarksLegend marks={marks} />
       {status === 'revise' && cur?.feedback && <p className="text-muted-foreground m-0 text-xs [overflow-wrap:anywhere]">{t('chat.plan.feedback', { text: cur.feedback })}</p>}
       {cur?.spec && (
         <details className="group">

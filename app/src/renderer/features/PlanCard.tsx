@@ -10,6 +10,7 @@ import type { Task } from '@shared/types'
 import { Avatar } from './StaffCard'
 import { useTutorialTaskId } from './Tutorial'
 import { DuoIcon } from '@/components/duo-icon'
+import { PlanMarksLegend, PlanStepTags, planStepMarks } from './work/PlanStepTags'
 
 /** 리드의 기획안: 기획서와 하위 업무 안을 보고 승인(배정)하거나 피드백과 함께 다시 */
 export function PlanCard({ task, isCompact = false }: { task: Task; isCompact?: boolean }) {
@@ -33,6 +34,7 @@ export function PlanCard({ task, isCompact = false }: { task: Task; isCompact?: 
   if (!plan) return null
   const lead = staff.find((s) => s.id === task.assigneeId)
   const isWaiting = plan.status === 'waiting'
+  const marks = planStepMarks(plan, task.isPractice)
 
   const handleReview = (isApproved: boolean) => {
     // 연습 기획안은 대본에 [다시] 흐름이 없다 — 안내만 띄운다
@@ -66,10 +68,12 @@ export function PlanCard({ task, isCompact = false }: { task: Task; isCompact?: 
                   {st.title} <span className="text-muted-foreground font-normal">· {st.assigneeName}</span>
                 </div>
                 <div className="text-muted-foreground line-clamp-3 text-[11px] break-words">{st.detail}</div>
+                <PlanStepTags marks={marks[i]} />
               </div>
             </div>
           )
         })}
+        <PlanMarksLegend marks={marks} />
       </div>
       {plan.status === 'revise' && <p className="text-muted-foreground text-xs">↩️ {t('planCard.revising')}{plan.feedback && `: ${plan.feedback}`}</p>}
       {isWaiting && (
