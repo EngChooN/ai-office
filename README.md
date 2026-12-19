@@ -1,25 +1,23 @@
 <div align="center">
 
-<img src="site/assets/icon.png" width="96" alt="AI Office">
+<img src="site/assets/icon.png" width="64" alt="AI Office">
 
 # AI Office
 
 **Just say it — your own office of AI staff gets to work.**
-
-A free, open-source app: hire Claude and GPT staff, hand out work in plain words, approve only the important parts, and get a report when it's done.<br>No command line. No hard setup.
-
-<a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="latest release" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=latest%20release"></a>
-<a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="downloads" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=downloads"></a>
-<img alt="platform" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
-<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/launch/gif/office-1.0.gif" width="800" alt="AI Office in action — staff at their desks, an approval request, and a report">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/en/today-readme-dark.webp">
+    <img src="site/assets/screens/en/today-readme.webp" width="800" alt="AI Office 2.0 “Today” — a question a staff member sent while sorting expenses, with answer choices">
+  </picture>
 </p>
+
+<p align="center">While sorting your expenses, staff ask you first about anything that needs checking. Pick an answer and they keep working. · <a href="site/assets/screens/en/today.webp">View full screen</a></p>
 
 ## ⬇️ Download
 
@@ -29,37 +27,54 @@ A free, open-source app: hire Claude and GPT staff, hand out work in plain words
   <a href="https://github.com/EngChooN/ai-office/releases/latest/download/AI-Office-android.apk"><img alt="Android" src="https://img.shields.io/badge/Android-Download-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
-Free. You only need to be signed in to **Claude** or **GPT (ChatGPT)** on your computer — no separate account or API key.
+<p align="center">
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="latest release" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=latest%20release"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="downloads" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=downloads"></a>
+  <img alt="platform" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <a href="https://fairy.hada.io/@ai-office"><img alt="Sponsor" src="https://img.shields.io/badge/💛%20Sponsor-ff5e5b?style=flat-square"></a>
+</p>
+
+Tell AI staff what you need, and they split up the work. They ask you first about anything important, and report back in plain words when they're done. No command line. No hard setup.
+
+It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on your computer — no separate sign-up or API key.
 
 > First-launch warnings, requirements and Windows/phone details are in [Before you install](#before-you-install).
 
-## ✨ What you can do
+## 🆕 What's new in 2.0
 
-| | Feature | What it does |
+| | What changed | What it means |
 |:-:|---|---|
-| 🧑‍💼 | **Talk to your secretary first** | The secretary takes approvals as cards right in its reply, sums up what happened overnight, and keeps long conversations going. It also finds files your staff made. |
-| 👥 | **Claude and GPT staff together** | Choose per employee whether they work with Claude or GPT. One of them is enough to start. |
-| 💬 | **A chat room like a messenger** | Give an order and watch it go "received → working → done". Replies, scheduling and cutting in work too. |
-| ✅ | **Important things go through approval** | For risky actions, a one-line note says what will happen, and you are asked first. Changed files can be undone. |
-| 🧭 | **A team lead splits the work** | Hand a big job to a team lead: it splits the plan, gets your OK, carries it out and reports. |
-| 📱 | **On your phone too** | Connect the Android app to approve and chat while you're away. A tap switches to "Processing" right away. |
-| 🎮 | **Your way** | 10 color themes, a retro office game theme, and an office that grows as your staff work. |
+| 📋 | **“Today” and “Office alerts”** | Open the app and see what you need to do, what AI is doing and what's finished, all on one screen. “Office alerts” at the top shows who's working, plus approvals, questions and finished work. |
+| 📣 | **Reports from start to finish** | When you give work, a kickoff report, step updates and a final report arrive in order. Click a job in “Work in this room” beside the chat to see only that job's messages. |
+| 📊 | **Get Excel, PowerPoint, Word files** | Get your results as document files. Preview them right on the task card, then open or download them. (On your phone you can only download.) |
+| 📝 | **Assign work right from Memo** | While writing a note, hand the text you select or a to-do line straight to a person or a group room. (On your phone you can only read, check off and assign. Writing memos works only on the PC.) |
+| 🛒 | **Errands and “Watch a page”** | Hand off errands like comparing flights or lowest prices, or reviewing your subscriptions. “Watch a page” tells you only what changed, in 3 lines, on weekday mornings. Staff never pay or confirm bookings themselves. |
+| ✨ | **New design, new office** | Choose the new see-through look in Light or Dark. The office and staff are redrawn too. Color themes are gone. It's simpler now, with just Light and Dark. |
+| 📱 | **Your PC must approve each phone** | A new phone connects only after you allow it on your PC, and you can connect up to 8. Even when you're out, read plans on your phone and approve them or ask for a redo. Please update the PC and phone apps together. |
 
-## 🚀 Quick start
+See everything else that changed in [Updates](CHANGELOG.en.md).
 
-1. **Install and sign in** — download the one for your computer above and open it. Claude or GPT (ChatGPT) must be signed in on that computer.
-2. **Hire your first employee** — pick a role and choose whether it works with Claude or GPT.
-3. **Hand out work and approve** — tell the group chat or your secretary in plain words, approve, and get a report when it's done.
+## 🚀 Start in 3 steps
+
+1. **Install and open** — Download the file for your computer above and open it. You need to be logged in to Claude or GPT (ChatGPT) on that computer.
+2. **Hire your first staff member** — Pick a job, then choose whether they work with Claude or GPT.
+3. **Say what you need** — Tell a chat room or the secretary what to do. For important things, just press Approve. When the work is done, a report arrives.
+   > Please put this month's expenses into an Excel sheet
+
+   → You get kickoff and step reports, then an Excel sheet when it's done.
+
+## 💛 Support us
+
+AI Office is free and open source. If it has helped you, please show your support. It goes a long way to keep it growing and getting fixed.
+
+**[Support us →](https://fairy.hada.io/@ai-office)**
 
 ## 🔗 Links
 
-[Website](https://engchoon.github.io/ai-office/) · [Report a problem / feedback](https://github.com/EngChooN/ai-office/issues/new) · [All releases](https://github.com/EngChooN/ai-office/releases/latest) · [What's new](CHANGELOG.en.md) · [Support us](https://fairy.hada.io/@ai-office)
+[Website](https://engchoon.github.io/ai-office/) · [Report a problem / feedback](https://github.com/EngChooN/ai-office/issues/new) · [All releases](https://github.com/EngChooN/ai-office/releases/latest) · [Updates](CHANGELOG.en.md) · [Support us](https://fairy.hada.io/@ai-office)
 
 ---
-
-## About this project
-
-A free, open-source desktop app (Electron) where you **hire** Claude staff and GPT staff together and run them like one office: hand out work, approve, and get reports. Staff are Claude Code or Codex (GPT) sessions. (Formerly named Claude Office — existing data is copied automatically on first launch; the old folder is left untouched.)
 
 ## Before you install
 
@@ -68,8 +83,9 @@ A free, open-source desktop app (Electron) where you **hire** Claude staff and G
 - Apple Silicon only, not signed or notarized. If an "unidentified developer" warning appears the first time you open it, go to System Settings › Privacy & Security › "Open Anyway".
 
 **Windows**
+- Windows is supported, but some features haven't been checked on a real Windows device yet.
 - Download and run `AI-Office-win-x64-Setup.exe`. It installs into your user folder and adds Start menu and desktop shortcuts (no admin rights needed). Updates run from inside the app.
-- Not signed. If the SmartScreen "Windows protected your PC" window appears the first time you open Setup.exe, click "More info › Run anyway".
+- Not signed. If the SmartScreen "Windows protected your PC" window appears the first time you open it, click "More info › Run anyway".
 - If you used the old zip: install with Setup.exe, then delete the old folder (your settings and history carry over).
 - Data is in `%APPDATA%\AI Office\office.db`.
 - Windows screen capture, computer control, and notifications/question handling for staff started outside the app (hooks) are supported as of 1.4.4, but have not been verified on a real Windows PC yet — if something goes wrong, please report it as an issue. Reviewing task results (commit · PR) requires Git for Windows and GitHub CLI, and has not been verified in practice yet.
@@ -79,10 +95,14 @@ A free, open-source desktop app (Electron) where you **hire** Claude staff and G
 
 ## Phone connection
 
-- Turn it on under Settings › Phone connection, then connect the Android app by scanning the QR code. **Off by default.** When on, it accepts connections only over your Tailscale address by default; you can also choose same-network only or router port forwarding. Port forwarding opens this PC's port (default 47900) toward the internet, so turn it off when not in use.
-- Approvals and instructions from the phone carry the same power as doing them on the PC. If you lose the phone, use "Regenerate QR".
-- Notifications are checked about every 15 minutes, so they can be delayed by tens of minutes. If the PC's remote key changes, regenerate the QR code and reconnect.
-- Use the same version for the phone app and the PC. For the app build and signing fingerprint, see `android/README.md`.
+- Turn it on under Settings › Phone connection, then connect the Android app by scanning the QR code. **Off by default.** When on, it accepts connections only over your Tailscale address by default; you can also choose same-network only or router port forwarding. Port forwarding opens this PC's port (default 47900) toward the internet, so turn it off when not in use. A new phone must be allowed on the PC before it connects, and you can connect up to 8 phones.
+- Approvals and instructions from the phone carry the same power as doing them on the PC. If you lose the phone, use "Create new QR".
+- Notifications are checked about every 15 minutes, so they can be delayed by tens of minutes. If the PC's remote key changes, create a new QR code and reconnect.
+- Update the PC and phone apps together so they stay on the same version. For the app build and signing fingerprint, see `android/README.md`.
+
+## About this project
+
+A free, open-source desktop app (Electron) where you **hire** Claude staff and GPT staff together and run them like one office: hand out work, approve, and get reports. Staff are Claude Code or Codex (GPT) sessions. Formerly named Claude Office — existing data is copied automatically on first launch (the old folder is left untouched).
 
 ## For developers
 

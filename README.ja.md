@@ -1,25 +1,23 @@
 <div align="center">
 
-<img src="site/assets/icon.png" width="96" alt="AI Office">
+<img src="site/assets/icon.png" width="64" alt="AI Office">
 
 # AI Office
 
-**話しかけるだけで AI 社員が働く、あなただけのオフィス。**
-
-ClaudeとGPTの社員を雇って仕事を任せ、大事な作業だけ承認し、終わったら報告が届く無料のオープンソースアプリです。<br>コマンド画面も難しい設定も不要です。
-
-<a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="最新リリース" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=最新リリース"></a>
-<a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="ダウンロード" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=ダウンロード"></a>
-<img alt="platform" src="https://img.shields.io/badge/Mac%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
-<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+**話すだけでAI社員が働く、自分だけのオフィス。**
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/launch/gif/office-1.0.gif" width="800" alt="AI Office の実際の画面 — 席で働く社員、承認依頼、報告">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/ja/today-readme-dark.webp">
+    <img src="site/assets/screens/ja/today-readme.webp" width="800" alt="AI Office 2.0「今日の業務」— 社員が支出の明細を整理しながら送ってきた質問と、答えの選択">
+  </picture>
 </p>
+
+<p align="center">社員は支出の明細を整理していて確認が必要なことがあると、先に質問します。答えを選ぶと、続きの作業を進めます。 · <a href="site/assets/screens/ja/today.webp">画面全体を見る</a></p>
 
 ## ⬇️ ダウンロード
 
@@ -29,37 +27,54 @@ ClaudeとGPTの社員を雇って仕事を任せ、大事な作業だけ承認�
   <a href="https://github.com/EngChooN/ai-office/releases/latest/download/AI-Office-android.apk"><img alt="Android" src="https://img.shields.io/badge/Android-Download-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="最新リリース" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=最新リリース"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="ダウンロード" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=ダウンロード"></a>
+  <img alt="platform" src="https://img.shields.io/badge/Mac%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <a href="https://fairy.hada.io/@ai-office"><img alt="支援する" src="https://img.shields.io/badge/💛%20支援する-ff5e5b?style=flat-square"></a>
+</p>
+
+やりたいことを言葉で任せると、AI社員が分担して働きます。大事なことは先に確認し、終わったらわかりやすい言葉で報告します。コマンド画面も難しい設定もいりません。
+
 無料です。パソコンで **Claude** か **GPT（ChatGPT）** のどちらかにログインしていれば始められます。別の登録や API キーは不要です。
 
 > 初回起動時の警告、必要条件、Windows・スマホの案内は [インストール前にお読みください](#インストール前にお読みください) にあります。
 
-## ✨ できること
+## 🆕 2.0で変わったこと
 
-| | 機能 | 説明 |
+| | 変わったこと | 説明 |
 |:-:|---|---|
-| 🧑‍💼 | **まず秘書に話しかける** | 秘書は返答の中のカードで承認を受け取り、夜のあいだの出来事を要約し、長い会話も続けられます。社員が作ったファイルも探してくれます。 |
-| 👥 | **ClaudeとGPTの社員を一緒に** | 社員ごとに Claude と GPT のどちらで働くか選べます。片方だけでも始められます。 |
-| 💬 | **メッセンジャーのようなチャット** | 頼むと「受付 → 作業中 → 完了」が見えます。返信・予約・割り込みもできます。 |
-| ✅ | **大事なことは承認で** | 危険な作業は何をするかを一行で伝え、先に確認します。変更したファイルは元に戻せます。 |
-| 🧭 | **リーダーが分担して進行** | 大きな仕事をリーダーに渡すと、計画を分け、確認を受けてから進めて報告します。 |
-| 📱 | **スマホからも** | Android アプリをつなぐと、席を離れていても承認や会話ができます。押すとすぐ「処理中」に変わります。 |
-| 🎮 | **好みに合わせて** | カラーテーマ10種、レトロなオフィスゲームのテーマ、働くほど育つオフィスです。 |
+| 📋 | **「今日の業務」と「オフィス通知」** | アプリを開くと、自分がやること、AIがやっていること、終わったことが1つの画面に並びます。画面の上の「オフィス通知」は、誰が働いているかと、許可・質問・完了を知らせます。 |
+| 📣 | **始めから終わりまで報告** | 仕事を頼むと、着手・途中・完了の報告が順に届きます。ルームの横の「このルームの業務」で業務を押すと、その業務の会話だけをまとめて見られます。 |
+| 📊 | **Excel・PowerPoint・Wordで受け取る** | 成果物を文書ファイルで受け取れます。業務カードからすぐプレビューして、開いたりダウンロードしたりできます。（スマホではダウンロードだけができます） |
+| 📝 | **メモからそのまま頼める** | ノートを書きながら、選んだ文章ややることの行を、社員やグループルームにそのまま任せます。（スマホでは読む・チェック・依頼だけ、メモを書くのはPCだけです） |
+| 🛒 | **暮らしのお使いと「ページを見守る」** | 航空券や最安値の比較、サブスクの整理などのお使いを任せられます。「ページを見守る」は、平日の朝に変わったことだけを3行で知らせます。支払いや予約の確定は社員が行いません。 |
+| ✨ | **新しいデザイン、新しいオフィス** | すりガラスのような新しい画面を、ライトとダークから選べます。オフィスと社員の絵も描き直しました。カラーテーマはなくなり、ライトとダークの2つだけになりました。 |
+| 📱 | **スマホはPCの許可で接続** | 新しいスマホは、PCで許可したあとにだけ接続でき、8台までつなげます。外出先でもスマホで計画を読み、承認したりやり直しを頼んだりできます。PCとスマホのアプリを一緒にアップデートしてください。 |
 
-## 🚀 クイックスタート
+そのほかの変更は[アップデート情報](CHANGELOG.ja.md)で見られます。
 
-1. **インストールしてログイン** — 上のボタンから自分のパソコン用をダウンロードして開きます。そのパソコンで Claude か GPT（ChatGPT）にログインしている必要があります。
-2. **最初の社員を採用** — 職種を選び、Claude と GPT のどちらで働くか決めます。
-3. **仕事を任せて承認** — グループチャットや秘書に言葉で頼み、承認し、終わったら報告を受け取ります。
+## 🚀 3ステップで始める
+
+1. **インストールして開く** — 上からお使いのパソコン用をダウンロードして開きます。そのパソコンで Claude か GPT（ChatGPT）にログインしている必要があります。
+2. **最初の社員を雇う** — 職種を選び、Claude と GPT のどちらで働くかを決めます。
+3. **言葉で任せる** — ルームや秘書に、やりたいことを伝えます。大事なことは承認を押すだけ。終わったら報告が届きます。
+   > 今月の支出をExcelにまとめて
+
+   → 着手・途中の報告が届き、終わったらExcelの表で受け取れます。
+
+## 💛 支援する
+
+AI Officeは無料のオープンソースです。役に立ったら、ご支援で応援してください。これからも作り続け、直し続ける大きな力になります。
+
+**[支援のページへ →](https://fairy.hada.io/@ai-office)**
 
 ## 🔗 リンク
 
-[紹介サイト](https://engchoon.github.io/ai-office/) · [不具合・ご意見を送る](https://github.com/EngChooN/ai-office/issues/new) · [すべてのリリース](https://github.com/EngChooN/ai-office/releases/latest) · [更新情報](CHANGELOG.ja.md) · [支援する](https://fairy.hada.io/@ai-office)
+[紹介サイト](https://engchoon.github.io/ai-office/) · [不具合・ご意見を送る](https://github.com/EngChooN/ai-office/issues/new) · [すべてのリリース](https://github.com/EngChooN/ai-office/releases/latest) · [アップデート情報](CHANGELOG.ja.md) · [支援する](https://fairy.hada.io/@ai-office)
 
 ---
-
-## プロジェクトについて
-
-Claude の社員と GPT の社員を一緒に**採用**し、ひとつのオフィスのように仕事を任せ、承認し、報告を受ける無料・オープンソースのデスクトップアプリ（Electron）です。社員は Claude Code または Codex（GPT）のセッションです。旧名称は Claude Office で、初回起動時に既存データを自動コピーします（旧フォルダーはそのまま残ります）。
 
 ## インストール前にお読みください
 
@@ -68,6 +83,7 @@ Claude の社員と GPT の社員を一緒に**採用**し、ひとつのオフ�
 - Apple Silicon 専用で、署名・公証はありません。初回起動時に「開発元を確認できない」と表示されたら、システム設定 › プライバシーとセキュリティ › 「このまま開く」を押してください。
 
 **Windows**
+- Windows にも対応していますが、一部の機能は Windows の実機でまだ確認できていません。
 - `AI-Office-win-x64-Setup.exe` をダウンロードして実行すると、ユーザーフォルダーにインストールされ、スタートメニューとデスクトップにショートカットができます（管理者権限は不要）。更新はアプリ内から行います。
 - 署名がないため、初回起動時に SmartScreen の「Windows によって PC が保護されました」が表示されたら、「詳細情報 › 実行」を押してください。
 - 以前 zip を展開して使っていた方は、Setup.exe でインストールしてから旧フォルダーを削除してください（設定と履歴は引き継がれます）。
@@ -79,10 +95,14 @@ Claude の社員と GPT の社員を一緒に**採用**し、ひとつのオフ�
 
 ## スマホ接続
 
-- 設定 › スマホ接続でオンにし、QR コードで Android アプリをつなぎます。**初期設定はオフ**です。オンにすると Tailscale のアドレス経由のみで接続する方式が基本で、同じネットワークのみ・ルーターのポートフォワーディングも選べます。ポートフォワーディングはこの PC のポート（既定 47900）がインターネット側に開くため、使わないときはオフにしてください。
-- スマホからの承認・指示は、PC で直接行うのと同じ権限を持ちます。スマホを紛失したら「QR を作り直す」を押してください。
+- 設定 › スマートフォン接続でオンにし、QR コードで Android アプリをつなぎます。**初期設定はオフ**です。オンにすると Tailscale のアドレス経由のみで接続する方式が基本で、同じネットワークのみ・ルーターのポートフォワーディングも選べます。ポートフォワーディングはこの PC のポート（既定 47900）がインターネット側に開くため、使わないときはオフにしてください。新しいスマホは PC で許可すると接続でき、8台までつなげます。
+- スマホからの承認・指示は、PC で直接行うのと同じ権限を持ちます。スマホを紛失したら「QRを作り直す」を押してください。
 - 通知は 15 分ほどごとに確認する方式のため、数十分遅れることがあります。PC のリモート鍵が変わったら、QR を作り直して接続し直してください。
-- スマホアプリは PC と同じバージョンを使ってください。アプリのビルド・署名フィンガープリントは `android/README.md` にあります。
+- PC とスマホのアプリを一緒にアップデートし、同じバージョンで使ってください。アプリのビルド・署名フィンガープリントは `android/README.md` にあります。
+
+## プロジェクトについて
+
+Claude の社員と GPT の社員を一緒に**採用**し、ひとつのオフィスのように仕事を任せ、承認し、報告を受ける無料・オープンソースのデスクトップアプリ（Electron）です。社員は Claude Code または Codex（GPT）のセッションです。旧名称は Claude Office で、初回起動時に既存データを自動コピーします（旧フォルダーはそのまま残ります）。
 
 ## 開発者向け
 
