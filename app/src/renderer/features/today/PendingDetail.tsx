@@ -40,6 +40,7 @@ import { failedLineKey } from '../fault/faultView'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
 import { PlanMarksLegend, PlanStepTags, planStepMarks } from '../work/PlanStepTags'
+import { BriefRows, EvidenceRow, PlanSizeTag, TimeBreakdown } from '../work/TaskInsights'
 
 // 회의 결정 상자는 회의 화면 것을 그대로 쓰되, 첫 화면(오늘의 업무)이 회의 화면 묶음을 함께 받지 않게 열 때 불러온다
 const DecisionBox = lazy(() => import('../MeetingPage').then((m) => ({ default: m.DecisionBox })))
@@ -741,7 +742,9 @@ function PlanDetail(p: DetailProps & { task: Task }) {
     >
       <PlanOrderNotice task={task} />
       <DSec title={t('pending.plan.summary')}>
+        <PlanSizeTag size={plan.size} className="mb-2 flex" />
         <ClampMarkdown text={plan.spec} />
+        <BriefRows task={task} className="mt-3" />
       </DSec>
       <DSec title={t('pending.plan.stepsTitle', { n: plan.subtasks.length })}>
         <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -994,23 +997,29 @@ function TaskFiles({ task }: { task: Task }) {
   )
 }
 
-/** 업무 카드 본문 공통: 업무 원문 → 최근 보고 → 첨부 → 처리 이력 */
-function TaskBody({ task, extra }: { task: Task; extra?: TimelineItem[] }) {
+/** 업무 카드 본문 공통: 업무 원문(+ 완료 기준·확인 방법) → 최근 보고(+ 증거) → 첨부 → 처리 이력(+ 걸린 시간)
+ * now: 결과 검토·완료 상세에서만 넘긴다 — 있으면 증거 줄과 걸린 시간 줄을 보인다 (옛 카드는 둘 다 안 보임) */
+function TaskBody({ task, extra, now }: { task: Task; extra?: TimelineItem[]; now?: number }) {
   // 그만둔 카드는 배지가 '그만둠'을 알리니 결과 글 맨 앞 '(그만둠) …' 안내 줄은 걷어 낸다
   const report = stripQuitNote(task.result).trim()
+  const isResult = now !== undefined
   return (
     <>
       <DSec title={t('pending.task.original')}>
         <ClampQuote text={task.detail || task.title} />
+        <BriefRows task={task} className="mt-3" />
       </DSec>
       {report && (
         <DSec title={t('pending.task.report')} side={hhmm(task.updatedAt)}>
           <ClampMarkdown text={report} />
+          {isResult && <EvidenceRow task={task} className="mt-2" />}
         </DSec>
       )}
+      {!report && isResult && <EvidenceRow task={task} />}
       <TaskFiles task={task} />
       <DSec title={t('pending.history')}>
         <Timeline items={taskHistoryItems(task, extra)} />
+        {isResult && <TimeBreakdown task={task} now={now} className="mt-3" />}
       </DSec>
     </>
   )
@@ -1076,7 +1085,7 @@ function ReviewDetail(p: DetailProps & { task: Task }) {
       }
       top={mode === 'feedback' ? <FeedbackForm placeholder={t('pending.review.feedbackPh')} sendLabel={t('pending.rework')} isRequired onSend={rework} onCancel={() => setMode('idle')} /> : undefined}
     >
-      <TaskBody task={task} />
+      <TaskBody task={task} now={ctx.now} />
     </DetailFrame>
   )
 }
@@ -1265,7 +1274,7 @@ export function DoneTaskDetail({ task, ctx, isJustReviewed, isPhoneOpen, onBack,
       }
       top={isJustReviewed ? <DoneBox icon={<CheckIcon className="size-4" />} title={t('pending.done.reviewed')} desc={t('pending.done.reviewedDesc')} /> : undefined}
     >
-      <TaskBody task={task} />
+      <TaskBody task={task} now={ctx.now} />
     </DetailFrame>
   )
 }

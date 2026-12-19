@@ -41,6 +41,7 @@ import { useIsMemoOffline } from '../memo/phoneMemo'
 import { DocFileList } from '../doc/DocFiles'
 import { docFilesOf } from '../doc/docView'
 import { PlanMarksLegend, PlanStepTags, parallelCount, planStepMarks } from './PlanStepTags'
+import { BriefRows, EvidenceRow, NoProofTag, OwnerWaitText, PlanSizeTag, planStepTimes, ReworkChip, StepTime, TimeBreakdown } from './TaskInsights'
 
 const NO_TASKS: Task[] = []
 /** 하위 업무 창은 앞 20건만, 나머지는 '모두 보기' */
@@ -90,9 +91,9 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
   const metaExtra =
     state === 'review'
       ? t('wk.card.reportAt', { time: clockLabel(lastAt(task, 'review') || task.updatedAt, now) })
-      : state === 'awaitingUser' && task.work?.waitingSince
-        ? t('wk.meta.waiting', { time: sinceLabel(task.work.waitingSince, now) })
-        : ''
+      : ''
+  // 대표 답 대기는 "대표님 확인 기다리는 중 · 12분" (1시간 넘으면 진하게) — 기획 확인 대기는 머리 배지가 따로 알린다
+  const isOwnerWait = state === 'awaitingUser' && !isPlanWaiting && Boolean(task.work?.waitingSince)
   const head = (
     <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -105,7 +106,10 @@ export function TaskCardDialog({ taskId, initialTab, open, onOpenChange }: { tas
           <WorkBadge kind={badge} pausedAt={task.updatedAt} />
         )}
         <UnresolvedChip count={task.unresolvedRequests} />
+        <ReworkChip task={task} />
+        <NoProofTag task={task} isStatic />
         {metaExtra && <span className="text-muted-foreground text-xs phone:text-sm">· {metaExtra}</span>}
+        {isOwnerWait && <OwnerWaitText since={task.work?.waitingSince} now={now} className="text-muted-foreground text-xs phone:text-sm" />}
       </div>
       <div className="-mx-1 overflow-x-auto px-1 py-1">
         <Segmented<CardTab>
@@ -335,6 +339,7 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
         <Section title={t('wk.card.original')}>
           <Quote>{task.detail ? <Markdown>{task.detail}</Markdown> : task.title}</Quote>
         </Section>
+        <BriefRows task={task} />
         {/* 요청 목록 (49절): 일하는 중 붙은 추가·수정 요청이 있을 때만 — 처음 요청만이면 위 원래 요청과 같은 글이다 */}
         {task.requests?.some((r) => r.kind !== 'initial') && <RequestList requests={task.requests} now={now} onOpen={openRequestChat} className="[&>div:first-child]:mt-0" />}
         {n > 0 && (
@@ -351,6 +356,7 @@ function DescTab({ task, parent, children_, onSub }: { task: Task; parent: Task 
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <Facts rows={rows} />
+        <TimeBreakdown task={task} now={now} className="mt-1" />
         {task.usage && (
           <More label={t('wk.fact.more')}>
             <Facts rows={[[t('wk.fact.usage'), t('wk.fact.usageVal', { tokens: formatTokens(task.usage.tokens), cost: formatCost(task.usage.costUsd) })]]} />
@@ -386,6 +392,7 @@ function ReportTab({ task }: { task: Task }) {
       ) : (
         <p className="text-muted-foreground text-sm phone:text-base">{t('wk.card.noReport')}</p>
       )}
+      <EvidenceRow task={task} />
       {task.artifacts && task.artifacts.length > 0 && (
         <Section title={t('wk.card.results', { n: task.artifacts.length })}>
           <ArtifactCards artifacts={task.artifacts} onOpen={(a) => openArtifactDetail({ ...a, taskId: task.id, staffId: task.assigneeId ?? undefined })} />
@@ -425,6 +432,7 @@ function PlanTab({ task, feedback, setFeedback, isWaiting, children }: { task: T
           <Markdown>{plan.spec}</Markdown>
         </Quote>
       </Section>
+      <PlanSizeTag size={plan.size} />
       <Section title={t('wk.plan.split', { n: plan.subtasks.length })}>
         <div className="rounded-(--r-in) bg-(--surface-2)">
           {plan.subtasks.map((st, i) => {
@@ -492,6 +500,8 @@ function SubtasksTab({ list, plan, isPractice }: { list: Task[]; plan?: TaskPlan
   // 한도 보류 수 — 진행 요약 줄에 대기와 섞지 않고 따로 적는다 (필터 칸은 '할 일'로 센다)
   const heldN = useMemo(() => list.filter((tk) => subKind(tk, queued, heldMap) === 'held').length, [list, queued, heldMap])
   const marks = useMemo(() => (plan ? planStepMarks(plan, isPractice) : []), [plan, isPractice])
+  // 단계마다 가장 오래 걸린 묶음("작업 30분") + 가장 오래 걸린 단계 꼬리표 (병목 보기)
+  const stepTimes = useMemo(() => planStepTimes(list, now), [list, now])
   if (list.length === 0) return <p className="text-muted-foreground text-sm phone:text-base">{t('wk.sub.none')}</p>
   const done = stats.done + stats.review
   const shown = isAll ? rows : rows.slice(0, SUB_SHOW)
@@ -557,6 +567,7 @@ function SubtasksTab({ list, plan, isPractice }: { list: Task[]; plan?: TaskPlan
                   </button>
                   <span className="text-muted-foreground block text-xs leading-[18px] phone:text-sm phone:leading-[22px]">{t('wk.sub.rowMeta', { name: who, state: when })}</span>
                   <PlanStepTags marks={marks[plan?.childIds?.indexOf(tk.id) ?? -1]} />
+                  <StepTime time={stepTimes.times[list.indexOf(tk)]} isSlowest={stepTimes.slowest === list.indexOf(tk)} className="mt-0.5" />
                   {kind === 'failed' && <ErrorDetail raw={tk.failure?.reason} className="mt-0.5" />}
                 </div>
                 {heldItem ? (

@@ -18,6 +18,8 @@ import { DetailBox, DetailHead, RequestList, StateMark, UnresolvedChip } from '.
 import { useQueuedIds } from '../work/parts'
 import { TidyConfirm, type TidyKind } from './tidy'
 import { PlanMarksLegend, PlanStepTags, planStepMarks } from '../work/PlanStepTags'
+import { BriefRows, EvidenceRow, StepTime, TimeBreakdown, planStepTimes } from '../work/TaskInsights'
+import { useNow } from '../status'
 
 // 업무 상세 (49절 A안, 시안 room-history/a.html detailHTML — 업무 대화방의 '업무 정보'): 종류 · 제목 · 상태/담당 · 요청 목록 · (큰 일) 하위 업무 · 기록 흐름 · 버튼.
 // 옆 칸과 폰 시트가 같이 쓴다. 기획 카드면 예전 칸의 멈춤 안내·[이어서 진행]·[그만두기]·하위 줄 버튼·완료 보고 [보기]/[확인]·[업무 개요]·[멈추기]를 그대로 둔다.
@@ -109,10 +111,13 @@ function Flow({ lines, now }: { lines: FlowLine[]; now: number }) {
 }
 
 /** 기획의 하위 업무 줄 (시안 .sub) — 예전 칸 줄처럼 손써야 할 때 버튼, 완료 보고 줄은 확인 대기면 [보기]·[확인] */
-function PlanSubRows({ room, work, plan, isPractice, nameOf, isLocked, press, onLeave }: { room: string | undefined; work: RoomWork; plan?: TaskPlan; isPractice?: boolean; nameOf: (id: string | null) => string; isLocked: (a: RoomRowAction) => boolean; press: (a: RoomRowAction, title: string) => Promise<void>; onLeave?: () => void }) {
+function PlanSubRows({ room, work, plan, isPractice, nameOf, isLocked, press, onLeave, now }: { room: string | undefined; work: RoomWork; plan?: TaskPlan; isPractice?: boolean; nameOf: (id: string | null) => string; isLocked: (a: RoomRowAction) => boolean; press: (a: RoomRowAction, title: string) => Promise<void>; onLeave?: () => void; now: number }) {
   const report = reportRowOf(work)
+  const tasks = useOffice((s) => s.tasks)
   // 단계 표시(동시에 진행·바로 넘김): 하위 카드 줄은 childIds 번호로(승인된 기획만 — 고친 안 대기 중엔 번호가 어긋남), 아직 카드가 없는 줄은 '기획 id:순번'으로 단계를 찾는다
   const marks = plan ? planStepMarks(plan, isPractice) : []
+  // 단계마다 걸린 시간 (승인된 기획만 — 하위 카드를 childIds 순서로 맞춘다)
+  const stepTimes = plan?.status === 'approved' ? planStepTimes(plan.subtasks.map((_, i) => tasks.find((c) => c.id === plan.childIds?.[i] && c.parentId === work.taskId)), now) : { times: [], slowest: -1 }
   const stepOf = (id: string) => {
     if (!plan) return -1
     const pre = `${work.taskId}:`
@@ -137,6 +142,7 @@ function PlanSubRows({ room, work, plan, isPractice, nameOf, isLocked, press, on
                   {[r.assigneeId ? nameOf(r.assigneeId) : (r.assigneeName ?? t('talk.work.noOne')), t(r.action?.kind === 'releaseHold' ? 'talk.work.held' : r.review ? 'talk.work.reportReview' : STATE_TEXT[r.state])].join(' · ')}
                 </span>
                 {!r.isReport && <PlanStepTags marks={marks[stepOf(r.id)]} className="mt-0" />}
+                {!r.isReport && <StepTime time={stepTimes.times[stepOf(r.id)]} isSlowest={stepOf(r.id) >= 0 && stepOf(r.id) === stepTimes.slowest} />}
                 {r.review && <ReviewPills reportId={reportId} taskId={r.review.taskId} onLeave={onLeave} />}
                 {r.action && (
                   <span className="pt-1">
@@ -218,6 +224,8 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
   const queued = useQueuedIds()
   const state = taskRowState(task, queued)
   const isPlan = !!task.plan
+  // 1분마다 다시 그려 걸린 시간·기다린 시간이 따라간다
+  useNow(60_000)
   const now = Date.now()
   // 이 업무(기획이면 하위 카드까지)의 중간 보고 — 불러온 대화에 있는 것만
   const ids = useMemo(() => new Set([task.id, ...(task.plan?.childIds ?? [])]), [task.id, task.plan?.childIds])
@@ -264,12 +272,15 @@ function DetailBody({ room, task, onLeave }: { room: string | undefined; task: T
       </div>
       {work && <PausedNote work={work} isLocked={isLocked} press={press} busy={!!controls.busy} onQuit={() => setAsk('quit')} />}
       <RequestList requests={reqs} now={now} onOpen={(r) => r.chatId !== undefined && go(r.chatId, r.room || null)} />
-      {work && <PlanSubRows room={room} work={work} plan={work.taskId === task.id ? (task.plan ?? undefined) : undefined} isPractice={task.isPractice} nameOf={nameOf} isLocked={isLocked} press={press} onLeave={onLeave} />}
+      <BriefRows task={task} className="mt-4" />
+      {work && <PlanSubRows room={room} work={work} plan={work.taskId === task.id ? (task.plan ?? undefined) : undefined} isPractice={task.isPractice} nameOf={nameOf} isLocked={isLocked} press={press} onLeave={onLeave} now={now} />}
       {!isPlan && state === 'review' && (
         <div className="mt-4">
           <ReviewPills reportId={undefined} taskId={task.id} />
         </div>
       )}
+      {(state === 'review' || state === 'done') && <EvidenceRow task={task} className="mt-4" />}
+      <TimeBreakdown task={task} now={now} className="mt-4" />
       <Flow lines={lines} now={now} />
       <div className="mt-4 flex flex-wrap gap-2">
         {requestChat && (

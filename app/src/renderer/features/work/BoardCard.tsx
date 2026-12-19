@@ -27,6 +27,7 @@ import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGE
 import { clockLabel, FaceName, sinceLabel, StageBar, useQueuedIds, WorkBadge } from './parts'
 import { openArtifactViewer, openAssign, openDeleteTask, openManualStep, openRework, openStopTask, openWorkCard, runWork } from './workUi'
 import { UnresolvedChip } from '../roomWork/parts'
+import { LineAlertBox, NoProofTag, OwnerWaitText, queuePosition, ReworkChip, useLineAlert } from './TaskInsights'
 import { ErrorDetail } from '../ErrorDetail'
 import { failedLineKey } from '../fault/faultView'
 
@@ -121,6 +122,11 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
   // 12-06 6단계: 대표 차례·실패의 왼쪽 색 띠는 없앴다 — 상태는 배지(WorkBadge)와 실패 상자가 알린다
   const shadows = [isFresh && 'inset 0 0 0 2px var(--ok)', isSelected && 'inset 0 0 0 2px var(--primary)', 'var(--shadow-card)'].filter(Boolean)
   const style: CSSProperties = { boxShadow: shadows.join(',') }
+  // 줄 긴 직원 알림(맨 앞 카드에만) · 줄 번호 — 줄에 선 카드의 '앞 일이 끝나면 시작' 자리에 "줄 2번째 · 12분 기다림"
+  const lineAlert = useLineAlert(task.id)
+  const linePos = badge === 'waitTurn' ? queuePosition(assignee, task.id) : 0
+  const meta = linePos ? lineMeta(task, linePos, lineAlert?.since, now) : metaText(task, badge, now)
+  const isOwnerWait = state === 'awaitingUser' && badge !== 'planWaiting' && Boolean(task.work?.waitingSince)
 
   return (
     <article
@@ -139,6 +145,9 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
             {task.isPractice && <PracticeBadge />}
             {/* 완료 보고에 반영 안 된 추가·수정 요청 (49절) */}
             <UnresolvedChip count={task.unresolvedRequests} />
+            {/* 다시 한 횟수(병목 보기) · 보고에 증거가 하나도 없을 때 회색 꼬리표 — 값 없으면 안 보인다 */}
+            <ReworkChip task={task} />
+            <NoProofTag task={task} />
           </div>
           {/* 두 줄 자르기는 글자에만 — h3에 두면 누르는 영역(hit-44)까지 잘린다 */}
           <h3 className="m-0 text-[15px] leading-[22px] font-bold [overflow-wrap:anywhere] phone:text-base phone:leading-6">
@@ -146,7 +155,16 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
               <span className="line-clamp-2">{task.title}</span>
             </button>
           </h3>
-          <FaceName staff={assignee}>{metaText(task, badge, now) && ` · ${metaText(task, badge, now)}`}</FaceName>
+          <FaceName staff={assignee}>
+            {isOwnerWait ? (
+              <>
+                {' · '}
+                <OwnerWaitText since={task.work?.waitingSince} now={now} />
+              </>
+            ) : (
+              meta && ` · ${meta}`
+            )}
+          </FaceName>
         </div>
         <StageBar index={badge === 'waitTurn' ? 0 : stageIndex(task)} quit={badge === 'quit'} held={badge === 'held'} className="order-3 @min-[640px]/card:order-none @min-[640px]/card:col-span-2 @min-[640px]/card:row-start-2 @min-[1060px]/card:col-span-1 @min-[1060px]/card:col-start-2 @min-[1060px]/card:row-start-1" />
         {actions.length > 0 && (
@@ -159,6 +177,7 @@ export const BoardCard = memo(function BoardCard({ task, parent, subtasks, assig
       </div>
       <CardMenuButton task={task} isOpen={isMenuOpen} onMenu={onMenu} />
       {desc && <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">{desc}</p>}
+      {lineAlert && badge === 'waitTurn' && <LineAlertBox task={task} alert={lineAlert} />}
       {showDetail && <DetailPreview task={task} />}
       {run && runFailed && (
         <div role="note" className="rounded-(--r-in) bg-(--err-bg) px-2.5 py-2 text-[13px] leading-5 text-(--err) phone:text-base phone:leading-6">
@@ -227,6 +246,13 @@ function metaText(task: Task, badge: ReturnType<typeof badgeOf>, now: number): s
       if (badge === 'quit') return t('wk.meta.quitAt', { time: clockLabel(lastAt(task, 'done') || task.updatedAt, now) })
       return t('wk.meta.doneAt', { time: clockLabel(lastAt(task, 'done') || task.updatedAt, now) })
   }
+}
+
+/** 줄에 선 카드: "줄 2번째 · 12분 기다림" — 줄 선 시각은 알림이 아는 시각, 없으면 맡긴(진행 중이 된) 시각 */
+function lineMeta(task: Task, pos: number, since: number | undefined, now: number): string {
+  const at = since ?? lastAt(task, 'working')
+  const time = at ? sinceLabel(at, now) : ''
+  return time ? t('wk.line.chip', { n: pos, time }) : t('wk.line.chipNoTime', { n: pos })
 }
 
 /** 승인된 기획을 나눠 맡은 사람 수 (0 = 기획 아님) */

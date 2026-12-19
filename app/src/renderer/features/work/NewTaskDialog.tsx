@@ -1,5 +1,5 @@
 // 새 업무 창 (대표 확정, 시안 report/a/dlg-work.js new·new-detail). store.newTask가 있으면 열린다 — 보드 머리·오늘의 업무 '＋ 새 업무', 폰 아래 ＋.
-// 칸: 무엇을(필수) → 누구에게(직원 → 팀) → 프로젝트 → 자세한 설명 → 첨부 → 자세히(매뉴얼) → 고급(중간 확인 없이).
+// 칸: 무엇을(필수) → 누구에게(직원 → 팀) → 프로젝트 → 자세한 설명 → 완료 기준(선택) → 첨부 → 자세히(매뉴얼) → 고급(중간 확인 없이).
 // 버튼: [취소] [할 일에 넣기] [▶ 맡기고 시작] — 담당을 안 고르거나 무엇을이 비면 맡기고 시작은 끄고 이유를 적는다(리더 없는 팀은 목록에 까닭과 함께 꺼 둔다). 쓰던 내용은 닫아도 남는다(lib/drafts)
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from 'lucide-react'
@@ -17,6 +17,7 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
+import { BRIEF_MAX } from '@shared/taskBrief'
 import type { Attachment, Task } from '@shared/types'
 import { createThenStartManual, type CreatedCard } from './newTaskSend'
 import { Adv } from '../talkKit'
@@ -40,6 +41,7 @@ export function NewTaskDialog() {
   const [who, setWho] = useDraft(`${K}who`, '')
   const [labId, setLabId] = useDraft(`${K}lab`, '')
   const [detail, setDetail] = useDraft(`${K}detail`, '')
+  const [doneWhen, setDoneWhen] = useDraft(`${K}doneWhen`, '')
   const [manual, setManual] = useDraft(`${K}manual`, '')
   const [isAutonomous, setIsAutonomous] = useDraft(`${K}auto`, false)
   const files = useDraftAttachments(`${K}files`)
@@ -59,10 +61,10 @@ export function NewTaskDialog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset?.nonce])
   // 쓰는 대로 저장된다(drafts) — 마지막으로 바뀐 시각만 보여 준다
-  const hasContent = Boolean(title || detail || files.files.length)
+  const hasContent = Boolean(title || detail || doneWhen || files.files.length)
   useEffect(() => {
     if (hasContent) setSavedAt(Date.now())
-  }, [title, detail, who, labId, files.files.length, hasContent])
+  }, [title, detail, doneWhen, who, labId, files.files.length, hasContent])
 
   // 담당: 직원 id 또는 팀(→ 리더)
   const target = useMemo(() => {
@@ -96,10 +98,11 @@ export function NewTaskDialog() {
   const send = async (isStart: boolean) => {
     if (!title.trim()) return
     // 보낼 값을 떼어 두고 먼저 비운 뒤 창을 닫는다 — 못 보내면 되돌리고 띠 알림의 '다시 시도'로 다시 연다
-    const kept = { title, who, labId, detail, manual: manualPick, isAutonomous, files: files.files }
+    const kept = { title, who, labId, detail, doneWhen, manual: manualPick, isAutonomous, files: files.files }
     const parentId = preset.parentId ?? null
     setTitle('')
     setDetail('')
+    setDoneWhen('')
     setManual('')
     setIsAutonomous(false)
     files.clear()
@@ -107,7 +110,7 @@ export function NewTaskDialog() {
     const [kind, scopeId, manualName] = kept.manual.split('|')
     const useManual = isStart && Boolean(manualName)
     // 같은 입력이면 같은 카드 — 매뉴얼 시작만 실패해 다시 보낼 때 카드를 또 만들지 않게 기억해 둔 카드와 맞춰 본다
-    const key = JSON.stringify([kept.title.trim(), kept.detail.trim(), kept.who, kept.labId, kept.isAutonomous, parentId, kept.files.map((f) => [f.name, f.size, f.type])])
+    const key = JSON.stringify([kept.title.trim(), kept.detail.trim(), kept.doneWhen.trim(), kept.who, kept.labId, kept.isAutonomous, parentId, kept.files.map((f) => [f.name, f.size, f.type])])
     const res = await createThenStartManual({
       key,
       remembered: createdRef.current,
@@ -123,6 +126,8 @@ export function NewTaskDialog() {
           parentId,
           start: isStart && !useManual && Boolean(target),
           ...(kept.isAutonomous && !IS_REMOTE_SCREEN ? { isAutonomous: true } : {}),
+          // 완료 기준은 적었을 때만 보낸다 — 비면 예전과 같은 내용
+          ...(kept.doneWhen.trim() ? { doneWhen: kept.doneWhen.trim() } : {}),
         }),
       startManual: useManual
         ? (task, attachments) => window.office.startRun({ manualName, scope: { kind: kind as 'lab' | 'team', id: scopeId }, input: `${task.title}${task.detail ? `\n${task.detail}` : ''}`, attachments, taskId: task.id })
@@ -136,6 +141,7 @@ export function NewTaskDialog() {
     } else {
       setTitle((v) => keepNewer(v, kept.title))
       setDetail((v) => keepNewer(v, kept.detail))
+      setDoneWhen((v) => keepNewer(v, kept.doneWhen))
       setManual((v) => v || kept.manual)
       setIsAutonomous((v) => v || kept.isAutonomous)
       files.restore(kept.files)
@@ -228,6 +234,11 @@ export function NewTaskDialog() {
       <label className="flex flex-col gap-1.5">
         <span className={label}>{t('wk.new.detail')}</span>
         <Textarea value={detail} onChange={(e) => setDetail(e.target.value)} {...files.bind} placeholder={t('wk.new.detailPh')} className="max-h-72 min-h-24" />
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>{t('wk.new.doneWhen')}</span>
+        <Textarea value={doneWhen} onChange={(e) => setDoneWhen(e.target.value)} maxLength={BRIEF_MAX} rows={2} placeholder={t('wk.new.doneWhenPh')} className="max-h-40 min-h-16" />
+        <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.doneWhenHint')}</span>
       </label>
       <div className="flex flex-col gap-1.5">
         <span className={label}>{t('wk.new.attach')}</span>

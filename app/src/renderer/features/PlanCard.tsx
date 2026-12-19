@@ -11,6 +11,7 @@ import { Avatar } from './StaffCard'
 import { useTutorialTaskId } from './Tutorial'
 import { DuoIcon } from '@/components/duo-icon'
 import { PlanMarksLegend, PlanStepTags, planStepMarks } from './work/PlanStepTags'
+import { PlanSizeTag } from './work/TaskInsights'
 
 /** 리드의 기획안: 기획서와 하위 업무 안을 보고 승인(배정)하거나 피드백과 함께 다시 */
 export function PlanCard({ task, isCompact = false }: { task: Task; isCompact?: boolean }) {
@@ -56,6 +57,7 @@ export function PlanCard({ task, isCompact = false }: { task: Task; isCompact?: 
         <summary className="text-muted-foreground cursor-pointer text-xs font-semibold">{t('planCard.spec')}</summary>
         <Markdown className="bg-muted mt-1 max-h-80 overflow-y-auto rounded-lg p-3 text-xs">{plan.spec}</Markdown>
       </details>
+      <PlanSizeTag size={plan.size} />
       <div className="flex flex-col gap-1.5">
         <span className="text-muted-foreground text-xs font-semibold">{t('planCard.subtasks', { count: plan.subtasks.length })}</span>
         {plan.subtasks.map((st, i) => {

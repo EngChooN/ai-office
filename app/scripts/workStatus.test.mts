@@ -20,7 +20,8 @@ const st = (over: Partial<WorkStatus> = {}): WorkStatus => ({ state: 'queued', w
 
 test('상태 이름은 다섯 개, 보드 순서대로', () => {
   assert.deepEqual([...WORK_STATES], ['queued', 'working', 'awaitingUser', 'review', 'done'])
-  assert.equal(workStateLabel('awaitingUser', 'ko'), '대표 응답 대기')
+  // 기획서 9절: 상태 글 통일 "대표님 확인 기다리는 중" (좁은 자리용 옛 글은 workStatus.state.awaitingUserShort)
+  assert.equal(workStateLabel('awaitingUser', 'ko'), '대표님 확인 기다리는 중')
   assert.equal(workStateLabel('done', 'en'), 'Done')
 })
 

@@ -1858,7 +1858,7 @@ export interface OfficeApi {
    * isAutonomous(자율 진행) 켜기는 PC에서만. assigneeId: 담당을 정한 채 할 일로 · parentId: 하위 업무로(기획 childIds엔 안 넣음)
    * · start: 담당이 있으면 바로 맡긴다(= createTask + assignTask). 없는 직원·카드 id는 무시. 돌려주는 카드는 맡긴 뒤 상태
    */
-  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Promise<Task>
+  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean; doneWhen?: string }): Promise<Task>
   /** isAutonomous: 휴대폰에서는 끄기만 */
   updateTask(taskId: string, patch: Partial<Pick<Task, 'title' | 'detail' | 'status' | 'teamId' | 'labId' | 'assigneeId' | 'isAutonomous'>>): Promise<void>
   assignTask(taskId: string, staffId: string): Promise<void>
