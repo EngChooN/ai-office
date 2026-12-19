@@ -1,7 +1,7 @@
 // 업무 속도·품질 개선 화면 조각 — docs/plans/plan-work-speed-quality-3-10.md 3·4·7·8·9·10절
 // 값이 없으면 아무것도 그리지 않는다 (옛 카드·표시 없는 카드는 지금 화면 그대로)
 import { useState } from 'react'
-import { ArrowRightIcon, HourglassIcon, RotateCcwIcon } from 'lucide-react'
+import { ArrowRightIcon, ChevronDownIcon, HourglassIcon, RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
@@ -113,12 +113,14 @@ export function NoProofTag({ task, isStatic, className }: { task: Task; isStatic
   // 창 머리처럼 설명이 따로 있는 곳은 누르지 않는 이름표만 (창을 열 때 첫 초점을 가져가지 않게)
   if (isStatic) return <span title={t('wk.evidence.noneTip')} className={cn('inline-flex h-5 w-fit shrink-0 items-center rounded-full bg-(--fill) px-2 text-[11px] leading-none font-semibold whitespace-nowrap text-muted-foreground max-md:h-6 max-md:text-[13px]', className)}>{t('wk.evidence.none')}</span>
   return (
-    <details className={cn('max-w-full', className)}>
+    <details className={cn('group max-w-full', className)}>
       <summary
         title={t('wk.evidence.noneTip')}
-        className="focus-ring hit-44 relative inline-flex h-5 w-fit cursor-pointer list-none items-center rounded-full bg-(--fill) px-2 text-[11px] leading-none font-semibold whitespace-nowrap text-muted-foreground max-md:h-6 max-md:text-[13px] [&::-webkit-details-marker]:hidden"
+        className="focus-ring hit-44 relative inline-flex h-5 w-fit cursor-pointer list-none items-center gap-0.5 rounded-full bg-(--fill) pr-1.5 pl-2 text-[11px] leading-none font-semibold whitespace-nowrap text-muted-foreground max-md:h-6 max-md:text-[13px] [&::-webkit-details-marker]:hidden"
       >
         {t('wk.evidence.none')}
+        {/* 누르면 설명이 펼쳐진다는 표시 — 펼치면 위로 뒤집힌다 */}
+        <ChevronDownIcon aria-hidden className="size-3 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none max-md:size-3.5" />
       </summary>
       <span role="note" className="mt-1 block text-xs leading-[18px] text-muted-foreground phone:text-sm phone:leading-5">{t('wk.evidence.noneTip')}</span>
     </details>
@@ -249,12 +251,14 @@ export function LineAlertBox({ task, alert, className }: { task: Task; alert: Li
   const n = owner?.queuedTaskIds?.length ?? 0
   const candidates = alert.candidates.map((id) => staff.find((s) => s.id === id)).filter((s): s is Staff => Boolean(s))
   const hint = alert.blocked === 'plan' ? 'wk.line.planHint' : candidates.length ? 'wk.line.moveHint' : 'wk.line.noneHint'
+  const moveCount = alert.blocked === 'plan' ? 0 : candidates.length
   return (
     <div role="note" className={cn('flex flex-col gap-2 rounded-(--r-in) bg-(--wait-bg) px-3 py-2.5', className)}>
       <p className="m-0 text-[13px] leading-5 font-bold text-(--wait) phone:text-base phone:leading-6">{t('wk.line.alert', { name: owner?.name ?? '', n })}</p>
       <p className="m-0 text-[13px] leading-5 phone:text-base phone:leading-6">{t(hint)}</p>
-      <div className="flex flex-wrap gap-2 phone:[&>button]:flex-auto">
-        {alert.blocked !== 'plan' &&
+      {/* 버튼은 모두 같은 너비 (가장 긴 버튼에 맞춤) — 두 칸씩, 셋이면 다음 줄로. 폰은 가로를 채운다 */}
+      <div className={cn('grid w-fit max-w-full gap-2 phone:w-full', moveCount ? 'grid-cols-2' : 'grid-cols-1')}>
+        {moveCount > 0 &&
           candidates.map((c) => (
             <Button
               key={c.id}
