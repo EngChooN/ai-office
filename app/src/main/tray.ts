@@ -44,10 +44,11 @@ export class OfficeTray {
       return
     }
     if (!this.tray) {
-      // 맥 메뉴바는 코드로 그린 흑백 템플릿(말풍선 + 직원), 윈도우 알림 영역은 16px 전용 컬러 아이콘(배율 높은 화면은 trayWin@2x.png를 알아서 쓴다)
+      // 맥 메뉴바는 코드로 그린 흑백 템플릿(말풍선 + 직원), 윈도우 알림 영역은 크기별로 따로 그린 컬러 그림(직원과 모니터)을 묶은 ICO.
+      // 윈도우는 PNG를 주면 1배 그림 하나만 늘려 써서(@2x는 무시) 125·150% 배율에서 흐려진다. ICO 경로를 주면 시스템 작은 아이콘 크기(16·20·24·32…)에 맞는 그림을 고른다
       const dir = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'build')
       this.hasDot = false
-      this.tray = new Tray(IS_WINDOWS ? nativeImage.createFromPath(path.join(dir, 'trayWin.png')) : trayMacIcon(false))
+      this.tray = new Tray(IS_WINDOWS ? path.join(dir, 'trayWin.ico') : trayMacIcon(false))
       // 윈도우는 아이콘을 왼쪽 클릭해도 메뉴 대신 사무실이 열리는 게 익숙하다 (메뉴는 오른쪽 클릭)
       if (IS_WINDOWS) this.tray.on('click', () => this.actions.open())
     }
