@@ -47,9 +47,10 @@ def edge_dist(maxw=161, step=4):
 
 DIST = edge_dist()                    # 0(가장자리) ~ 80(안쪽)
 RIM_ZONE = DIST < 14                  # 그림이 테두리 빛을 받아도 되는 띠
-CORE_ART = ART & ~RIM_ZONE            # 절대 안 바뀌는 그림
+BUBBLE = (X >= 640) & (X <= 870) & (Y >= 140) & (Y <= 360)   # 말풍선은 테두리 빛도 받지 않음
+CORE_ART = ART & (~RIM_ZONE | BUBBLE)  # 절대 안 바뀌는 그림
 FREE = (~ART).astype(np.float32) * BODY
-RIM_ART_OK = (ART & RIM_ZONE).astype(np.float32)
+RIM_ART_OK = (ART & RIM_ZONE & ~BUBBLE).astype(np.float32)
 
 # 몸통 중심 기준 방향(굴절·빛 위치용)
 CX, CY = 512.0, 520.0
