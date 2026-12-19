@@ -100,17 +100,21 @@ def icon2():
     return im
 
 # ⑤ 1.0 계승 — 주황 그라데이션 + 말풍선 + 밝은 나무 책상(상판이 아래 1/3)
-def icon5(text=False):
+ICON5_BG = [(0, '#f29a6c'), (0.5, '#de7e54'), (1, '#b5532f')]
+ICON5_GLOW = ('#ffe2c4', 120)
+
+# bg·glow만 바꾸면 바탕색 시안(bg_variants.py). 기본값이면 원래 ⑤안과 같음.
+def icon5(text=False, bg=ICON5_BG, glow_c=ICON5_GLOW):
     unit, m = seat('seat-desk-bamboo-back-chair-wood')
     k = 15
     crop = (6, 0, 55, 44)
     u = up(unit.crop(crop), k)
-    body = vgrad([(0, '#f29a6c'), (0.5, '#de7e54'), (1, '#b5532f')])
+    body = vgrad(bg)
     x = (S - u.width) // 2 - 70; y = B1 - u.height + 2
     if text: y -= 120
     mb = m['monitorBox']
     cx = x + (mb['x'] - crop[0] + mb['w'] / 2) * k; cy = y + (mb['y'] - crop[1] + mb['h'] / 2) * k
-    body = Image.alpha_composite(body, glow('#ffe2c4', (cx - 240, cy - 240, cx + 240, cy + 240), 110, 120))
+    body = Image.alpha_composite(body, glow(glow_c[0], (cx - 240, cy - 240, cx + 240, cy + 240), 110, glow_c[1]))
     paste(body, u, x, y)
     if os.path.exists(os.path.join(OUT, EMOTE5)):
         e = up(load(EMOTE5), k)

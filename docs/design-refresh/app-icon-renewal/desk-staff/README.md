@@ -16,3 +16,10 @@
 - 그림: 앱 코드(`plCellFrom`·`officePixels`·`artRoom`·`artEmote`)로 1배 원본을 뽑아(`tool/out/`) 정수 배율 NEAREST로만 키움. 새로 그린 것은 바탕·불빛·그림자·④의 어둡게 덮기뿐
 - 다시 만들기: `app/`에서 `node ../docs/design-refresh/app-icon-renewal/desk-staff/tool/export-seat.mts`(직원+책상), 방은 `tool/render.mts`, 그다음 이 폴더 `tool/`에서 `python3 compose.py`
 - ⑤의 검은 머리·글자 변형은 만들지 않음(갈색 머리 그대로)
+
+## ⑤안 바탕색 시안 (2026-12-19)
+- `bg-variants/icon-5-bg-<색>.png` 8장: cream·mint·sky·lavender·yellow·navy·gray·brand(앱 포인트 `--primary #0A64D6`)
+- 바탕 그라데이션과 모니터 뒤 불빛 색만 바뀜. 그림 부분은 ⑤안과 차이 0(자동 비교).
+- 모음판 `bg-variants/bg-variants-sheet.png`(0번은 원래 주황), 작은 크기 비교판 `bg-variants/bg-variants-compare.png`
+- 32px: navy는 의자·모니터가 바탕에 묻혀 약함, 나머지 7장은 직원·모니터 읽힘.
+- 다시 만들기: `cd tool && python3 bg_variants.py`
