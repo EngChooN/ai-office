@@ -179,6 +179,7 @@ export default {
   'wk.card.reportAt': { ko: '보고 도착 {time}', en: 'report arrived {time}', ja: '報告到着 {time}', zh: '汇报送达 {time}' },
   'wk.card.noReport': { ko: '아직 보고가 없어요. 직원이 일을 끝내면 여기에 보고가 와요.', en: 'No report yet. It arrives here when the work is done.', ja: 'まだ報告はありません。仕事が終わるとここに届きます。', zh: '还没有汇报。员工完成后会显示在这里。' },
   'wk.card.history': { ko: '단계 기록', en: 'Step history', ja: '段階の記録', zh: '阶段记录' },
+  'wk.card.historyStarted': { ko: '순서가 와서 시작함', en: 'Started its turn', ja: '順番が来て開始', zh: '轮到后开始' },
   'wk.card.historyRework': { ko: '대표가 다시 요청함', en: 'You asked for a redo', ja: '代表が再依頼', zh: '你要求重做' },
   'wk.card.cue': { ko: '아래로 더 있어요', en: 'More below', ja: '下にまだあります', zh: '下方还有内容' },
   'wk.closeAsk.title': { ko: '닫을까요?', en: 'Close this window?', ja: '閉じますか？', zh: '要关闭吗？' },

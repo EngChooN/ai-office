@@ -194,6 +194,10 @@ export function openDb() {
   // 상태 보드 단계 시각 기록 — [{ state, at }] (JSON) · 대표가 '다시 요청'한 시각
   if (!taskCols.includes('history')) db.exec('ALTER TABLE task ADD COLUMN history TEXT')
   if (!taskCols.includes('rework_at')) db.exec('ALTER TABLE task ADD COLUMN rework_at INTEGER')
+  // 완료 기준·확인 방법(글) · 완료 보고 증거 감지 결과(JSON)
+  if (!taskCols.includes('done_when')) db.exec('ALTER TABLE task ADD COLUMN done_when TEXT')
+  if (!taskCols.includes('check_how')) db.exec('ALTER TABLE task ADD COLUMN check_how TEXT')
+  if (!taskCols.includes('evidence')) db.exec('ALTER TABLE task ADD COLUMN evidence TEXT')
   // 업무 요청 목록 — [{ id, kind, text, at, chatId, room, toStaffId, state, note }] (JSON). 옛 행은 없고 읽을 때 처음 요청을 채운다
   if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
   // 담당이 이 카드를 끝내며 올린 보고 말풍선 — { chatId, room } (JSON). 옛 행은 없고 찾을 때 보고 기록에서 고른다 (taskReportLink)
@@ -886,6 +890,9 @@ interface TaskRow {
   rework_at?: number | null
   requests?: string | null
   report_chat?: string | null
+  done_when?: string | null
+  check_how?: string | null
+  evidence?: string | null
 }
 
 export function loadTasks(): Task[] {
@@ -915,8 +922,18 @@ export function loadTasks(): Task[] {
     ...(typeof r.rework_at === 'number' ? { reworkAt: r.rework_at } : {}),
     ...parseRequestsCol(r.requests),
     ...parseReportChat(r.report_chat),
+    ...(r.done_when ? { doneWhen: r.done_when } : {}),
+    ...(r.check_how ? { checkHow: r.check_how } : {}),
+    ...parseEvidence(r.evidence),
     work: normalizeWork(parseJson<unknown>(r.work_status ?? null), r.status),
   }))
+}
+
+function parseEvidence(raw: string | null | undefined): Pick<Task, 'evidence'> {
+  const v = parseJson<unknown>(raw ?? null)
+  if (!v || typeof v !== 'object') return {}
+  const o = v as Record<string, unknown>
+  return { evidence: { commit: o.commit === true, test: o.test === true, capture: o.capture === true, file: o.file === true } }
 }
 
 function parseHistory(raw: string | null | undefined): Pick<Task, 'history'> {
@@ -964,12 +981,13 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
-       history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat`,
+       history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat,
+       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -981,6 +999,9 @@ export function upsertTask(t: Task) {
     t.reworkAt ?? null,
     t.requests?.length ? JSON.stringify(t.requests) : null,
     t.reportChat ? JSON.stringify(t.reportChat) : null,
+    t.doneWhen ?? null,
+    t.checkHow ?? null,
+    t.evidence ? JSON.stringify(t.evidence) : null,
   )
 }
 

@@ -35,6 +35,11 @@ const isFinished = (c: Child) => c.status === 'review' || c.status === 'done'
 const REVIEW_STEP = /리뷰|검토|review|レビュー|审查|评审|審査/i
 const QA_STEP = /QA|품질|검수|회귀|시험|테스트|quality|regression|test|テスト|品質|检查|质量|测试|回归/i
 
+/** 리뷰·품질 확인 단계인가 (제목·담당 직무의 낱말로 가린다) — canSkipReview와 같은 낱말 판정 */
+export function isCheckStep(title: string, role = ''): boolean {
+  return REVIEW_STEP.test(title) || QA_STEP.test(title) || REVIEW_STEP.test(role) || QA_STEP.test(role)
+}
+
 /** 검토 생략 표시를 받을 수 있는 단계인가: 리뷰·품질 확인 단계와 마지막 단계는 안 된다 (제목·담당 직무의 낱말로 가린다) */
 export function canSkipReview(title: string, role: string, isLast: boolean): boolean {
   return !isLast && !REVIEW_STEP.test(title) && !QA_STEP.test(title) && !REVIEW_STEP.test(role) && !QA_STEP.test(role)

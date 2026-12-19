@@ -684,6 +684,32 @@ export interface Task {
   reportChat?: TaskReportChat
   /** 완료 보고(검토·완료) 때 반영 체크가 안 된 추가·수정 요청 수 — 화면 노란 표시. 저장하지 않고 저장·읽기 때 계산 (normalizeRequests) */
   unresolvedRequests?: number
+  /** 완료 기준 — 무엇이 되면 끝인지 (선택, 500자). 값이 있으면 직원 지시문에 항상 붙는다 (shared/taskBrief.ts) */
+  doneWhen?: string
+  /** 확인 방법 — 무엇을 돌리거나 보면 확인되는지 (선택, 500자) */
+  checkHow?: string
+  /** 완료 보고의 증거 감지 결과 — 끝날 때 한 번 계산 (shared/evidence.ts). 칸이 없는 옛 카드엔 '증거 없음' 표시를 달지 않는다 */
+  evidence?: TaskEvidence
+}
+
+/** 완료 보고에서 보인 증거 종류 — 하나도 없을 때만 화면에 작은 '증거 없음' 표시 */
+export interface TaskEvidence {
+  commit: boolean
+  test: boolean
+  capture: boolean
+  file: boolean
+}
+
+/** 줄 긴 직원 알림 한 건 — 화면이 [옮기기] 제안으로 쓴다 (옮기기는 사람 클릭으로만) */
+export interface LineAlert {
+  staffId: string
+  taskId: string
+  /** 줄에 선 시각 */
+  since: number
+  /** 옮길 수 있는 같은 직무의 쉬는 직원 (최대 2명) */
+  candidates: string[]
+  /** 옮길 수 없는 까닭 — plan: 기획에 묶인 단계 */
+  blocked?: 'plan'
 }
 
 /** 보고 말풍선 위치 — room '' = 전체 방 */
@@ -730,7 +756,7 @@ export interface TaskRequest {
 
 /** 카드 기록 한 줄에 붙는 까닭 — assigneeLeft: 담당자가 퇴사해 할 일로 돌아옴 (officeMsg.taskAssigneeLeft) */
 /** 단계 기록 줄의 까닭: 담당자 퇴사로 할 일로 돌아옴 · 대표가 '다시 요청'함 */
-export type TaskHistoryNote = 'assigneeLeft' | 'rework'
+export type TaskHistoryNote = 'assigneeLeft' | 'rework' | 'started'
 
 export interface TaskFailure {
   at: number
@@ -772,12 +798,17 @@ export interface PlanSubtask {
   isParallel?: boolean
   /** 작은 단계라 이 단계 결과를 리더 검토 없이 다음으로 넘겨도 된다 — 참일 때만 저장. 없으면 리더 검토 */
   skipsReview?: boolean
+  /** 완료 기준·확인 방법 (선택) — 하위 카드를 만들 때 카드로 옮긴다 */
+  doneWhen?: string
+  checkHow?: string
 }
 
 /** waiting: 대표 확인 대기 · revise: 피드백 받고 다시 기획 중 · approved: 하위 업무 진행 중 */
 export type PlanStatus = 'waiting' | 'revise' | 'approved'
 
 export interface TaskPlan {
+  /** 리더가 정한 일 크기 — 없으면 지금과 같다. 앱은 어긋날 때 리더에게만 알린다 */
+  size?: 'small' | 'medium' | 'large'
   spec: string
   subtasks: PlanSubtask[]
   status: PlanStatus
@@ -1311,6 +1342,8 @@ export interface OfficeSnapshot {
   staffCommands?: Record<string, StaffCommand[]>
   /** 첫 업무 튜토리얼 진행 상태 (옛 main이면 없다) */
   tutorial?: TutorialSnapshot
+  /** 줄 긴 직원 알림·옮기기 제안 (줄이 3건 이상이거나 30분 넘게 기다리는 카드 — 옮기기는 사람 클릭으로만, 기존 updateTask 담당 바꾸기) */
+  lineAlerts?: LineAlert[]
 }
 
 /** 자동결재가 대신 처리한 한 건 (결재함 "자동 처리됨" 목록) */

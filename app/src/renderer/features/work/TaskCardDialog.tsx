@@ -370,7 +370,7 @@ function openRequestChat(r: TaskRequest) {
 }
 
 /** 단계 기록 줄의 까닭 (담당자 퇴사 · 다시 요청) */
-const HISTORY_NOTE_KEY = { assigneeLeft: 'officeMsg.taskAssigneeLeft', rework: 'wk.card.historyRework' } as const satisfies Record<TaskHistoryNote, TKey>
+const HISTORY_NOTE_KEY = { assigneeLeft: 'officeMsg.taskAssigneeLeft', rework: 'wk.card.historyRework', started: 'wk.card.historyStarted' } as const satisfies Record<TaskHistoryNote, TKey>
 
 function ReportTab({ task }: { task: Task }) {
   const history = task.history ?? []

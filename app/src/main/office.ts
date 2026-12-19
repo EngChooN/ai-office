@@ -62,6 +62,7 @@ import {
   type TaskFailure,
   type TaskRequest,
   type TaskPlan,
+  type LineAlert,
   type AiProvider,
   type QuickChatInput,
   type QuickChatStats,
@@ -128,7 +129,7 @@ import { countsAsStaff, QUICK_ROOM_PREFIX, quickModel, quickRoomId, quickStaffId
 import { chatLogMarkdown } from '../shared/chatLogExport'
 import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
 import type { RoomMediaKind } from '../shared/roomMedia'
-import { mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
+import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
 import { draftCovered, isSameRule, matchRule, ruleLabel, type ApprovalRule } from '../shared/approvalRules'
 import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../shared/askDecision'
 import { findPendingDuplicate } from '../shared/pendingAsk'
@@ -228,6 +229,11 @@ import { autoWaitReason, autoActionKey, autoKindOf, autoStep, autoSummaryText, a
 import { HELP_MAX_PER_TASK, HELP_TEXT_MAX, HelpLedger, mustUseHelp, helpTargetIds, helpCtxOf, inHelpContext, isHelpWaiting, type HelpCtx } from '../shared/helpRequest'
 import { AUTONOMY_TEXT_ASK_MAX, autonomyVerdict, fallbackAnswers, isFullAutonomy, isTaskAutonomous, markProxyAnswers, nextTextAskRetry, resolveAutonomy } from '../shared/autonomy'
 import { clipLeaderReport } from '../shared/memberReport'
+import { briefBlock, cleanBrief } from '../shared/taskBrief'
+import { cleanSize, planSizeWarnings } from '../shared/planSize'
+import { evidenceOf } from '../shared/evidence'
+import { lineAlertOf, moveCandidates } from '../shared/lineAlert'
+import { ownerWaitDue, waitLabel, waitTime } from '../shared/workWait'
 import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
 import { commitAll, folderState, headCommit, pushAndPr, repoRoot, restoreFiles, snapshotTree, treeDiff, workBaseStillValid, workChanges } from './review'
 import { readCodexExternalDay, readExternalDay } from './transcript'
@@ -400,6 +406,14 @@ export class Office extends EventEmitter<{
   private companyLevelMax = 0
   /** 업무 카드는 한 사람에게 한 번에 하나씩 — 일하는 중이면 끝날 때까지 기다리는 카드 */
   /** keepResult: '다시 요청'으로 줄 선 카드 — 차례가 와도 지난 보고를 새 보고가 올 때까지 남긴다 */
+  /** 줄에 선 시각(메모리) — 줄 알림 B 조건과 '줄 기다림' 기록 */
+  private queuedAt = new Map<string, number>()
+  /** 직원별 줄 알림 상태 — 마지막 알림 시각·지난번 줄이 길었나·이미 알린 맨 앞 카드 */
+  private lineState = new Map<string, { lastAlertAt: number | null; wasLong: boolean; alerted: Set<string> }>()
+  /** 대표 답 대기 다시 알림을 보낸 대기 (taskId:waitingSince) */
+  private ownerWaitReminded = new Set<string>()
+  /** 이 카드를 하는 동안 캡처 도구(report_image·capture_screen)를 쓴 카드 — 증거 감지용 */
+  private captureTasks = new Set<string>()
   private taskQueue = new Map<string, { taskId: string; context: string; keepResult?: boolean; isAggregate?: boolean }[]>()
   /** 인터넷이 끊겨 멈춘 직원의 받은 일·대기 카드 — 연결되면 이어 간다 (저장하지 않는다: 앱을 끄면 사라진다) */
   private netParked = new NetParking<Origin, { taskId: string; context: string; keepResult?: boolean; isAggregate?: boolean }>()
@@ -784,6 +798,7 @@ export class Office extends EventEmitter<{
         this.pruneApprovalRecords()
       }
       this.releaseHeldIfRecovered()
+      this.checkWaitAlerts()
       this.runDueSchedules()
       this.runDueChatReservations()
       this.runDemoDayIfDue()
@@ -849,6 +864,7 @@ export class Office extends EventEmitter<{
       secretary: this.secretaryState(),
       staffCommands: Object.fromEntries([...this.commands].map(([id, c]) => [id, c.list.map((cmd) => ({ ...cmd, localizedDescription: this.describeCommand(cmd) }))])),
       tutorial: this.tutorial.snapshot(),
+      ...(this.lineAlertList().length ? { lineAlerts: this.lineAlertList() } : {}),
     }
   }
 
@@ -3306,7 +3322,7 @@ export class Office extends EventEmitter<{
    * - continue: 하던 일을 멈추고 새 지시를 먼저 전한다 (대표의 끼어들기와 같다 — 하던 업무 카드는 이어 간다)
    * - replace: 하던 일을 버린다 (받은 카드·대기 카드는 할 일로 — 중단과 같은 정리) 그 뒤 새 지시를 보낸다
    */
-  private delegateFrom(staffId: string, member: string, instruction: string, interrupt?: 'continue' | 'replace'): string {
+  private delegateFrom(staffId: string, member: string, instruction: string, interrupt?: 'continue' | 'replace', brief: { doneWhen?: string; checkHow?: string } = {}): string {
     // 도움 요청으로 받은 일에서는 위임으로 깊이·대상·횟수 제한을 우회하지 못한다 (재위임 결과를 기다리며 보류한 요청도 포함)
     if (inHelpContext(this.helpOriginsOf(staffId))) return t('staff.tool.help.noBypass')
     const candidates = this.delegatesOf(staffId)
@@ -3323,7 +3339,9 @@ export class Office extends EventEmitter<{
     // 리더가 하던 카드를 위임에 잇는다 — 팀원이 끝내기 전에 리더 턴이 끝나도 그 카드는 완료가 아니다 (대표 지적 12-06)
     const parent = this.delegateParentOf(staffId)
     const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}), ...parent }
-    const msg = t('staff.msg.delegated', { lead: lead.name, instruction })
+    // 완료 기준·확인 방법이 있으면 지시 끝에 항상 붙인다 (없으면 글자 하나도 안 달라진다)
+    const briefText = briefBlock(brief)
+    const msg = t('staff.msg.delegated', { lead: lead.name, instruction: briefText ? `${instruction}\n\n${briefText}` : instruction })
     if (!isBusy) {
       this.instruct(target.id, msg, origin)
       return t('staff.tool.delegate.done', { name: target.name })
@@ -3660,8 +3678,10 @@ export class Office extends EventEmitter<{
             member: z.string().describe(t('staff.tool.delegate.member')),
             instruction: z.string().describe(t('staff.tool.delegate.instruction')),
             interrupt: z.enum(['continue', 'replace']).optional().describe(t('staff.tool.delegate.interrupt')),
+            doneWhen: z.string().optional().describe(t('staff.tool.doneWhen')),
+            checkHow: z.string().optional().describe(t('staff.tool.checkHow')),
           },
-          async ({ member, instruction, interrupt }) => (this.noteActed(staffId), text(this.delegateFrom(staffId, member, instruction, interrupt))),
+          async ({ member, instruction, interrupt, doneWhen, checkHow }) => (this.noteActed(staffId), text(this.delegateFrom(staffId, member, instruction, interrupt, { doneWhen: cleanBrief(doneWhen), checkHow: cleanBrief(checkHow) }))),
         ),
         ...(this.helpTargetsOf(staffId).length > 0
           ? [
@@ -3715,6 +3735,7 @@ export class Office extends EventEmitter<{
             if (!fs.existsSync(file) || !mimeOf(file).startsWith('image/')) return text(t('staff.tool.image.missing'))
             const att = importFile(file)
             this.log(staffId, 'reply', caption, [att])
+            this.noteCapture(staffId)
             this.postChat(staffId, caption, [att], undefined, undefined, false, this.threadMetaOf(this.threadTaskOf(staffId)))
             if (!this.taskOriginOf(staffId)) this.recordLooseGallery(staffId, (list, who, now) => ({ entry: looseImageEntry(list, att, caption, who, now), absorbed: null }))
             return text(t('staff.tool.image.done'))
@@ -3790,6 +3811,7 @@ export class Office extends EventEmitter<{
             const att = importFile(file)
             fs.rmSync(file, { force: true })
             this.log(staffId, 'reply', caption, [att])
+            this.noteCapture(staffId)
             this.postChat(staffId, caption, [att], undefined, undefined, false, this.threadMetaOf(this.threadTaskOf(staffId)))
             if (!this.taskOriginOf(staffId)) this.recordLooseGallery(staffId, (list, who, now) => ({ entry: looseImageEntry(list, att, caption, who, now), absorbed: null }))
             return text(t('staff.tool.screen.done'))
@@ -3812,14 +3834,17 @@ export class Office extends EventEmitter<{
                   assignee: z.string().describe(t('staff.tool.plan.assignee')),
                   parallel: z.boolean().optional().describe(t('staff.tool.plan.parallel')),
                   skipReview: z.boolean().optional().describe(t('staff.tool.plan.skipReview')),
+                  doneWhen: z.string().optional().describe(t('staff.tool.doneWhen')),
+                  checkHow: z.string().optional().describe(t('staff.tool.checkHow')),
                 }),
               )
               .min(1),
+            size: z.string().optional().describe(t('staff.tool.plan.size')),
             task: z.string().optional().describe(t('staff.tool.plan.task', { mark: t('staff.msg.boardMark') })),
             title: z.string().optional().describe(t('staff.tool.plan.title')),
             absorbs: z.array(z.string()).optional().describe(t('staff.tool.plan.absorbs')),
           },
-          async ({ summary, why, decided, spec, subtasks, task: taskTitle, title, absorbs }) => {
+          async ({ summary, why, decided, spec, subtasks, size, task: taskTitle, title, absorbs }) => {
             this.noteActed(staffId)
             if (inHelpContext(this.helpOriginsOf(staffId))) return text(t('staff.tool.help.noBypass'))
             // 한 번에 여러 업무를 받았을 수 있으니 카드 제목으로 어느 업무의 기획안인지 고른다
@@ -3877,8 +3902,11 @@ export class Office extends EventEmitter<{
             // 동시·검토 생략 표시: 앱이 받지 않는 표시는 빼고 저장한다 (저장된 값 = 실제 적용값). 같은 묶음의 같은 직원·같은 폴더는 경고만 한다
             const rawSubtasks = subtasks.map((st) => {
               const m = candidates.find((c) => c.name === st.assignee)!
-              return { title: st.title, detail: st.detail, assigneeId: m.id, assigneeName: m.name, ...(st.parallel ? { isParallel: true } : {}), ...(st.skipReview ? { skipsReview: true } : {}) }
+              return { title: st.title, detail: st.detail, assigneeId: m.id, assigneeName: m.name, ...(st.parallel ? { isParallel: true } : {}), ...(st.skipReview ? { skipsReview: true } : {}), ...(cleanBrief(st.doneWhen) ? { doneWhen: cleanBrief(st.doneWhen) } : {}), ...(cleanBrief(st.checkHow) ? { checkHow: cleanBrief(st.checkHow) } : {}) }
             })
+            // 일 크기: 어긋나도 막지 않고 리더에게만 알린다 (연습 기획은 표시를 모두 무시)
+            const planSize = task.isPractice ? undefined : cleanSize(size)
+            const sizeWarns = planSizeWarnings(planSize, rawSubtasks.map((st) => ({ title: st.title, role: this.hired.get(st.assigneeId ?? '')?.role ?? '' })))
             const markedSubtasks = normalizeMarks(rawSubtasks, (id) => this.hired.get(id ?? '')?.role ?? '', Boolean(task.isPractice))
             const droppedMarks = rawSubtasks.flatMap((st, i) => [
               ...(st.isParallel && !markedSubtasks[i].isParallel ? [`parallel: ${st.title}`] : []),
@@ -3888,11 +3916,14 @@ export class Office extends EventEmitter<{
             const markNote = [
               droppedMarks.length ? t('staff.tool.plan.ignoredMarks', { list: droppedMarks.join(', '), max: PARALLEL_GROUP_MAX }) : '',
               warns.sameStaff.length ? t('staff.tool.plan.warnSameStaff', { list: warns.sameStaff.map((i) => markedSubtasks[i].title).join(', ') }) : '',
+              sizeWarns.includes('smallMany') ? t('staff.tool.plan.sizeSmallMany', { n: markedSubtasks.length }) : '',
+              sizeWarns.includes('largeNoCheck') ? t('staff.tool.plan.sizeLargeNoCheck') : '',
               warns.sameFolder.length ? t('staff.tool.plan.warnSameFolder', { list: warns.sameFolder.map(([a, b]) => `${markedSubtasks[a].title} · ${markedSubtasks[b].title}`).join(', ') }) : '',
             ]
               .filter(Boolean)
               .join('\n')
             const plan: TaskPlan = {
+              ...(planSize ? { size: planSize } : {}),
               spec: sections ? withDecisionSections(spec, sections) : spec,
               subtasks: markedSubtasks,
               status: 'waiting',
@@ -3949,8 +3980,8 @@ export class Office extends EventEmitter<{
         defineTool(
           'add_task',
           t('staff.tool.add.desc'),
-          { title: z.string(), detail: z.string().optional(), assignee: z.string().optional().describe(t('staff.tool.add.assignee')) },
-          async ({ title, detail, assignee }) => {
+          { title: z.string(), detail: z.string().optional(), assignee: z.string().optional().describe(t('staff.tool.add.assignee')), doneWhen: z.string().optional().describe(t('staff.tool.doneWhen')), checkHow: z.string().optional().describe(t('staff.tool.checkHow')) },
+          async ({ title, detail, assignee, doneWhen, checkHow }) => {
             this.noteActed(staffId)
             // 도움 요청으로 받은 일에서는 업무 카드 생성·배정으로 요청 제한을 우회하지 못한다 (카드는 부탁한 사람·팀장 몫)
             if (inHelpContext(this.helpOriginsOf(staffId))) return text(t('staff.tool.help.noBypass'))
@@ -3959,7 +3990,7 @@ export class Office extends EventEmitter<{
             const lab = this.labsOf(staffId).find((l) => l.leadId === staffId) ?? null
             // 자율 업무를 하다 올린 카드는 자율을 물려받는다
             // 일하던 방을 카드에 실어 둔다 — 이 카드의 보고·질문이 담당자 소속 방이 아니라 그 일이 온 방으로 간다
-            const card = this.createTask({ title, detail: detail ?? '', teamId: this.teamOf(staffId)?.id ?? null, labId: lab?.id ?? null, isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []), room: this.workRoomOf(staffId) })
+            const card = this.createTask({ title, detail: detail ?? '', doneWhen, checkHow, teamId: this.teamOf(staffId)?.id ?? null, labId: lab?.id ?? null, isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []), room: this.workRoomOf(staffId) })
             // 담당자 이름은 나·내 시키기 대상만 인정한다 — 프로젝트·팀 밖 사람에게 카드로 일을 배정하는 우회를 막는다 (밖의 사람은 리더 간 협업 요청으로)
             const assignable = [this.hired.get(staffId), ...this.delegatesOf(staffId)]
             const named = assignee?.trim() ? assignable.find((s) => s?.name === assignee.trim()) : undefined
@@ -4108,6 +4139,7 @@ export class Office extends EventEmitter<{
     const team = this.teamOf(staffId)
     return mergeRefDocs(
       [
+        { label: '프로젝트 안내', docs: labGuideDocs(this.labsOf(staffId), Boolean(this.hired.get(staffId)?.ownCwd), isFile) },
         { label: '개인', docs: this.hired.get(staffId)?.refDocs ?? [] },
         ...(team ? [{ label: `팀 ${team.name}`, docs: team.refDocs ?? [] }] : []),
         ...this.labsOf(staffId).map((l) => ({ label: `프로젝트 ${l.name}`, docs: l.refDocs ?? [] })),
@@ -5126,7 +5158,7 @@ export class Office extends EventEmitter<{
    * 업무 카드를 만든다. assigneeId: 담당을 정해 둔 채 할 일로 · parentId: 그 카드의 하위 업무로 (기획 childIds에는 넣지 않는다)
    * · start: 담당이 있으면 바로 맡긴다(assignTask — 다른 일 중이면 대기열). 없는 직원·카드 id는 무시한다
    */
-  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
+  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
     // 업무 연습의 맡기기 걸음: 연습 직원에게 맡긴 일은 연습 카드로 (AI에게 보내지 않는다).
     // 연습 엔진의 createPracticeTask는 담당 없이 부르므로 여기에 다시 걸리지 않는다
     if (input.assigneeId && this.hired.get(input.assigneeId)?.isPractice) {
@@ -5136,10 +5168,12 @@ export class Office extends EventEmitter<{
     const now = Date.now()
     // 휴대폰에서 자율 진행을 켜면 PC에 알린다
     if (input.isAutonomous) this.notifyRemoteChange('notify.remoteAutonomy')
-    const { isAutonomous, room, assigneeId: wantAssignee, parentId: wantParent, start, ...rest } = input
+    const { isAutonomous, room, assigneeId: wantAssignee, parentId: wantParent, start, doneWhen, checkHow, ...rest } = input
+    const doneWhenText = cleanBrief(doneWhen)
+    const checkHowText = cleanBrief(checkHow)
     const assigneeId = wantAssignee && this.hired.has(wantAssignee) ? wantAssignee : null
     const parentId = wantParent && this.tasks.has(wantParent) ? wantParent : null
-    const task: Task = { id: crypto.randomUUID(), ...rest, ...(room !== undefined ? { room } : {}), labId: input.labId ?? null, status: 'todo', assigneeId, result: '', createdAt: now, updatedAt: now, ...(parentId ? { parentId } : {}), ...(isAutonomous ? { isAutonomous: true } : {}) }
+    const task: Task = { id: crypto.randomUUID(), ...rest, ...(doneWhenText ? { doneWhen: doneWhenText } : {}), ...(checkHowText ? { checkHow: checkHowText } : {}), ...(room !== undefined ? { room } : {}), labId: input.labId ?? null, status: 'todo', assigneeId, result: '', createdAt: now, updatedAt: now, ...(parentId ? { parentId } : {}), ...(isAutonomous ? { isAutonomous: true } : {}) }
     this.saveTask(task)
     if (start && assigneeId) this.assignTask(task.id, assigneeId)
     return this.tasks.get(task.id) ?? task
@@ -5180,22 +5214,109 @@ export class Office extends EventEmitter<{
       // 기본은 먼저 온 일 먼저(줄 서기). 대표가 결재 카드에서 '이 일 먼저'를 고른 기획의 단계면 맨 앞 — 하던 일은 끝까지 한 다음 (76절)
       const isFirst = Boolean(task.parentId && this.tasks.get(task.parentId)?.plan?.isFirst)
       this.taskQueue.set(staffId, enqueue(this.taskQueue.get(staffId) ?? [], { taskId, context, ...(keepResult ? { keepResult: true } : {}) }, isFirst))
+      this.queuedAt.set(taskId, Date.now())
       this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: keepResult ? task.result : '', plan: task.parentId ? task.plan : null, updatedAt: Date.now() })
       this.log(staffId, 'status', tk('log.queued', { title: task.title }))
       // 줄 섬 알림: 대표가 왜 안 시작하는지 알게
       const busyId = (this.origins.get(staffId) ?? []).flatMap((o) => (o.kind === 'task' && o.taskId !== taskId ? [o.taskId] : []))[0]
       const busy = busyId ? this.tasks.get(busyId) : undefined
       if (busy) this.emit('notify', { title: t('notify.queued', { title: task.title }), body: t('notify.queuedBody', { name: s.name, title: busy.title }), staffId })
+      this.checkLine(staffId)
       return
     }
     // 다시 돌리는 카드면 지난 보고·기획안을 비우고 새로 시작한다 (자율 진행의 글 질문 재지시 횟수도 새로)
     this.textAskRetries.delete(taskId)
+    const wasQueued = this.queuedAt.delete(taskId)
     this.saveTask({ ...task, assigneeId: staffId, status: 'doing', result: keepResult ? task.result : '', plan: null, updatedAt: Date.now() })
+    // 줄에 섰다가 이제 시작 — '줄 기다림'과 '작업'을 가르는 기록 (병목 보기)
+    if (wasQueued) {
+      const started = this.tasks.get(taskId)
+      if (started) this.saveTask({ ...started, history: noteTaskHistory(started.history, 'working', Date.now(), 'started') })
+    }
     const leadGuide = !task.parentId && this.delegatesOf(staffId).length ? `\n\n${t('staff.leadGuide')}` : ''
     // 지식 창고에서 이 업무와 관련 있는 상위 몇 개만 짧게 (토큰 절약 — 없으면 아무것도 붙이지 않는다)
     const brief = knowledgeBrief(pickKnowledge(this.knowledge, `${task.title}\n${task.detail}`))
     const knowledge = brief ? `\n\n${brief}` : ''
-    this.instruct(staffId, `${t('staff.msg.board', { title: task.title })}${task.detail ? `\n${task.detail}` : ''}${context}${knowledge}${leadGuide}`, { kind: 'task', taskId }, task.attachments ?? [])
+    const briefText = briefBlock(task)
+    this.instruct(staffId, `${t('staff.msg.board', { title: task.title })}${task.detail ? `\n${task.detail}` : ''}${briefText ? `\n\n${briefText}` : ''}${context}${knowledge}${leadGuide}`, { kind: 'task', taskId }, task.attachments ?? [])
+  }
+
+  /** 직원이 캡처 도구를 썼다 — 지금 하는 카드에 기억해 둔다 (증거 감지) */
+  private noteCapture(staffId: string) {
+    const id = this.taskOriginOf(staffId)
+    if (id) this.captureTasks.add(id)
+  }
+
+  /** 줄 알림 목록 — 화면이 [옮기기] 제안으로 쓴다. 줄에 선 카드마다 (알림 보낸 줄만 뜻하지 않고, 줄이 3건 이상이거나 30분을 넘긴 직원의 카드) */
+  private lineAlertList(): LineAlert[] {
+    const out: LineAlert[] = []
+    for (const [staffId, queue] of this.taskQueue) {
+      const st = this.lineState.get(staffId)
+      const line = queue.filter((q) => !q.isAggregate)
+      if (!st || !line.length || !(st.wasLong || st.alerted.size)) continue
+      const head = line[0]
+      const card = this.tasks.get(head.taskId)
+      if (!card) continue
+      const mv = moveCandidates({ taskId: head.taskId, staffId, isPlanChild: Boolean(card.parentId) }, this.moveCandidateStaff(), this.teamOf(staffId)?.id ?? null)
+      out.push({ staffId, taskId: head.taskId, since: this.queuedAt.get(head.taskId) ?? card.updatedAt, candidates: mv.candidates, ...(mv.blocked ? { blocked: mv.blocked } : {}) })
+    }
+    return out
+  }
+
+  private moveCandidateStaff() {
+    return [...this.hired.values()].filter(countsAsStaff).map((s) => ({
+      id: s.id,
+      role: s.role,
+      teamId: this.teamOf(s.id)?.id ?? null,
+      isPractice: Boolean(s.isPractice),
+      isBusy: this.liveStaff(s).status !== 'idle',
+      queueLength: this.queuedTaskIdsOf(s.id).length,
+    }))
+  }
+
+  /** 줄이 길거나(3건 이상) 맨 앞 카드가 30분 넘게 기다리면 한 번 알린다 — 옮기기는 사람이 누를 때만 (자동 이동 없음) */
+  private checkLine(staffId: string, now = Date.now()) {
+    const s = this.hired.get(staffId)
+    const queue = this.taskQueue.get(staffId) ?? []
+    if (!s) return
+    const st = this.lineState.get(staffId) ?? { lastAlertAt: null, wasLong: false, alerted: new Set<string>() }
+    const r = lineAlertOf({ queue: queue.map((q) => ({ taskId: q.taskId, queuedAt: this.queuedAt.get(q.taskId) ?? now, isAggregate: q.isAggregate })), now, lastAlertAt: st.lastAlertAt, wasLong: st.wasLong, alertedTaskIds: st.alerted })
+    st.wasLong = r.isLong
+    this.lineState.set(staffId, st)
+    if (!r.kind) return
+    st.lastAlertAt = now
+    const headId = r.kind === 'slow' ? r.slowTaskId : queue.find((q) => !q.isAggregate)?.taskId
+    if (r.slowTaskId) st.alerted.add(r.slowTaskId)
+    const card = headId ? this.tasks.get(headId) : undefined
+    const mv = headId && card ? moveCandidates({ taskId: headId, staffId, isPlanChild: Boolean(card.parentId) }, this.moveCandidateStaff(), this.teamOf(staffId)?.id ?? null) : { candidates: [] as string[] }
+    const toName = mv.candidates.map((id) => this.hired.get(id)?.name).find(Boolean)
+    const body = 'blocked' in mv && mv.blocked ? t('notify.lineBodyPlan') : toName ? t('notify.lineBodyMove', { to: toName }) : t('notify.lineBodyNone')
+    const line = queue.filter((q) => !q.isAggregate)
+    const title =
+      r.kind === 'count'
+        ? t('notify.lineLong', { name: s.name, n: line.length })
+        : t('notify.lineSlow', { title: card?.title ?? '', time: waitLabel(waitTime(this.queuedAt.get(headId ?? '') ?? now, now) ?? { minutes: 30, isUnderMinute: false }) })
+    this.emit('notify', { title, body, staffId, ...(headId ? { taskId: headId } : {}) })
+    this.scheduleEmit()
+  }
+
+  /** 타이머(30초)마다: 줄 맨 앞 카드 30분 확인 + 대표 답 60분 다시 알림 (같은 대기에 한 번, 여러 건이면 한 번에 묶음) */
+  private checkWaitAlerts(now = Date.now()) {
+    for (const staffId of this.taskQueue.keys()) this.checkLine(staffId, now)
+    const due = ownerWaitDue(
+      [...this.tasks.values()].filter((x) => !x.isPractice),
+      now,
+      this.ownerWaitReminded,
+    )
+    if (!due.length) return
+    for (const d of due) this.ownerWaitReminded.add(d.key)
+    if (due.length === 1) {
+      const d = due[0]
+      const name = this.hired.get(d.task.assigneeId ?? '')?.name ?? ''
+      this.emit('notify', { title: t('notify.ownerWait', { name, time: waitLabel(waitTime(d.task.work?.waitingSince, now) ?? { minutes: 60, isUnderMinute: false }) }), body: d.task.title, staffId: d.task.assigneeId ?? '', taskId: d.task.id })
+    } else {
+      this.emit('notify', { title: t('notify.ownerWaitMany', { n: due.length }), body: due.map((d) => d.task.title).join(' · ').slice(0, 120), staffId: '' })
+    }
   }
 
   /** 진행 중인 카드를 멈춰 할 일로 되돌린다. 기획 카드면 진행 중인 하위 업무·취합까지 기획 전체를 멈춘다 */
@@ -5503,7 +5624,7 @@ export class Office extends EventEmitter<{
     const reused = reusedChildren(t.plan.subtasks, prevKids)
     const childIds = t.plan.subtasks.map((st, i) => {
       if (reused[i]) return reused[i].id
-      const child = this.createTask({ title: st.title, detail: st.detail, teamId: t.teamId, labId: t.labId })
+      const child = this.createTask({ title: st.title, detail: st.detail, doneWhen: st.doneWhen, checkHow: st.checkHow, teamId: t.teamId, labId: t.labId })
       this.saveTask({ ...child, parentId: t.id, assigneeId: st.assigneeId && this.hired.has(st.assigneeId) ? st.assigneeId : null })
       return child.id
     })
@@ -5804,6 +5925,11 @@ export class Office extends EventEmitter<{
     // 단계 시각 기록 — 실제로 바뀐 때만 (첫 저장이면 시작 단계를 남긴다)
     const prevState = this.tasks.get(t.id)?.work?.state
     if (prevState !== work.state) t = { ...t, history: appendTaskHistory(t.history, work.state, now) }
+    // 완료 보고 증거: 검토·완료로 들어가는 순간 한 번 계산해 남긴다 (표시만 — 거절·재지시 없음). 보고 글이 비면 계산하지 않는다
+    if (prevState !== work.state && (work.state === 'review' || work.state === 'done') && prevState !== 'review' && prevState !== 'done' && t.result.trim()) {
+      t = { ...t, evidence: evidenceOf({ result: t.result, hasCapture: this.captureTasks.has(t.id), artifacts: t.artifacts, resultFiles: t.resultFiles }) }
+      this.captureTasks.delete(t.id)
+    }
     db.upsertTask(t)
     this.tasks.set(t.id, t)
     // 검토에 들어간 순간의 코드 버전을 남긴다 (git은 비동기라 저장 뒤에 채운다). 할 일·진행 중으로 돌아가면 그 회차는 무효.

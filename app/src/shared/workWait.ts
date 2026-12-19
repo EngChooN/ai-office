@@ -47,3 +47,24 @@ export function awaitingTasks<T extends Pick<Task, 'status' | 'work'>>(tasks: re
   const since = (tk: T) => cleanTime(tk.work?.waitingSince) ?? Infinity
   return tasks.filter((tk) => workStateOf(tk) === 'awaitingUser').sort((a, b) => since(a) - since(b))
 }
+
+/** 대표 응답 대기 다시 알림: 대기가 이만큼 넘으면 한 번 */
+export const OWNER_WAIT_REMIND_MS = 60 * 60_000
+
+/** 다시 알릴 대표 응답 대기 카드 — 같은 대기(id:waitingSince)엔 한 번, 오래 기다린 순 */
+export function ownerWaitDue<T extends Pick<Task, 'id' | 'title' | 'status' | 'work' | 'assigneeId'>>(
+  tasks: readonly T[],
+  now: number,
+  reminded: ReadonlySet<string>
+): { task: T; key: string }[] {
+  const out: { task: T; key: string; since: number }[] = []
+  for (const task of tasks) {
+    if (workStateOf(task) !== 'awaitingUser') continue
+    const since = cleanTime(task.work?.waitingSince)
+    if (since === null || !Number.isFinite(now) || now - since < OWNER_WAIT_REMIND_MS) continue
+    const key = `${task.id}:${since}`
+    if (reminded.has(key)) continue
+    out.push({ task, key, since })
+  }
+  return out.sort((a, b) => a.since - b.since).map(({ task, key }) => ({ task, key }))
+}

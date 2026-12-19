@@ -86,7 +86,7 @@ test('합치기: 합계 15개를 넘으면 앞(개인 → 팀 → 랩)부터 남
 test('프롬프트: 경로는 백틱으로 감싸고 출처·생략 줄을 적는다, 문서가 없으면 빈 문자열', () => {
   assert.equal(refDocsPrompt({ docs: [], omitted: 0 }), '')
   const text = refDocsPrompt({ docs: [{ path: '/내 문서/규칙.md', sources: ['개인', '랩 A'] }], omitted: 2 })
-  assert.match(text, /^작업 전에 아래 참고 문서를 먼저 읽고/)
+  assert.match(text, /^아래 참고 문서의 방식을 따르세요/)
   assert.ok(text.includes('- `/내 문서/규칙.md` (개인 · 랩 A)'))
   assert.ok(text.endsWith('- 외 2개 생략'))
 })

@@ -148,3 +148,20 @@ export function splitRefDocPath(path: string) {
   // 맨 위 폴더는 "/" 또는 "C:\"
   return { name: path.slice(i + 1), dir: !dir ? '/' : /^[A-Za-z]:$/.test(dir) ? `${dir}\\` : dir }
 }
+
+/**
+ * 폴더를 정하지 않은 직원은 홈 폴더에서 돌아 프로젝트의 CLAUDE.md를 엔진이 읽어 주지 않는다 —
+ * 소속 프로젝트의 일하는 곳 안에 CLAUDE.md가 실제로 있으면 그 경로를 참고 문서 맨 앞에 넣는다 (내용은 안 넣음).
+ * 폴더를 정한 직원·CLAUDE.md가 없는 프로젝트는 아무것도 더하지 않는다
+ */
+export function labGuideDocs(labs: readonly { cwd?: string | null }[], hasOwnCwd: boolean, exists: (path: string) => boolean): string[] {
+  if (hasOwnCwd) return []
+  const out: string[] = []
+  for (const l of labs) {
+    const cwd = l.cwd?.trim().replace(/[\\/]+$/, '')
+    if (!cwd) continue
+    const path = `${cwd}${isWindowsPath(cwd) ? '\\' : '/'}CLAUDE.md`
+    if (exists(path) && !out.some((p) => refDocKey(p) === refDocKey(path))) out.push(path)
+  }
+  return out
+}
