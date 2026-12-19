@@ -16,6 +16,11 @@ export function fullLine<T>(parked: readonly T[] | undefined, queue: readonly T[
   return [...(parked ?? []), ...(queue ?? [])]
 }
 
+/** 알림·건수에 쓰는 줄 — 보관 줄 + 담당 줄에서 취합 차례를 뺀 것 */
+export function countedLine<T extends { isAggregate?: boolean }>(parked: readonly T[] | undefined, queue: readonly T[] | undefined): T[] {
+  return fullLine(parked, queue).filter((q) => !q.isAggregate)
+}
+
 export interface LineAlertInput {
   queue: LineItem[]
   now: number

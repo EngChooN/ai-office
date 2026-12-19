@@ -248,7 +248,8 @@ export function LineAlertBox({ task, alert, className }: { task: Task; alert: Li
   const [busy, setBusy] = useState<string | null>(null)
   if (isHidden) return null
   const owner = staff.find((s) => s.id === alert.staffId)
-  const n = owner?.queuedTaskIds?.length ?? 0
+  // 취합 차례를 뺀 줄 건수 (옛 데이터엔 없어 담당 줄 길이로 대신)
+  const n = alert.lineCount ?? owner?.queuedTaskIds?.length ?? 0
   const candidates = alert.candidates.map((id) => staff.find((s) => s.id === id)).filter((s): s is Staff => Boolean(s))
   const hint = alert.blocked === 'plan' ? 'wk.line.planHint' : candidates.length ? 'wk.line.moveHint' : 'wk.line.noneHint'
   const moveCount = alert.blocked === 'plan' ? 0 : candidates.length

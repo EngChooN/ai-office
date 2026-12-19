@@ -232,7 +232,7 @@ import { clipLeaderReport } from '../shared/memberReport'
 import { briefBlock, cleanBrief } from '../shared/taskBrief'
 import { cleanSize, planSizeWarnings } from '../shared/planSize'
 import { evidenceOf } from '../shared/evidence'
-import { fullLine, lineAlertOf, moveCandidates } from '../shared/lineAlert'
+import { countedLine, fullLine, lineAlertOf, moveCandidates } from '../shared/lineAlert'
 import { ownerWaitDue, waitLabel, waitTime } from '../shared/workWait'
 import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
 import { commitAll, folderState, headCommit, pushAndPr, repoRoot, restoreFiles, snapshotTree, treeDiff, workBaseStillValid, workChanges } from './review'
@@ -5252,13 +5252,13 @@ export class Office extends EventEmitter<{
     const out: LineAlert[] = []
     for (const staffId of this.lineStaffIds()) {
       const st = this.lineState.get(staffId)
-      const line = this.fullLineOf(staffId).filter((q) => !q.isAggregate)
+      const line = countedLine(this.netParked.peek(staffId)?.queued, this.taskQueue.get(staffId))
       if (!st || !line.length || !(st.wasLong || st.alerted.size)) continue
       const head = line[0]
       const card = this.tasks.get(head.taskId)
       if (!card) continue
       const mv = moveCandidates({ taskId: head.taskId, staffId, isPlanChild: Boolean(card.parentId) }, this.moveCandidateStaff(), this.teamOf(staffId)?.id ?? null)
-      out.push({ staffId, taskId: head.taskId, since: this.queuedAt.get(head.taskId) ?? card.updatedAt, candidates: mv.candidates, ...(mv.blocked ? { blocked: mv.blocked } : {}) })
+      out.push({ staffId, taskId: head.taskId, since: this.queuedAt.get(head.taskId) ?? card.updatedAt, lineCount: line.length, candidates: mv.candidates, ...(mv.blocked ? { blocked: mv.blocked } : {}) })
     }
     return out
   }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fullLine, lineAlertOf, moveCandidates, LINE_ALERT_WAIT_MS, LINE_ALERT_COOLDOWN_MS } from '../src/shared/lineAlert.ts'
+import { countedLine, fullLine, lineAlertOf, moveCandidates, LINE_ALERT_WAIT_MS, LINE_ALERT_COOLDOWN_MS } from '../src/shared/lineAlert.ts'
 
 const MIN = 60_000
 const q = (n: number, queuedAt = 0) => Array.from({ length: n }, (_, i) => ({ taskId: `t${i}`, queuedAt }))
@@ -74,4 +74,13 @@ test('보관 줄 없으면 기존과 같음', () => {
   const queue = [item('a'), item('b')]
   assert.deepEqual(fullLine(undefined, queue), queue)
   assert.deepEqual(run([], queue), lineAlertOf({ ...base, now: 5 * MIN, queue }))
+})
+test('줄 알림 건수: 취합이 섞인 줄은 취합을 빼고 센다 (보관 줄 포함)', () => {
+  const line = countedLine([item('a'), item('g1', true)], [item('b'), item('g2', true), item('c')])
+  assert.equal(line.length, 3)
+  assert.deepEqual(line.map((q) => q.taskId), ['a', 'b', 'c'])
+})
+test('줄 알림 건수: 취합 없는 평소 줄은 전체 길이 그대로', () => {
+  assert.equal(countedLine(undefined, [item('a'), item('b'), item('c')]).length, 3)
+  assert.equal(countedLine([item('a')], [item('b')]).length, 2)
 })

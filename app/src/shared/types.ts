@@ -706,6 +706,8 @@ export interface LineAlert {
   taskId: string
   /** 줄에 선 시각 */
   since: number
+  /** 줄 건수 — 보관 줄 + 담당 줄, 취합 차례 제외. 없으면(옛 데이터) 화면이 queuedTaskIds 길이로 대신 센다 */
+  lineCount?: number
   /** 옮길 수 있는 같은 직무의 쉬는 직원 (최대 2명) */
   candidates: string[]
   /** 옮길 수 없는 까닭 — plan: 기획에 묶인 단계 */
