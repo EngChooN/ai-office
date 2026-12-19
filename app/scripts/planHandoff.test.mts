@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { approvedHandoffs, busyWorkOf, canSkipReview, isReviewSkippable, normalizeMarks, planGroups, planWarnings, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, moveToFront, planStepOf, reusedChildren, takeNext } from '../src/shared/planHandoff.ts'
+import { approvedHandoffs, busyWorkOf, canSkipReview, isReviewSkippable, normalizeMarks, planGroups, planWarnings, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, moveToFront, planStepOf, reusedChildren, takeNext, workFolderOf } from '../src/shared/planHandoff.ts'
 import type { Task, TaskPlan } from '../src/shared/types.ts'
 
 const kid = (id: string, status: Task['status'], assigneeId: string | null = 'm') => ({ id, status, assigneeId })
@@ -208,6 +208,22 @@ test('normalizeMarks: 앱이 받지 않는 표시는 저장하지 않는다 (첫
   ])
   assert.deepEqual(normalizeMarks([st('가', S), st('나', P)], () => '', true), [st('가'), st('나')], '연습 기획은 모두 무시')
   assert.deepEqual(normalizeMarks([st('가'), st('나', S)].slice(0, 1), () => ''), [st('가')], '표시 없으면 그대로')
+})
+
+test('workFolderOf + planWarnings: 개인 폴더 없으면 프로젝트 폴더로 견준다', () => {
+  const subs = [{ assigneeId: 'a', ...P }, { assigneeId: 'b', ...P }]
+  const labs: Record<string, string[]> = { a: ['/lab'], b: ['/lab'] }
+  const own: Record<string, string | null> = { a: null, b: null }
+  const folderOf = (id: string | null) => workFolderOf(own[id ?? ''], labs[id ?? ''] ?? [], '/lab')
+  assert.deepEqual(planWarnings(subs, folderOf).sameFolder, [[0, 1]], '개인 폴더 없음 + 프로젝트 폴더 같음 → 경고')
+  own.b = '/mine'
+  assert.deepEqual(planWarnings(subs, folderOf).sameFolder, [], '개인 폴더 다름 → 경고 없음')
+  own.a = own.b = null
+  labs.a = []
+  labs.b = []
+  assert.deepEqual(planWarnings(subs, folderOf).sameFolder, [], '둘 다 없음 → 경고 없음')
+  assert.equal(workFolderOf(null, ['/x', '/lab'], '/lab'), '/lab', '카드 프로젝트가 소속에 있으면 그 폴더')
+  assert.equal(workFolderOf(null, ['/x', '/y'], '/lab'), '/x', '없으면 첫 소속 프로젝트')
 })
 
 test('planWarnings: 같은 묶음 같은 직원 · 같은 폴더 경고, 폴더를 모르면 경고하지 않는다', () => {

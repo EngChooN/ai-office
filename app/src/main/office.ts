@@ -144,7 +144,7 @@ import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, isReviewSkippable, moveToFront, normalizeMarks, PARALLEL_GROUP_MAX, planGroups, planStepOf, planWarnings, reusedChildren, takeNext } from '../shared/planHandoff'
+import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, isReviewSkippable, moveToFront, normalizeMarks, PARALLEL_GROUP_MAX, planGroups, planStepOf, planWarnings, reusedChildren, takeNext, workFolderOf } from '../shared/planHandoff'
 import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, passesReviewAutomatically, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { isQuitTask } from '../shared/taskQuit'
 import { roomWorkList, taskEndedAt } from '../shared/roomWork'
@@ -3912,7 +3912,7 @@ export class Office extends EventEmitter<{
               ...(st.isParallel && !markedSubtasks[i].isParallel ? [`parallel: ${st.title}`] : []),
               ...(st.skipsReview && !markedSubtasks[i].skipsReview ? [`skipReview: ${st.title}`] : []),
             ])
-            const warns = planWarnings(markedSubtasks, (id) => this.hired.get(id ?? '')?.ownCwd || null)
+            const warns = planWarnings(markedSubtasks, (id) => workFolderOf(this.hired.get(id ?? '')?.ownCwd, id ? this.labsOf(id).map((l) => l.cwd) : [], this.labsOf(staffId).find((l) => l.leadId === staffId)?.cwd))
             const markNote = [
               droppedMarks.length ? t('staff.tool.plan.ignoredMarks', { list: droppedMarks.join(', '), max: PARALLEL_GROUP_MAX }) : '',
               warns.sameStaff.length ? t('staff.tool.plan.warnSameStaff', { list: warns.sameStaff.map((i) => markedSubtasks[i].title).join(', ') }) : '',

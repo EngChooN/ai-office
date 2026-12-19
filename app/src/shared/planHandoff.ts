@@ -68,6 +68,17 @@ export type PlanWarnings = {
   sameFolder: [number, number][]
 }
 
+/**
+ * 직원이 일하는 폴더: 개인 폴더가 있으면 그것, 없으면 일하는 프로젝트 폴더. 둘 다 없으면 null(모름 → 경고 없음).
+ * labCwds는 직원이 속한 프로젝트 폴더 목록 — 카드 프로젝트 폴더가 그 안에 있으면 그것을, 아니면 첫 번째를 쓴다.
+ */
+export function workFolderOf(ownCwd: string | null | undefined, labCwds: readonly (string | null | undefined)[], cardLabCwd?: string | null): string | null {
+  if (ownCwd) return ownCwd
+  const cwds = labCwds.filter((c): c is string => Boolean(c))
+  if (cardLabCwd && cwds.includes(cardLabCwd)) return cardLabCwd
+  return cwds[0] ?? null
+}
+
 /** 같은 묶음 안 단계끼리 견준 경고 — 막지 않고 알리기만 한다 */
 export function planWarnings(subtasks: readonly (Marks & { assigneeId: string | null })[], folderOf: (assigneeId: string | null) => string | null): PlanWarnings {
   const out: PlanWarnings = { sameStaff: [], sameFolder: [] }
