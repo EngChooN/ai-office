@@ -28,8 +28,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="최신 릴리즈" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=최신%20릴리즈"></a>
-  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="다운로드" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=다운로드"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="최신 릴리즈" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=%EC%B5%9C%EC%8B%A0%20%EB%A6%B4%EB%A6%AC%EC%A6%88"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="다운로드" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C"></a>
   <img alt="platform" src="https://img.shields.io/badge/맥%20%C2%B7%20윈도우%20%C2%B7%20안드로이드-555?style=flat-square">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
   <a href="https://fairy.hada.io/@ai-office"><img alt="후원하기" src="https://img.shields.io/badge/💛%20후원하기-ff5e5b?style=flat-square"></a>

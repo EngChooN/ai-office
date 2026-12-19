@@ -28,8 +28,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=最新版本"></a>
-  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="下载量" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=下载量"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="下载量" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=%E4%B8%8B%E8%BD%BD%E9%87%8F"></a>
   <img alt="platform" src="https://img.shields.io/badge/Mac%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
   <a href="https://fairy.hada.io/@ai-office"><img alt="赞助支持" src="https://img.shields.io/badge/💛%20%E8%B5%9E%E5%8A%A9%E6%94%AF%E6%8C%81-ff5e5b?style=flat-square"></a>
