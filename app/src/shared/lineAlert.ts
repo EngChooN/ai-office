@@ -11,6 +11,11 @@ export interface LineItem {
   isAggregate?: boolean
 }
 
+/** 줄 계산용 전체 줄 — 인터넷 끊김 보관 줄이 앞, 담당 줄(taskQueue)이 뒤. 보관 줄이 없으면 담당 줄 그대로 */
+export function fullLine<T>(parked: readonly T[] | undefined, queue: readonly T[] | undefined): T[] {
+  return [...(parked ?? []), ...(queue ?? [])]
+}
+
 export interface LineAlertInput {
   queue: LineItem[]
   now: number

@@ -232,7 +232,7 @@ import { clipLeaderReport } from '../shared/memberReport'
 import { briefBlock, cleanBrief } from '../shared/taskBrief'
 import { cleanSize, planSizeWarnings } from '../shared/planSize'
 import { evidenceOf } from '../shared/evidence'
-import { lineAlertOf, moveCandidates } from '../shared/lineAlert'
+import { fullLine, lineAlertOf, moveCandidates } from '../shared/lineAlert'
 import { ownerWaitDue, waitLabel, waitTime } from '../shared/workWait'
 import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
 import { commitAll, folderState, headCommit, pushAndPr, repoRoot, restoreFiles, snapshotTree, treeDiff, workBaseStillValid, workChanges } from './review'
@@ -5250,9 +5250,9 @@ export class Office extends EventEmitter<{
   /** 줄 알림 목록 — 화면이 [옮기기] 제안으로 쓴다. 줄에 선 카드마다 (알림 보낸 줄만 뜻하지 않고, 줄이 3건 이상이거나 30분을 넘긴 직원의 카드) */
   private lineAlertList(): LineAlert[] {
     const out: LineAlert[] = []
-    for (const [staffId, queue] of this.taskQueue) {
+    for (const staffId of this.lineStaffIds()) {
       const st = this.lineState.get(staffId)
-      const line = queue.filter((q) => !q.isAggregate)
+      const line = this.fullLineOf(staffId).filter((q) => !q.isAggregate)
       if (!st || !line.length || !(st.wasLong || st.alerted.size)) continue
       const head = line[0]
       const card = this.tasks.get(head.taskId)
@@ -5261,6 +5261,16 @@ export class Office extends EventEmitter<{
       out.push({ staffId, taskId: head.taskId, since: this.queuedAt.get(head.taskId) ?? card.updatedAt, candidates: mv.candidates, ...(mv.blocked ? { blocked: mv.blocked } : {}) })
     }
     return out
+  }
+
+  /** 줄 계산용 전체 줄 — 인터넷 끊김 보관 줄 + 담당 줄 */
+  private fullLineOf(staffId: string) {
+    return fullLine(this.netParked.peek(staffId)?.queued, this.taskQueue.get(staffId))
+  }
+
+  /** 줄을 살필 직원 — 담당 줄이 있거나 보관 줄만 있는 직원 모두 */
+  private lineStaffIds(): string[] {
+    return [...new Set([...this.taskQueue.keys(), ...this.netParked.ids()])]
   }
 
   private moveCandidateStaff() {
@@ -5277,7 +5287,7 @@ export class Office extends EventEmitter<{
   /** 줄이 길거나(3건 이상) 맨 앞 카드가 30분 넘게 기다리면 한 번 알린다 — 옮기기는 사람이 누를 때만 (자동 이동 없음) */
   private checkLine(staffId: string, now = Date.now()) {
     const s = this.hired.get(staffId)
-    const queue = this.taskQueue.get(staffId) ?? []
+    const queue = this.fullLineOf(staffId)
     if (!s) return
     const st = this.lineState.get(staffId) ?? { lastAlertAt: null, wasLong: false, alerted: new Set<string>() }
     const r = lineAlertOf({ queue: queue.map((q) => ({ taskId: q.taskId, queuedAt: this.queuedAt.get(q.taskId) ?? now, isAggregate: q.isAggregate })), now, lastAlertAt: st.lastAlertAt, wasLong: st.wasLong, alertedTaskIds: st.alerted })
@@ -5302,7 +5312,7 @@ export class Office extends EventEmitter<{
 
   /** 타이머(30초)마다: 줄 맨 앞 카드 30분 확인 + 대표 답 60분 다시 알림 (같은 대기에 한 번, 여러 건이면 한 번에 묶음) */
   private checkWaitAlerts(now = Date.now()) {
-    for (const staffId of this.taskQueue.keys()) this.checkLine(staffId, now)
+    for (const staffId of this.lineStaffIds()) this.checkLine(staffId, now)
     const due = ownerWaitDue(
       [...this.tasks.values()].filter((x) => !x.isPractice),
       now,

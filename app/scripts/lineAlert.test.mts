@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { lineAlertOf, moveCandidates, LINE_ALERT_WAIT_MS, LINE_ALERT_COOLDOWN_MS } from '../src/shared/lineAlert.ts'
+import { fullLine, lineAlertOf, moveCandidates, LINE_ALERT_WAIT_MS, LINE_ALERT_COOLDOWN_MS } from '../src/shared/lineAlert.ts'
 
 const MIN = 60_000
 const q = (n: number, queuedAt = 0) => Array.from({ length: n }, (_, i) => ({ taskId: `t${i}`, queuedAt }))
@@ -56,4 +56,22 @@ test('후보: 연습·임시 제외, 최대 2명, 같은 팀 먼저', () => {
 })
 test('기획 하위 → 빈 목록 + plan', () => {
   assert.deepEqual(moveCandidates({ ...card, isPlanChild: true }, [st('me'), st('a')]), { candidates: [], blocked: 'plan' })
+})
+
+const item = (id: string, isAggregate = false) => ({ taskId: id, queuedAt: 0, isAggregate })
+const run = (parked: ReturnType<typeof item>[], queue: ReturnType<typeof item>[]) =>
+  lineAlertOf({ ...base, now: 5 * MIN, queue: fullLine(parked, queue) })
+test('보관 줄만 3건 → 줄 김', () => {
+  assert.equal(run([item('a'), item('b'), item('c')], []).kind, 'count')
+})
+test('보관 1건 + 대기 2건 합산 → 줄 김', () => {
+  assert.equal(run([item('a')], [item('b'), item('c')]).kind, 'count')
+})
+test('취합 차례 항목은 합산에서 제외', () => {
+  assert.equal(run([item('a'), item('b'), item('g', true)], []).kind, null)
+})
+test('보관 줄 없으면 기존과 같음', () => {
+  const queue = [item('a'), item('b')]
+  assert.deepEqual(fullLine(undefined, queue), queue)
+  assert.deepEqual(run([], queue), lineAlertOf({ ...base, now: 5 * MIN, queue }))
 })
