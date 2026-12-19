@@ -71,19 +71,21 @@ var DOWNLOADS = {
   color-scheme:light;
   --bg:#F3F5FA; --card:#FFFFFF; --fg:#1C1C1E; --muted:#505564; --line:#DDE1EA;
   --accent:#0A64D6; --onacc:#FFFFFF; --acc-hover:#084FA9; --band:#E7F0FF; --soft:rgba(10,100,214,.08);
-  --glass:rgba(255,255,255,.68); --glass2:rgba(255,255,255,.80); --glass-line:rgba(255,255,255,.70); --glass-shadow:0 3px 10px rgba(0,0,0,.06);
+  --glass:rgba(255,255,255,.56); --glass-line:rgba(255,255,255,.78); --glass-shadow:0 4px 16px rgba(0,0,0,.08); --glass2-shadow:0 10px 28px rgba(0,0,0,.14); --dim:rgba(0,0,0,.14);
+  --glow1:rgba(98,159,255,.24); --glow2:rgba(163,139,255,.18);
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#101116; --card:#1C1E24; --fg:#F2F3F7; --muted:#BCC2D0; --line:#343842;
   --accent:#80B6FF; --onacc:#101116; --acc-hover:#A8CEFF; --band:#202D41; --soft:rgba(128,182,255,.12);
-  --glass:rgba(30,33,41,.90); --glass2:rgba(30,33,41,.94); --glass-line:rgba(255,255,255,.12); --glass-shadow:0 3px 10px rgba(0,0,0,.20);
+  --glass:rgba(30,33,41,.68); --glass-line:rgba(255,255,255,.18); --glass-shadow:0 4px 16px rgba(0,0,0,.28); --glass2-shadow:0 10px 28px rgba(0,0,0,.36); --dim:rgba(0,0,0,.26);
+  --glow1:rgba(98,159,255,.26); --glow2:rgba(163,139,255,.20);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:96px}
-body{background:var(--bg);color:var(--fg);font-size:17px;line-height:28px;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere;
+body{background:radial-gradient(36vw 220px at 16% 36px,var(--glow1),transparent) no-repeat,radial-gradient(36vw 220px at 84% 36px,var(--glow2),transparent) no-repeat,var(--bg);color:var(--fg);font-size:17px;line-height:28px;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere;
   font-family:var(--sans),"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","PingFang SC","Microsoft YaHei","Noto Sans CJK KR",system-ui,sans-serif}
 html:lang(ko) body{font-family:var(--sans),"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;word-break:keep-all}
 html:lang(ja) body{font-family:var(--sans),"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;line-break:strict;word-break:auto-phrase}
@@ -113,10 +115,12 @@ section{padding:104px 0 0}
 .btn small{font-weight:500;opacity:.75;font-size:.85em}
 .btn svg{width:18px;height:18px;flex:none}
 
-/* 머리 막대: 유리는 여기와 열린 메뉴에만 */
+/* 머리 막대: 유리는 막대·열린 메뉴·사진 확대 덮개에만. 흐림은 막대 뒤 판(::before)에 두어
+   막대 안의 메뉴가 막대 흐림에 갇히지 않고 자기 흐림으로 뒤 본문을 읽게 한다 */
 .top{position:sticky;top:12px;z-index:10;padding:0 40px;margin-top:12px}
-.bar{position:relative;max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 12px 8px 20px;border-radius:32px;
-  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:inset 0 0 0 1px var(--glass-line),var(--glass-shadow)}
+.bar{position:relative;max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 12px 8px 20px;border-radius:32px;isolation:isolate}
+.bar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.45);backdrop-filter:blur(24px) saturate(1.45);box-shadow:inset 0 0 0 1px var(--glass-line),var(--glass-shadow)}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--fg);text-decoration:none;white-space:nowrap;min-height:44px}
 .logo:hover{color:var(--fg)}
 .logo img{width:32px;height:32px;border-radius:8px}
@@ -135,8 +139,6 @@ section{padding:104px 0 0}
 :root[data-theme="dark"] .tbtn .moon{display:none}
 .bar .cta-top{min-height:44px;padding:8px 18px;font-size:15px;border-radius:22px;white-space:nowrap}
 .menu-btn{display:none}
-@media (prefers-reduced-transparency:reduce){.bar,.top.open .mnu{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.bar,.top.open .mnu{background:var(--card)}}
 
 /* 첫 화면 */
 .hero{padding:48px 0 0;text-align:center}
@@ -219,7 +221,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
 
 /* 크게 보기 */
 #zoom{margin:auto;max-width:96vw;max-height:96vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:zoom-out}
-#zoom::backdrop{background:rgba(8,9,12,.88)}
+#zoom::backdrop{background:rgba(8,9,12,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #zoom img{max-width:96vw;max-height:96vh;width:auto;height:auto}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -230,7 +232,10 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .bar .cta-top{margin-left:auto}
   .mnu{display:none}
   .top.open .mnu{display:flex;flex-direction:column;align-items:stretch;gap:12px;position:absolute;top:calc(100% + 8px);left:0;right:0;padding:12px;border-radius:24px;
-    background:var(--card);box-shadow:inset 0 0 0 1px var(--glass-line),var(--glass-shadow)}
+    background:var(--card);box-shadow:inset 0 0 0 1px var(--glass-line),var(--glass2-shadow)}
+  /* 메뉴 판은 불투명: 유리(90%·흐림 36px)로 해 보니 판 아래쪽 가장자리로 본문 문장이 읽혀서 읽히는 쪽을 택함.
+     열리면 본문만 살짝 눌러 바로 아래 버튼과 구분하고, 누름 막을 누르면 뒤 링크 대신 메뉴만 닫힌다 */
+  .top.open::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--dim)}
   .top.open .mnu nav{flex-direction:column;margin:0;gap:0}
   .top.open .mnu nav a{min-height:48px;display:flex;align-items:center;font-size:16px}
   .top.open .tools{justify-content:space-between;padding:4px 12px 4px}
@@ -263,6 +268,17 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .support .acts{flex-direction:column;align-items:stretch;gap:8px;text-align:center}
 }
 @media (max-width:359px){.logo span{display:none}}
+/* 투명도 줄이기·흐림 미지원: 판은 카드색, 덮개는 진한 단색, 장식 빛은 끈다(폰 규칙 뒤에서 우선) */
+@media (prefers-reduced-transparency:reduce){
+  body{background:var(--bg)}
+  .bar::before{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  #zoom::backdrop{background:rgba(8,9,12,.88);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body{background:var(--bg)}
+  .bar::before{background:var(--card)}
+  #zoom::backdrop{background:rgba(8,9,12,.88)}
+}
 </style>
 </head>
 <body>
@@ -1040,7 +1056,8 @@ var I18N = {
   menuBtn.addEventListener('click', function(){ setMenu(!top.classList.contains('open')); });
   document.querySelectorAll('#mnu nav a').forEach(function(a){ a.addEventListener('click', function(){ setMenu(false); }); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && top.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
-  document.addEventListener('click', function(e){ if (top.classList.contains('open') && !top.contains(e.target)) setMenu(false); });
+  // 바깥(본문 누름 막 = #top 자신) 누름: 닫고 초점은 메뉴 버튼으로
+  document.addEventListener('click', function(e){ if (top.classList.contains('open') && (e.target === top || !top.contains(e.target))) { setMenu(false); menuBtn.focus(); } });
 
   // 사진 크게 보기: 링크는 원본 파일. 보통 클릭은 이 페이지 안에서 크게 띄우고, 새 탭 열기(⌘·Ctrl 클릭)는 그대로 둔다
   var zoom = document.getElementById('zoom'), zoomImg = zoom.querySelector('img');
