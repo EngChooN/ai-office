@@ -23,3 +23,10 @@
 - 모음판 `bg-variants/bg-variants-sheet.png`(0번은 원래 주황), 작은 크기 비교판 `bg-variants/bg-variants-compare.png`
 - 32px: navy는 의자·모니터가 바탕에 묻혀 약함, 나머지 7장은 직원·모니터 읽힘.
 - 다시 만들기: `cd tool && python3 bg_variants.py`
+
+## ⑤안 유리막 없음 + 사무실 배경 (2026-12-19)
+- `bg-variants/office-bg/icon-5-office-{1-brand,1-mint,2-wall,3-floor}.png`: 안1 단색 그라데이션 2색(모니터 뒤 흐린 불빛도 뺌), 안2 벽+창 중심(4×4 방 8배), 안3 바닥+가구 중심(6×6 방 5배)
+- 배경 방은 앱 그림 코드로 1배를 뽑아(`tool/render-bg-wall.mts`·`tool/render-bg-floor.mts` → `tool/out/officebg/`) 정수 배율 NEAREST로만 키움. 배경만 흰색 20% 단색 덮기(점 경계 그대로, 블록 검사 비균일 0)
+- 그림(직원·책상·의자·모니터·말풍선) 354,705점이 원본 ⑤안과 차이 0, 모양(알파) 같음 → `check.json`
+- 판: `office-bg-sheet.png`(나란히), `office-bg-compare.png`(256~32 밝은·어두운), `office-bg-32-zoom.png`(32px 8배)
+- 다시 만들기: `cd tool && python3 office_bg.py` (배치는 `office_bg.json`)

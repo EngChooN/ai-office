@@ -1,0 +1,26 @@
+{
+ "1-brand": {
+  "art_px": 354705,
+  "art_max_diff": 0,
+  "art_diff_px": 0,
+  "alpha_same": true
+ },
+ "1-mint": {
+  "art_px": 354705,
+  "art_max_diff": 0,
+  "art_diff_px": 0,
+  "alpha_same": true
+ },
+ "2-wall": {
+  "art_px": 354705,
+  "art_max_diff": 0,
+  "art_diff_px": 0,
+  "alpha_same": true
+ },
+ "3-floor": {
+  "art_px": 354705,
+  "art_max_diff": 0,
+  "art_diff_px": 0,
+  "alpha_same": true
+ }
+}
