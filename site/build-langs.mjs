@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SITE = 'https://engchoon.github.io/ai-office/';
 const LANGS = { ko: ['', 'ko', 'ko_KR'], en: ['en/', 'en', 'en_US'], ja: ['ja/', 'ja', 'ja_JP'], zh: ['zh/', 'zh-CN', 'zh_CN'] };
-const SHOTS = ['office', 'chat', 'inbox', 'board', 'secretary'];
+const SHOTS = ['today', 'thread', 'memo', 'docs', 'office']; // 구조 데이터 사진 (docs/plans/landing-readme-2.0/design.md)
 
 // index.html은 한국어 정적 본문을 <!--p-->…<!--/p--> 표시로 품는다. 다시 만들 때 표시 구간을 비우고 새로 채운다
 const src = readFileSync(join(ROOT, 'index.html'), 'utf8').replace(/<!--p-->[\s\S]*?<!--\/p-->/g, '');
