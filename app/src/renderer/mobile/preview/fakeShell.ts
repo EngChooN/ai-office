@@ -651,9 +651,9 @@ if (params.get('rh') === '1') {
 }
 
 // ?kinds=1: 보고 종류 확인용 (reportKind) — 개발팀 방(room 't1', 팀장 정리드) 맨 끝에 답(reply)·착수 보고(start)·중간 보고(step, 1/2·2/2단계)·완료 보고(final)가 연달아
-// 기획 카드 kp(검토 중, 하위 kp1·kp2 끝남)를 함께 넣는다. 여는 법: ?kinds=1&view=chat&room=t1 (main.ts)
+// 기획 카드 kp(검토 중, 하위 kp1은 검토 완료·kp2는 검토 대기 — 중간 보고 [검토 완료] 버튼 확인용)를 함께 넣는다. 여는 법: ?kinds=1&view=chat&room=t1 (main.ts)
 if (params.get('kinds') === '1') {
-  const kid = (id: string, title: string, assigneeId: string) => ({ id, title, detail: '', status: 'done', assigneeId, teamId: 't1', labId: 'lab1', parentId: 'kp', result: '완료', createdAt: now - 3 * 3600_000, updatedAt: now - 2 * min })
+  const kid = (id: string, title: string, assigneeId: string, extra: Record<string, unknown> = {}) => ({ id, title, detail: '', status: 'done', assigneeId, teamId: 't1', labId: 'lab1', parentId: 'kp', result: '완료', createdAt: now - 3 * 3600_000, updatedAt: now - 2 * min, ...extra })
   snapshot.tasks = [
     ...snapshot.tasks,
     {
@@ -677,8 +677,15 @@ if (params.get('kinds') === '1') {
         childIds: ['kp1', 'kp2'],
       },
     },
-    kid('kp1', '알림 소리 고르기', 's6'),
-    kid('kp2', '설정에 소리 끄기 넣기', 's10'),
+    kid('kp1', '알림 소리 고르기', 's6', {
+      reportChat: { chatId: 306, room: 't1' },
+      history: [{ state: 'queued', at: now - 3 * 3600_000 }, { state: 'working', at: now - 170 * min }, { state: 'review', at: now - 3 * min }, { state: 'done', at: now - 150_000 }],
+    }),
+    kid('kp2', '설정에 소리 끄기 넣기', 's10', {
+      status: 'review',
+      reportChat: { chatId: 303, room: 't1' },
+      history: [{ state: 'queued', at: now - 3 * 3600_000 }, { state: 'working', at: now - 160 * min }, { state: 'review', at: now - 2 * min }],
+    }),
   ] as typeof snapshot.tasks
   chat.push(
     { id: 301, ts: now - 6 * min, from: 'me', room: 't1', text: '알림 소리는 폰에서도 나나요?' },

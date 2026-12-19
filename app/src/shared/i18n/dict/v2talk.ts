@@ -183,6 +183,8 @@ export default {
   'talk.card.reviseSend': { ko: '수정 요청 보내기', en: 'Send request', ja: '修正依頼を送る', zh: '发送修改要求' },
   'talk.card.more': { ko: '더 자세히', en: 'More detail', ja: 'もっと詳しく', zh: '更详细' },
   'talk.card.openCard': { ko: '업무 카드 열기', en: 'Open task card', ja: '業務カードを開く', zh: '打开任务卡' },
+  'talk.card.reviewDone': { ko: '검토 완료', en: 'Mark reviewed', ja: '確認完了', zh: '审阅完成' },
+  'talk.card.reviewedAt': { ko: '검토 완료 · {time}', en: 'Reviewed · {time}', ja: '確認完了 · {time}', zh: '已审阅 · {time}' },
   'talk.card.planTitle': { ko: '{title} 기획안', en: 'Plan: {title}', ja: '{title} 企画案', zh: '{title} 规划' },
   'talk.card.planMore': { ko: '하위 업무 {count}개 더', en: '{count} more subtasks', ja: 'サブタスクあと{count}件', zh: '还有 {count} 个子任务' },
   'talk.card.planAll': { ko: '기획안 전체 보기 ›', en: 'See the whole plan ›', ja: '企画案をすべて見る ›', zh: '查看完整规划 ›' },

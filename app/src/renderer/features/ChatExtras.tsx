@@ -18,6 +18,8 @@ import { closeThread, openTaskThread, ThreadContext, threadForMessage, useThread
 import { TargetBar, TargetList, type ChatTargetState } from './roomWork/TargetBar'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { openWorkCard } from '@/features/work/workUi'
+import { markReviewed } from '@/features/work/BoardCard'
+import { reviewedAtOf, stepReviewStateOf } from '@shared/stepReview'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { BubbleMenuButton, ReplyBarLine, ReplyQuoteLine, useBubbleActions, type SheetAction } from './talkKit'
@@ -276,10 +278,47 @@ export function RoomCard({ icon, title, badge, done, isErr, children, foot, foot
 export const progressReportTitle = (m: Pick<ChatMessage, 'reportKind' | 'reportStep'>) =>
   m.reportKind === 'start' ? t('talk.card.startReport') : m.reportStep ? t('talk.card.stepReportOf', { index: m.reportStep.index, total: m.reportStep.total }) : t('talk.card.stepReport')
 
-/** 착수·중간 보고 카드: 일을 시작했다·한 단계가 끝났다는 알림 — 확인할 일이 아니라 버튼이 없다 (대표 결정 12-06) */
+/**
+ * 착수·중간 보고 카드. 기획 단계 카드가 검토 대기이고 이 보고가 그 카드의 마지막 보고면 [검토 완료]·'업무 카드 열기' (12-19 대표 요청).
+ * 처리됨은 메시지가 아니라 카드 상태로 판단해 결재함에서 눌러도 '검토 완료 · 시각'으로 보인다. 착수 보고·연습·읽기 전용 방은 버튼 없음
+ */
 export function StepReportCard({ message: m, children }: { message: ChatMessage; children: ReactNode }) {
+  const task = useOffice((s) => (m.taskId ? s.tasks.find((x) => x.id === m.taskId) : undefined))
+  const thread = useContext(ThreadContext)
+  const [isBusy, setIsBusy] = useState(false)
+  const state = stepReviewStateOf(m, task, !!thread?.isReadOnly)
+  const icon = m.reportKind === 'start' ? <PlayIcon /> : <FileTextIcon />
+  if (state === 'done' && task)
+    return (
+      <RoomCard icon={icon} title={progressReportTitle(m)} done={t('talk.card.reviewedAt', { time: fmtDate(reviewedAtOf(task), { hour: '2-digit', minute: '2-digit', hour12: false }) })}>
+        {children}
+      </RoomCard>
+    )
+  const review = async () => {
+    if (!task || isBusy) return
+    setIsBusy(true)
+    // 성공하면 카드가 '완료'로 바뀌며 버튼이 초록 줄로 바뀐다 — 실패할 때만 다시 누를 수 있게
+    if (!(await markReviewed(task))) setIsBusy(false)
+  }
   return (
-    <RoomCard icon={m.reportKind === 'start' ? <PlayIcon /> : <FileTextIcon />} title={progressReportTitle(m)}>
+    <RoomCard
+      icon={icon}
+      title={progressReportTitle(m)}
+      foot={
+        state === 'ask' && (
+          <>
+            <Button size="sm" disabled={isBusy} aria-busy={isBusy || undefined} onClick={() => void review()}>
+              {t('talk.card.reviewDone')}
+            </Button>
+            <span className="flex basis-full flex-wrap gap-x-3">
+              <Button variant="ghost" size="sm" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="h-auto min-w-0 px-0 text-xs hover:bg-transparent hover:underline active:bg-transparent max-md:min-h-11 max-md:text-sm phone:min-h-11 phone:text-sm">
+                {t('talk.card.openCard')}
+              </Button>
+            </span>
+          </>
+        )
+      }
+    >
       {children}
     </RoomCard>
   )
