@@ -143,7 +143,7 @@ import { findSameNameTeam } from '../shared/teamName'
 import { addUnread, clearUnread, unreadOf, type UnreadReports } from '../shared/unreadReports'
 import { planBoardCleanup, selectDoneToDelete, type BoardCleanupPlan, type DeleteTasksCond } from '../shared/boardCleanup'
 import { APP_ASK_PREFIX, OneShotAllow, isPersistable, restoredInstruction, splitRestorable, toPending, toRestoredApproval, withPending, withoutPending, type PendingApproval } from './pendingApprovals.ts'
-import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, moveToFront, planStepOf, reusedChildren, takeNext } from '../shared/planHandoff'
+import { approvedHandoffs, enqueue, enqueueAggregate, handedOff, isAggregateLive, isPausedPlan, isReviewSkippable, moveToFront, normalizeMarks, PARALLEL_GROUP_MAX, planGroups, planStepOf, planWarnings, reusedChildren, takeNext } from '../shared/planHandoff'
 import { aggregatesToRedoOnStart, chatReviewsToSettle, closedPlan, finishedStatusOf, isRunningPlan, passesReviewAutomatically, orphanTasksOnStart, plansToAdvanceOnStart, shouldReopenForAnswer, tasksToReturnToTodo } from '../shared/taskResume'
 import { isQuitTask } from '../shared/taskQuit'
 import { roomWorkList, taskEndedAt } from '../shared/roomWork'
@@ -3805,7 +3805,15 @@ export class Office extends EventEmitter<{
             decided: z.string().optional().describe(t('staff.tool.plan.decided')),
             spec: z.string().describe(t('staff.tool.plan.spec')),
             subtasks: z
-              .array(z.object({ title: z.string(), detail: z.string().describe(t('staff.tool.plan.detail')), assignee: z.string().describe(t('staff.tool.plan.assignee')) }))
+              .array(
+                z.object({
+                  title: z.string(),
+                  detail: z.string().describe(t('staff.tool.plan.detail')),
+                  assignee: z.string().describe(t('staff.tool.plan.assignee')),
+                  parallel: z.boolean().optional().describe(t('staff.tool.plan.parallel')),
+                  skipReview: z.boolean().optional().describe(t('staff.tool.plan.skipReview')),
+                }),
+              )
               .min(1),
             task: z.string().optional().describe(t('staff.tool.plan.task', { mark: t('staff.msg.boardMark') })),
             title: z.string().optional().describe(t('staff.tool.plan.title')),
@@ -3866,12 +3874,27 @@ export class Office extends EventEmitter<{
             const revisedFrom = prevPlan?.childIds?.length && !prevPlan.quitAt && !prevPlan.isAggregating && (prevPlan.status === 'approved' || prevPlan.isRevision) ? prevPlan : undefined
             const meeting = task.meetingId ? this.meetings.find((x) => x.id === task.meetingId) : undefined
             const sections = meeting ? decisionSections(meeting) : task.meetingId ? decisionSectionsOf(task.detail) : null
+            // 동시·검토 생략 표시: 앱이 받지 않는 표시는 빼고 저장한다 (저장된 값 = 실제 적용값). 같은 묶음의 같은 직원·같은 폴더는 경고만 한다
+            const rawSubtasks = subtasks.map((st) => {
+              const m = candidates.find((c) => c.name === st.assignee)!
+              return { title: st.title, detail: st.detail, assigneeId: m.id, assigneeName: m.name, ...(st.parallel ? { isParallel: true } : {}), ...(st.skipReview ? { skipsReview: true } : {}) }
+            })
+            const markedSubtasks = normalizeMarks(rawSubtasks, (id) => this.hired.get(id ?? '')?.role ?? '', Boolean(task.isPractice))
+            const droppedMarks = rawSubtasks.flatMap((st, i) => [
+              ...(st.isParallel && !markedSubtasks[i].isParallel ? [`parallel: ${st.title}`] : []),
+              ...(st.skipsReview && !markedSubtasks[i].skipsReview ? [`skipReview: ${st.title}`] : []),
+            ])
+            const warns = planWarnings(markedSubtasks, (id) => this.hired.get(id ?? '')?.ownCwd || null)
+            const markNote = [
+              droppedMarks.length ? t('staff.tool.plan.ignoredMarks', { list: droppedMarks.join(', '), max: PARALLEL_GROUP_MAX }) : '',
+              warns.sameStaff.length ? t('staff.tool.plan.warnSameStaff', { list: warns.sameStaff.map((i) => markedSubtasks[i].title).join(', ') }) : '',
+              warns.sameFolder.length ? t('staff.tool.plan.warnSameFolder', { list: warns.sameFolder.map(([a, b]) => `${markedSubtasks[a].title} · ${markedSubtasks[b].title}`).join(', ') }) : '',
+            ]
+              .filter(Boolean)
+              .join('\n')
             const plan: TaskPlan = {
               spec: sections ? withDecisionSections(spec, sections) : spec,
-              subtasks: subtasks.map((st) => {
-                const m = candidates.find((c) => c.name === st.assignee)!
-                return { title: st.title, detail: st.detail, assigneeId: m.id, assigneeName: m.name }
-              }),
+              subtasks: markedSubtasks,
               status: 'waiting',
               feedback: '',
               isAggregating: false,
@@ -3898,10 +3921,10 @@ export class Office extends EventEmitter<{
             // 자율 진행: 대표 확인 없이 바로 승인해 하위 업무를 시작한다 (결재함 "자동 처리됨"·직원 기록에 남긴다)
             if (this.isAutonomous(staffId) && this.reviewPlan(task.id, true, '', t('autonomy.via'))) {
               this.recordAuto(lead, { kind: 'plan', toolName: 'propose_plan', summary: `${task.title} (${plan.subtasks.map((st) => st.title).join(' · ')})`, category: 'other' })
-              return text(t('staff.tool.plan.autoApproved', { n: plan.subtasks.length, note: absorbNote }))
+              return text(`${t('staff.tool.plan.autoApproved', { n: plan.subtasks.length, note: absorbNote })}${markNote ? `\n${markNote}` : ''}`)
             }
             this.emit('notify', { title: t(revisedFrom ? 'notify.planChanged' : 'notify.planConfirm', { name: lead.name }), body: task.title, staffId })
-            return text(`${t('staff.tool.plan.asked', { note: absorbNote })}${revisedFrom ? `\n${t('staff.tool.plan.revisionAsked')}` : ''}`)
+            return text(`${t('staff.tool.plan.asked', { note: absorbNote })}${revisedFrom ? `\n${t('staff.tool.plan.revisionAsked')}` : ''}${markNote ? `\n${markNote}` : ''}`)
           },
         ),
         // 업무 요청 목록 (49절): 추가/수정 가르기 · 완료 보고 전 체크 · 이어진 말을 업무에 붙여 다시 열기 — 내가 담당한 업무만
@@ -5533,23 +5556,36 @@ export class Office extends EventEmitter<{
     if (!parent?.plan || parent.plan.status !== 'approved' || parent.plan.isAggregating || parent.plan.isPaused || parent.plan.quitAt || !parent.assigneeId) return
     const children = (parent.plan.childIds ?? []).flatMap((id) => this.tasks.get(id) ?? [])
     const isFinished = (c: Task) => c.status === 'review' || c.status === 'done'
-    const step = planStepOf(parent.plan, children)
+    // 검토 생략 표시가 있는 단계는 리더 검토 없이 넘긴다 — 결과가 비었거나 다시 요청한 단계거나 가르지 않은 요청이 있으면 표시가 있어도 리더가 검토한다
+    const hasUnsorted = Boolean(parent.requests?.some((r) => r.isUnsorted))
+    const step = planStepOf(parent.plan, children, (done, i) => isReviewSkippable(parent.plan?.subtasks[i], this.tasks.get(done.id) ?? {}, hasUnsorted))
     if (step.kind === 'wait') return
     if (step.kind === 'review') return this.askHandoff(parent, step.done?.id, step.next.id)
     if (step.kind === 'assign') {
-      const next = this.tasks.get(step.next.id)!
-      // 한도가 거의 찼으면 다음 하위 업무를 보류 — 회복되면 이어서 시작한다
-      if (this.holdJob({ kind: 'task', id: next.id, label: next.title, staffId: next.assigneeId!, parentId })) return
       const lead = this.hired.get(parent.assigneeId)
-      const prev = children.filter(isFinished).map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? ''}\n${c.result.slice(0, PREV_RESULT_MAX)}`)
-      const context = [
-        `\n\n---\n${t('staff.msg.parent', { parent: parent.title, lead: lead?.name ?? '', i: children.indexOf(next) + 1, n: children.length })}`,
-        `\n${t('staff.msg.spec')}\n${parent.plan.spec.slice(0, PLAN_CONTEXT_MAX)}`,
-        parent.plan.feedback ? `\n${t('staff.msg.feedback')}\n${parent.plan.feedback}` : '',
-        prev.length ? `\n${t('staff.msg.prev')}\n${prev.join('\n\n')}` : '',
-        leadNote.trim() ? `\n${t('staff.msg.leadNote', { name: lead?.name ?? '' })}\n${leadNote.trim().slice(0, PREV_RESULT_MAX)}` : '',
-      ].join('\n')
-      this.assignTask(next.id, next.assigneeId!, context)
+      // 검토 없이 바로 넘기는 단계: 넘긴 기록을 남기고 대표에게 알린다 (몰래 넘기지 않는다)
+      if (step.auto) {
+        const doneKid = children.slice(0, children.findIndex((c) => c.id === step.next.id)).reverse().find(isFinished)
+        this.saveTask({ ...parent, plan: handedOff(parent.plan, step.next.id), updatedAt: Date.now() })
+        if (doneKid && !isResume) this.emit('notify', { title: t('notify.stepDone', { step: doneKid.title }), body: t('notify.stepDoneSkipped', { lead: lead?.name ?? '', next: this.hired.get(step.next.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee') }), staffId: parent.assigneeId })
+      }
+      // 같은 묶음의 단계를 모두 맡긴다 (같은 직원이면 assignTask가 줄을 세워 차례로 한다)
+      for (const kid of [step.next, ...(step.also ?? [])]) {
+        const next = this.tasks.get(kid.id)
+        // 앞 단계를 맡기다 다시 들어와 이미 시작한 단계는 건너뛴다
+        if (!next || next.status !== 'todo') continue
+        // 한도가 거의 찼으면 그 하위 업무를 보류 — 회복되면 이어서 시작한다 (묶음의 다른 단계는 계속 맡긴다)
+        if (this.holdJob({ kind: 'task', id: next.id, label: next.title, staffId: next.assigneeId!, parentId })) continue
+        const prev = children.filter(isFinished).map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? ''}\n${c.result.slice(0, PREV_RESULT_MAX)}`)
+        const context = [
+          `\n\n---\n${t('staff.msg.parent', { parent: parent.title, lead: lead?.name ?? '', i: children.indexOf(next) + 1, n: children.length })}`,
+          `\n${t('staff.msg.spec')}\n${parent.plan.spec.slice(0, PLAN_CONTEXT_MAX)}`,
+          parent.plan.feedback ? `\n${t('staff.msg.feedback')}\n${parent.plan.feedback}` : '',
+          prev.length ? `\n${t('staff.msg.prev')}\n${prev.join('\n\n')}` : '',
+          leadNote.trim() ? `\n${t('staff.msg.leadNote', { name: lead?.name ?? '' })}\n${leadNote.trim().slice(0, PREV_RESULT_MAX)}` : '',
+        ].join('\n')
+        this.assignTask(next.id, next.assigneeId!, context)
+      }
       return
     }
     this.saveTask({ ...parent, plan: { ...parent.plan, isAggregating: true }, updatedAt: Date.now() })
@@ -5600,10 +5636,17 @@ export class Office extends EventEmitter<{
     const lead = this.hired.get(parent.assigneeId)
     const nextName = this.hired.get(next?.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')
     if (done && !isResend) this.emit('notify', { title: t('notify.stepDone', { step: done.title }), body: t('notify.stepDoneBody', { lead: lead?.name ?? '', next: nextName }), staffId: parent.assigneeId })
-    const doneText = done ? `### ${done.title} — ${this.hired.get(done.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${done.result.slice(0, PREV_RESULT_MAX) || t('staff.msg.noReport')}` : ''
+    // 동시 진행 묶음 뒤면 앞 묶음의 끝난 단계 결과를 모두 붙여 한 번에 검토한다
+    const groups = planGroups(parent.plan.subtasks, children.length)
+    const at = children.findIndex((c) => c.id === nextId)
+    const gi = groups.findIndex((g) => g.includes(at))
+    const doneKids = gi > 0 && groups[gi - 1].length > 1 ? groups[gi - 1].map((i) => children[i]) : done ? [done] : []
+    const doneText = doneKids.map((d) => `### ${d.title} — ${this.hired.get(d.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${d.result.slice(0, PREV_RESULT_MAX) || t('staff.msg.noReport')}`).join('\n\n')
+    const nextKids = gi >= 0 ? groups[gi].map((i) => children[i]) : []
+    const isMany = doneKids.length > 1 || nextKids.length > 1
     this.instruct(
       parent.assigneeId,
-      `${t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n\n${doneText}`,
+      `${isMany ? t('staff.msg.stepReviewMany', { title: parent.title, next: nextKids.map((c) => `"${c.title}"(${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')})`).join(', ') }) : t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n\n${doneText}`,
       { kind: 'task', taskId: parent.id },
     )
   }

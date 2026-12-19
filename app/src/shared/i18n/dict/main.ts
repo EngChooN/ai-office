@@ -124,6 +124,7 @@ export default {
   'notify.queued': { ko: '순서를 기다리고 있어요 · {title}', en: 'Waiting for its turn · {title}', ja: '順番を待っています · {title}', zh: '正在排队 · {title}' },
   'notify.queuedBody': { ko: "지금 {name}가 '{title}'를 하는 중이라 그 뒤에 시작해요.", en: '{name} is working on "{title}" now, so this starts after that.', ja: '今 {name} が「{title}」をしているので、その後に始めます。', zh: '{name} 正在做“{title}”，会在那之后开始。' },
   'notify.stepDone': { ko: '{step} 끝났어요', en: '{step} is done', ja: '{step} が終わりました', zh: '{step} 已完成' },
+  'notify.stepDoneSkipped': { ko: '{lead}가 검토 없이 {next}에게 바로 넘겼어요.', en: '{lead} handed it straight to {next} without a review.', ja: '{lead} が確認なしで {next} にそのまま渡しました。', zh: '{lead} 未经检查直接交给了 {next}。' },
   'notify.stepDoneBody': { ko: '{lead}가 확인하고 {next}에게 넘겨요.', en: '{lead} will review it and hand it to {next}.', ja: '{lead} が確認して {next} に渡します。', zh: '{lead} 确认后会交给 {next}。' },
   'notify.stepDoneLastQueued': { ko: "{lead}가 지금 '{title}'를 하는 중이라, 그 일이 끝나면 다른 업무보다 먼저 완료 보고를 써요.", en: '{lead} is working on "{title}" now. Once that ends, the completion report comes before any other task.', ja: '今 {lead} が「{title}」をしているので、それが終わり次第、ほかの業務より先に完了報告を書きます。', zh: '{lead} 正在做“{title}”，那项工作结束后会先写完成汇报，再做其他任务。' },
   'notify.stepDoneLast': { ko: '{lead}가 결과를 모아 완료 보고를 써요.', en: '{lead} will combine the results and write the completion report.', ja: '{lead} が結果をまとめて完了報告を書きます。', zh: '{lead} 会汇总结果并写完成汇报。' },

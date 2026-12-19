@@ -5,36 +5,136 @@ import type { Task, TaskPlan } from './types'
 
 type Child = Pick<Task, 'id' | 'status' | 'assigneeId'>
 
+/** 동시 진행 묶음 하나의 단계 수 상한 (앞 단계 + 동시 표시 2개) — 한도가 빨리 차는 것을 막으려는 값 */
+export const PARALLEL_GROUP_MAX = 3
+
+type Marks = { isParallel?: boolean; skipsReview?: boolean }
+
+/**
+ * 단계 묶음: 표시 없는 단계 하나 + 바로 뒤에 이어지는 동시 표시(isParallel) 단계들. 첫 단계의 표시와 3단계를 넘는 표시는 무시한다.
+ * 표시가 없으면 묶음마다 단계가 하나 — 지금 순서와 같다. 돌려주는 값은 단계 번호 묶음 목록
+ */
+export function planGroups(subtasks: readonly Marks[] | undefined, n: number): number[][] {
+  const groups: number[][] = []
+  for (let i = 0; i < n; i++) {
+    const last = groups[groups.length - 1]
+    if (i > 0 && last && subtasks?.[i]?.isParallel && last.length < PARALLEL_GROUP_MAX) last.push(i)
+    else groups.push([i])
+  }
+  return groups
+}
+
 export type PlanStep =
-  | { kind: 'assign'; next: Child }
-  | { kind: 'review'; next: Child; done: Child | undefined }
+  | { kind: 'assign'; next: Child; also?: Child[]; auto?: boolean }
+  | { kind: 'review'; next: Child; done: Child | undefined; also?: Child[]; dones?: Child[] }
   | { kind: 'wait' }
   | { kind: 'aggregate' }
 
 const isFinished = (c: Child) => c.status === 'review' || c.status === 'done'
 
-/** 기획의 다음 할 일: 맡기기 · 리더 검토 맡기기 · 기다리기 · 취합 */
-export function planStepOf(plan: Pick<TaskPlan, 'handoffFor' | 'handedOffIds'>, children: Child[]): PlanStep {
-  const next = children.find((c) => !isFinished(c))
-  if (!next) return children.length ? { kind: 'aggregate' } : { kind: 'wait' }
-  // 진행 중이거나 담당이 없으면(대표가 직접 배정) 기다린다
-  if (next.status !== 'todo' || !next.assigneeId) return { kind: 'wait' }
-  const i = children.indexOf(next)
-  if (i === 0 || plan.handedOffIds?.includes(next.id)) return { kind: 'assign', next }
-  if (plan.handoffFor === next.id) return { kind: 'wait' }
-  return { kind: 'review', next, done: children.slice(0, i).reverse().find(isFinished) }
+const REVIEW_STEP = /리뷰|검토|review|レビュー|审查|评审|審査/i
+const QA_STEP = /QA|품질|검수|회귀|시험|테스트|quality|regression|test|テスト|品質|检查|质量|测试|回归/i
+
+/** 검토 생략 표시를 받을 수 있는 단계인가: 리뷰·품질 확인 단계와 마지막 단계는 안 된다 (제목·담당 직무의 낱말로 가린다) */
+export function canSkipReview(title: string, role: string, isLast: boolean): boolean {
+  return !isLast && !REVIEW_STEP.test(title) && !QA_STEP.test(title) && !REVIEW_STEP.test(role) && !QA_STEP.test(role)
 }
 
-/** 리더가 넘긴 단계를 기록한 기획 (검토 중 표시는 뗀다) */
+/** 기획을 올릴 때 표시 정리: 앱이 무시한 표시는 저장하지 않는다. 저장된 값 = 실제로 적용되는 값 (연습 기획이면 모두 무시) */
+export function normalizeMarks<S extends { title: string; assigneeId: string | null } & Marks>(
+  subtasks: readonly S[],
+  roleOf: (assigneeId: string | null) => string,
+  isPractice = false,
+): S[] {
+  const raw = subtasks.map((s) => ({ ...s, isParallel: isPractice ? false : s.isParallel, skipsReview: isPractice ? false : s.skipsReview }))
+  const groups = planGroups(raw, raw.length)
+  const inGroupAfterFirst = new Set(groups.flatMap((g) => g.slice(1)))
+  return raw.map((s, i) => {
+    const { isParallel, skipsReview, ...rest } = s
+    const okSkip = skipsReview && canSkipReview(s.title, roleOf(s.assigneeId), i === raw.length - 1)
+    return { ...rest, ...(isParallel && inGroupAfterFirst.has(i) ? { isParallel: true } : {}), ...(okSkip ? { skipsReview: true } : {}) } as S
+  })
+}
+
+export type PlanWarnings = {
+  /** 같은 묶음 안에서 담당이 같은 단계 번호 — 차례로 처리돼요 */
+  sameStaff: number[]
+  /** 담당은 다르지만 일하는 폴더가 같은 단계 번호 쌍 (폴더를 모르면 경고하지 않는다) */
+  sameFolder: [number, number][]
+}
+
+/** 같은 묶음 안 단계끼리 견준 경고 — 막지 않고 알리기만 한다 */
+export function planWarnings(subtasks: readonly (Marks & { assigneeId: string | null })[], folderOf: (assigneeId: string | null) => string | null): PlanWarnings {
+  const out: PlanWarnings = { sameStaff: [], sameFolder: [] }
+  for (const g of planGroups(subtasks, subtasks.length)) {
+    for (let x = 1; x < g.length; x++) {
+      for (let y = 0; y < x; y++) {
+        const a = subtasks[g[y]].assigneeId
+        const b = subtasks[g[x]].assigneeId
+        if (a && a === b) {
+          if (!out.sameStaff.includes(g[x])) out.sameStaff.push(g[x])
+        } else if (a && b) {
+          const fa = folderOf(a)
+          if (fa && fa === folderOf(b)) out.sameFolder.push([g[y], g[x]])
+        }
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * 표시가 있어도 리더 검토로 돌아가야 하나: 결과 글이 비었거나 · 대표가 다시 요청한 단계거나 · 가르지 않은 요청이 있으면 검토.
+ * 그 밖에 이 단계에 skipsReview 표시가 있으면 검토를 생략해도 된다 (마지막 단계·리뷰·품질 확인은 normalizeMarks가 이미 걸렀다)
+ */
+export function isReviewSkippable(mark: Marks | undefined, done: { result?: string; reworkAt?: number }, hasUnsorted: boolean): boolean {
+  return Boolean(mark?.skipsReview) && !hasUnsorted && Boolean(done.result?.trim()) && !done.reworkAt
+}
+
+type StepPlan = Pick<TaskPlan, 'handoffFor' | 'handedOffIds'> & { subtasks?: readonly Marks[]; childIds?: string[] }
+
+/**
+ * 기획의 다음 할 일: 맡기기 · 리더 검토 맡기기 · 기다리기 · 취합.
+ * 묶음(planGroups) 단위로 진행한다 — 끝나지 않은 첫 묶음에서 할 일 상태이고 담당이 있는 단계를 모두 맡기고(next + also), 묶음이 다 끝나야 다음으로 간다.
+ * canSkip(끝난 단계, 번호): 앞 묶음이 전부 검토 생략 대상이면 리더 검토 없이 바로 맡긴다 (auto). 안 주면 생략 없음
+ */
+export function planStepOf(plan: StepPlan, children: Child[], canSkip?: (done: Child, index: number) => boolean): PlanStep {
+  const groups = planGroups(plan.subtasks, children.length)
+  const gi = groups.findIndex((g) => g.some((i) => !isFinished(children[i])))
+  if (gi < 0) return children.length ? { kind: 'aggregate' } : { kind: 'wait' }
+  const members = groups[gi].map((i) => children[i])
+  // 진행 중이거나 담당이 없으면(대표가 직접 배정) 기다린다 — 할 일이고 담당이 있는 단계만 맡긴다
+  const startable = members.filter((c) => c.status === 'todo' && c.assigneeId)
+  if (!startable.length) return { kind: 'wait' }
+  const [next, ...rest] = startable
+  const also = rest.length ? { also: rest } : {}
+  if (gi === 0 || members.some((c) => plan.handedOffIds?.includes(c.id))) return { kind: 'assign', next, ...also }
+  if (plan.handoffFor && members.some((c) => c.id === plan.handoffFor)) return { kind: 'wait' }
+  const prev = groups[gi - 1].map((i) => children[i])
+  if (canSkip && groups[gi - 1].every((i) => canSkip(children[i], i))) return { kind: 'assign', next, ...also, auto: true }
+  return {
+    kind: 'review',
+    next,
+    done: children.slice(0, children.indexOf(next)).reverse().find(isFinished),
+    ...also,
+    ...(prev.length > 1 ? { dones: prev } : {}),
+  }
+}
+
+/** 리더가 넘긴 단계를 기록한 기획 (검토 중 표시는 뗀다) — 동시 묶음이면 묶음의 모든 단계를 적는다 */
 export function handedOff(plan: TaskPlan, childId: string): TaskPlan {
   const { handoffFor: _, ...rest } = plan
-  return { ...rest, handedOffIds: [...new Set([...(plan.handedOffIds ?? []), childId])] }
+  const ids = plan.childIds ?? []
+  const at = ids.indexOf(childId)
+  const group = at < 0 ? [childId] : (planGroups(plan.subtasks, ids.length).find((g) => g.includes(at)) ?? [at]).map((i) => ids[i] ?? childId)
+  return { ...rest, handedOffIds: [...new Set([...(plan.handedOffIds ?? []), ...group])] }
 }
 
-/** 승인 때 처음 시작할 단계는 리더 검토 없이 맡긴다 — 다시 올린 기획이면 앞 회차에 넘긴 기록도 잇는다 */
-export function approvedHandoffs(plan: Pick<TaskPlan, 'handedOffIds'>, children: Child[]): string[] {
-  const first = children.find((c) => !isFinished(c))
-  return [...new Set([...(plan.handedOffIds ?? []), ...(first ? [first.id] : [])])]
+/** 승인 때 처음 시작할 묶음은 리더 검토 없이 맡긴다 — 다시 올린 기획이면 앞 회차에 넘긴 기록도 잇는다 */
+export function approvedHandoffs(plan: Pick<TaskPlan, 'handedOffIds'> & { subtasks?: readonly Marks[] }, children: Child[]): string[] {
+  const groups = planGroups(plan.subtasks, children.length)
+  const first = groups.find((g) => g.some((i) => !isFinished(children[i])))
+  return [...new Set([...(plan.handedOffIds ?? []), ...(first ?? []).map((i) => children[i].id)])]
 }
 
 /**

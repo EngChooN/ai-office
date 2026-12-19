@@ -768,6 +768,10 @@ export interface PlanSubtask {
   detail: string
   assigneeId: string | null
   assigneeName: string
+  /** 바로 앞 단계와 겹치지 않아 같이 시작해도 된다 — 참일 때만 저장 (앱이 무시한 표시는 저장하지 않는다). 없으면 순서대로 */
+  isParallel?: boolean
+  /** 작은 단계라 이 단계 결과를 리더 검토 없이 다음으로 넘겨도 된다 — 참일 때만 저장. 없으면 리더 검토 */
+  skipsReview?: boolean
 }
 
 /** waiting: 대표 확인 대기 · revise: 피드백 받고 다시 기획 중 · approved: 하위 업무 진행 중 */
