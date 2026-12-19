@@ -1,11 +1,20 @@
-// 안드로이드 런처 아이콘: 새 앱 아이콘 원본(도트 빌딩 + 아래 남색 띠 'AI OFFICE')으로 mipmap-* 를 만든다.
-// 유리막 앞면 반사(A3, 12-11): 대표가 고른 liquid-glass/A3-front-strong.png와 같은 식으로 옅은 유리 덧칠 + 왼쪽 위 빛·대각선 줄을 씌운다.
-//   맥 시안의 여백·그림자·테두리 빛(rim·윗줄)은 런처가 잘라내므로 빼고, 여백 없는 정사각 원본에 앞면 반사만 씌운다 (glass 함수).
-// 원본은 정사각 그림 전체가 장면이라 그대로 원으로 자르면 글자 양 끝이 잘린다. 그래서
-//   배경 = 장면 + 빈 남색 띠 (가운데 72dp가 원본 한 장, 바깥 여백은 같은 그림을 크게 깔고 띠는 남색으로 이음)
-//   전경 = 띠에서 떼어 낸 글자만, 가운데 66dp 원(안전 영역) 안으로 줄여서
-//   단색(테마 아이콘) = 빌딩 윤곽 + 글자
-// 맥·윈도우 아이콘은 handoff 그림을 그대로 쓴다 (icon-final.mjs는 옛 도트 사무실용 — 안드로이드는 이 파일로).
+// 안드로이드 런처 아이콘: 새 앱 아이콘(방 안 책상에서 일하는 직원 + 체크 말풍선)으로 mipmap-* 를 만든다.
+// 원본 = docs/design-refresh/app-icon-renewal/desk-staff/tool/out/final (모두 1024 캔버스, 맥 아이콘 몸통은 x·y 100~924, 824px)
+//   room-1024.png  방(배경)만 — 몸통 바깥까지 방 그림이 이어진다
+//   art-1024.png   직원·책상·의자·모니터·말풍선 층 (투명 바탕) — 점은 다시 그리거나 색을 바꾸지 않고 줄이기만 한다
+//   square-824.png 몸통 정사각 (= full-1024를 100~924로 자른 것, 맥 아이콘과 같은 그림)
+// 적응형(adaptive) 아이콘
+//   배경 = room-1024, 전경 = art-1024 를 같은 배율·같은 자리에 놓는다 (겹치면 맥 아이콘 몸통 그림과 같다)
+//   배율: 몸통 824px를 BODY_DP(68dp)로. 72dp 그대로면 원형 런처(가운데 66dp 안전 원)에서 오른쪽 위 말풍선이 40% 잘려서
+//         조금 줄이고, 보이는 창 가운데를 원본 (536,488)로 옮겨(SHIFT) 그림을 왼쪽 아래로 2dp 내린다 → 말풍선 잘림 약 9%.
+//         이때 보이는 72dp 창 = 원본 x 100~972, y 52~924 (몸통 왼쪽·아래 끝은 그대로, 오른쪽·위로 방이 조금 더 보임)
+//   1024 캔버스 바깥(108dp 가장자리, 런처가 흔들 때만 보임)은 배경 가장자리 점을 늘여(edge 복제) 채운다
+//   단색(테마 아이콘) = 직원 머리·몸 + 모니터 + 말풍선(체크는 빈칸)을 흰색으로. art 층에서 검은 외곽선 점을 빼서 부분끼리 틈이 생기게 하고,
+//         책상·의자는 뺀다. 가운데 66dp 원 안에 들도록 따로 맞춘다
+// 옛 아이콘(안드로이드 7 이하)
+//   ic_launcher.png       = square-824를 줄이고 둥근 사각으로 (맥 아이콘 몸통과 같은 그림)
+//   ic_launcher_round.png = 적응형 배경+전경의 가운데 72dp를 원으로 (말풍선이 덜 잘리게)
+// 모든 축소는 면적 평균(박스)이라 도트가 고르게 줄어든다. 외부 패키지 없이 node만 쓴다
 // 사용: node scripts/icon-android.mjs   (app 폴더에서)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,160 +23,93 @@ import { decodePng, encodePng, resizeBox } from './icon-png.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
-const SRC_FILE = path.join(ROOT, 'docs/design-refresh/app-icon-renewal/handoff/icon-source-square-1024.png')
+const SRC_DIR = path.join(ROOT, 'docs/design-refresh/app-icon-renewal/desk-staff/tool/out/final')
 const RES = path.join(ROOT, 'android/app/src/main/res')
 const DENSITIES = [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]
 
 // ── 원본에서 잰 값 (1024px 기준) ──
 const S = 1024
-const BAND_TOP = 773 // 이 줄부터 남색 띠 (766~772는 밝은 테두리 줄)
-const NAVY = [28, 36, 64]
-const TEXT_BOX = { x0: 169, x1: 854, y0: 820, y1: 931 }
-// 빌딩 윤곽 (지붕 꼭짓점 → 오른쪽 위 → 오른쪽 아래 → 앞 모서리 아래 → 왼쪽 아래 → 왼쪽 위)
-const BUILDING = [[510, 35], [655, 98], [655, 598], [502, 690], [358, 612], [358, 100]]
-const BUILDING_EDGES = [[[362, 102], [506, 166], [652, 100]], [[506, 166], [502, 686]]] // 지붕 테두리·앞 모서리 (단색에서 틈으로)
+const BODY = 824 // 몸통 한 변 (100~924)
+const BUBBLE_BOX = { x0: 655, x1: 860, y0: 155, y1: 375 } // 말풍선(꼬리 포함)
+const BUBBLE_FILL = [[255, 255, 255], [46, 42, 64], [230, 227, 242]] // 바탕·테두리·아래 그늘
+const BUBBLE_CHECK = [63, 184, 104] // 체크 (단색에선 빈칸)
+const HEAD_BOX = { x0: 385, x1: 665, y0: 262, y1: 560 } // 머리카락+얼굴
+// 직원 머리·몸 (의자 기둥·모니터·책상 윗면 앞까지)
+const PERSON = [[385, 258], [660, 258], [660, 428], [712, 428], [712, 790], [436, 790], [436, 468], [385, 468]]
+// 모니터 (오른쪽 끝은 팔과 닿는 검은 외곽선까지)
+const MONITOR = [[175, 500], [436, 500], [436, 845], [175, 845]]
 
-// ── 안드로이드 규격 (xxxhdpi 4px/dp에서 그린 뒤 줄인다) ──
-const DP = 4
-const N = 108 * DP // 432
-const VIEW = 72 * DP // 런처가 보여 주는 가운데 72dp
-const SAFE_DP = 33 // 가운데 66dp 원
-const ART = VIEW / S // 원본 1px → 0.28125px
-// 글자: 큰 캔버스(TXT_N)에 옮겨 놓고 N으로 한 번에 줄인다 (면적 평균이라 도트가 고르게 줄어든다)
-const TXT_N = 1944 // 432/1944 → 원본 글자 686px가 152px(38dp)
-const TXT_TOP_DP = 74 // 띠 윗줄(72.3dp) 바로 아래
+// ── 안드로이드 규격 ──
+const BODY_DP = 68 // 몸통 824px → 68dp (72dp면 말풍선이 원형에서 많이 잘림)
+const SHIFT = [24, -24] // 보이는 창 가운데 = 원본 (512+24, 512-24)
+const CX = S / 2 + SHIFT[0], CY = S / 2 + SHIFT[1]
+const SAFE_DP = 33 // 가운데 66dp 원 (모든 모양에서 보이는 곳)
+const MONO_FIT_DP = 32 // 단색은 이 반지름 안에 들도록 맞춘다
+const MONO_MIN_AREA = 4 * 225 // 단색에서 이보다 작은 외딴 덩어리(도트 4개 미만, 1도트 = 15px²)는 지운다
+const CORNER = 0.22 // 옛 정사각 아이콘 둥근 모서리 (한 변 대비)
 
-const at = (img, x, y) => (y * img.w + x) * 4
-
-function loadSource() {
-  const img = decodePng(fs.readFileSync(SRC_FILE))
-  if (img.w !== S || img.h !== S) throw new Error(`원본 크기 ${img.w}×${img.h} ≠ ${S}`)
+const load = (name) => {
+  const img = decodePng(fs.readFileSync(path.join(SRC_DIR, name)))
   return img
 }
 
-/** 띠 안의 글자(흰 글자·그림자)를 떼어 낸다 → [글자 지운 원본, 글자만 (투명 바탕)] */
-function splitText(src) {
-  const plain = Buffer.from(src.rgba)
-  const text = Buffer.alloc(S * S * 4)
-  let count = 0
-  for (let y = BAND_TOP; y < S; y++)
-    for (let x = 0; x < S; x++) {
-      const i = at(src, x, y)
-      if (plain[i] === NAVY[0] && plain[i + 1] === NAVY[1] && plain[i + 2] === NAVY[2]) continue
-      if (x < TEXT_BOX.x0 - 2 || x > TEXT_BOX.x1 + 2 || y < TEXT_BOX.y0 - 2 || y > TEXT_BOX.y1 + 2) throw new Error(`띠에 글자 밖 무늬가 있습니다 (${x},${y}) — 원본이 바뀌었으면 TEXT_BOX를 다시 재세요`)
-      src.rgba.copy(text, i, i, i + 4)
-      plain.set([...NAVY, 255], i)
-      count++
+/** 한 축의 출력 칸 → 원본 칸 [번호, 겹친 길이] 목록. 원본 좌표 a = c + (o - n/2)/k */
+function spans(n, k, c, len, edge) {
+  return Array.from({ length: n }, (_, o) => {
+    const a = c + (o - n / 2) / k, b = c + (o + 1 - n / 2) / k
+    const list = []
+    for (let s = Math.floor(a); s < Math.ceil(b); s++) {
+      const w = Math.min(b, s + 1) - Math.max(a, s)
+      if (w <= 0) continue
+      if (s >= 0 && s < len) list.push([s, w])
+      else if (edge) list.push([Math.max(0, Math.min(len - 1, s)), w]) // 가장자리 점 늘이기
+      else list.push([-1, w]) // 투명
     }
-  if (count < 5000) throw new Error(`글자 픽셀이 너무 적습니다 (${count})`)
-  return [plain, text]
+    return list
+  })
 }
 
-/** 유리막 앞면 반사(A3) — liquid-glass/make_previews.py(A 덧칠)·make_front_previews.py(반사, 세기 0.38)와 같은 식.
- *  좌표는 맥 1024 캔버스(몸통 100~923, 824px)로 바꿔 계산한다. 픽셀별 screen이라 글자·배경에 따로 씌워 합쳐도 같다. 알파는 그대로 */
-function glass(rgba) {
-  const out = Buffer.from(rgba)
-  const TINT = [224, 245, 255]
-  for (let y = 0; y < S; y++)
-    for (let x = 0; x < S; x++) {
-      const i = at({ w: S }, x, y)
-      if (!out[i + 3]) continue
-      const X = 100 + ((x + 0.5) * 824) / S, Y = 100 + ((y + 0.5) * 824) / S
-      const clip = (v) => Math.max(0, Math.min(1, v))
-      const glow = clip(1 - (X + Y - 150) / 900) ** 1.8
-      const streak = Math.exp(-(((X + Y - 640) / 70) ** 2)) * clip(1 - (X - Y) ** 2 / 700 ** 2)
-      const fade = clip(1 - (Y - 500) / 450)
-      const s = clip(0.38 * (0.55 * glow + streak) * fade)
-      for (let c = 0; c < 3; c++) {
-        const v = out[i + c] * (1 - 0.035) + TINT[c] * 0.035
-        out[i + c] = Math.round(255 - (255 - v) * (1 - s))
-      }
+/** 원본(S×S)을 k배(출력px/원본px)로 줄여 (cx,cy)가 출력 가운데에 오게 n×n으로 (면적 평균, 알파 가중) */
+function place(src, k, cx, cy, n, edge) {
+  const sx = spans(n, k, cx, S, edge), sy = spans(n, k, cy, S, edge)
+  const out = Buffer.alloc(n * n * 4)
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      let r = 0, g = 0, b = 0, al = 0, area = 0
+      for (const [py, wy] of sy[y])
+        for (const [px, wx] of sx[x]) {
+          const w = wx * wy
+          area += w
+          if (py < 0 || px < 0) continue
+          const i = (py * S + px) * 4
+          const a = src[i + 3] * w
+          r += src[i] * a
+          g += src[i + 1] * a
+          b += src[i + 2] * a
+          al += a
+        }
+      const o = (y * n + x) * 4
+      if (al > 0) out.set([Math.round(r / al), Math.round(g / al), Math.round(b / al)], o)
+      out[o + 3] = Math.round(al / area)
     }
   return out
 }
 
-/** dst(N×N)에 src(n×n)를 (ox, oy)에 덮어 그린다 (알파 합성) */
-function over(dst, dn, src, sn, ox = 0, oy = 0) {
-  for (let y = 0; y < sn; y++)
-    for (let x = 0; x < sn; x++) {
-      const dx = x + ox, dy = y + oy
-      if (dx < 0 || dy < 0 || dx >= dn || dy >= dn) continue
-      const s = (y * sn + x) * 4, d = (dy * dn + dx) * 4
-      const a = src[s + 3] / 255
-      if (!a) continue
-      const da = dst[d + 3] / 255
-      const oa = a + da * (1 - a)
-      for (let c = 0; c < 3; c++) dst[d + c] = Math.round((src[s + c] * a + dst[d + c] * da * (1 - a)) / oa)
-      dst[d + 3] = Math.round(oa * 255)
-    }
-  return dst
-}
-
-function background(plain) {
-  // 바깥 여백(런처가 흔들 때만 살짝 보임): 같은 그림을 108dp로 크게 깔고, 띠 높이부터는 남색으로
-  const bg = resizeBox(plain, S, N)
-  const off = (N - VIEW) / 2
-  const bandY = Math.floor(off + BAND_TOP * ART)
-  // 띠 이음 색 = 유리 씌운 원본 띠 맨 아래 줄 색 (반사는 아래로 갈수록 0, 옅은 덧칠만 남음)
-  const edge = at({ w: S }, S >> 1, S - 1)
-  const navy = [plain[edge], plain[edge + 1], plain[edge + 2]]
-  for (let y = bandY; y < N; y++) for (let x = 0; x < N; x++) bg.set([...navy, 255], (y * N + x) * 4)
-  // 가운데 72dp = 원본 한 장
-  return over(bg, N, resizeBox(plain, S, VIEW), VIEW, off, off)
-}
-
-function foreground(text) {
-  const big = Buffer.alloc(TXT_N * TXT_N * 4)
-  const k = N / TXT_N
-  const ox = Math.round(TXT_N / 2 - (TEXT_BOX.x0 + TEXT_BOX.x1 + 1) / 2)
-  const oy = Math.round((TXT_TOP_DP * DP) / k - TEXT_BOX.y0)
-  for (let y = TEXT_BOX.y0; y <= TEXT_BOX.y1; y++) text.copy(big, ((y + oy) * TXT_N + TEXT_BOX.x0 + ox) * 4, (y * S + TEXT_BOX.x0) * 4, (y * S + TEXT_BOX.x1 + 1) * 4)
-  return resizeBox(big, TXT_N, N)
-}
-
-/** 점이 다각형 안인지 (짝홀 규칙) */
-function inside(poly, x, y) {
-  let c = false
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j]
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
+/** dst 위에 src를 덮어 그린다 (같은 크기, 알파 합성) */
+function over(dst, src) {
+  const out = Buffer.from(dst)
+  for (let i = 0; i < out.length; i += 4) {
+    const a = src[i + 3] / 255
+    if (!a) continue
+    const da = out[i + 3] / 255
+    const oa = a + da * (1 - a)
+    for (let c = 0; c < 3; c++) out[i + c] = Math.round((src[i + c] * a + out[i + c] * da * (1 - a)) / oa)
+    out[i + 3] = Math.round(oa * 255)
   }
-  return c
-}
-
-function segDist(px, py, [ax, ay], [bx, by]) {
-  const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
-  return Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay))
-}
-
-/** 단색: 원본 좌표의 빌딩 윤곽을 1024 캔버스에 그리고(테두리는 틈), 72dp 자리로 줄인 뒤 글자를 얹는다 */
-function monochrome(fg) {
-  const big = Buffer.alloc(S * S * 4)
-  for (let y = 0; y < S; y++)
-    for (let x = 0; x < S; x++) {
-      if (!inside(BUILDING, x + 0.5, y + 0.5)) continue
-      const gap = BUILDING_EDGES.some((line) => line.slice(1).some((b, i) => segDist(x + 0.5, y + 0.5, line[i], b) < 7))
-      if (!gap) big.set([255, 255, 255, 255], (y * S + x) * 4)
-    }
-  // 장면 그대로의 크기면 지붕 끝이 안전 원에 걸려서, 단색은 빌딩을 0.88배로 줄이고 발 높이(원본 690줄)는 그대로 둔다
-  const mono = Buffer.alloc(N * N * 4)
-  const size = Math.round(VIEW * 0.88)
-  const off = (N - VIEW) / 2
-  over(mono, N, resizeBox(big, S, size), size, Math.round((N - size) / 2), Math.round(off + 690 * (ART - size / S)))
-  // 글자는 전경과 같은 자리, 색은 무시하고 모양만 (그림자는 빼고 흰 글자만)
-  for (let i = 0; i < fg.length; i += 4) {
-    const white = fg[i] > 128 ? fg[i + 3] : 0
-    if (white > mono[i + 3]) mono.set([255, 255, 255, white], i)
-  }
-  return mono
-}
-
-function crop(src, n, off, size) {
-  const out = Buffer.alloc(size * size * 4)
-  for (let y = 0; y < size; y++) src.copy(out, y * size * 4, ((y + off) * n + off) * 4, ((y + off) * n + off + size) * 4)
   return out
 }
 
+/** 둥근 사각(shape = 모서리 비율) 또는 원('circle')으로 자른다 (경계 1px 부드럽게) */
 function mask(src, n, shape) {
   const out = Buffer.from(src)
   const r = n / 2
@@ -187,15 +129,84 @@ function mask(src, n, shape) {
   return out
 }
 
-/** 안전 영역 검사: 알파가 있는 픽셀이 가운데에서 몇 dp까지 퍼졌는지 */
-function farthestDp(img, n, k) {
+/** 점이 다각형 안인지 (짝홀 규칙) */
+function inside(poly, x, y) {
+  let c = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j]
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
+  }
+  return c
+}
+
+const inBox = (b, x, y) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1
+const same = (rgba, i, c) => rgba[i] === c[0] && rgba[i + 1] === c[1] && rgba[i + 2] === c[2]
+
+/** 단색 원본(1024, 흰색): 말풍선(체크 빈칸) + 직원 + 모니터. 검은 외곽선 점·책상·의자는 뺀다 */
+function monoSource(art) {
+  const out = Buffer.alloc(S * S * 4)
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const i = (y * S + x) * 4
+      if (!art[i + 3]) continue
+      const [r, g, b] = [art[i], art[i + 1], art[i + 2]]
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b
+      const warm = r > 90 && (r - b) / r > 0.5 // 의자·책상 나뭇결
+      let on = false
+      if (inBox(BUBBLE_BOX, x, y) && (BUBBLE_FILL.some((c) => same(art, i, c)) || same(art, i, BUBBLE_CHECK))) on = !same(art, i, BUBBLE_CHECK)
+      else if (inside(PERSON, x + 0.5, y + 0.5)) on = lum >= 25 && !warm
+      else if (inside(MONITOR, x + 0.5, y + 0.5)) on = lum >= 25 && r - b < 40
+      if (on) out.set([255, 255, 255, 255], i)
+    }
+  return dropSpecks(out, MONO_MIN_AREA)
+}
+
+/** 외곽선을 빼고 남은 외딴 점 덩어리(넓이 < min px)를 지운다 (4방향 이웃) */
+function dropSpecks(img, min) {
+  const seen = new Uint8Array(S * S)
+  for (let start = 0; start < S * S; start++) {
+    if (seen[start] || !img[start * 4 + 3]) continue
+    const group = [start]
+    seen[start] = 1
+    for (let g = 0; g < group.length; g++) {
+      const p = group[g], x = p % S
+      for (const q of [x > 0 ? p - 1 : -1, x < S - 1 ? p + 1 : -1, p - S, p + S])
+        if (q >= 0 && q < S * S && !seen[q] && img[q * 4 + 3]) { seen[q] = 1; group.push(q) }
+    }
+    if (group.length < min) for (const p of group) img[p * 4 + 3] = 0
+  }
+  return img
+}
+
+/** 알파가 있는 점의 원본 좌표 범위 */
+function bbox(img) {
+  let x0 = S, y0 = S, x1 = -1, y1 = -1
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (img[(y * S + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+  return { x0, y0, x1: x1 + 1, y1: y1 + 1 }
+}
+
+/** (cx,cy)에서 가장 먼 점까지 원본 px */
+function farthest(img, cx, cy, pick = () => true) {
   let far = 0
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (img[(y * n + x) * 4 + 3] > 8) far = Math.max(far, Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / k)
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (img[(y * S + x) * 4 + 3] && pick(x, y)) far = Math.max(far, Math.hypot(x + 0.5 - cx, y + 0.5 - cy))
   return far
 }
 
+/** 말풍선 점 중 반지름 R dp 원 밖 비율 (%) */
+function bubbleCut(art, kDp, R) {
+  let all = 0, out = 0
+  for (let y = BUBBLE_BOX.y0; y < BUBBLE_BOX.y1; y++)
+    for (let x = BUBBLE_BOX.x0; x < BUBBLE_BOX.x1; x++) {
+      const i = (y * S + x) * 4
+      if (!art[i + 3] || !(BUBBLE_FILL.some((c) => same(art, i, c)) || same(art, i, BUBBLE_CHECK))) continue
+      all++
+      if (Math.hypot(x + 0.5 - CX, y + 0.5 - CY) * kDp > R) out++
+    }
+  return (100 * out) / all
+}
+
 const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
-<!-- 새 앱 아이콘(도트 빌딩 + 'AI OFFICE' 띠)에 유리막 앞면 반사(A3, 12-11)를 씌운 판. 배경 = 장면과 남색 띠, 전경 = 글자(가운데 66dp 원 안), 단색 = 빌딩 윤곽 + 글자. app/scripts/icon-android.mjs로 생성 -->
+<!-- 새 앱 아이콘(방 안 책상에서 일하는 직원 + 체크 말풍선). 배경 = 방, 전경 = 직원·책상·의자·모니터·말풍선 (같은 배율, 몸통 824px → 68dp), 단색 = 직원·모니터·말풍선 윤곽. app/scripts/icon-android.mjs로 생성 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
@@ -204,40 +215,42 @@ const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 `
 
 export function run() {
-  const src = loadSource()
-  // 글자 떼어 내기는 원본 남색과 정확히 비교해야 해서 유리 씌우기 전에
-  const [plain, text] = splitText(src)
-  const bg = background(glass(plain))
-  const fg = foreground(glass(text))
-  const mono = monochrome(foreground(text)) // 단색은 모양만 — 유리 전 글자로 (흰 글자 판정이 덧칠에 흔들리지 않게)
+  const room = load('room-1024.png'), art = load('art-1024.png'), square = load('square-824.png')
+  for (const [name, img, n] of [['room', room, S], ['art', art, S], ['square', square, BODY]]) if (img.w !== n || img.h !== n) throw new Error(`${name} 크기 ${img.w}×${img.h} ≠ ${n}`)
+
+  const kDp = BODY_DP / BODY // 원본 1px → dp
+  const mono = monoSource(art.rgba)
+  const mb = bbox(mono)
+  const mcx = (mb.x0 + mb.x1) / 2, mcy = (mb.y0 + mb.y1) / 2
+  const kMono = MONO_FIT_DP / farthest(mono, mcx, mcy) // 단색 원본 1px → dp
+
   const errs = []
-  for (const [name, img] of [['전경', fg], ['단색', mono]]) {
-    const far = farthestDp(img, N, DP)
-    if (far > SAFE_DP + 0.5) errs.push(`${name}이 안전 영역을 벗어납니다 (${far.toFixed(1)}dp > ${SAFE_DP}dp)`)
-  }
+  const cut33 = bubbleCut(art.rgba, kDp, SAFE_DP), cut36 = bubbleCut(art.rgba, kDp, 36)
+  const headDp = farthest(art.rgba, CX, CY, (x, y) => inBox(HEAD_BOX, x, y)) * kDp
+  if (headDp > SAFE_DP) errs.push(`직원 머리가 안전 원을 벗어납니다 (${headDp.toFixed(1)}dp)`)
+  if (cut33 > 10) errs.push(`말풍선이 안전 원에서 ${cut33.toFixed(1)}% 잘립니다 (10% 넘음)`)
+  // 보이는 72dp 창이 원본 캔버스 안이어야 가장자리 늘인 점이 보이지 않는다
+  const half = 36 / kDp
+  if (CX - half < 0 || CY - half < 0 || CX + half > S || CY + half > S) errs.push('보이는 72dp 창이 원본 캔버스를 벗어납니다')
   if (errs.length) throw new Error('검사 실패 — 아무 파일도 쓰지 않았습니다\n' + errs.join('\n'))
 
-  const visible = crop(over(Buffer.from(bg), N, fg, N), N, (N - VIEW) / 2, VIEW)
-  const legacySq = mask(visible, VIEW, 0.22)
-  const legacyRound = mask(visible, VIEW, 'circle')
   const files = {}
-  for (const [dpi, k] of DENSITIES) {
+  for (const [dpi, p] of DENSITIES) {
     const dir = `mipmap-${dpi}`
-    const n = 108 * k
-    const size = (img, from, to) => (from === to ? img : resizeBox(img, from, to))
-    files[`${dir}/ic_launcher_background.png`] = encodePng(n, n, size(bg, N, n))
-    files[`${dir}/ic_launcher_foreground.png`] = encodePng(n, n, size(fg, N, n))
-    files[`${dir}/ic_launcher_monochrome.png`] = encodePng(n, n, size(mono, N, n))
-    files[`${dir}/ic_launcher.png`] = encodePng(48 * k, 48 * k, resizeBox(legacySq, VIEW, 48 * k))
-    files[`${dir}/ic_launcher_round.png`] = encodePng(48 * k, 48 * k, resizeBox(legacyRound, VIEW, 48 * k))
+    const n = 108 * p, m = 48 * p
+    files[`${dir}/ic_launcher_background.png`] = encodePng(n, n, place(room.rgba, kDp * p, CX, CY, n, true))
+    files[`${dir}/ic_launcher_foreground.png`] = encodePng(n, n, place(art.rgba, kDp * p, CX, CY, n, false))
+    files[`${dir}/ic_launcher_monochrome.png`] = encodePng(n, n, place(mono, kMono * p, mcx, mcy, n, false))
+    files[`${dir}/ic_launcher.png`] = encodePng(m, m, resizeBox(mask(square.rgba, BODY, CORNER), BODY, m))
+    // 원형: 72dp 창을 m px로 (몸통 비율 그대로)
+    const kv = (kDp * m) / 72
+    files[`${dir}/ic_launcher_round.png`] = encodePng(m, m, mask(over(place(room.rgba, kv, CX, CY, m, true), place(art.rgba, kv, CX, CY, m, false)), m, 'circle'))
   }
-  // 연결 첫 화면 그림 (Onboarding.kt StartScreen, 72dp × 4px)
-  files['drawable-nodpi/app_icon.png'] = encodePng(288, 288, resizeBox(legacySq, VIEW, 288))
   for (const name of ['ic_launcher', 'ic_launcher_round']) files[`mipmap-anydpi-v26/${name}.xml`] = Buffer.from(ADAPTIVE_XML)
   for (const [rel, buf] of Object.entries(files)) fs.writeFileSync(path.join(RES, rel), buf)
-  // 옛 라벤더 배경·옛 사무실 단색 (이제 mipmap PNG를 씀)
-  for (const old of ['drawable/ic_launcher_background.xml', 'drawable/ic_launcher_monochrome.xml']) fs.rmSync(path.join(RES, old), { force: true })
-  console.log(`안드로이드 아이콘 ${Object.keys(files).length}개 파일 생성 (전경 ${farthestDp(fg, N, DP).toFixed(1)}dp · 단색 ${farthestDp(mono, N, DP).toFixed(1)}dp / 안전 ${SAFE_DP}dp)`)
+  console.log(`안드로이드 아이콘 ${Object.keys(files).length}개 파일 생성`)
+  console.log(`  몸통 ${BODY_DP}dp, 창 가운데 원본 (${CX},${CY}) · 말풍선 잘림 ${cut33.toFixed(1)}% (66dp 원) / ${cut36.toFixed(1)}% (72dp 원) · 머리 끝 ${headDp.toFixed(1)}dp`)
+  console.log(`  단색 범위 원본 (${mb.x0},${mb.y0})-(${mb.x1},${mb.y1}) → 반지름 ${MONO_FIT_DP}dp 안, 몸통 환산 ${(kMono * BODY).toFixed(1)}dp`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run()
