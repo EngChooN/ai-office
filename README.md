@@ -41,19 +41,19 @@ It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on y
 
 > First-launch warnings, requirements and Windows/phone details are in [Before you install](#before-you-install).
 
-## 🆕 What's new in 2.0
+## 💡 What you can do
 
-| | What changed | What it means |
+| | What you can do | How it works |
 |:-:|---|---|
-| 📋 | **“Today” and “Office alerts”** | Open the app and see what you need to do, what AI is doing and what's finished, all on one screen. “Office alerts” at the top shows who's working, plus approvals, questions and finished work. |
-| 📣 | **Reports from start to finish** | When you give work, a kickoff report, step updates and a final report arrive in order. Click a job in “Work in this room” beside the chat to see only that job's messages. |
-| 📊 | **Get Excel, PowerPoint, Word files** | Get your results as document files. Preview them right on the task card, then open or download them. (On your phone you can only download.) |
-| 📝 | **Assign work right from Memo** | While writing a note, hand the text you select or a to-do line straight to a person or a group room. (On your phone you can only read, check off and assign. Writing memos works only on the PC.) |
-| 🛒 | **Errands and “Watch a page”** | Hand off errands like comparing flights or lowest prices, or reviewing your subscriptions. “Watch a page” tells you only what changed, in 3 lines, on weekday mornings. Staff never pay or confirm bookings themselves. |
-| ✨ | **New design, new office** | Choose the new see-through look in Light or Dark. The office and staff are redrawn too. Color themes are gone. It's simpler now, with just Light and Dark. |
-| 📱 | **Your PC must approve each phone** | A new phone connects only after you allow it on your PC, and you can connect up to 8. Even when you're out, read plans on your phone and approve them or ask for a redo. Please update the PC and phone apps together. |
+| 📣 | **Just say it, and reports come in** | Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages. |
+| 📋 | **See it all at a glance in “Today”** | Open the app and see what you need to do, what AI is doing and what’s finished, all on one screen. “Office alerts” at the top shows who’s working, plus approvals, questions and finished work. |
+| 📊 | **Get results as Excel, PowerPoint and Word files** | Get your results as document files. Preview them right on the task card, then open or download them. *Good to know: on your phone you can only download.* |
+| 📝 | **Hand off work right from Memo** | While writing a note, hand the text you select or a to-do line straight to a person or a group room. *Good to know: you write memos on the PC. On your phone you can read, check off and assign.* |
+| 🛒 | **Errands and “Watch a page”** | Hand off errands like comparing flights or lowest prices, or reviewing your subscriptions. “Watch a page” checks a page you choose and sums up only what’s been updated, in 3 lines, on weekday mornings. *Good to know: staff never pay or confirm bookings themselves. “Watch a page” needs the PC app to be running.* |
+| ✨ | **A clear look, and an office where your staff work** | Use the see-through look in Light or Dark. In the office view, watch your staff working at their desks. *Good to know: the office is under “More › Office view”.* |
+| 📱 | **Check in from your phone when you’re out** | Connect your phone with a QR code from Settings on your PC. Then read plans on your phone wherever you are, and approve them or ask for a redo. *Good to know: a phone connecting for the first time must be allowed on your PC. You can connect up to 8 phones.* |
 
-See everything else that changed in [Updates](CHANGELOG.en.md).
+See more details in [Updates](CHANGELOG.en.md).
 
 ## 🚀 Start in 3 steps
 
