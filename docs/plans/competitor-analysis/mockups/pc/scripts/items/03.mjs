@@ -21,7 +21,7 @@ const go = async (p, ctx, w) => { await ctx.view(p, 'map'); await p.waitForTimeo
     if (ok > 25) break; await p.mouse.move(5 + t, 300); await p.waitForTimeout(1200);
   }
   // 촬영 중 잠깐 생긴 작업 줄(시안 작업 이름)은 직원 목록에서 가림
-  await p.evaluate(() => document.querySelectorAll('li, [role=listitem], button, a').forEach(e => { if (/PC 시안/.test(e.textContent) && e.getBoundingClientRect().height < 60) e.style.display = 'none'; }));
+  await p.evaluate(() => document.querySelectorAll('li, [role=listitem], button, a').forEach(e => { if (/시안/.test(e.textContent) && e.getBoundingClientRect().height < 60) e.style.display = 'none'; }));
   return r;
 };
 const FREEZE = (dx) => { const c = document.querySelector('canvas'); const r = c.getBoundingClientRect(); const im = document.createElement('img'); im.src = window.__snap;

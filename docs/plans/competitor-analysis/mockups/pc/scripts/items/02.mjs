@@ -27,7 +27,7 @@ const ADD = ([mode, w]) => {
   if (mode === 'on') { // 설정 밖 표시 안 (MARK와 같은 내용 — evaluate는 함수 하나만 넘어가서 안에 둠)
     const sub = document.querySelector('[data-connect-entry=menu] .text-pretty');
     sub.innerHTML = sub.textContent + '<br><span style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;background:#ecebff;color:#4b49b8;font-weight:600;font-size:14px;line-height:20px">☾ 잠자기 방지 중</span>';
-    const nav = [...document.querySelectorAll('nav, aside *')].find(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2 && e.textContent.includes('설정')); if (nav) nav.scrollTop = nav.scrollHeight;
+    const nav = [...document.querySelectorAll('nav *')].find(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2 && e.textContent.includes('설정')); if (nav) nav.scrollTop = nav.scrollHeight;
   }
 };
 // 설정 밖 표시 안: 왼쪽 아래 '휴대폰·PC 연결' 줄 아래에 '잠자기 방지 중' (14px)
@@ -35,7 +35,7 @@ const MARK = () => {
   const sub = document.querySelector('[data-connect-entry=menu] .text-pretty');
   sub.innerHTML = sub.textContent + '<br><span style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;background:#ecebff;color:#4b49b8;font-weight:600;font-size:14px;line-height:20px">☾ 잠자기 방지 중</span>';
   // 한 줄 늘어난 만큼 1024에선 메뉴 목록이 넘친다 — 앱처럼 지금 메뉴(설정)가 다 보이게 목록 끝으로
-  const nav = [...document.querySelectorAll('nav, aside *')].find(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2 && e.textContent.includes('설정')); if (nav) nav.scrollTop = nav.scrollHeight;
+  const nav = [...document.querySelectorAll('nav *')].find(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2 && e.textContent.includes('설정')); if (nav) nav.scrollTop = nav.scrollHeight;
 };
 export const shots = {
   before: async (p, w, ctx) => { await go(p, ctx); },
