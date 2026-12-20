@@ -233,9 +233,48 @@ section{padding:104px 0 0}
 .safe-card p{color:var(--muted);font-size:16px;line-height:26px}
 .safe-note{max-width:800px;margin:24px auto 0;text-align:center;font-size:14px;line-height:22px;color:var(--muted);text-wrap:balance}
 .minis{grid-template-columns:repeat(3,minmax(0,1fr))}
-.mini{border-radius:20px;padding:16px;gap:6px}
-.mini h3{font-size:18px;line-height:26px;font-weight:700}
-.mini p{color:var(--muted);font-size:16px;line-height:24px}
+/* 카드 = 판(li) 안에 버튼 하나(card-modal-spec.md §카드). 안쪽 여백·사이는 버튼에만 한 번, 판은 여백 없이 모양·색만 */
+.mini{border-radius:20px;padding:0}
+.mini-btn{flex:1;display:flex;flex-direction:column;gap:6px;width:100%;min-height:44px;padding:16px;border:0;border-radius:inherit;background:transparent;text-align:left;cursor:pointer;transition:background-color .12s}
+.mini-btn:hover{background:rgba(255,255,255,.06)}
+.mini-btn:active{background:var(--fill)}
+.mini-t{display:block;font-size:18px;line-height:26px;font-weight:700}
+.mini-p{display:block;color:var(--muted);font-size:16px;line-height:24px}
+.mini-more{align-self:flex-end;margin-top:auto;padding-top:6px;font-size:14px;line-height:20px;font-weight:600;color:var(--sec-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+.mini-more [aria-hidden]{margin-left:4px}
+
+/* 상세 창(card-modal-spec.md §창 배치). <dialog> 자체가 화면 전체 누름막(--dim), 안의 .md-panel이 창.
+   제목 줄은 고정하고 본문만 스크롤, X는 창에 고정. 확대로 제목이 창 1/3을 넘으면(.tall) 제목도 함께 스크롤 */
+.md[open]{display:flex;align-items:center;justify-content:center}
+.md{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--fg);background:transparent;transition:background-color .18s ease-out;overscroll-behavior:contain}
+.md::backdrop{background:transparent}
+.md.in{background:var(--dim)}
+.md-panel{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 48px));max-height:85dvh;border-radius:28px;background:var(--site-cover);-webkit-backdrop-filter:var(--site-cover-filter);backdrop-filter:var(--site-cover-filter);box-shadow:var(--glass2-shadow);
+  opacity:0;transform:translateY(8px);transition:opacity .18s ease-out,transform .18s ease-out}
+.md.in .md-panel{opacity:1;transform:none}
+.md.out,.md.out .md-panel{transition-duration:.14s;transition-timing-function:ease-in}
+.md-x{position:absolute;top:20px;right:20px;z-index:1}
+.md-x svg{width:20px;height:20px}
+.md-scroll{display:flex;flex-direction:column;min-height:0;flex:1}
+.md-head{flex:none;min-height:64px;padding:28px 80px 0 28px}
+.md-title{font-size:22px;line-height:30px;font-weight:700}
+.md-title:focus{outline:0}
+.md-title:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.md-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 28px 28px}
+.md.tall .md-scroll{overflow-y:auto;overscroll-behavior:contain}
+.md.tall .md-head{padding-top:64px}
+.md.tall .md-body{overflow:visible;flex:none}
+.md-lead{font-size:17px;line-height:26px}
+.md-sec{margin-top:20px}
+.md-lead+.md-sec{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.md-sec h3{font-size:15px;line-height:22px;font-weight:700}
+.md-sec ul,.md-sec ol{margin-top:8px;padding-left:24px;font-size:16px;line-height:24px}
+.md-sec li+li{margin-top:6px}
+.md-note li{color:var(--muted)}
+.md-foot{display:flex;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.md-close{min-width:80px;min-height:48px;padding:12px 18px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.md-lock{overflow:hidden}
 /* 배경 빛: 첫 화면과 같은 번짐을 내려받기·FAQ 머리에 한 번씩 */
 #download,#faq{background:radial-gradient(36vw 220px at 16% 72px,var(--glow1),transparent) no-repeat,radial-gradient(36vw 220px at 84% 72px,var(--glow2),transparent) no-repeat}
 
@@ -297,7 +336,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
 #zoom::backdrop{background:rgba(8,9,12,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #zoom img{max-width:96vw;max-height:96vh;width:auto;height:auto}
 
-@media (prefers-reduced-motion:reduce){*{transition:none!important}.btn:active,.tbtn:active,.menu-btn:active,.lang:active,.fb:active,.faq summary:active:after{transform:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.btn:active,.tbtn:active,.menu-btn:active,.lang:active,.fb:active,.faq summary:active:after,.md-panel{transform:none}}
 
 /* 1100 미만: 로고·내려받기·메뉴만 남기고 나머지는 메뉴 안으로 */
 @media (max-width:1099px){
@@ -344,6 +383,14 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .support{flex-direction:column;align-items:stretch;gap:16px;padding:20px}
   .support .acts{flex-direction:column;align-items:stretch;gap:8px;text-align:center}
   .exs,.safes,.minis{grid-template-columns:1fr;gap:16px}
+  /* 상세 창: 아래에 붙는 시트(화면 폭 전체, 위만 둥글게, 최대 88dvh, 아래 기기 안전 여백) */
+  .md[open]{align-items:flex-end}
+  .md-panel{width:100%;max-height:88dvh;border-radius:28px 28px 0 0;transform:translateY(24px)}
+  .md-x{top:12px;right:12px}
+  .md-head{min-height:56px;padding:20px 72px 0 20px}
+  .md-title{font-size:20px;line-height:28px}
+  .md-body{padding:8px 20px calc(20px + env(safe-area-inset-bottom))}
+  .md.tall .md-head{padding-top:56px}
 }
 @media (max-width:359px){.logo span{display:none}}
 /* 보호값(glass-spec.md §2 사이트 보호값): 투명도 줄이기·흐림 미지원·대비 높이기에서는 유리를 단색(--glass-solid)으로,
@@ -354,6 +401,12 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .lang{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23808797' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")}
   .btn.primary,.btn.primary:hover,.bub.me{background:var(--accent);color:var(--onacc);-webkit-backdrop-filter:none;backdrop-filter:none}
   .ex-card,.safe-card,.mini,.card,.step,.dlc{background:var(--card)}
+  .md-panel{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .mini-btn:hover,.mini-btn:active{background:transparent}
+  .mini-btn:hover .mini-more{text-decoration-line:underline}
+  .mini-btn:active .mini-more{text-decoration-line:underline;text-decoration-thickness:2px}
+  .md,.md-panel{transition:none}
+  .md-panel{transform:none}
   #zoom::backdrop{background:rgba(8,9,12,.88);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -362,6 +415,10 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .lang{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23808797' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")}
   .btn.primary,.btn.primary:hover,.bub.me{background:var(--accent);color:var(--onacc)}
   .ex-card,.safe-card,.mini,.card,.step,.dlc{background:var(--card)}
+  .md-panel{background:var(--glass-solid)}
+  .mini-btn:hover,.mini-btn:active{background:transparent}
+  .mini-btn:hover .mini-more{text-decoration-line:underline}
+  .mini-btn:active .mini-more{text-decoration-line:underline;text-decoration-thickness:2px}
   #zoom::backdrop{background:rgba(8,9,12,.88)}
 }
 /* 대비 높이기: 단색 + 글자색 1.5px 안쪽 선 */
@@ -370,6 +427,10 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .lang{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23808797' fill='none' stroke-width='1.5'/%3E%3C/svg%3E")}
   .btn.primary,.btn.primary:hover,.bub.me{background:var(--accent);color:var(--onacc);box-shadow:inset 0 0 0 1.5px var(--onacc)}
   .ex-card,.safe-card,.mini,.card,.step,.dlc{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
+  .md-panel{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1.5px var(--fg),var(--glass2-shadow)}
+  .mini-btn:hover,.mini-btn:active{background:transparent}
+  .mini-btn:hover .mini-more{text-decoration-line:underline}
+  .mini-btn:active .mini-more{text-decoration-line:underline;text-decoration-thickness:2px}
 }
 </style>
 </head>
@@ -455,18 +516,30 @@ footer .links .off{pointer-events:none;text-decoration:none}
 <section id="more"><div class="wrap">
   <div class="head"><span class="rank" data-i18n="more.rank"><!--p-->More features<!--/p--></span><h2 class="h2" data-i18n="more.title"><!--p-->There’s more in the office<!--/p--></h2><p class="sub" data-i18n="more.sub"><!--p-->No need to learn it all at first. Use them when you need them.<!--/p--></p></div>
   <ul class="minis">
-    <li class="mini"><h3 data-i18n="m1.t"><!--p-->Ask the secretary<!--/p--></h3><p data-i18n="m1.p"><!--p-->The secretary tells you how your staff are doing, sums up what happened overnight and finds files. The “Desktop secretary” lets you ask and assign from your desktop, even with the app window closed.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m2.t"><!--p-->Hold meetings with your staff<!--/p--></h3><p data-i18n="m2.p"><!--p-->Pick a topic and who attends, and your staff take turns speaking and record the decisions. You need at least 2 staff members.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m3.t"><!--p-->Group staff into teams and projects<!--/p--></h3><p data-i18n="m3.p"><!--p-->Group staff into a team or project and hand the whole job to the leader. The leader splits up the work.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m4.t"><!--p-->Start work at set times<!--/p--></h3><p data-i18n="m4.p"><!--p-->Schedule repeating work like a morning briefing, an end-of-day report or a weekly wrap-up for set days and times. The PC app needs to be running.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m5.t"><!--p-->Teach them your way<!--/p--></h3><p data-i18n="m5.p"><!--p-->Turn work you ask for often into a “Manual”. Describe it in a sentence or two, and AI writes a first draft.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m6.t"><!--p-->Tell them once, they remember<!--/p--></h3><p data-i18n="m6.p"><!--p-->What staff learn, plus your feedback and decisions, collects in “Company knowledge”. Staff refer to it when they start the next job.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m7.t"><!--p-->Connect the services you use<!--/p--></h3><p data-i18n="m7.p"><!--p-->Connect services like Notion, GitHub and Canva, and staff can read and write there. Google and Slack need some setup first.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m8.t"><!--p-->Choose Claude or GPT<!--/p--></h3><p data-i18n="m8.p"><!--p-->For each staff member, pick a job and whether they work with Claude or GPT. You can also bring in ready-made staff from the “Staff market”.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m9.t"><!--p-->Ask directly, no staff needed<!--/p--></h3><p data-i18n="m9.p"><!--p-->Use “Quick chat” to talk one-on-one with Claude or GPT right away.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m10.t"><!--p-->Turn your day into a report<!--/p--></h3><p data-i18n="m10.p"><!--p-->In “Daily log”, see finished work and approvals by date, and copy them as a report.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m11.t"><!--p-->Check your AI usage<!--/p--></h3><p data-i18n="m11.p"><!--p-->In “AI usage cost”, see how much of your plan you’ve used and each staff member’s usage. These are rough numbers, shown when you’re logged in with a subscription plan.<!--/p--></p></li>
-    <li class="mini"><h3 data-i18n="m12.t"><!--p-->Decorate your office<!--/p--></h3><p data-i18n="m12.p"><!--p-->Buy furniture with coins in the “Decor shop” to decorate your office, and collect missions and achievements. Coins aren’t real money.<!--/p--></p></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m1"><span class="mini-t" data-i18n="m1.t"><!--p-->Ask the secretary<!--/p--></span><span class="mini-p" data-i18n="m1.p"><!--p-->The secretary tells you how your staff are doing, sums up what happened overnight and finds files. The “Desktop secretary” lets you ask and assign from your desktop, even with the app window closed.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m1.d.lead"><!--p-->Your guide to the office, keeping an eye on things for you. It answers questions right away, and checks with you first before changing anything.<!--/p--></p><ul data-md-part="w"><li data-i18n="m1.d.w1"><!--p-->When you’re back at your desk and want to hear everything that happened while you were away, all at once<!--/p--></li><li data-i18n="m1.d.w2"><!--p-->When you’re unsure how to use the app, or want to set up a team or hire staff just by asking<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m1.d.s1"><!--p-->Open “Secretary” from the menu.<!--/p--></li><li data-i18n="m1.d.s2"><!--p-->Type something like “What is everyone doing right now?” or “Anything waiting for approval?” and send it.<!--/p--></li><li data-i18n="m1.d.s3"><!--p-->If you ask it to change something, a “Confirm card” appears. It runs only after you read it and approve.<!--/p--></li><li data-i18n="m1.d.s4"><!--p-->When the app window is closed, click the “Desktop secretary” on your desktop to ask questions and answer approvals.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m1.d.n1"><!--p-->The secretary’s answers also count toward your AI usage. You can see today’s usage on the Secretary screen.<!--/p--></li><li data-i18n="m1.d.n2"><!--p-->The “Desktop secretary” is part of the PC app. In Settings, you can turn it off or change its size and opacity.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m2"><span class="mini-t" data-i18n="m2.t"><!--p-->Hold meetings with your staff<!--/p--></span><span class="mini-p" data-i18n="m2.p"><!--p-->Pick a topic and who attends, and your staff take turns speaking and record the decisions. You need at least 2 staff members.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m2.d.lead"><!--p-->Your staff take turns giving their views on one topic. When it ends, you get the minutes and the decisions.<!--/p--></p><ul data-md-part="w"><li data-i18n="m2.d.w1"><!--p-->When you want to hear from several staff members before deciding, like the order of next week’s tasks<!--/p--></li><li data-i18n="m2.d.w2"><!--p-->When you want to turn what came up in a meeting straight into a plan or document<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m2.d.s1"><!--p-->Go to “Chat › Meetings” and press “New meeting”.<!--/p--></li><li data-i18n="m2.d.s2"><!--p-->Write the meeting topic and pick at least 2 staff members to attend.<!--/p--></li><li data-i18n="m2.d.s3"><!--p-->Your staff take turns speaking. If they ask you for a decision along the way, pick an answer or write your own.<!--/p--></li><li data-i18n="m2.d.s4"><!--p-->When it ends, choose “Send to inbox”, “Make a deliverable” or “Keep minutes only”.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m2.d.n1"><!--p-->You need at least 2 staff members to hold a meeting. Only one meeting can run at a time.<!--/p--></li><li data-i18n="m2.d.n2"><!--p-->Each time a staff member speaks, it uses a little of your AI usage.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m3"><span class="mini-t" data-i18n="m3.t"><!--p-->Group staff into teams and projects<!--/p--></span><span class="mini-p" data-i18n="m3.p"><!--p-->Group staff into a team or project and hand the whole job to the leader. The leader splits up the work.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m3.d.lead"><!--p-->Group staff into a team or project, then tell the leader once. Several staff members split up the work.<!--/p--></p><ul data-md-part="w"><li data-i18n="m3.d.w1"><!--p-->When handing off work that several staff need to do in turn, like writing and then reviewing<!--/p--></li><li data-i18n="m3.d.w2"><!--p-->When you want to keep staff who always work together in one department<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m3.d.s1"><!--p-->Go to “Staff & teams › Teams” and press “New team or project”.<!--/p--></li><li data-i18n="m3.d.s2"><!--p-->Enter a name, choose who joins and pick 1 leader. Confirm, and it’s created.<!--/p--></li><li data-i18n="m3.d.s3"><!--p-->Write the task in that team’s group room. The leader posts a plan and splits the work among the members.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m3.d.n1"><!--p-->A “Team” is a department that always works together. A “Project” is work with an end, so it brings in people from several teams.<!--/p--></li><li data-i18n="m3.d.n2"><!--p-->Even without a team, you can give work to staff one at a time.<!--/p--></li><li data-i18n="m3.d.n3"><!--p-->If you add someone from another team to a new team, they move to the new team.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m4"><span class="mini-t" data-i18n="m4.t"><!--p-->Start work at set times<!--/p--></span><span class="mini-p" data-i18n="m4.p"><!--p-->Schedule repeating work like a morning briefing, an end-of-day report or a weekly wrap-up for set days and times. The PC app needs to be running.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m4.d.lead"><!--p-->Schedule repeating work for set days and times, and your staff get the instruction right on time.<!--/p--></p><ul data-md-part="w"><li data-i18n="m4.d.w1"><!--p-->When you want a 3-line list of today’s tasks every morning<!--/p--></li><li data-i18n="m4.d.w2"><!--p-->When you ask for the same thing in the same words every time, like an end-of-day report or a weekly wrap-up<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m4.d.s1"><!--p-->Go to “Schedule” and press “New schedule”.<!--/p--></li><li data-i18n="m4.d.s2"><!--p-->Pick one from “Common schedules”, like a morning briefing. Or set the staff member, time, days and instruction yourself.<!--/p--></li><li data-i18n="m4.d.s3"><!--p-->Once you save, the next run time shows in the list. Finished results collect in “Reports & results”.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m4.d.n1"><!--p-->It runs only on a PC with the app running. If the app was closed at that time, it’s recorded as “Missed”.<!--/p--></li><li data-i18n="m4.d.n2"><!--p-->On days you hit your AI usage limit, that day’s schedules may be skipped.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m5"><span class="mini-t" data-i18n="m5.t"><!--p-->Teach them your way<!--/p--></span><span class="mini-p" data-i18n="m5.p"><!--p-->Turn work you ask for often into a “Manual”. Describe it in a sentence or two, and AI writes a first draft.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m5.d.lead"><!--p-->Write down the steps and things to watch for in work you ask for often as a “Manual”. Your staff will then work your way.<!--/p--></p><ul data-md-part="w"><li data-i18n="m5.d.w1"><!--p-->When it’s a hassle to explain the same thing every time you ask<!--/p--></li><li data-i18n="m5.d.w2"><!--p-->When you want to set the order for passing work between staff at each step, like “write → review”<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m5.d.s1"><!--p-->Go to “Manuals & Knowledge › Manuals” and press “Add manual”.<!--/p--></li><li data-i18n="m5.d.s2"><!--p-->Choose “Describe it in words” and write the job in a sentence or two. Then press “Create draft”.<!--/p--></li><li data-i18n="m5.d.s3"><!--p-->Read the draft AI wrote, edit it to fit your way, and save it.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m5.d.n1"><!--p-->You can also pick an example and edit it, or write your own from a blank form.<!--/p--></li><li data-i18n="m5.d.n2"><!--p-->Choose between work one staff member does from start to finish, and work passed to a different staff member at each step.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m6"><span class="mini-t" data-i18n="m6.t"><!--p-->Tell them once, they remember<!--/p--></span><span class="mini-p" data-i18n="m6.p"><!--p-->What staff learn, plus your feedback and decisions, collects in “Company knowledge”. Staff refer to it when they start the next job.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m6.d.lead"><!--p-->What staff learn on the job, plus your feedback and decisions, collects in “Company knowledge”. When starting the next job, staff refer to what’s related.<!--/p--></p><ul data-md-part="w"><li data-i18n="m6.d.w1"><!--p-->When you don’t want to point out the same thing twice<!--/p--></li><li data-i18n="m6.d.w2"><!--p-->When you want to set a rule to always follow, like “Always speak politely to customers”<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m6.d.s1"><!--p-->Just hand off work and give feedback as usual. Lessons staff learn, feedback on plans and meeting decisions all collect here.<!--/p--></li><li data-i18n="m6.d.s2"><!--p-->To add something yourself, go to “Manuals & Knowledge › Knowledge” and press “Add knowledge”. Then write a title and the details.<!--/p--></li><li data-i18n="m6.d.s3"><!--p-->Fix or delete anything wrong or out of date on the same screen.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m6.d.n1"><!--p-->Staff don’t read everything that’s been saved. When work starts, they briefly refer to just a few related items.<!--/p--></li><li data-i18n="m6.d.n2"><!--p-->There are three kinds: “Lesson”, “Feedback” and “Decision”.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m7"><span class="mini-t" data-i18n="m7.t"><!--p-->Connect the services you use<!--/p--></span><span class="mini-p" data-i18n="m7.p"><!--p-->Connect services like Notion, GitHub and Canva, and staff can read and write there. Google and Slack need some setup first.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m7.d.lead"><!--p-->Connect services like Notion or Canva, and your staff can find and read what’s there, and write there too.<!--/p--></p><ul data-md-part="w"><li data-i18n="m7.d.w1"><!--p-->When your material is in Notion and copying and pasting it every time is a hassle<!--/p--></li><li data-i18n="m7.d.w2"><!--p-->When you want to hand off making new designs in Canva, too<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m7.d.s1"><!--p-->Go to “Manuals & Knowledge › Services” and press “Connect a service”.<!--/p--></li><li data-i18n="m7.d.s2"><!--p-->Pick a service from the list and sign in to it to connect. For GitHub and Linear, paste in an access key.<!--/p--></li><li data-i18n="m7.d.s3"><!--p-->Under “Who can use it”, choose whether all staff or only selected staff use it.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m7.d.n1"><!--p-->Services you can connect right away: Notion, GitHub, Linear, Canva and Atlassian (Jira and Confluence).<!--/p--></li><li data-i18n="m7.d.n2"><!--p-->Google (Gmail, Drive and Calendar) and Slack need some setup before you can connect them.<!--/p--></li><li data-i18n="m7.d.n3"><!--p-->For services that send or change content, your staff ask you first before doing it.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m8"><span class="mini-t" data-i18n="m8.t"><!--p-->Choose Claude or GPT<!--/p--></span><span class="mini-p" data-i18n="m8.p"><!--p-->For each staff member, pick a job and whether they work with Claude or GPT. You can also bring in ready-made staff from the “Staff market”.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m8.d.lead"><!--p-->When you hire staff, you pick a job for each one, and whether they work with Claude or GPT.<!--/p--></p><ul data-md-part="w"><li data-i18n="m8.d.w1"><!--p-->When you have both Claude and GPT accounts and want to split them across your staff<!--/p--></li><li data-i18n="m8.d.w2"><!--p-->When you’re not sure who to hire and want to start right away with ready-made staff<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m8.d.s1"><!--p-->Press “Add staff”.<!--/p--></li><li data-i18n="m8.d.s2"><!--p-->Pick a role. Then enter a name and answer “Which AI should they use?”<!--/p--></li><li data-i18n="m8.d.s3"><!--p-->If you write a first task, they start as soon as they’re hired. Leave it blank to just add the staff member.<!--/p--></li><li data-i18n="m8.d.s4"><!--p-->To use ready-made staff, press “Bring from the staff market”, then press “Add”.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m8.d.n1"><!--p-->You need to be logged in to the chosen AI on this PC. If you aren’t, the app shows you how to connect.<!--/p--></li><li data-i18n="m8.d.n2"><!--p-->Staff work under your own account for the AI you chose (Claude or GPT). Their usage counts against that account too.<!--/p--></li><li data-i18n="m8.d.n3"><!--p-->You can rename staff from the market later.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m9"><span class="mini-t" data-i18n="m9.t"><!--p-->Ask directly, no staff needed<!--/p--></span><span class="mini-p" data-i18n="m9.p"><!--p-->Use “Quick chat” to talk one-on-one with Claude or GPT right away.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m9.d.lead"><!--p-->Ask Claude or GPT something quickly, one-on-one, without hiring any staff.<!--/p--></p><ul data-md-part="w"><li data-i18n="m9.d.w1"><!--p-->When you just want a quick answer, like “Make this sentence simpler”<!--/p--></li><li data-i18n="m9.d.w2"><!--p-->When a question comes up that isn’t worth turning into a task<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m9.d.s1"><!--p-->Go to “Chat › Quick chat” and press “New quick chat”.<!--/p--></li><li data-i18n="m9.d.s2"><!--p-->Pick which AI to talk to.<!--/p--></li><li data-i18n="m9.d.s3"><!--p-->Type your question and send it. When you’re done, press “Close chat”. It’s kept with your closed chats.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m9.d.n1"><!--p-->No card is added to the task board.<!--/p--></li><li data-i18n="m9.d.n2"><!--p-->If you pick a folder, it can read and edit the files inside. You can have it ask before each edit.<!--/p--></li><li data-i18n="m9.d.n3"><!--p-->You need to be logged in to the chosen AI. Quick chats also count toward your AI usage.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m10"><span class="mini-t" data-i18n="m10.t"><!--p-->Turn your day into a report<!--/p--></span><span class="mini-p" data-i18n="m10.p"><!--p-->In “Daily log”, see finished work and approvals by date, and copy them as a report.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m10.d.lead"><!--p-->See the work finished that day, your instructions, approvals and any problems by date. Then copy it all as a report.<!--/p--></p><ul data-md-part="w"><li data-i18n="m10.d.w1"><!--p-->When you need to sum up today’s work and send it to someone before you leave<!--/p--></li><li data-i18n="m10.d.w2"><!--p-->When you want to look back at what you handed off on a day last week<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m10.d.s1"><!--p-->Open “Reports & results › Daily log”.<!--/p--></li><li data-i18n="m10.d.s2"><!--p-->Pick a date to see that day’s log by staff member or in time order.<!--/p--></li><li data-i18n="m10.d.s3"><!--p-->Press “Copy report” and paste it into an email or messenger.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m10.d.n1"><!--p-->The log builds up as you hand work to staff. Days with no work stay empty.<!--/p--></li><li data-i18n="m10.d.n2"><!--p-->You can see result files, like Excel sheets and documents, separately in “Reports & results”.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m11"><span class="mini-t" data-i18n="m11.t"><!--p-->Check your AI usage<!--/p--></span><span class="mini-p" data-i18n="m11.p"><!--p-->In “AI usage cost”, see how much of your plan you’ve used and each staff member’s usage. These are rough numbers, shown when you’re logged in with a subscription plan.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m11.d.lead"><!--p-->See on one screen how much AI you’ve used, how much is left on your plan, and which staff used the most.<!--/p--></p><ul data-md-part="w"><li data-i18n="m11.d.w1"><!--p-->When you’re worried you’re using too much AI this month<!--/p--></li><li data-i18n="m11.d.w2"><!--p-->When you want to check whether staff are waiting to start because of a usage limit<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m11.d.s1"><!--p-->Open “AI usage cost” from the menu.<!--/p--></li><li data-i18n="m11.d.s2"><!--p-->Press “Check now” to get your plan usage from your AI account.<!--/p--></li><li data-i18n="m11.d.s3"><!--p-->See who used the most in “Usage by staff”.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m11.d.n1"><!--p-->These numbers are for reference. They may differ from what you’re actually billed.<!--/p--></li><li data-i18n="m11.d.n2"><!--p-->Plan usage shows only when you’re logged in with a subscription plan. It also includes what you used elsewhere with the same account.<!--/p--></li><li data-i18n="m11.d.n3"><!--p-->As you near your limit, work that isn’t urgent waits. It continues automatically once the limit resets.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m12"><span class="mini-t" data-i18n="m12.t"><!--p-->Decorate your office<!--/p--></span><span class="mini-p" data-i18n="m12.p"><!--p-->Buy furniture with coins in the “Decor shop” to decorate your office, and collect missions and achievements. Coins aren’t real money.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden><p data-i18n="m12.d.lead"><!--p-->Use the coins you collect while handing off work to buy furniture and wallpaper for your office. Collecting missions and achievements is fun too.<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->When you want the office your staff work in to suit your taste<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->When you’d like the fun of hitting small goals while you hand off work<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->Open “Decor shop” from the menu.<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->Choose from furniture & decor, wallpaper, flooring, desks and chairs, and buy with coins.<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->Use “Place” or “Apply” to add what you bought to your office.<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->In “Missions & achievements”, press “Claim” on a finished mission to get coins.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->Coins aren’t real money.<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->Some items need a higher company level. The level goes up as your staff work.<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->If you don’t need decorating, turn on “Work mode” in Settings. The shop and the office art are hidden from the menu.<!--/p--></li></ul></div></li>
   </ul>
   <p class="more" data-i18n="new.more"><!--p-->See more details in <a data-link="changelog">Updates</a>.<!--/p--></p>
 </div></section>
@@ -538,6 +611,21 @@ footer .links .off{pointer-events:none;text-decoration:none}
 </div></footer>
 
 <dialog id="zoom"><img alt=""></dialog>
+<dialog id="md" class="md" role="dialog" aria-modal="true" aria-labelledby="md-title">
+  <div class="md-panel">
+    <button type="button" class="tbtn md-x" data-md-close><span class="vh" data-i18n="md.close"><!--p-->Close<!--/p--></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="md-scroll">
+      <div class="md-head"><h2 class="md-title" id="md-title" tabindex="-1"></h2></div>
+      <div class="md-body">
+        <p class="md-lead"></p>
+        <div class="md-sec"><h3 data-i18n="md.when"><!--p-->When to use it<!--/p--></h3><ul data-md-part="w"></ul></div>
+        <div class="md-sec"><h3 data-i18n="md.how"><!--p-->How to do it<!--/p--></h3><ol data-md-part="s"></ol></div>
+        <div class="md-sec md-note"><h3 data-i18n="md.note"><!--p-->Good to know<!--/p--></h3><ul data-md-part="n"></ul></div>
+        <div class="md-foot"><button type="button" class="btn md-close" data-md-close data-i18n="md.close"><!--p-->Close<!--/p--></button></div>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <script>
 var I18N = {
@@ -662,6 +750,117 @@ var I18N = {
     "m11.p": "'AI 사용 비용'에서 요금제 사용률과 직원별 사용량을 봐요. 구독 요금제로 로그인했을 때 보이는 참고용 숫자예요.",
     "m12.t": "사무실을 꾸며요",
     "m12.p": "'꾸미기 상점'에서 코인으로 가구를 사 사무실을 꾸미고, 미션과 업적을 모아요. 코인은 진짜 돈이 아니에요.",
+    "md.when": "이럴 때 써요",
+    "md.how": "이렇게 해요",
+    "md.note": "알아둘 점",
+    "md.open": "자세히",
+    "md.close": "닫기",
+    "m1.d.lead": "사무실 일을 대신 살펴 주는 안내 담당이에요. 묻는 말에는 바로 답하고, 무언가를 바꾸는 일은 먼저 확인을 받아요.",
+    "m1.d.w1": "자리를 비웠다 돌아와서 그동안 무슨 일이 있었는지 한 번에 듣고 싶을 때",
+    "m1.d.w2": "앱 쓰는 법이 헷갈리거나, 팀 만들기·직원 뽑기를 말로 시키고 싶을 때",
+    "m1.d.s1": "메뉴에서 '비서'를 열어요.",
+    "m1.d.s2": "\"지금 다들 뭐 해?\", \"결재 기다리는 거 있어?\"처럼 적어 보내요.",
+    "m1.d.s3": "무언가를 바꾸는 부탁이면 '확인 카드'가 떠요. 내용을 보고 승인해야 실행돼요.",
+    "m1.d.s4": "앱 창을 닫았을 때는 바탕화면에 떠 있는 '바탕화면 비서'를 눌러 묻고, 결재에 답해요.",
+    "m1.d.n1": "비서가 답할 때도 AI 사용량이 들어요. 비서 화면에서 오늘 쓴 양을 볼 수 있어요.",
+    "m1.d.n2": "'바탕화면 비서'는 PC 앱에 있어요. 설정에서 끄거나 크기와 투명도를 바꿀 수 있어요.",
+    "m2.d.lead": "주제 하나를 놓고 직원들이 돌아가며 의견을 말해요. 끝나면 회의록과 결정이 남아요.",
+    "m2.d.w1": "다음 주 할 일 순서처럼, 여러 직원의 의견을 듣고 정하고 싶을 때",
+    "m2.d.w2": "회의에서 나온 내용을 그대로 기획안이나 문서로 이어 가고 싶을 때",
+    "m2.d.s1": "'대화' 메뉴의 '회의'에서 '새 회의'를 눌러요.",
+    "m2.d.s2": "회의 주제를 적고, 참석할 직원을 2명 이상 골라요.",
+    "m2.d.s3": "직원들이 돌아가며 말해요. 중간에 결정을 물으면 답을 고르거나 직접 적어요.",
+    "m2.d.s4": "끝나면 '결재함에 올리기', '결과물 만들기', '회의록만 남기기' 중 하나를 골라요.",
+    "m2.d.n1": "직원이 2명 이상 있어야 열 수 있어요. 회의는 한 번에 하나만 열려요.",
+    "m2.d.n2": "직원이 말할 때마다 AI 사용량이 조금씩 들어요.",
+    "m3.d.lead": "직원을 팀이나 프로젝트로 묶어 두면, 리더에게 한 번 말하는 것으로 여러 직원이 나눠 일해요.",
+    "m3.d.w1": "글쓰기와 검토처럼, 여러 직원이 이어서 해야 하는 일을 맡길 때",
+    "m3.d.w2": "늘 함께 일하는 직원들을 한 부서로 정리해 두고 싶을 때",
+    "m3.d.s1": "'직원·조직' 메뉴의 '팀 구성'에서 '새 팀·프로젝트'를 눌러요.",
+    "m3.d.s2": "이름을 적고, 함께할 직원을 고르고, 리더 1명을 정한 뒤 확인하면 만들어져요.",
+    "m3.d.s3": "그 팀의 단체방에 할 일을 적으면 리더가 계획을 올리고 팀원에게 나눠요.",
+    "m3.d.n1": "'팀'은 늘 함께 일하는 부서예요. '프로젝트'는 끝이 있는 일이라 여러 팀에서 사람을 모아요.",
+    "m3.d.n2": "팀이 없어도 직원에게 한 명씩 일을 시킬 수 있어요.",
+    "m3.d.n3": "다른 팀에 있는 직원을 새 팀에 넣으면 그 팀으로 옮겨져요.",
+    "m4.d.lead": "되풀이하는 일을 요일과 시각에 맞춰 예약해 두면, 그 시각에 직원에게 지시가 가요.",
+    "m4.d.w1": "매일 아침 오늘 할 일을 3줄로 받아 보고 싶을 때",
+    "m4.d.w2": "퇴근 보고나 주간 정리처럼 매번 같은 말로 시키는 일이 있을 때",
+    "m4.d.s1": "'일정' 메뉴에서 '새 예약'을 눌러요.",
+    "m4.d.s2": "'자주 쓰는 예약'에서 출근 브리핑 같은 것을 고르거나, 직원·시각·요일·보낼 지시를 직접 정해요.",
+    "m4.d.s3": "저장하면 다음 실행 시각이 목록에 보여요. 끝난 결과는 '보고·결과물'에 모여요.",
+    "m4.d.n1": "앱이 켜져 있는 PC에서만 실행돼요. 그 시각에 꺼져 있었으면 '놓침'으로 남아요.",
+    "m4.d.n2": "AI 사용 한도에 걸린 날은 그날 예약을 쉴 수 있어요.",
+    "m5.d.lead": "자주 시키는 일의 순서와 주의할 점을 '매뉴얼'로 적어 두면, 직원이 그 방식대로 일해요.",
+    "m5.d.w1": "같은 설명을 시킬 때마다 다시 하기 번거로울 때",
+    "m5.d.w2": "'쓰기 → 검토'처럼 단계마다 다른 직원에게 넘기는 순서를 정해 두고 싶을 때",
+    "m5.d.s1": "'매뉴얼·지식' 메뉴의 '매뉴얼'에서 '매뉴얼 추가'를 눌러요.",
+    "m5.d.s2": "'말로 설명해서 만들기'를 고르고, 맡기고 싶은 일을 한두 문장으로 적은 뒤 '초안 만들기'를 눌러요.",
+    "m5.d.s3": "AI가 쓴 초안을 읽고, 우리 방식에 맞게 고쳐 저장해요.",
+    "m5.d.n1": "예시에서 골라 고치거나, 빈 양식에 처음부터 직접 써도 돼요.",
+    "m5.d.n2": "한 직원이 끝까지 하는 일과, 단계마다 다른 직원에게 넘기는 일 중에서 골라 만들어요.",
+    "m6.d.lead": "직원이 일하며 배운 점과 내 피드백·결정이 '회사 지식 창고'에 모여요. 다음 일을 시작할 때 관련 있는 것을 참고해요.",
+    "m6.d.w1": "같은 지적을 두 번 하고 싶지 않을 때",
+    "m6.d.w2": "\"고객에게는 존댓말을 써요\"처럼 늘 지킬 원칙을 알려 두고 싶을 때",
+    "m6.d.s1": "평소처럼 일을 맡기고 피드백을 주면 돼요. 직원이 배운 점, 기획 피드백, 회의 결정이 여기에 모여요.",
+    "m6.d.s2": "직접 남기려면 '매뉴얼·지식' 메뉴의 '지식 창고'에서 '지식 남기기'를 눌러 제목과 내용을 적어요.",
+    "m6.d.s3": "틀렸거나 바뀐 내용은 같은 화면에서 고치거나 지워요.",
+    "m6.d.n1": "쌓인 것을 전부 읽는 것이 아니라, 일을 시작할 때 관련 있는 몇 개만 짧게 참고해요.",
+    "m6.d.n2": "종류는 '배운 점', '피드백', '결정' 세 가지예요.",
+    "m7.d.lead": "노션이나 캔바 같은 서비스를 연결해 두면, 직원이 거기 있는 글을 찾아 읽고 쓰는 일도 해요.",
+    "m7.d.w1": "자료가 노션에 있어서 매번 복사해 붙여 주기 번거로울 때",
+    "m7.d.w2": "캔바에서 새 디자인을 만드는 일까지 맡기고 싶을 때",
+    "m7.d.s1": "'매뉴얼·지식' 메뉴의 '서비스'에서 '서비스 연결'을 눌러요.",
+    "m7.d.s2": "목록에서 서비스를 고르고 그 서비스에 로그인해 연결해요. 깃허브와 Linear는 접속 키를 붙여 넣어요.",
+    "m7.d.s3": "'누가 쓰나요'에서 전체 직원이 쓸지, 고른 직원만 쓸지 정해요.",
+    "m7.d.n1": "바로 연결되는 서비스는 노션, 깃허브, Linear, 캔바, 아틀라시안(Jira·Confluence)이에요.",
+    "m7.d.n2": "구글(Gmail·드라이브·캘린더)과 슬랙은 먼저 따로 준비해야 연결할 수 있어요.",
+    "m7.d.n3": "글을 보내거나 고치는 서비스는 실행하기 전에 먼저 물어봐요.",
+    "m8.d.lead": "직원을 뽑을 때 직무와 함께, Claude로 일할지 GPT로 일할지를 직원마다 정해요.",
+    "m8.d.w1": "Claude와 GPT 계정을 둘 다 쓰고 있어서 직원마다 나눠 쓰고 싶을 때",
+    "m8.d.w2": "어떤 직원을 뽑을지 모르겠어서 준비된 직원으로 바로 시작하고 싶을 때",
+    "m8.d.s1": "'직원 추가'를 눌러요.",
+    "m8.d.s2": "직무를 고르고, 이름과 '어떤 AI로 일할까요?'를 정해요.",
+    "m8.d.s3": "첫 일을 적으면 뽑자마자 시작해요. 비워 두면 직원만 추가돼요.",
+    "m8.d.s4": "준비된 직원을 쓰려면 '직원 마켓에서 데려오기'를 누르고 '추가'를 눌러요.",
+    "m8.d.n1": "고른 AI가 이 PC에 로그인돼 있어야 해요. 안 돼 있으면 연결 방법을 안내해 줘요.",
+    "m8.d.n2": "직원은 고른 쪽의 내 계정(Claude 또는 GPT)으로 일하고, 사용량도 그 계정에 잡혀요.",
+    "m8.d.n3": "마켓에서 데려온 직원의 이름은 나중에 바꿀 수 있어요.",
+    "m9.d.lead": "직원을 뽑지 않고도 Claude나 GPT에게 1:1로 가볍게 묻고 답을 받아요.",
+    "m9.d.w1": "\"이 문장 더 쉽게 바꿔 줘\"처럼 짧게 묻고 끝낼 때",
+    "m9.d.w2": "업무로 남길 만큼은 아닌 질문이 생겼을 때",
+    "m9.d.s1": "'대화' 메뉴의 '빠른 대화'에서 '새 빠른 대화'를 눌러요.",
+    "m9.d.s2": "어떤 AI와 이야기할지 골라요.",
+    "m9.d.s3": "질문을 적어 보내요. 다 물었으면 '대화 닫기'를 눌러요. 닫힌 대화에 보관돼요.",
+    "m9.d.n1": "업무 보드에 카드가 생기지 않아요.",
+    "m9.d.n2": "폴더를 고르면 그 안의 파일을 읽고 고칠 수도 있어요. 고치기 전에 하나씩 물어보게 할 수 있어요.",
+    "m9.d.n3": "고른 AI에 로그인돼 있어야 하고, 빠른 대화도 AI 사용량이 들어요.",
+    "m10.d.lead": "그날 끝낸 일, 내가 한 지시, 결재, 생긴 문제를 날짜별로 모아 보고 보고서로 복사해요.",
+    "m10.d.w1": "퇴근 전에 오늘 한 일을 정리해 누군가에게 보내야 할 때",
+    "m10.d.w2": "지난주 어느 날 무엇을 맡겼는지 다시 찾아보고 싶을 때",
+    "m10.d.s1": "'보고·결과물' 메뉴의 '하루 기록'을 열어요.",
+    "m10.d.s2": "날짜를 고르면 그날 기록이 직원별로, 또는 시간순으로 보여요.",
+    "m10.d.s3": "'보고서 복사'를 누르고 메일이나 메신저에 붙여 넣어요.",
+    "m10.d.n1": "직원에게 일을 맡겨야 기록이 쌓여요. 일한 적이 없는 날은 비어 있어요.",
+    "m10.d.n2": "엑셀이나 문서 같은 결과물 파일은 '보고·결과물'에서 따로 볼 수 있어요.",
+    "m11.d.lead": "AI를 얼마나 썼는지, 요금제에서 얼마나 남았는지, 어느 직원이 많이 썼는지 한 화면에서 봐요.",
+    "m11.d.w1": "이번 달에 AI를 너무 많이 쓰고 있지 않은지 걱정될 때",
+    "m11.d.w2": "직원이 일을 시작하지 않고 기다리는 이유가 한도 때문인지 확인하고 싶을 때",
+    "m11.d.s1": "메뉴에서 'AI 사용 비용'을 열어요.",
+    "m11.d.s2": "'지금 확인'을 누르면 내 AI 계정에서 요금제 사용률을 받아 와요.",
+    "m11.d.s3": "'직원별 사용량'에서 누가 많이 썼는지 봐요.",
+    "m11.d.n1": "참고용 숫자예요. 실제 청구 금액과 다를 수 있어요.",
+    "m11.d.n2": "요금제 사용률은 구독 요금제로 로그인했을 때만 보여요. 같은 계정으로 다른 곳에서 쓴 양도 들어가요.",
+    "m11.d.n3": "한도에 가까워지면 급하지 않은 일은 기다렸다가, 한도가 회복되면 자동으로 이어 가요.",
+    "m12.d.lead": "일을 맡기며 모은 코인으로 가구와 벽지를 사서 사무실을 꾸며요. 미션과 업적을 모으는 재미도 있어요.",
+    "m12.d.w1": "직원들이 일하는 사무실을 내 취향대로 바꾸고 싶을 때",
+    "m12.d.w2": "일을 맡기는 김에 작은 목표를 채우는 재미도 느끼고 싶을 때",
+    "m12.d.s1": "메뉴에서 '꾸미기 상점'을 열어요.",
+    "m12.d.s2": "가구·소품, 벽지, 바닥, 책상, 의자 중에서 골라 코인으로 사요.",
+    "m12.d.s3": "산 물건은 '놓기'나 '적용'으로 사무실에 반영해요.",
+    "m12.d.s4": "'미션·업적'에서 끝낸 미션의 '받기'를 누르면 코인이 들어와요.",
+    "m12.d.n1": "코인은 진짜 돈이 아니에요.",
+    "m12.d.n2": "회사 레벨이 올라야 살 수 있는 물건도 있어요. 직원이 일할수록 레벨이 올라요.",
+    "m12.d.n3": "꾸미기가 필요 없으면 설정에서 '업무 모드'를 켜요. 상점과 사무실 그림이 메뉴에서 숨겨져요.",
     "start.title": "3단계면 시작해요",
     "start.sub": "쓰던 Claude나 GPT 계정이면 돼요. 따로 가입하거나 키를 만들 필요가 없어요.",
     "s1.t": "설치하고 열기",
@@ -857,6 +1056,117 @@ var I18N = {
     "m11.p": "In “AI usage cost”, see how much of your plan you’ve used and each staff member’s usage. These are rough numbers, shown when you’re logged in with a subscription plan.",
     "m12.t": "Decorate your office",
     "m12.p": "Buy furniture with coins in the “Decor shop” to decorate your office, and collect missions and achievements. Coins aren’t real money.",
+    "md.when": "When to use it",
+    "md.how": "How to do it",
+    "md.note": "Good to know",
+    "md.open": "Details",
+    "md.close": "Close",
+    "m1.d.lead": "Your guide to the office, keeping an eye on things for you. It answers questions right away, and checks with you first before changing anything.",
+    "m1.d.w1": "When you’re back at your desk and want to hear everything that happened while you were away, all at once",
+    "m1.d.w2": "When you’re unsure how to use the app, or want to set up a team or hire staff just by asking",
+    "m1.d.s1": "Open “Secretary” from the menu.",
+    "m1.d.s2": "Type something like “What is everyone doing right now?” or “Anything waiting for approval?” and send it.",
+    "m1.d.s3": "If you ask it to change something, a “Confirm card” appears. It runs only after you read it and approve.",
+    "m1.d.s4": "When the app window is closed, click the “Desktop secretary” on your desktop to ask questions and answer approvals.",
+    "m1.d.n1": "The secretary’s answers also count toward your AI usage. You can see today’s usage on the Secretary screen.",
+    "m1.d.n2": "The “Desktop secretary” is part of the PC app. In Settings, you can turn it off or change its size and opacity.",
+    "m2.d.lead": "Your staff take turns giving their views on one topic. When it ends, you get the minutes and the decisions.",
+    "m2.d.w1": "When you want to hear from several staff members before deciding, like the order of next week’s tasks",
+    "m2.d.w2": "When you want to turn what came up in a meeting straight into a plan or document",
+    "m2.d.s1": "Go to “Chat › Meetings” and press “New meeting”.",
+    "m2.d.s2": "Write the meeting topic and pick at least 2 staff members to attend.",
+    "m2.d.s3": "Your staff take turns speaking. If they ask you for a decision along the way, pick an answer or write your own.",
+    "m2.d.s4": "When it ends, choose “Send to inbox”, “Make a deliverable” or “Keep minutes only”.",
+    "m2.d.n1": "You need at least 2 staff members to hold a meeting. Only one meeting can run at a time.",
+    "m2.d.n2": "Each time a staff member speaks, it uses a little of your AI usage.",
+    "m3.d.lead": "Group staff into a team or project, then tell the leader once. Several staff members split up the work.",
+    "m3.d.w1": "When handing off work that several staff need to do in turn, like writing and then reviewing",
+    "m3.d.w2": "When you want to keep staff who always work together in one department",
+    "m3.d.s1": "Go to “Staff & teams › Teams” and press “New team or project”.",
+    "m3.d.s2": "Enter a name, choose who joins and pick 1 leader. Confirm, and it’s created.",
+    "m3.d.s3": "Write the task in that team’s group room. The leader posts a plan and splits the work among the members.",
+    "m3.d.n1": "A “Team” is a department that always works together. A “Project” is work with an end, so it brings in people from several teams.",
+    "m3.d.n2": "Even without a team, you can give work to staff one at a time.",
+    "m3.d.n3": "If you add someone from another team to a new team, they move to the new team.",
+    "m4.d.lead": "Schedule repeating work for set days and times, and your staff get the instruction right on time.",
+    "m4.d.w1": "When you want a 3-line list of today’s tasks every morning",
+    "m4.d.w2": "When you ask for the same thing in the same words every time, like an end-of-day report or a weekly wrap-up",
+    "m4.d.s1": "Go to “Schedule” and press “New schedule”.",
+    "m4.d.s2": "Pick one from “Common schedules”, like a morning briefing. Or set the staff member, time, days and instruction yourself.",
+    "m4.d.s3": "Once you save, the next run time shows in the list. Finished results collect in “Reports & results”.",
+    "m4.d.n1": "It runs only on a PC with the app running. If the app was closed at that time, it’s recorded as “Missed”.",
+    "m4.d.n2": "On days you hit your AI usage limit, that day’s schedules may be skipped.",
+    "m5.d.lead": "Write down the steps and things to watch for in work you ask for often as a “Manual”. Your staff will then work your way.",
+    "m5.d.w1": "When it’s a hassle to explain the same thing every time you ask",
+    "m5.d.w2": "When you want to set the order for passing work between staff at each step, like “write → review”",
+    "m5.d.s1": "Go to “Manuals & Knowledge › Manuals” and press “Add manual”.",
+    "m5.d.s2": "Choose “Describe it in words” and write the job in a sentence or two. Then press “Create draft”.",
+    "m5.d.s3": "Read the draft AI wrote, edit it to fit your way, and save it.",
+    "m5.d.n1": "You can also pick an example and edit it, or write your own from a blank form.",
+    "m5.d.n2": "Choose between work one staff member does from start to finish, and work passed to a different staff member at each step.",
+    "m6.d.lead": "What staff learn on the job, plus your feedback and decisions, collects in “Company knowledge”. When starting the next job, staff refer to what’s related.",
+    "m6.d.w1": "When you don’t want to point out the same thing twice",
+    "m6.d.w2": "When you want to set a rule to always follow, like “Always speak politely to customers”",
+    "m6.d.s1": "Just hand off work and give feedback as usual. Lessons staff learn, feedback on plans and meeting decisions all collect here.",
+    "m6.d.s2": "To add something yourself, go to “Manuals & Knowledge › Knowledge” and press “Add knowledge”. Then write a title and the details.",
+    "m6.d.s3": "Fix or delete anything wrong or out of date on the same screen.",
+    "m6.d.n1": "Staff don’t read everything that’s been saved. When work starts, they briefly refer to just a few related items.",
+    "m6.d.n2": "There are three kinds: “Lesson”, “Feedback” and “Decision”.",
+    "m7.d.lead": "Connect services like Notion or Canva, and your staff can find and read what’s there, and write there too.",
+    "m7.d.w1": "When your material is in Notion and copying and pasting it every time is a hassle",
+    "m7.d.w2": "When you want to hand off making new designs in Canva, too",
+    "m7.d.s1": "Go to “Manuals & Knowledge › Services” and press “Connect a service”.",
+    "m7.d.s2": "Pick a service from the list and sign in to it to connect. For GitHub and Linear, paste in an access key.",
+    "m7.d.s3": "Under “Who can use it”, choose whether all staff or only selected staff use it.",
+    "m7.d.n1": "Services you can connect right away: Notion, GitHub, Linear, Canva and Atlassian (Jira and Confluence).",
+    "m7.d.n2": "Google (Gmail, Drive and Calendar) and Slack need some setup before you can connect them.",
+    "m7.d.n3": "For services that send or change content, your staff ask you first before doing it.",
+    "m8.d.lead": "When you hire staff, you pick a job for each one, and whether they work with Claude or GPT.",
+    "m8.d.w1": "When you have both Claude and GPT accounts and want to split them across your staff",
+    "m8.d.w2": "When you’re not sure who to hire and want to start right away with ready-made staff",
+    "m8.d.s1": "Press “Add staff”.",
+    "m8.d.s2": "Pick a role. Then enter a name and answer “Which AI should they use?”",
+    "m8.d.s3": "If you write a first task, they start as soon as they’re hired. Leave it blank to just add the staff member.",
+    "m8.d.s4": "To use ready-made staff, press “Bring from the staff market”, then press “Add”.",
+    "m8.d.n1": "You need to be logged in to the chosen AI on this PC. If you aren’t, the app shows you how to connect.",
+    "m8.d.n2": "Staff work under your own account for the AI you chose (Claude or GPT). Their usage counts against that account too.",
+    "m8.d.n3": "You can rename staff from the market later.",
+    "m9.d.lead": "Ask Claude or GPT something quickly, one-on-one, without hiring any staff.",
+    "m9.d.w1": "When you just want a quick answer, like “Make this sentence simpler”",
+    "m9.d.w2": "When a question comes up that isn’t worth turning into a task",
+    "m9.d.s1": "Go to “Chat › Quick chat” and press “New quick chat”.",
+    "m9.d.s2": "Pick which AI to talk to.",
+    "m9.d.s3": "Type your question and send it. When you’re done, press “Close chat”. It’s kept with your closed chats.",
+    "m9.d.n1": "No card is added to the task board.",
+    "m9.d.n2": "If you pick a folder, it can read and edit the files inside. You can have it ask before each edit.",
+    "m9.d.n3": "You need to be logged in to the chosen AI. Quick chats also count toward your AI usage.",
+    "m10.d.lead": "See the work finished that day, your instructions, approvals and any problems by date. Then copy it all as a report.",
+    "m10.d.w1": "When you need to sum up today’s work and send it to someone before you leave",
+    "m10.d.w2": "When you want to look back at what you handed off on a day last week",
+    "m10.d.s1": "Open “Reports & results › Daily log”.",
+    "m10.d.s2": "Pick a date to see that day’s log by staff member or in time order.",
+    "m10.d.s3": "Press “Copy report” and paste it into an email or messenger.",
+    "m10.d.n1": "The log builds up as you hand work to staff. Days with no work stay empty.",
+    "m10.d.n2": "You can see result files, like Excel sheets and documents, separately in “Reports & results”.",
+    "m11.d.lead": "See on one screen how much AI you’ve used, how much is left on your plan, and which staff used the most.",
+    "m11.d.w1": "When you’re worried you’re using too much AI this month",
+    "m11.d.w2": "When you want to check whether staff are waiting to start because of a usage limit",
+    "m11.d.s1": "Open “AI usage cost” from the menu.",
+    "m11.d.s2": "Press “Check now” to get your plan usage from your AI account.",
+    "m11.d.s3": "See who used the most in “Usage by staff”.",
+    "m11.d.n1": "These numbers are for reference. They may differ from what you’re actually billed.",
+    "m11.d.n2": "Plan usage shows only when you’re logged in with a subscription plan. It also includes what you used elsewhere with the same account.",
+    "m11.d.n3": "As you near your limit, work that isn’t urgent waits. It continues automatically once the limit resets.",
+    "m12.d.lead": "Use the coins you collect while handing off work to buy furniture and wallpaper for your office. Collecting missions and achievements is fun too.",
+    "m12.d.w1": "When you want the office your staff work in to suit your taste",
+    "m12.d.w2": "When you’d like the fun of hitting small goals while you hand off work",
+    "m12.d.s1": "Open “Decor shop” from the menu.",
+    "m12.d.s2": "Choose from furniture & decor, wallpaper, flooring, desks and chairs, and buy with coins.",
+    "m12.d.s3": "Use “Place” or “Apply” to add what you bought to your office.",
+    "m12.d.s4": "In “Missions & achievements”, press “Claim” on a finished mission to get coins.",
+    "m12.d.n1": "Coins aren’t real money.",
+    "m12.d.n2": "Some items need a higher company level. The level goes up as your staff work.",
+    "m12.d.n3": "If you don’t need decorating, turn on “Work mode” in Settings. The shop and the office art are hidden from the menu.",
     "start.title": "Get started in 3 steps",
     "start.sub": "The Claude or GPT account you already use is all you need. No sign-up, no keys to make.",
     "s1.t": "Install and open",
@@ -1052,6 +1362,117 @@ var I18N = {
     "m11.p": "「AI利用コスト」で、プランの使用率と社員ごとの使用量を見られます。サブスクのプランでログインしているときに表示される参考値です。",
     "m12.t": "オフィスを飾る",
     "m12.p": "「デコショップ」でコインを使って家具を買い、オフィスを飾りながらミッションや実績を集めます。コインは本物のお金ではありません。",
+    "md.when": "こんなときに",
+    "md.how": "使い方",
+    "md.note": "知っておきたいこと",
+    "md.open": "詳しく",
+    "md.close": "閉じる",
+    "m1.d.lead": "オフィスの仕事を代わりに見てくれる案内役です。質問にはすぐ答え、何かを変える作業は先に確認を取ります。",
+    "m1.d.w1": "席を外して戻ってきたとき、そのあいだに何があったかをまとめて聞きたいとき",
+    "m1.d.w2": "アプリの使い方に迷ったときや、チーム作り・社員の採用を言葉で頼みたいとき",
+    "m1.d.s1": "メニューから「秘書」を開きます。",
+    "m1.d.s2": "「今みんな何してる？」「承認待ちのものはある？」のように書いて送ります。",
+    "m1.d.s3": "何かを変えるお願いなら「確認カード」が出ます。内容を見て承認すると実行されます。",
+    "m1.d.s4": "アプリのウィンドウを閉じているときは、デスクトップに出ている「デスクトップ秘書」を押して質問し、決裁に答えます。",
+    "m1.d.n1": "秘書が答えるときもAIの使用量がかかります。秘書の画面で今日使った量を見られます。",
+    "m1.d.n2": "「デスクトップ秘書」はPCアプリにあります。設定でオフにしたり、大きさや透明度を変えたりできます。",
+    "m2.d.lead": "1つのテーマについて、社員が順番に意見を出します。終わると議事録と決定が残ります。",
+    "m2.d.w1": "来週の仕事の順番のように、複数の社員の意見を聞いて決めたいとき",
+    "m2.d.w2": "会議で出た内容を、そのまま企画案や文書につなげたいとき",
+    "m2.d.s1": "「会話」メニューの「会議」で「新しい会議」を押します。",
+    "m2.d.s2": "会議のテーマを書き、参加する社員を2人以上選びます。",
+    "m2.d.s3": "社員が順番に発言します。途中で決定を求められたら、答えを選ぶか直接書き込みます。",
+    "m2.d.s4": "終わったら「決裁箱に上げる」「成果物を作る」「議事録だけ残す」から1つ選びます。",
+    "m2.d.n1": "社員が2人以上いないと開けません。会議は一度に1つだけ開けます。",
+    "m2.d.n2": "社員が発言するたびに、AIの使用量が少しずつかかります。",
+    "m3.d.lead": "社員をチームやプロジェクトにまとめておくと、リーダーに一度伝えるだけで、複数の社員が分担して働きます。",
+    "m3.d.w1": "執筆とチェックのように、複数の社員が続けて進める仕事を任せるとき",
+    "m3.d.w2": "いつも一緒に働く社員を、1つの部署として整理しておきたいとき",
+    "m3.d.s1": "「スタッフ・組織」メニューの「チーム構成」で「新しいチーム・プロジェクト」を押します。",
+    "m3.d.s2": "名前を書き、一緒に働く社員を選び、リーダーを1人決めて確認すると作成されます。",
+    "m3.d.s3": "そのチームの「グループ」に仕事を書くと、リーダーが計画を出してメンバーに割り振ります。",
+    "m3.d.n1": "「チーム」はいつも一緒に働く部署です。「プロジェクト」は終わりのある仕事なので、複数のチームから人を集めます。",
+    "m3.d.n2": "チームがなくても、社員に1人ずつ仕事を頼めます。",
+    "m3.d.n3": "別のチームにいる社員を新しいチームに入れると、そのチームに移ります。",
+    "m4.d.lead": "繰り返す仕事を曜日と時刻に合わせて予約しておくと、その時刻に社員へ指示が届きます。",
+    "m4.d.w1": "毎朝、今日やることを3行で受け取りたいとき",
+    "m4.d.w2": "終業報告や週のまとめのように、毎回同じ言葉で頼む仕事があるとき",
+    "m4.d.s1": "「予定」メニューで「新しい予約」を押します。",
+    "m4.d.s2": "「よく使う予約」から朝のブリーフィングなどを選ぶか、社員・時刻・曜日・送る指示を自分で決めます。",
+    "m4.d.s3": "保存すると、次に実行される時刻が一覧に表示されます。終わった結果は「報告・成果物」に集まります。",
+    "m4.d.n1": "アプリが起動しているPCでだけ実行されます。その時刻に閉じていた場合は「見逃し」と記録されます。",
+    "m4.d.n2": "AIの利用上限に達した日は、その日の予約を休むことがあります。",
+    "m5.d.lead": "よく頼む仕事の手順や注意点を「マニュアル」に書いておくと、社員がそのやり方で働きます。",
+    "m5.d.w1": "頼むたびに同じ説明をし直すのが面倒なとき",
+    "m5.d.w2": "「書く → チェック」のように、段階ごとに別の社員へ渡す順番を決めておきたいとき",
+    "m5.d.s1": "「マニュアル・ナレッジ」メニューの「マニュアル」で「マニュアルを追加」を押します。",
+    "m5.d.s2": "「言葉で説明して作る」を選び、任せたい仕事を1〜2文で書いて「下書きを作る」を押します。",
+    "m5.d.s3": "AIが書いた下書きを読み、自分たちのやり方に合わせて直して保存します。",
+    "m5.d.n1": "例から選んで直しても、空のひな形に最初から自分で書いてもかまいません。",
+    "m5.d.n2": "1人の社員が最後まで進める仕事か、段階ごとに別の社員へ渡す仕事かを選んで作ります。",
+    "m6.d.lead": "社員が仕事をしながら学んだことと、あなたのフィードバック・決定が「社内ナレッジ倉庫」に集まります。次の仕事を始めるときに、関係のあるものを参考にします。",
+    "m6.d.w1": "同じ指摘を二度したくないとき",
+    "m6.d.w2": "「お客様には敬語を使います」のように、いつも守る原則を伝えておきたいとき",
+    "m6.d.s1": "いつも通り仕事を任せて、フィードバックをするだけで大丈夫です。社員が学んだこと、企画へのフィードバック、会議の決定がここに集まります。",
+    "m6.d.s2": "自分で残すときは、「マニュアル・ナレッジ」メニューの「ナレッジ倉庫」で「ナレッジを残す」を押し、タイトルと内容を書きます。",
+    "m6.d.s3": "間違っている内容や変わった内容は、同じ画面で直したり削除したりします。",
+    "m6.d.n1": "たまったものを全部読むわけではありません。仕事を始めるときに、関係のある数件だけを短く参考にします。",
+    "m6.d.n2": "種類は「学んだこと」「フィードバック」「決定」の3つです。",
+    "m7.d.lead": "NotionやCanvaなどのサービスをつないでおくと、社員がそこにある文章を探して読んだり、書いたりもします。",
+    "m7.d.w1": "資料がNotionにあって、毎回コピーして貼り付けるのが面倒なとき",
+    "m7.d.w2": "Canvaで新しいデザインを作るところまで任せたいとき",
+    "m7.d.s1": "「マニュアル・ナレッジ」メニューの「サービス」で「サービスを連携」を押します。",
+    "m7.d.s2": "一覧からサービスを選び、そのサービスにログインしてつなぎます。GitHubとLinearはアクセスキーを貼り付けます。",
+    "m7.d.s3": "「誰が使いますか」で、全社員が使うか、選んだ社員だけが使うかを決めます。",
+    "m7.d.n1": "すぐにつなげるサービスは、Notion、GitHub、Linear、Canva、Atlassian（Jira・Confluence）です。",
+    "m7.d.n2": "Google（Gmail・ドライブ・カレンダー）とSlackは、先に別の準備をしてからつなげます。",
+    "m7.d.n3": "文章を送ったり直したりするサービスは、実行する前に確認します。",
+    "m8.d.lead": "社員を採用するときに、職種と一緒に、Claudeで働くかGPTで働くかを社員ごとに決めます。",
+    "m8.d.w1": "ClaudeとGPTの両方のアカウントを持っていて、社員ごとに使い分けたいとき",
+    "m8.d.w2": "どんな社員を採用すればいいかわからず、用意された社員ですぐに始めたいとき",
+    "m8.d.s1": "「スタッフを追加」を押します。",
+    "m8.d.s2": "職種を選び、名前と「どのAIで働きますか？」を決めます。",
+    "m8.d.s3": "最初の仕事を書くと、採用してすぐに始めます。空けておくと、社員が追加されるだけです。",
+    "m8.d.s4": "用意された社員を使うときは、「スタッフマーケットから迎える」を押して「追加」を押します。",
+    "m8.d.n1": "選んだAIに、このPCでログインしている必要があります。ログインしていなければ、つなぎ方を案内します。",
+    "m8.d.n2": "社員は選んだほうのあなたのアカウント（ClaudeまたはGPT）で働き、使用量もそのアカウントにかかります。",
+    "m8.d.n3": "マーケットから迎えた社員の名前は、あとで変えられます。",
+    "m9.d.lead": "社員を採用しなくても、ClaudeやGPTに1対1で気軽に質問して答えを受け取れます。",
+    "m9.d.w1": "「この文をもっとやさしくして」のように、短く聞いて終わりにしたいとき",
+    "m9.d.w2": "仕事として残すほどではない質問ができたとき",
+    "m9.d.s1": "「会話」メニューの「クイックチャット」で「新しいクイックチャット」を押します。",
+    "m9.d.s2": "どのAIと話すかを選びます。",
+    "m9.d.s3": "質問を書いて送ります。聞き終わったら「会話を閉じる」を押します。「閉じた会話」に保管されます。",
+    "m9.d.n1": "業務ボードにカードは作られません。",
+    "m9.d.n2": "フォルダを選ぶと、その中のファイルを読んだり直したりもできます。直す前に1つずつ確認させることもできます。",
+    "m9.d.n3": "選んだAIにログインしている必要があります。クイックチャットでもAIの使用量がかかります。",
+    "m10.d.lead": "その日に終えた仕事、あなたが出した指示、決裁、起きた問題を日付ごとにまとめて見て、レポートとしてコピーします。",
+    "m10.d.w1": "退勤前に今日の仕事をまとめて、誰かに送る必要があるとき",
+    "m10.d.w2": "先週のある日に何を任せたかを、もう一度探したいとき",
+    "m10.d.s1": "「報告・成果物」メニューの「一日の記録」を開きます。",
+    "m10.d.s2": "日付を選ぶと、その日の記録が社員ごと、または時間順に表示されます。",
+    "m10.d.s3": "「レポートをコピー」を押して、メールやメッセンジャーに貼り付けます。",
+    "m10.d.n1": "社員に仕事を任せると記録がたまります。仕事をしなかった日は空です。",
+    "m10.d.n2": "Excelや文書などの成果物ファイルは、「報告・成果物」で別に見られます。",
+    "m11.d.lead": "AIをどれだけ使ったか、プランの残りがどれくらいか、どの社員がたくさん使ったかを1つの画面で見られます。",
+    "m11.d.w1": "今月AIを使いすぎていないか心配なとき",
+    "m11.d.w2": "社員が仕事を始めずに待っている理由が、上限のせいかどうか確かめたいとき",
+    "m11.d.s1": "メニューから「AI利用コスト」を開きます。",
+    "m11.d.s2": "「今すぐ確認」を押すと、あなたのAIアカウントからプランの使用率を取得します。",
+    "m11.d.s3": "「スタッフ別の使用量」で、誰がたくさん使ったかを見ます。",
+    "m11.d.n1": "参考用の数字です。実際の請求額とは違うことがあります。",
+    "m11.d.n2": "プランの使用率は、サブスクのプランでログインしているときだけ表示されます。同じアカウントでほかの場所で使った分も含まれます。",
+    "m11.d.n3": "上限に近づくと、急がない仕事は待機し、上限が回復すると自動で再開します。",
+    "m12.d.lead": "仕事を任せながら集めたコインで家具や壁紙を買い、オフィスを飾ります。ミッションや実績を集める楽しみもあります。",
+    "m12.d.w1": "社員が働くオフィスを、自分の好みに変えたいとき",
+    "m12.d.w2": "仕事を任せるついでに、小さな目標を達成する楽しさも味わいたいとき",
+    "m12.d.s1": "メニューから「デコショップ」を開きます。",
+    "m12.d.s2": "「家具・小物」「壁紙」「床」「デスク」「椅子」から選んで、コインで買います。",
+    "m12.d.s3": "買ったものは「置く」や「適用」でオフィスに反映します。",
+    "m12.d.s4": "「ミッション・実績」で、達成したミッションの「受け取る」を押すとコインが入ります。",
+    "m12.d.n1": "コインは本物のお金ではありません。",
+    "m12.d.n2": "会社レベルが上がらないと買えないものもあります。社員が働くほどレベルが上がります。",
+    "m12.d.n3": "飾りが必要なければ、設定で「業務モード」をオンにします。ショップとオフィスの画面がメニューから隠れます。",
     "start.title": "3ステップで始められます",
     "start.sub": "いつものClaudeかGPTのアカウントでOK。会員登録やキーの作成はいりません。",
     "s1.t": "インストールして開く",
@@ -1247,6 +1668,117 @@ var I18N = {
     "m11.p": "在“AI 使用费用”里查看套餐使用率和每位员工的用量。这是用订阅套餐登录时才显示的参考数字。",
     "m12.t": "装扮办公室",
     "m12.p": "在“装饰商店”用金币买家具装扮办公室，还能完成任务、收集成就。金币不是真钱。",
+    "md.when": "适合这些时候",
+    "md.how": "这样用",
+    "md.note": "请留意",
+    "md.open": "详细",
+    "md.close": "关闭",
+    "m1.d.lead": "秘书是帮你照看办公室事务的向导。问它问题会马上回答；要改动什么，会先请你确认。",
+    "m1.d.w1": "离开一阵子回来，想一次听完这段时间发生了什么",
+    "m1.d.w2": "不太会用应用，或想直接用文字让它建团队、招员工",
+    "m1.d.s1": "在菜单里打开“秘书”。",
+    "m1.d.s2": "写下“大家现在在做什么？”“有等待审批的吗？”这样的话发出去。",
+    "m1.d.s3": "如果是要改动什么的请求，会弹出“确认卡”。看过内容并批准后才会执行。",
+    "m1.d.s4": "关掉应用窗口后，点桌面上的“桌面秘书”就能提问，也能回复审批。",
+    "m1.d.n1": "秘书回答时也会消耗 AI 用量。在秘书界面可以看到今天用了多少。",
+    "m1.d.n2": "“桌面秘书”在电脑端应用里。可以在设置中关闭，或调整大小和透明度。",
+    "m2.d.lead": "围绕一个主题，员工们轮流发表意见。开完会会留下会议记录和决定。",
+    "m2.d.w1": "像下周工作的先后顺序这样，想听听几位员工的意见再做决定",
+    "m2.d.w2": "想把会上讨论的内容直接接着做成方案或文档",
+    "m2.d.s1": "在“对话”菜单的“会议”里点“新会议”。",
+    "m2.d.s2": "写下会议主题，选 2 位以上参会员工。",
+    "m2.d.s3": "员工们轮流发言。中途请你做决定时，选一个答案或自己写。",
+    "m2.d.s4": "开完后，在“提交到审批箱”“制作成果”“只保留会议记录”中选一个。",
+    "m2.d.n1": "至少要有 2 位员工才能开会。一次只能开一场会。",
+    "m2.d.n2": "员工每发言一次，都会消耗一点 AI 用量。",
+    "m3.d.lead": "把员工编进团队或项目后，只要跟负责人说一次，几位员工就会分工去做。",
+    "m3.d.w1": "像写作和审阅这样，需要几位员工接力完成的工作",
+    "m3.d.w2": "想把总是一起工作的员工整理成一个部门",
+    "m3.d.s1": "在“员工·组织”菜单的“团队构成”里点“新团队·项目”。",
+    "m3.d.s2": "写下名称，选好一起工作的员工，定 1 位负责人，确认后就建好了。",
+    "m3.d.s3": "在这个团队的群聊里写下要做的事，负责人会先提出计划，再分给成员。",
+    "m3.d.n1": "“团队”是一直一起工作的部门。“项目”是有结束的工作，可以从多个团队召集成员。",
+    "m3.d.n2": "没有团队，也可以一位一位地给员工交代工作。",
+    "m3.d.n3": "把其他团队的员工加进新团队，这位员工就会调到新团队。",
+    "m4.d.lead": "把重复的工作按星期和时间预约好，到点就会把指示发给员工。",
+    "m4.d.w1": "想每天早上收到 3 行的今日待办",
+    "m4.d.w2": "像下班汇报、每周总结这样，每次都用同样的话交代的工作",
+    "m4.d.s1": "在“日程”菜单里点“新预约”。",
+    "m4.d.s2": "在“常用预约”里选上班简报这类预约，或自己定好员工、时间、星期和要发的指示。",
+    "m4.d.s3": "保存后，列表里会显示下次执行时间。完成的结果会汇集到“报告·成果”。",
+    "m4.d.n1": "只在运行应用的电脑上执行。若当时应用没有运行，会记为“错过”。",
+    "m4.d.n2": "碰到 AI 使用上限的那天，当天的预约可能会暂停。",
+    "m5.d.lead": "把常交代的工作的步骤和注意事项写成“手册”，员工就会按这个方式去做。",
+    "m5.d.w1": "每次交代都要重新说明一遍，觉得麻烦",
+    "m5.d.w2": "像“撰写 → 审阅”这样，想定好每一步交给哪位员工",
+    "m5.d.s1": "在“手册与知识”菜单的“手册”里点“添加手册”。",
+    "m5.d.s2": "选“用文字描述来创建”，用一两句话写下想交代的事，再点“生成草稿”。",
+    "m5.d.s3": "看看 AI 写的草稿，按你的方式修改后保存。",
+    "m5.d.n1": "也可以从示例里挑一个来改，或在空白模板上从头写。",
+    "m5.d.n2": "可以选择做成一位员工从头做到尾的工作，或每一步交给不同员工的工作。",
+    "m6.d.lead": "员工工作中学到的东西，以及你的反馈和决定，都会汇集到“公司知识库”。开始下一项工作时，会参考相关的内容。",
+    "m6.d.w1": "同样的问题不想指出两次",
+    "m6.d.w2": "想交代一条要一直遵守的原则，比如“对客户要用敬语”",
+    "m6.d.s1": "像平时一样交代工作、给反馈就行。员工学到的东西、对计划的反馈、会议的决定都会汇集到这里。",
+    "m6.d.s2": "想自己添加的话，在“手册与知识”菜单的“知识库”里点“添加知识”，写下标题和内容。",
+    "m6.d.s3": "写错或有变化的内容，可以在同一个界面里修改或删除。",
+    "m6.d.n1": "不会把积累的内容全部读一遍，而是在开始工作时，简单参考几条相关的。",
+    "m6.d.n2": "类别有“经验”“反馈”“决定”三种。",
+    "m7.d.lead": "连接 Notion、Canva 等服务后，员工也能在那里查找、阅读和撰写内容。",
+    "m7.d.w1": "资料都在 Notion 里，每次复制粘贴给员工太麻烦",
+    "m7.d.w2": "想连在 Canva 里新建设计的工作也一起交给员工",
+    "m7.d.s1": "在“手册与知识”菜单的“服务”里点“连接服务”。",
+    "m7.d.s2": "从列表中选择服务，登录该服务完成连接。GitHub 和 Linear 需要粘贴访问密钥。",
+    "m7.d.s3": "在“谁可以用”里决定是全体员工都能用，还是只给选中的员工用。",
+    "m7.d.n1": "可以直接连接的服务有 Notion、GitHub、Linear、Canva、Atlassian（Jira·Confluence）。",
+    "m7.d.n2": "Google（Gmail·云端硬盘·日历）和 Slack 需要先另外做些准备才能连接。",
+    "m7.d.n3": "会发出或修改内容的服务，在执行前会先问你。",
+    "m8.d.lead": "招员工时，除了职务，还可以为每位员工选定用 Claude 还是 GPT 工作。",
+    "m8.d.w1": "Claude 和 GPT 账号都在用，想按员工分开使用",
+    "m8.d.w2": "不知道该招什么样的员工，想先用现成的员工马上开始",
+    "m8.d.s1": "点“添加员工”。",
+    "m8.d.s2": "选好职务，再定下名字和“用哪个 AI 工作？”。",
+    "m8.d.s3": "写下第一项工作，招来后马上开工。留空的话，只会添加员工。",
+    "m8.d.s4": "想用现成的员工，点“从员工市场招来”，再点“添加”。",
+    "m8.d.n1": "选中的 AI 需要在这台电脑上登录。没登录的话，会告诉你连接方法。",
+    "m8.d.n2": "员工会用你所选那一方的账号（Claude 或 GPT）工作，用量也计入该账号。",
+    "m8.d.n3": "从市场招来的员工，名字之后可以修改。",
+    "m9.d.lead": "不用招员工，也能和 Claude 或 GPT 一对一轻松提问、得到回答。",
+    "m9.d.w1": "像“把这句话改得更简单”这样，问一句就结束",
+    "m9.d.w2": "有个问题，但还不值得当成一项工作留下来",
+    "m9.d.s1": "在“对话”菜单的“快速对话”里点“新的快速对话”。",
+    "m9.d.s2": "选择要和哪个 AI 对话。",
+    "m9.d.s3": "写下问题发出去。问完后点“关闭对话”，对话会保存在“已关闭”里。",
+    "m9.d.n1": "不会在任务看板上生成卡片。",
+    "m9.d.n2": "选好文件夹后，还能读取和修改里面的文件。可以设置成每次修改前都先问你。",
+    "m9.d.n3": "需要登录所选的 AI。快速对话也会消耗 AI 用量。",
+    "m10.d.lead": "按日期汇总当天完成的工作、你下的指示、审批和出现的问题，还能复制成报告。",
+    "m10.d.w1": "下班前要整理今天做的事，发给别人",
+    "m10.d.w2": "想回头查查上周某一天交代了什么",
+    "m10.d.s1": "打开“报告·成果”菜单里的“每日记录”。",
+    "m10.d.s2": "选好日期，当天的记录会按员工或按时间顺序显示。",
+    "m10.d.s3": "点“复制报告”，粘贴到邮件或聊天软件里。",
+    "m10.d.n1": "要给员工交代工作才会有记录。没有工作的日子是空的。",
+    "m10.d.n2": "Excel、文档这类成果文件，可以在“报告·成果”里另外查看。",
+    "m11.d.lead": "AI 用了多少、套餐还剩多少、哪位员工用得多，在一个界面里就能看到。",
+    "m11.d.w1": "担心这个月 AI 是不是用得太多",
+    "m11.d.w2": "想确认员工迟迟不开工，是不是因为到了上限",
+    "m11.d.s1": "在菜单里打开“AI 使用费用”。",
+    "m11.d.s2": "点“立即查看”，会从你的 AI 账号获取套餐使用率。",
+    "m11.d.s3": "在“各员工用量”里看看谁用得多。",
+    "m11.d.n1": "这是参考数字，可能与实际账单金额不同。",
+    "m11.d.n2": "套餐使用率只在用订阅套餐登录时显示。同一账号在其他地方用的量也算在内。",
+    "m11.d.n3": "快到上限时，不急的工作会先等一等，上限恢复后自动继续。",
+    "m12.d.lead": "用交代工作攒下的金币买家具和墙纸，装扮办公室。还能体验收集任务和成就的乐趣。",
+    "m12.d.w1": "想把员工工作的办公室换成自己喜欢的样子",
+    "m12.d.w2": "交代工作的同时，也想享受完成小目标的乐趣",
+    "m12.d.s1": "在菜单里打开“装饰商店”。",
+    "m12.d.s2": "从家具·小物、墙纸、地板、办公桌、椅子里挑选，用金币买。",
+    "m12.d.s3": "买到的东西用“摆放”或“应用”放进办公室。",
+    "m12.d.s4": "在“任务·成就”里，点已完成任务的“领取”，就能拿到金币。",
+    "m12.d.n1": "金币不是真钱。",
+    "m12.d.n2": "有些东西要公司等级提升后才能买。员工工作得越多，等级升得越快。",
+    "m12.d.n3": "不需要装扮功能的话，在设置里打开“工作模式”。商店和办公室画面会从菜单中隐藏。",
     "start.title": "3 步就能开始",
     "start.sub": "用你现有的 Claude 或 GPT 账号就行。不用另外注册，也不用申请密钥。",
     "s1.t": "安装并打开",
@@ -1504,6 +2036,71 @@ var I18N = {
     });
   });
   zoom.addEventListener('click', function(){ zoom.close(); });
+
+  // 카드 상세 창(card-modal-spec.md §동작): 창은 하나, 카드마다 숨은 원본(.md-src)의 글을 끼워 넣는다.
+  // 열면 제목에 초점, Tab은 X↔닫기만, 뒤 화면 스크롤 잠금. X·닫기·Esc·바깥에서 누르고 바깥에서 놓기로 닫고 연 카드로 초점을 돌린다
+  var md = document.getElementById('md'), mdPanel = md.querySelector('.md-panel'), mdTitle = document.getElementById('md-title');
+  var mdBody = md.querySelector('.md-body'), mdScroll = md.querySelector('.md-scroll'), mdX = md.querySelector('.md-x'), mdClose = md.querySelector('.md-close');
+  var mdOpener = null, mdTimer = 0, mdDownOutside = false;
+  var instant = function(){ return matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)').matches; };
+  function mdFit(){ // 확대 등으로 제목이 창 높이 1/3을 넘으면 제목도 본문과 같이 스크롤(X만 고정)
+    md.classList.remove('tall');
+    if (md.querySelector('.md-head').offsetHeight > mdPanel.clientHeight / 3) md.classList.add('tall');
+  }
+  function mdScroller(){ return md.classList.contains('tall') ? mdScroll : mdBody; }
+  function openMd(btn){
+    if (!md.showModal) return;
+    var src = btn.parentNode.querySelector('.md-src');
+    clearTimeout(mdTimer);
+    mdOpener = btn;
+    mdTitle.innerHTML = btn.querySelector('.mini-t').innerHTML;
+    md.querySelector('.md-lead').innerHTML = src.querySelector('p').innerHTML;
+    ['w', 's', 'n'].forEach(function(p){ md.querySelector('.md-body [data-md-part="' + p + '"]').innerHTML = src.querySelector('[data-md-part="' + p + '"]').innerHTML; });
+    var gap = window.innerWidth - root.clientWidth; // 스크롤 막대가 사라져 화면이 옆으로 밀리지 않게
+    root.classList.add('md-lock');
+    if (gap > 0) document.body.style.paddingRight = gap + 'px';
+    md.classList.remove('out', 'in');
+    if (!md.open) md.showModal();
+    mdBody.scrollTop = 0; mdScroll.scrollTop = 0;
+    mdFit();
+    mdTitle.focus({preventScroll: true});
+    void mdPanel.offsetWidth; // 시작 상태를 그린 뒤 나타나기
+    md.classList.add('in');
+  }
+  function mdDone(){ // 실제로 닫힌 뒤 정리(Esc를 브라우저가 바로 닫아도 같은 정리)
+    clearTimeout(mdTimer);
+    md.classList.remove('in', 'out', 'tall');
+    if (md.open) md.close();
+    root.classList.remove('md-lock');
+    document.body.style.paddingRight = '';
+    if (mdOpener) { mdOpener.focus({preventScroll: true}); mdOpener = null; }
+  }
+  function closeMd(){
+    if (!md.open || md.classList.contains('out')) return;
+    if (instant()) { mdDone(); return; }
+    md.classList.add('out');
+    md.classList.remove('in');
+    mdTimer = setTimeout(mdDone, 140);
+  }
+  document.querySelectorAll('.mini-btn').forEach(function(b){ b.addEventListener('click', function(){ openMd(b); }); });
+  md.querySelectorAll('[data-md-close]').forEach(function(b){ b.addEventListener('click', closeMd); });
+  md.addEventListener('cancel', function(e){ e.preventDefault(); closeMd(); });
+  md.addEventListener('close', function(){ if (mdOpener) mdDone(); });
+  md.addEventListener('pointerdown', function(e){ mdDownOutside = e.target === md; });
+  md.addEventListener('click', function(e){ if (e.target === md && mdDownOutside) closeMd(); mdDownOutside = false; });
+  md.addEventListener('keydown', function(e){
+    if (e.key === 'Tab') { // X ↔ 닫기만 돈다(제목에서 시작하면 Tab은 X, Shift+Tab은 닫기)
+      e.preventDefault();
+      var a = document.activeElement;
+      (e.shiftKey ? (a === mdX ? mdClose : a === mdClose ? mdX : mdClose) : (a === mdX ? mdClose : mdX)).focus();
+      return;
+    }
+    // 긴 본문은 방향키·Page Up/Down·Home/End·스페이스(버튼 위가 아닐 때)로도 읽는다
+    var s = mdScroller(), page = s.clientHeight - 40, d = {ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, Home: -1e6, End: 1e6}[e.key];
+    if (e.key === ' ' && e.target.tagName !== 'BUTTON') d = e.shiftKey ? -page : page;
+    if (d) { e.preventDefault(); s.scrollBy({top: d}); }
+  });
+  window.addEventListener('resize', function(){ if (md.open) mdFit(); });
 
   render(pickLang());
 
