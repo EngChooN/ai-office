@@ -16,6 +16,14 @@
 | `office` | 1600×1000 | 사무실 안 (이름표·말풍선 숨김, 글자 없어 4개 언어 같은 그림) | 달라진 점 ⑥, 구조 데이터 |
 | `phone-inbox` | 1170×2532 | 폰 결재함 › 기획 확인 (검토할 글 + [다시 요청]·[승인]) | 달라진 점 ⑦ (폭 220으로 통째로) |
 
+### '이런 것도 있어요' 상세 창 사진 `more-*` (2026-12-20)
+
+카드 12장 상세 창에 한 장씩 들어가는 사진입니다. 기준은 `docs/plans/site-intro/card-detail-content.md` §7, 찍는 도구는 `docs/plans/site-intro/shots/`(`shoot-more.mjs` + 장면 `scenes-a.mjs`·`scenes-b.mjs`, 변환 `encode-more.py`)입니다. 모두 1120×700(16:10), 한 장 150KB 이하, 4개 언어 × 밝음·어둠 = 96장.
+
+`more-secretary`(m1) · `more-meeting`(m2) · `more-team`(m3) · `more-schedule`(m4) · `more-manual`(m5) · `more-knowledge`(m6) · `more-service`(m7) · `more-hire`(m8) · `more-quick`(m9) · `more-daily`(m10) · `more-usage`(m11) · `more-shop`(m12)
+
+- 'Codex' 글자·돈 금액·다른 회사 로고 모양은 잘라 내거나 숨겨서 찍었습니다(글자를 바꿔 쓰지 않음). m8은 앱의 직원 추가 창이 GPT를 'Codex'로 적어서 Claude 선택지까지만 담았습니다.
+
 - 폴더는 언어 코드(`ko`·`en`·`ja`·`zh`)이고, 4개 언어 모두 위 파일을 다 둡니다. `office`는 그림이 같아도 언어 폴더마다 따로 둡니다.
 - 라이트는 `이름.webp`, 다크는 `이름-dark.webp`. 페이지가 지금 모드에 맞는 쪽을 골라 보여 주고, 사진을 감싼 원본 링크도 같은 파일로 바꿉니다.
 - 그 언어 파일이 없으면 **영어 → 한국어** 순으로 대신 보여 줍니다.

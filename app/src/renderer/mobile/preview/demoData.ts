@@ -106,6 +106,16 @@ export const DEMO_FEED: { from: string; ago: number; type: 'result' | 'reply' | 
   { from: 'd5', ago: 2, type: 'approval', text: { ko: '질문: 카드 내역 3건 항목', en: 'Question: 3 card payments', ja: '質問: カード明細3件の項目', zh: '提问：3笔刷卡记录的分类' } },
 ]
 
+/** 보고·결과물 › 하루 기록의 '끝낸 일' (ago = 몇 분 전, 오늘 14:30 기준) — 소개 사이트 m10 사진 */
+export const DEMO_DAY_LOG: { from: string; ago: number; text: Text }[] = [
+  { from: 'd1', ago: 25, text: { ko: '연말 행사 일정표를 팀에 공유했어요', en: 'Shared the sale schedule with the team', ja: '年末セールの日程表をチームに共有しました', zh: '已把促销日程表发给团队' } },
+  { from: 'd3', ago: 40, text: { ko: '인스타 행사 글 초안 3개를 썼어요', en: 'Wrote 3 Instagram posts for the sale', ja: 'セール告知のインスタ投稿案を3つ書きました', zh: '写好了3篇促销 Instagram 文案' } },
+  { from: 'd6', ago: 55, text: { ko: '배송 문의 6건에 답장했어요', en: 'Answered 6 shipping questions', ja: '配送の問い合わせ6件に返信しました', zh: '回复了6条物流咨询' } },
+  { from: 'd8', ago: 70, text: { ko: '머그컵 재고를 세어 표에 적었어요', en: 'Counted the mug stock and logged it', ja: 'マグカップの在庫を数えて表に記入しました', zh: '清点了马克杯库存并填入表格' } },
+  { from: 'd7', ago: 9, text: { ko: '지난달 판매 순위 정리 — 1위 수제 머그컵', en: "Last month's best sellers — No. 1 handmade mug", ja: '先月の売れ筋ランキング — 1位 手作りマグカップ', zh: '上月销量排行 — 第1名 手工马克杯' } },
+  { from: 'd9', ago: 22, text: { ko: '택배사 3곳 요금 비교표를 올렸어요', en: 'Posted a price table for 3 couriers', ja: '宅配業者3社の料金比較表を上げました', zh: '已上传3家快递的价格对比表' } },
+]
+
 /** 직원별 하루 토큰 (지난 7일치를 이 크기 근처로 넣는다) */
 export const DEMO_TOKENS_PER_DAY: Record<string, number> = { d1: 420_000, d2: 260_000, d3: 180_000, d4: 310_000, d5: 520_000, d6: 470_000, d7: 150_000, d8: 230_000, d9: 340_000, d10: 210_000 }
 
@@ -208,3 +218,38 @@ export const DEMO_LIVE: Record<string, { status: 'working' | 'waiting' | 'idle' 
   d9: { status: 'idle' },
   d10: { status: 'working', activity: { ko: '상품 소개 글 쓰는 중', en: 'Writing the product description', ja: '商品紹介文を作成中', zh: '正在写商品介绍' } },
 }
+
+/** 일정 화면(view=schedule)의 예약 업무 — weekdays 0=일 ~ 6=토 */
+export const DEMO_SCHEDULES: { id: string; staffId: string; time: string; weekdays: number[]; label: Text; instruction: Text }[] = [
+  { id: 'ds1', staffId: 'd1', time: '09:00', weekdays: [1, 2, 3, 4, 5], label: { ko: '출근 브리핑', en: 'Morning briefing', ja: '朝のブリーフィング', zh: '上班简报' }, instruction: { ko: '어제 끝낸 일과 오늘 할 일을 정리해 주세요', en: 'Sum up what finished yesterday and what is planned today', ja: '昨日終わった仕事と今日の予定をまとめてください', zh: '整理昨天完成的工作和今天要做的事' } },
+  { id: 'ds2', staffId: 'd6', time: '10:30', weekdays: [1, 2, 3, 4, 5, 6], label: { ko: '반품 문의 모아 보기', en: 'Collect return requests', ja: '返品の問い合わせまとめ', zh: '汇总退货咨询' }, instruction: { ko: '밤사이 들어온 반품 문의를 모아 답장 초안을 써 주세요', en: 'Gather overnight return requests and draft replies', ja: '夜のあいだに来た返品の問い合わせを集めて返信案を書いてください', zh: '汇总昨晚收到的退货咨询并起草回复' } },
+  { id: 'ds3', staffId: 'd5', time: '18:00', weekdays: [5], label: { ko: '주간 매출 정리', en: 'Weekly sales summary', ja: '週間売上まとめ', zh: '每周销售汇总' }, instruction: { ko: '이번 주 매출을 상품별 표로 정리해 주세요', en: "Put this week's sales into a table by product", ja: '今週の売上を商品別の表にまとめてください', zh: '把本周销售按商品整理成表格' } },
+]
+
+/** 지식 창고(view=knowledge) — 배운 점 · 대표 피드백 · 회의 결정. staffId가 있으면 그 직원이 남긴 것 */
+export const DEMO_KNOWLEDGE: { id: string; kind: 'learning' | 'feedback' | 'decision'; staffId: string | null; agoDay: number; title: Text; body: Text; tags: Record<Lang, string[]> }[] = [
+  {
+    id: 'dn1', kind: 'decision', staffId: null, agoDay: 0,
+    title: { ko: '연말 행사는 12월 26일부터 일주일', en: 'The year-end sale runs for a week from Dec 26', ja: '年末セールは12月26日から1週間', zh: '年末促销从12月26日起为期一周' },
+    body: { ko: '연말 행사 회의에서 정했어요. 인기 상품 세 가지는 수요일까지 더 들여와요.', en: 'Decided in the year-end sale meeting. Restock the top 3 items by Wednesday.', ja: '年末セール会議で決めました。人気商品3つは水曜までに追加で仕入れます。', zh: '在年末促销会议上决定。3款热销商品周三前补货。' },
+    tags: { ko: ['행사', '회의'], en: ['sale', 'meeting'], ja: ['セール', '会議'], zh: ['促销', '会议'] },
+  },
+  {
+    id: 'dn2', kind: 'feedback', staffId: null, agoDay: 1,
+    title: { ko: '안내 문자는 첫 줄에 할인율부터', en: 'Put the discount in the first line of sale messages', ja: '案内メッセージは1行目に割引率から', zh: '促销短信第一行先写折扣' },
+    body: { ko: '할인율, 기간, 주문 방법 순서로 짧게 써요.', en: 'Keep it short: discount, dates, then how to order.', ja: '割引率、期間、注文方法の順に短く書きます。', zh: '按折扣、时间、下单方式的顺序简短地写。' },
+    tags: { ko: ['문자', '행사'], en: ['message', 'sale'], ja: ['メッセージ', 'セール'], zh: ['短信', '促销'] },
+  },
+  {
+    id: 'dn3', kind: 'learning', staffId: 'd6', agoDay: 2,
+    title: { ko: '반품 문의는 월요일 오전에 몰려요', en: 'Return requests pile up on Monday mornings', ja: '返品の問い合わせは月曜の午前に集中する', zh: '退货咨询集中在周一上午' },
+    body: { ko: '월요일 9~11시에 문의가 평소의 세 배예요. 답장 초안을 미리 준비해 둬요.', en: 'Requests triple between 9 and 11 on Mondays. Have reply drafts ready.', ja: '月曜9〜11時は問い合わせがいつもの3倍です。返信案を先に用意します。', zh: '周一9~11点的咨询是平时的三倍。提前准备好回复草稿。' },
+    tags: { ko: ['반품', '고객'], en: ['returns', 'customers'], ja: ['返品', 'お客様'], zh: ['退货', '顾客'] },
+  },
+  {
+    id: 'dn4', kind: 'learning', staffId: 'd8', agoDay: 3,
+    title: { ko: '택배 상자는 20개 묶음이 가장 싸요', en: 'Shipping boxes are cheapest in packs of 20', ja: '配送用の箱は20個セットが一番安い', zh: '快递纸箱20个一组最便宜' },
+    body: { ko: '낱개로 사면 한 개에 두 배 가까이 들어요. 주문은 20개 묶음으로 해요.', en: 'Buying single boxes costs nearly twice as much each. Order packs of 20.', ja: '1個ずつ買うと1個あたり約2倍かかります。20個セットで注文します。', zh: '单个买每个贵将近一倍。按20个一组下单。' },
+    tags: { ko: ['택배', '주문'], en: ['shipping', 'orders'], ja: ['配送', '注文'], zh: ['快递', '订购'] },
+  },
+]

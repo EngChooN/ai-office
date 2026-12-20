@@ -20,7 +20,7 @@ import { oneLineQuote, quoteBodyOf } from '@shared/replyQuote'
 import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { isMediaOf, type RoomMediaKind } from '@shared/roomMedia'
-import { demoApprovalId, DEMO_CHAT, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
+import { demoApprovalId, DEMO_CHAT, DEMO_DAY_LOG, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_KNOWLEDGE as SHOP_KNOWLEDGE, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_SCHEDULES, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 import { codexDots } from '../../../main/ai/codexPricing.ts'
 import { installThreadFake, recordCall } from './threadFake'
@@ -966,7 +966,7 @@ if (demo && LANGS.includes(demo)) {
       decisions: [{ id: 'dd1', askedBy: m.decision.askedBy, askedByName: nameOf(m.decision.askedBy), question: m.decision.question[demo], options: m.decision.options[demo], answer: null, ts: now - 10 * min }],
     },
   ] as unknown as OfficeSnapshot['meetings']
-  snapshot.schedules = []
+  snapshot.schedules = DEMO_SCHEDULES.map((s) => ({ id: s.id, staffId: s.staffId, label: s.label[demo], time: s.time, weekdays: s.weekdays, instruction: s.instruction[demo], enabled: true, lastRunDate: ((d) => (s.weekdays.includes(d.getDay()) && s.time <= `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null))(new Date(now)) })) // 오늘 지난 차례는 이미 돈 것으로 ('곧 실행' 대신 다음 실행 날짜가 보이게)
   snapshot.settings = { ...snapshot.settings, language: demo }
   // 비서 화면 예시: 밤사이 요약 → 결재를 물으면 답 안에 결재 카드 (approvalIds는 위 가상 직원의 결재 id)
   const SEC: Record<Lang, { brief: string; ask: string; answer: string }> = {
@@ -1232,8 +1232,9 @@ const presetQuit = () => {
 const FAKE_SVC_JOINED = new Set<string>()
 const impl: Record<string, (...args: never[]) => unknown> = {
   // 능력 추가 (?capa=) — 노션 연결됨·깃허브 다시 로그인, 가져오기 살펴보기는 위험 1·주의 2
+  // demo: 노션만 연결, 깃허브·Linear 오류 상태와 GPT 제외 안내는 빼서 '연결된 서비스 1개' 그림으로 (소개 사이트 m7 사진)
   serviceList: () =>
-    SERVICE_CATALOG.map((def) => ({ def, manualToolBlocked: def.id === 'linear' && !FAKE_SVC_JOINED.has('linear'), state: def.id === 'notion' || FAKE_SVC_JOINED.has(def.id) ? 'connected' : def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: def.id === 'github' ? 'login-expired' : null, gptExcludedStaff: def.id === 'notion' ? staff.filter((x) => x.provider === 'codex').map((x) => x.id) : [] })),
+    SERVICE_CATALOG.map((def) => ({ def, manualToolBlocked: !demo && def.id === 'linear' && !FAKE_SVC_JOINED.has('linear'), state: def.id === 'notion' || FAKE_SVC_JOINED.has(def.id) ? 'connected' : !demo && def.id === 'github' ? 'needs-login' : 'disconnected', tokenSaved: !demo && def.id === 'github', scope: 'all', confirmBeforeWrite: true, readOnly: false, connectedAt: def.id === 'notion' ? now - 86_400_000 : null, lastCheckedAt: null, lastFault: !demo && def.id === 'github' ? 'login-expired' : null, gptExcludedStaff: !demo && def.id === 'notion' ? staff.filter((x) => x.provider === 'codex').map((x) => x.id) : [] })),
   serviceCheck: () => ({ ok: true, checkedAt: Date.now() }),
   serviceConnect: (input: { id: string }) => (SERVICE_CATALOG.find((d) => d.id === input.id)?.auth !== 'oauth' && FAKE_SVC_JOINED.add(input.id), SERVICE_CATALOG.find((d) => d.id === input.id)?.auth === 'oauth' ? { ok: true, state: 'needs-login', needsBrowserLogin: true, url: 'https://example.com/login', gptExcludedStaff: [] } : { ok: true, state: 'connected', gptExcludedStaff: [] }),
   skillImported: () => [{ name: 'weekly-sales', scope: 'user', projectDir: null, dir: '/Users/me/.claude/skills/weekly-sales', source: 'https://github.com/hana-lab/weekly-sales', importedAt: now - 3 * 86_400_000, level: 'yellow' }],
@@ -1442,7 +1443,8 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     ...(isErrs ? [{ name: 'weekly-report', description: '주간 보고 정리', kind: 'process', scope: 'user', projectDir: null, path: '/z', body: '', steps: [], error: 'steps[1].role: 문자열이어야 해요 (받은 값: null)' }] : []),
     ...(isMany ? DEMO_MORE_MANUALS : []),
   ],
-  timeline: () => staff.slice(0, 5).map((s, i) => ({ id: i, staffId: s.id, ts: now - i * 7 * min, type: 'result', text: `${s.name}: 작업을 마쳤어요` })),
+  // demo: 하루 기록의 끝낸 일을 그 언어로 (demoData.ts DEMO_DAY_LOG)
+  timeline: () => demo && LANGS.includes(demo) ? DEMO_DAY_LOG.map((l, i) => ({ id: i, staffId: l.from, ts: now - l.ago * min, type: 'result', text: l.text[demo] })) : staff.slice(0, 5).map((s, i) => ({ id: i, staffId: s.id, ts: now - i * 7 * min, type: 'result', text: `${s.name}: 작업을 마쳤어요` })),
   getRecord: (id: string) => ({
     staffId: id,
     logs: [
@@ -1574,6 +1576,8 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   // ?errs=1: 지식 불러오기 실패 — 원문(SQLITE_BUSY)은 [자세히]로 접히고 쉬운 문장만 보인다
   knowledgeList: async () => {
     if (isErrs) throw new Error("Error invoking remote method 'knowledge:list': Error: SQLITE_BUSY: database is locked")
+    // demo: '작은 온라인 가게' 지식 4개 (demoData.ts)
+    if (demo && LANGS.includes(demo)) return SHOP_KNOWLEDGE.map((k): KnowledgeEntry => ({ id: k.id, kind: k.kind, title: k.title[demo], body: k.body[demo], tags: k.tags[demo], staffId: k.staffId, staffName: k.staffId ? (DEMO_STAFF.find((s) => s.id === k.staffId)?.name[demo] ?? '') : '', docPath: null, createdAt: now - (k.agoDay + 1) * 86_400_000, updatedAt: now - k.agoDay * 86_400_000 - 3 * 3600_000 }))
     return params.get('know') === '1' ? DEMO_KNOWLEDGE : []
   },
   // ?errs=1: 아래 가짜 함수들도 프로그램 원문으로 실패한다 (원래는 없던 함수라 값 없이 성공 — 평소엔 그대로)
