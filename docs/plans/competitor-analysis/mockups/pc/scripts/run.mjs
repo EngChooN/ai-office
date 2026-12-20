@@ -19,7 +19,7 @@ for (const w of widths) {
     await p.evaluate(() => { window.dispatchEvent(new Event('resize')); document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 5) e.dispatchEvent(new Event('scroll')); }); });
     await p.waitForTimeout(700);
     const out = `${dir}/${name}-${w}.png`;
-    for (let t = 0; t < 6; t++) { await shot(p, out); if (!mod.canvasBox) break; const r = execSync(`python3 /tmp/pcmock/tool/black.py "${out}" ${mod.canvasBox(w).join(' ')}`).toString().trim(); if (r === 'ok') break; console.log('black, retry'); await p.mouse.move(10 + t, 400); await p.waitForTimeout(1500); }
+    for (let t = 0; t < 6; t++) { await shot(p, out); if (!mod.canvasBox) break; const r = execSync(`python3 /Users/joonyoung/ai-office/docs/plans/competitor-analysis/mockups/pc/scripts/black.py "${out}" ${mod.canvasBox(w).join(' ')}`).toString().trim(); if (r === 'ok') break; console.log('black, retry'); await p.mouse.move(10 + t, 400); await p.waitForTimeout(1500); }
   }
   await p.reload(); await p.waitForTimeout(2500);
   await b.close().catch(()=>{});

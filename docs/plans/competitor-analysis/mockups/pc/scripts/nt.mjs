@@ -11,5 +11,5 @@ export const HELP = () => {
   window.__btn = (txt, icon = '') => `<button type="button" class="${window.__btnCls()}">${icon}<span>${txt}</span></button>`;
   window.__spark = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>';
   window.__plan = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
-  window.__note = (t, c = 'var(--muted-foreground)') => `<span style="font-size:13px;color:${c}">${t}</span>`;
+  window.__note = (t, c = 'var(--muted-foreground)') => `<span style="font-size:14px;line-height:20px;color:${c}">${t}</span>`;
 };
