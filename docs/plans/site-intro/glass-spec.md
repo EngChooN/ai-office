@@ -98,6 +98,6 @@ app/src/renderer/index.css 114–115, 235–236, 1209·1217, 1545–1561, 1617�
 
 ## 4. 비교 근거와 다음 확인
 
-- 별첨 compare-1400.png와 compare-390.png는 왼쪽 docs/design-refresh/feedback-1210/header-glass/after-폭-quick-모드.png, 오른쪽 docs/plans/site-glass/폭모드.png의 윗부분이다. 앱 2배 촬영본을 사이트와 같은 표시 폭으로 맞췄다. 앱은 뒤 말풍선이 비치며 사이트는 버튼 중앙이 균일하다. 사이트 촬영본은 현행 배경 변경 전이므로 배경 평가는 코드 기준이다. 브라우저 연결 제한으로 현행 재촬영은 못 했다.
+- 별첨 compare-1400.png와 compare-390.png는 왼쪽 docs/design-refresh/feedback-1210/header-glass/after-폭-quick-모드.png, 오른쪽 docs/plans/site-intro/site폭모드.png의 윗부분이다. 앱 2배 촬영본을 사이트와 같은 표시 폭으로 맞췄다. 앱은 뒤 말풍선이 비치며 사이트는 버튼 중앙이 균일하다. 정리드가 현행 사이트를 촬영한 네 장을 확인했다. 밝음과 어둠 모두 윗줄 뒤 파랑·보라 번짐이 보인다.
 - 구현 후 한국어·영어·일본어·중국어 × 390·1400 × 밝음·어둠에서 다시 촬영한다. 첫 화면과 스크롤 후, 메뉴 열기·닫기, 언어 변경, 키보드 초점, FAQ 펼침, 버튼 비활성, 긴 문장 잘림과 가로 넘침을 확인한다. 앱과 같은 폭에서 가장자리와 글자 비침을 비교한다.
 - 2026-12-20 확인한 [Apple 재질 지침](https://developer.apple.com/design/human-interface-guidelines/materials)은 조작과 탐색을 내용 위에 구분한다. 그래서 예시와 읽는 판은 빛만 약하게 남기고 동작을 주지 않는다. 수치의 출처는 앱이며 보호값과 새 영역 배치는 사이트용 제안이다.
