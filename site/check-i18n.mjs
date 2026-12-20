@@ -25,7 +25,7 @@ for (const k of base) if (!used.has(k) && !/^(meta\.|btn\.|hero\.(android|ios|ot
 const scriptKeys = new Set([...src.matchAll(/t\['([\w.]+)'\]/g)].map((m) => m[1]).filter((k) => !k.endsWith('.')));
 for (const l of langs) for (const k of scriptKeys) if (!(k in I18N[l])) errors.push(`${l}: 화면 코드가 쓰는 키 없음 ${k}`);
 for (const l of langs) {
-  for (const name of [...new Set([...src.matchAll(/data-(?:shot|zoom)="([^"]+)"/g)].map((m) => m[1]))]) {
+  for (const name of [...new Set([...src.matchAll(/data-(?:shot|zoom|md-shot)="([^"]+)"/g)].map((m) => m[1]))]) {
     for (const f of [name, name + '-dark']) if (!existsSync(join(ROOT, 'assets/screens', l, f + '.webp'))) errors.push(`사진 없음 ${l}/${f}.webp`);
   }
   for (const [k, v] of Object.entries(I18N[l])) if (/BETA|베타|ベータ|测试版|시험판|Preview ·|プレビュー版|预览版/i.test(JSON.stringify(v))) errors.push(`${l}: 베타·시험판 문구 ${k}`);

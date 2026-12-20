@@ -267,6 +267,16 @@ section{padding:104px 0 0}
 .md-lead{font-size:17px;line-height:26px}
 .md-sec{margin-top:20px}
 .md-lead+.md-sec{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+/* 앱 화면 사진(card-modal-spec.md §상세 사진): 요약 12 아래, 본문 폭 16:10 자리를 미리 잡고 받는 동안 단색.
+   못 받으면 같은 판 안에 대체 글. 반경 14, 안쪽 선 1(사진 위에 얹는 ::after), 그림자·흐림 없음 */
+.md-shot{position:relative;margin:12px 0 0;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:var(--glass-solid)}
+.md-shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+.md-shot img{display:block;width:100%;height:100%;object-fit:contain}
+.md-shot.loading img{visibility:hidden}
+.md-shot.fail{display:flex;align-items:center}
+.md-shot.fail img{display:none}
+.md-shot-alt{padding:12px 14px;font-size:16px;line-height:24px;color:var(--fg)}
+.md-shot+.md-sec{margin-top:16px}
 .md-sec h3{font-size:15px;line-height:22px;font-weight:700}
 .md-sec ul,.md-sec ol{margin-top:8px;padding-left:24px;font-size:16px;line-height:24px}
 .md-sec li+li{margin-top:6px}
@@ -391,6 +401,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .md-title{font-size:20px;line-height:28px}
   .md-body{padding:8px 20px calc(20px + env(safe-area-inset-bottom))}
   .md.tall .md-head{padding-top:56px}
+  .md-shot:not(.fail){max-height:26dvh}
 }
 @media (max-width:359px){.logo span{display:none}}
 /* 보호값(glass-spec.md §2 사이트 보호값): 투명도 줄이기·흐림 미지원·대비 높이기에서는 유리를 단색(--glass-solid)으로,
@@ -428,6 +439,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .btn.primary,.btn.primary:hover,.bub.me{background:var(--accent);color:var(--onacc);box-shadow:inset 0 0 0 1.5px var(--onacc)}
   .ex-card,.safe-card,.mini,.card,.step,.dlc{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
   .md-panel{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1.5px var(--fg),var(--glass2-shadow)}
+  .md-shot::after{box-shadow:inset 0 0 0 1.5px var(--fg)}
   .mini-btn:hover,.mini-btn:active{background:transparent}
   .mini-btn:hover .mini-more{text-decoration-line:underline}
   .mini-btn:active .mini-more{text-decoration-line:underline;text-decoration-thickness:2px}
@@ -517,29 +529,29 @@ footer .links .off{pointer-events:none;text-decoration:none}
   <div class="head"><span class="rank" data-i18n="more.rank"><!--p-->更多功能<!--/p--></span><h2 class="h2" data-i18n="more.title"><!--p-->办公室里还有这些<!--/p--></h2><p class="sub" data-i18n="more.sub"><!--p-->一开始不用都弄懂，需要时再用就行。<!--/p--></p></div>
   <ul class="minis">
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m1"><span class="mini-t" data-i18n="m1.t"><!--p-->有事问秘书<!--/p--></span><span class="mini-p" data-i18n="m1.p"><!--p-->员工情况、昨晚的汇总、查找文件，秘书都能帮你。“桌面秘书”在关掉应用窗口后，也能在桌面上提问和交办。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m1.d.lead"><!--p-->秘书是帮你照看办公室事务的向导。问它问题会马上回答；要改动什么，会先请你确认。<!--/p--></p><ul data-md-part="w"><li data-i18n="m1.d.w1"><!--p-->离开一阵子回来，想一次听完这段时间发生了什么<!--/p--></li><li data-i18n="m1.d.w2"><!--p-->不太会用应用，或想直接用文字让它建团队、招员工<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m1.d.s1"><!--p-->在菜单里打开“秘书”。<!--/p--></li><li data-i18n="m1.d.s2"><!--p-->写下“大家现在在做什么？”“有等待审批的吗？”这样的话发出去。<!--/p--></li><li data-i18n="m1.d.s3"><!--p-->如果是要改动什么的请求，会弹出“确认卡”。看过内容并批准后才会执行。<!--/p--></li><li data-i18n="m1.d.s4"><!--p-->关掉应用窗口后，点桌面上的“桌面秘书”就能提问，也能回复审批。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m1.d.n1"><!--p-->秘书回答时也会消耗 AI 用量。在秘书界面可以看到今天用了多少。<!--/p--></li><li data-i18n="m1.d.n2"><!--p-->“桌面秘书”在电脑端应用里。可以在设置中关闭，或调整大小和透明度。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-secretary"><p data-i18n="m1.d.lead"><!--p-->秘书是帮你照看办公室事务的向导。问它问题会马上回答；要改动什么，会先请你确认。<!--/p--></p><p data-md-part="alt" data-i18n="m1.d.alt"><!--p-->秘书界面。秘书回答了提问，下方有一张等待批准的确认卡。<!--/p--></p><ul data-md-part="w"><li data-i18n="m1.d.w1"><!--p-->离开一阵子回来，想一次听完这段时间发生了什么<!--/p--></li><li data-i18n="m1.d.w2"><!--p-->不太会用应用，或想直接用文字让它建团队、招员工<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m1.d.s1"><!--p-->在菜单里打开“秘书”。<!--/p--></li><li data-i18n="m1.d.s2"><!--p-->写下“大家现在在做什么？”“有等待审批的吗？”这样的话发出去。<!--/p--></li><li data-i18n="m1.d.s3"><!--p-->如果是要改动什么的请求，会弹出“确认卡”。看过内容并批准后才会执行。<!--/p--></li><li data-i18n="m1.d.s4"><!--p-->关掉应用窗口后，点桌面上的“桌面秘书”就能提问，也能回复审批。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m1.d.n1"><!--p-->秘书回答时也会消耗 AI 用量。在秘书界面可以看到今天用了多少。<!--/p--></li><li data-i18n="m1.d.n2"><!--p-->“桌面秘书”在电脑端应用里。可以在设置中关闭，或调整大小和透明度。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m2"><span class="mini-t" data-i18n="m2.t"><!--p-->和员工一起开会<!--/p--></span><span class="mini-p" data-i18n="m2.p"><!--p-->选好主题和参会员工，员工们会轮流发言并留下决定。需要至少 2 位员工。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m2.d.lead"><!--p-->围绕一个主题，员工们轮流发表意见。开完会会留下会议记录和决定。<!--/p--></p><ul data-md-part="w"><li data-i18n="m2.d.w1"><!--p-->像下周工作的先后顺序这样，想听听几位员工的意见再做决定<!--/p--></li><li data-i18n="m2.d.w2"><!--p-->想把会上讨论的内容直接接着做成方案或文档<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m2.d.s1"><!--p-->在“对话”菜单的“会议”里点“新会议”。<!--/p--></li><li data-i18n="m2.d.s2"><!--p-->写下会议主题，选 2 位以上参会员工。<!--/p--></li><li data-i18n="m2.d.s3"><!--p-->员工们轮流发言。中途请你做决定时，选一个答案或自己写。<!--/p--></li><li data-i18n="m2.d.s4"><!--p-->开完后，在“提交到审批箱”“制作成果”“只保留会议记录”中选一个。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m2.d.n1"><!--p-->至少要有 2 位员工才能开会。一次只能开一场会。<!--/p--></li><li data-i18n="m2.d.n2"><!--p-->员工每发言一次，都会消耗一点 AI 用量。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-meeting"><p data-i18n="m2.d.lead"><!--p-->围绕一个主题，员工们轮流发表意见。开完会会留下会议记录和决定。<!--/p--></p><p data-md-part="alt" data-i18n="m2.d.alt"><!--p-->会议界面。员工们围绕会议主题轮流发表意见。<!--/p--></p><ul data-md-part="w"><li data-i18n="m2.d.w1"><!--p-->像下周工作的先后顺序这样，想听听几位员工的意见再做决定<!--/p--></li><li data-i18n="m2.d.w2"><!--p-->想把会上讨论的内容直接接着做成方案或文档<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m2.d.s1"><!--p-->在“对话”菜单的“会议”里点“新会议”。<!--/p--></li><li data-i18n="m2.d.s2"><!--p-->写下会议主题，选 2 位以上参会员工。<!--/p--></li><li data-i18n="m2.d.s3"><!--p-->员工们轮流发言。中途请你做决定时，选一个答案或自己写。<!--/p--></li><li data-i18n="m2.d.s4"><!--p-->开完后，在“提交到审批箱”“制作成果”“只保留会议记录”中选一个。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m2.d.n1"><!--p-->至少要有 2 位员工才能开会。一次只能开一场会。<!--/p--></li><li data-i18n="m2.d.n2"><!--p-->员工每发言一次，都会消耗一点 AI 用量。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m3"><span class="mini-t" data-i18n="m3.t"><!--p-->按团队和项目分组<!--/p--></span><span class="mini-p" data-i18n="m3.p"><!--p-->把员工编进团队或项目，一次交给负责人。负责人会把工作分下去。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m3.d.lead"><!--p-->把员工编进团队或项目后，只要跟负责人说一次，几位员工就会分工去做。<!--/p--></p><ul data-md-part="w"><li data-i18n="m3.d.w1"><!--p-->像写作和审阅这样，需要几位员工接力完成的工作<!--/p--></li><li data-i18n="m3.d.w2"><!--p-->想把总是一起工作的员工整理成一个部门<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m3.d.s1"><!--p-->在“员工·组织”菜单的“团队构成”里点“新团队·项目”。<!--/p--></li><li data-i18n="m3.d.s2"><!--p-->写下名称，选好一起工作的员工，定 1 位负责人，确认后就建好了。<!--/p--></li><li data-i18n="m3.d.s3"><!--p-->在这个团队的群聊里写下要做的事，负责人会先提出计划，再分给成员。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m3.d.n1"><!--p-->“团队”是一直一起工作的部门。“项目”是有结束的工作，可以从多个团队召集成员。<!--/p--></li><li data-i18n="m3.d.n2"><!--p-->没有团队，也可以一位一位地给员工交代工作。<!--/p--></li><li data-i18n="m3.d.n3"><!--p-->把其他团队的员工加进新团队，这位员工就会调到新团队。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-team"><p data-i18n="m3.d.lead"><!--p-->把员工编进团队或项目后，只要跟负责人说一次，几位员工就会分工去做。<!--/p--></p><p data-md-part="alt" data-i18n="m3.d.alt"><!--p-->团队构成界面。每个团队里负责人和成员编在一起，还有“新团队·项目”按钮。<!--/p--></p><ul data-md-part="w"><li data-i18n="m3.d.w1"><!--p-->像写作和审阅这样，需要几位员工接力完成的工作<!--/p--></li><li data-i18n="m3.d.w2"><!--p-->想把总是一起工作的员工整理成一个部门<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m3.d.s1"><!--p-->在“员工·组织”菜单的“团队构成”里点“新团队·项目”。<!--/p--></li><li data-i18n="m3.d.s2"><!--p-->写下名称，选好一起工作的员工，定 1 位负责人，确认后就建好了。<!--/p--></li><li data-i18n="m3.d.s3"><!--p-->在这个团队的群聊里写下要做的事，负责人会先提出计划，再分给成员。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m3.d.n1"><!--p-->“团队”是一直一起工作的部门。“项目”是有结束的工作，可以从多个团队召集成员。<!--/p--></li><li data-i18n="m3.d.n2"><!--p-->没有团队，也可以一位一位地给员工交代工作。<!--/p--></li><li data-i18n="m3.d.n3"><!--p-->把其他团队的员工加进新团队，这位员工就会调到新团队。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m4"><span class="mini-t" data-i18n="m4.t"><!--p-->到点自动开工<!--/p--></span><span class="mini-p" data-i18n="m4.p"><!--p-->上班简报、下班汇报、每周总结这类重复的事，可以按星期和时间预约。电脑端应用需要保持运行才会执行。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m4.d.lead"><!--p-->把重复的工作按星期和时间预约好，到点就会把指示发给员工。<!--/p--></p><ul data-md-part="w"><li data-i18n="m4.d.w1"><!--p-->想每天早上收到 3 行的今日待办<!--/p--></li><li data-i18n="m4.d.w2"><!--p-->像下班汇报、每周总结这样，每次都用同样的话交代的工作<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m4.d.s1"><!--p-->在“日程”菜单里点“新预约”。<!--/p--></li><li data-i18n="m4.d.s2"><!--p-->在“常用预约”里选上班简报这类预约，或自己定好员工、时间、星期和要发的指示。<!--/p--></li><li data-i18n="m4.d.s3"><!--p-->保存后，列表里会显示下次执行时间。完成的结果会汇集到“报告·成果”。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m4.d.n1"><!--p-->只在运行应用的电脑上执行。若当时应用没有运行，会记为“错过”。<!--/p--></li><li data-i18n="m4.d.n2"><!--p-->碰到 AI 使用上限的那天，当天的预约可能会暂停。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-schedule"><p data-i18n="m4.d.lead"><!--p-->把重复的工作按星期和时间预约好，到点就会把指示发给员工。<!--/p--></p><p data-md-part="alt" data-i18n="m4.d.alt"><!--p-->日程界面。可以看到按星期和时间设定的预约列表，以及下次执行时间。<!--/p--></p><ul data-md-part="w"><li data-i18n="m4.d.w1"><!--p-->想每天早上收到 3 行的今日待办<!--/p--></li><li data-i18n="m4.d.w2"><!--p-->像下班汇报、每周总结这样，每次都用同样的话交代的工作<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m4.d.s1"><!--p-->在“日程”菜单里点“新预约”。<!--/p--></li><li data-i18n="m4.d.s2"><!--p-->在“常用预约”里选上班简报这类预约，或自己定好员工、时间、星期和要发的指示。<!--/p--></li><li data-i18n="m4.d.s3"><!--p-->保存后，列表里会显示下次执行时间。完成的结果会汇集到“报告·成果”。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m4.d.n1"><!--p-->只在运行应用的电脑上执行。若当时应用没有运行，会记为“错过”。<!--/p--></li><li data-i18n="m4.d.n2"><!--p-->碰到 AI 使用上限的那天，当天的预约可能会暂停。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m5"><span class="mini-t" data-i18n="m5.t"><!--p-->按你的方式来教<!--/p--></span><span class="mini-p" data-i18n="m5.p"><!--p-->常交代的事可以做成“手册”。用一两句话写下想做的事，AI 就会帮你写好初稿。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m5.d.lead"><!--p-->把常交代的工作的步骤和注意事项写成“手册”，员工就会按这个方式去做。<!--/p--></p><ul data-md-part="w"><li data-i18n="m5.d.w1"><!--p-->每次交代都要重新说明一遍，觉得麻烦<!--/p--></li><li data-i18n="m5.d.w2"><!--p-->像“撰写 → 审阅”这样，想定好每一步交给哪位员工<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m5.d.s1"><!--p-->在“手册与知识”菜单的“手册”里点“添加手册”。<!--/p--></li><li data-i18n="m5.d.s2"><!--p-->选“用文字描述来创建”，用一两句话写下想交代的事，再点“生成草稿”。<!--/p--></li><li data-i18n="m5.d.s3"><!--p-->看看 AI 写的草稿，按你的方式修改后保存。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m5.d.n1"><!--p-->也可以从示例里挑一个来改，或在空白模板上从头写。<!--/p--></li><li data-i18n="m5.d.n2"><!--p-->可以选择做成一位员工从头做到尾的工作，或每一步交给不同员工的工作。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-manual"><p data-i18n="m5.d.lead"><!--p-->把常交代的工作的步骤和注意事项写成“手册”，员工就会按这个方式去做。<!--/p--></p><p data-md-part="alt" data-i18n="m5.d.alt"><!--p-->添加手册窗口。有填写想交代的工作的输入框和“生成草稿”按钮。<!--/p--></p><ul data-md-part="w"><li data-i18n="m5.d.w1"><!--p-->每次交代都要重新说明一遍，觉得麻烦<!--/p--></li><li data-i18n="m5.d.w2"><!--p-->像“撰写 → 审阅”这样，想定好每一步交给哪位员工<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m5.d.s1"><!--p-->在“手册与知识”菜单的“手册”里点“添加手册”。<!--/p--></li><li data-i18n="m5.d.s2"><!--p-->选“用文字描述来创建”，用一两句话写下想交代的事，再点“生成草稿”。<!--/p--></li><li data-i18n="m5.d.s3"><!--p-->看看 AI 写的草稿，按你的方式修改后保存。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m5.d.n1"><!--p-->也可以从示例里挑一个来改，或在空白模板上从头写。<!--/p--></li><li data-i18n="m5.d.n2"><!--p-->可以选择做成一位员工从头做到尾的工作，或每一步交给不同员工的工作。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m6"><span class="mini-t" data-i18n="m6.t"><!--p-->教一次就记住<!--/p--></span><span class="mini-p" data-i18n="m6.p"><!--p-->员工学到的东西、你的反馈和决定都会汇集到“公司知识库”，下次开始工作时拿来参考。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m6.d.lead"><!--p-->员工工作中学到的东西，以及你的反馈和决定，都会汇集到“公司知识库”。开始下一项工作时，会参考相关的内容。<!--/p--></p><ul data-md-part="w"><li data-i18n="m6.d.w1"><!--p-->同样的问题不想指出两次<!--/p--></li><li data-i18n="m6.d.w2"><!--p-->想交代一条要一直遵守的原则，比如“对客户要用敬语”<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m6.d.s1"><!--p-->像平时一样交代工作、给反馈就行。员工学到的东西、对计划的反馈、会议的决定都会汇集到这里。<!--/p--></li><li data-i18n="m6.d.s2"><!--p-->想自己添加的话，在“手册与知识”菜单的“知识库”里点“添加知识”，写下标题和内容。<!--/p--></li><li data-i18n="m6.d.s3"><!--p-->写错或有变化的内容，可以在同一个界面里修改或删除。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m6.d.n1"><!--p-->不会把积累的内容全部读一遍，而是在开始工作时，简单参考几条相关的。<!--/p--></li><li data-i18n="m6.d.n2"><!--p-->类别有“经验”“反馈”“决定”三种。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-knowledge"><p data-i18n="m6.d.lead"><!--p-->员工工作中学到的东西，以及你的反馈和决定，都会汇集到“公司知识库”。开始下一项工作时，会参考相关的内容。<!--/p--></p><p data-md-part="alt" data-i18n="m6.d.alt"><!--p-->公司知识库界面。员工学到的东西和你的决定以列表形式积累着。<!--/p--></p><ul data-md-part="w"><li data-i18n="m6.d.w1"><!--p-->同样的问题不想指出两次<!--/p--></li><li data-i18n="m6.d.w2"><!--p-->想交代一条要一直遵守的原则，比如“对客户要用敬语”<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m6.d.s1"><!--p-->像平时一样交代工作、给反馈就行。员工学到的东西、对计划的反馈、会议的决定都会汇集到这里。<!--/p--></li><li data-i18n="m6.d.s2"><!--p-->想自己添加的话，在“手册与知识”菜单的“知识库”里点“添加知识”，写下标题和内容。<!--/p--></li><li data-i18n="m6.d.s3"><!--p-->写错或有变化的内容，可以在同一个界面里修改或删除。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m6.d.n1"><!--p-->不会把积累的内容全部读一遍，而是在开始工作时，简单参考几条相关的。<!--/p--></li><li data-i18n="m6.d.n2"><!--p-->类别有“经验”“反馈”“决定”三种。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m7"><span class="mini-t" data-i18n="m7.t"><!--p-->连接常用的服务<!--/p--></span><span class="mini-p" data-i18n="m7.p"><!--p-->连接 Notion、GitHub、Canva 等服务后，员工能在那里读写内容。Google 和 Slack 需要先做些准备。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m7.d.lead"><!--p-->连接 Notion、Canva 等服务后，员工也能在那里查找、阅读和撰写内容。<!--/p--></p><ul data-md-part="w"><li data-i18n="m7.d.w1"><!--p-->资料都在 Notion 里，每次复制粘贴给员工太麻烦<!--/p--></li><li data-i18n="m7.d.w2"><!--p-->想连在 Canva 里新建设计的工作也一起交给员工<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m7.d.s1"><!--p-->在“手册与知识”菜单的“服务”里点“连接服务”。<!--/p--></li><li data-i18n="m7.d.s2"><!--p-->从列表中选择服务，登录该服务完成连接。GitHub 和 Linear 需要粘贴访问密钥。<!--/p--></li><li data-i18n="m7.d.s3"><!--p-->在“谁可以用”里决定是全体员工都能用，还是只给选中的员工用。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m7.d.n1"><!--p-->可以直接连接的服务有 Notion、GitHub、Linear、Canva、Atlassian（Jira·Confluence）。<!--/p--></li><li data-i18n="m7.d.n2"><!--p-->Google（Gmail·云端硬盘·日历）和 Slack 需要先另外做些准备才能连接。<!--/p--></li><li data-i18n="m7.d.n3"><!--p-->会发出或修改内容的服务，在执行前会先问你。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-service"><p data-i18n="m7.d.lead"><!--p-->连接 Notion、Canva 等服务后，员工也能在那里查找、阅读和撰写内容。<!--/p--></p><p data-md-part="alt" data-i18n="m7.d.alt"><!--p-->服务界面。有 Notion、Canva 等服务的列表和“连接服务”按钮。<!--/p--></p><ul data-md-part="w"><li data-i18n="m7.d.w1"><!--p-->资料都在 Notion 里，每次复制粘贴给员工太麻烦<!--/p--></li><li data-i18n="m7.d.w2"><!--p-->想连在 Canva 里新建设计的工作也一起交给员工<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m7.d.s1"><!--p-->在“手册与知识”菜单的“服务”里点“连接服务”。<!--/p--></li><li data-i18n="m7.d.s2"><!--p-->从列表中选择服务，登录该服务完成连接。GitHub 和 Linear 需要粘贴访问密钥。<!--/p--></li><li data-i18n="m7.d.s3"><!--p-->在“谁可以用”里决定是全体员工都能用，还是只给选中的员工用。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m7.d.n1"><!--p-->可以直接连接的服务有 Notion、GitHub、Linear、Canva、Atlassian（Jira·Confluence）。<!--/p--></li><li data-i18n="m7.d.n2"><!--p-->Google（Gmail·云端硬盘·日历）和 Slack 需要先另外做些准备才能连接。<!--/p--></li><li data-i18n="m7.d.n3"><!--p-->会发出或修改内容的服务，在执行前会先问你。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m8"><span class="mini-t" data-i18n="m8.t"><!--p-->Claude 和 GPT 任你选<!--/p--></span><span class="mini-p" data-i18n="m8.p"><!--p-->为每位员工选定职务，以及用 Claude 还是 GPT 工作。也可以从“员工市场”直接带来现成的员工。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m8.d.lead"><!--p-->招员工时，除了职务，还可以为每位员工选定用 Claude 还是 GPT 工作。<!--/p--></p><ul data-md-part="w"><li data-i18n="m8.d.w1"><!--p-->Claude 和 GPT 账号都在用，想按员工分开使用<!--/p--></li><li data-i18n="m8.d.w2"><!--p-->不知道该招什么样的员工，想先用现成的员工马上开始<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m8.d.s1"><!--p-->点“添加员工”。<!--/p--></li><li data-i18n="m8.d.s2"><!--p-->选好职务，再定下名字和“用哪个 AI 工作？”。<!--/p--></li><li data-i18n="m8.d.s3"><!--p-->写下第一项工作，招来后马上开工。留空的话，只会添加员工。<!--/p--></li><li data-i18n="m8.d.s4"><!--p-->想用现成的员工，点“从员工市场招来”，再点“添加”。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m8.d.n1"><!--p-->选中的 AI 需要在这台电脑上登录。没登录的话，会告诉你连接方法。<!--/p--></li><li data-i18n="m8.d.n2"><!--p-->员工会用你所选那一方的账号（Claude 或 GPT）工作，用量也计入该账号。<!--/p--></li><li data-i18n="m8.d.n3"><!--p-->从市场招来的员工，名字之后可以修改。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-hire"><p data-i18n="m8.d.lead"><!--p-->招员工时，除了职务，还可以为每位员工选定用 Claude 还是 GPT 工作。<!--/p--></p><p data-md-part="alt" data-i18n="m8.d.alt"><!--p-->添加员工窗口。可以定下名字和长相，还有选择“用哪个 AI 工作？”的栏。<!--/p--></p><ul data-md-part="w"><li data-i18n="m8.d.w1"><!--p-->Claude 和 GPT 账号都在用，想按员工分开使用<!--/p--></li><li data-i18n="m8.d.w2"><!--p-->不知道该招什么样的员工，想先用现成的员工马上开始<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m8.d.s1"><!--p-->点“添加员工”。<!--/p--></li><li data-i18n="m8.d.s2"><!--p-->选好职务，再定下名字和“用哪个 AI 工作？”。<!--/p--></li><li data-i18n="m8.d.s3"><!--p-->写下第一项工作，招来后马上开工。留空的话，只会添加员工。<!--/p--></li><li data-i18n="m8.d.s4"><!--p-->想用现成的员工，点“从员工市场招来”，再点“添加”。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m8.d.n1"><!--p-->选中的 AI 需要在这台电脑上登录。没登录的话，会告诉你连接方法。<!--/p--></li><li data-i18n="m8.d.n2"><!--p-->员工会用你所选那一方的账号（Claude 或 GPT）工作，用量也计入该账号。<!--/p--></li><li data-i18n="m8.d.n3"><!--p-->从市场招来的员工，名字之后可以修改。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m9"><span class="mini-t" data-i18n="m9.t"><!--p-->不找员工，直接问<!--/p--></span><span class="mini-p" data-i18n="m9.p"><!--p-->用“快速对话”直接和 Claude 或 GPT 一对一聊。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m9.d.lead"><!--p-->不用招员工，也能和 Claude 或 GPT 一对一轻松提问、得到回答。<!--/p--></p><ul data-md-part="w"><li data-i18n="m9.d.w1"><!--p-->像“把这句话改得更简单”这样，问一句就结束<!--/p--></li><li data-i18n="m9.d.w2"><!--p-->有个问题，但还不值得当成一项工作留下来<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m9.d.s1"><!--p-->在“对话”菜单的“快速对话”里点“新的快速对话”。<!--/p--></li><li data-i18n="m9.d.s2"><!--p-->选择要和哪个 AI 对话。<!--/p--></li><li data-i18n="m9.d.s3"><!--p-->写下问题发出去。问完后点“关闭对话”，对话会保存在“已关闭”里。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m9.d.n1"><!--p-->不会在任务看板上生成卡片。<!--/p--></li><li data-i18n="m9.d.n2"><!--p-->选好文件夹后，还能读取和修改里面的文件。可以设置成每次修改前都先问你。<!--/p--></li><li data-i18n="m9.d.n3"><!--p-->需要登录所选的 AI。快速对话也会消耗 AI 用量。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-quick"><p data-i18n="m9.d.lead"><!--p-->不用招员工，也能和 Claude 或 GPT 一对一轻松提问、得到回答。<!--/p--></p><p data-md-part="alt" data-i18n="m9.d.alt"><!--p-->快速对话开始界面。在 Claude 和 GPT 中选一个，然后写下问题。<!--/p--></p><ul data-md-part="w"><li data-i18n="m9.d.w1"><!--p-->像“把这句话改得更简单”这样，问一句就结束<!--/p--></li><li data-i18n="m9.d.w2"><!--p-->有个问题，但还不值得当成一项工作留下来<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m9.d.s1"><!--p-->在“对话”菜单的“快速对话”里点“新的快速对话”。<!--/p--></li><li data-i18n="m9.d.s2"><!--p-->选择要和哪个 AI 对话。<!--/p--></li><li data-i18n="m9.d.s3"><!--p-->写下问题发出去。问完后点“关闭对话”，对话会保存在“已关闭”里。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m9.d.n1"><!--p-->不会在任务看板上生成卡片。<!--/p--></li><li data-i18n="m9.d.n2"><!--p-->选好文件夹后，还能读取和修改里面的文件。可以设置成每次修改前都先问你。<!--/p--></li><li data-i18n="m9.d.n3"><!--p-->需要登录所选的 AI。快速对话也会消耗 AI 用量。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m10"><span class="mini-t" data-i18n="m10.t"><!--p-->把一天留成报告<!--/p--></span><span class="mini-p" data-i18n="m10.p"><!--p-->在“每日记录”里按日期查看完成的工作和审批，再复制成报告。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m10.d.lead"><!--p-->按日期汇总当天完成的工作、你下的指示、审批和出现的问题，还能复制成报告。<!--/p--></p><ul data-md-part="w"><li data-i18n="m10.d.w1"><!--p-->下班前要整理今天做的事，发给别人<!--/p--></li><li data-i18n="m10.d.w2"><!--p-->想回头查查上周某一天交代了什么<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m10.d.s1"><!--p-->打开“报告·成果”菜单里的“每日记录”。<!--/p--></li><li data-i18n="m10.d.s2"><!--p-->选好日期，当天的记录会按员工或按时间顺序显示。<!--/p--></li><li data-i18n="m10.d.s3"><!--p-->点“复制报告”，粘贴到邮件或聊天软件里。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m10.d.n1"><!--p-->要给员工交代工作才会有记录。没有工作的日子是空的。<!--/p--></li><li data-i18n="m10.d.n2"><!--p-->Excel、文档这类成果文件，可以在“报告·成果”里另外查看。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-daily"><p data-i18n="m10.d.lead"><!--p-->按日期汇总当天完成的工作、你下的指示、审批和出现的问题，还能复制成报告。<!--/p--></p><p data-md-part="alt" data-i18n="m10.d.alt"><!--p-->每日记录界面。当天完成的工作按员工整理好，还有“复制报告”按钮。<!--/p--></p><ul data-md-part="w"><li data-i18n="m10.d.w1"><!--p-->下班前要整理今天做的事，发给别人<!--/p--></li><li data-i18n="m10.d.w2"><!--p-->想回头查查上周某一天交代了什么<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m10.d.s1"><!--p-->打开“报告·成果”菜单里的“每日记录”。<!--/p--></li><li data-i18n="m10.d.s2"><!--p-->选好日期，当天的记录会按员工或按时间顺序显示。<!--/p--></li><li data-i18n="m10.d.s3"><!--p-->点“复制报告”，粘贴到邮件或聊天软件里。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m10.d.n1"><!--p-->要给员工交代工作才会有记录。没有工作的日子是空的。<!--/p--></li><li data-i18n="m10.d.n2"><!--p-->Excel、文档这类成果文件，可以在“报告·成果”里另外查看。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m11"><span class="mini-t" data-i18n="m11.t"><!--p-->查看 AI 用量<!--/p--></span><span class="mini-p" data-i18n="m11.p"><!--p-->在“AI 使用费用”里查看套餐使用率和每位员工的用量。这是用订阅套餐登录时才显示的参考数字。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m11.d.lead"><!--p-->AI 用了多少、套餐还剩多少、哪位员工用得多，在一个界面里就能看到。<!--/p--></p><ul data-md-part="w"><li data-i18n="m11.d.w1"><!--p-->担心这个月 AI 是不是用得太多<!--/p--></li><li data-i18n="m11.d.w2"><!--p-->想确认员工迟迟不开工，是不是因为到了上限<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m11.d.s1"><!--p-->在菜单里打开“AI 使用费用”。<!--/p--></li><li data-i18n="m11.d.s2"><!--p-->点“立即查看”，会从你的 AI 账号获取套餐使用率。<!--/p--></li><li data-i18n="m11.d.s3"><!--p-->在“各员工用量”里看看谁用得多。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m11.d.n1"><!--p-->这是参考数字，可能与实际账单金额不同。<!--/p--></li><li data-i18n="m11.d.n2"><!--p-->套餐使用率只在用订阅套餐登录时显示。同一账号在其他地方用的量也算在内。<!--/p--></li><li data-i18n="m11.d.n3"><!--p-->快到上限时，不急的工作会先等一等，上限恢复后自动继续。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-usage"><p data-i18n="m11.d.lead"><!--p-->AI 用了多少、套餐还剩多少、哪位员工用得多，在一个界面里就能看到。<!--/p--></p><p data-md-part="alt" data-i18n="m11.d.alt"><!--p-->AI使用费用界面。可以看到套餐使用率条和各员工用量。<!--/p--></p><ul data-md-part="w"><li data-i18n="m11.d.w1"><!--p-->担心这个月 AI 是不是用得太多<!--/p--></li><li data-i18n="m11.d.w2"><!--p-->想确认员工迟迟不开工，是不是因为到了上限<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m11.d.s1"><!--p-->在菜单里打开“AI 使用费用”。<!--/p--></li><li data-i18n="m11.d.s2"><!--p-->点“立即查看”，会从你的 AI 账号获取套餐使用率。<!--/p--></li><li data-i18n="m11.d.s3"><!--p-->在“各员工用量”里看看谁用得多。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m11.d.n1"><!--p-->这是参考数字，可能与实际账单金额不同。<!--/p--></li><li data-i18n="m11.d.n2"><!--p-->套餐使用率只在用订阅套餐登录时显示。同一账号在其他地方用的量也算在内。<!--/p--></li><li data-i18n="m11.d.n3"><!--p-->快到上限时，不急的工作会先等一等，上限恢复后自动继续。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m12"><span class="mini-t" data-i18n="m12.t"><!--p-->装扮办公室<!--/p--></span><span class="mini-p" data-i18n="m12.p"><!--p-->在“装饰商店”用金币买家具装扮办公室，还能完成任务、收集成就。金币不是真钱。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->详细<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m12.d.lead"><!--p-->用交代工作攒下的金币买家具和墙纸，装扮办公室。还能体验收集任务和成就的乐趣。<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->想把员工工作的办公室换成自己喜欢的样子<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->交代工作的同时，也想享受完成小目标的乐趣<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->在菜单里打开“装饰商店”。<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->从家具·小物、墙纸、地板、办公桌、椅子里挑选，用金币买。<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->买到的东西用“摆放”或“应用”放进办公室。<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->在“任务·成就”里，点已完成任务的“领取”，就能拿到金币。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->金币不是真钱。<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->有些东西要公司等级提升后才能买。员工工作得越多，等级升得越快。<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->不需要装扮功能的话，在设置里打开“工作模式”。商店和办公室画面会从菜单中隐藏。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-shop"><p data-i18n="m12.d.lead"><!--p-->用交代工作攒下的金币买家具和墙纸，装扮办公室。还能体验收集任务和成就的乐趣。<!--/p--></p><p data-md-part="alt" data-i18n="m12.d.alt"><!--p-->装饰商店界面。陈列着家具和小摆件，上方显示持有金币。<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->想把员工工作的办公室换成自己喜欢的样子<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->交代工作的同时，也想享受完成小目标的乐趣<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->在菜单里打开“装饰商店”。<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->从家具·小物、墙纸、地板、办公桌、椅子里挑选，用金币买。<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->买到的东西用“摆放”或“应用”放进办公室。<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->在“任务·成就”里，点已完成任务的“领取”，就能拿到金币。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->金币不是真钱。<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->有些东西要公司等级提升后才能买。员工工作得越多，等级升得越快。<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->不需要装扮功能的话，在设置里打开“工作模式”。商店和办公室画面会从菜单中隐藏。<!--/p--></li></ul></div></li>
   </ul>
   <p class="more" data-i18n="new.more"><!--p-->更多细节请看<a data-link="changelog">更新动态</a>。<!--/p--></p>
 </div></section>
@@ -618,6 +630,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
       <div class="md-head"><h2 class="md-title" id="md-title" tabindex="-1"></h2></div>
       <div class="md-body">
         <p class="md-lead"></p>
+        <figure class="md-shot"><img class="md-shot-img" alt="" width="1120" height="700"><span class="md-shot-alt" hidden></span></figure>
         <div class="md-sec"><h3 data-i18n="md.when"><!--p-->适合这些时候<!--/p--></h3><ul data-md-part="w"></ul></div>
         <div class="md-sec"><h3 data-i18n="md.how"><!--p-->这样用<!--/p--></h3><ol data-md-part="s"></ol></div>
         <div class="md-sec md-note"><h3 data-i18n="md.note"><!--p-->请留意<!--/p--></h3><ul data-md-part="n"></ul></div>
@@ -861,6 +874,18 @@ var I18N = {
     "m12.d.n1": "코인은 진짜 돈이 아니에요.",
     "m12.d.n2": "회사 레벨이 올라야 살 수 있는 물건도 있어요. 직원이 일할수록 레벨이 올라요.",
     "m12.d.n3": "꾸미기가 필요 없으면 설정에서 '업무 모드'를 켜요. 상점과 사무실 그림이 메뉴에서 숨겨져요.",
+    "m1.d.alt": "비서 화면. 질문에 비서가 답했고, 아래에 승인을 기다리는 확인 카드가 있다.",
+    "m2.d.alt": "회의 화면. 직원들이 회의 주제를 두고 차례로 의견을 말하고 있다.",
+    "m3.d.alt": "팀 구성 화면. 팀마다 리더와 팀원이 묶여 있고 '새 팀·프로젝트' 버튼이 있다.",
+    "m4.d.alt": "일정 화면. 요일과 시각이 정해진 예약 목록과 다음 실행 시각이 보인다.",
+    "m5.d.alt": "매뉴얼 추가 창. 맡기고 싶은 일을 적는 칸과 '초안 만들기' 버튼이 있다.",
+    "m6.d.alt": "지식 창고 화면. 직원이 배운 점과 내 결정이 목록으로 쌓여 있다.",
+    "m7.d.alt": "서비스 화면. 노션, 캔바 같은 서비스 목록과 '서비스 연결' 버튼이 있다.",
+    "m8.d.alt": "직원 추가 창. 이름과 얼굴을 정하고, 어떤 AI로 일할지 고르는 칸이 있다.",
+    "m9.d.alt": "빠른 대화 시작 화면. Claude와 GPT 중 하나를 고르고 질문을 적는다.",
+    "m10.d.alt": "하루 기록 화면. 그날 끝낸 일이 직원별로 정리돼 있고 '보고서 복사' 버튼이 있다.",
+    "m11.d.alt": "AI 사용 비용 화면. 요금제 사용률 막대와 직원별 사용량이 보인다.",
+    "m12.d.alt": "꾸미기 상점 화면. 가구와 소품이 진열돼 있고 가진 코인이 위에 보인다.",
     "start.title": "3단계면 시작해요",
     "start.sub": "쓰던 Claude나 GPT 계정이면 돼요. 따로 가입하거나 키를 만들 필요가 없어요.",
     "s1.t": "설치하고 열기",
@@ -1167,6 +1192,18 @@ var I18N = {
     "m12.d.n1": "Coins aren’t real money.",
     "m12.d.n2": "Some items need a higher company level. The level goes up as your staff work.",
     "m12.d.n3": "If you don’t need decorating, turn on “Work mode” in Settings. The shop and the office art are hidden from the menu.",
+    "m1.d.alt": "Secretary screen. The secretary has answered a question, and below it a confirm card is waiting for your approval.",
+    "m2.d.alt": "Meetings screen. Staff take turns sharing their views on the meeting topic.",
+    "m3.d.alt": "Teams screen. Each team groups a lead with its members, and there is a “New team or project” button.",
+    "m4.d.alt": "Schedule screen. A list of schedules set for certain days and times, with the next run time shown.",
+    "m5.d.alt": "Add manual window. There is a box for writing the work you want to hand off, and a “Create draft” button.",
+    "m6.d.alt": "Company knowledge screen. What staff have learned and your decisions are collected in a list.",
+    "m7.d.alt": "Services screen. A list of services like Notion and Canva, with a “Connect a service” button.",
+    "m8.d.alt": "Add staff window. You set a name and a face, and there is a field for “Which AI should they use?”",
+    "m9.d.alt": "Quick chat start screen. Pick either Claude or GPT and type your question.",
+    "m10.d.alt": "Daily log screen. The work finished that day is organized by staff member, with a “Copy report” button.",
+    "m11.d.alt": "AI usage cost screen. Plan usage bars and usage by staff are shown.",
+    "m12.d.alt": "Decor shop screen. Furniture and small items are on display, with your coins shown at the top.",
     "start.title": "Get started in 3 steps",
     "start.sub": "The Claude or GPT account you already use is all you need. No sign-up, no keys to make.",
     "s1.t": "Install and open",
@@ -1473,6 +1510,18 @@ var I18N = {
     "m12.d.n1": "コインは本物のお金ではありません。",
     "m12.d.n2": "会社レベルが上がらないと買えないものもあります。社員が働くほどレベルが上がります。",
     "m12.d.n3": "飾りが必要なければ、設定で「業務モード」をオンにします。ショップとオフィスの画面がメニューから隠れます。",
+    "m1.d.alt": "秘書の画面。質問に秘書が答え、その下に承認を待つ確認カードがあります。",
+    "m2.d.alt": "会議の画面。社員が会議のテーマについて順番に意見を出しています。",
+    "m3.d.alt": "チーム構成の画面。チームごとにリーダーとメンバーがまとまっていて、「新しいチーム・プロジェクト」ボタンがあります。",
+    "m4.d.alt": "予定の画面。曜日と時刻を決めた予約の一覧と、次の実行時刻が見えます。",
+    "m5.d.alt": "マニュアルを追加する画面。任せたい仕事を書く欄と「下書きを作る」ボタンがあります。",
+    "m6.d.alt": "社内ナレッジ倉庫の画面。社員が学んだことと、あなたの決定が一覧にたまっています。",
+    "m7.d.alt": "サービスの画面。NotionやCanvaなどのサービス一覧と「サービスを連携」ボタンがあります。",
+    "m8.d.alt": "スタッフを追加する画面。名前と顔を決め、「どのAIで働きますか？」を選ぶ欄があります。",
+    "m9.d.alt": "クイックチャットの開始画面。ClaudeとGPTのどちらかを選んで、質問を書きます。",
+    "m10.d.alt": "一日の記録の画面。その日に終えた仕事が社員ごとにまとめられ、「レポートをコピー」ボタンがあります。",
+    "m11.d.alt": "AI利用コストの画面。プランの使用率バーと、スタッフ別の使用量が見えます。",
+    "m12.d.alt": "デコショップの画面。家具や小物が並び、所持コインが上に見えます。",
     "start.title": "3ステップで始められます",
     "start.sub": "いつものClaudeかGPTのアカウントでOK。会員登録やキーの作成はいりません。",
     "s1.t": "インストールして開く",
@@ -1779,6 +1828,18 @@ var I18N = {
     "m12.d.n1": "金币不是真钱。",
     "m12.d.n2": "有些东西要公司等级提升后才能买。员工工作得越多，等级升得越快。",
     "m12.d.n3": "不需要装扮功能的话，在设置里打开“工作模式”。商店和办公室画面会从菜单中隐藏。",
+    "m1.d.alt": "秘书界面。秘书回答了提问，下方有一张等待批准的确认卡。",
+    "m2.d.alt": "会议界面。员工们围绕会议主题轮流发表意见。",
+    "m3.d.alt": "团队构成界面。每个团队里负责人和成员编在一起，还有“新团队·项目”按钮。",
+    "m4.d.alt": "日程界面。可以看到按星期和时间设定的预约列表，以及下次执行时间。",
+    "m5.d.alt": "添加手册窗口。有填写想交代的工作的输入框和“生成草稿”按钮。",
+    "m6.d.alt": "公司知识库界面。员工学到的东西和你的决定以列表形式积累着。",
+    "m7.d.alt": "服务界面。有 Notion、Canva 等服务的列表和“连接服务”按钮。",
+    "m8.d.alt": "添加员工窗口。可以定下名字和长相，还有选择“用哪个 AI 工作？”的栏。",
+    "m9.d.alt": "快速对话开始界面。在 Claude 和 GPT 中选一个，然后写下问题。",
+    "m10.d.alt": "每日记录界面。当天完成的工作按员工整理好，还有“复制报告”按钮。",
+    "m11.d.alt": "AI使用费用界面。可以看到套餐使用率条和各员工用量。",
+    "m12.d.alt": "装饰商店界面。陈列着家具和小摆件，上方显示持有金币。",
     "start.title": "3 步就能开始",
     "start.sub": "用你现有的 Claude 或 GPT 账号就行。不用另外注册，也不用申请密钥。",
     "s1.t": "安装并打开",
@@ -1935,6 +1996,7 @@ var I18N = {
     b.title = b.getAttribute('aria-label');
     document.querySelectorAll('[data-shot]').forEach(function(el){ setShot(el, curLang); });
     syncZoomLinks();
+    if (typeof md !== 'undefined' && md.open) mdShotLoad(); // 창이 열린 채 화면 색을 바꾸면 그 색 사진으로
   }
 
   function render(lang){
@@ -2048,6 +2110,22 @@ var I18N = {
     if (md.querySelector('.md-head').offsetHeight > mdPanel.clientHeight / 3) md.classList.add('tall');
   }
   function mdScroller(){ return md.classList.contains('tall') ? mdScroll : mdBody; }
+  // 사진: 창을 열 때 그 카드 사진 1장만 받는다(그 언어 → 영어 → 한국어, 어둠이면 -dark). 받는 동안 단색, 끝내 못 받으면 같은 자리에 대체 글
+  var mdShot = md.querySelector('.md-shot'), mdImg = mdShot.querySelector('img'), mdAlt = mdShot.querySelector('.md-shot-alt'), mdShotName = '', mdShotGen = 0;
+  function mdShotLoad(){
+    var gen = ++mdShotGen, chain = [curLang, 'en', 'ko'].filter(function(l, n, a){ return a.indexOf(l) === n; }), i = 0;
+    var alt = mdOpener ? mdOpener.parentNode.querySelector('[data-md-part="alt"]').textContent : '';
+    mdImg.alt = alt; mdAlt.textContent = alt; mdAlt.hidden = true;
+    mdShot.classList.remove('fail'); mdShot.classList.add('loading');
+    mdImg.onload = function(){ if (gen === mdShotGen) mdShot.classList.remove('loading'); };
+    mdImg.onerror = function(){
+      if (gen !== mdShotGen) return;
+      if (++i < chain.length) { mdImg.src = shotPath(chain[i], mdShotName); return; }
+      mdShot.classList.remove('loading'); mdShot.classList.add('fail'); mdAlt.hidden = false;
+    };
+    mdImg.src = shotPath(chain[0], mdShotName);
+    if (mdImg.complete && mdImg.naturalWidth) mdShot.classList.remove('loading'); // 이미 받아 둔 사진
+  }
   function openMd(btn){
     if (!md.showModal) return;
     var src = btn.parentNode.querySelector('.md-src');
@@ -2056,6 +2134,8 @@ var I18N = {
     mdTitle.innerHTML = btn.querySelector('.mini-t').innerHTML;
     md.querySelector('.md-lead').innerHTML = src.querySelector('p').innerHTML;
     ['w', 's', 'n'].forEach(function(p){ md.querySelector('.md-body [data-md-part="' + p + '"]').innerHTML = src.querySelector('[data-md-part="' + p + '"]').innerHTML; });
+    mdShotName = src.getAttribute('data-md-shot');
+    mdShotLoad();
     var gap = window.innerWidth - root.clientWidth; // 스크롤 막대가 사라져 화면이 옆으로 밀리지 않게
     root.classList.add('md-lock');
     if (gap > 0) document.body.style.paddingRight = gap + 'px';

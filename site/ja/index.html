@@ -267,6 +267,16 @@ section{padding:104px 0 0}
 .md-lead{font-size:17px;line-height:26px}
 .md-sec{margin-top:20px}
 .md-lead+.md-sec{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+/* 앱 화면 사진(card-modal-spec.md §상세 사진): 요약 12 아래, 본문 폭 16:10 자리를 미리 잡고 받는 동안 단색.
+   못 받으면 같은 판 안에 대체 글. 반경 14, 안쪽 선 1(사진 위에 얹는 ::after), 그림자·흐림 없음 */
+.md-shot{position:relative;margin:12px 0 0;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:var(--glass-solid)}
+.md-shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+.md-shot img{display:block;width:100%;height:100%;object-fit:contain}
+.md-shot.loading img{visibility:hidden}
+.md-shot.fail{display:flex;align-items:center}
+.md-shot.fail img{display:none}
+.md-shot-alt{padding:12px 14px;font-size:16px;line-height:24px;color:var(--fg)}
+.md-shot+.md-sec{margin-top:16px}
 .md-sec h3{font-size:15px;line-height:22px;font-weight:700}
 .md-sec ul,.md-sec ol{margin-top:8px;padding-left:24px;font-size:16px;line-height:24px}
 .md-sec li+li{margin-top:6px}
@@ -391,6 +401,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .md-title{font-size:20px;line-height:28px}
   .md-body{padding:8px 20px calc(20px + env(safe-area-inset-bottom))}
   .md.tall .md-head{padding-top:56px}
+  .md-shot:not(.fail){max-height:26dvh}
 }
 @media (max-width:359px){.logo span{display:none}}
 /* 보호값(glass-spec.md §2 사이트 보호값): 투명도 줄이기·흐림 미지원·대비 높이기에서는 유리를 단색(--glass-solid)으로,
@@ -428,6 +439,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .btn.primary,.btn.primary:hover,.bub.me{background:var(--accent);color:var(--onacc);box-shadow:inset 0 0 0 1.5px var(--onacc)}
   .ex-card,.safe-card,.mini,.card,.step,.dlc{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
   .md-panel{background:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1.5px var(--fg),var(--glass2-shadow)}
+  .md-shot::after{box-shadow:inset 0 0 0 1.5px var(--fg)}
   .mini-btn:hover,.mini-btn:active{background:transparent}
   .mini-btn:hover .mini-more{text-decoration-line:underline}
   .mini-btn:active .mini-more{text-decoration-line:underline;text-decoration-thickness:2px}
@@ -517,29 +529,29 @@ footer .links .off{pointer-events:none;text-decoration:none}
   <div class="head"><span class="rank" data-i18n="more.rank"><!--p-->ほかの機能<!--/p--></span><h2 class="h2" data-i18n="more.title"><!--p-->オフィスにはこんな機能も<!--/p--></h2><p class="sub" data-i18n="more.sub"><!--p-->最初は知らなくても大丈夫。必要なときに使えます。<!--/p--></p></div>
   <ul class="minis">
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m1"><span class="mini-t" data-i18n="m1.t"><!--p-->秘書に聞く<!--/p--></span><span class="mini-p" data-i18n="m1.p"><!--p-->社員の状況、夜のあいだの要約、ファイル探しを秘書がしてくれます。「デスクトップ秘書」なら、ウィンドウを閉じてもデスクトップから質問したり任せたりできます。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m1.d.lead"><!--p-->オフィスの仕事を代わりに見てくれる案内役です。質問にはすぐ答え、何かを変える作業は先に確認を取ります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m1.d.w1"><!--p-->席を外して戻ってきたとき、そのあいだに何があったかをまとめて聞きたいとき<!--/p--></li><li data-i18n="m1.d.w2"><!--p-->アプリの使い方に迷ったときや、チーム作り・社員の採用を言葉で頼みたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m1.d.s1"><!--p-->メニューから「秘書」を開きます。<!--/p--></li><li data-i18n="m1.d.s2"><!--p-->「今みんな何してる？」「承認待ちのものはある？」のように書いて送ります。<!--/p--></li><li data-i18n="m1.d.s3"><!--p-->何かを変えるお願いなら「確認カード」が出ます。内容を見て承認すると実行されます。<!--/p--></li><li data-i18n="m1.d.s4"><!--p-->アプリのウィンドウを閉じているときは、デスクトップに出ている「デスクトップ秘書」を押して質問し、決裁に答えます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m1.d.n1"><!--p-->秘書が答えるときもAIの使用量がかかります。秘書の画面で今日使った量を見られます。<!--/p--></li><li data-i18n="m1.d.n2"><!--p-->「デスクトップ秘書」はPCアプリにあります。設定でオフにしたり、大きさや透明度を変えたりできます。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-secretary"><p data-i18n="m1.d.lead"><!--p-->オフィスの仕事を代わりに見てくれる案内役です。質問にはすぐ答え、何かを変える作業は先に確認を取ります。<!--/p--></p><p data-md-part="alt" data-i18n="m1.d.alt"><!--p-->秘書の画面。質問に秘書が答え、その下に承認を待つ確認カードがあります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m1.d.w1"><!--p-->席を外して戻ってきたとき、そのあいだに何があったかをまとめて聞きたいとき<!--/p--></li><li data-i18n="m1.d.w2"><!--p-->アプリの使い方に迷ったときや、チーム作り・社員の採用を言葉で頼みたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m1.d.s1"><!--p-->メニューから「秘書」を開きます。<!--/p--></li><li data-i18n="m1.d.s2"><!--p-->「今みんな何してる？」「承認待ちのものはある？」のように書いて送ります。<!--/p--></li><li data-i18n="m1.d.s3"><!--p-->何かを変えるお願いなら「確認カード」が出ます。内容を見て承認すると実行されます。<!--/p--></li><li data-i18n="m1.d.s4"><!--p-->アプリのウィンドウを閉じているときは、デスクトップに出ている「デスクトップ秘書」を押して質問し、決裁に答えます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m1.d.n1"><!--p-->秘書が答えるときもAIの使用量がかかります。秘書の画面で今日使った量を見られます。<!--/p--></li><li data-i18n="m1.d.n2"><!--p-->「デスクトップ秘書」はPCアプリにあります。設定でオフにしたり、大きさや透明度を変えたりできます。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m2"><span class="mini-t" data-i18n="m2.t"><!--p-->社員と会議する<!--/p--></span><span class="mini-p" data-i18n="m2.p"><!--p-->テーマと参加する社員を選ぶと、社員が順に発言して決定を残します。社員が2人以上必要です。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m2.d.lead"><!--p-->1つのテーマについて、社員が順番に意見を出します。終わると議事録と決定が残ります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m2.d.w1"><!--p-->来週の仕事の順番のように、複数の社員の意見を聞いて決めたいとき<!--/p--></li><li data-i18n="m2.d.w2"><!--p-->会議で出た内容を、そのまま企画案や文書につなげたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m2.d.s1"><!--p-->「会話」メニューの「会議」で「新しい会議」を押します。<!--/p--></li><li data-i18n="m2.d.s2"><!--p-->会議のテーマを書き、参加する社員を2人以上選びます。<!--/p--></li><li data-i18n="m2.d.s3"><!--p-->社員が順番に発言します。途中で決定を求められたら、答えを選ぶか直接書き込みます。<!--/p--></li><li data-i18n="m2.d.s4"><!--p-->終わったら「決裁箱に上げる」「成果物を作る」「議事録だけ残す」から1つ選びます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m2.d.n1"><!--p-->社員が2人以上いないと開けません。会議は一度に1つだけ開けます。<!--/p--></li><li data-i18n="m2.d.n2"><!--p-->社員が発言するたびに、AIの使用量が少しずつかかります。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-meeting"><p data-i18n="m2.d.lead"><!--p-->1つのテーマについて、社員が順番に意見を出します。終わると議事録と決定が残ります。<!--/p--></p><p data-md-part="alt" data-i18n="m2.d.alt"><!--p-->会議の画面。社員が会議のテーマについて順番に意見を出しています。<!--/p--></p><ul data-md-part="w"><li data-i18n="m2.d.w1"><!--p-->来週の仕事の順番のように、複数の社員の意見を聞いて決めたいとき<!--/p--></li><li data-i18n="m2.d.w2"><!--p-->会議で出た内容を、そのまま企画案や文書につなげたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m2.d.s1"><!--p-->「会話」メニューの「会議」で「新しい会議」を押します。<!--/p--></li><li data-i18n="m2.d.s2"><!--p-->会議のテーマを書き、参加する社員を2人以上選びます。<!--/p--></li><li data-i18n="m2.d.s3"><!--p-->社員が順番に発言します。途中で決定を求められたら、答えを選ぶか直接書き込みます。<!--/p--></li><li data-i18n="m2.d.s4"><!--p-->終わったら「決裁箱に上げる」「成果物を作る」「議事録だけ残す」から1つ選びます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m2.d.n1"><!--p-->社員が2人以上いないと開けません。会議は一度に1つだけ開けます。<!--/p--></li><li data-i18n="m2.d.n2"><!--p-->社員が発言するたびに、AIの使用量が少しずつかかります。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m3"><span class="mini-t" data-i18n="m3.t"><!--p-->チームとプロジェクトにまとめる<!--/p--></span><span class="mini-p" data-i18n="m3.p"><!--p-->社員をチームやプロジェクトにまとめ、リーダーにまとめて任せます。リーダーが仕事を割り振ります。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m3.d.lead"><!--p-->社員をチームやプロジェクトにまとめておくと、リーダーに一度伝えるだけで、複数の社員が分担して働きます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m3.d.w1"><!--p-->執筆とチェックのように、複数の社員が続けて進める仕事を任せるとき<!--/p--></li><li data-i18n="m3.d.w2"><!--p-->いつも一緒に働く社員を、1つの部署として整理しておきたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m3.d.s1"><!--p-->「スタッフ・組織」メニューの「チーム構成」で「新しいチーム・プロジェクト」を押します。<!--/p--></li><li data-i18n="m3.d.s2"><!--p-->名前を書き、一緒に働く社員を選び、リーダーを1人決めて確認すると作成されます。<!--/p--></li><li data-i18n="m3.d.s3"><!--p-->そのチームの「グループ」に仕事を書くと、リーダーが計画を出してメンバーに割り振ります。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m3.d.n1"><!--p-->「チーム」はいつも一緒に働く部署です。「プロジェクト」は終わりのある仕事なので、複数のチームから人を集めます。<!--/p--></li><li data-i18n="m3.d.n2"><!--p-->チームがなくても、社員に1人ずつ仕事を頼めます。<!--/p--></li><li data-i18n="m3.d.n3"><!--p-->別のチームにいる社員を新しいチームに入れると、そのチームに移ります。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-team"><p data-i18n="m3.d.lead"><!--p-->社員をチームやプロジェクトにまとめておくと、リーダーに一度伝えるだけで、複数の社員が分担して働きます。<!--/p--></p><p data-md-part="alt" data-i18n="m3.d.alt"><!--p-->チーム構成の画面。チームごとにリーダーとメンバーがまとまっていて、「新しいチーム・プロジェクト」ボタンがあります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m3.d.w1"><!--p-->執筆とチェックのように、複数の社員が続けて進める仕事を任せるとき<!--/p--></li><li data-i18n="m3.d.w2"><!--p-->いつも一緒に働く社員を、1つの部署として整理しておきたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m3.d.s1"><!--p-->「スタッフ・組織」メニューの「チーム構成」で「新しいチーム・プロジェクト」を押します。<!--/p--></li><li data-i18n="m3.d.s2"><!--p-->名前を書き、一緒に働く社員を選び、リーダーを1人決めて確認すると作成されます。<!--/p--></li><li data-i18n="m3.d.s3"><!--p-->そのチームの「グループ」に仕事を書くと、リーダーが計画を出してメンバーに割り振ります。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m3.d.n1"><!--p-->「チーム」はいつも一緒に働く部署です。「プロジェクト」は終わりのある仕事なので、複数のチームから人を集めます。<!--/p--></li><li data-i18n="m3.d.n2"><!--p-->チームがなくても、社員に1人ずつ仕事を頼めます。<!--/p--></li><li data-i18n="m3.d.n3"><!--p-->別のチームにいる社員を新しいチームに入れると、そのチームに移ります。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m4"><span class="mini-t" data-i18n="m4.t"><!--p-->決めた時刻に始める<!--/p--></span><span class="mini-p" data-i18n="m4.p"><!--p-->朝のブリーフィング、終業報告、週のまとめのような繰り返しの仕事を、曜日と時刻に合わせて予約します。PCアプリが起動しているときに実行されます。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m4.d.lead"><!--p-->繰り返す仕事を曜日と時刻に合わせて予約しておくと、その時刻に社員へ指示が届きます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m4.d.w1"><!--p-->毎朝、今日やることを3行で受け取りたいとき<!--/p--></li><li data-i18n="m4.d.w2"><!--p-->終業報告や週のまとめのように、毎回同じ言葉で頼む仕事があるとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m4.d.s1"><!--p-->「予定」メニューで「新しい予約」を押します。<!--/p--></li><li data-i18n="m4.d.s2"><!--p-->「よく使う予約」から朝のブリーフィングなどを選ぶか、社員・時刻・曜日・送る指示を自分で決めます。<!--/p--></li><li data-i18n="m4.d.s3"><!--p-->保存すると、次に実行される時刻が一覧に表示されます。終わった結果は「報告・成果物」に集まります。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m4.d.n1"><!--p-->アプリが起動しているPCでだけ実行されます。その時刻に閉じていた場合は「見逃し」と記録されます。<!--/p--></li><li data-i18n="m4.d.n2"><!--p-->AIの利用上限に達した日は、その日の予約を休むことがあります。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-schedule"><p data-i18n="m4.d.lead"><!--p-->繰り返す仕事を曜日と時刻に合わせて予約しておくと、その時刻に社員へ指示が届きます。<!--/p--></p><p data-md-part="alt" data-i18n="m4.d.alt"><!--p-->予定の画面。曜日と時刻を決めた予約の一覧と、次の実行時刻が見えます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m4.d.w1"><!--p-->毎朝、今日やることを3行で受け取りたいとき<!--/p--></li><li data-i18n="m4.d.w2"><!--p-->終業報告や週のまとめのように、毎回同じ言葉で頼む仕事があるとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m4.d.s1"><!--p-->「予定」メニューで「新しい予約」を押します。<!--/p--></li><li data-i18n="m4.d.s2"><!--p-->「よく使う予約」から朝のブリーフィングなどを選ぶか、社員・時刻・曜日・送る指示を自分で決めます。<!--/p--></li><li data-i18n="m4.d.s3"><!--p-->保存すると、次に実行される時刻が一覧に表示されます。終わった結果は「報告・成果物」に集まります。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m4.d.n1"><!--p-->アプリが起動しているPCでだけ実行されます。その時刻に閉じていた場合は「見逃し」と記録されます。<!--/p--></li><li data-i18n="m4.d.n2"><!--p-->AIの利用上限に達した日は、その日の予約を休むことがあります。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m5"><span class="mini-t" data-i18n="m5.t"><!--p-->自分たちのやり方を教える<!--/p--></span><span class="mini-p" data-i18n="m5.p"><!--p-->よく頼む仕事は「マニュアル」にしておきます。やりたいことを1〜2文で書くと、AIが下書きを作ります。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m5.d.lead"><!--p-->よく頼む仕事の手順や注意点を「マニュアル」に書いておくと、社員がそのやり方で働きます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m5.d.w1"><!--p-->頼むたびに同じ説明をし直すのが面倒なとき<!--/p--></li><li data-i18n="m5.d.w2"><!--p-->「書く → チェック」のように、段階ごとに別の社員へ渡す順番を決めておきたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m5.d.s1"><!--p-->「マニュアル・ナレッジ」メニューの「マニュアル」で「マニュアルを追加」を押します。<!--/p--></li><li data-i18n="m5.d.s2"><!--p-->「言葉で説明して作る」を選び、任せたい仕事を1〜2文で書いて「下書きを作る」を押します。<!--/p--></li><li data-i18n="m5.d.s3"><!--p-->AIが書いた下書きを読み、自分たちのやり方に合わせて直して保存します。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m5.d.n1"><!--p-->例から選んで直しても、空のひな形に最初から自分で書いてもかまいません。<!--/p--></li><li data-i18n="m5.d.n2"><!--p-->1人の社員が最後まで進める仕事か、段階ごとに別の社員へ渡す仕事かを選んで作ります。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-manual"><p data-i18n="m5.d.lead"><!--p-->よく頼む仕事の手順や注意点を「マニュアル」に書いておくと、社員がそのやり方で働きます。<!--/p--></p><p data-md-part="alt" data-i18n="m5.d.alt"><!--p-->マニュアルを追加する画面。任せたい仕事を書く欄と「下書きを作る」ボタンがあります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m5.d.w1"><!--p-->頼むたびに同じ説明をし直すのが面倒なとき<!--/p--></li><li data-i18n="m5.d.w2"><!--p-->「書く → チェック」のように、段階ごとに別の社員へ渡す順番を決めておきたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m5.d.s1"><!--p-->「マニュアル・ナレッジ」メニューの「マニュアル」で「マニュアルを追加」を押します。<!--/p--></li><li data-i18n="m5.d.s2"><!--p-->「言葉で説明して作る」を選び、任せたい仕事を1〜2文で書いて「下書きを作る」を押します。<!--/p--></li><li data-i18n="m5.d.s3"><!--p-->AIが書いた下書きを読み、自分たちのやり方に合わせて直して保存します。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m5.d.n1"><!--p-->例から選んで直しても、空のひな形に最初から自分で書いてもかまいません。<!--/p--></li><li data-i18n="m5.d.n2"><!--p-->1人の社員が最後まで進める仕事か、段階ごとに別の社員へ渡す仕事かを選んで作ります。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m6"><span class="mini-t" data-i18n="m6.t"><!--p-->一度伝えれば覚えます<!--/p--></span><span class="mini-p" data-i18n="m6.p"><!--p-->社員が学んだことや、あなたのフィードバック・決定が「社内ナレッジ倉庫」に集まります。次の仕事を始めるときに参考にします。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m6.d.lead"><!--p-->社員が仕事をしながら学んだことと、あなたのフィードバック・決定が「社内ナレッジ倉庫」に集まります。次の仕事を始めるときに、関係のあるものを参考にします。<!--/p--></p><ul data-md-part="w"><li data-i18n="m6.d.w1"><!--p-->同じ指摘を二度したくないとき<!--/p--></li><li data-i18n="m6.d.w2"><!--p-->「お客様には敬語を使います」のように、いつも守る原則を伝えておきたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m6.d.s1"><!--p-->いつも通り仕事を任せて、フィードバックをするだけで大丈夫です。社員が学んだこと、企画へのフィードバック、会議の決定がここに集まります。<!--/p--></li><li data-i18n="m6.d.s2"><!--p-->自分で残すときは、「マニュアル・ナレッジ」メニューの「ナレッジ倉庫」で「ナレッジを残す」を押し、タイトルと内容を書きます。<!--/p--></li><li data-i18n="m6.d.s3"><!--p-->間違っている内容や変わった内容は、同じ画面で直したり削除したりします。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m6.d.n1"><!--p-->たまったものを全部読むわけではありません。仕事を始めるときに、関係のある数件だけを短く参考にします。<!--/p--></li><li data-i18n="m6.d.n2"><!--p-->種類は「学んだこと」「フィードバック」「決定」の3つです。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-knowledge"><p data-i18n="m6.d.lead"><!--p-->社員が仕事をしながら学んだことと、あなたのフィードバック・決定が「社内ナレッジ倉庫」に集まります。次の仕事を始めるときに、関係のあるものを参考にします。<!--/p--></p><p data-md-part="alt" data-i18n="m6.d.alt"><!--p-->社内ナレッジ倉庫の画面。社員が学んだことと、あなたの決定が一覧にたまっています。<!--/p--></p><ul data-md-part="w"><li data-i18n="m6.d.w1"><!--p-->同じ指摘を二度したくないとき<!--/p--></li><li data-i18n="m6.d.w2"><!--p-->「お客様には敬語を使います」のように、いつも守る原則を伝えておきたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m6.d.s1"><!--p-->いつも通り仕事を任せて、フィードバックをするだけで大丈夫です。社員が学んだこと、企画へのフィードバック、会議の決定がここに集まります。<!--/p--></li><li data-i18n="m6.d.s2"><!--p-->自分で残すときは、「マニュアル・ナレッジ」メニューの「ナレッジ倉庫」で「ナレッジを残す」を押し、タイトルと内容を書きます。<!--/p--></li><li data-i18n="m6.d.s3"><!--p-->間違っている内容や変わった内容は、同じ画面で直したり削除したりします。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m6.d.n1"><!--p-->たまったものを全部読むわけではありません。仕事を始めるときに、関係のある数件だけを短く参考にします。<!--/p--></li><li data-i18n="m6.d.n2"><!--p-->種類は「学んだこと」「フィードバック」「決定」の3つです。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m7"><span class="mini-t" data-i18n="m7.t"><!--p-->いつものサービスとつなぐ<!--/p--></span><span class="mini-p" data-i18n="m7.p"><!--p-->Notion、GitHub、Canvaなどのサービスをつなぐと、社員がそこで読み書きします。GoogleとSlackは先に準備が必要です。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m7.d.lead"><!--p-->NotionやCanvaなどのサービスをつないでおくと、社員がそこにある文章を探して読んだり、書いたりもします。<!--/p--></p><ul data-md-part="w"><li data-i18n="m7.d.w1"><!--p-->資料がNotionにあって、毎回コピーして貼り付けるのが面倒なとき<!--/p--></li><li data-i18n="m7.d.w2"><!--p-->Canvaで新しいデザインを作るところまで任せたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m7.d.s1"><!--p-->「マニュアル・ナレッジ」メニューの「サービス」で「サービスを連携」を押します。<!--/p--></li><li data-i18n="m7.d.s2"><!--p-->一覧からサービスを選び、そのサービスにログインしてつなぎます。GitHubとLinearはアクセスキーを貼り付けます。<!--/p--></li><li data-i18n="m7.d.s3"><!--p-->「誰が使いますか」で、全社員が使うか、選んだ社員だけが使うかを決めます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m7.d.n1"><!--p-->すぐにつなげるサービスは、Notion、GitHub、Linear、Canva、Atlassian（Jira・Confluence）です。<!--/p--></li><li data-i18n="m7.d.n2"><!--p-->Google（Gmail・ドライブ・カレンダー）とSlackは、先に別の準備をしてからつなげます。<!--/p--></li><li data-i18n="m7.d.n3"><!--p-->文章を送ったり直したりするサービスは、実行する前に確認します。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-service"><p data-i18n="m7.d.lead"><!--p-->NotionやCanvaなどのサービスをつないでおくと、社員がそこにある文章を探して読んだり、書いたりもします。<!--/p--></p><p data-md-part="alt" data-i18n="m7.d.alt"><!--p-->サービスの画面。NotionやCanvaなどのサービス一覧と「サービスを連携」ボタンがあります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m7.d.w1"><!--p-->資料がNotionにあって、毎回コピーして貼り付けるのが面倒なとき<!--/p--></li><li data-i18n="m7.d.w2"><!--p-->Canvaで新しいデザインを作るところまで任せたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m7.d.s1"><!--p-->「マニュアル・ナレッジ」メニューの「サービス」で「サービスを連携」を押します。<!--/p--></li><li data-i18n="m7.d.s2"><!--p-->一覧からサービスを選び、そのサービスにログインしてつなぎます。GitHubとLinearはアクセスキーを貼り付けます。<!--/p--></li><li data-i18n="m7.d.s3"><!--p-->「誰が使いますか」で、全社員が使うか、選んだ社員だけが使うかを決めます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m7.d.n1"><!--p-->すぐにつなげるサービスは、Notion、GitHub、Linear、Canva、Atlassian（Jira・Confluence）です。<!--/p--></li><li data-i18n="m7.d.n2"><!--p-->Google（Gmail・ドライブ・カレンダー）とSlackは、先に別の準備をしてからつなげます。<!--/p--></li><li data-i18n="m7.d.n3"><!--p-->文章を送ったり直したりするサービスは、実行する前に確認します。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m8"><span class="mini-t" data-i18n="m8.t"><!--p-->ClaudeとGPTから選ぶ<!--/p--></span><span class="mini-p" data-i18n="m8.p"><!--p-->社員ごとに職種と、ClaudeとGPTのどちらで働くかを決めます。「スタッフマーケット」から用意された社員をすぐ迎えることもできます。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m8.d.lead"><!--p-->社員を採用するときに、職種と一緒に、Claudeで働くかGPTで働くかを社員ごとに決めます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m8.d.w1"><!--p-->ClaudeとGPTの両方のアカウントを持っていて、社員ごとに使い分けたいとき<!--/p--></li><li data-i18n="m8.d.w2"><!--p-->どんな社員を採用すればいいかわからず、用意された社員ですぐに始めたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m8.d.s1"><!--p-->「スタッフを追加」を押します。<!--/p--></li><li data-i18n="m8.d.s2"><!--p-->職種を選び、名前と「どのAIで働きますか？」を決めます。<!--/p--></li><li data-i18n="m8.d.s3"><!--p-->最初の仕事を書くと、採用してすぐに始めます。空けておくと、社員が追加されるだけです。<!--/p--></li><li data-i18n="m8.d.s4"><!--p-->用意された社員を使うときは、「スタッフマーケットから迎える」を押して「追加」を押します。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m8.d.n1"><!--p-->選んだAIに、このPCでログインしている必要があります。ログインしていなければ、つなぎ方を案内します。<!--/p--></li><li data-i18n="m8.d.n2"><!--p-->社員は選んだほうのあなたのアカウント（ClaudeまたはGPT）で働き、使用量もそのアカウントにかかります。<!--/p--></li><li data-i18n="m8.d.n3"><!--p-->マーケットから迎えた社員の名前は、あとで変えられます。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-hire"><p data-i18n="m8.d.lead"><!--p-->社員を採用するときに、職種と一緒に、Claudeで働くかGPTで働くかを社員ごとに決めます。<!--/p--></p><p data-md-part="alt" data-i18n="m8.d.alt"><!--p-->スタッフを追加する画面。名前と顔を決め、「どのAIで働きますか？」を選ぶ欄があります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m8.d.w1"><!--p-->ClaudeとGPTの両方のアカウントを持っていて、社員ごとに使い分けたいとき<!--/p--></li><li data-i18n="m8.d.w2"><!--p-->どんな社員を採用すればいいかわからず、用意された社員ですぐに始めたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m8.d.s1"><!--p-->「スタッフを追加」を押します。<!--/p--></li><li data-i18n="m8.d.s2"><!--p-->職種を選び、名前と「どのAIで働きますか？」を決めます。<!--/p--></li><li data-i18n="m8.d.s3"><!--p-->最初の仕事を書くと、採用してすぐに始めます。空けておくと、社員が追加されるだけです。<!--/p--></li><li data-i18n="m8.d.s4"><!--p-->用意された社員を使うときは、「スタッフマーケットから迎える」を押して「追加」を押します。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m8.d.n1"><!--p-->選んだAIに、このPCでログインしている必要があります。ログインしていなければ、つなぎ方を案内します。<!--/p--></li><li data-i18n="m8.d.n2"><!--p-->社員は選んだほうのあなたのアカウント（ClaudeまたはGPT）で働き、使用量もそのアカウントにかかります。<!--/p--></li><li data-i18n="m8.d.n3"><!--p-->マーケットから迎えた社員の名前は、あとで変えられます。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m9"><span class="mini-t" data-i18n="m9.t"><!--p-->社員なしですぐ聞く<!--/p--></span><span class="mini-p" data-i18n="m9.p"><!--p-->「クイックチャット」で、ClaudeやGPTと1対1ですぐに話せます。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m9.d.lead"><!--p-->社員を採用しなくても、ClaudeやGPTに1対1で気軽に質問して答えを受け取れます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m9.d.w1"><!--p-->「この文をもっとやさしくして」のように、短く聞いて終わりにしたいとき<!--/p--></li><li data-i18n="m9.d.w2"><!--p-->仕事として残すほどではない質問ができたとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m9.d.s1"><!--p-->「会話」メニューの「クイックチャット」で「新しいクイックチャット」を押します。<!--/p--></li><li data-i18n="m9.d.s2"><!--p-->どのAIと話すかを選びます。<!--/p--></li><li data-i18n="m9.d.s3"><!--p-->質問を書いて送ります。聞き終わったら「会話を閉じる」を押します。「閉じた会話」に保管されます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m9.d.n1"><!--p-->業務ボードにカードは作られません。<!--/p--></li><li data-i18n="m9.d.n2"><!--p-->フォルダを選ぶと、その中のファイルを読んだり直したりもできます。直す前に1つずつ確認させることもできます。<!--/p--></li><li data-i18n="m9.d.n3"><!--p-->選んだAIにログインしている必要があります。クイックチャットでもAIの使用量がかかります。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-quick"><p data-i18n="m9.d.lead"><!--p-->社員を採用しなくても、ClaudeやGPTに1対1で気軽に質問して答えを受け取れます。<!--/p--></p><p data-md-part="alt" data-i18n="m9.d.alt"><!--p-->クイックチャットの開始画面。ClaudeとGPTのどちらかを選んで、質問を書きます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m9.d.w1"><!--p-->「この文をもっとやさしくして」のように、短く聞いて終わりにしたいとき<!--/p--></li><li data-i18n="m9.d.w2"><!--p-->仕事として残すほどではない質問ができたとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m9.d.s1"><!--p-->「会話」メニューの「クイックチャット」で「新しいクイックチャット」を押します。<!--/p--></li><li data-i18n="m9.d.s2"><!--p-->どのAIと話すかを選びます。<!--/p--></li><li data-i18n="m9.d.s3"><!--p-->質問を書いて送ります。聞き終わったら「会話を閉じる」を押します。「閉じた会話」に保管されます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m9.d.n1"><!--p-->業務ボードにカードは作られません。<!--/p--></li><li data-i18n="m9.d.n2"><!--p-->フォルダを選ぶと、その中のファイルを読んだり直したりもできます。直す前に1つずつ確認させることもできます。<!--/p--></li><li data-i18n="m9.d.n3"><!--p-->選んだAIにログインしている必要があります。クイックチャットでもAIの使用量がかかります。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m10"><span class="mini-t" data-i18n="m10.t"><!--p-->1日をレポートに残す<!--/p--></span><span class="mini-p" data-i18n="m10.p"><!--p-->「一日の記録」で、日付ごとに終えた仕事と決裁をまとめて見て、レポートとしてコピーできます。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m10.d.lead"><!--p-->その日に終えた仕事、あなたが出した指示、決裁、起きた問題を日付ごとにまとめて見て、レポートとしてコピーします。<!--/p--></p><ul data-md-part="w"><li data-i18n="m10.d.w1"><!--p-->退勤前に今日の仕事をまとめて、誰かに送る必要があるとき<!--/p--></li><li data-i18n="m10.d.w2"><!--p-->先週のある日に何を任せたかを、もう一度探したいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m10.d.s1"><!--p-->「報告・成果物」メニューの「一日の記録」を開きます。<!--/p--></li><li data-i18n="m10.d.s2"><!--p-->日付を選ぶと、その日の記録が社員ごと、または時間順に表示されます。<!--/p--></li><li data-i18n="m10.d.s3"><!--p-->「レポートをコピー」を押して、メールやメッセンジャーに貼り付けます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m10.d.n1"><!--p-->社員に仕事を任せると記録がたまります。仕事をしなかった日は空です。<!--/p--></li><li data-i18n="m10.d.n2"><!--p-->Excelや文書などの成果物ファイルは、「報告・成果物」で別に見られます。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-daily"><p data-i18n="m10.d.lead"><!--p-->その日に終えた仕事、あなたが出した指示、決裁、起きた問題を日付ごとにまとめて見て、レポートとしてコピーします。<!--/p--></p><p data-md-part="alt" data-i18n="m10.d.alt"><!--p-->一日の記録の画面。その日に終えた仕事が社員ごとにまとめられ、「レポートをコピー」ボタンがあります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m10.d.w1"><!--p-->退勤前に今日の仕事をまとめて、誰かに送る必要があるとき<!--/p--></li><li data-i18n="m10.d.w2"><!--p-->先週のある日に何を任せたかを、もう一度探したいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m10.d.s1"><!--p-->「報告・成果物」メニューの「一日の記録」を開きます。<!--/p--></li><li data-i18n="m10.d.s2"><!--p-->日付を選ぶと、その日の記録が社員ごと、または時間順に表示されます。<!--/p--></li><li data-i18n="m10.d.s3"><!--p-->「レポートをコピー」を押して、メールやメッセンジャーに貼り付けます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m10.d.n1"><!--p-->社員に仕事を任せると記録がたまります。仕事をしなかった日は空です。<!--/p--></li><li data-i18n="m10.d.n2"><!--p-->Excelや文書などの成果物ファイルは、「報告・成果物」で別に見られます。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m11"><span class="mini-t" data-i18n="m11.t"><!--p-->AIの使用量を確認する<!--/p--></span><span class="mini-p" data-i18n="m11.p"><!--p-->「AI利用コスト」で、プランの使用率と社員ごとの使用量を見られます。サブスクのプランでログインしているときに表示される参考値です。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m11.d.lead"><!--p-->AIをどれだけ使ったか、プランの残りがどれくらいか、どの社員がたくさん使ったかを1つの画面で見られます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m11.d.w1"><!--p-->今月AIを使いすぎていないか心配なとき<!--/p--></li><li data-i18n="m11.d.w2"><!--p-->社員が仕事を始めずに待っている理由が、上限のせいかどうか確かめたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m11.d.s1"><!--p-->メニューから「AI利用コスト」を開きます。<!--/p--></li><li data-i18n="m11.d.s2"><!--p-->「今すぐ確認」を押すと、あなたのAIアカウントからプランの使用率を取得します。<!--/p--></li><li data-i18n="m11.d.s3"><!--p-->「スタッフ別の使用量」で、誰がたくさん使ったかを見ます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m11.d.n1"><!--p-->参考用の数字です。実際の請求額とは違うことがあります。<!--/p--></li><li data-i18n="m11.d.n2"><!--p-->プランの使用率は、サブスクのプランでログインしているときだけ表示されます。同じアカウントでほかの場所で使った分も含まれます。<!--/p--></li><li data-i18n="m11.d.n3"><!--p-->上限に近づくと、急がない仕事は待機し、上限が回復すると自動で再開します。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-usage"><p data-i18n="m11.d.lead"><!--p-->AIをどれだけ使ったか、プランの残りがどれくらいか、どの社員がたくさん使ったかを1つの画面で見られます。<!--/p--></p><p data-md-part="alt" data-i18n="m11.d.alt"><!--p-->AI利用コストの画面。プランの使用率バーと、スタッフ別の使用量が見えます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m11.d.w1"><!--p-->今月AIを使いすぎていないか心配なとき<!--/p--></li><li data-i18n="m11.d.w2"><!--p-->社員が仕事を始めずに待っている理由が、上限のせいかどうか確かめたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m11.d.s1"><!--p-->メニューから「AI利用コスト」を開きます。<!--/p--></li><li data-i18n="m11.d.s2"><!--p-->「今すぐ確認」を押すと、あなたのAIアカウントからプランの使用率を取得します。<!--/p--></li><li data-i18n="m11.d.s3"><!--p-->「スタッフ別の使用量」で、誰がたくさん使ったかを見ます。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m11.d.n1"><!--p-->参考用の数字です。実際の請求額とは違うことがあります。<!--/p--></li><li data-i18n="m11.d.n2"><!--p-->プランの使用率は、サブスクのプランでログインしているときだけ表示されます。同じアカウントでほかの場所で使った分も含まれます。<!--/p--></li><li data-i18n="m11.d.n3"><!--p-->上限に近づくと、急がない仕事は待機し、上限が回復すると自動で再開します。<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m12"><span class="mini-t" data-i18n="m12.t"><!--p-->オフィスを飾る<!--/p--></span><span class="mini-p" data-i18n="m12.p"><!--p-->「デコショップ」でコインを使って家具を買い、オフィスを飾りながらミッションや実績を集めます。コインは本物のお金ではありません。<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->詳しく<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden><p data-i18n="m12.d.lead"><!--p-->仕事を任せながら集めたコインで家具や壁紙を買い、オフィスを飾ります。ミッションや実績を集める楽しみもあります。<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->社員が働くオフィスを、自分の好みに変えたいとき<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->仕事を任せるついでに、小さな目標を達成する楽しさも味わいたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->メニューから「デコショップ」を開きます。<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->「家具・小物」「壁紙」「床」「デスク」「椅子」から選んで、コインで買います。<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->買ったものは「置く」や「適用」でオフィスに反映します。<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->「ミッション・実績」で、達成したミッションの「受け取る」を押すとコインが入ります。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->コインは本物のお金ではありません。<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->会社レベルが上がらないと買えないものもあります。社員が働くほどレベルが上がります。<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->飾りが必要なければ、設定で「業務モード」をオンにします。ショップとオフィスの画面がメニューから隠れます。<!--/p--></li></ul></div></li>
+      <div class="md-src" hidden data-md-shot="more-shop"><p data-i18n="m12.d.lead"><!--p-->仕事を任せながら集めたコインで家具や壁紙を買い、オフィスを飾ります。ミッションや実績を集める楽しみもあります。<!--/p--></p><p data-md-part="alt" data-i18n="m12.d.alt"><!--p-->デコショップの画面。家具や小物が並び、所持コインが上に見えます。<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->社員が働くオフィスを、自分の好みに変えたいとき<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->仕事を任せるついでに、小さな目標を達成する楽しさも味わいたいとき<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->メニューから「デコショップ」を開きます。<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->「家具・小物」「壁紙」「床」「デスク」「椅子」から選んで、コインで買います。<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->買ったものは「置く」や「適用」でオフィスに反映します。<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->「ミッション・実績」で、達成したミッションの「受け取る」を押すとコインが入ります。<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->コインは本物のお金ではありません。<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->会社レベルが上がらないと買えないものもあります。社員が働くほどレベルが上がります。<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->飾りが必要なければ、設定で「業務モード」をオンにします。ショップとオフィスの画面がメニューから隠れます。<!--/p--></li></ul></div></li>
   </ul>
   <p class="more" data-i18n="new.more"><!--p-->くわしくは<a data-link="changelog">アップデート情報</a>で見られます。<!--/p--></p>
 </div></section>
@@ -618,6 +630,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
       <div class="md-head"><h2 class="md-title" id="md-title" tabindex="-1"></h2></div>
       <div class="md-body">
         <p class="md-lead"></p>
+        <figure class="md-shot"><img class="md-shot-img" alt="" width="1120" height="700"><span class="md-shot-alt" hidden></span></figure>
         <div class="md-sec"><h3 data-i18n="md.when"><!--p-->こんなときに<!--/p--></h3><ul data-md-part="w"></ul></div>
         <div class="md-sec"><h3 data-i18n="md.how"><!--p-->使い方<!--/p--></h3><ol data-md-part="s"></ol></div>
         <div class="md-sec md-note"><h3 data-i18n="md.note"><!--p-->知っておきたいこと<!--/p--></h3><ul data-md-part="n"></ul></div>
@@ -861,6 +874,18 @@ var I18N = {
     "m12.d.n1": "코인은 진짜 돈이 아니에요.",
     "m12.d.n2": "회사 레벨이 올라야 살 수 있는 물건도 있어요. 직원이 일할수록 레벨이 올라요.",
     "m12.d.n3": "꾸미기가 필요 없으면 설정에서 '업무 모드'를 켜요. 상점과 사무실 그림이 메뉴에서 숨겨져요.",
+    "m1.d.alt": "비서 화면. 질문에 비서가 답했고, 아래에 승인을 기다리는 확인 카드가 있다.",
+    "m2.d.alt": "회의 화면. 직원들이 회의 주제를 두고 차례로 의견을 말하고 있다.",
+    "m3.d.alt": "팀 구성 화면. 팀마다 리더와 팀원이 묶여 있고 '새 팀·프로젝트' 버튼이 있다.",
+    "m4.d.alt": "일정 화면. 요일과 시각이 정해진 예약 목록과 다음 실행 시각이 보인다.",
+    "m5.d.alt": "매뉴얼 추가 창. 맡기고 싶은 일을 적는 칸과 '초안 만들기' 버튼이 있다.",
+    "m6.d.alt": "지식 창고 화면. 직원이 배운 점과 내 결정이 목록으로 쌓여 있다.",
+    "m7.d.alt": "서비스 화면. 노션, 캔바 같은 서비스 목록과 '서비스 연결' 버튼이 있다.",
+    "m8.d.alt": "직원 추가 창. 이름과 얼굴을 정하고, 어떤 AI로 일할지 고르는 칸이 있다.",
+    "m9.d.alt": "빠른 대화 시작 화면. Claude와 GPT 중 하나를 고르고 질문을 적는다.",
+    "m10.d.alt": "하루 기록 화면. 그날 끝낸 일이 직원별로 정리돼 있고 '보고서 복사' 버튼이 있다.",
+    "m11.d.alt": "AI 사용 비용 화면. 요금제 사용률 막대와 직원별 사용량이 보인다.",
+    "m12.d.alt": "꾸미기 상점 화면. 가구와 소품이 진열돼 있고 가진 코인이 위에 보인다.",
     "start.title": "3단계면 시작해요",
     "start.sub": "쓰던 Claude나 GPT 계정이면 돼요. 따로 가입하거나 키를 만들 필요가 없어요.",
     "s1.t": "설치하고 열기",
@@ -1167,6 +1192,18 @@ var I18N = {
     "m12.d.n1": "Coins aren’t real money.",
     "m12.d.n2": "Some items need a higher company level. The level goes up as your staff work.",
     "m12.d.n3": "If you don’t need decorating, turn on “Work mode” in Settings. The shop and the office art are hidden from the menu.",
+    "m1.d.alt": "Secretary screen. The secretary has answered a question, and below it a confirm card is waiting for your approval.",
+    "m2.d.alt": "Meetings screen. Staff take turns sharing their views on the meeting topic.",
+    "m3.d.alt": "Teams screen. Each team groups a lead with its members, and there is a “New team or project” button.",
+    "m4.d.alt": "Schedule screen. A list of schedules set for certain days and times, with the next run time shown.",
+    "m5.d.alt": "Add manual window. There is a box for writing the work you want to hand off, and a “Create draft” button.",
+    "m6.d.alt": "Company knowledge screen. What staff have learned and your decisions are collected in a list.",
+    "m7.d.alt": "Services screen. A list of services like Notion and Canva, with a “Connect a service” button.",
+    "m8.d.alt": "Add staff window. You set a name and a face, and there is a field for “Which AI should they use?”",
+    "m9.d.alt": "Quick chat start screen. Pick either Claude or GPT and type your question.",
+    "m10.d.alt": "Daily log screen. The work finished that day is organized by staff member, with a “Copy report” button.",
+    "m11.d.alt": "AI usage cost screen. Plan usage bars and usage by staff are shown.",
+    "m12.d.alt": "Decor shop screen. Furniture and small items are on display, with your coins shown at the top.",
     "start.title": "Get started in 3 steps",
     "start.sub": "The Claude or GPT account you already use is all you need. No sign-up, no keys to make.",
     "s1.t": "Install and open",
@@ -1473,6 +1510,18 @@ var I18N = {
     "m12.d.n1": "コインは本物のお金ではありません。",
     "m12.d.n2": "会社レベルが上がらないと買えないものもあります。社員が働くほどレベルが上がります。",
     "m12.d.n3": "飾りが必要なければ、設定で「業務モード」をオンにします。ショップとオフィスの画面がメニューから隠れます。",
+    "m1.d.alt": "秘書の画面。質問に秘書が答え、その下に承認を待つ確認カードがあります。",
+    "m2.d.alt": "会議の画面。社員が会議のテーマについて順番に意見を出しています。",
+    "m3.d.alt": "チーム構成の画面。チームごとにリーダーとメンバーがまとまっていて、「新しいチーム・プロジェクト」ボタンがあります。",
+    "m4.d.alt": "予定の画面。曜日と時刻を決めた予約の一覧と、次の実行時刻が見えます。",
+    "m5.d.alt": "マニュアルを追加する画面。任せたい仕事を書く欄と「下書きを作る」ボタンがあります。",
+    "m6.d.alt": "社内ナレッジ倉庫の画面。社員が学んだことと、あなたの決定が一覧にたまっています。",
+    "m7.d.alt": "サービスの画面。NotionやCanvaなどのサービス一覧と「サービスを連携」ボタンがあります。",
+    "m8.d.alt": "スタッフを追加する画面。名前と顔を決め、「どのAIで働きますか？」を選ぶ欄があります。",
+    "m9.d.alt": "クイックチャットの開始画面。ClaudeとGPTのどちらかを選んで、質問を書きます。",
+    "m10.d.alt": "一日の記録の画面。その日に終えた仕事が社員ごとにまとめられ、「レポートをコピー」ボタンがあります。",
+    "m11.d.alt": "AI利用コストの画面。プランの使用率バーと、スタッフ別の使用量が見えます。",
+    "m12.d.alt": "デコショップの画面。家具や小物が並び、所持コインが上に見えます。",
     "start.title": "3ステップで始められます",
     "start.sub": "いつものClaudeかGPTのアカウントでOK。会員登録やキーの作成はいりません。",
     "s1.t": "インストールして開く",
@@ -1779,6 +1828,18 @@ var I18N = {
     "m12.d.n1": "金币不是真钱。",
     "m12.d.n2": "有些东西要公司等级提升后才能买。员工工作得越多，等级升得越快。",
     "m12.d.n3": "不需要装扮功能的话，在设置里打开“工作模式”。商店和办公室画面会从菜单中隐藏。",
+    "m1.d.alt": "秘书界面。秘书回答了提问，下方有一张等待批准的确认卡。",
+    "m2.d.alt": "会议界面。员工们围绕会议主题轮流发表意见。",
+    "m3.d.alt": "团队构成界面。每个团队里负责人和成员编在一起，还有“新团队·项目”按钮。",
+    "m4.d.alt": "日程界面。可以看到按星期和时间设定的预约列表，以及下次执行时间。",
+    "m5.d.alt": "添加手册窗口。有填写想交代的工作的输入框和“生成草稿”按钮。",
+    "m6.d.alt": "公司知识库界面。员工学到的东西和你的决定以列表形式积累着。",
+    "m7.d.alt": "服务界面。有 Notion、Canva 等服务的列表和“连接服务”按钮。",
+    "m8.d.alt": "添加员工窗口。可以定下名字和长相，还有选择“用哪个 AI 工作？”的栏。",
+    "m9.d.alt": "快速对话开始界面。在 Claude 和 GPT 中选一个，然后写下问题。",
+    "m10.d.alt": "每日记录界面。当天完成的工作按员工整理好，还有“复制报告”按钮。",
+    "m11.d.alt": "AI使用费用界面。可以看到套餐使用率条和各员工用量。",
+    "m12.d.alt": "装饰商店界面。陈列着家具和小摆件，上方显示持有金币。",
     "start.title": "3 步就能开始",
     "start.sub": "用你现有的 Claude 或 GPT 账号就行。不用另外注册，也不用申请密钥。",
     "s1.t": "安装并打开",
@@ -1935,6 +1996,7 @@ var I18N = {
     b.title = b.getAttribute('aria-label');
     document.querySelectorAll('[data-shot]').forEach(function(el){ setShot(el, curLang); });
     syncZoomLinks();
+    if (typeof md !== 'undefined' && md.open) mdShotLoad(); // 창이 열린 채 화면 색을 바꾸면 그 색 사진으로
   }
 
   function render(lang){
@@ -2048,6 +2110,22 @@ var I18N = {
     if (md.querySelector('.md-head').offsetHeight > mdPanel.clientHeight / 3) md.classList.add('tall');
   }
   function mdScroller(){ return md.classList.contains('tall') ? mdScroll : mdBody; }
+  // 사진: 창을 열 때 그 카드 사진 1장만 받는다(그 언어 → 영어 → 한국어, 어둠이면 -dark). 받는 동안 단색, 끝내 못 받으면 같은 자리에 대체 글
+  var mdShot = md.querySelector('.md-shot'), mdImg = mdShot.querySelector('img'), mdAlt = mdShot.querySelector('.md-shot-alt'), mdShotName = '', mdShotGen = 0;
+  function mdShotLoad(){
+    var gen = ++mdShotGen, chain = [curLang, 'en', 'ko'].filter(function(l, n, a){ return a.indexOf(l) === n; }), i = 0;
+    var alt = mdOpener ? mdOpener.parentNode.querySelector('[data-md-part="alt"]').textContent : '';
+    mdImg.alt = alt; mdAlt.textContent = alt; mdAlt.hidden = true;
+    mdShot.classList.remove('fail'); mdShot.classList.add('loading');
+    mdImg.onload = function(){ if (gen === mdShotGen) mdShot.classList.remove('loading'); };
+    mdImg.onerror = function(){
+      if (gen !== mdShotGen) return;
+      if (++i < chain.length) { mdImg.src = shotPath(chain[i], mdShotName); return; }
+      mdShot.classList.remove('loading'); mdShot.classList.add('fail'); mdAlt.hidden = false;
+    };
+    mdImg.src = shotPath(chain[0], mdShotName);
+    if (mdImg.complete && mdImg.naturalWidth) mdShot.classList.remove('loading'); // 이미 받아 둔 사진
+  }
   function openMd(btn){
     if (!md.showModal) return;
     var src = btn.parentNode.querySelector('.md-src');
@@ -2056,6 +2134,8 @@ var I18N = {
     mdTitle.innerHTML = btn.querySelector('.mini-t').innerHTML;
     md.querySelector('.md-lead').innerHTML = src.querySelector('p').innerHTML;
     ['w', 's', 'n'].forEach(function(p){ md.querySelector('.md-body [data-md-part="' + p + '"]').innerHTML = src.querySelector('[data-md-part="' + p + '"]').innerHTML; });
+    mdShotName = src.getAttribute('data-md-shot');
+    mdShotLoad();
     var gap = window.innerWidth - root.clientWidth; // 스크롤 막대가 사라져 화면이 옆으로 밀리지 않게
     root.classList.add('md-lock');
     if (gap > 0) document.body.style.paddingRight = gap + 'px';
