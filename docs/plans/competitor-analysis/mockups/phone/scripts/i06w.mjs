@@ -16,7 +16,7 @@ const ADD = (o) => {
     card.parentElement.insertBefore(q, card);
   }
 };
-async function scene(name, o, w = 360, h = 800) { const { b, p } = await open('holiday=1', w, h); await hideIsland(p); if (o) await p.evaluate(ADD, o); await shot(p, DIR, name); await b.close(); }
+async function scene(name, o, w = 360, h = 800) { if (process.env.ONLY && !process.env.ONLY.split(',').some(k => name.includes(k))) return; const { b, p } = await open('holiday=1', w, h); await hideIsland(p); if (o) await p.evaluate(ADD, o); await shot(p, DIR, name); await b.close(); }
 await scene('before-home-360', null);
 await scene('after-home-360', {});
 await scene('after-home-hint-360', { hint: 1 });
@@ -25,3 +25,23 @@ await scene('after-home-old-360', { old: 1 });
 await scene('after-home-fail-360', { fail: 1 });
 await scene('after-home-first-360', { first: 1 });
 await scene('after-home-320', { old: 1, narrow: 1 }, 320, 640);
+// 2차 보충(이디자 검수 6번): '마지막 확인'을 결재 목록 위에 두는 대안
+const ADD_APPR = () => {
+  const vis = (e) => e.getBoundingClientRect().height > 0;
+  const first = [...document.querySelectorAll('button,a,li')].filter(vis).find(e => e.textContent.includes('승인 대기') || e.textContent.includes('{"to"'));
+  let list = first; while (list && list.parentElement && list.parentElement.getBoundingClientRect().width >= list.getBoundingClientRect().width && !/section/i.test(list.tagName)) list = list.parentElement;
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 8px 8px 16px;border-radius:16px;font-size:14px;line-height:20px;background:rgba(120,120,128,.10);color:var(--muted-foreground)';
+  bar.innerHTML = '<span style="flex:1">마지막 확인 14시 10분</span><button style="min-height:48px;padding:0 16px;border-radius:999px;background:var(--surface);color:var(--primary);font-weight:600;font-size:16px">새로고침</button>';
+  list.parentElement.insertBefore(bar, list);
+};
+async function appr(name, add) {
+  if (process.env.ONLY && !process.env.ONLY.split(',').some(k => name.includes(k))) return;
+  const { b, p } = await open('holiday=1', 360, 800);
+  await p.getByRole('button', { name: /^결재/ }).last().click(); await p.waitForTimeout(1500);
+  await hideIsland(p);
+  if (add) await p.evaluate(ADD_APPR);
+  await shot(p, DIR, name); await b.close();
+}
+await appr('before-approvals-360', false);
+await appr('after-approvals-360', true);
