@@ -184,19 +184,21 @@ bridge.notify({ type: 'ready', features: ['ime', 'pc-chip', ...SCREEN_CAPABILITI
 //    직원 패널·팝업·대화방 연결 안내(제목 위)·가로/낮은 창에서 제목 줄이 숨은 경우는 그 점이 다른 요소라 false → 앱이 예전 별도 PC 줄로 돌린다
 let lastChip = ''
 let chipFrame = 0
+// dark = 이 화면의 라이트/다크(<html data-mode>). 칩은 셸이 그려 폰 시스템 테마를 따랐다 → 폰 다크·앱 라이트면 흰 글자가 밝은 제목 줄에 묻혔다(12-21). 셸은 이 값으로 칩 색을 고른다
 function chipNotice(): Extract<BridgeNotice, { type: 'chip' }> {
+  const dark = document.documentElement.dataset.mode === 'dark'
   const slot = document.querySelector<HTMLElement>('[data-pc-chip-slot]')
   if (slot) {
     const r = slot.getBoundingClientRect()
     const isSeen = r.width > 0 && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-pc-chip-slot]')
     // data-pc-chip-slot="start"(태블릿 맨 윗줄 왼쪽)는 칸 왼쪽 끝에 붙여 그린다(pad) — 아니면 칸 가운데(옛 레일 칸)
     const isStart = slot.dataset.pcChipSlot === 'start'
-    return isSeen ? { type: 'chip', show: true, x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), pad: isStart } : { type: 'chip', show: false }
+    return isSeen ? { type: 'chip', show: true, x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), pad: isStart, dark } : { type: 'chip', show: false }
   }
   const head = document.elementFromPoint(16, 24)?.closest<HTMLElement>('.pc-header')
   const r = head?.getBoundingClientRect()
   if (!r || r.top > 2) return { type: 'chip', show: false }
-  return { type: 'chip', show: true, x: 16, y: Math.round(r.top + r.height / 2), w: Math.round(Math.min(220, r.width * 0.3)), pad: true }
+  return { type: 'chip', show: true, x: 16, y: Math.round(r.top + r.height / 2), w: Math.round(Math.min(220, r.width * 0.3)), pad: true, dark }
 }
 function reportChip(): void {
   chipFrame = 0
@@ -209,7 +211,7 @@ function reportChip(): void {
 const scheduleChip = () => {
   if (!chipFrame) chipFrame = requestAnimationFrame(reportChip)
 }
-new MutationObserver(scheduleChip).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-state', 'hidden'] })
+new MutationObserver(scheduleChip).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-state', 'hidden', 'data-mode'] })
 window.addEventListener('resize', scheduleChip)
 // 앱이 화면을 다시 읽으면 ready를 다시 보낸다 → 상태도 다시 알린다
 scheduleChip()

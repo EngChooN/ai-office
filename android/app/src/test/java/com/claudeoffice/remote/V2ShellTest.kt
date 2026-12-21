@@ -87,6 +87,15 @@ class V2ShellTest {
         assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true,"x":-5,"y":32,"w":0}"""))
     }
 
+    @Test fun chipMessageCarriesScreenThemeOnlyAsBoolean() {
+        // 12-21: 칩 글자색은 화면 테마(dark)를 따른다. 옛 화면(값 없음)·문자열은 null → 폰 시스템 테마
+        val place = com.claudeoffice.remote.web.ChipPlace(16, 32, 117, true)
+        assertEquals(BridgeRequest.Chip(true, place, false), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true,"dark":false}"""))
+        assertEquals(BridgeRequest.Chip(true, place, true), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true,"dark":true}"""))
+        assertEquals(BridgeRequest.Chip(true, place, null), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true}"""))
+        assertEquals(BridgeRequest.Chip(true, place, null), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true,"dark":"true"}"""))
+    }
+
     @Test fun bridgeAcceptsOnlyWellFormedMessages() {
         assertEquals(BridgeRequest.Ready(), parseBridge("""{"type":"ready"}"""))
         // 화면이 키보드를 직접 처리한다고 알리면 셸은 WebView를 줄이지 않는다 (한쪽만 올린다)

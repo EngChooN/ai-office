@@ -44,8 +44,9 @@ sealed interface BridgeRequest {
      */
     data class Ready(val features: Set<String> = emptySet()) : BridgeRequest
     /** 화면이 "칩 자리 비울 수 있고 지금 제목 줄이 맨 위에 보인다"를 알림 (직원 패널·팝업·안내가 위를 덮으면 false).
-     *  place: 칩을 놓을 자리(CSS px = dp) — 옛 화면은 보내지 않아 null(왼쪽 위 예전 자리) */
-    data class Chip(val show: Boolean, val place: ChipPlace? = null) : BridgeRequest
+     *  place: 칩을 놓을 자리(CSS px = dp) — 옛 화면은 보내지 않아 null(왼쪽 위 예전 자리).
+     *  dark: 화면의 라이트/다크 — 칩 글자색을 화면 바탕에 맞춘다(12-21: 폰 다크·앱 라이트면 흰 글자가 묻혔다). 옛 화면은 null(폰 시스템 테마) */
+    data class Chip(val show: Boolean, val place: ChipPlace? = null, val dark: Boolean? = null) : BridgeRequest
     /** window.office.<method>(...args) — POST /v2/call */
     data class Call(val id: String, val method: String, val args: JsonArray, val confirm: Boolean) : BridgeRequest
     /** saveAttachments의 파일 하나 — POST /v2/attachments */
@@ -131,7 +132,7 @@ fun parseBridge(text: String): BridgeRequest {
             val html = o.str("html")?.takeIf { it.length <= ARTIFACT_VIEW_MAX }
             if (id == null || html == null) BridgeRequest.Invalid(id, "bad_view") else BridgeRequest.View(id, html)
         }
-        "chip" -> BridgeRequest.Chip((o["show"] as? JsonPrimitive)?.content == "true", o.chipPlace())
+        "chip" -> BridgeRequest.Chip((o["show"] as? JsonPrimitive)?.content == "true", o.chipPlace(), (o["dark"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull())
         "backResult" -> BridgeRequest.BackResult((o["handled"] as? JsonPrimitive)?.content == "true")
         else -> BridgeRequest.Invalid(id, "unknown_type")
     }

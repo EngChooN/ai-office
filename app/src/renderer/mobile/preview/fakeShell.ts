@@ -1743,15 +1743,16 @@ function setGrid(grid: OfficeSnapshot['shop']['grid']) {
   setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
 }
 
-/** 폰 앱이 화면 위에 그리는 PC 칩 흉내 (chip=집 PC): 안드로이드 WebShell·PcPicker와 같은 자리 규칙 — 높이 48, pad면 칸 왼쪽 끝·아니면 칸 가운데, 칸 폭 80 미만이면 이름 숨김 */
-function drawFakeChip(msg: { show: boolean; x?: number; y?: number; w?: number; pad?: boolean }) {
+/** 폰 앱이 화면 위에 그리는 PC 칩 흉내 (chip=집 PC): 안드로이드 WebShell·PcPicker와 같은 자리 규칙 — 높이 48, pad면 칸 왼쪽 끝·아니면 칸 가운데, 칸 폭 80 미만이면 이름 숨김.
+ *  글자색도 셸처럼: 화면이 알린 dark로 고르고, 없으면 폰 시스템 테마. chipsys=1이면 dark를 무시하는 옛 셸(폰 다크·앱 라이트에서 흰 글자가 묻히던 12-21 문제) */
+function drawFakeChip(msg: { show: boolean; x?: number; y?: number; w?: number; pad?: boolean; dark?: boolean }) {
   const name = params.get('chip')
   document.getElementById('fake-pc-chip')?.remove()
   if (!name || !msg.show) return
   const chip = document.body.appendChild(document.createElement('div'))
   chip.id = 'fake-pc-chip'
   const w = msg.w ?? 0
-  chip.style.cssText = `position:fixed;z-index:9999;top:${Math.max(0, (msg.y ?? 24) - 24)}px;height:48px;max-width:${w}px;display:flex;align-items:center;gap:7px;padding:0 4px;pointer-events:none;color:var(--text);font:700 15px/1 system-ui`
+  chip.style.cssText = `position:fixed;z-index:9999;top:${Math.max(0, (msg.y ?? 24) - 24)}px;height:48px;max-width:${w}px;display:flex;align-items:center;gap:7px;padding:0 4px;pointer-events:none;color:${chipDark(msg.dark) ? '#F2F2F2' : '#13161C'};font:700 15px/1 system-ui`
   chip.appendChild(document.createElement('i')).style.cssText = 'width:8px;height:8px;border-radius:50%;background:#3FC168;flex:none'
   if (w >= 80) {
     const label = chip.appendChild(document.createElement('span'))
@@ -1762,6 +1763,12 @@ function drawFakeChip(msg: { show: boolean; x?: number; y?: number; w?: number; 
   caret.style.cssText = 'opacity:.6;flex:none;font-size:12px'
   caret.textContent = '⌄'
   chip.style.left = `${msg.pad ? (msg.x ?? 0) : (msg.x ?? 0) + Math.max(0, (w - chip.offsetWidth) / 2)}px`
+}
+
+/** 셸 Theme.kt onSurface(다크 F2F2F2·라이트 13161C)를 고르는 기준 */
+function chipDark(dark: boolean | undefined): boolean {
+  if (dark !== undefined && params.get('chipsys') !== '1') return dark
+  return matchMedia('(prefers-color-scheme: dark)').matches
 }
 
 type Port = { postMessage(text: string): void; onmessage: ((e: { data: string }) => void) | null }

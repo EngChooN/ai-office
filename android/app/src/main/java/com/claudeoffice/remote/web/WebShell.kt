@@ -303,7 +303,10 @@ fun WebShell(
             val x = if (place == null) 0 else if (place.pad) place.x else place.x + ((place.w - chipWidth) / 2).coerceAtLeast(0)
             val at = if (place == null) Modifier.align(Alignment.TopStart)
             else Modifier.align(Alignment.TopStart).offset(x = x.dp, y = (place.y - 24).coerceAtLeast(0).dp)
-            chip!!(at, place?.w) { chipWidth = it }
+            // 칩은 화면(웹) 제목 줄 위에 얹히니 글자색은 폰 시스템이 아니라 화면 테마를 따른다
+            com.claudeoffice.remote.ui.theme.OfficeTheme(dark = bridge.chipDark ?: androidx.compose.foundation.isSystemInDarkTheme()) {
+                chip!!(at, place?.w) { chipWidth = it }
+            }
         }
         if (failed) {
             Column(
@@ -492,6 +495,9 @@ private class Bridge(
     /** 화면이 알린 칩 자리 (폰 제목 줄 가운데·태블릿 메뉴판 맨 위 칸). null이면 왼쪽 위 예전 자리 */
     var chipPlace by androidx.compose.runtime.mutableStateOf<ChipPlace?>(null)
         private set
+    /** 화면이 알린 라이트/다크 (칩 색). null이면 폰 시스템 테마 — 자리를 알리면서 테마는 안 보내는 옛 화면 */
+    var chipDark by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+        private set
     /** 같은 요청 id를 다시 보내면 같은 Idempotency-Key — PC가 한 번만 처리한다 */
     private val session = UUID.randomUUID().toString()
     var isTablet = false
@@ -599,6 +605,7 @@ private class Bridge(
             is BridgeRequest.Chip -> {
                 isChipSlot = r.show
                 chipPlace = r.place
+                if (r.dark != null) chipDark = r.dark
             }
             is BridgeRequest.BackResult -> pendingBack?.complete(r.handled)
             is BridgeRequest.Invalid -> r.id?.let { post(BridgeOut.fail(it, 0, "invalid_message", S.get(R.string.bridge_bad_request))) }
@@ -669,6 +676,7 @@ private class Bridge(
         isReadySeen = false
         isChipSlot = false
         chipPlace = null
+        chipDark = null
         pendingBack?.complete(false)
         pendingBack = null
     }
