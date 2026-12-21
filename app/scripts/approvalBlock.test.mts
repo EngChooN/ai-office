@@ -25,11 +25,8 @@ const { approvalDetailOf, approvalBlockReason } = await import('../src/shared/ap
 const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const db = await import('../src/main/db.ts')
 const { REMOTE_MARK, runAsRemote } = await import('../src/main/remoteContext.ts')
-const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 
-await startLocalMcp()
 after(() => {
-  stopLocalMcp()
   db.closeDb()
   fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
@@ -191,4 +188,24 @@ test('approveAlways: 막힌 결재는 규칙도 만들지 않고 막는다', () 
   a.alwaysRule = { toolName: a.toolName, patterns: [] } as unknown as Approval['alwaysRule']
   assert.equal(blockedReason(() => office.approveAlways(a.id)), 'detail_truncated')
   assert.equal(inner().rules.length, 0)
+})
+
+test('일괄 승인(approveAlways): 같은 규칙의 다른 대기 결재 중 막힌 것만 건너뛰고 정상 건은 승인, 오류로 멈추지 않는다', () => {
+  const id = hire()
+  const rule = (a: Approval) => {
+    a.alwaysRule = { toolName: a.toolName, patterns: [] } as unknown as Approval['alwaysRule']
+    return a
+  }
+  const okAsk = rule(mailAsk(id, { to: 'a@x.com', subject: 's', body: 'b' }))
+  const unknownAsk = rule(mailAsk(id, { subject: 's', body: 'b' }))
+  const manyAsk = rule(mailAsk(id, { to: users(201), subject: 's', body: 'b' }))
+  const okAsk2 = rule(mailAsk(id, { to: 'b@x.com', subject: 's2', body: 'b' }))
+  assert.equal(office.approveAlways(okAsk.id), true)
+  assert.equal(stillPending(id, okAsk.id), false)
+  assert.equal(stillPending(id, okAsk2.id), false) // 같은 규칙의 정상 건은 함께 승인
+  assert.equal(stillPending(id, unknownAsk.id), true)
+  assert.equal(stillPending(id, manyAsk.id), true)
+  // 막힌 건은 나중에 눌러도 여전히 막힌다
+  assert.equal(blockedReason(() => office.decide(unknownAsk.id, true)), 'recipient_unknown')
+  assert.equal(blockedReason(() => office.decide(manyAsk.id, true)), 'detail_truncated')
 })
