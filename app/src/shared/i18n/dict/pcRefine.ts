@@ -18,6 +18,8 @@ export default {
   'refine.applyNote': { ko: '바꿔도 바로 보내지 않아요. {start} 눌러야 시작돼요.', en: "Using it won't send anything. It starts only when you press {start}.", ja: '変えてもすぐには送りません。{start}を押すと始まります。', zh: '换了也不会马上发送。按下 {start} 才会开始。' },
   'refine.same': { ko: '이미 충분히 또렷해요. 그대로 보내도 돼요.', en: "It's already clear enough. You can send it as is.", ja: 'もう十分はっきりしています。そのまま送って大丈夫です。', zh: '已经足够清楚了，可以直接发送。' },
   'refine.fail': { ko: '다듬지 못했어요. 원문은 그대로예요.', en: "Couldn't polish it. Your original is unchanged.", ja: '整えられませんでした。元の文はそのままです。', zh: '没能润色。原文保持不变。' },
+  'refine.cancel': { ko: '그만두기', en: 'Stop', ja: 'やめる', zh: '取消' },
+  'refine.timeout': { ko: '너무 오래 걸려서 멈췄어요. 원문은 그대로예요.', en: 'It took too long, so we stopped. Your original is unchanged.', ja: '時間がかかりすぎたので止めました。元の文はそのままです。', zh: '耗时太久，已停止。原文保持不变。' },
   'refine.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },
   'refine.sendingRefined': { ko: '다듬은 글로 보내요', en: 'Sending the polished text', ja: '整えた文で送ります', zh: '将发送润色后的文字' },
   'refine.undo': { ko: '원문으로 되돌리기', en: 'Back to original', ja: '元の文に戻す', zh: '恢复原文' },

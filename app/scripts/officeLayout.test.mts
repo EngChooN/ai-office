@@ -101,3 +101,23 @@ test('되돌리기: 방금 전 배치로 — 그사이 없어진 가구는 건�
   const poorer = restoreLayout({ ...changed, owned: { fern: 1, cactus: 1 } }, LEVEL, backup)
   assert.equal(poorer.grid.filter((g) => g.itemId === 'fern').length, 1, '산 개수를 넘겨 되돌리지 않는다')
 })
+
+test('산 것 없이 놓여 있던 가구(예전 기본 책상·의자)도 저장했다 그대로 불러오면 빠지지 않는다 — 놓여 있던 개수까지만', () => {
+  // owned에 없는 desk·chair가 놓여 있는 사무실 (예전 버전 기본 자리)
+  const legacy = { ...withItems({ ...EMPTY_SHOP, owned: { fern: 1, desk: 1, chair: 1 } }, ['desk', 'chair', 'fern']), owned: { fern: 1 } }
+  const file = layoutFileOf(legacy, LEVEL, 1)
+  const plan = planLayout(legacy, LEVEL, file, uid)
+  assert.deepEqual(plan.missing, [], '지금 놓여 있는 기본 책상·의자는 없는 가구가 아니다')
+  assert.equal(plan.placed, 3)
+  // 파일에 책상이 더 있어도 놓여 있던 개수(1)를 넘겨 생기지 않는다
+  file.items.push({ itemId: 'desk', floor: 1, gx: 30, gy: 30, rot: 0 })
+  const more = planLayout(legacy, LEVEL, file, uid)
+  assert.equal(more.shop.grid.filter((g) => g.itemId === 'desk').length, 1)
+  assert.deepEqual(more.missing, [{ itemId: 'desk', count: 1 }])
+  // 바꾼 뒤 되돌리기도 그대로 돌아온다
+  const backup = backupOf(legacy, 9)
+  const emptied = planLayout(legacy, LEVEL, { ...file, items: [] }, uid).shop
+  assert.equal(emptied.grid.length, 0)
+  const restored = restoreLayout(emptied, LEVEL, backup)
+  assert.deepEqual(restored.grid.map((g) => g.itemId).sort(), ['chair', 'desk', 'fern'])
+})

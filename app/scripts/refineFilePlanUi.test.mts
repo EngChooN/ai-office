@@ -76,3 +76,10 @@ test('글귀: refine.·filePlan. 네 언어 모두 있고 시안 문구 그대�
   assert.equal(d['filePlan.fill.one'].ko, '이 파일을 읽고 할 일을 계획으로 나눠 주세요')
   assert.equal(d['filePlan.big'].ko, '큰 파일은 AI를 더 많이 써요')
 })
+
+test('다듬기 시간 제한: 넘으면 timeout, 안 넘으면 값', async () => {
+  const { withRefineTimeout } = await import('../src/shared/refineFilePlanUi.ts')
+  assert.equal(await withRefineTimeout(Promise.resolve('ok'), 50), 'ok')
+  await assert.rejects(withRefineTimeout(new Promise(() => {}), 10), /timeout/)
+  await assert.rejects(withRefineTimeout(Promise.reject(new Error('boom')), 50), /boom/)
+})

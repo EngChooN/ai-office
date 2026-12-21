@@ -54,6 +54,7 @@ import { AppVersionRow } from './AppUpdate'
 import { DemoDaySettings } from './results/DemoDaySettings'
 import { FeedbackButton } from './FeedbackButton'
 import { DonateButton } from './DonateButton'
+import { CompanySection } from './CompanySection'
 import { FoldProvider, FoldRow, Hint, More, SavedProvider, SavedStatus, SetFoot, SetGroup, SetRow, SwitchRow, useMarkSaved, useSaveSetting, type RowIconDef } from './settingsKit'
 import { APP_VERSION } from '@/lib/changelog'
 import { LANG_NAMES, LANGS, t, type LangSetting, type TKey } from '@shared/i18n'
@@ -661,6 +662,8 @@ function AllList() {
   return (
     <>
       <SetGroup title={t('v3set.e.group.screen')}>{screenRows}</SetGroup>
+      {/* 시안 12번 '우리 회사' — 휴대폰에서는 못 바꿔서 PC 화면에만 */}
+      {!IS_REMOTE_SCREEN && <CompanySection />}
       <SetGroup title={t('v3set.e.group.aiAll')}>
         <ProvidersFold />
         <ReportStyleRow />

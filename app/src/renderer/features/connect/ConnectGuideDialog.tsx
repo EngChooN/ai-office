@@ -16,7 +16,7 @@ import { WORKSPACE_MAX } from '@shared/workspace'
 import { askConfirm } from '../settingsKit'
 import { requestSettingsSection } from '../SettingsPage'
 import { SECTION_ID } from '../settingsSections'
-import { TAILSCALE_LINKS } from './ConnectParts'
+import { ModePicker, TAILSCALE_LINKS } from './ConnectParts'
 import { draftText, linkText } from './ConnectEntry'
 import { PcShare, PcView, PhoneLink } from './GuideLinks'
 import { AccountRow, copyText, Dash, Device, GuideFrame, Help, LinkButton, OfficeScreen, P, PicAddress, PicConnect, PicDownload, PicLogin, PicPair, PicPhoneDone, PicPhoneLogin, PicPhoneSwitch, PicScan, PowerStatus, PrimaryButton, Rich, Status, Steps, Tag, type GuideScene, type GuideShell } from './GuideParts'
@@ -78,6 +78,9 @@ function GuideWindow({ start }: { start: GuideStart }) {
   const [isQuitting, setIsQuitting] = useState(false)
   const [isAccountShown, setIsAccountShown] = useState(false)
   const [isStarting, setIsStarting] = useState(false)
+  // 휴대폰 첫 장 (시안 5번): 고른 장소(아직 안 골랐으면 null) · 이미 연결된 폰이 있을 때 [새 폰 연결]을 눌렀는지
+  const [place, setPlace] = useState<RemoteMode | null>(null)
+  const [isAddingPhone, setIsAddingPhone] = useState(false)
   // '이어서 하기'로 바로 열었는데 그사이 설정에서 연결 방식을 바꿨을 수 있다 — 상태를 읽은 뒤 한 번 확인한다
   const [isModeUnchecked, setIsModeUnchecked] = useState(start === 'resume' && first.page !== 'pick')
   const now = useSecond()
@@ -263,30 +266,7 @@ function GuideWindow({ start }: { start: GuideStart }) {
       case 'pick':
         return pickScene()
       case 'phoneStart':
-        return {
-          sceneKey: page,
-          title: t('cg.phone0.title'),
-          text: (
-            <>
-              <P text={t('cg.phone0.what')} />
-              <P text={t('cg.phone0.ts')} />
-              <P text={t('cg.phone0.android')} />
-              <P text={t('cg.phone0.safety')} isSoft />
-            </>
-          ),
-          pic: <PicPair left={t('cg.pic.myPc')} right={t('cg.pic.myPhone')} isPhone note={t('cg.pic.sameStaff')} />,
-          help: (
-            <div className="flex flex-wrap gap-x-6">
-              <LinkButton disabled={!status} onClick={() => void begin({ target: 'phone', direction: 'out', method: 'lan' })}>{t('cg.phone0.wifi')}</LinkButton>
-              <LinkButton onClick={() => void pickTarget('pc')}>{t('cg.phone0.toPc')}</LinkButton>
-            </div>
-          ),
-          primary: (
-            <PrimaryButton disabled={!tsState || isStarting} onClick={() => void begin({ target: 'phone', direction: 'out', method: 'tailscale' })}>
-              {t('cg.begin')}
-            </PrimaryButton>
-          ),
-        }
+        return placeScene()
       case 'pcStart':
         return directionScene()
       case 'tsInstall':
@@ -461,6 +441,79 @@ function GuideWindow({ start }: { start: GuideStart }) {
           )}
         </>
       ),
+    }
+  }
+
+  /**
+   * 휴대폰 첫 장 (시안 5번): 이미 연결된 폰이 있으면 '연결된 폰 n대' + [새 폰 연결], 없으면 '연결된 폰이 없어요' 한 줄.
+   * '어디에서 쓰실 건가요?' — 같은 와이파이 / 밖에서도 / 공유기(설정 ModePicker 재사용). 고르면 아래에 준비할 일이 나오고 [다음]으로 시작.
+   * 공유기는 이 창에 길이 없어 설정 › 연결 방식의 공유기 안내로 보낸다. 고른 뒤 PC 허락 단계는 그대로
+   */
+  function placeScene(): GuideScene {
+    const devices = status ? devicesOf({ status, slots, peers, workspaces, now }) : []
+    const phoneCount = devices.filter((d) => d.kind === 'phone').length
+    const phoneLink = linkOf(devices, 'phone', !!status?.isEnabled, now)
+    const isConnectedView = phoneCount > 0 && !isAddingPhone && start !== 'phone'
+    if (isConnectedView)
+      return {
+        sceneKey: 'phoneStart-connected',
+        title: t('cg.phone0.title'),
+        full: (
+          <>
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-(--surface) px-4 py-3.5 shadow-(--shadow-card)">
+              <SmartphoneIcon aria-hidden className={cn('size-5 shrink-0', phoneLink.kind === 'on' ? 'text-(--ok)' : 'text-(--text-2)')} />
+              <span className="min-w-0 flex-[1_1_200px]">
+                <b className="block text-[16px] leading-6">{t('place.connected', { n: phoneCount })}</b>
+                <span className="block text-[14px] leading-5 text-(--text-2)">{linkText(phoneLink)}</span>
+              </span>
+              <Button className="min-h-10" onClick={() => setIsAddingPhone(true)}>
+                {t('place.addPhone')}
+              </Button>
+            </div>
+            <P text={t('place.addNote')} isSoft />
+          </>
+        ),
+        help: (
+          <div className="flex flex-wrap gap-x-6">
+            <LinkButton onClick={() => openSettings(SECTION_ID.remote)}>{t('cg.manage')}</LinkButton>
+            <LinkButton onClick={() => void pickTarget('pc')}>{t('cg.phone0.toPc')}</LinkButton>
+          </div>
+        ),
+      }
+    const steps = place === 'lan' ? [t('place.wifi.1'), t('place.allow'), t('place.check')] : place === 'tailscale' ? [t('place.outside.1'), t('place.outside.2'), t('place.outside.3'), t('place.allow')] : []
+    return {
+      sceneKey: 'phoneStart',
+      title: t('place.title'),
+      text: (
+        <>
+          {phoneCount === 0 && <P text={t('place.none')} isSoft />}
+          <P text={t('place.desc')} />
+        </>
+      ),
+      full: (
+        <div className="mt-4 grid gap-3">
+          {status && <ModePicker variant="place" status={status} value={place} onPick={setPlace} />}
+          {place === 'tailscale' && <P text={t('place.outsideTool')} />}
+          {steps.length > 0 && <Steps items={steps} />}
+          {place === 'router' && <P text={t('place.routerDesc')} />}
+          {place && place !== 'router' && <P text={t(place === 'lan' ? 'place.wifiNote' : 'place.outsideNote')} isSoft />}
+          {place && <P text={t('cg.phone0.android')} isSoft />}
+          {place && place !== 'router' && <P text={t('cg.phone0.safety')} isSoft />}
+        </div>
+      ),
+      help: (
+        <div className="flex flex-wrap gap-x-6">
+          <LinkButton onClick={() => void pickTarget('pc')}>{t('cg.phone0.toPc')}</LinkButton>
+        </div>
+      ),
+      primary:
+        place === 'router' ? (
+          <PrimaryButton onClick={() => openSettings('settings-connect-mode')}>{t('place.routerGo')}</PrimaryButton>
+        ) : (
+          <PrimaryButton disabled={!place || !status || isStarting || (place === 'tailscale' && !tsState)} onClick={() => place && void begin({ target: 'phone', direction: 'out', method: place })}>
+            {t('cg.next')}
+          </PrimaryButton>
+        ),
     }
   }
 

@@ -24,6 +24,8 @@ import { DESK_FLIP, deskCellOf, partitionJoins, HALL_CHAIR, HALL_CHAIR_KEY, artH
 import { drawEmote, drawHelperBubble, emoteKindOf, type EmoteKind } from './iso/emoteArt'
 import { helperBadgeCount } from '@shared/helpers'
 import { awaitingTasks, waitLabel, waitTime } from '@shared/workWait'
+import { canOpenOfficeAsk } from '@shared/officeAskUi'
+import { openOfficeAsk } from './officeAskOpen'
 import { heldOfStaff, type HeldItem } from '@shared/planHold'
 import { shownHold } from '@/features/staffView'
 import { holdShortText, holdText } from '@/components/hold-badge'
@@ -115,6 +117,10 @@ const HOLD_ICON_GAP = 3
 /** 고정 깊이 (기술 설계 1-2절) */
 /** 직원 그림자는 직원 깊이에서 이만큼 아래 */
 const SHADOW_BELOW = 0.01
+/** 대기 표시 누르는 영역 한 변 (화면 CSS px) */
+const ASK_HIT_PX = 44
+/** 대기 표시를 누른 채 이만큼(CSS px) 넘게 움직이면 지도 끌기로 보고 판을 열지 않는다 */
+const ASK_DRAG_PX = 8
 const DEPTH = { floor: -10_000, night: 50_000, levelUp: 55_000, label: 60_000, tooltip: 61_000 } as const
 /** 안내 창 상태 이름 — 사무실 위 집계(map.stat.*)와 직원 카드(status.*)에 있는 번역을 그대로 쓴다 */
 const STATUS_LABEL: Record<Staff['status'], TKey> = { working: 'map.stat.working', waiting: 'map.stat.waiting', idle: 'map.stat.idle', offline: 'status.offline', error: 'status.error', netWait: 'status.netWait' }
@@ -249,6 +255,8 @@ interface Actor {
   await: Phaser.GameObjects.Image
   /** 그 직원의 대표 응답 대기 일 중 가장 오래 기다린 것 (없으면 null) */
   awaitTask: Task | null
+  /** 대기 표시(느낌표·말풍선·'!')를 누르는 투명 영역 — 그림은 그대로, 화면에서 44×44 (카메라 배율로 나눠 잡는다). 누르면 사무실 위에 질문·결재 판 */
+  askHit: Phaser.GameObjects.Zone
   /** 감정 말풍선이 끝나는 시각 (scene time ms) */
   emoteUntil: number
   /** 칸 좌표 (실수, 칸 중심 = gx + 0.5) */
@@ -420,6 +428,8 @@ export class IsoOfficeScene extends Phaser.Scene {
   /** 사용자 배율 = 전체 보기 배율의 몇 배 (창 크기가 바뀌어도 이 비율을 지킨다) */
   private userZoomRel = 1
   private panFrom: { x: number; y: number } | null = null
+  /** 대기 표시를 누른 순간의 직원과 자리 — 걷는 직원이어도 이 직원으로 고정하고, 끌지 않고 떼면 판을 연다 */
+  private askPress: { staffId: string; x: number; y: number } | null = null
   private pinchFrom: [{ x: number; y: number }, { x: number; y: number }] | null = null
   private mapViewport: { w: number; h: number; isVisible: boolean } | null = null
   private unsubscribe: (() => void) | null = null
@@ -1274,10 +1284,16 @@ export class IsoOfficeScene extends Phaser.Scene {
     const emote = this.add.image(0, -58, this.emoteTexture('happy')).setOrigin(0.5, 1).setAlpha(0)
     const helper = this.add.image(0, -58, this.helperTexture(2)).setOrigin(0.5, 1).setAlpha(0)
     const awaitImg = this.add.image(0, -58, this.emoteTexture('ask')).setOrigin(0.5, 1).setAlpha(0).setVisible(false)
-    // 말풍선에 마우스를 올려도 몸통처럼 설명 상자(일 이름·대기 시간)를 띄운다
-    awaitImg.setInteractive({ useHandCursor: true })
-    awaitImg.on('pointerover', () => (this.hoverId = s.id))
-    awaitImg.on('pointerout', () => {
+    // 대기 표시 누르는 영역: 그림보다 넓게(화면 44×44) — 자리·크기는 drawAskHit이 매 프레임 맞추고, 누를 게 없으면 끈다.
+    // 마우스를 올리면 몸통처럼 설명 상자(일 이름·대기 시간)를 띄운다
+    const askHit = this.add.zone(0, 0, ASK_HIT_PX, ASK_HIT_PX).setInteractive({ useHandCursor: true })
+    askHit.input!.enabled = false
+    askHit.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (!this.isCanvasPress(pointer) || useOffice.getState().isDecorating) return
+      this.askPress = { staffId: s.id, x: pointer.x, y: pointer.y }
+    })
+    askHit.on('pointerover', () => (this.hoverId = s.id))
+    askHit.on('pointerout', () => {
       if (this.hoverId === s.id) this.hoverId = null
     })
     // 한도 보류 말풍선은 몸통처럼 누르면 직원 상세(바로 시작 버튼)를 연다 — 보통 말풍선은 누를 수 없다 (setBubble이 켜고 끈다)
@@ -1289,7 +1305,8 @@ export class IsoOfficeScene extends Phaser.Scene {
     bubbleBg.on('pointerout', () => {
       if (this.hoverId === s.id) this.hoverId = null
     })
-    const label = this.add.container(0, 0, [name, bubble, helper, awaitImg, emote]).setDepth(DEPTH.label)
+    // 누르는 영역은 맨 뒤(맨 위)에 — 같은 자리의 직원 몸통·말풍선보다 먼저 눌린다
+    const label = this.add.container(0, 0, [name, bubble, helper, awaitImg, emote, askHit]).setDepth(DEPTH.label)
     container.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-18, -90, 36, 94), hitAreaCallback: Phaser.Geom.Rectangle.Contains })
     container.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       // Phaser는 캔버스 밖(위에 덮인 외관 거리·버튼)을 누른 것도 같은 자리로 판정한다 — 캔버스를 직접 누른 것만 받는다
@@ -1321,6 +1338,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       helperN: 2,
       await: awaitImg,
       awaitTask: null,
+      askHit,
       emoteUntil: 0,
       x: 0,
       y: 0,
@@ -1977,6 +1995,7 @@ export class IsoOfficeScene extends Phaser.Scene {
     a.label.setPosition(foot.x, foot.y).setVisible(a.container.visible)
     a.bubble.setY(this.labelTop(a) - 8)
     this.drawAwait(a)
+    this.drawAskHit(a)
     this.drawHelper(a)
     // 퇴근하면 몸통이 입구에 숨어 있다 — 미니 뷰는 빈 자리를 비춘다
     const at = !a.container.visible && a.seat ? { x: a.seat.gx + 0.5, y: a.seat.gy + 0.5 } : a
@@ -2016,6 +2035,33 @@ export class IsoOfficeScene extends Phaser.Scene {
     const alpha = isOn && !isCovered ? Math.min(1, a.await.alpha + 0.15) : Math.max(0, a.await.alpha - (isCovered ? 1 : 0.06))
     a.await.setAlpha(alpha).setVisible(alpha > 0)
     if (alpha > 0) a.await.setY(this.labelTop(a) - 2 - (1 - Math.cos((now / HELPER_BOB_MS) * Math.PI * 2)))
+  }
+
+  /**
+   * 대기 표시 누르는 영역: 지금 보이는 대기 표시(느낌표 말풍선 → 말풍선 → 노란 '!') 가운데에 화면 44×44.
+   * 캔버스는 기기 픽셀이라 44 × 배율(dpr) ÷ 카메라 확대. 지도 장면에서만, 꾸미기·업무 모드·내보내기 중엔 끈다
+   */
+  private drawAskHit(a: Actor) {
+    const zone = a.askHit
+    const s = a.staff
+    const isAskable =
+      this.fixedFloor === null && !this.isWorkMode && !this.isRedacting && a.label.visible && canOpenOfficeAsk(s, Boolean(a.awaitTask)) && !useOffice.getState().isDecorating
+    let at: { x: number; y: number } | null = null
+    if (isAskable) {
+      if (a.await.visible && a.await.alpha > 0.3) at = { x: a.await.x, y: a.await.y - a.await.displayHeight / 2 }
+      // 말이 떠 있으면 느낌표가 비켜 준다 — 그 말풍선(예: '대표 답변 대기')을 누르면 된다
+      else if (a.bubble.visible) at = { x: 0, y: a.bubble.y - a.bubbleText.height / 2 }
+      else if (a.mark.visible && s.status === 'waiting') at = { x: a.mark.x, y: a.mark.y - a.mark.height / 2 }
+    }
+    if (!zone.input) return
+    if (!at) {
+      zone.input.enabled = false
+      return
+    }
+    const size = (ASK_HIT_PX * (window.devicePixelRatio || 1)) / Math.max(1e-3, this.cameras.main.zoom)
+    if (Math.abs(zone.width - size) > 0.01) zone.setSize(size, size)
+    zone.setPosition(at.x, at.y)
+    zone.input.enabled = true
   }
 
   private helperTexture(n: number) {
@@ -2557,9 +2603,16 @@ export class IsoOfficeScene extends Phaser.Scene {
       this.panBy(this.panFrom.x - pointer.x, this.panFrom.y - pointer.y)
       this.panFrom = { x: pointer.x, y: pointer.y }
     })
-    this.input.on('pointerup', () => {
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       this.panFrom = null
       this.pinchFrom = null
+      // 대기 표시를 눌렀다 뗐다 — 끌었으면(지도 이동) 열지 않는다. 누른 순간 고정한 직원의 판을 연다
+      const press = this.askPress
+      this.askPress = null
+      const dpr = window.devicePixelRatio || 1
+      if (!press || Math.hypot(pointer.x - press.x, pointer.y - press.y) > ASK_DRAG_PX * dpr || useOffice.getState().isDecorating) return
+      const box = this.game.canvas.getBoundingClientRect()
+      openOfficeAsk(press.staffId, box.left + press.x / dpr, box.top + press.y / dpr)
     })
   }
 

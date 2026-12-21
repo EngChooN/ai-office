@@ -68,3 +68,23 @@ export const appendRequest = (current: string, request: string): string => {
   const now = current.trimEnd()
   return now ? `${now} ${request}` : request
 }
+
+/** 다듬기를 기다리는 최대 시간 — 넘으면 '오래 걸려 멈췄어요'(원문 그대로). AI가 답하지 않아도 '다듬는 중'이 끝나지 않는 일을 막는다 */
+export const REFINE_TIMEOUT_MS = 90_000
+
+/** 시간 제한을 둔 기다림: 제한 안에 끝나면 그 값, 넘으면 'timeout' 오류 */
+export function withRefineTimeout<T>(p: Promise<T>, ms = REFINE_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms)
+    p.then(
+      (v) => {
+        clearTimeout(timer)
+        resolve(v)
+      },
+      (e: unknown) => {
+        clearTimeout(timer)
+        reject(e)
+      },
+    )
+  })
+}

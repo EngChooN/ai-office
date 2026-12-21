@@ -20,6 +20,7 @@ import { askConfirm, ConfirmList, FoldRow, FullRow, Hint, SetFoot, SetGroup, Set
 import { MODES, ModePicker, useConnectActions } from './ConnectParts'
 import { openConnectGuide, useConnectGuideUi } from './guideStore'
 import { useConnectData } from './useConnectData'
+import { KeepAwakeRow } from './KeepAwakeRow'
 
 // 설정 › 연결 (시안 settings/mockup-e.html '연결' 묶음): 문제 띠 → 휴대폰 연결 스위치 → 접는 줄(연결한 휴대폰 · 여러 PC 연결 · 연결 방식) → 앱 밖 직원.
 // 새 기기 연결(휴대폰·다른 PC)은 모두 연결 안내 창(ConnectGuideDialog)에서 한다 — 여기서는 openConnectGuide로 열기만 하고, 닫히면 목록을 다시 읽는다.
@@ -226,6 +227,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
     return (
       <>
         {phoneSwitch}
+        <KeepAwakeRow status={status} />
         {dialogs}
       </>
     )
@@ -259,6 +261,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
       )}
       <SetGroup id={SECTION_ID.remote} title={t('v3set.e.group.connect')}>
         {phoneSwitch}
+        <KeepAwakeRow status={status} />
         {phoneFold}
         {pcsFold}
         {modeFold}

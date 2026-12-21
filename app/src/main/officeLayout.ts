@@ -103,13 +103,35 @@ export interface LayoutPlan {
 
 const floorState = (shop: ShopState, level: number, floor: number): FloorState => ({ level, floor, items: shop.grid, owned: shop.owned })
 
+const countOf = (grid: readonly { itemId: string }[], itemId: string) => grid.reduce((n, g) => n + (g.itemId === itemId ? 1 : 0), 0)
+
+/**
+ * 산 개수보다 많이 놓여 있는 가구 수 (품목별). 예전 버전이 기본으로 깔아 준 책상·의자(desk·chair)는 owned에 없이 놓여 있다 —
+ * 이것도 '가진 가구'로 쳐야 지금 배치를 저장했다 그대로 불러와도 빠지지 않는다. 놓여 있던 개수까지만이라 새로 생기는 가구는 없다
+ */
+export function extraPlaced(shop: ShopState): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const id of new Set(shop.grid.map((g) => g.itemId))) {
+    const n = countOf(shop.grid, id) - (shop.owned[id] ?? 0)
+    if (n > 0) out[id] = n
+  }
+  return out
+}
+
+/** 놓기 계산용 '가진 개수' = 산 개수 + 산 것 없이 놓여 있던 개수. 계산이 끝나면 owned는 원래 값으로 돌려놓는다 */
+const ownedWith = (owned: ShopState['owned'], extra: Record<string, number>) => {
+  const out = { ...owned }
+  for (const [id, n] of Object.entries(extra)) out[id] = (out[id] ?? 0) + n
+  return out
+}
+
 /**
  * 파일 배치를 내 사무실에 놓아 본다 (저장하지 않는다). 지금 놓인 가구는 모두 서랍으로 넣고(산 물건은 그대로),
  * 파일의 가구를 서랍에 있는 만큼만 같은 자리에 놓는다. 서랍에 없으면 건너뛴다 — 없는 가구가 생기지 않는다
  */
 export function planLayout(shop: ShopState, level: number, file: LayoutFile, newUid: () => string): LayoutPlan {
   const floors = isoLevelOf(level).floors
-  let cur: ShopState = { ...shop, grid: [] }
+  let cur: ShopState = { ...shop, grid: [], owned: ownedWith(shop.owned, extraPlaced(shop)) }
   const missing = new Map<string, number>()
   let blocked = 0
   let placed = 0
@@ -151,7 +173,7 @@ export function planLayout(shop: ShopState, level: number, file: LayoutFile, new
     }
     surfaces[z] = next
   }
-  return { shop: { ...cur, surfaces }, placed, total: file.items.length, missing: [...missing].map(([itemId, count]) => ({ itemId, count })), blocked, surfacesSkipped }
+  return { shop: { ...cur, owned: shop.owned, surfaces }, placed, total: file.items.length, missing: [...missing].map(([itemId, count]) => ({ itemId, count })), blocked, surfacesSkipped }
 }
 
 /** 되돌리기용 — 적용 직전의 배치 */
@@ -159,18 +181,20 @@ export interface LayoutBackup {
   at: number
   grid: GridItem[]
   surfaces: ShopState['surfaces']
+  /** 그때 산 것 없이 놓여 있던 가구 수 (extraPlaced) — 되돌릴 때 이만큼은 가진 것으로 본다 */
+  extra?: Record<string, number>
 }
 
-export const backupOf = (shop: ShopState, at: number): LayoutBackup => ({ at, grid: shop.grid.map((g) => ({ ...g })), surfaces: structuredClone(shop.surfaces) })
+export const backupOf = (shop: ShopState, at: number): LayoutBackup => ({ at, grid: shop.grid.map((g) => ({ ...g })), surfaces: structuredClone(shop.surfaces), extra: extraPlaced(shop) })
 
 /** 방금 전 배치로 되돌린 상태. 그사이 서랍이 모자란 가구는 건너뛴다(공짜 가구 없음) */
 export function restoreLayout(shop: ShopState, level: number, backup: LayoutBackup): ShopState {
-  let cur: ShopState = { ...shop, grid: [] }
+  let cur: ShopState = { ...shop, grid: [], owned: ownedWith(shop.owned, backup.extra ?? {}) }
   for (const it of backup.grid) {
     if (drawerCount(cur, it.itemId) <= 0 || it.floor < 1 || it.floor > isoLevelOf(level).floors) continue
     const r = canPlace(floorState(cur, level, it.floor), it)
     if (!r.ok && r.reason !== 'blocks_path') continue
     cur = { ...cur, grid: [...cur.grid, { ...it }] }
   }
-  return { ...cur, surfaces: backup.surfaces }
+  return { ...cur, owned: shop.owned, surfaces: backup.surfaces }
 }

@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Segmented } from '@/components/ui/segmented'
 import { useSheetDrag } from '@/components/use-sheet-drag'
 import { cn } from '@/lib/utils'
-import { IS_TOUCH } from '@/shell'
+import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice } from '@/store'
 import { useMobileUi } from '@/mobile/ui'
 import { pcUpdateText } from '@/mobile/remoteOffice'
@@ -22,6 +22,7 @@ import { isOfficeArtReady, subscribeOfficeArt } from './iso/officeSprite'
 import { stowTargets } from '@shared/iso/stowTargets'
 import { decor, useDecor } from './iso/decor'
 import { useSeatStatus } from './iso/seatStatus'
+import { LayoutFileRow } from './LayoutFilePanel'
 import { t } from '@shared/i18n'
 import { itemName } from '@shared/i18n/names'
 
@@ -128,6 +129,12 @@ export function DecorDrawer() {
       {hasPick && (
         <div className="phone:flex hidden shrink-0 flex-col gap-2 border-t border-(--line) px-4 pt-2 pb-3">
           <DecorTools />
+        </div>
+      )}
+      {/* 배치 파일 줄 (brief 11): 저장·불러오기는 이 PC 창에서만 — 폰·원격 화면에선 숨김 */}
+      {!IS_REMOTE_SCREEN && (
+        <div className="phone:hidden contents">
+          <LayoutFileRow />
         </div>
       )}
       <div className={cn('flex shrink-0 flex-wrap justify-between gap-2 border-t border-(--line) px-4 py-3', hasPick && 'phone:hidden')}>

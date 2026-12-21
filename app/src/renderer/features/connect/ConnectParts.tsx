@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { GlobeIcon, WifiIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 import type { RemoteMode, RemoteStatus } from '@shared/types'
@@ -42,8 +44,44 @@ export function useConnectActions(status: RemoteStatus | null, setStatus: (s: Re
   return { isBusy, isModeChanged, changeMode, turnOn }
 }
 
-/** 연결 방식 세 갈래 (추천이 맨 위) */
-export function ModePicker({ status, onPick }: { status: RemoteStatus; onPick: (m: RemoteMode) => void }) {
+/** 장소로 묻는 세 갈래 (시안 5번 — 연결 안내 창 첫 장): 같은 와이파이 / 밖에서도 / 공유기. 방식은 MODES와 같은 값 */
+export const PLACES = [
+  { mode: 'lan', label: 'place.wifi', desc: 'place.wifiDesc', Icon: WifiIcon },
+  { mode: 'tailscale', label: 'place.outside', desc: 'place.outsideDesc', Icon: GlobeIcon },
+] as const
+
+/**
+ * 연결 방식 세 갈래 (추천이 맨 위). 설정 › 연결 방식과 연결 안내 창 첫 장이 같이 쓴다.
+ * variant 'place' = 안내 창: '지금 같은 와이파이에 있어요 / 밖에서도 쓸래요' 두 카드(넓으면 두 열, 좁으면 한 열) + 아래 '공유기를 직접 설정할게요' 한 줄.
+ * 이때 고른 표시는 value(아직 안 골랐으면 null)로 한다 — 지금 이 PC의 방식과 상관없이 새로 고른다
+ */
+export function ModePicker({ status, onPick, variant = 'mode', value }: { status: RemoteStatus; onPick: (m: RemoteMode) => void; variant?: 'mode' | 'place'; value?: RemoteMode | null }) {
+  if (variant === 'place')
+    return (
+      <div className="grid gap-2.5" role="group" aria-label={t('place.title')}>
+        <div className="grid grid-cols-2 gap-3 max-[1199px]:grid-cols-1">
+          {PLACES.map((p) => (
+            <Button
+              key={p.mode}
+              type="button"
+              variant="ghost"
+              aria-pressed={value === p.mode}
+              onClick={() => onPick(p.mode)}
+              className={cn('h-auto min-h-[72px] flex-col items-start justify-start gap-1 rounded-2xl border-2 border-solid bg-(--surface) p-4 text-left whitespace-normal text-foreground shadow-(--shadow-card) hover:bg-(--fill)/60', value === p.mode ? 'border-primary bg-(--sel)' : 'border-transparent')}
+            >
+              <span className="flex items-center gap-2 text-[16px] leading-6 font-bold">
+                <p.Icon aria-hidden className="size-[18px] shrink-0 text-primary" />
+                {t(p.label)}
+              </span>
+              <span className="text-[14px] leading-5 font-normal text-(--text-2)">{t(p.desc)}</span>
+            </Button>
+          ))}
+        </div>
+        <Button type="button" variant="ghost" aria-pressed={value === 'router'} onClick={() => onPick('router')} className={cn('min-h-10 justify-self-start whitespace-normal text-left text-[14px] leading-5', value === 'router' ? 'text-primary bg-(--sel)' : 'text-foreground')}>
+          {t('place.router')}
+        </Button>
+      </div>
+    )
   return (
     <div className="grid gap-2">
       {MODES.map((m) => (

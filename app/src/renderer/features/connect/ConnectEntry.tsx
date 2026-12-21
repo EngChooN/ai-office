@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { ChevronRightIcon, MonitorIcon, MonitorSmartphoneIcon, SmartphoneIcon } from 'lucide-react'
+import { ChevronRightIcon, MonitorIcon, MonitorSmartphoneIcon, MoonIcon, SmartphoneIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -8,6 +8,7 @@ import { connectCardOf, noteDecision, recordCardShown, sanitizeConnectGuide, sno
 import { entryOf, linkOf, shownStep, totalSteps, type DeviceLink, type EntryState } from '@shared/connectFlow'
 import { devicesOf } from '@shared/connectModel'
 import { countsAsStaff } from '@shared/quickChat'
+import { isKeepAwakeActive } from '@shared/keepAwake'
 import { openConnectGuide, saveConnectGuide, useConnectGuideUi } from './guideStore'
 import { useConnectData } from './useConnectData'
 
@@ -46,14 +47,17 @@ function useEntry() {
   const devices = useMemo(() => (status ? devicesOf({ status, slots, peers, workspaces, now }) : []), [status, slots, peers, workspaces, now])
   const isEnabled = !!status?.isEnabled
   const state = entryOf(guide, linkOf(devices, 'phone', isEnabled, now), linkOf(devices, 'pc', isEnabled, now))
-  return { guide, state, isLoaded: status !== null, hasPhone: devices.some((d) => d.kind === 'phone') }
+  // 시안 2번: 연결 중 PC 잠들지 않게 하기가 실제로 막고 있을 때 이 줄 밑에 '잠자기 방지 중'
+  const isKeepAwakeOn = useOffice((s) => s.settings.isKeepAwakeOn === true)
+  const isAwake = isKeepAwakeActive(isKeepAwakeOn, status)
+  return { guide, state, isLoaded: status !== null, hasPhone: devices.some((d) => d.kind === 'phone'), isAwake }
 }
 
 /** 메뉴판 맨 아래 한 줄 (업무 모드 줄 위). 좁은 메뉴판은 아이콘 + '연결' + 상태 점 */
 export function ConnectMenuRow({ isWide }: { isWide: boolean }) {
-  const { state } = useEntry()
+  const { state, isAwake } = useEntry()
   const sub = entryText(state)
-  const label = `${t('cg.entry')} · ${sub}`
+  const label = `${t('cg.entry')} · ${sub}${isAwake ? ` · ${t('keepAwake.mark')}` : ''}`
   const open = () => openConnectGuide('pick')
   if (!isWide)
     return (
@@ -72,6 +76,12 @@ export function ConnectMenuRow({ isWide }: { isWide: boolean }) {
           {state.kind === 'on' && <i aria-hidden className="mt-[5px] size-2 shrink-0 rounded-full bg-(--ok)" />}
           <span className="min-w-0 text-pretty">{sub}</span>
         </span>
+        {isAwake && (
+          <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-(--sel) px-2 py-px text-xs leading-[17px] font-semibold text-(--primary-press) dark:text-primary">
+            <MoonIcon aria-hidden className="size-3" />
+            {t('keepAwake.mark')}
+          </span>
+        )}
       </span>
     </button>
   )

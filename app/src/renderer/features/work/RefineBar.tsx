@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { getLang, t } from '@shared/i18n'
 import { REFINE_INPUT_MAX, type RefinePurpose, type RefineResult } from '@shared/refineInstruction'
-import { isRefineFresh, refineLockOf } from '@shared/refineFilePlanUi'
+import { isRefineFresh, refineLockOf, withRefineTimeout } from '@shared/refineFilePlanUi'
 import { josa } from './boardModel'
 
 const NOTE = 'text-muted-foreground text-sm leading-5 phone:text-base phone:leading-6'
@@ -16,7 +16,7 @@ const NOTE = 'text-muted-foreground text-sm leading-5 phone:text-base phone:lead
 /** 안내 문구의 {start} — "[맡기고 시작]을"처럼 괄호와 한국어 '을/를'까지 (다른 언어는 괄호만) */
 export const startVars = (start: string) => ({ start: `[${start}]${getLang() === 'ko' ? josa(start, '을를') : ''}` })
 
-type Outcome = { basis: string } & ({ kind: 'ok'; result: RefineResult } | { kind: 'fail' })
+type Outcome = { basis: string } & ({ kind: 'ok'; result: RefineResult } | { kind: 'fail' } | { kind: 'timeout' })
 
 export function RefineBar({
   text,
@@ -73,15 +73,23 @@ export function RefineBar({
     setBusyBasis(basis)
     setOutcome(null)
     try {
-      const result = await window.office.refineInstruction(basis, purpose)
+      // AI가 답하지 않아도 '다듬는 중'에 갇히지 않게 시간 제한 (넘으면 결과는 버린다)
+      const result = await withRefineTimeout(window.office.refineInstruction(basis, purpose))
       if (isAlive.current && id === reqRef.current) setOutcome({ basis, kind: 'ok', result })
-    } catch {
-      if (isAlive.current && id === reqRef.current) setOutcome({ basis, kind: 'fail' })
+    } catch (e) {
+      const kind = e instanceof Error && e.message === 'timeout' ? 'timeout' : 'fail'
+      if (isAlive.current && id === reqRef.current) setOutcome({ basis, kind })
     } finally {
       if (isAlive.current && id === reqRef.current) setBusyBasis(null)
     }
   }
   const close = () => setOutcome(null)
+  /** 기다리다 [그만두기] — 늦게 온 결과는 버린다. 원문은 그대로 */
+  const cancel = () => {
+    reqRef.current++
+    setBusyBasis(null)
+    setOutcome(null)
+  }
   const apply = (revised: string) => {
     setOutcome(null)
     onApply(revised)
@@ -98,6 +106,11 @@ export function RefineBar({
             {isBusy ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparkleIcon aria-hidden />}
             {isBusy ? t('refine.busy') : t('refine.btn')}
           </Button>
+          {isBusy && (
+            <Button type="button" variant="ghost" onClick={cancel}>
+              {t('refine.cancel')}
+            </Button>
+          )}
           {!tools && <span className={NOTE}>{t('refine.costNote')}</span>}
         </span>
         {tools}
@@ -115,9 +128,9 @@ export function RefineBar({
           {t('refine.busy')}
         </p>
       )}
-      {shown?.kind === 'fail' && (
+      {(shown?.kind === 'fail' || shown?.kind === 'timeout') && (
         <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-sm leading-5 font-semibold text-(--err) phone:text-base phone:leading-6">{t('refine.fail')}</span>
+          <span className="text-sm leading-5 font-semibold text-(--err) phone:text-base phone:leading-6">{t(shown.kind === 'timeout' ? 'refine.timeout' : 'refine.fail')}</span>
           <Button type="button" variant="secondary" onClick={() => void run()} disabled={isLocked}>
             {t('refine.retry')}
           </Button>

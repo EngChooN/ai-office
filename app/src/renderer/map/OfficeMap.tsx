@@ -28,6 +28,7 @@ import { officeStage } from './officeStage'
 import { DecorDrawer, DecorToolBar } from './DecorDrawer'
 import { PhoneLayer } from '@/layout/PhoneLayer'
 import { OfficeSettingsButton } from './OfficeSettings'
+import { OfficeAskPanel } from './OfficeAskPanel'
 import { OfficeAside, OfficeStaffList, SeatShortBand, toneCounts, useHeldStaffIds, useOfficeStaff, useStaffFloors } from './OfficeStaffList'
 import { canExportScene, RecordingFrame, SceneExportButton, SceneExportNotice } from '@/features/sceneExport/SceneExport'
 import { useSceneExport } from '@/features/sceneExport/useSceneExport'
@@ -595,6 +596,8 @@ export function OfficeMap() {
   // 그림을 읽는 동안은 지도 가운데 '불러오는 중'이 이미 있다 — 위 줄 안내까지 두 번 띄우지 않는다
   const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const hostRef = useRef<HTMLDivElement>(null)
+  /** 사무실 그림 칸 — 대기 표시를 누르면 뜨는 질문·결재 판(OfficeAskPanel)이 이 칸 위에 자리를 잡는다 */
+  const mapBoxRef = useRef<HTMLDivElement>(null)
   const zoomRef = useRef<ZoomHandle | null>(null)
   const isRecording = useSceneExport((s) => s.phase === 'recording')
   // 장면 내보내기는 건물 안 장면만 (외관은 아직 범위 밖), 꾸미는 동안은 숨긴다
@@ -700,7 +703,7 @@ export function OfficeMap() {
         )}
         {isInsideWanted && !isStageReady && isArtReady && failedAt === null && <LoadingNote text={t('v3office.loading')} />}
         {/* 지도는 카드의 남는 높이를 다 쓴다 (좁은 한 칸 배치는 160 고정 — 그 아래 직원 칸이 첫 화면에 들어오게) */}
-        <div className="relative min-h-[200px] w-full min-w-0 flex-1 overflow-hidden rounded-(--r-in) bg-[#1b1e25] @max-[639px]/page:h-[160px] @max-[639px]/page:min-h-0 @max-[639px]/page:flex-none">
+        <div ref={mapBoxRef} className="relative min-h-[200px] w-full min-w-0 flex-1 overflow-hidden rounded-(--r-in) bg-[#1b1e25] @max-[639px]/page:h-[160px] @max-[639px]/page:min-h-0 @max-[639px]/page:flex-none">
           <div ref={hostRef} className="absolute inset-0 touch-none overflow-hidden" />
           {!isInside && <OfficeExterior zoomRef={zoomRef} />}
           <RecordingFrame />
@@ -715,6 +718,8 @@ export function OfficeMap() {
           <ZoomButtons zoom={zoomRef} isDisabled={isFailedInside || isRecording} />
           {isFailedInside && <MapCover failedAt={failedAt} onRetry={handleRetry} />}
         </div>
+        {/* 직원 머리 위 대기 표시를 누르면 사무실을 떠나지 않고 그림 위에 질문·결재 판 (화면 맨 바깥에 그리고 자리만 이 칸에 맞춘다) */}
+        {isInside && <OfficeAskPanel mapRef={mapBoxRef} />}
         {!isInsideWanted && isNextOpen && <NextBox />}
         {/* 범례와 밖 화면 버튼은 한 줄 (좁으면 버튼이 다음 줄 오른쪽으로) */}
         <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">

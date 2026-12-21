@@ -2,7 +2,7 @@
 // [파일 고르기][추천 문서 넣기]가 기본이고, 경로 직접 적기는 '고급' 안. 한도는 shared/refDocs REF_DOCS_PER_TARGET(한 곳 5개).
 // 저장은 바꿀 때마다 setRefDocs 하나로만 (검사·상한은 main이 최종 판단) — 그래서 따로 [저장] 버튼이 없다
 import { useEffect, useState, type FormEvent } from 'react'
-import { AlertTriangleIcon, ChevronRightIcon, FilePlusIcon, FileTextIcon, SparklesIcon } from 'lucide-react'
+import { AlertTriangleIcon, CheckIcon, ChevronRightIcon, FilePlusIcon, FileTextIcon, SparklesIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,8 @@ import { REF_DOC_REJECT_LABEL, REF_DOCS_PER_TARGET, splitRefDocPath, suggestRefD
 import { shortPath } from './status'
 import { t } from '@shared/i18n'
 import { Adv } from './today/parts'
+import { useOffice } from '@/store'
+import { hasCompany } from '@shared/companyInfo'
 
 /** 목록·추천 후보 중 없는 파일 (스냅샷마다 새 배열이 와도 경로가 같으면 다시 묻지 않는다) */
 function useMissingFiles(paths: string[]) {
@@ -62,6 +64,7 @@ export function RefDocsEditor({ target, docs, audience, isCollapsible = false, s
     if (picked) await save(docs.map((d) => (d === doc ? picked : d)))
   }
 
+  const hasCompanyInfo = useOffice((s) => hasCompany(s.settings.company))
   const count = (
     <span className="text-muted-foreground phone:text-base text-[13px] font-bold tabular-nums">
       {t('v3know.ref.count', { n: docs.length, max: REF_DOCS_PER_TARGET })}
@@ -91,6 +94,13 @@ export function RefDocsEditor({ target, docs, audience, isCollapsible = false, s
       {isOpen && (
         <>
           <p className="text-muted-foreground phone:text-base phone:leading-6 m-0 text-xs leading-[18px]">{t('refDocs.hint', { audience })}</p>
+          {/* 시안 12번: 설정 '우리 회사'를 적어 두면 모든 직원 대화에 붙는다 — 여기서도 보이게 */}
+          {hasCompanyInfo && (
+            <p className="phone:text-base m-0 flex items-center gap-1.5 text-xs leading-[18px] font-semibold text-(--ok)">
+              <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+              {t('company.inUse')}
+            </p>
+          )}
           {docs.length === 0 ? (
             <p className="text-muted-foreground phone:text-base m-0 rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 text-sm">{t('v3know.ref.empty')}</p>
           ) : (
