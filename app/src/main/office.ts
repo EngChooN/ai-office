@@ -140,7 +140,8 @@ import { backupOf, layoutFileOf, parseLayoutFile, planLayout, restoreLayout, typ
 import type { LayoutApplyResult, LayoutPreview } from '../shared/officeLayoutTypes.ts'
 import { isUnacked, resultItemOf, type ScheduleResultItem } from '../shared/scheduleResultQueue.ts'
 import { companyPrompt, sanitizeCompany } from '../shared/companyInfo.ts'
-import { REVISION_REASON_MAX, approvalBlockReason, APPROVAL_BLOCK_MESSAGE } from '../shared/approvalDetail.ts'
+import { REVISION_REASON_MAX, approvalBlockReason } from '../shared/approvalDetail.ts'
+import { approvalLock, approvalLockText } from '../shared/approvalDetailUi.ts'
 import { approvalHeadline } from '../shared/approvalEffect.ts'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
 import { MemoService, type MemoDeliver, type MemoHost } from './memo'
@@ -2118,8 +2119,9 @@ export class Office extends EventEmitter<{
       const a = s.approvals.find((x) => x.id === approvalId)
       if (!a) continue
       if (a.questions) return
-      const reason = approvalBlockReason(a.detail)
-      if (reason) throw new BlockedError(reason, APPROVAL_BLOCK_MESSAGE[reason])
+      // 까닭 글은 화면과 같은 사전 글귀 (받는 사람 미확인 · 목록 생략 · 본문 잘림)
+      const lock = approvalLock(a.detail)
+      if (lock) throw new BlockedError(lock.reason, approvalLockText(lock.kind))
       return
     }
   }

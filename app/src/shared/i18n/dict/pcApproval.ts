@@ -45,7 +45,14 @@ export default {
 
   // 받는 사람을 확인하지 못함
   'approvalDetail.unknown': { ko: '받는 사람을 확인하지 못했어요. 원문을 봐 주세요', en: "Couldn't confirm who will receive this. Please check the original below", ja: '宛先を確認できませんでした。原文を確認してください', zh: '无法确认收件人。请查看原文' },
-  'approvalDetail.lockNote': { ko: '받는 사람을 확인해야 허락할 수 있어요. 고쳐 달라고 요청할 수는 있어요.', en: 'You can allow it once the recipients are confirmed. You can still ask for changes.', ja: '宛先を確認できるまで許可できません。修正の依頼はできます。', zh: '确认收件人后才能允许。仍可以要求修改。' },
+  // 허락 잠금 까닭 (뒤쪽 approvalBlockReason과 같은 판정 — 버튼 근처·뒤쪽이 막았을 때 같은 글)
+  'approvalDetail.block.recipientUnknown': { ko: '받는 사람을 확인하지 못해 허락할 수 없어요. 원문을 확인하거나 고쳐 달라고 요청해 주세요.', en: "Can't allow this because the recipients couldn't be confirmed. Check the original or ask for changes.", ja: '宛先を確認できないため許可できません。原文を確認するか、修正を依頼してください。', zh: '无法确认收件人，因此不能允许。请查看原文或要求修改。' },
+  'approvalDetail.block.listCut': { ko: '받는 사람이나 첨부가 너무 많아 전부 보여 드릴 수 없어요. 전부 확인할 수 없는 결재는 허락할 수 없어요. 나눠 보내 달라고 고쳐 달라고 해 주세요.', en: "There are too many recipients or attachments to show them all. A request you can't fully check can't be allowed. Ask for it to be split up.", ja: '宛先や添付が多すぎてすべて表示できません。すべて確認できない決裁は許可できません。分けて送るよう修正を依頼してください。', zh: '收件人或附件太多，无法全部显示。无法完整确认的审批不能允许。请要求分开发送。' },
+  'approvalDetail.block.bodyCut': { ko: '본문이 너무 길어 끝까지 보여 드릴 수 없어요. 전부 확인할 수 없는 결재는 허락할 수 없어요. 줄여 달라고 고쳐 달라고 해 주세요.', en: "The message is too long to show in full. A request you can't fully check can't be allowed. Ask for it to be shortened.", ja: '本文が長すぎて最後まで表示できません。すべて確認できない決裁は許可できません。短くするよう修正を依頼してください。', zh: '正文太长，无法完整显示。无法完整确认的审批不能允许。请要求缩短。' },
+  'approvalDetail.block.toast': { ko: '허락하지 못했어요', en: "Couldn't allow it", ja: '許可できませんでした', zh: '未能允许' },
+  // 목록이 상한에서 잘림
+  'approvalDetail.cut.people': { ko: '{shown}명까지만 보여 드려요 (전체 {total}명)', en: 'Showing only {shown} (of {total} in total)', ja: '{shown}人までしか表示できません (全{total}人)', zh: '只显示前 {shown} 人 (共 {total} 人)' },
+  'approvalDetail.cut.files': { ko: '{shown}개까지만 보여 드려요 (전체 {total}개)', en: 'Showing only {shown} (of {total} in total)', ja: '{shown}件までしか表示できません (全{total}件)', zh: '只显示前 {shown} 个 (共 {total} 个)' },
 
   // '실행하면 바뀌는 것' 외부 전송 줄
   'approvalDetail.outsideMail': { ko: '{n}명에게 메일이 나가요. 허락하면 바로 보내져요.', en: 'An email goes to {n} people. It is sent as soon as you allow it.', ja: '{n}人にメールが送られます。許可するとすぐに送信されます。', zh: '将向 {n} 人发送邮件。允许后会立即发送。' },

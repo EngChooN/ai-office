@@ -26,7 +26,8 @@ export function sanitizeCompany(raw: unknown): CompanyInfo {
   const out: CompanyInfo = { ...EMPTY_COMPANY }
   let left = COMPANY_TEXT_MAX
   for (const k of FIELDS) {
-    const v = clean(o[k]).slice(0, left)
+    // 상한 경계에서 이모지 같은 두 칸 글자가 반쪽만 남지 않게 (세는 방식은 입력칸 maxLength와 같은 UTF-16)
+    const v = clean(o[k]).slice(0, left).replace(/[\uD800-\uDBFF]$/, '')
     out[k] = v
     left -= v.length
   }

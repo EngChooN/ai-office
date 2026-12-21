@@ -34,6 +34,8 @@ import { holdText, useHeldOfStaff } from '@/components/hold-badge'
 import { useNow } from './status'
 import { itemView, KindBadge, type ViewCtx } from './today/PendingDetail'
 import { runDecide, useDecidePhases } from './today/decidePhases'
+import { showDecideBlocked } from './useDecide'
+import { approvalLock } from '@shared/approvalDetailUi'
 import {
   Adv,
   ConfirmButton,
@@ -884,7 +886,13 @@ function PendingRow({ it, ctx, isFirst }: { it: PendingItem; ctx: ViewCtx; isFir
   const v = itemView(it, ctx)
   const isSending = phase?.phase === 'busy'
   const openInInbox = () => (it.kind === 'plan' ? openPlanInInbox(it.task.id) : it.kind === 'approval' ? useOffice.getState().openApprovalInInbox(it.approval.id) : setView('inbox'))
-  const decide = (allow: boolean) => it.kind === 'approval' && void runDecide(it.approval.id, allow, undefined, () => window.office.decide(it.approval.id, allow))
+  const decide = (allow: boolean) => {
+    if (it.kind !== 'approval') return
+    const id = it.approval.id
+    // 허락이 잠긴 결재(받는 사람 미확인·생략 있음)는 여기서 보내지 않고 결재함 상세로 — 까닭과 [고쳐 달라]가 거기 있다
+    if (allow && approvalLock(it.approval.detail)) return openInInbox()
+    void runDecide(id, allow, undefined, () => window.office.decide(id, allow)).then((blocked) => blocked && showDecideBlocked(id, blocked))
+  }
   const completeReview = async (task: Task) => {
     setIsBusy(true)
     try {

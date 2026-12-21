@@ -26,3 +26,10 @@ test('저장 버튼·안내 줄', () => {
   // 비우고 저장하는 것도 저장 (비우면 새 대화에 안 붙는다)
   assert.deepEqual(companyStateOf(EMPTY_COMPANY, daon, null), { canSave: true, note: 'dirty' })
 })
+
+test('회사 정보: 500자 경계에서 이모지가 반쪽으로 잘리지 않는다', async () => {
+  const { sanitizeCompany: sc } = await import('../src/shared/companyInfo.ts')
+  const out = sc({ name: 'a'.repeat(499) + '😀', work: '', customers: '', tone: '' })
+  assert.equal(out.name, 'a'.repeat(499))
+  assert.equal(sc({ name: 'a'.repeat(498) + '😀' }).name, 'a'.repeat(498) + '😀')
+})

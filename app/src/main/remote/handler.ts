@@ -6,6 +6,7 @@ import type { ReReview, Staff, Task } from '../../shared/types'
 import type { AuthGuard } from './auth.ts'
 import type { Capabilities } from './capabilities.ts'
 import { bearerToken } from './auth.ts'
+import { isBlocked } from '../../shared/errors.ts'
 import {
   BODY_MAX_BYTES,
   decisionsBody,
@@ -25,7 +26,7 @@ export interface RemoteOfficePort {
   view(): { staff: Staff[]; tasks: Task[] }
   /** 업무별 '재검토 필요' — 상태 응답 때만 부른다(git을 읽어 비동기). 없으면 모두 판단 불가 */
   reReviews?(): Promise<Record<string, ReReview>>
-  /** 처리했으면 true (이미 끝난 결정이면 false → 409) */
+  /** 처리했으면 true (이미 끝난 결정이면 false → 409). 승인을 막아야 하는 결재(받는 사람 미확인·생략)면 BlockedError를 던진다 → 422 blocked */
   decide(approvalId: string, allow: boolean): boolean
   answerQuestion(approvalId: string, answers: Record<string, string>): boolean
   reviewPlan(taskId: string, isApproved: boolean, feedback: string): boolean
@@ -130,6 +131,10 @@ function doneLimitOf(url: string): number | undefined {
   return Number.isFinite(n) ? n : undefined
 }
 
+const BLOCKED_MESSAGE_MAX = 300
+/** BlockedError 문장을 응답에 실을 모양으로 (첫 줄만·300자) */
+const blockedText = (message: string) => String(message ?? '').split('\n')[0].trim().slice(0, BLOCKED_MESSAGE_MAX)
+
 export function handleRequest(req: RemoteRequest, ctx: RemoteContext): RemoteResponse | Promise<RemoteResponse> {
   const { office, now } = ctx
   const path = req.url.split('?')[0]
@@ -179,7 +184,14 @@ export function handleRequest(req: RemoteRequest, ctx: RemoteContext): RemoteRes
     result = 'answered'
   } else {
     const allow = action.action === 'approve'
-    isHandled = office.decide(decision.approvalId, allow)
+    try {
+      isHandled = office.decide(decision.approvalId, allow)
+    } catch (e) {
+      // 받는 사람 미확인·목록 생략·본문 잘림 결재의 승인 → 500이 아니라 422 blocked + 이유 코드 (409 already_decided와 구분, 반려는 여기 오지 않는다)
+      // 문장은 Office가 사전 글귀(approvalLockText)로 만든 것 — 첫 줄만, 길이 제한해서 싣는다 (비면 코드 기본 문장)
+      if (isBlocked(e)) return fail('blocked', { reason: e.reason, ...(blockedText(e.message) ? { message: blockedText(e.message) } : {}) })
+      throw e
+    }
     result = action.action === 'skip' ? 'skipped' : allow ? 'approved' : 'rejected'
   }
   if (!isHandled) return fail('already_decided')

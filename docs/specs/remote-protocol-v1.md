@@ -222,6 +222,7 @@ Authorization: Bearer <token>
 | `plan` | `{ "action": "approve", "feedback": "…" }` 또는 `{ "action": "reject", "feedback": "…" }` (`feedback` 선택) | `reviewPlan(taskId, isApproved, feedback)` |
 - `answers`의 키는 목록에서 받은 `questions[].question` 문장 **그대로**여야 한다. 모르는 키가 있으면 `400 invalid_request`.
 - **요약이 잘린 결재(`isTruncated: true`인 `approval`)는 `approve`를 받지 않는다** → `400 review_on_pc`("PC에서 전체를 확인해 주세요"). 휴대폰에서 다 보지 못한 명령을 승인하지 않게 하려는 것이다. `reject`는 안전하므로 받는다. 앱은 승인 버튼을 숨기거나 누르면 이 안내를 보인다.
+- **받는 사람을 확인하지 못했거나(`recipient_unknown`) 받는 사람·첨부 목록이 생략되거나 본문이 잘린(`detail_truncated`) 메일·서비스 보내기 결재는 `approve`를 받지 않는다** → `422 blocked` + `reason`(이유 코드). PC 화면에서도 허락할 수 없는 결재다. `reject`·`skip`은 받는다. `409 already_decided`와 다른 응답이니 목록을 지우지 말고 `message`를 보인다.
 - 선택지에 없는 답(직접 쓴 답)은 허용한다(데스크톱과 같음).
 
 성공 `200`
@@ -294,6 +295,7 @@ Authorization: Bearer <token>
 | 404 | `staff_not_found` | 지시 대상이 없거나 외부 직원 | 안 셈 | "직원을 찾을 수 없어요" 후 상태 새로고침 |
 | 405 | `method_not_allowed` | 경로는 맞지만 메서드가 다름. `Allow` 헤더 포함 | 안 셈 | 앱 버그 |
 | 409 | `already_decided` | 이미 처리됐거나 사라진 결정 `id` | 안 셈 | "이미 처리됐어요" 후 목록 새로고침 |
+| 422 | `blocked` | 받는 사람 미확인·목록 생략·본문 잘림 결재를 승인하려 함. `reason`(`recipient_unknown`·`detail_truncated`) 포함 | 안 셈 | `message` 표시, 승인 버튼 잠금. 반려는 가능 |
 | 413 | `payload_too_large` | 요청 본문 16KB 초과 | 안 셈 | 글을 줄이도록 안내 |
 | 415 | `unsupported_media_type` | POST인데 `Content-Type`이 JSON이 아님 | 안 셈 | 앱 버그 |
 | 426 | `protocol_unsupported` | 서버가 그 프로토콜 버전을 지원하지 않음. `supported`(정수 배열) 포함 | 안 셈 | 2-4절 |
@@ -395,6 +397,7 @@ QR에는 아래 JSON(UTF-8)을 **그대로** 넣는다.
 ## 변경 이력 (이 문서)
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-21 | 5-3절·7절: 받는 사람 미확인·목록 생략·본문 잘림 결재의 승인은 `422 blocked` + `reason`(`recipient_unknown`·`detail_truncated`) — 예전에는 PC 오류로 `500 internal_error`가 나갔다. 새 오류 코드지만 v1 유지(모르는 코드는 앱이 `message`만 보인다) |
 | 2026-10-27 | 8절 QR에 선택 필드 `ts`(host가 Tailscale 100.64/10 주소) 추가, ts 모드 서버는 100.64/10 밖 연결을 TLS 전에 끊음(실패 횟수에 안 셈). 선택 필드라 v1 유지(옛 앱은 무시) — 초안, 대표 확인 전 |
 | 2026-10-23 | 3-3-1절 한 주소 연결 한도 4 → **8개**(v2 앱이 SSE 1~2개 + 동시 호출 여러 개를 열어 `ECONNRESET`이 나던 문제, 한리뷰 M2) |
 | 2026-10-23 | 8절 QR에 선택 필드 `lan`(같은 와이파이 주소, `host`와 다를 때만) 추가 — 헤어핀 NAT를 못 하는 공유기에서 같은 와이파이 휴대폰이 연결되지 않던 문제. 앱은 `lan`을 약 2초 먼저 시도한 뒤 `host`. 선택 필드라 v1 유지(옛 앱은 무시) |

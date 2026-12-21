@@ -89,3 +89,40 @@ test('글귀: approvalDetail. 키는 네 언어가 다 있고 자리표시가 �
     for (const lang of LANGS) assert.equal(holes((e as Record<string, string>)[lang]), holes(e.ko), `${k} ${lang} 자리표시`)
   }
 })
+
+// ── 허락 잠금·전체 수 (뒤쪽 approvalBlockReason과 같은 판정) ──
+import { approvalLock, approvalLockText, cutNote, detailCounts } from '../src/shared/approvalDetailUi.ts'
+const users = (n: number) => Array.from({ length: n }, (_, i) => `u${i}@x.com`)
+
+test('잠금: 받는 사람 미확인 · 목록 생략 · 본문 잘림을 가르고, 괜찮으면 null', () => {
+  assert.equal(approvalLock(approvalDetailOf('mcp__gmail__send_email', { to: 'a@x.com', subject: 's', body: 'b' })), null)
+  assert.deepEqual(approvalLock(approvalDetailOf('mcp__gmail__send_email', { subject: 's', body: 'b' })), { reason: 'recipient_unknown', kind: 'recipientUnknown' })
+  assert.deepEqual(approvalLock(approvalDetailOf('mcp__gmail__send_email', { to: users(201), body: 'b' })), { reason: 'detail_truncated', kind: 'listCut' })
+  assert.deepEqual(approvalLock(approvalDetailOf('mcp__gmail__send_email', { to: 'a@x.com', attachments: users(51) })), { reason: 'detail_truncated', kind: 'listCut' })
+  assert.deepEqual(approvalLock(approvalDetailOf('mcp__gmail__send_email', { to: 'a@x.com', body: 'x'.repeat(20_001) })), { reason: 'detail_truncated', kind: 'bodyCut' })
+  assert.equal(approvalLock(approvalDetailOf('mcp__gmail__send_email', { to: users(200), attachments: users(50), body: 'b' })), null)
+  assert.equal(approvalLock(undefined), null)
+})
+
+test('잠금 글: 까닭마다 다른 글, 4개 언어 모두 있음', () => {
+  const ko = (['recipientUnknown', 'listCut', 'bodyCut'] as const).map((k) => approvalLockText(k, 'ko'))
+  assert.equal(new Set(ko).size, 3)
+  assert.match(ko[2], /본문/)
+  for (const k of ['recipientUnknown', 'listCut', 'bodyCut']) for (const l of LANGS) assert.ok((pcApproval as Record<string, Record<string, string>>)[`approvalDetail.block.${k}`][l])
+})
+
+test('전체 수: 201명·첨부 51개는 목록 길이 대신 전체 수, 잘림 알림에 전체 수', () => {
+  const d = approvalDetailOf('mcp__gmail__send_email', { to: users(201), cc: users(3), subject: 's', body: 'b', attachments: users(51) })!
+  assert.deepEqual(detailCounts(d), { to: 201, cc: 3, bcc: 0, attach: 51 })
+  assert.equal(detailPeople(d), 204)
+  assert.equal(detailHeadline(d, 'ko'), 's · 204명에게 메일 발송')
+  assert.equal(cutNote(d.recipients.length, 201, 'people', 'ko'), '200명까지만 보여 드려요 (전체 201명)')
+  assert.equal(cutNote(d.attachments.length, 51, 'files', 'ko'), '50개까지만 보여 드려요 (전체 51개)')
+  assert.equal(cutNote(200, 200, 'people', 'ko'), null)
+  // 펼치기는 목록에 담긴 사람만 센다 (외 197명 — 상한 밖 1명은 펼쳐도 안 보이니 넣지 않는다)
+  assert.equal(visibleRecipients(d.recipients, false).hidden, 197)
+})
+
+test('전체 수: 전체 수가 없던 예전 결재는 목록 길이', () => {
+  assert.deepEqual(detailCounts(mail({ cc: ['c@x.com'] })), { to: 3, cc: 1, bcc: 0, attach: 1 })
+})

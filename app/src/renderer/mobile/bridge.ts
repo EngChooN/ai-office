@@ -14,7 +14,7 @@ export interface BridgeError {
   code: string
   message: string
   alternative?: string
-  /** 422 blocked일 때 막힌 이유 (out_of_bounds·overlap·blocks_path 등, 새 셸만 넘긴다) */
+  /** 422 blocked일 때 막힌 이유 (칸 배치 out_of_bounds·overlap·blocks_path 등, 결재 승인 recipient_unknown·detail_truncated — 새 셸만 넘긴다) */
   reason?: string
 }
 
@@ -92,7 +92,7 @@ export function createBridge(port: BridgePort, { timeoutMs = BRIDGE_TIMEOUT_MS }
       pending.delete(msg.id)
       clearTimeout(p.timer)
       if (msg.ok) p.resolve(msg.result)
-      else p.reject({ status: Number(msg.error.status) || 0, code: String(msg.error.code ?? 'app_error'), message: String(msg.error.message ?? ''), ...(msg.error.alternative ? { alternative: String(msg.error.alternative) } : {}) })
+      else p.reject({ status: Number(msg.error.status) || 0, code: String(msg.error.code ?? 'app_error'), message: String(msg.error.message ?? ''), ...(msg.error.alternative ? { alternative: String(msg.error.alternative) } : {}), ...(msg.error.reason ? { reason: String(msg.error.reason) } : {}) })
       return
     }
     for (const h of [...handlers]) h(msg)

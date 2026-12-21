@@ -21,12 +21,14 @@ export interface DecidePhaseEntry {
   /** 실패 까닭 (실패일 때만) */
   failKind?: DecideFailKind | null
   via?: DecideVia
+  /** 뒤쪽이 허락을 막았다 (받는 사람 미확인 recipient_unknown · 생략 있음 detail_truncated, 이유를 모르면 blocked). 이때 phase는 idle — 결재는 그대로 대기 */
+  blockReason?: string | null
 }
 
 export const useDecidePhases = create<Record<string, DecidePhaseEntry>>(() => ({}))
 
 const same = (a: DecidePhaseEntry, b: DecidePhaseEntry) =>
-  a.phase === b.phase && a.allow === b.allow && a.at === b.at && (a.settledAt ?? null) === (b.settledAt ?? null) && (a.failKind ?? null) === (b.failKind ?? null) && a.via === b.via
+  a.phase === b.phase && a.allow === b.allow && a.at === b.at && (a.settledAt ?? null) === (b.settledAt ?? null) && (a.failKind ?? null) === (b.failKind ?? null) && a.via === b.via && (a.blockReason ?? null) === (b.blockReason ?? null)
 
 /**
  * 처리 상태를 저장소에 알린다. 값이 같으면 다시 넣지 않는다 — zustand는 같은 값이어도 구독자를 깨우므로,
@@ -53,29 +55,48 @@ export function keepsGoneItem(it: PendingItem | undefined, phases: Readonly<Reco
   return !!ph && ph.phase !== 'idle'
 }
 
+/** 허락을 막는 오류인가 (BlockedError) — 이유 코드. 폰 통로는 code·reason이 그대로 오고, PC IPC는 글자만 남으니 오류 이름으로 본다 */
+export function decideBlockReason(e: unknown): string | null {
+  const o = (e ?? {}) as { code?: unknown; reason?: unknown; message?: unknown }
+  if (o.code === 'blocked' || typeof o.reason === 'string') return typeof o.reason === 'string' && o.reason ? o.reason : 'blocked'
+  const msg = e instanceof Error ? e.message : typeof o.message === 'string' ? o.message : ''
+  if (/BlockedError/.test(msg)) return /detail_truncated/.test(msg) ? 'detail_truncated' : /recipient_unknown/.test(msg) ? 'recipient_unknown' : 'blocked'
+  return null
+}
+
 /** 지금 보내는 중이거나 이미 끝난 결재 — 두 번 보내지 않는다 (실패하면 풀어 다시 누를 수 있게) */
 const locks = new Set<string>()
 
 /**
  * 결재 하나를 보내고 처리 상태를 저장소에 남긴다 (useDecide의 몸통). 누르면 바로 처리 중, 응답이 true면 완료, false·응답 없음은 stale 실패, 오류는 error 실패.
+ * 뒤쪽이 허락을 막으면(BlockedError) 실패가 아니라 처리 전(idle)으로 되돌리고 막힌 이유를 남긴다 — 결재는 대기 그대로, [고쳐 달라]·[그냥 반려]는 바로 누를 수 있다.
  * send는 via가 없으면 승인·반려(decide), 'rule'이면 '앞으로 묻지 않기'(approveAlways)를 부른다.
- * 실패 상태는 저장소에 남아, 상세가 다시 그려져도 다시 누르거나(같은 via로) 다른 버튼을 누를 때까지 그대로다
+ * 실패 상태는 저장소에 남아, 상세가 다시 그려져도 다시 누르거나(같은 via로) 다른 버튼을 누를 때까지 그대로다.
+ * 돌려주는 값: 막혔으면 이유 코드, 아니면 null
  */
-export async function runDecide(approvalId: string, allow: boolean, via: DecideVia | undefined, send: () => Promise<boolean> | boolean, now: () => number = Date.now): Promise<void> {
-  if (locks.has(approvalId)) return
+export async function runDecide(approvalId: string, allow: boolean, via: DecideVia | undefined, send: () => Promise<boolean> | boolean, now: () => number = Date.now): Promise<string | null> {
+  if (locks.has(approvalId)) return null
   locks.add(approvalId)
   const pressedAt = now()
   noteDecidePhase(approvalId, { phase: 'busy', allow, at: pressedAt, settledAt: null, failKind: null, via })
   let failKind: DecideFailKind = 'stale'
+  let blockReason: string | null = null
   const outcome = await decideOutcome(async () => {
     try {
       return await send()
     } catch (e) {
+      blockReason = decideBlockReason(e)
       failKind = 'error'
       throw e
     }
   }, allow)
+  if (blockReason) {
+    locks.delete(approvalId)
+    noteDecidePhase(approvalId, { phase: 'idle', allow, at: pressedAt, settledAt: now(), failKind: null, via, blockReason })
+    return blockReason
+  }
   const isFailed = outcome === 'failed'
   if (isFailed) locks.delete(approvalId)
   noteDecidePhase(approvalId, { phase: isFailed ? 'failed' : 'done', allow, at: pressedAt, settledAt: now(), failKind: isFailed ? failKind : null, via })
+  return null
 }

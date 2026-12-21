@@ -11,6 +11,7 @@ import { approvalImpact } from '../shared/todayQueue.ts'
 import { hasSendText } from '../shared/approvalEffectUi.ts'
 import { maskSecrets } from '../shared/redact.ts'
 import { approvalHeadline } from '../shared/approvalEffect.ts'
+import { approvalBlockReason } from '../shared/approvalDetail.ts'
 
 const TEXT_MAX = 40
 const APPROVALS_MAX = 15
@@ -21,7 +22,8 @@ export interface TrayMenuActions {
   openView(view: 'inbox' | 'board' | 'settings'): void
   /** 새 버전 설치 (확인 창은 호출 쪽이 띄운다) */
   installUpdate(): void
-  decide(approvalId: string, allow: boolean): void
+  /** 승인·반려. 승인이 막힌 결재(BlockedError)면 던질 수 있다 — 메뉴가 잡아서 사무실을 연다 */
+  decide(approvalId: string, allow: boolean): unknown
   /** '완전 자율' 끄기. 메뉴는 끌 때만 바로 부른다 (켜기는 askAutoFull로 확인을 거친다) */
   setAutoFull(isFull: boolean): void
   /** '완전 자율 켜기…': 확인 창을 띄우고 [맡기기]를 누를 때만 완전 자율을 켠다 (확인 창은 호출 쪽이 띄운다) */
@@ -79,6 +81,19 @@ export function approvalImpactLine(a: Approval): string {
 /** 결재 제목: 효과 문장이 있으면 그것, 없으면 도구 + 요약 (비밀값은 가린다) */
 const approvalTitle = (a: Approval) => maskSecrets(a.detail ? approvalHeadline(a) : a.effectI18n ? tr(a.effectI18n) : `${a.toolName} ${a.summary}`.trim())
 
+/** 이 결재를 승인하면 Office.decide가 막는가 (질문 카드는 막지 않는다 — Office.assertApprovable과 같은 판정) */
+export const isApproveBlocked = (a: Approval) => !a.questions && approvalBlockReason(a.detail) !== null
+
+/** 메뉴 클릭은 메인 프로세스에서 바로 돈다 — 던지면 앱 오류 창이 뜨니 잡고, 그 결재를 사무실에서 연다 (메뉴를 연 사이 상태가 바뀐 경우) */
+function safeDecide(actions: TrayMenuActions, a: Approval, allow: boolean) {
+  try {
+    const r = actions.decide(a.id, allow)
+    if (r instanceof Promise) r.catch(() => actions.open(a.staffId))
+  } catch {
+    actions.open(a.staffId)
+  }
+}
+
 /** '확인 필요 n건 ▸' 하위: 결재마다 '누가 · 무엇' + 영향 한 줄 + 승인/반려/사무실에서 열기 */
 function needMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemConstructorOptions[] {
   const approvals = snap.staff.flatMap((s) => s.approvals.map((a) => ({ a, name: s.name })))
@@ -88,10 +103,11 @@ function needMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemConst
     const title = approvalTitle(a)
     const full = `${name} · ${title}`
     // 질문이거나, 읽어야 할 보낼 글이 있거나, 제목이 메뉴 폭보다 길어 잘리면 메뉴에서 바로 승인하지 않고 사무실에서 전체를 보고 처리한다 (L2)
-    const openOnly = Boolean(a.questions) || hasSendText(a) || full.length > TEXT_MAX
+    // 승인이 막힌 결재(받는 사람 미확인·목록 생략·본문 잘림 — 보낼 글 없는 서비스 도구도 status 'unknown'이면 여기)도 승인 줄 없이 사무실에서
+    const openOnly = Boolean(a.questions) || hasSendText(a) || full.length > TEXT_MAX || isApproveBlocked(a)
     items.push({ label: clip(full), enabled: false })
     items.push({ label: a.questions ? t('tray.needQuestion') : approvalImpactLine(a), enabled: false })
-    if (!openOnly) items.push({ label: t('tray.approve'), click: () => actions.decide(a.id, true) }, { label: t('tray.reject'), click: () => actions.decide(a.id, false) })
+    if (!openOnly) items.push({ label: t('tray.approve'), click: () => safeDecide(actions, a, true) }, { label: t('tray.reject'), click: () => safeDecide(actions, a, false) })
     items.push({ label: t('tray.openInOffice'), click: () => actions.open(a.staffId) })
   }
   if (approvals.length > APPROVALS_MAX) items.push({ type: 'separator' }, { label: t('tray.moreApprovals', { n: approvals.length - APPROVALS_MAX }), click: () => actions.openView('inbox') })

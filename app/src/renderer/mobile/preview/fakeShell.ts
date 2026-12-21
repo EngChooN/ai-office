@@ -370,17 +370,36 @@ if (params.get('ask')) {
   Object.assign(k, { status: 'waiting', activity: '질문: 다시 여는 날', statusSince: now - 11 * min, approvals: [q('q1', '다시 여는 날이 언제인가요?', ['월요일 오전 9시', '월요일 오후 1시'], 11), ...(params.get('ask') === 'two' ? [q('q2', '전화 상담도 쉬나요?', ['네, 쉬어요', '전화는 받아요'], 9)] : [])] })
 }
 // ?mail=1|many|unknown|empty: s4가 고객에게 보낼 메일 결재 하나 (폰 결재 상세 — 받는 사람·본문·첨부 풀어 보기, 받는 사람 미확인이면 허락 잠금)
+//   결재 막힘 시험: many201 받는 사람 201명(목록은 200개로 잘림, 허락 막힘) · edge200 딱 200명(안 잘림, 허락 가능)
+//   · attach51 받는 사람 3명 + 첨부 51개(막힘) · bodycut 받는 사람 2명 + 본문 20,001자 이상(막힘) · cc201 받는 사람 1명 + 참조 201명(막힘)
 const mailMode = params.get('mail')
 if (mailMode) {
   const tool = 'mcp__gmail__send_email'
   const people = ['김하나 <hana@example.com>', '이봄 <bom@example.com>', '박산 <san@example.com>']
-  if (mailMode === 'many') for (let i = 4; i <= 32; i++) people.push(`고객${i} <guest${i}@example.com>`)
+  const guestsUpTo = (n: number) => {
+    for (let i = people.length + 1; i <= n; i++) people.push(`고객${i} <guest${i}@example.com>`)
+  }
+  if (mailMode === 'many') guestsUpTo(32)
+  if (mailMode === 'many201') guestsUpTo(201)
+  if (mailMode === 'edge200') guestsUpTo(200)
+  const notice = { subject: '금요일 하루 쉬어 갑니다', body: '안녕하세요. 다온상점입니다.\n이번 금요일은 하루 쉬어 갑니다. 방문과 전화 상담이 어려우니 이용에 참고해 주세요.\n남겨 주신 문의는 월요일 오전 9시부터 차례로 답해 드리겠습니다. 감사합니다.', attachments: ['/Users/me/Documents/금요일 휴무 안내.pdf'] }
+  const longBody = () => {
+    let s = '안녕하세요. 다온상점입니다.\n올해 주문해 주신 내역을 한 번에 정리해 보내 드립니다. 영수증이 필요하시면 이 메일을 그대로 쓰셔도 됩니다.\n\n'
+    for (let i = 1; s.length <= 20_000; i++) s += `${i}. ${(i % 12) + 1}월 ${(i % 28) + 1}일 주문 — 머그컵 ${(i % 3) + 1}개, 드립백 커피 ${(i % 5) + 2}봉, 배송비 3,000원 (주문 번호 A-2026-${String(i).padStart(4, '0')})\n`
+    return `${s}\n한 해 동안 고맙습니다. 내년에도 잘 부탁드립니다.`
+  }
   const input: Record<string, unknown> =
     mailMode === 'unknown'
       ? { message: { headers: '읽을 수 없는 형식' } }
       : mailMode === 'empty'
         ? { to: people }
-        : { to: people, subject: '금요일 하루 쉬어 갑니다', body: '안녕하세요. 다온상점입니다.\n이번 금요일은 하루 쉬어 갑니다. 방문과 전화 상담이 어려우니 이용에 참고해 주세요.\n남겨 주신 문의는 월요일 오전 9시부터 차례로 답해 드리겠습니다. 감사합니다.', attachments: ['/Users/me/Documents/금요일 휴무 안내.pdf'] }
+        : mailMode === 'attach51'
+          ? { to: people, subject: '12월 주문 확인서 보내 드립니다', body: '안녕하세요. 다온상점입니다.\n12월에 받은 주문의 확인서를 한 건씩 PDF로 붙였습니다. 정산하실 때 참고해 주세요.\n빠진 주문이 있으면 이 메일에 답장으로 알려 주세요.', attachments: Array.from({ length: 51 }, (_, i) => `/Users/me/Documents/주문 확인서/12월 주문 확인서 ${String(i + 1).padStart(2, '0')}.pdf`) }
+          : mailMode === 'bodycut'
+            ? { to: people.slice(0, 2), subject: '올해 주문 내역 정리해 보내 드려요', body: longBody() }
+            : mailMode === 'cc201'
+              ? { to: people.slice(0, 1), cc: Array.from({ length: 201 }, (_, i) => `거래처${i + 1} <partner${i + 1}@example.com>`), subject: '연말 휴무 일정 함께 알려 드립니다', body: '안녕하세요. 다온상점입니다.\n12월 31일부터 1월 2일까지 쉬어 갑니다. 그 사이 들어온 발주는 1월 3일에 차례로 확인하겠습니다.\n거래처 여러분께도 같은 내용을 참조로 함께 보냅니다. 감사합니다.' }
+              : { to: people, ...notice }
   const s4 = staff.find((s) => s.id === 's4')!
   Object.assign(s4, { status: 'waiting', approvals: [{ id: 'mail1', staffId: 's4', toolName: tool, summary: JSON.stringify(input).slice(0, 80), effectI18n: effectOf(tool, input) ?? undefined, detail: approvalDetailOf(tool, input) ?? undefined, createdAt: now - 3 * min }] })
 }

@@ -38,6 +38,7 @@ export type ErrorCode =
   | 'internal_error'
   | 'office_unavailable'
   | 'review_on_pc'
+  | 'blocked'
   | 'approval_pending'
   | 'approval_denied'
   | 'approval_timeout'
@@ -60,6 +61,8 @@ const ERROR_STATUS: Record<ErrorCode, number> = {
   internal_error: 500,
   office_unavailable: 503,
   review_on_pc: 400,
+  // 받는 사람 미확인·목록 생략·본문 잘림 결재의 승인 (이유는 body.reason). 반려는 받는다
+  blocked: 422,
   // 새 휴대폰 승인 단계 (PC 앞에서 허락해야 처음 연결된다)
   approval_pending: 403,
   approval_denied: 403,
@@ -85,6 +88,7 @@ const ERROR_MESSAGE: Record<ErrorCode, string> = {
   internal_error: 'PC에서 문제가 생겼어요',
   office_unavailable: 'PC의 AI Office가 준비 중이에요',
   review_on_pc: '내용이 길어 휴대폰에는 일부만 보였어요. PC에서 전체를 확인해 주세요',
+  blocked: '확인하지 못한 내용이 있어 허락할 수 없어요. 반려하거나 PC에서 확인해 주세요',
   approval_pending: 'PC에서 연결을 허락해 주세요',
   approval_denied: 'PC에서 연결을 거절했어요',
   approval_timeout: 'PC에서 허락하지 않아 연결을 멈췄어요. 새 QR로 다시 연결하세요',
@@ -101,11 +105,13 @@ export function ok(status: number, body: Record<string, unknown>, now: number): 
   return { status, headers: {}, body: { protocolVersion: PROTOCOL_VERSION, serverTime: now, ...body } }
 }
 
-export function fail(code: ErrorCode, extra: { retryAt?: number; retryAfterSec?: number; supported?: number[]; allow?: string; expiresAt?: number } = {}): RemoteResponse {
+/** message: 코드별 기본 문장 대신 보낼 문장 — 화면에 그대로 써도 되는 고정 문장만 넘긴다 (오류 원문·경로 금지) */
+export function fail(code: ErrorCode, extra: { retryAt?: number; retryAfterSec?: number; supported?: number[]; allow?: string; expiresAt?: number; reason?: string; message?: string } = {}): RemoteResponse {
   const headers: Record<string, string> = {}
   if (extra.retryAfterSec !== undefined) headers['Retry-After'] = String(extra.retryAfterSec)
   if (extra.allow) headers.Allow = extra.allow
-  const body: Record<string, unknown> = { protocolVersion: PROTOCOL_VERSION, error: code, message: ERROR_MESSAGE[code] }
+  const body: Record<string, unknown> = { protocolVersion: PROTOCOL_VERSION, error: code, message: extra.message ?? ERROR_MESSAGE[code] }
+  if (extra.reason) body.reason = extra.reason
   if (extra.retryAt !== undefined) body.retryAt = extra.retryAt
   if (extra.retryAfterSec !== undefined) body.retryAfterSec = extra.retryAfterSec
   if (extra.supported) body.supported = extra.supported

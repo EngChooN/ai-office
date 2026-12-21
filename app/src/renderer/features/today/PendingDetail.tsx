@@ -1,7 +1,7 @@
 // 처리 대기 한 건의 목록 줄 글자와 상세 판 — 오늘의 업무·결재함이 같이 쓴다 (시안 report/a/today.js·inbox.js 상세 칸)
 // 결재 버튼은 모두 useDecide를 거친다(누르면 바로 처리 중 → 결과 확인 뒤 완료·실패). 처리해도 상세는 바로 사라지지 않고 완료·실패 상자를 보여 준다
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertCircleIcon, AlertTriangleIcon, BookOpenIcon, CheckIcon, ChevronDownIcon, CircleDotIcon, CircleMinusIcon, CopyIcon, FileIcon, HelpCircleIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
+import { AlertCircleIcon, AlertTriangleIcon, BookOpenIcon, CheckIcon, ChevronDownIcon, CircleDotIcon, CircleMinusIcon, CopyIcon, FileIcon, HelpCircleIcon, HourglassIcon, LockIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Markdown } from '@/components/markdown'
@@ -17,7 +17,7 @@ import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalI
 import { approvalHeadline } from '@shared/approvalEffect'
 import { headlineWithSendText } from '@shared/approvalEffectUi'
 import type { ApprovalDetail as MailDetail } from '@shared/approvalDetail'
-import { detailHeadline, detailPeople, isRecipientUnknown, revisionInput, splitAddress, visibleRecipients } from '@shared/approvalDetailUi'
+import { approvalLock, approvalLockText, cutNote, detailCounts, detailHeadline, detailPeople, isRecipientUnknown, revisionInput, splitAddress, visibleRecipients, type ApprovalLockKind } from '@shared/approvalDetailUi'
 import { SendText } from '../ApprovalSummary'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { busyWorkOf } from '@shared/planHandoff'
@@ -297,14 +297,26 @@ function SendEmpty({ label, desc }: { label: string; desc?: string }) {
   )
 }
 
-/** 주소 목록: 이름 <주소> 한 줄씩, 3명 넘으면 3명 뒤 [외 N명 펼치기] ↔ [접기] */
-function AddressList({ list, label }: { list: readonly string[]; label: string }) {
+/** 목록이 상한에서 잘렸을 때 알림 한 줄: '200명까지만 보여 드려요 (전체 201명)' */
+function CutNote({ text }: { text: string | null }) {
+  if (!text) return null
+  return (
+    <p role="note" className="m-0 mt-2 flex items-start gap-1.5 text-sm leading-5 font-semibold text-(--wait)">
+      <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0">{text}</span>
+    </p>
+  )
+}
+
+/** 주소 목록: 이름 <주소> 한 줄씩, 3명 넘으면 3명 뒤 [외 N명 펼치기] ↔ [접기].
+ * 펼치기 인원은 목록에 담긴 사람만 센다(상한 밖은 펼쳐도 안 보이므로) — 잘렸으면 전체 수와 함께 따로 알린다 */
+function AddressList({ list, label, total }: { list: readonly string[]; label: string; total: number }) {
   const [isOpen, setIsOpen] = useState(false)
   const id = useId()
   const view = visibleRecipients(list, isOpen)
   return (
     <>
-      <ul id={id} aria-label={t('approvalDetail.listLabel', { label, n: list.length })} className="m-0 list-none p-0">
+      <ul id={id} aria-label={t('approvalDetail.listLabel', { label, n: total })} className="m-0 list-none p-0">
         {view.shown.map((s, i) => {
           const { name, addr } = splitAddress(s)
           return (
@@ -326,6 +338,7 @@ function AddressList({ list, label }: { list: readonly string[]; label: string }
           <ChevronDownIcon aria-hidden className={cn('size-4 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />
         </Button>
       )}
+      <CutNote text={cutNote(list.length, total, 'people')} />
     </>
   )
 }
@@ -335,10 +348,11 @@ function AddressList({ list, label }: { list: readonly string[]; label: string }
 function SendDetailSec({ d, rawBox }: { d: MailDetail; rawBox?: ReactNode }) {
   const isUnknown = isRecipientUnknown(d)
   const isRead = d.status !== 'unknown'
+  const n = detailCounts(d)
   return (
     <DSec title={t(d.kind === 'mail' ? 'approvalDetail.section.mail' : 'approvalDetail.section.other')}>
       <dl className="@container/send m-0 overflow-hidden rounded-(--r-in) bg-(--surface-2)">
-        <SendField label={isUnknown ? t('approvalDetail.label.toUnknown') : t('approvalDetail.label.to', { n: d.recipients.length })}>
+        <SendField label={isUnknown ? t('approvalDetail.label.toUnknown') : t('approvalDetail.label.to', { n: n.to })}>
           {isUnknown ? (
             <div className="flex flex-col gap-2.5">
               <p role="note" className="m-0 flex items-start gap-2 rounded-(--r-in) bg-(--wait-bg) px-3 py-2 font-semibold text-(--wait)">
@@ -348,17 +362,17 @@ function SendDetailSec({ d, rawBox }: { d: MailDetail; rawBox?: ReactNode }) {
               {rawBox}
             </div>
           ) : (
-            <AddressList list={d.recipients} label={t('approvalDetail.label.toUnknown')} />
+            <AddressList list={d.recipients} label={t('approvalDetail.label.toUnknown')} total={n.to} />
           )}
         </SendField>
-        {d.cc.length > 0 && (
-          <SendField label={t('approvalDetail.label.cc', { n: d.cc.length })}>
-            <AddressList list={d.cc} label={t('approvalDetail.label.cc', { n: d.cc.length })} />
+        {n.cc > 0 && (
+          <SendField label={t('approvalDetail.label.cc', { n: n.cc })}>
+            <AddressList list={d.cc} label={t('approvalDetail.label.cc', { n: n.cc })} total={n.cc} />
           </SendField>
         )}
-        {d.bcc.length > 0 && (
-          <SendField label={t('approvalDetail.label.bcc', { n: d.bcc.length })}>
-            <AddressList list={d.bcc} label={t('approvalDetail.label.bcc', { n: d.bcc.length })} />
+        {n.bcc > 0 && (
+          <SendField label={t('approvalDetail.label.bcc', { n: n.bcc })}>
+            <AddressList list={d.bcc} label={t('approvalDetail.label.bcc', { n: n.bcc })} total={n.bcc} />
           </SendField>
         )}
         {isRead && (
@@ -368,14 +382,15 @@ function SendDetailSec({ d, rawBox }: { d: MailDetail; rawBox?: ReactNode }) {
               {d.body ? (
                 <>
                   <div className="selectable whitespace-pre-wrap">{d.body}</div>
-                  {d.isBodyCut && <p className="text-muted-foreground m-0 mt-2 text-sm leading-5">{t('approvalDetail.bodyCut')}</p>}
+                  {d.isBodyCut && <CutNote text={t('approvalDetail.bodyCut')} />}
                 </>
               ) : (
                 <SendEmpty label={t('approvalDetail.empty.body')} desc={t(d.kind === 'mail' ? 'approvalDetail.empty.bodyDescMail' : 'approvalDetail.empty.bodyDescOther')} />
               )}
             </SendField>
-            <SendField label={d.attachments.length ? t('approvalDetail.label.attach', { n: d.attachments.length }) : t('approvalDetail.label.attachNone')}>
-              {d.attachments.length ? (
+            <SendField label={n.attach ? t('approvalDetail.label.attach', { n: n.attach }) : t('approvalDetail.label.attachNone')}>
+              {n.attach ? (
+                <>
                 <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                   {d.attachments.map((f, i) => (
                     <li key={i} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) px-3 py-1 text-[15px] leading-[22px]">
@@ -384,6 +399,8 @@ function SendDetailSec({ d, rawBox }: { d: MailDetail; rawBox?: ReactNode }) {
                     </li>
                   ))}
                 </ul>
+                <CutNote text={cutNote(d.attachments.length, n.attach, 'files')} />
+                </>
               ) : (
                 <SendEmpty label={t('approvalDetail.empty.attach')} />
               )}
@@ -392,6 +409,16 @@ function SendDetailSec({ d, rawBox }: { d: MailDetail; rawBox?: ReactNode }) {
         )}
       </dl>
     </DSec>
+  )
+}
+
+/** [보내기 허락]이 잠긴 까닭 — 버튼 줄 바로 위 (폰은 아래 고정 줄 바로 위 본문 끝) */
+function LockNote({ kind }: { kind: ApprovalLockKind }) {
+  return (
+    <p role="note" className="phone:text-base phone:leading-6 m-0 flex items-start gap-2 rounded-(--r-in) bg-(--wait-bg) px-3 py-2 text-sm leading-5 font-semibold text-(--wait)">
+      <LockIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0">{approvalLockText(kind)}</span>
+    </p>
   )
 }
 
@@ -529,7 +556,11 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   const kindName = t('pending.kind.approval')
   // 메일 같은 보내기 서비스면 받는 사람·제목·본문·첨부를 풀어 보이고 [보내기 허락]·[고쳐 달라] (없으면 아래는 예전 그대로)
   const d = a.detail
-  const isLocked = d ? isRecipientUnknown(d) : false
+  // 허락 잠금은 뒤쪽과 같은 판정(approvalBlockReason) 한 군데. 화면이 몰랐는데 뒤쪽이 막았으면(예전 결재 등) 그 까닭으로도 잠근다
+  const lock = approvalLock(d)
+  const lockKind: ApprovalLockKind | null = lock?.kind ?? (last?.blockReason ? (last.blockReason === 'recipient_unknown' ? 'recipientUnknown' : 'listCut') : null)
+  const isLocked = lockKind !== null
+  const isNoRecipient = d ? isRecipientUnknown(d) : false
   const [isRevising, setIsRevising] = useState(false)
   const [reason, setReason] = useState('')
   const isReviseLast = last?.via === 'revise'
@@ -596,7 +627,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         </div>
       )}
       {/* 받는 사람을 확인하지 못하면 원문 상자를 바로 아래에 펼쳐 둔다 (값을 지어내 채우지 않는다) */}
-      <SendDetailSec d={d} rawBox={isLocked ? rawBoxOf(true) : undefined} />
+      <SendDetailSec d={d} rawBox={isNoRecipient ? rawBoxOf(true) : undefined} />
     </>
   ) : (
     <>
@@ -620,14 +651,14 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         rows={[
           [t('pending.ap.device'), device],
           [t('pending.ap.files'), imp.files],
-          d && !isLocked ? [t('pending.ap.outside'), t(d.kind === 'mail' ? 'approvalDetail.outsideMail' : 'approvalDetail.outsideOther', { n: detailPeople(d) })] : [imp.outsideLabel, imp.outside],
+          d && !isNoRecipient ? [t('pending.ap.outside'), t(d.kind === 'mail' ? 'approvalDetail.outsideMail' : 'approvalDetail.outsideOther', { n: detailPeople(d) })] : [imp.outsideLabel, imp.outside],
           ...(task ? ([[t('pending.ap.task'), task.title]] as [string, string][]) : []),
         ]}
       />
     </DSec>
   )
   // 받는 사람을 확인하지 못한 메일 결재는 원문을 보낼 내용 칸 안에 펼쳐 두었으니 아래에 또 두지 않는다
-  const rawBox = d && isLocked ? null : rawBoxOf()
+  const rawBox = d && isNoRecipient ? null : rawBoxOf()
   // [앞으로 묻지 않기]는 승인·반려 줄에 둔다 (예전엔 '고급' 접힘 안). 누르면 확인 창이 먼저 떠 실수로 규칙이 만들어지지 않는다
   const ruleBtn = offer && (
     <ConfirmButton
@@ -637,7 +668,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       confirmLabel={t('pending.ap.autoRuleBtn')}
       variant="outline"
       className="phone:hidden"
-      disabled={phase === 'busy' || phase === 'done'}
+      disabled={phase === 'busy' || phase === 'done' || isLocked}
       // 승인·반려와 같은 흐름(useDecide)을 거친다 — 처리되면 상세가 완료 상자로 바뀌어 승인 버튼이 남지 않고, 실패하면 실패 상자가 남는다
       onConfirm={() => void decide(true, 'rule')}
     />
@@ -652,7 +683,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         desc={alwaysApproveConfirm(offer, v.who)}
         confirmLabel={t('pending.ap.autoRuleBtn')}
         variant="outline"
-        disabled={phase === 'busy' || phase === 'done'}
+        disabled={phase === 'busy' || phase === 'done' || isLocked}
         onConfirm={() => void decide(true, 'rule')}
       />
     </div>
@@ -781,14 +812,14 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       </div>
     ) : (
       <>
-        {isLocked && <p className="text-muted-foreground m-0 text-sm leading-5">{t('approvalDetail.lockNote')}</p>}
+        {lockKind && <LockNote kind={lockKind} />}
         <div className="flex flex-wrap items-center gap-2">
           {/* 탭으로 처음 닿는 버튼은 [고쳐 달라] — 허락이 기본 초점이 되지 않게. 폰은 이 둘을 아래 고정 줄로(phoneBar) */}
           <Button variant="outline" disabled={isBusy || isStale} onClick={() => setIsRevising(true)} className="phone:hidden">
             {t('approvalDetail.revise')}
           </Button>
-          <Button disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)} data-tour={p.isFirst ? 'first-approve' : undefined} className="phone:hidden">
-            <CheckIcon /> {t('approvalDetail.allow')}
+          <Button variant={isLocked ? 'outline' : 'default'} disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)} data-tour={p.isFirst ? 'first-approve' : undefined} className="phone:hidden">
+            {isLocked ? <LockIcon /> : <CheckIcon />} {t('approvalDetail.allow')}
           </Button>
           {ruleBtn}
           {stopBtn}
@@ -805,8 +836,9 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
           <Button variant="outline" size="lg" disabled={isBusy || isStale} onClick={() => setIsRevising(true)}>
             {t('approvalDetail.revise')}
           </Button>
-          <Button size="lg" disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)}>
-            <CheckIcon /> {t('approvalDetail.allow')}
+          {/* 잠기면 파란 바탕 대신 회색 테두리 + 자물쇠 — 흐린 파랑은 눌리는 것처럼 보인다 */}
+          <Button size="lg" variant={isLocked ? 'outline' : 'default'} disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)}>
+            {isLocked ? <LockIcon /> : <CheckIcon />} {t('approvalDetail.allow')}
           </Button>
         </>
       )

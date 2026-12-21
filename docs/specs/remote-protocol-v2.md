@@ -428,6 +428,7 @@ v1 7절의 코드를 **그대로** 쓰고, v2에서 더해지는 것만 아래�
 | 413 | `response_too_large` | `/v2/call` 응답이 16MB를 넘음 | 안 셈 | 범위를 좁혀 다시 |
 | 415 | `unsupported_media_type` | `/v2/call`의 `Content-Type`이 JSON이 아님 | 안 셈 | 앱 버그 |
 | 422 | `pc_only` | PC 전용 호출(5-2절). `alternative` 포함 | 안 셈 | 안내 문구 표시 |
+| 422 | `blocked` | 처리 함수가 막음(BlockedError). `reason` 포함 — 칸 배치는 `out_of_bounds`·`fixed_tile`·`overlap`·`not_owned`·`level_locked`·`blocks_path`·`no_space`, 결재 승인(`decide(id, true)`·`approveAlways`)은 `recipient_unknown`·`detail_truncated` | 안 셈 | `message` 표시, `reason`으로 화면 구분. `409 already_decided`와 달리 결정은 그대로 남아 있다 |
 | 426 | `protocol_unsupported` | 서버가 그 버전을 지원하지 않음. `supported` 포함 | 안 셈 | 2-1절 |
 | 429 | `rate_limited` | 토큰당 분당 300회 초과, 동시 호출 8개 초과, SSE 한도 초과. `retryAfterSec`·`Retry-After` | 안 셈 | `retryAfterSec` 뒤 재시도 |
 | 500 | `call_failed` | OfficeApi 호출이 오류를 던짐. `message`는 **첫 줄만**이고 경로·토큰 같은 것은 제거 | 안 셈 | `message`를 PC 화면처럼 표시 |
@@ -470,6 +471,7 @@ v1 7절의 코드를 **그대로** 쓰고, v2에서 더해지는 것만 아래�
 ## 변경 이력 (이 문서)
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-21 | 9절 오류표에 `422 blocked`(+`reason`) 추가 — 칸 배치에서 쓰던 것을 표에 적고, 결재 승인 막힘(`recipient_unknown`·`detail_truncated`)도 같은 코드로 |
 | 2026-10-23 | 자동결재 메서드 3개(`autoApproveStatus`·`setAutoApprove`·`autoApproveLog`, R) 추가 — 5절 81 → 84개, R 55 → 58. 하위 호환(새 메서드) (강백엔) |
 | 2026-10-23 | `setRemoteFullAccess` 삭제(5절 82 → 81개, P 7 → 6). 폰이 부르면 `404 unknown_method`. `RemoteStatus.isFullAccess`는 `true` 고정으로 유지 (강백엔) |
 | 2026-10-23 | 대표 결정·보안 리뷰 반영(강백엔): 전체 기능 스위치 폐지(12-1, `fullAccess` 항상 true, `v2_disabled` 폐지, 2-1·2-3·3·8·9절). 인증 전 본문 읽지 않기(3·4-1·9절), 객체 인자 허용 필드(4-1), 포트 바꾸기 확인 문구·저장(4-4), `remoteStatus`도 500ms 묶기(8-3), `/v2/*` 오류의 `protocolVersion: 2`. 주소당 연결 8개(v1 3-3-1) |

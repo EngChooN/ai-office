@@ -38,11 +38,6 @@ export interface ApprovalDetail {
 /** 승인을 막는 이유 코드 (BlockedError.reason) */
 export type ApprovalBlockReason = 'recipient_unknown' | 'detail_truncated'
 
-export const APPROVAL_BLOCK_MESSAGE: Record<ApprovalBlockReason, string> = {
-  recipient_unknown: '받는 사람을 확인하지 못해 허락할 수 없어요. 원문을 확인하거나 수정을 요청해 주세요.',
-  detail_truncated: '받는 사람이나 첨부가 너무 많아 전부 보여 드릴 수 없어요. 전부 확인할 수 없는 결재는 허락할 수 없어요.',
-}
-
 /** 이 결재를 허락(승인)해도 되는가 — 막아야 하면 이유 코드, 괜찮으면 null. 반려·수정 요청에는 쓰지 않는다. detail이 없는 결재(메일·서비스 보내기가 아닌 것)는 null */
 export function approvalBlockReason(detail: ApprovalDetail | null | undefined): ApprovalBlockReason | null {
   if (!detail) return null
