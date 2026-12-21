@@ -181,13 +181,9 @@ const tray = new OfficeTray(
           if (response === 1) void updates?.installNow()
         })
     },
-    // 막힌 결재(받는 사람 미확인·생략 있음)의 허락은 던져진다 — 메뉴 클릭에서 처리 안 된 오류가 되지 않게 삼키고 결재는 대기로 둔다
+    // 막힌 결재(받는 사람 미확인·생략 있음)의 허락은 던져진다 — 결재는 대기로 남고, 호출부(trayMenu safeDecide)가 잡아 사무실을 연다
     decide: (approvalId, allow) => {
-      try {
-        office.decide(approvalId, allow)
-      } catch {
-        /* 대기 상태 유지 — 앱 화면에서 이유를 본다 */
-      }
+      office.decide(approvalId, allow)
     },
     setAutoFull: (isFull) => setAutoFullFromTray(isFull),
     // '완전 자율 켜기…': 위험한 작업도 모두 승인되므로 항상 한 번 확인한다 (취소가 기본)
@@ -262,14 +258,8 @@ const tray = new OfficeTray(
 const pet = new PetWindows({
   // 다른 PC 화면을 보는 동안은 그 PC의 스냅샷·결재·질문으로 (petSource) — 캐릭터 켜기·크기 같은 설정은 늘 이 PC 것
   snapshot: () => petSource.snapshot(),
-  decide: (approvalId, allow) => (petSource.isRemote() ? (petSource.call('decide', [approvalId, allow]) as Promise<boolean>) : (() => {
-          // 막힌 결재의 허락은 던져진다 — 비서에서는 처리 안 됨(false)으로 두고 결재는 대기로 남긴다
-          try {
-            return (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow)
-          } catch {
-            return false
-          }
-        })()),
+  // 막힌 결재의 허락(BlockedError·원격 422 blocked)은 던져진 채 petDecide로 간다 — 거기서 'blocked'+까닭으로 바뀌고 결재는 대기로 남는다
+  decide: (approvalId, allow) => (petSource.isRemote() ? (petSource.call('decide', [approvalId, allow]) as Promise<boolean>) : (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow)),
   answerQuestion: (approvalId, answers) => (petSource.isRemote() ? (petSource.call('answerQuestion', [approvalId, answers]) as Promise<boolean>) : (handlers!.answerQuestion as (id: string, answers: Record<string, string>) => boolean)(approvalId, answers)),
   approveAlways: (approvalId) => (petSource.isRemote() ? (petSource.call('approveAlways', [approvalId]) as Promise<boolean>) : (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId)),
   interrupt: (staffId) => (petSource.isRemote() ? (petSource.call('interrupt', [staffId]) as Promise<void>) : (handlers!.interrupt as (id: string) => Promise<void>)(staffId)),

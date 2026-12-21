@@ -2,6 +2,7 @@
 // v1 POST /v1/decisions → 422 blocked + reason (409 already_decided와 구분) · v2 /v2/call decide·approveAlways → 422 blocked + reason
 // 폰 통로(createBridge)가 셸이 준 reason을 화면까지 넘김 · 트레이는 막힌 결재에 승인 줄을 두지 않고, 던져도 앱을 깨뜨리지 않음
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { test } from 'node:test'
 import type { MenuItemConstructorOptions } from 'electron'
 import { AuthGuard } from '../src/main/remote/auth.ts'
@@ -170,4 +171,13 @@ test('트레이: 메뉴를 연 사이 막히게 된 결재 — decide가 던져�
   ok.click(t('tray.approve'))
   ok.click(t('tray.reject'))
   assert.deepEqual(ok.calls, ['decide:a1:true', 'decide:a1:false'])
+})
+
+test('main 연결: 트레이·비서 decide는 막힘 오류를 삼키지 않는다 (트레이는 safeDecide가 사무실을 열고, 비서는 petDecide가 blocked로)', () => {
+  const src = fs.readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8')
+  const tray = src.slice(src.indexOf('decide: (approvalId, allow) => {'), src.indexOf('setAutoFull: (isFull)'))
+  assert.match(tray, /office\.decide\(approvalId, allow\)/)
+  assert.doesNotMatch(tray, /catch/)
+  const pet = src.slice(src.indexOf('const pet = new PetWindows'), src.indexOf('answerQuestion: (approvalId, answers)'))
+  assert.doesNotMatch(pet, /catch|return false/)
 })

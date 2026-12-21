@@ -27,6 +27,9 @@ import {
   petCharRect,
   petAnswer,
   petDecide,
+  petBlockedOf,
+  APPROVAL_BLOCK_MESSAGE,
+  isPetBlocked,
   petSkipQuestion,
   PET_QUESTION_LIMIT,
   petLayout,
@@ -154,6 +157,31 @@ test('결재 중복: 같은 결재를 동시에 두 번 누르면 한 번만 처
   // 끝난 뒤 다시 누르면 이미 처리됨 — 처리 함수를 부르지 않는다
   assert.equal(await petDecide(deps, 'a1', false), 'already')
   assert.deepEqual(calls, ['a1'])
+})
+
+test('결재 막힘: 막힌 허락(BlockedError·원격 422)은 already가 아니라 blocked+까닭, 결재는 대기 유지, 처리 중 표시는 풀림', async () => {
+  const pending = [approval('a1')]
+  const inFlight = new InFlight()
+  const local = Object.assign(new Error('받는 사람을 확인하지 못해 허락할 수 없어요.'), { code: 'blocked', reason: 'recipient_unknown' })
+  const r1 = await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw local } }, 'a1', true)
+  assert.ok(isPetBlocked(r1))
+  assert.deepEqual(r1, { kind: 'blocked', reason: 'recipient_unknown', message: '받는 사람을 확인하지 못해 허락할 수 없어요.' })
+  // 원격: 던져진 값이 일반 객체 {status,code,reason,message}, 문구가 비면 까닭 코드별 한국어 문구
+  const remote = { status: 422, code: 'blocked', reason: 'detail_truncated', message: '' }
+  const r2 = await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject(remote) }, 'a1', true)
+  assert.deepEqual(r2, { kind: 'blocked', reason: 'detail_truncated', message: APPROVAL_BLOCK_MESSAGE.detail_truncated })
+  assert.equal(pending.length, 1)
+  // 막힌 뒤에도 다시 누를 수 있다 (busy로 남지 않음)
+  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => true }, 'a1', true), 'done')
+  // 막힘은 못 한 것이라 걱정 표정, 이미 처리됨은 표정 없음
+  assert.equal(outcomeFace(r1), 'worried')
+  assert.equal(outcomeFace('already'), null)
+  // 막힘이 아닌 오류는 그대로 던진다, 막힘 모양이 아니면 null
+  await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw new Error('boom') } }, 'a1', true), /boom/)
+  assert.equal(petBlockedOf(new Error('x')), null)
+  assert.equal(petBlockedOf({ code: 'blocked' }), null)
+  // 정상(true)·진짜 이미 처리(false)는 기존대로
+  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => false }, 'a1', true), 'already')
 })
 
 test('결재 중복: 확인 뒤 다른 곳에서 먼저 처리돼 처리 함수가 false면 already', async () => {

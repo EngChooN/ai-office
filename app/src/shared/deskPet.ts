@@ -300,7 +300,31 @@ export class InFlight {
   }
 }
 
-export type PetDecideResult = "done" | "already" | "question" | "busy";
+/** 승인을 막는 까닭의 한국어 문구 (까닭 코드별) — 뒤쪽이 문구를 따로 주지 않았을 때 쓴다 */
+export const APPROVAL_BLOCK_MESSAGE: Record<string, string> = {
+  recipient_unknown: "받는 사람을 확인하지 못해 허락할 수 없어요. 앱에서 원문을 확인해 주세요.",
+  detail_truncated: "받는 사람·첨부나 본문이 너무 길어 전부 확인할 수 없어 허락할 수 없어요. 앱에서 확인해 주세요.",
+};
+const APPROVAL_BLOCK_DEFAULT = "허락하지 못했어요. 앱에서 확인해 주세요.";
+
+/** 뒤쪽이 승인을 막았음 (결재는 대기로 남는다) — 'already'(이미 처리됨)와 구분해 까닭을 전달한다 */
+export type PetBlocked = { kind: "blocked"; reason: string; message: string };
+export const isPetBlocked = (r: unknown): r is PetBlocked =>
+  typeof r === "object" && r !== null && (r as { kind?: unknown }).kind === "blocked";
+
+/** decide가 던진 오류가 승인 차단(BlockedError·원격 422 blocked)이면 PetBlocked, 아니면 null */
+export function petBlockedOf(e: unknown): PetBlocked | null {
+  if (typeof e !== "object" || e === null) return null;
+  const { code, reason, message } = e as { code?: unknown; reason?: unknown; message?: unknown };
+  if (code !== "blocked" || typeof reason !== "string") return null;
+  const text =
+    typeof message === "string" && message.trim()
+      ? message.trim()
+      : (APPROVAL_BLOCK_MESSAGE[reason] ?? APPROVAL_BLOCK_DEFAULT);
+  return { kind: "blocked", reason, message: text };
+}
+
+export type PetDecideResult = "done" | "already" | "question" | "busy" | PetBlocked;
 
 /** 캐릭터 창 결재 처리: 확인 → 중복 막기 → 앱과 같은 처리 함수(decide)로 처리 */
 export async function petDecide(
@@ -317,6 +341,11 @@ export async function petDecide(
   if (!deps.inFlight.begin(approvalId)) return "busy";
   try {
     return (await deps.decide(approvalId, allow)) ? "done" : "already";
+  } catch (e) {
+    // 막힌 결재의 허락: '이미 처리됨'이 아니라 막힘+까닭으로 (결재는 대기로 남는다). 다른 오류는 그대로 던진다
+    const blocked = petBlockedOf(e);
+    if (blocked) return blocked;
+    throw e;
   } finally {
     deps.inFlight.end(approvalId);
   }
@@ -750,7 +779,7 @@ export function nextFaceChange(s: PetFaceState): number | null {
 export const outcomeFace = (
   r: PetDecideResult | PetAnswerResult,
 ): PetFlashFace | null =>
-  r === "done" ? "happy" : r === "busy" || r === "already" ? null : "worried";
+  r === "done" ? "happy" : r === "busy" || r === "already" ? null : "worried"; // 막힘(blocked)도 못 한 것이라 걱정
 
 /** 말풍선 하나: 대답 중 → 새 결재 → 업무 완료 → 직원 업무 순 (결재 배지는 따로 늘 보인다) */
 export type PetBubble =

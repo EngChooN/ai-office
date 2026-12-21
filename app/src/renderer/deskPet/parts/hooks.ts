@@ -6,7 +6,9 @@ import {
   addSettled,
   pruneSettled,
   settleVanished,
+  isPetBlocked,
   type PetApproval,
+  type PetDecideResult,
   type PetSettled,
   type PetSettledKind,
 } from "@shared/deskPet";
@@ -168,7 +170,7 @@ export function useApprovalActions(approvals: PetApproval[]) {
   /** 결재 승인·반려, 질문 답하기·넘기기를 같은 흐름으로: 처리 중 표시 → 결과(내가 처리·다른 곳에서 처리됨·실패) */
   const run = async (
     a: PetApproval,
-    call: () => Promise<string>,
+    call: () => Promise<PetDecideResult | string>,
     doneKind: keyof typeof DONE_ANNOUNCE,
   ) => {
     busy.current.add(a.id);
@@ -188,6 +190,9 @@ export function useApprovalActions(approvals: PetApproval[]) {
       } else if (result === "already") {
         settle("elsewhere");
         setAnnounce(t("deskPet.already"));
+      } else if (isPetBlocked(result)) {
+        // 뒤쪽이 허락을 막음 — 결재는 대기 그대로, 까닭을 보여 준다 (이미 처리됨과 다름)
+        setAnnounce(result.message);
       } else if (result === "cancelled" || result === "none") {
         // 확인 창에서 취소 (또는 자동 승인할 수 없는 결재) — 카드는 그대로
       } else {
