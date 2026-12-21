@@ -8,6 +8,7 @@ import { isRefDocRead } from '../shared/refDocs'
 import { ruleDraftFor } from '../shared/approvalRules'
 import { effectOf } from '../shared/approvalEffect'
 import { maskPasswordInput, sendTextOf } from '../shared/approvalEffectUi'
+import { approvalDetailOf } from '../shared/approvalDetail.ts'
 import { approvalImpactOf } from '../shared/approvalImpact'
 import { t, tk, type I18nArg } from '../shared/i18n/index.ts'
 import { reportStyleRule } from '../shared/reportStyle'
@@ -100,6 +101,8 @@ export interface HiredHooks {
   draft?(staffId: string, text: string): void
   /** 세션 시작 시 덧붙이는 팀 맥락 */
   context(staffId: string): string
+  /** 설정 '우리 회사' — 새 대화 맨 앞에 붙는 글 (비어 있으면 '') */
+  companyContext?(): string
   /** 세션 시작 시 정하는 참고 문서: 프롬프트 안내와 결재 없이 읽을 경로 (둘이 어긋나지 않게 한 번에 받는다) */
   refDocs(staffId: string): { prompt: string; paths: string[] }
   /** 지급된 MCP 서버 설정 (장비) */
@@ -263,12 +266,13 @@ class Worker {
     this.applyPendingRestart()
   }
 
-  decide(approvalId: string, allow: boolean) {
+  /** reason이 있으면 반려 대신 '고쳐 달라'(수정 요청)로 사유를 전한다 */
+  decide(approvalId: string, allow: boolean, reason = '') {
     const resolve = this.pending.get(approvalId)
     if (!resolve) return false
     this.pending.delete(approvalId)
     const isQuestion = this.questionInputs.delete(approvalId)
-    resolve(allow ? { behavior: 'allow' } : { behavior: 'deny', message: isQuestion ? t('staff.deny.skipped') : t('staff.deny.rejected') })
+    resolve(allow ? { behavior: 'allow' } : { behavior: 'deny', message: isQuestion ? t('staff.deny.skipped') : reason ? t('staff.deny.revise', { reason }) : t('staff.deny.rejected') })
     return true
   }
 
@@ -483,7 +487,7 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: capPrompt([t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,
@@ -572,6 +576,7 @@ class Worker {
       // 카드 제목의 효과 한 줄 — 표시용이라 summary(규칙·일회 허용 매칭 키)는 그대로 둔다
       effectI18n: (!questions && effectOf(toolName, input)) || undefined,
       sendText: questions ? undefined : sendTextOf(toolName, input),
+      detail: (!questions && approvalDetailOf(toolName, input)) || undefined,
       // 영향 표 (파일·밖으로 보냄·돈) — AI 추정이 오면 office.ts가 다시 계산한다
       impact: questions ? undefined : approvalImpactOf(toolName, input),
       createdAt: Date.now(),
@@ -847,8 +852,8 @@ export class HiredStaffManager {
     return this.workers.get(staffId)?.loadCommands()
   }
 
-  decide(approvalId: string, allow: boolean) {
-    for (const w of this.workers.values()) if (w.decide(approvalId, allow)) return true
+  decide(approvalId: string, allow: boolean, reason = '') {
+    for (const w of this.workers.values()) if (w.decide(approvalId, allow, reason)) return true
     return false
   }
 

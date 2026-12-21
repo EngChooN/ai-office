@@ -39,6 +39,9 @@ export default {
   'pending.badge.plan': { ko: '기획 확인', en: 'Plan review', ja: '企画の確認', zh: '确认计划' },
   'pending.badge.run': { ko: '매뉴얼 단계 확인', en: 'Manual step check', ja: 'マニュアル段階の確認', zh: '确认手册步骤' },
   'pending.badge.decision': { ko: '결정 대기', en: 'Decision needed', ja: '決定待ち', zh: '待决定' },
+  // 예약 업무 결과 (처리 대기 schedule-result) — 화면 문구는 정리드가 다듬는다
+  'pending.badge.scheduleResult': { ko: '예약 결과', en: 'Scheduled result', ja: '予約の結果', zh: '预约结果' },
+  'inboxv2.group.schedule': { ko: '예약 결과 · 확인했어요를 누르면 사라져요', en: 'Scheduled results · disappear once you confirm', ja: '予約の結果 · 確認すると消えます', zh: '预约结果 · 确认后消失' },
   'pending.badge.review': { ko: '검토 대기', en: 'Awaiting review', ja: '確認待ち', zh: '待审阅' },
   'pending.badge.external': { ko: '앱 밖 직원', en: 'Outside the app', ja: 'アプリ外のスタッフ', zh: '应用外员工' },
   'pending.badge.busy': { ko: '처리 중', en: 'Processing', ja: '処理中', zh: '处理中' },

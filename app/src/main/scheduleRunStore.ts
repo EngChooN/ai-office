@@ -55,6 +55,10 @@ export function createScheduleRunStore(db: DatabaseSync, keep = SCHEDULE_RUN_KEE
     findHeld(scheduleId: string, date: string): ScheduleRun | null {
       return rows("SELECT data FROM schedule_run WHERE schedule_id = ? AND date = ? AND result = 'skipped' ORDER BY started_at DESC", scheduleId, date).find((r) => r.reason === 'held') ?? null
     },
+    /** 아직 확인하지 않은 결과(끝남·실패·놓침) — 처리 대기에 올릴 것 */
+    unacked(): ScheduleRun[] {
+      return rows("SELECT data FROM schedule_run WHERE result IN ('done', 'failed', 'missed') AND json_extract(data, '$.ackedAt') IS NULL ORDER BY started_at ASC")
+    },
     running(): ScheduleRun[] {
       return rows("SELECT data FROM schedule_run WHERE result = 'running'")
     },

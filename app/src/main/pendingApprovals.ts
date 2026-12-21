@@ -16,6 +16,7 @@ export interface PendingApproval {
   summaryI18n?: Approval['summaryI18n']
   effectI18n?: Approval['effectI18n']
   sendText?: string
+  detail?: Approval['detail']
   effectGuess?: Approval['effectGuess']
   impact?: Approval['impact']
   questions?: StaffQuestion[]
@@ -39,6 +40,7 @@ export function toPending(a: Approval, taskId: string | null): PendingApproval {
     ...(a.summaryI18n ? { summaryI18n: a.summaryI18n } : {}),
     ...(a.effectI18n ? { effectI18n: a.effectI18n } : {}),
     ...(a.sendText ? { sendText: a.sendText } : {}),
+    ...(a.detail ? { detail: a.detail } : {}),
     ...(a.effectGuess ? { effectGuess: a.effectGuess } : {}),
     ...(a.impact ? { impact: a.impact } : {}),
     ...(a.questions ? { questions: a.questions } : {}),
@@ -72,6 +74,7 @@ export const toRestoredApproval = (p: PendingApproval): Approval => ({
   ...(p.summaryI18n ? { summaryI18n: p.summaryI18n } : {}),
   ...(p.effectI18n ? { effectI18n: p.effectI18n } : {}),
   ...(p.sendText ? { sendText: p.sendText } : {}),
+  ...(p.detail ? { detail: p.detail } : {}),
   ...(p.effectGuess ? { effectGuess: p.effectGuess } : {}),
   ...(p.impact ? { impact: p.impact } : {}),
   createdAt: p.createdAt,

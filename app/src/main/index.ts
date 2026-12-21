@@ -3,7 +3,8 @@ import os from 'node:os'
 import { acquireDataLock, quitForDataLock } from './dataLock'
 import { cancelClaudeLogin } from './ai/claudeLogin'
 import { cancelCodexLogin } from './ai/codexLogin'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, safeStorage } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, powerSaveBlocker, safeStorage } from 'electron'
+import { KeepAwake } from './keepAwake'
 import path from 'node:path'
 import { artifactFileFor, serveArtifacts } from './artifacts'
 import { migrateCustomMcpSecrets } from './equipment'
@@ -60,6 +61,11 @@ let win: BrowserWindow | null = null
 
 // 원격 접속(휴대폰): 기본 꺼짐. 설정에서 켤 때만 HTTPS 포트를 연다 (DB를 연 뒤에 만든다)
 let remote: RemoteService | null = null
+/** 폰 연결이 켜진 동안만 PC가 잠들지 않게 (설정 isKeepAwakeOn) */
+const keepAwake = new KeepAwake(powerSaveBlocker)
+const syncKeepAwake = () => {
+  if (office) keepAwake.sync(office.snapshot().settings.isKeepAwakeOn === true, remote?.status() ?? null)
+}
 // PC 화면(IPC)과 원격 v2가 같은 처리 함수 표를 쓴다
 let handlers: OfficeHandlers | null = null
 // 비서: 처리 함수 표로 카드 단계를 실행하고, 자동결재 중 직원 질문에 대신 답한다 (DB를 연 뒤에 만든다)
@@ -99,6 +105,7 @@ function createRemote() {
     alert: (title, body) => new Notification({ title, body }).show(),
     changed: () => {
       if (remote) win?.webContents.send('office:onRemoteStatus', remote.status())
+      syncKeepAwake()
       tray.refresh()
     },
     upnp: { find: upnp.findGateway, add: upnp.addPortMapping, remove: upnp.deletePortMapping, external: upnp.externalAddress },
@@ -376,6 +383,7 @@ function registerIpc() {
     broadcast('office:onSnapshot', s)
     tray.update(s)
     pet.update(s)
+    keepAwake.sync(s.settings.isKeepAwakeOn === true, remote?.status() ?? null)
     remote?.publish('snapshot', s)
   })
   // 휴대폰(원격 v2 이벤트 스트림)에도 PC 화면이 받는 이벤트를 그대로 보낸다
@@ -513,7 +521,10 @@ app.on('before-quit', (e) => {
   void remote.shutdown().finally(() => app.quit())
 })
 // 모든 정리(원격 닫기 포함)가 끝나고 앱이 꺼지기 직전에 DB 연결을 닫는다
-app.on('will-quit', closeDb)
+app.on('will-quit', () => {
+  keepAwake.dispose()
+  closeDb()
+})
 // 맥은 창을 닫아도 Dock에 남고, 윈도우는 트레이를 켜 두었으면 트레이에 남아 결재 알림을 계속 받는다
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !office.snapshot().settings.isTrayOn) app.quit()

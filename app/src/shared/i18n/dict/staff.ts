@@ -101,6 +101,12 @@ export default {
     ja: '代表は回答せずにスキップしました。最も無難な方で判断して進めてください。',
     zh: '代表没有回答而是跳过了。请按最稳妥的方案判断并继续。',
   },
+  'staff.deny.revise': {
+    ko: '사무실에서 이대로는 보내지 말고 고쳐 달라고 했습니다. 고칠 점: {reason}',
+    en: 'The office asked you to revise this before it goes out. What to fix: {reason}',
+    ja: 'オフィスから、このまま送らず修正するよう依頼がありました。直す点: {reason}',
+    zh: '办公室要求先修改再发出。需要修改的地方：{reason}',
+  },
   'staff.deny.rejected': { ko: '사무실에서 반려했습니다.', en: 'Rejected by the office.', ja: 'オフィスで却下されました。', zh: '办公室已驳回。' },
   'staff.err.noResponse': { ko: '{min}분 넘게 AI에서 응답이 없어 멈춘 것으로 보고 연결을 끊었어요. 다시 보내 주세요.', en: 'No response from the AI for over {min} min, so the connection was closed. Please send it again.', ja: '{min}分以上AIから応答がないため接続を切りました。もう一度送ってください。', zh: 'AI 超过 {min} 分钟没有响应，已断开连接。请重新发送。' },
   'staff.err.forceStopped': { ko: '직원이 멈춤 요청에 반응하지 않아 대화를 강제로 닫았어요. 다음 지시 때 새로 열어요.', en: 'The staff member did not respond to the stop request, so the conversation was force-closed. It will reopen on the next instruction.', ja: 'スタッフが停止の依頼に応答しないため、会話を強制終了しました。次の指示で開き直します。', zh: '员工未响应停止请求，已强制关闭对话。下次指示时会重新打开。' },

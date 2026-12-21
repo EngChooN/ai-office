@@ -1,5 +1,10 @@
 // main ↔ renderer 공용 타입
 
+import type { RefineResult } from './refineInstruction'
+import type { LayoutApplyResult, LayoutPreview, LayoutSaveResult } from './officeLayoutTypes'
+import type { ScheduleResultItem } from './scheduleResultQueue'
+import type { ApprovalDetail } from './approvalDetail'
+import { EMPTY_COMPANY, sanitizeCompany, type CompanyInfo } from './companyInfo.ts'
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
 import type { RoomMediaKind } from './roomMedia'
 import type { GridItem, SeatSetPart } from './iso/furniture'
@@ -114,6 +119,8 @@ export interface Approval {
   effectI18n?: I18nText
   /** 브라우저로 입력할 글 전문 (비밀은 가림, shared/approvalEffectUi.ts sendTextOf) — summary는 앞부분만이라 카드에는 이걸 보인다. 표시용이고 허용 판정에는 쓰지 않는다 */
   sendText?: string
+  /** 메일 같은 서비스 도구의 받는 사람·제목·본문·첨부 정리본 (shared/approvalDetail.ts) — 표시용, 비밀은 가림. 읽지 못하면 status 'unknown' */
+  detail?: ApprovalDetail
   /** 규칙으로 못 푼 셸 명령의 AI 추정 (shared/approvalAiGuess.ts) — 도착하면 채운다. 결재함·직원 패널 카드에만 보이고 허용 판정에는 쓰지 않는다 */
   effectGuess?: EffectGuess
   /** 영향 표 (파일·밖으로 보냄·돈) — 결재가 올라올 때 계산, AI 추정이 오면 다시 계산. 질문·예전 결재엔 없음 */
@@ -975,6 +982,8 @@ export interface ScheduleRun {
   reportChatId?: number
   /** 이어진 업무 카드 id (있을 때만) */
   taskId?: string
+  /** 대표가 '확인했어요'를 눌러 처리 대기에서 내린 시각 (없으면 아직 대기 중) */
+  ackedAt?: number
 }
 
 /** 데모데이 열기 전 미리보기: ready 열 수 있음 · empty 지난번 이후 끝낸 결과물이 없음 · running 이미 진행 중 */
@@ -1264,6 +1273,10 @@ export interface Settings {
   deskPetSize: number
   /** 바탕화면 비서 캐릭터 투명도(%) — shared/deskPet.ts PET_OPACITY_RANGE */
   deskPetOpacity: number
+  /** 폰 연결이 켜진 동안만 PC가 잠들지 않게 한다 (기본 꺼짐 — 폰 연결이 꺼지면 스위치가 켜져 있어도 자동으로 풀린다) */
+  isKeepAwakeOn: boolean
+  /** 우리 회사 정보 — 모든 직원의 새 대화 맨 앞에 붙는다 (shared/companyInfo.ts). 비어 있으면 아무 것도 안 붙는다 */
+  company: CompanyInfo
   /** 로그인할 때 앱을 자동으로 켠다 (창은 숨기고 켠다 — 예약 업무가 돌도록) */
   launchAtLogin: boolean
   /** 첫 실행 안내를 마쳤는지 */
@@ -1317,6 +1330,8 @@ export interface OfficeSnapshot {
   tasks: Task[]
   meetings: Meeting[]
   schedules: Schedule[]
+  /** 아직 확인하지 않은 예약 결과(성공·실패·놓침) — '처리 대기'에 schedule-result 종류로 올라간다 (없으면 빈 배열과 같다) */
+  scheduleResults?: ScheduleResultItem[]
   /** 대화방 예약 보내기·반복 지시 */
   chatReservations?: ChatReservation[]
   /** 여러 팀·프로젝트 단체방 */
@@ -1734,6 +1749,22 @@ export interface OfficeApi {
   /** 빠른 대화 관리 창 — 사용량 합계와 대화마다 세션 파일 크기 (읽기만) */
   quickChatStats(): Promise<QuickChatStats>
   decide(approvalId: string, allow: boolean): Promise<boolean>
+  /** 결재를 '사유와 함께 수정 요청'으로 되돌린다 — 직원은 사유를 받아 고쳐서 다시 올린다. 이미 끝난 결재면 false. 사유가 비면 오류 */
+  requestRevision(approvalId: string, reason: string): Promise<boolean>
+  /** 예약 결과를 '확인했어요' 처리해 처리 대기에서 내린다 (여러 건 한꺼번에). 내린 건수 */
+  ackScheduleResults(runIds: string[]): Promise<number>
+  /** 지시문으로 다듬기 — 원문은 그대로, 다듬은 안을 돌려준다 (누를 때만 AI 호출) */
+  refineInstruction(text: string, purpose?: 'memo' | 'task' | 'chat'): Promise<RefineResult>
+  /** 사무실 배치를 파일로 저장 (저장 창). 창을 닫으면 ok:false */
+  layoutSave(): Promise<LayoutSaveResult>
+  /** 배치 파일 고르기 → 바꾸기 전 미리 보기 (취소하면 null, 다른 종류의 파일이면 오류) */
+  layoutPreview(): Promise<LayoutPreview | null>
+  /** 미리 본 배치로 바꾼다 (안 가진 가구는 빼고 놓는다) */
+  layoutApply(previewId: string): Promise<LayoutApplyResult>
+  /** 방금 전 배치로 되돌릴 수 있는지 */
+  layoutUndoInfo(): Promise<{ available: boolean; at: number | null }>
+  /** 방금 전 배치로 되돌린다 */
+  layoutUndo(): Promise<boolean>
   getRecord(staffId: string): Promise<DailyRecord>
   /** beforeId보다 앞선 기록 limit개 (기본 RECORD_PAGE) — 업무 패널에서 위로 올릴 때 */
   getRecordBefore(staffId: string, beforeId: number, limit?: number): Promise<RecordPage>
@@ -2079,6 +2110,8 @@ export const DEFAULT_SETTINGS: Settings = {
   isDeskPetOn: true,
   deskPetSize: 112,
   deskPetOpacity: 100,
+  isKeepAwakeOn: false,
+  company: EMPTY_COMPANY,
   launchAtLogin: false,
   isOnboarded: false,
   defaultCwd: '',
@@ -2100,7 +2133,7 @@ export function withSettingsDefaults(saved: Partial<Settings>): Settings {
   // 옛 색 테마 값(uiTheme: 'retro' 등)이 남아 있어도 조용히 버린다 — 색 테마는 없어졌다
   const { uiTheme: _oldUiTheme, ...rest } = saved as Partial<Settings> & { uiTheme?: unknown }
   saved = rest
-  return { ...DEFAULT_SETTINGS, ...saved, ...sanitizeUi(saved), seenHints: initialSeenHints(saved), connectGuide: sanitizeConnectGuide(saved.connectGuide), tokenBudget: { ...DEFAULT_SETTINGS.tokenBudget, ...saved.tokenBudget }, demoDay: { ...DEFAULT_SETTINGS.demoDay, ...saved.demoDay } }
+  return { ...DEFAULT_SETTINGS, ...saved, ...sanitizeUi(saved), seenHints: initialSeenHints(saved), connectGuide: sanitizeConnectGuide(saved.connectGuide), company: sanitizeCompany(saved.company), tokenBudget: { ...DEFAULT_SETTINGS.tokenBudget, ...saved.tokenBudget }, demoDay: { ...DEFAULT_SETTINGS.demoDay, ...saved.demoDay } }
 }
 
 /** 토큰 수 짧게 (999,950 이상은 반올림하면 1000.0K가 되므로 M으로 올린다) */

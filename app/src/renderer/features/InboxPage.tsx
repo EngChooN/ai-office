@@ -37,6 +37,7 @@ const GROUP_LABEL: Record<InboxGroup, TKey> = {
   run: 'inboxv2.group.run',
   ask: 'inboxv2.group.ask',
   review: 'inboxv2.group.review',
+  schedule: 'inboxv2.group.schedule',
   external: 'inboxv2.group.external',
 }
 const FILTERS: { value: ApprovalHistoryFilter; label: TKey }[] = [
@@ -416,7 +417,7 @@ export function InboxPage() {
   }
 }
 
-const groupOfItem = (it: PendingItem): InboxGroup | null => (it.kind === 'question' || it.kind === 'decision' ? 'ask' : it.kind === 'failed' ? null : it.kind)
+const groupOfItem = (it: PendingItem): InboxGroup | null => (it.kind === 'question' || it.kind === 'decision' ? 'ask' : it.kind === 'failed' ? null : it.kind === 'schedule-result' ? 'schedule' : it.kind)
 
 /** 완료·보관: 모든 직원의 결재 기록 (거르기·쪽 나누기), 새 기록이 오면 다시 받는다 */
 function useRecords(isActive: boolean) {

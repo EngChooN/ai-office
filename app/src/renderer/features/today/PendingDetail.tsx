@@ -10,6 +10,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
+import { resultLine } from '@shared/scheduleResultQueue'
 import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { headlineWithSendText } from '@shared/approvalEffectUi'
@@ -66,6 +67,7 @@ const KIND_BADGE: Record<PendingItem['kind'], { tone: Tone; icon: ReactNode; lab
   run: { tone: 'wait', icon: <BookOpenIcon className={ICON} />, label: 'pending.badge.run' },
   decision: { tone: 'wait', icon: <HelpCircleIcon className={ICON} />, label: 'pending.badge.decision' },
   review: { tone: 'info', icon: <CircleDotIcon className={ICON} />, label: 'pending.badge.review' },
+  'schedule-result': { tone: 'info', icon: <CircleDotIcon className={ICON} />, label: 'pending.badge.scheduleResult' },
   external: { tone: 'neutral', icon: null, label: 'pending.badge.external' },
 }
 const KIND_ACTION: Partial<Record<PendingItem['kind'], TKey>> = {
@@ -85,6 +87,7 @@ export const KIND_NAME: Record<PendingItem['kind'], TKey> = {
   run: 'pending.badge.run',
   decision: 'pending.badge.decision',
   review: 'pending.kind.review',
+  'schedule-result': 'pending.badge.scheduleResult',
   external: 'pending.badge.external',
 }
 
@@ -133,6 +136,8 @@ export function itemView(it: PendingItem, ctx: ViewCtx): { title: string; kind?:
       return { title: it.decision.question, kind, staff, who, meta: `${t('pending.meta.meeting', { topic: it.meeting.topic })} · ${waited}` }
     case 'review':
       return { title: it.task.title, kind, staff, who, meta: withWho(t('pending.meta.reported', { when: fmtWhen(it.since, ctx.now) })) }
+    case 'schedule-result':
+      return { title: it.result.label, staff, who, meta: withWho(`${resultLine(it.result)} · ${fmtWhen(it.since, ctx.now)}`) }
     case 'external':
       return { title: it.staff.activity || it.staff.name, kind: t('pending.kind.question'), staff, who, meta: withWho(waited) }
   }

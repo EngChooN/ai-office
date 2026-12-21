@@ -38,6 +38,7 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   const count: Record<string, number> = {}
   for (const s of Object.values(V2_METHODS)) count[s.cls] = (count[s.cls] ?? 0) + 1
   // R +7: scheduleRuns·stopScheduleRun·demoDayPreview·nearestRecordDay·archiveLab·unarchiveLab·releasePlanHoldItem
+  // R +4·P +4: requestRevision·ackScheduleResults·refineInstruction·layoutUndoInfo / layoutSave·layoutPreview·layoutApply·layoutUndo(PC 앞에서만)
   // P +1: openKnowledgeDoc(지식 연결 문서 열기)
   // R +1: quitPlan('이 방의 업무' [그만두기] — 폰에서도)
   // R +1: retryFailed(오류·한도로 멈춘 직원 [다시 맡기기] — 폰에서도)
@@ -50,7 +51,7 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // P +1: openTailscaleApp(Tailscale 앱 열기 — PC에서만)
   // P +2: peerHoldViewAsk·peerDecideView(다른 PC의 화면 보기 요청을 창 안에서 묻기 — PC에서만)
   // R +3: previewChatTarget·taskThread·taskThreadUnread(업무 대화방 — 보내기 전 '받는 업무' 묻기·업무별 글·안 읽은 수, 폰에서도)
-  assert.deepEqual(count, { R: 155, S: 19, P: 53, C: 2, U: 1 })
+  assert.deepEqual(count, { R: 159, S: 19, P: 57, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

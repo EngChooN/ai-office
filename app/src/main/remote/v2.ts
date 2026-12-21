@@ -113,6 +113,15 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   deleteQuickChat: R('s'),
   quickChatStats: R(),
   decide: R('s b'),
+  requestRevision: R('s s'),
+  ackScheduleResults: R('S'),
+  refineInstruction: R('s s?'),
+  // 배치 파일은 PC의 저장·열기 창을 쓰므로 PC 앞에서만
+  layoutSave: P('open_on_pc'),
+  layoutPreview: P('open_on_pc'),
+  layoutApply: P('open_on_pc', 's'),
+  layoutUndoInfo: R(),
+  layoutUndo: P('open_on_pc'),
   getRecord: R('s'),
   getRecordBefore: R('s n n?'),
   listAgentTemplates: S('s'),
@@ -390,7 +399,7 @@ export function pickFields(method: OfficeMethod, args: unknown[]): unknown[] {
 }
 
 /** 결과가 "이미 처리됐는지" 알려 주는 결정 호출 — false면 409 already_decided (v1과 같은 판정) */
-const DECISION_METHODS = new Set<OfficeMethod>(['decide', 'answerQuestion', 'reviewPlan'])
+const DECISION_METHODS = new Set<OfficeMethod>(['decide', 'requestRevision', 'answerQuestion', 'reviewPlan'])
 
 // ── 인자 검사 ────────────────────────────────────────────
 

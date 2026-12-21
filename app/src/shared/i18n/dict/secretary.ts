@@ -270,6 +270,8 @@ export default {
   'secretary.setting.isChatterOn': { ko: '휴게실 수다', en: 'Lounge chatter', ja: '休憩室のおしゃべり', zh: '休息室闲聊' },
   'secretary.setting.workHours': { ko: '근무시간', en: 'Work hours', ja: '勤務時間', zh: '工作时间' },
   'secretary.setting.layout': { ko: '소품 배치', en: 'Prop layout', ja: '小物の配置', zh: '小物件布置' },
+  'secretary.setting.isKeepAwakeOn': { ko: '폰 연결 중 PC 잠들지 않기', en: 'Keep PC awake while phone link is on', ja: 'スマホ接続中はPCをスリープさせない', zh: '手机连接期间不让电脑休眠' },
+  'secretary.setting.company': { ko: '우리 회사 정보', en: 'Our company info', ja: '会社情報', zh: '公司信息' },
   'secretary.setting.isSecretaryWebOn': { ko: '비서 웹 검색', en: 'Assistant web search', ja: '秘書のウェブ検索', zh: '秘书网页搜索' },
   'secretary.setting.isTrayOn': { ko: '메뉴바 아이콘', en: 'Menu bar icon', ja: 'メニューバーアイコン', zh: '菜单栏图标' },
   'secretary.setting.isOnboarded': { ko: '첫 실행 안내 마침', en: 'First-run guide done', ja: '初回案内完了', zh: '首次引导已完成' },

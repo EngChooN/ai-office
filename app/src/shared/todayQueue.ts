@@ -6,9 +6,10 @@ import { hintVerbs } from './approvalGuess.ts'
 import { pendingMeetingDecisions } from './meetingDecisions.ts'
 import { countsAsStaff } from './quickChat.ts'
 import { isQuitTask } from './taskQuit.ts'
+import type { ScheduleResultItem } from './scheduleResultQueue.ts'
 import { hasSendText } from './approvalEffectUi.ts'
 
-export type PendingKind = 'failed' | 'approval' | 'question' | 'plan' | 'run' | 'decision' | 'review' | 'external'
+export type PendingKind = 'failed' | 'approval' | 'question' | 'plan' | 'run' | 'decision' | 'review' | 'schedule-result' | 'external'
 
 export type PendingItem =
   | { kind: 'failed'; key: string; since: number; staffId: string | null; task: Task }
@@ -17,18 +18,20 @@ export type PendingItem =
   | { kind: 'run'; key: string; since: number; staffId: string | null; run: ProcessRun }
   | { kind: 'decision'; key: string; since: number; staffId: string; meeting: Meeting; decision: MeetingDecision }
   | { kind: 'review'; key: string; since: number; staffId: string | null; task: Task }
+  | { kind: 'schedule-result'; key: string; since: number; staffId: string | null; result: ScheduleResultItem }
   | { kind: 'external'; key: string; since: number; staffId: string; staff: Staff }
 
 /** 오늘의 업무 목록 순서: 실패 → 허락·질문 → 기획 → 매뉴얼 단계 → 회의 결정 → 결과 검토 → 앱 밖 (같은 종류는 오래 기다린 것부터) */
-export const PENDING_ORDER: readonly PendingKind[] = ['failed', 'approval', 'question', 'plan', 'run', 'decision', 'review', 'external']
+export const PENDING_ORDER: readonly PendingKind[] = ['failed', 'approval', 'question', 'plan', 'run', 'decision', 'review', 'schedule-result', 'external']
 
 /** 결재함 묶음 (시안 inbox.js): 허락 요청 · 기획 확인 · 매뉴얼 단계 확인 · 질문·결정 · 결과 검토 · 앱 밖에서 일하는 직원. 실패는 결재함에 없다 */
-export type InboxGroup = 'approval' | 'plan' | 'run' | 'ask' | 'review' | 'external'
-export const INBOX_GROUPS: readonly InboxGroup[] = ['approval', 'plan', 'run', 'ask', 'review', 'external']
+export type InboxGroup = 'approval' | 'plan' | 'run' | 'ask' | 'review' | 'schedule' | 'external'
+export const INBOX_GROUPS: readonly InboxGroup[] = ['approval', 'plan', 'run', 'ask', 'review', 'schedule', 'external']
 
 export function inboxGroupOf(kind: PendingKind): InboxGroup | null {
   if (kind === 'failed') return null
   if (kind === 'question' || kind === 'decision') return 'ask'
+  if (kind === 'schedule-result') return 'schedule'
   return kind
 }
 
@@ -37,6 +40,8 @@ export interface QueueInput {
   tasks: readonly Task[]
   runs: readonly ProcessRun[]
   meetings: readonly Meeting[]
+  /** 아직 확인하지 않은 예약 결과 (스냅샷 scheduleResults) — 없으면 예전과 똑같이 계산한다 */
+  scheduleResults?: readonly ScheduleResultItem[]
   /**
    * 연습 중이면 연습 항목만 (대표 결정 12-05) — 배지·오늘의 업무·결재함이 같이 걸러 '숫자 = 목록'을 지킨다.
    * 연습 밖이면 진짜 항목만 — '끝내기'만 하고 정리 전인 연습 카드·회의가 진짜 일처럼 보이지 않게 한다
@@ -45,7 +50,7 @@ export interface QueueInput {
 }
 
 /** 처리 대기 전체 (오늘의 업무 순서). 결재함은 failed를 빼고 inboxGroupOf로 묶는다 */
-export function pendingQueue({ staff, tasks, runs, meetings, isPractice }: QueueInput): PendingItem[] {
+export function pendingQueue({ staff, tasks, runs, meetings, scheduleResults, isPractice }: QueueInput): PendingItem[] {
   const items: PendingItem[] = []
   for (const s of staff) {
     for (const a of s.approvals) items.push({ kind: a.questions ? 'question' : 'approval', key: `ap:${a.id}`, since: a.createdAt, staffId: s.id, approval: a })
@@ -61,6 +66,7 @@ export function pendingQueue({ staff, tasks, runs, meetings, isPractice }: Queue
   }
   for (const r of runs) if (r.status === 'checking') items.push({ kind: 'run', key: `run:${r.id}`, since: r.updatedAt, staffId: r.currentStaffId, run: r })
   for (const { meeting, decision } of pendingMeetingDecisions(meetings as Meeting[])) items.push({ kind: 'decision', key: `dec:${decision.id}`, since: decision.ts, staffId: decision.askedBy, meeting, decision })
+  for (const r of scheduleResults ?? []) items.push({ kind: 'schedule-result', key: `sr:${r.runId}`, since: r.at, staffId: r.staffId, result: r })
   const rank = (k: PendingKind) => PENDING_ORDER.indexOf(k)
   const staffById = new Map(staff.map((s) => [s.id, s]))
   const shown = items.filter((it) => isPracticeItem(it, staffById) === Boolean(isPractice))

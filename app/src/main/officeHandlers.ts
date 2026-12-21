@@ -1,5 +1,7 @@
 import { app, BrowserWindow, dialog, shell } from 'electron'
-import { copyFile, writeFile } from 'node:fs/promises'
+import { copyFile, readFile, stat, writeFile } from 'node:fs/promises'
+import { LAYOUT_FILE_MAX } from './officeLayout'
+import type { LayoutPreview, LayoutSaveResult } from '../shared/officeLayoutTypes'
 import path from 'node:path'
 import { safeFileName } from '../shared/chatLogExport'
 import type { DeleteTasksCond } from '../shared/boardCleanup'
@@ -140,6 +142,31 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     deleteQuickChat: (id: string) => office.deleteQuickChat(id),
     quickChatStats: () => office.quickChatStats(),
     decide: (approvalId: string, allow: boolean) => office.decide(approvalId, allow),
+    requestRevision: (approvalId: string, reason: string) => office.requestRevision(String(approvalId ?? ''), String(reason ?? '')),
+    ackScheduleResults: (runIds: string[]) => office.ackScheduleResults(runIds),
+    refineInstruction: (text: string, purpose?: string) => office.refineInstruction(String(text ?? ''), purpose === 'memo' || purpose === 'chat' ? purpose : 'task'),
+    layoutSave: async (): Promise<LayoutSaveResult> => {
+      const { file, itemCount } = office.layoutExport()
+      const options = { title: '사무실 배치 저장', defaultPath: path.join(app.getPath('documents'), `사무실-배치-${new Date().toISOString().slice(0, 10)}.json`), filters: [{ name: '사무실 배치', extensions: ['json'] }] }
+      const win = BrowserWindow.getFocusedWindow()
+      const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+      if (r.canceled || !r.filePath) return { ok: false, path: null, itemCount }
+      await writeFile(r.filePath, JSON.stringify(file, null, 2), 'utf8')
+      return { ok: true, path: r.filePath, itemCount }
+    },
+    layoutPreview: async (): Promise<LayoutPreview | null> => {
+      const options = { title: '사무실 배치 불러오기', properties: ['openFile' as const], filters: [{ name: '사무실 배치', extensions: ['json'] }] }
+      const win = BrowserWindow.getFocusedWindow()
+      const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+      if (r.canceled || !r.filePaths[0]) return null
+      const file = r.filePaths[0]
+      const info = await stat(file)
+      if (info.size > LAYOUT_FILE_MAX) throw new InvalidArgsError('사무실 배치 파일이 아니에요. 이 앱에서 저장한 배치 파일을 골라 주세요.')
+      return office.layoutPreview(await readFile(file, 'utf8'), path.basename(file))
+    },
+    layoutApply: (previewId: string) => office.layoutApply(String(previewId ?? '')),
+    layoutUndoInfo: () => office.layoutUndoInfo(),
+    layoutUndo: () => office.layoutUndo(),
     getRecord: (id: string) => office.getRecord(id),
     getRecordBefore: (id: string, beforeId: number, limit?: number) => office.getRecordBefore(id, beforeId, limit),
     listAgentTemplates: (cwd: string) => listAgentTemplates(cwd),

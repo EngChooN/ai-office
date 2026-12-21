@@ -135,6 +135,12 @@ import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../share
 import { findPendingDuplicate } from '../shared/pendingAsk'
 import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
+import { refineInputError, refinePrompt, parseRefined, type RefinePurpose, type RefineResult } from '../shared/refineInstruction.ts'
+import { backupOf, layoutFileOf, parseLayoutFile, planLayout, restoreLayout, type LayoutBackup, type LayoutFile } from './officeLayout.ts'
+import type { LayoutApplyResult, LayoutPreview } from '../shared/officeLayoutTypes.ts'
+import { isUnacked, resultItemOf, type ScheduleResultItem } from '../shared/scheduleResultQueue.ts'
+import { companyPrompt, sanitizeCompany } from '../shared/companyInfo.ts'
+import { REVISION_REASON_MAX } from '../shared/approvalDetail.ts'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
 import { MemoService, type MemoDeliver, type MemoHost } from './memo'
 import type { MemoAssignInput, MemoAssignResult, MemoChangedEvent, MemoClaimInput, MemoClaimResult, MemoDeviceRef, MemoNote, MemoNoteDetail, MemoNoteSummary, MemoSaveInput, MemoSaveResult, MemoSendEditInput, MemoSendEditResult, MemoUnmarkResult } from '../shared/memo'
@@ -363,7 +369,14 @@ export class Office extends EventEmitter<{
   private meetings: Meeting[] = []
   private schedules = new Map<string, Schedule>()
   /** 일정마다 가장 최근 실행 기록 (스냅숏 lastRun — 원본은 db.scheduleRuns()) */
+  /** 지시문 다듬기 진행 중인 호출 (같은 글을 두 번 눌러도 AI는 한 번) */
+  private refining = new Map<string, Promise<RefineResult>>()
+  /** 배치 불러오기: 미리 본 파일(적용 전)·방금 전 배치(되돌리기) */
+  private pendingLayout: { id: string; file: LayoutFile } | null = null
+  private layoutBackup: LayoutBackup | null = null
   private lastScheduleRun = new Map<string, ScheduleRun>()
+  /** 아직 '확인했어요'를 누르지 않은 예약 결과 (처리 대기 schedule-result) — runId → 기록 */
+  private unackedScheduleRuns = new Map<string, ScheduleRun>()
   private chatReservations = new Map<string, ChatReservation>()
   private settings!: Settings
   private counters = new Map<string, Counters>()
@@ -522,6 +535,7 @@ export class Office extends EventEmitter<{
       failed: (id, error, pending) => this.onFailed(id, error, pending),
       officeTools: (id) => this.officeTools(id),
       context: (id) => this.teamContext(id),
+      companyContext: () => companyPrompt(this.settings.company),
       draft: (id, text) => this.emit('draft', { staffId: id, text }),
       saved: (id, tokens) => db.insertSaving(id, tokens),
       usage: (id, delta) => this.addTaskUsage(id, delta),
@@ -851,6 +865,7 @@ export class Office extends EventEmitter<{
         return lastRun ? { ...s, lastRun } : s
       }),
       chatReservations: [...this.chatReservations.values()],
+      ...(this.unackedScheduleRuns.size ? { scheduleResults: this.scheduleResultList() } : {}),
       settings: this.settings,
       monthCostUsd,
       planUsage: this.planUsage,
@@ -2059,7 +2074,7 @@ export class Office extends EventEmitter<{
   }
 
   /** 결재를 처리했으면 true (이미 끝난 결재면 false — 원격은 409로 알린다). via: 원격 표시 */
-  decide(approvalId: string, allow: boolean, via = '') {
+  decide(approvalId: string, allow: boolean, via = '', reason = '') {
     // 업무 연습의 가짜 허락: 연습 엔진이 받는다 (결재 기록·로그·단체방 정리 없이)
     if (this.tutorial.takeApproval(approvalId, allow)) return true
     // 글 질문 카드의 "넘기기" = 답 없이 닫기 (이미 끝난 턴이라 이어갈 도구 호출이 없다)
@@ -2075,7 +2090,7 @@ export class Office extends EventEmitter<{
     if (appAsk) {
       this.appAsks.delete(approvalId)
       appAsk(allow)
-    } else if (!this.manager.decide(approvalId, allow) && !this.demoApprovalIds.delete(approvalId)) {
+    } else if (!this.manager.decide(approvalId, allow, reason) && !this.demoApprovalIds.delete(approvalId)) {
       this.dropApproval(approvalId, '이미 끝난 결재')
       return false
     }
@@ -2085,13 +2100,21 @@ export class Office extends EventEmitter<{
       s.approvals = s.approvals.filter((x) => x.id !== approvalId)
       this.unpersistApproval(approvalId)
       // 질문을 반려 = 넘기기
-      this.recordApproval(s.id, { approvalId, requestedAt: a.createdAt, result: a.questions ? 'skipped' : allow ? 'approved' : 'rejected', actor: this.actorOf(via), toolName: a.toolName, summary: a.summary, summaryI18n: a.summaryI18n, effectI18n: a.effectI18n })
-      this.log(s.id, 'approval', { list: [via ? `${via} ` : '', tk(allow ? 'log.approved' : 'log.rejected'), `: ${a.toolName} `, a.summaryI18n ?? a.summary], sep: '' })
+      this.recordApproval(s.id, { approvalId, requestedAt: a.createdAt, result: a.questions ? 'skipped' : allow ? 'approved' : 'rejected', actor: this.actorOf(via), toolName: a.toolName, summary: a.summary, summaryI18n: a.summaryI18n, effectI18n: a.effectI18n, ...(reason && !allow ? { answer: reason } : {}) })
+      this.log(s.id, 'approval', { list: [via ? `${via} ` : '', tk(allow ? 'log.approved' : 'log.rejected'), `: ${a.toolName} `, a.summaryI18n ?? a.summary, ...(reason && !allow ? [` — ${maskSecrets(reason)}`] : [])], sep: '' })
       this.patch(s.id, { status: s.approvals.length ? 'waiting' : 'working' })
       // 질문을 반려 = 넘기기 (답 없이 알아서 판단)
       this.settleChat({ id: approvalId, result: a.questions ? 'skipped' : allow ? 'approved' : 'rejected' })
     }
     return true
+  }
+
+  /** 결재를 '사유와 함께 수정 요청'으로 되돌린다 (즉시 반려 decide(id,false)는 그대로). 사유가 비면 거절 — 이미 끝난 결재면 false */
+  requestRevision(approvalId: string, reason: string, via = '') {
+    const text = String(reason ?? '').trim().slice(0, REVISION_REASON_MAX)
+    if (!text) throw new Error('고칠 점을 적어 주세요.')
+    // 질문 카드·앱 직접 결재처럼 수정 요청이 뜻 없는 것은 일반 반려로
+    return this.decide(approvalId, false, via, text)
   }
 
   answerQuestion(approvalId: string, answers: Record<string, string>, via = '') {
@@ -4299,6 +4322,86 @@ export class Office extends EventEmitter<{
     for (const s of this.hired.values())
       if (Array.isArray(s.equipment.skills) && s.equipment.skills.includes(m.name)) this.setEquipment(s.id, { ...s.equipment, skills: s.equipment.skills.filter((n) => n !== m.name) })
     this.trainGroups(m.name, [], [])
+  }
+
+  /**
+   * 지시문으로 다듬기 — 대충 쓴 글을 지시문으로 고친 안을 돌려준다 (원문은 안 바뀐다 · 고르는 건 화면).
+   * 메모·새 업무 입력칸·폰 일 시키기가 같이 쓰는 통로. 누를 때만 AI를 한 번 부른다 (사용료는 비서 몫)
+   */
+  async refineInstruction(text: string, purpose: RefinePurpose = 'task'): Promise<RefineResult> {
+    const bad = refineInputError(text)
+    if (bad) throw new InvalidArgsError(bad)
+    const p: RefinePurpose = purpose === 'memo' || purpose === 'chat' ? purpose : 'task'
+    const key = `${p}\n${text}`
+    const same = this.refining.get(key)
+    if (same) return same
+    const run = (async () => {
+      const { system, prompt } = refinePrompt(text, p, getLang())
+      const r = await askOnce({ prompt, system, tier: 'light', cwd: os.homedir(), onRateLimit: (info) => this.onRateLimit(info) })
+      this.recordUsage(SECRETARY_ID, r)
+      const out = parseRefined(text, r.text)
+      if (!out) throw new Error('다듬지 못했어요. 원문은 그대로예요.')
+      return out
+    })().finally(() => this.refining.delete(key))
+    this.refining.set(key, run)
+    return run
+  }
+
+  // ── 사무실 배치 저장·불러오기 ─────────────────────────────
+
+  /** 지금 배치를 파일 내용으로 (저장 창은 handlers가 연다) */
+  layoutExport(): { file: LayoutFile; itemCount: number } {
+    const file = layoutFileOf(this.shop, this.company().level, Date.now())
+    return { file, itemCount: file.items.length }
+  }
+
+  /** 파일 글을 검사해 '바꾸기 전 미리 보기'를 만든다 (저장 안 함). 종류가 다른 파일이면 InvalidArgsError */
+  layoutPreview(text: string, fileName = ''): LayoutPreview {
+    const file = parseLayoutFile(text)
+    const level = this.company().level
+    const plan = planLayout(this.shop, level, file, () => 'preview')
+    const id = crypto.randomUUID()
+    this.pendingLayout = { id, file }
+    return {
+      id,
+      fileName: String(fileName).slice(0, 200),
+      savedAt: file.savedAt,
+      fileLevel: file.level,
+      level,
+      total: plan.total,
+      placed: plan.placed,
+      missing: plan.missing,
+      blocked: plan.blocked,
+      surfacesSkipped: plan.surfacesSkipped,
+      isBigger: file.level > level,
+      current: this.shop.grid.map((g) => ({ itemId: g.itemId, floor: g.floor, gx: g.gx, gy: g.gy, rot: g.rot })),
+      next: plan.shop.grid.map((g) => ({ itemId: g.itemId, floor: g.floor, gx: g.gx, gy: g.gy, rot: g.rot })),
+    }
+  }
+
+  /** 미리 본 배치로 바꾼다. 바꾸기 직전 배치는 '방금 전 배치'로 한 번 남긴다 (되돌리기) */
+  layoutApply(previewId: string): LayoutApplyResult {
+    const pending = this.pendingLayout
+    if (!pending || pending.id !== previewId) throw new InvalidArgsError('미리 보기가 지났어요. 파일을 다시 골라 주세요.')
+    const plan = planLayout(this.shop, this.company().level, pending.file, () => crypto.randomUUID())
+    this.layoutBackup = backupOf(this.shop, Date.now())
+    this.pendingLayout = null
+    this.saveShopState(plan.shop)
+    return { placed: plan.placed, total: plan.total, missing: plan.missing, blocked: plan.blocked, surfacesSkipped: plan.surfacesSkipped, canUndo: true }
+  }
+
+  /** 방금 전 배치로 되돌릴 수 있는가 (앱을 끄면 사라진다) */
+  layoutUndoInfo(): { available: boolean; at: number | null } {
+    return { available: this.layoutBackup !== null, at: this.layoutBackup?.at ?? null }
+  }
+
+  /** 방금 전 배치로 되돌린다. 되돌릴 게 없으면 false */
+  layoutUndo(): boolean {
+    const b = this.layoutBackup
+    if (!b) return false
+    this.layoutBackup = null
+    this.saveShopState(restoreLayout(this.shop, this.company().level, b))
+    return true
   }
 
   /** 직원에게 매뉴얼 초안을 맡긴다 — 파일은 쓰지 않고 양식에 채울 내용만 돌려준다 */
@@ -6779,6 +6882,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     db.deleteScheduleRow(id)
     db.scheduleRuns().removeSchedule(id)
     this.lastScheduleRun.delete(id)
+    for (const [runId, r] of this.unackedScheduleRuns) if (r.scheduleId === id) this.unackedScheduleRuns.delete(runId)
     this.schedules.delete(id)
     this.scheduleEmit()
   }
@@ -6788,6 +6892,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /** 실행 기록을 저장하고 스냅숏 lastRun을 고친다 */
   private putScheduleRun(run: ScheduleRun) {
     db.scheduleRuns().put(run)
+    if (isUnacked(run)) this.unackedScheduleRuns.set(run.id, run)
+    else this.unackedScheduleRuns.delete(run.id)
     const cur = this.lastScheduleRun.get(run.scheduleId)
     if (!cur || cur.id === run.id || run.startedAt >= cur.startedAt) this.lastScheduleRun.set(run.scheduleId, run)
   }
@@ -6815,7 +6921,32 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const now = new Date()
     for (const r of store.running()) store.put({ ...r, result: 'stopped', reason: 'app_quit', endedAt: r.endedAt ?? now.getTime() })
     this.lastScheduleRun = store.latestPerSchedule()
+    this.unackedScheduleRuns = new Map(store.unacked().map((r) => [r.id, r]))
     this.recordMissedSince(now)
+  }
+
+  /** 처리 대기에 올라갈 예약 결과 (오래된 것부터) — 지워진 예약·연습 직원 것은 뺀다 */
+  scheduleResultList(): ScheduleResultItem[] {
+    const out: ScheduleResultItem[] = []
+    for (const r of this.unackedScheduleRuns.values()) {
+      const item = resultItemOf(r, this.schedules.get(r.scheduleId))
+      if (item) out.push(item)
+    }
+    return out.sort((a, b) => a.at - b.at)
+  }
+
+  /** '확인했어요' — 예약 결과를 처리 대기에서 내린다 (여러 건 한꺼번에). 내린 건수를 돌려준다. 모르는 id·이미 확인한 것은 세지 않는다 */
+  ackScheduleResults(runIds: string[]): number {
+    const store = db.scheduleRuns()
+    let n = 0
+    for (const id of Array.isArray(runIds) ? runIds.slice(0, 500) : []) {
+      const run = store.get(String(id))
+      if (!run || !isUnacked(run)) continue
+      this.putScheduleRun({ ...run, ackedAt: Date.now() })
+      n++
+    }
+    if (n) this.scheduleEmit()
+    return n
   }
 
   /** 예약 업무 실행 기록 (최근 것부터) */
@@ -8144,6 +8275,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (isRemoteCall()) patch = Object.fromEntries(Object.entries(patch).filter(([k]) => !(REMOTE_BLOCKED_SETTINGS as readonly string[]).includes(k))) as Partial<Settings>
     // 효과 없는 옛 설정(화분·사무실 색·수다)은 어디서 와도(비서 카드 포함) 바꾸지 않는다
     patch = Object.fromEntries(Object.entries(patch).filter(([k]) => !(RETIRED_SETTINGS as readonly string[]).includes(k))) as Partial<Settings>
+    if (patch.company !== undefined) patch = { ...patch, company: sanitizeCompany(patch.company) }
     this.settings = { ...this.settings, ...patch }
     db.saveSettings(this.settings)
     if (patch.language !== undefined) this.applyLanguage()
