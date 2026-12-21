@@ -8,8 +8,8 @@ export const REVISION_REASON_MAX = 500
 /** 본문 전문 상한 — 결재 기록·폰으로 퍼지니 무한정 담지 않는다 */
 export const DETAIL_BODY_MAX = 20_000
 const DETAIL_SUBJECT_MAX = 300
-const DETAIL_RECIPIENTS_MAX = 200
-const DETAIL_ATTACH_MAX = 50
+export const DETAIL_RECIPIENTS_MAX = 200
+export const DETAIL_ATTACH_MAX = 50
 
 export interface ApprovalDetail {
   /** mail: 메일로 보이는 도구 · other: 그 밖의 서비스 */
@@ -26,6 +26,29 @@ export interface ApprovalDetail {
   /** 본문이 상한에서 잘렸는가 */
   isBodyCut?: boolean
   attachments: string[]
+  /** 받는 사람·참조·숨은 참조·첨부의 실제 전체 개수 (위 목록은 상한에서 잘릴 수 있으니 화면은 이 수로 표시) */
+  recipientCount: number
+  ccCount: number
+  bccCount: number
+  attachmentCount: number
+  /** 받는 사람·참조·숨은 참조·첨부 중 하나라도 상한에서 잘려 목록이 전부가 아님 → 화면은 "일부만 보여요", 승인은 막힘 */
+  isTruncated: boolean
+}
+
+/** 승인을 막는 이유 코드 (BlockedError.reason) */
+export type ApprovalBlockReason = 'recipient_unknown' | 'detail_truncated'
+
+export const APPROVAL_BLOCK_MESSAGE: Record<ApprovalBlockReason, string> = {
+  recipient_unknown: '받는 사람을 확인하지 못해 허락할 수 없어요. 원문을 확인하거나 수정을 요청해 주세요.',
+  detail_truncated: '받는 사람이나 첨부가 너무 많아 전부 보여 드릴 수 없어요. 전부 확인할 수 없는 결재는 허락할 수 없어요.',
+}
+
+/** 이 결재를 허락(승인)해도 되는가 — 막아야 하면 이유 코드, 괜찮으면 null. 반려·수정 요청에는 쓰지 않는다. detail이 없는 결재(메일·서비스 보내기가 아닌 것)는 null */
+export function approvalBlockReason(detail: ApprovalDetail | null | undefined): ApprovalBlockReason | null {
+  if (!detail) return null
+  if (detail.status === 'unknown' || !detail.isRecipientKnown) return 'recipient_unknown'
+  if (detail.isTruncated || detail.isBodyCut) return 'detail_truncated'
+  return null
 }
 
 const TO_KEYS = ['to', 'recipients', 'recipient', 'to_addresses', 'toAddresses', 'to_address', 'email', 'emails', 'receiver', 'receivers', 'address']
@@ -112,6 +135,11 @@ export function approvalDetailOf(toolName: string, input: unknown): ApprovalDeta
     cc: cc.slice(0, DETAIL_RECIPIENTS_MAX).map((s) => maskSecrets(s)),
     bcc: bcc.slice(0, DETAIL_RECIPIENTS_MAX).map((s) => maskSecrets(s)),
     attachments: attachments.slice(0, DETAIL_ATTACH_MAX).map((s) => maskSecrets(s)),
+    recipientCount: to.length,
+    ccCount: cc.length,
+    bccCount: bcc.length,
+    attachmentCount: attachments.length,
+    isTruncated: to.length > DETAIL_RECIPIENTS_MAX || cc.length > DETAIL_RECIPIENTS_MAX || bcc.length > DETAIL_RECIPIENTS_MAX || attachments.length > DETAIL_ATTACH_MAX,
   }
   if (subjectRaw) detail.subject = maskSecrets(subjectRaw.slice(0, DETAIL_SUBJECT_MAX))
   if (bodyRaw) {

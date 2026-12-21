@@ -140,7 +140,7 @@ import { backupOf, layoutFileOf, parseLayoutFile, planLayout, restoreLayout, typ
 import type { LayoutApplyResult, LayoutPreview } from '../shared/officeLayoutTypes.ts'
 import { isUnacked, resultItemOf, type ScheduleResultItem } from '../shared/scheduleResultQueue.ts'
 import { companyPrompt, sanitizeCompany } from '../shared/companyInfo.ts'
-import { REVISION_REASON_MAX } from '../shared/approvalDetail.ts'
+import { REVISION_REASON_MAX, approvalBlockReason, APPROVAL_BLOCK_MESSAGE } from '../shared/approvalDetail.ts'
 import { approvalHeadline } from '../shared/approvalEffect.ts'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
 import { MemoService, type MemoDeliver, type MemoHost } from './memo'
@@ -2078,6 +2078,8 @@ export class Office extends EventEmitter<{
   decide(approvalId: string, allow: boolean, via = '', reason = '') {
     // 업무 연습의 가짜 허락: 연습 엔진이 받는다 (결재 기록·로그·단체방 정리 없이)
     if (this.tutorial.takeApproval(approvalId, allow)) return true
+    // 받는 사람 미확인·생략 있는 결재는 허락 불가 (화면 잠금과 별개로 폰·원격 통로까지 여기서 막는다). 반려·수정 요청은 통과
+    if (allow) this.assertApprovable(approvalId)
     // 글 질문 카드의 "넘기기" = 답 없이 닫기 (이미 끝난 턴이라 이어갈 도구 호출이 없다)
     if (this.textAsks.has(approvalId)) return this.closeTextAsk(approvalId, null, via)
     if (this.restoredAsks.has(approvalId)) return this.closeRestored(approvalId, { allow }, via)
@@ -2108,6 +2110,18 @@ export class Office extends EventEmitter<{
       this.settleChat({ id: approvalId, result: a.questions ? 'skipped' : allow ? 'approved' : 'rejected' })
     }
     return true
+  }
+
+  /** 승인 직전 검사 — 막아야 하면 BlockedError(reason: recipient_unknown | detail_truncated). 질문 카드·detail 없는 결재는 통과 */
+  private assertApprovable(approvalId: string) {
+    for (const s of this.hired.values()) {
+      const a = s.approvals.find((x) => x.id === approvalId)
+      if (!a) continue
+      if (a.questions) return
+      const reason = approvalBlockReason(a.detail)
+      if (reason) throw new BlockedError(reason, APPROVAL_BLOCK_MESSAGE[reason])
+      return
+    }
   }
 
   /** 결재를 '사유와 함께 수정 요청'으로 되돌린다 (즉시 반려 decide(id,false)는 그대로). 사유가 비면 거절 — 이미 끝난 결재면 false */
@@ -3119,6 +3133,8 @@ export class Office extends EventEmitter<{
     }
     const draft = approval?.alwaysRule
     if (!s || !draft) return false
+    // 막힌 결재(받는 사람 미확인·생략 있음)는 규칙도 만들지 않는다
+    this.assertApprovable(approvalId)
     // 휴대폰에서는 승인만 — Bash 규칙은 만들지 않는다 (한 번 누른 승인이 앞으로의 모든 명령 허가가 되지 않게)
     if (isRemoteCall() && isRemoteRuleBlocked(draft.toolName)) return this.decide(approvalId, true, via)
     if (!this.rules.some((r) => isSameRule(r, { ...draft, staffId: s.id }))) {
@@ -3130,6 +3146,8 @@ export class Office extends EventEmitter<{
     const covered = s.approvals.filter((a) => a.alwaysRule && draftCovered(this.rules, s.id, a.alwaysRule)).map((a) => a.id)
     let isDone = false
     for (const id of covered) {
+      // 막힌 결재는 이번 일괄 승인에서 건너뛴다 (눌린 결재 자신이면 이유를 그대로 던진다)
+      if (id !== approvalId && approvalBlockReason(s.approvals.find((x) => x.id === id)?.detail)) continue
       const ok = this.decide(id, true, via)
       if (id === approvalId) isDone = ok
     }
