@@ -180,6 +180,11 @@ test('결재 막힘: 막힌 허락(BlockedError·원격 422)은 already가 아�
   await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw new Error('boom') } }, 'a1', true), /boom/)
   assert.equal(petBlockedOf(new Error('x')), null)
   assert.equal(petBlockedOf({ code: 'blocked' }), null)
+  // 원격 409 already_decided(workspaceLinks의 failOf 모양)는 일반 실패가 아니라 이미 처리됨
+  const gone = { status: 409, code: 'already_decided', message: '이미 처리됐어요' }
+  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject(gone) }, 'a1', true), 'already')
+  // 409라도 다른 까닭(in_progress 등)은 그대로 던진다
+  await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject({ status: 409, code: 'in_progress', message: '' }) }, 'a1', true))
   // 정상(true)·진짜 이미 처리(false)는 기존대로
   assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => false }, 'a1', true), 'already')
 })

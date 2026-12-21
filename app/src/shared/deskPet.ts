@@ -324,6 +324,11 @@ export function petBlockedOf(e: unknown): PetBlocked | null {
   return { kind: "blocked", reason, message: text };
 }
 
+/** 원격이 이미 처리된 결재라고 알린 오류인가 (409 already_decided) */
+export function isAlreadyDecidedError(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { code?: unknown }).code === "already_decided";
+}
+
 export type PetDecideResult = "done" | "already" | "question" | "busy" | PetBlocked;
 
 /** 캐릭터 창 결재 처리: 확인 → 중복 막기 → 앱과 같은 처리 함수(decide)로 처리 */
@@ -345,6 +350,8 @@ export async function petDecide(
     // 막힌 결재의 허락: '이미 처리됨'이 아니라 막힘+까닭으로 (결재는 대기로 남는다). 다른 오류는 그대로 던진다
     const blocked = petBlockedOf(e);
     if (blocked) return blocked;
+    // 다른 PC를 보는 중 이미 처리된 결재(원격 409 already_decided)는 로컬 false와 같이 '이미 처리됨'
+    if (isAlreadyDecidedError(e)) return "already";
     throw e;
   } finally {
     deps.inFlight.end(approvalId);
