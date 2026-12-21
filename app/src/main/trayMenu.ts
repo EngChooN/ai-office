@@ -10,6 +10,7 @@ import { countsAsStaff } from '../shared/quickChat.ts'
 import { approvalImpact } from '../shared/todayQueue.ts'
 import { hasSendText } from '../shared/approvalEffectUi.ts'
 import { maskSecrets } from '../shared/redact.ts'
+import { approvalHeadline } from '../shared/approvalEffect.ts'
 
 const TEXT_MAX = 40
 const APPROVALS_MAX = 15
@@ -76,7 +77,7 @@ export function approvalImpactLine(a: Approval): string {
 }
 
 /** 결재 제목: 효과 문장이 있으면 그것, 없으면 도구 + 요약 (비밀값은 가린다) */
-const approvalTitle = (a: Approval) => maskSecrets(a.effectI18n ? tr(a.effectI18n) : `${a.toolName} ${a.summary}`.trim())
+const approvalTitle = (a: Approval) => maskSecrets(a.detail ? approvalHeadline(a) : a.effectI18n ? tr(a.effectI18n) : `${a.toolName} ${a.summary}`.trim())
 
 /** '확인 필요 n건 ▸' 하위: 결재마다 '누가 · 무엇' + 영향 한 줄 + 승인/반려/사무실에서 열기 */
 function needMenu(snap: OfficeSnapshot, actions: TrayMenuActions): MenuItemConstructorOptions[] {

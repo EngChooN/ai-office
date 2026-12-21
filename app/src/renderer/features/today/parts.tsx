@@ -2,7 +2,7 @@
 // 색은 index.css 변수(--surface·--fill·--ok 등)만 쓴다 → 다크는 저절로 따라간다.
 // 배치: 페이지 틀(ui/page)의 @container/page 폭으로 나눈다 — 좁으면 1칸, 640 이상 목록 42% + 상세, 900 이상 목록 320 + 상세, 1150 이상 오른쪽 240 칸.
 // 폰(phone:)은 목록 1칸이고 상세는 화면 전체를 덮는 새 화면(뒤로 버튼 + 아래 고정 버튼 줄)으로 연다.
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon, MessageCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -228,6 +228,7 @@ export function DetailFrame({
   backLabel,
   phoneTitle,
   onOpenChat,
+  footer,
 }: {
   crumb: string[]
   title: string
@@ -249,6 +250,8 @@ export function DetailFrame({
   phoneTitle: string
   /** 있으면 머리의 얼굴·이름과 '대화 보기'로 그 직원 대화를 연다 (처리 대기 카드) */
   onOpenChat?: () => void
+  /** 있으면 판 아래에 붙는 버튼 줄(최소 64) — 판 높이를 화면 아래 16까지로 하고 내용만 판 안에서 움직인다 (메일 결재 상세, FooterPane) */
+  footer?: ReactNode
 }) {
   const bar = phoneActions ?? actions
   return (
@@ -263,7 +266,7 @@ export function DetailFrame({
           <span className="w-12 shrink-0" />
         </header>
         <div className={cn('phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-4', bar && 'phone:pb-28')}>
-          <Pane className="flex flex-col gap-5 p-5 phone:p-4">
+          <PaneOrFooter footer={footer}>
             <div className="min-w-0">
               <nav aria-label={t('pending.crumbLabel')} className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs">
                 {crumb.map((c, i) => (
@@ -308,7 +311,7 @@ export function DetailFrame({
               </div>
             )}
             {after}
-          </Pane>
+          </PaneOrFooter>
         </div>
         {/* 폰 아래 고정 버튼 줄 (시안 .actbar) */}
         {/* 감싸는 판 없이 버튼마다 떠 있는 유리(float) — 버튼 묶음 틀은 다른 화면에 없는 모양이라 뺐다 (12-15 대표) */}
@@ -319,6 +322,73 @@ export function DetailFrame({
         )}
       </div>
     </PhoneLayer>
+  )
+}
+
+function PaneOrFooter({ footer, children }: { footer?: ReactNode; children: ReactNode }) {
+  if (footer == null || footer === false) return <Pane className="flex flex-col gap-5 p-5 phone:p-4">{children}</Pane>
+  return <FooterPane footer={footer}>{children}</FooterPane>
+}
+
+/** 화면이 이보다 낮으면(배율 200% 등) 버튼 고정을 풀고 페이지 전체가 움직인다 */
+const FOOTER_PANE_MIN_H = 360
+
+/**
+ * 아래 버튼 줄이 붙은 상세 판: 판 높이를 페이지 스크롤 칸 아래 16까지로 맞추고 내용만 판 안에서 움직인다.
+ * 더 내려갈 내용이 있으면 버튼 줄 위 28을 흐리게 해 글이 버튼 줄에 닿아 보이지 않게. 판이 한 칸으로 내려가 너무 낮아지면·폰이면 고정을 푼다
+ */
+function FooterPane({ footer, children }: { footer: ReactNode; children: ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [maxH, setMaxH] = useState<number | null>(null)
+  const [isMore, setIsMore] = useState(false)
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    const page = box?.closest<HTMLElement>('[data-page-scroll]')
+    if (!box || !page) return
+    const fit = () => {
+      if (box.closest('[data-layout=phone]')) return setMaxH(null)
+      // 페이지를 맨 위로 올렸을 때의 판 위치 기준 — 페이지가 조금 내려가 있어도 같은 높이
+      const top = box.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop
+      const h = Math.floor(page.clientHeight - top - 16)
+      setMaxH(h >= FOOTER_PANE_MIN_H ? h : null)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(page)
+    window.addEventListener('resize', fit)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [])
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const check = () => setIsMore(el.scrollHeight - el.scrollTop - el.clientHeight > 1)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    el.addEventListener('scroll', check, { passive: true })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', check)
+    }
+  }, [maxH])
+  const isFixed = maxH != null
+  return (
+    <div ref={boxRef} className="min-w-0">
+      <Pane className="flex flex-col" style={isFixed ? { maxHeight: maxH } : undefined}>
+        <div ref={scrollRef} className={cn('min-h-0 flex-1', isFixed && 'overflow-y-auto overscroll-contain')}>
+          <div className="flex flex-col gap-5 p-5 phone:p-4">{children}</div>
+        </div>
+        <div className="relative flex min-h-16 shrink-0 flex-col justify-center gap-2.5 border-t border-(--line) px-5 py-3 phone:px-4">
+          {isFixed && isMore && <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-7 bg-gradient-to-t from-(--surface) to-transparent" />}
+          {footer}
+        </div>
+      </Pane>
+    </div>
   )
 }
 

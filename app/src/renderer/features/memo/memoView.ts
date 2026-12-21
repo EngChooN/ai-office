@@ -100,7 +100,7 @@ export function assignPreview(input: { noteTitle: string; lines: readonly MemoLi
 }
 
 /** 업무 내용에서 '어디서 온 글인지' 줄을 뺀 글 — 같은 글을 이미 시켰는지 견줄 때 (3-8) */
-const bodyOf = (detail: string) => detail.slice(detail.indexOf('\n\n') + 2).trim()
+export const bodyOf = (detail: string) => detail.slice(detail.indexOf('\n\n') + 2).trim()
 
 /** 글자가 완전히 같은 안 끝난 일 */
 export function sameSent(drafts: readonly MemoTaskDraft[], links: readonly MemoLinkView[]): MemoLinkView | null {

@@ -84,6 +84,8 @@ function editFingerprint(l: MemoLink, cur: Map<string, string>): string {
 const DAY_MS = 24 * 60 * 60_000
 /** 업무 상태가 바뀔 때 알림을 묶는 시간 */
 const LINK_NOTIFY_MS = 200
+/** 다듬은 본문 상한 (다듬기 원문 4000자 × 결과 4배) */
+const MEMO_ASSIGN_DETAIL_MAX = 16_000
 
 export class MemoService {
   private claims = new Map<string, MemoClaim>()
@@ -345,6 +347,13 @@ export class MemoService {
     const busy = busyLineIds(this.viewsOf(note))
     const plan = planMemoAssign({ noteTitle: memoDisplayTitle(note), lines: note.lines, lineIds: ids, mode: input.mode === 'bundle' ? 'bundle' : 'each', busy, title: input.title })
     if (!plan.drafts.length) return { ok: false, reason: 'allRejected', rejected: plan.rejected }
+    // 다듬은 본문 (업무 한 장일 때만) — '어디서 온 글' 머리 줄은 남기고 본문만 바꾼다
+    const refined = typeof input.detail === 'string' ? input.detail.trim().slice(0, MEMO_ASSIGN_DETAIL_MAX) : ''
+    if (refined && plan.drafts.length === 1) {
+      const d = plan.drafts[0]
+      const cut = d.detail.indexOf('\n\n')
+      plan.drafts[0] = { ...d, detail: cut >= 0 ? `${d.detail.slice(0, cut)}\n\n${refined}` : refined }
+    }
     const created: MemoAssigned[] = []
     const failed: MemoAssignFailure[] = []
     const byId = new Map(note.lines.map((l) => [l.id, l]))

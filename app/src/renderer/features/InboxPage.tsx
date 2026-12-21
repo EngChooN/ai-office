@@ -66,8 +66,9 @@ export function InboxPage() {
 
   // 연습 중에는 연습 결재만 (메뉴 숫자와 같은 기준, 대표 결정 12-05). 진짜 결재는 연습이 끝나면 다시 보인다
   const isPractice = useIsTutorialRunning()
-  const items = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, isPractice })), [staff, tasks, runs, meetings, isPractice])
-  const hiddenReal = useMemo(() => (isPractice ? inboxItems(pendingQueue({ staff, tasks, runs, meetings })).length : 0), [staff, tasks, runs, meetings, isPractice])
+  const scheduleResults = useOffice((s) => s.scheduleResults)
+  const items = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, scheduleResults, isPractice })), [staff, tasks, runs, meetings, scheduleResults, isPractice])
+  const hiddenReal = useMemo(() => (isPractice ? inboxItems(pendingQueue({ staff, tasks, runs, meetings, scheduleResults })).length : 0), [staff, tasks, runs, meetings, scheduleResults, isPractice])
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
   const ctx: ViewCtx = { staffById, tasks, now }
 

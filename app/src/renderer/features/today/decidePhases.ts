@@ -7,8 +7,9 @@ import { decideOutcome } from '../secretary/decideOutcome.ts'
 import type { DecideFailKind, DecidePhase } from '../useDecide'
 import type { PendingItem } from '../../../shared/todayQueue'
 
-/** 어느 버튼으로 처리했나: 없으면 승인·반려, rule = '앞으로 묻지 않기'(이번 승인 + 같은 요청 자동 승인 규칙) */
-export type DecideVia = 'rule'
+/** 어느 버튼으로 처리했나: 없으면 승인·반려, rule = '앞으로 묻지 않기'(이번 승인 + 같은 요청 자동 승인 규칙),
+ * revise = '고쳐 달라'(사유와 함께 되돌림 — requestRevision, allow는 false). revise는 useDecide.decide/retry로 보내지 않고 결재 상세가 직접 runDecide를 부른다 */
+export type DecideVia = 'rule' | 'revise'
 
 export interface DecidePhaseEntry {
   phase: DecidePhase
@@ -45,6 +46,8 @@ export function noteDecidePhase(id: string, entry: DecidePhaseEntry): void {
  */
 export function keepsGoneItem(it: PendingItem | undefined, phases: Readonly<Record<string, DecidePhaseEntry>>): boolean {
   if (!it) return false
+  // 예약 결과는 [확인했어요]가 곧 끝 — 빠지면 다음 줄로 (시안 after-all-checked)
+  if (it.kind === 'schedule-result') return false
   if (it.kind !== 'approval') return true
   const ph = phases[it.approval.id]
   return !!ph && ph.phase !== 'idle'

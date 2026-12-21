@@ -246,8 +246,8 @@ export const useOffice = create<OfficeState>((set) => ({
       const chat = snap.tutorial?.hasPractice === false && s.chat.some((m) => m.isPractice) ? s.chat.filter((m) => !m.isPractice) : s.chat
       // 휴대폰·원격 화면에서는 연습을 하지 않는다 — PC에서 진행 중인 연습 단계는 빼고 받는다
       const tutorial = IS_REMOTE_SCREEN ? remoteTutorialSnapshot(snap.tutorial) : snap.tutorial
-      // 줄 알림은 조건이 풀리면 스냅샷에서 칸째 빠진다 — 옛 값이 남지 않게 매번 덮어쓴다
-      return { ...snap, lineAlerts: snap.lineAlerts, settings, view, viewFloor, chat, tutorial, isLoaded: true, selectedId: s.selectedId && snap.staff.some((x) => x.id === s.selectedId) ? s.selectedId : null }
+      // 줄 알림·예약 결과는 조건이 풀리면(다 확인하면) 스냅샷에서 칸째 빠진다 — 옛 값이 남지 않게 매번 덮어쓴다
+      return { ...snap, lineAlerts: snap.lineAlerts, scheduleResults: snap.scheduleResults, settings, view, viewFloor, chat, tutorial, isLoaded: true, selectedId: s.selectedId && snap.staff.some((x) => x.id === s.selectedId) ? s.selectedId : null }
     }),
   select: (selectedId) => set({ selectedId }),
   setView: (view) => set((s) => ({ view: shownView(view, s.settings.isWorkMode) })),

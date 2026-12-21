@@ -114,7 +114,8 @@ export function useNavBadges(): Partial<Record<View, number>> {
   const threadUnread = useThreadUnread().total
   // 연습 중에는 연습 항목만 센다 — 오늘의 업무·결재함 목록도 연습 항목만 보여서
   const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
-  const pending = useMemo(() => pendingCounts({ staff, tasks, runs, meetings, isPractice }), [staff, tasks, runs, meetings, isPractice])
+  const scheduleResults = useOffice((s) => s.scheduleResults)
+  const pending = useMemo(() => pendingCounts({ staff, tasks, runs, meetings, scheduleResults, isPractice }), [staff, tasks, runs, meetings, scheduleResults, isPractice])
   return {
     today: pending.today,
     chat: chatUnread + threadUnread,

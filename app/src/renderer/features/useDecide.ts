@@ -21,7 +21,7 @@ export function useDecide(approvalId: string) {
     [entry],
   )
   const decide = useCallback(
-    (allow: boolean, via?: DecideVia) => {
+    (allow: boolean, via?: Exclude<DecideVia, 'revise'>) => {
       // 업무 연습의 허락은 [허용]만 해 볼 수 있다 — 반려는 보내지 않고 안내만 (처리 중·실패 상자도 띄우지 않는다)
       if (!allow && isPracticeApproval(approvalId)) {
         showToast({ title: t('tutorial.task.approval.rejectBlocked') })
@@ -32,7 +32,8 @@ export function useDecide(approvalId: string) {
     [approvalId],
   )
   /** 실패한 것을 같은 버튼으로 다시 */
-  const retry = useCallback(() => (last ? decide(last.allow, last.via) : Promise.resolve()), [decide, last])
+  // '고쳐 달라'(revise)는 사유가 필요해 여기서 다시 보내지 않는다 — 결재 상세의 입력칸 [다시 시도]가 맡는다
+  const retry = useCallback(() => (last && last.via !== 'revise' ? decide(last.allow, last.via) : Promise.resolve()), [decide, last])
   return { phase, isBusy: phase === 'busy', isDone: phase === 'done', isFailed: phase === 'failed', decide, retry, last }
 }
 

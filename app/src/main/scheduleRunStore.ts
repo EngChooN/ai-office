@@ -5,6 +5,8 @@ import { SCHEDULE_RUN_KEEP } from '../shared/scheduleRuns.ts'
 // 예약 업무 실행 기록을 office.db에 저장한다 (일정마다 최근 SCHEDULE_RUN_KEEP건) — 표 모양은 여기만 안다
 
 const ALIVE_KEY = 'scheduleAliveAt'
+/** 예약 결과를 처리 대기에 올리기 시작한 시각 (옛 기록 한 번 정리했는지) */
+const RESULTS_SINCE_KEY = 'scheduleResultsSince'
 
 const parse = (data: string): ScheduleRun | null => {
   try {
@@ -75,6 +77,16 @@ export function createScheduleRunStore(db: DatabaseSync, keep = SCHEDULE_RUN_KEE
     },
     saveAliveAt(ts: number) {
       db.prepare('INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(ALIVE_KEY, String(ts))
+    },
+    /**
+     * 예약 결과를 '처리 대기'에 올리기 시작한 날 처음 한 번: 그 전 기록(예약마다 최대 30건)은 확인한 것으로 내린다 —
+     * 업데이트하자마자 옛 기록이 처리 대기에 쏟아지지 않게. 이미 했으면 false
+     */
+    settleOldResultsOnce(now: number): boolean {
+      if (db.prepare('SELECT value FROM setting WHERE key = ?').get(RESULTS_SINCE_KEY)) return false
+      for (const r of this.unacked()) this.put({ ...r, ackedAt: now })
+      db.prepare('INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(RESULTS_SINCE_KEY, String(now))
+      return true
     },
   }
 }

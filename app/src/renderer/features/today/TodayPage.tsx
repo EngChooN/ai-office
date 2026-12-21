@@ -1,7 +1,7 @@
 // 오늘의 업무(첫 화면) — 시안 report/a/today.js.
 // 목록: 처리 대기(내가 할 일) → 작성하던 업무 지시(이어서 하기) → 진행 중(AI가 하는 일). 오른쪽(넓은 PC): 사무실 숫자 · 최근 결과.
 // 상세: 고른 줄(처리 대기는 결재함과 같은 상세 부품). 폰은 목록 1칸, 상세는 새 화면(뒤로 '오늘').
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircleIcon, CheckIcon, CircleMinusIcon, CoffeeIcon, HourglassIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FilterMenu } from '@/components/filter-menu'
@@ -26,6 +26,9 @@ import { useNow } from '../status'
 import { PRESENCE_DOT_CLASS, badgeKindOf, heldStaffIds, statusCounts } from '../staffView'
 import { DoneTaskDetail, itemView, KindBadge, PendingDetail, retryTask, RunningDetail, useDecidePhases, type ViewCtx } from './PendingDetail'
 import { keepsGoneItem } from './decidePhases'
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import { collapseScheduleResults, groupLine, rowCount, SCHEDULE_GROUP_KEY } from '@shared/scheduleResultUi'
+import { ScheduleResultBadge, ScheduleResultGroupDetail, ScheduleResultRow } from './ScheduleResultDetail'
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
 import { openResult } from '@/features/results/useResults'
 import { usePageSearch } from '@/mobile/ui'
@@ -34,12 +37,14 @@ import { IS_REMOTE_SCREEN } from '@/shell'
 import { ConnectCard } from '../connect/ConnectEntry'
 import { ExampleShelf } from '../examples/ExampleCards'
 import { FirstHint } from '../FirstHint'
+import { RefineBar } from '../work/RefineBar'
+import { toOneLine } from '@shared/refineFilePlanUi'
 
 type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
 type Tab = 'today' | 'done'
-/** 많음 칩: 전체 · 실패 · 승인(허락·기획·매뉴얼) · 질문(질문·결정·앱 밖) · 검토 */
+/** 많음 칩: 전체 · 실패 · 승인(허락·기획·매뉴얼) · 질문(질문·결정·앱 밖) · 검토(결과 검토·예약 결과) */
 type KindChip = 'all' | 'failed' | 'approve' | 'ask' | 'review'
-const CHIP_KINDS: Record<Exclude<KindChip, 'all'>, PendingKind[]> = { failed: ['failed'], approve: ['approval', 'plan', 'run'], ask: ['question', 'decision', 'external'], review: ['review'] }
+const CHIP_KINDS: Record<Exclude<KindChip, 'all'>, PendingKind[]> = { failed: ['failed'], approve: ['approval', 'plan', 'run'], ask: ['question', 'decision', 'external'], review: ['review', 'schedule-result'] }
 /** 처리 대기는 이만큼 넘으면 5줄만 보이고 '모두 보기' */
 const PEND_FOLD = 6
 const PEND_SHOWN = 5
@@ -57,9 +62,10 @@ export function TodayPage() {
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
   // 연습 중에는 연습 업무만 남기고 위에 '연습 중이에요' 띠 (대표 결정 12-05) — 진짜 업무와 섞여 헷갈리지 않게
   const isPractice = useIsTutorialRunning()
-  const items = useMemo(() => pendingQueue({ staff, tasks, runs, meetings, isPractice }), [staff, tasks, runs, meetings, isPractice])
+  const scheduleResults = useOffice((s) => s.scheduleResults)
+  const items = useMemo(() => pendingQueue({ staff, tasks, runs, meetings, scheduleResults, isPractice }), [staff, tasks, runs, meetings, scheduleResults, isPractice])
   // 연습 때문에 숨긴 진짜 처리 대기 — 띠에 건수만 알려 묻히지 않게
-  const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings }).length : 0), [staff, tasks, runs, meetings, isPractice])
+  const hiddenReal = useMemo(() => (isPractice ? pendingQueue({ staff, tasks, runs, meetings, scheduleResults }).length : 0), [staff, tasks, runs, meetings, scheduleResults, isPractice])
   // 연습 중 '진행 중'에는 일하는 연습 직원만 (업무 연습의 보고를 기다리는 동안 보인다)
   const running = useMemo(() => (isPractice ? staff.filter((s) => s.isPractice && s.kind === 'hired' && isShownWorking(s)) : runningStaff(staff)), [staff, isPractice])
   // 업무 연습: 맡기기 걸음에는 '새 일 맡기기' 칸을 열고, 결과 받기 걸음에는 연습 완료 보고 줄을 가리킨다
@@ -76,6 +82,8 @@ export function TodayPage() {
   const [chip, setChip] = useState<KindChip>('all')
   const [owner, setOwner] = useState('')
   const [isAllShown, setIsAllShown] = useState(false)
+  // 예약 결과 묶음(2건 이상)을 펼쳤는지
+  const [isResultsOpen, setIsResultsOpen] = useState(false)
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE)
   // 고른 줄 (폰은 이것이 있을 때만 상세 화면을 연다). 없으면 PC는 맨 위 줄을 보여 준다
   const [sel, setSel] = useState<Sel | null>(null)
@@ -110,18 +118,24 @@ export function TodayPage() {
   const shownRunning = running.filter((s) => (!owner || s.id === owner) && matchesQuery([s.name, s.activity, currentTaskOf(s, tasks)?.title], query))
   const shownDone = done.filter((tk) => (!owner || tk.assigneeId === owner) && matchesQuery([tk.title, nameOf(tk.assigneeId)], query))
   const shownQuit = shownDone.filter(isQuitTask).length
-  const isFolded = !isAllShown && shownItems.length > PEND_FOLD
-  const visibleItems = isFolded ? shownItems.slice(0, PEND_SHOWN) : shownItems
+  // 예약 결과가 2건 이상이면 한 줄 묶음 — 접기·'모두 보기'는 줄 기준, 남은 수는 건수(묶음은 그 건수)로 센다
+  const shownRows = collapseScheduleResults(shownItems)
+  const isFolded = !isAllShown && shownRows.length > PEND_FOLD
+  const visibleRows = isFolded ? shownRows.slice(0, PEND_SHOWN) : shownRows
+  const hiddenCount = shownRows.slice(visibleRows.length).reduce((n, r) => n + rowCount(r), 0)
+  // 묶음 상세·고르기는 거르기와 상관없이 전체 예약 결과로 (2건 이상일 때만 있다)
+  const resultGroup = collapseScheduleResults(items.filter((it) => it.kind === 'schedule-result')).find((r) => r.type === 'group')
   const failed = items.filter((x) => x.kind === 'failed')
   const realTasks = tasks.filter((tk) => !tk.isPractice)
   const isEmpty = isLoaded && !isPractice && realTasks.length === 0 && items.length === 0 && running.length === 0
 
   const phases = useDecidePhases()
   // 지금 상세에 보일 것
-  const fallback: Sel | null = tab === 'done' ? (shownDone[0] ? { kind: 'done', taskId: shownDone[0].id } : null) : visibleItems[0] ? { kind: 'pending', key: visibleItems[0].key } : shownRunning[0] ? { kind: 'running', staffId: shownRunning[0].id } : null
+  const fallback: Sel | null = tab === 'done' ? (shownDone[0] ? { kind: 'done', taskId: shownDone[0].id } : null) : visibleRows[0] ? { kind: 'pending', key: visibleRows[0].key } : shownRunning[0] ? { kind: 'running', staffId: shownRunning[0].id } : null
   // 처리 대기 줄: 목록에 있거나, 빠졌어도 여기서 눌러 처리 중·완료·실패 상자를 보여 주는 동안만 (다른 곳에서 처리된 결재는 놓아 다음 줄로 — keepsGoneItem)
+  // 예약 결과 묶음은 2건 이상 남아 있는 동안만
   const isValid = (x: Sel | null): x is Sel =>
-    !!x && (x.kind === 'pending' ? items.some((it) => it.key === x.key) || keepsGoneItem(seen.current.get(x.key), phases) : x.kind === 'running' ? running.some((s) => s.id === x.staffId) : tasks.some((tk) => tk.id === x.taskId))
+    !!x && (x.kind === 'pending' ? (x.key === SCHEDULE_GROUP_KEY ? !!resultGroup : items.some((it) => it.key === x.key) || keepsGoneItem(seen.current.get(x.key), phases)) : x.kind === 'running' ? running.some((s) => s.id === x.staffId) : tasks.some((tk) => tk.id === x.taskId))
   const cur = isValid(sel) ? sel : fallback
   // PC는 맨 위 줄을 고른 것으로 붙잡아 둔다 — 처리해서 목록에서 빠져도 그 상세(완료 상자)가 남게
   const curKey = cur ? JSON.stringify(cur) : ''
@@ -212,9 +226,41 @@ export function TodayPage() {
           {tab === 'today' ? (
             <>
               <SectionHead title={t('today.pending')} n={shownItems.length} note={t('today.pendingNote')} />
-              {visibleItems.length > 0 ? (
+              {visibleRows.length > 0 ? (
                 <div className="mt-1">
-                  {visibleItems.map((it) => {
+                  {visibleRows.map((row) => {
+                    // 예약 결과 2건 이상: '예약 결과 5건 · 밤사이 끝남 · 펼치기' 한 줄 (누르면 묶음 상세 + 펼침/접기), 펼치면 아래로 한 건씩
+                    if (row.type === 'group') {
+                      const g = row.group
+                      const line = groupLine(g)
+                      const worst = g.failed ? 'failed' : g.missed ? 'missed' : 'done'
+                      const Chevron = isResultsOpen ? ChevronUpIcon : ChevronDownIcon
+                      return (
+                        <Fragment key={row.key}>
+                          <Row
+                            face={<Face staff={staffById.get(g.items[0].staffId)} />}
+                            title={line.title}
+                            kind={t(isResultsOpen ? 'scheduleResult.group.close' : 'scheduleResult.group.open')}
+                            badge={<ScheduleResultBadge kind={worst} />}
+                            meta={<span>{line.meta}</span>}
+                            right={<Chevron aria-hidden className="text-muted-foreground mt-1.5 size-4 shrink-0" />}
+                            isSelected={cur?.kind === 'pending' && cur.key === row.key}
+                            onClick={() => {
+                              setIsResultsOpen((x) => !x)
+                              open({ kind: 'pending', key: row.key })
+                            }}
+                          />
+                          {/* 펼친 줄은 묶음 줄과 같은 형제로 (줄 사이 선이 이어지게) */}
+                          {isResultsOpen &&
+                            row.items.map((it) =>
+                              it.kind === 'schedule-result' ? (
+                                <ScheduleResultRow key={it.key} result={it.result} staff={staffById.get(it.result.staffId)} now={now} isSelected={cur?.kind === 'pending' && cur.key === it.key} onClick={() => open({ kind: 'pending', key: it.key })} />
+                              ) : null,
+                            )}
+                        </Fragment>
+                      )
+                    }
+                    const it = row.item
                     const v = itemView(it, ctx)
                     const ph = it.kind === 'approval' ? phases[it.approval.id] : undefined
                     return (
@@ -223,7 +269,7 @@ export function TodayPage() {
                         face={<Face staff={v.staff} />}
                         title={v.title}
                         kind={v.kind}
-                        badge={ph?.phase === 'busy' ? <StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>{t('pending.badge.busy')}</StatusBadge> : ph?.phase === 'failed' ? <StatusBadge tone="err" icon={<AlertCircleIcon className="size-3" />}>{t('pending.badge.decideFailed')}</StatusBadge> : <KindBadge kind={it.kind} />}
+                        badge={ph?.phase === 'busy' ? <StatusBadge tone="info" icon={<PlayIcon className="size-3" />}>{t('pending.badge.busy')}</StatusBadge> : ph?.phase === 'failed' ? <StatusBadge tone="err" icon={<AlertCircleIcon className="size-3" />}>{t('pending.badge.decideFailed')}</StatusBadge> : it.kind === 'schedule-result' ? <ScheduleResultBadge kind={it.result.kind} /> : <KindBadge kind={it.kind} />}
                         meta={<span>{ph?.phase === 'busy' ? `${v.who} · ${t(ph.allow ? 'inboxv2.sendingApprove' : 'inboxv2.sendingReject')}` : ph?.phase === 'failed' ? `${v.who} · ${t(ph.allow ? 'pending.meta.approveNotSent' : 'pending.meta.rejectNotSent', { time: hhmm(ph.at) })}` : v.meta}</span>}
                         isSelected={cur?.kind === 'pending' && cur.key === it.key}
                         onClick={() => open({ kind: 'pending', key: it.key })}
@@ -253,7 +299,7 @@ export function TodayPage() {
               )}
               {isFolded && (
                 <div className="border-t border-(--line) px-4">
-                  <MoreLink onClick={() => setIsAllShown(true)}>{t('today.showAll', { n: shownItems.length - PEND_SHOWN })}</MoreLink>
+                  <MoreLink onClick={() => setIsAllShown(true)}>{t('today.showAll', { n: hiddenCount })}</MoreLink>
                 </div>
               )}
             </>
@@ -343,7 +389,7 @@ export function TodayPage() {
       { value: 'failed', text: t('today.chip.failed', { n: counts.failed }) },
       { value: 'approve', text: t('today.chip.approve', { n: counts.approval + counts.plan + counts.run }) },
       { value: 'ask', text: t('today.chip.ask', { n: counts.question + counts.decision + counts.external }) },
-      { value: 'review', text: t('today.chip.review', { n: counts.review }) },
+      { value: 'review', text: t('today.chip.review', { n: counts.review + counts['schedule-result'] }) },
     ]
     const ownerGroup = {
       head: t('today.owner'),
@@ -357,6 +403,25 @@ export function TodayPage() {
 
   function detail() {
     if (!cur) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
+    if (cur.kind === 'pending' && cur.key === SCHEDULE_GROUP_KEY) {
+      if (resultGroup?.type !== 'group') return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
+      return (
+        <ScheduleResultGroupDetail
+          key={resultGroup.group.items.map((r) => r.runId).join(',')}
+          group={resultGroup.group}
+          items={resultGroup.items}
+          ctx={ctx}
+          crumb={[crumbRoot]}
+          isPhoneOpen={isPhoneOpen}
+          onBack={back}
+          backLabel={t('today.back')}
+          onOpenItem={(key) => {
+            setIsResultsOpen(true)
+            open({ kind: 'pending', key })
+          }}
+        />
+      )
+    }
     if (cur.kind === 'pending') {
       const it = items.find((x) => x.key === cur.key) ?? seen.current.get(cur.key)
       if (!it) return <DetailHint title={t('today.hint.title')} desc={t('today.hint.desc')} />
@@ -577,10 +642,18 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
   const [assignee, setAssignee] = useState(() => (real.find((s) => s.status === 'idle') ?? real[0])?.id ?? '')
   const [isBusy, setIsBusy] = useState(false)
   const target = real.find((s) => s.id === assignee) ?? real[0]
-  const examples = isPracticeAsk ? [t('today.try.ex1')] : [t('today.try.ex1'), t('today.try.ex2'), t('today.try.ex3')]
+  // 예시: 버튼 이름(결과가 그려지는 말)과 누르면 채워지는 글 (시안 7번 가안)
+  const allExamples = [
+    { label: t('today.try.ex1'), fill: t('today.try.fill1') },
+    { label: t('today.try.ex2'), fill: t('today.try.fill2') },
+    { label: t('today.try.ex3'), fill: t('today.try.fill3') },
+  ]
+  const examples = isPracticeAsk ? allExamples.slice(0, 1) : allExamples
+  // 예시로 채운 글 그대로면 '초안만 작성' 표시 (보내야 시작)
+  const isExampleText = examples.some((ex) => ex.fill === text.trim())
   const send = async () => {
     const body = text.trim()
-    if (!body || !target || (isPracticeAsk && body !== examples[0])) return
+    if (!body || !target || (isPracticeAsk && body !== examples[0].fill)) return
     setIsBusy(true)
     try {
       await window.office.createTask({ title: body.split('\n')[0].slice(0, 80), detail: body, teamId: target.teamId, assigneeId: target.id, start: true })
@@ -616,8 +689,8 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
                       <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
                       <div className="flex flex-wrap gap-2">
                         {examples.map((ex) => (
-                          <Button key={ex} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex)}>
-                            {ex}
+                          <Button key={ex.label} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex.fill)}>
+                            {ex.label}
                           </Button>
                         ))}
                       </div>
@@ -639,6 +712,15 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
                       <SendIcon /> {t('today.try.send', { name: target?.name ?? '' })}
                     </Button>
                   </div>
+                  {/* 예시로 채운 글이면 범위 표시 — 초안만 쓰고 보내거나 올리지 않는다 (시안 7번) */}
+                  {isExampleText && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-sm font-semibold">{t('today.try.draftOnly')}</span>
+                      <span className="text-muted-foreground text-sm">{t('today.try.draftOnlyNote')}</span>
+                    </div>
+                  )}
+                  {/* 4번 지시문으로 다듬기 — 입력칸 아래 줄을 따로. 연습 맡기기 걸음(예시 글만 보냄)에서는 뺀다 */}
+                  {!isPracticeAsk && <RefineBar text={text} purpose="task" onApply={(v) => setText(toOneLine(v))} startLabel={t('today.try.send', { name: target?.name ?? '' })} />}
                 </div>
                 {real.length > 1 && (
                   <label className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs">

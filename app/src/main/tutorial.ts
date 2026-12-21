@@ -387,7 +387,8 @@ function practiceResult() {
     `## ${t('tutorial.task.result.title')}`,
     t('tutorial.task.result.summary'),
     '',
-    `- ${t('tutorial.label.summary')}: ${t('tutorial.task.result.changes')}`,
+    // 결과 세 줄(휴무 안내문)은 한 줄씩 — 시안 7번 연습 결과
+    ...t('tutorial.task.result.changes').split('\n'),
     '',
     `_${t('tutorial.task.result.note')}_`,
   ].join('\n')

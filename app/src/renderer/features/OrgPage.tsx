@@ -116,7 +116,8 @@ export function OrgPage() {
   const staffById = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff])
   // 연습 중엔 결재함·메뉴 숫자처럼 연습 항목만 센다
   const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
-  const pendingAll = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, isPractice })), [staff, tasks, runs, meetings, isPractice])
+  const scheduleResults = useOffice((s) => s.scheduleResults)
+  const pendingAll = useMemo(() => inboxItems(pendingQueue({ staff, tasks, runs, meetings, scheduleResults, isPractice })), [staff, tasks, runs, meetings, scheduleResults, isPractice])
   const ctx: ViewCtx = { staffById, tasks, now }
 
   const info = (group: OrgGroup): GroupInfo => {

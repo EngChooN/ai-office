@@ -283,7 +283,8 @@ function StaffAside({ staff, doneToday, onPick }: { staff: Staff[]; doneToday: n
   const isWorkMode = useWorkMode()
   // 확인 필요 = 결재함 처리 대기와 같은 수 (연습 중엔 결재함처럼 연습 항목만)
   const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
-  const waiting = useMemo(() => inboxItems(pendingQueue({ staff: allStaff, tasks, runs, meetings, isPractice })).length, [allStaff, tasks, runs, meetings, isPractice])
+  const scheduleResults = useOffice((s) => s.scheduleResults)
+  const waiting = useMemo(() => inboxItems(pendingQueue({ staff: allStaff, tasks, runs, meetings, scheduleResults, isPractice })).length, [allStaff, tasks, runs, meetings, scheduleResults, isPractice])
   const held = useHeldStaffIds()
   const counts = statusCounts(staff, held)
   return (

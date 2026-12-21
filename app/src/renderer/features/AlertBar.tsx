@@ -76,8 +76,9 @@ function PlanAlert() {
       {isShown && (
     <Banner
       tone="wait"
-      title={t('v3onb.alert.planTitle', { n: fmtNumber(top.percent!) })}
-      desc={top.resetsAt ? t('v3onb.alert.planDesc', { time: resetTime(top.resetsAt) }) : t('v3onb.alert.planDescNoTime')}
+      // 숫자만 말하지 않고 쉬운 말을 붙인다 (시안 9번 가안) — 100%면 '다 썼어요'
+      title={top.percent! >= 100 ? t('v3onb.alert.planTitleOut') : t('v3onb.alert.planTitleSave', { n: fmtNumber(top.percent!) })}
+      desc={top.percent! >= 100 ? (top.resetsAt ? t('v3onb.alert.planDescOut', { time: resetTime(top.resetsAt) }) : t('v3onb.alert.planDescOutNoTime')) : top.resetsAt ? t('v3onb.alert.planDesc', { time: resetTime(top.resetsAt) }) : t('v3onb.alert.planDescNoTime')}
       actions={
         <>
           <Button size="sm" variant="secondary" onClick={() => setView('payroll')}>

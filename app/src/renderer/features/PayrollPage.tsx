@@ -15,7 +15,8 @@ import { fmtDate, fmtNumber, t, type TKey } from '@shared/i18n'
 import { EmptyCard, Face, LoadingNote, Pane, SectionHead, SkRows } from './today/parts'
 import { StatCard, StatSkeleton } from './report/parts'
 import { formatCost } from './status'
-import { PlanUsageCard, planHeadline, usePlanRefresh } from './PlanUsageCard'
+import { PlanUsageCard, planEaseText, planHeadline, usePlanRefresh } from './PlanUsageCard'
+import { PLAN_EASE_SAVE_PERCENT } from '@shared/planEase'
 import { TokenSaverTop3 } from './TokenSaverTop3'
 import { HeldList, HoldBanner } from './payroll/HeldList'
 import { UsagePane } from './payroll/UsagePane'
@@ -81,7 +82,7 @@ export function PayrollPage() {
 
   const engine = head ? t(head.provider === 'codex' ? 'planUsage.chipCodex' : 'planUsage.titleClaude') : ''
   const leftNote = head
-    ? [engine, usedPct !== null && usedPct >= 90 && t('v3pay.plan.almost'), head.usage.resetsAt && t('v3pay.stat.refill', { time: refillTime(head.usage.resetsAt) })].filter(Boolean).join(' · ')
+    ? [engine, usedPct !== null && usedPct >= PLAN_EASE_SAVE_PERCENT && planEaseText(usedPct >= 100 ? 'out' : 'save', null), head.usage.resetsAt && t('v3pay.stat.refill', { time: refillTime(head.usage.resetsAt) })].filter(Boolean).join(' · ')
     : t('v3pay.stat.leftNone')
   const amount = usedPct === null ? (isEmpty ? t('v3pay.level.none') : '–') : t(usedPct >= 80 ? 'v3pay.level.high' : usedPct >= 50 ? 'v3pay.level.mid' : 'v3pay.level.low')
 

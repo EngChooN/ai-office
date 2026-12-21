@@ -1,7 +1,7 @@
 // 처리 대기 한 건의 목록 줄 글자와 상세 판 — 오늘의 업무·결재함이 같이 쓴다 (시안 report/a/today.js·inbox.js 상세 칸)
 // 결재 버튼은 모두 useDecide를 거친다(누르면 바로 처리 중 → 결과 확인 뒤 완료·실패). 처리해도 상세는 바로 사라지지 않고 완료·실패 상자를 보여 준다
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertCircleIcon, BookOpenIcon, CheckIcon, CircleDotIcon, CircleMinusIcon, CopyIcon, HelpCircleIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AlertCircleIcon, AlertTriangleIcon, BookOpenIcon, CheckIcon, ChevronDownIcon, CircleDotIcon, CircleMinusIcon, CopyIcon, FileIcon, HelpCircleIcon, HourglassIcon, PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon, Undo2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Markdown } from '@/components/markdown'
@@ -10,10 +10,14 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
-import { resultLine } from '@shared/scheduleResultQueue'
+import { AlarmClockIcon } from 'lucide-react'
+import { resultTitle } from '@shared/scheduleResultUi'
+import { ScheduleResultDetail } from './ScheduleResultDetail'
 import { approvalImpact, planProgress, taskTimeline, wasReviewed, type ApprovalImpact, type PendingItem } from '@shared/todayQueue'
 import { approvalHeadline } from '@shared/approvalEffect'
 import { headlineWithSendText } from '@shared/approvalEffectUi'
+import type { ApprovalDetail as MailDetail } from '@shared/approvalDetail'
+import { detailHeadline, detailPeople, isRecipientUnknown, revisionInput, splitAddress, visibleRecipients } from '@shared/approvalDetailUi'
 import { SendText } from '../ApprovalSummary'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { busyWorkOf } from '@shared/planHandoff'
@@ -26,6 +30,7 @@ import { QuestionBox, isChatWork, stopCardWork, stopStaffWork } from '../Questio
 import { WaitReasonLine } from '../WaitReasonLine'
 import { useTutorialTaskId } from '../Tutorial'
 import { useDecide, type DecidePhase } from '../useDecide'
+import { runDecide } from './decidePhases'
 import { currentSend, planRequestKey, questionRequestKey, runRequestKey, sendResult, type SendFailKind, type SendState } from './pendingOutcome'
 import { impactShortItems, useDeviceName } from '../staffPanel/parts'
 import { Adv, ClampQuote, ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, FileLine, fmtDur, fmtWhen, hhmm, ImpactLine, ImpactTable, Quote, StatusBadge, Timeline, type TimelineItem, type Tone } from './parts'
@@ -67,7 +72,7 @@ const KIND_BADGE: Record<PendingItem['kind'], { tone: Tone; icon: ReactNode; lab
   run: { tone: 'wait', icon: <BookOpenIcon className={ICON} />, label: 'pending.badge.run' },
   decision: { tone: 'wait', icon: <HelpCircleIcon className={ICON} />, label: 'pending.badge.decision' },
   review: { tone: 'info', icon: <CircleDotIcon className={ICON} />, label: 'pending.badge.review' },
-  'schedule-result': { tone: 'info', icon: <CircleDotIcon className={ICON} />, label: 'pending.badge.scheduleResult' },
+  'schedule-result': { tone: 'ok', icon: <AlarmClockIcon className={ICON} />, label: 'pending.badge.scheduleResult' },
   external: { tone: 'neutral', icon: null, label: 'pending.badge.external' },
 }
 const KIND_ACTION: Partial<Record<PendingItem['kind'], TKey>> = {
@@ -125,7 +130,8 @@ export function itemView(it: PendingItem, ctx: ViewCtx): { title: string; kind?:
     case 'failed':
       return { title: it.task.title, kind, staff, who, meta: withWho(t('pending.meta.failedAgo', { dur: fmtDur(ctx.now - it.since) })) }
     case 'approval':
-      return { title: maskSecrets(approvalHeadline(it.approval)), kind, staff, who, meta: withWho(waited) }
+      // 메일 같은 보내기 서비스는 컴퓨터용 글(JSON) 대신 사람 말 제목 ('휴무 안내 · 3명에게 메일 발송') — 값은 이미 가려져 온다
+      return { title: it.approval.detail ? detailHeadline(it.approval.detail) : maskSecrets(approvalHeadline(it.approval)), kind, staff, who, meta: withWho(waited) }
     case 'question':
       return { title: questionTitle(it.approval), kind, staff, who, meta: withWho(waited) }
     case 'plan':
@@ -137,7 +143,8 @@ export function itemView(it: PendingItem, ctx: ViewCtx): { title: string; kind?:
     case 'review':
       return { title: it.task.title, kind, staff, who, meta: withWho(t('pending.meta.reported', { when: fmtWhen(it.since, ctx.now) })) }
     case 'schedule-result':
-      return { title: it.result.label, staff, who, meta: withWho(`${resultLine(it.result)} · ${fmtWhen(it.since, ctx.now)}`) }
+      // '휴무 안내 메일 정리 · 07:00 끝남' · 결과 보기 — 시각·상태는 제목에 (좁은 폭에선 줄이 꺾여 둘째 줄로)
+      return { title: resultTitle(it.result), kind: t('scheduleResult.kind.see'), staff, who, meta: withWho(fmtWhen(it.since, ctx.now)) }
     case 'external':
       return { title: it.staff.activity || it.staff.name, kind: t('pending.kind.question'), staff, who, meta: withWho(waited) }
   }
@@ -268,6 +275,180 @@ function SendFailBox({ title, failKind, name, device, isInputKept, onRetry }: { 
   )
 }
 
+// ── 메일 같은 보내기 서비스 결재: 받는 사람·제목·본문·첨부 (shared/approvalDetailUi) ──
+
+/** 항목 한 줄: 넓으면(칸 440 이상) 항목명 열 104 + 값, 좁으면 항목명 위·값 아래 */
+function SendField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 gap-1 border-t border-(--line) px-3.5 py-3 first:border-t-0 @min-[440px]/send:grid-cols-[104px_minmax(0,1fr)] @min-[440px]/send:gap-4">
+      <dt className="text-muted-foreground text-sm leading-6 font-semibold">{label}</dt>
+      <dd className="phone:text-base m-0 min-w-0 text-base leading-6 [overflow-wrap:anywhere] break-words">{children}</dd>
+    </div>
+  )
+}
+
+/** 빈 칸 표시: 회색 알약 + (있으면) 회색 설명 한 줄 */
+function SendEmpty({ label, desc }: { label: string; desc?: string }) {
+  return (
+    <>
+      <span className="text-muted-foreground inline-flex rounded-full bg-(--fill) px-2.5 text-sm leading-7">{label}</span>
+      {desc && <span className="text-muted-foreground mt-1 block text-sm leading-5">{desc}</span>}
+    </>
+  )
+}
+
+/** 주소 목록: 이름 <주소> 한 줄씩, 3명 넘으면 3명 뒤 [외 N명 펼치기] ↔ [접기] */
+function AddressList({ list, label }: { list: readonly string[]; label: string }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const id = useId()
+  const view = visibleRecipients(list, isOpen)
+  return (
+    <>
+      <ul id={id} aria-label={t('approvalDetail.listLabel', { label, n: list.length })} className="m-0 list-none p-0">
+        {view.shown.map((s, i) => {
+          const { name, addr } = splitAddress(s)
+          return (
+            <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
+              {name ? (
+                <>
+                  <b className="font-semibold">{name}</b> <span className="text-muted-foreground">&lt;{addr}&gt;</span>
+                </>
+              ) : (
+                addr
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {view.isFoldable && (
+        <Button variant="ghost" aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen((x) => !x)} className="mt-1 -ml-2.5 gap-1">
+          {isOpen ? t('approvalDetail.less') : t('approvalDetail.more', { n: view.hidden })}
+          <ChevronDownIcon aria-hidden className={cn('size-4 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** '보낼 메일 — 허락하기 전에 확인해 주세요' 칸. 받는 사람을 확인하지 못하면 첫 칸에 주의 + 원문 상자(rawBox)를 펼쳐 둔다.
+ * 아무것도 읽지 못했으면(status unknown) 제목·본문·첨부 칸은 '없음'으로 지어내지 않고 그리지 않는다 */
+function SendDetailSec({ d, rawBox }: { d: MailDetail; rawBox?: ReactNode }) {
+  const isUnknown = isRecipientUnknown(d)
+  const isRead = d.status !== 'unknown'
+  return (
+    <DSec title={t(d.kind === 'mail' ? 'approvalDetail.section.mail' : 'approvalDetail.section.other')}>
+      <dl className="@container/send m-0 overflow-hidden rounded-(--r-in) bg-(--surface-2)">
+        <SendField label={isUnknown ? t('approvalDetail.label.toUnknown') : t('approvalDetail.label.to', { n: d.recipients.length })}>
+          {isUnknown ? (
+            <div className="flex flex-col gap-2.5">
+              <p role="note" className="m-0 flex items-start gap-2 rounded-(--r-in) bg-(--wait-bg) px-3 py-2 font-semibold text-(--wait)">
+                <AlertTriangleIcon aria-hidden className="mt-1 size-4 shrink-0" />
+                <span className="min-w-0">{t('approvalDetail.unknown')}</span>
+              </p>
+              {rawBox}
+            </div>
+          ) : (
+            <AddressList list={d.recipients} label={t('approvalDetail.label.toUnknown')} />
+          )}
+        </SendField>
+        {d.cc.length > 0 && (
+          <SendField label={t('approvalDetail.label.cc', { n: d.cc.length })}>
+            <AddressList list={d.cc} label={t('approvalDetail.label.cc', { n: d.cc.length })} />
+          </SendField>
+        )}
+        {d.bcc.length > 0 && (
+          <SendField label={t('approvalDetail.label.bcc', { n: d.bcc.length })}>
+            <AddressList list={d.bcc} label={t('approvalDetail.label.bcc', { n: d.bcc.length })} />
+          </SendField>
+        )}
+        {isRead && (
+          <>
+            <SendField label={t('approvalDetail.label.subject')}>{d.subject ? <span className="selectable font-semibold">{d.subject}</span> : <SendEmpty label={t('approvalDetail.empty.subject')} desc={t('approvalDetail.empty.subjectDesc')} />}</SendField>
+            <SendField label={t('approvalDetail.label.body')}>
+              {d.body ? (
+                <>
+                  <div className="selectable whitespace-pre-wrap">{d.body}</div>
+                  {d.isBodyCut && <p className="text-muted-foreground m-0 mt-2 text-sm leading-5">{t('approvalDetail.bodyCut')}</p>}
+                </>
+              ) : (
+                <SendEmpty label={t('approvalDetail.empty.body')} desc={t(d.kind === 'mail' ? 'approvalDetail.empty.bodyDescMail' : 'approvalDetail.empty.bodyDescOther')} />
+              )}
+            </SendField>
+            <SendField label={d.attachments.length ? t('approvalDetail.label.attach', { n: d.attachments.length }) : t('approvalDetail.label.attachNone')}>
+              {d.attachments.length ? (
+                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                  {d.attachments.map((f, i) => (
+                    <li key={i} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) px-3 py-1 text-[15px] leading-[22px]">
+                      <FileIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <SendEmpty label={t('approvalDetail.empty.attach')} />
+              )}
+            </SendField>
+          </>
+        )}
+      </dl>
+    </DSec>
+  )
+}
+
+/** [고쳐 달라] 사유 칸: 여러 줄(엔터는 줄바꿈 — 엔터만으로 보내지 않는다), 최대 500자·글자 수, 빈칸이면 보내기 잠금.
+ * 전하지 못하면 적은 글은 그대로 두고 칸 바로 아래 '보내지 못했어요' [다시 시도], 이미 끝난 결재면 그 안내 */
+function ReviseForm({ value, onChange, isBusy, failKind, onSend, onCancel }: { value: string; onChange: (v: string) => void; isBusy: boolean; failKind: 'stale' | 'error' | null; onSend: () => void; onCancel: () => void }) {
+  const id = useId()
+  const st = revisionInput(value)
+  const isStale = failKind === 'stale'
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-sm leading-5 font-semibold">
+        {t('approvalDetail.form.label')}
+      </label>
+      <Textarea
+        id={id}
+        autoFocus
+        value={value}
+        maxLength={st.max}
+        disabled={isBusy || isStale}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t('approvalDetail.form.placeholder')}
+        aria-describedby={`${id}-n`}
+        className="min-h-24 text-base leading-6"
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {failKind === 'error' ? (
+          <span role="alert" className="inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-(--err)">
+            {t('approvalDetail.form.failed')}
+            <Button size="sm" variant="outline" disabled={isBusy || !st.canSend} onClick={onSend}>
+              <RotateCcwIcon /> {t('pending.retry')}
+            </Button>
+          </span>
+        ) : isStale ? (
+          <span role="status" className="text-muted-foreground text-sm font-semibold">
+            {t('approvalDetail.form.stale')}
+          </span>
+        ) : (
+          <span />
+        )}
+        <span id={`${id}-n`} className="text-muted-foreground text-sm tabular-nums">
+          {t('approvalDetail.form.count', { n: fmtNumber(st.length), max: fmtNumber(st.max) })}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={isBusy || isStale || !st.canSend} aria-busy={isBusy || undefined} onClick={onSend}>
+          {isBusy ? <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" /> : <RotateCcwIcon />}
+          {isBusy ? t('approval.processing') : t('approvalDetail.form.send')}
+        </Button>
+        <Button variant="outline" disabled={isBusy} onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 // ── 상세 ──
 
 export interface DetailProps {
@@ -303,6 +484,8 @@ export function PendingDetail(p: DetailProps) {
       return <ReviewDetail {...p} task={it.task} />
     case 'failed':
       return <FailedDetail {...p} task={it.task} />
+    case 'schedule-result':
+      return <ScheduleResultDetail {...p} result={it.result} />
     case 'external':
       return <ExternalDetail {...p} staff={it.staff} />
   }
@@ -330,6 +513,18 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   const raw = a.sendText ?? maskSecrets(trOr(a.summaryI18n, a.summary))
   const offer = alwaysApproveOffer(a, IS_REMOTE_SCREEN)
   const kindName = t('pending.kind.approval')
+  // 메일 같은 보내기 서비스면 받는 사람·제목·본문·첨부를 풀어 보이고 [보내기 허락]·[고쳐 달라] (없으면 아래는 예전 그대로)
+  const d = a.detail
+  const isLocked = d ? isRecipientUnknown(d) : false
+  const [isRevising, setIsRevising] = useState(false)
+  const [reason, setReason] = useState('')
+  const isReviseLast = last?.via === 'revise'
+  // 고쳐 달라: 사유와 함께 되돌린다(requestRevision). 승인·반려와 같은 처리 상태 저장소를 거쳐 처리 중 잠금·완료 상자·목록 배지가 똑같이 돈다
+  const sendRevise = () => {
+    const text = reason.trim()
+    if (!revisionInput(reason).canSend) return
+    void runDecide(a.id, false, 'revise', () => window.office.requestRevision(a.id, text))
+  }
 
   // 끝나면 알림 (처리 상태는 useDecide가 저장소에 두어 목록 줄 배지에도 보인다).
   // 처음 값은 지금 상태 — 상세가 다시 그려져도(이미 실패·완료한 결재) 알림을 또 띄우지 않게
@@ -337,13 +532,18 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
   useEffect(() => {
     if (phase === announced.current) return
     announced.current = phase
-    if (phase === 'done' && last)
+    if (phase === 'done' && last && last.via === 'revise')
+      showToast({ title: t('approvalDetail.done.title'), desc: t('pending.toast.movedDone', { title: headline }), actions: p.onShowRecord ? [{ label: t('pending.toast.seeResult'), onClick: p.onShowRecord }] : undefined })
+    // 고쳐 달라 실패: 전하지 못함은 입력칸 바로 아래에 [다시 시도]로 보이고, 이미 끝난 결재만 알림
+    else if (phase === 'failed' && last && last.via === 'revise') {
+      if (last.failKind === 'stale') showToast({ kind: 'err', title: t('approvalDetail.form.stale') })
+    } else if (phase === 'done' && last)
       showToast({
         title: t(last.allow ? 'pending.toast.approved' : 'pending.toast.rejected'),
         desc: last.via === 'rule' ? t('pending.ap.ruleMade', { name: v.who }) : t('pending.toast.movedDone', { title: headline }),
         actions: p.onShowRecord ? [{ label: t('pending.toast.seeResult'), onClick: p.onShowRecord }] : undefined,
       })
-    if (phase === 'failed' && last)
+    else if (phase === 'failed' && last)
       showToast({
         kind: 'err',
         title: t(last.allow ? 'pending.fail.approveTitle' : 'pending.fail.rejectTitle'),
@@ -362,7 +562,29 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       onConfirm={() => stopStaffWork(a.staffId)}
     />
   )
-  const what = (
+  const rawBoxOf = (isOpen?: boolean) => (
+    <Adv tag={t('pending.adv.more')} note={t('pending.ap.command')} isOpen={isOpen}>
+      <div className="text-muted-foreground phone:text-base text-xs">{t('pending.ap.commandDesc', { name: v.who || t('pending.someone') })}</div>
+      <pre className="selectable text-muted-foreground max-h-40 overflow-auto rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 font-mono text-xs break-all whitespace-pre-wrap">{raw}</pre>
+      <div>
+        <Button variant="ghost" onClick={() => void navigator.clipboard?.writeText(raw).then(() => showToast(t('pending.ap.copied')))}>
+          <CopyIcon /> {t('pending.ap.copy')}
+        </Button>
+      </div>
+    </Adv>
+  )
+  const what = d ? (
+    <>
+      {(a.requestedBy || a.waitReason) && (
+        <div className="min-w-0">
+          {a.requestedBy && <div className="text-muted-foreground text-sm">{t('approval.requestedBy', { name: a.requestedBy })}</div>}
+          <WaitReasonLine reason={a.waitReason} className="mt-1" />
+        </div>
+      )}
+      {/* 받는 사람을 확인하지 못하면 원문 상자를 바로 아래에 펼쳐 둔다 (값을 지어내 채우지 않는다) */}
+      <SendDetailSec d={d} rawBox={isLocked ? rawBoxOf(true) : undefined} />
+    </>
+  ) : (
     <>
       <DSec title={t('pending.ap.what')}>
         <Quote>
@@ -384,23 +606,14 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         rows={[
           [t('pending.ap.device'), device],
           [t('pending.ap.files'), imp.files],
-          [imp.outsideLabel, imp.outside],
+          d && !isLocked ? [t('pending.ap.outside'), t(d.kind === 'mail' ? 'approvalDetail.outsideMail' : 'approvalDetail.outsideOther', { n: detailPeople(d) })] : [imp.outsideLabel, imp.outside],
           ...(task ? ([[t('pending.ap.task'), task.title]] as [string, string][]) : []),
         ]}
       />
     </DSec>
   )
-  const rawBox = (
-    <Adv tag={t('pending.adv.more')} note={t('pending.ap.command')}>
-      <div className="text-muted-foreground phone:text-base text-xs">{t('pending.ap.commandDesc', { name: v.who || t('pending.someone') })}</div>
-      <pre className="selectable text-muted-foreground max-h-40 overflow-auto rounded-(--r-in) bg-(--surface-2) px-3 py-2.5 font-mono text-xs break-all whitespace-pre-wrap">{raw}</pre>
-      <div>
-        <Button variant="ghost" onClick={() => void navigator.clipboard?.writeText(raw).then(() => showToast(t('pending.ap.copied')))}>
-          <CopyIcon /> {t('pending.ap.copy')}
-        </Button>
-      </div>
-    </Adv>
-  )
+  // 받는 사람을 확인하지 못한 메일 결재는 원문을 보낼 내용 칸 안에 펼쳐 두었으니 아래에 또 두지 않는다
+  const rawBox = d && isLocked ? null : rawBoxOf()
   // [앞으로 묻지 않기]는 승인·반려 줄에 둔다 (예전엔 '고급' 접힘 안). 누르면 확인 창이 먼저 떠 실수로 규칙이 만들어지지 않는다
   const ruleBtn = offer && (
     <ConfirmButton
@@ -438,7 +651,7 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         {...frame(p, kindName)}
         crumb={[p.crumb[0], t('pending.tab.done'), kindName]}
         title={headline}
-        badge={<StatusBadge tone={last.allow ? 'ok' : 'neutral'} icon={last.allow ? <CheckIcon className={ICON} /> : <Undo2Icon className={ICON} />}>{t(last.allow ? 'pending.badge.approvedMine' : 'pending.badge.rejectedMine')}</StatusBadge>}
+        badge={<StatusBadge tone={last.allow ? 'ok' : 'neutral'} icon={last.allow ? <CheckIcon className={ICON} /> : <Undo2Icon className={ICON} />}>{t(last.allow ? 'pending.badge.approvedMine' : isReviseLast ? 'approvalDetail.done.badge' : 'pending.badge.rejectedMine')}</StatusBadge>}
         staff={v.staff}
         name={v.who}
         meta={t('pending.meta.decidedByMe', { time: hhmm(at) })}
@@ -448,14 +661,20 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
             {task && <Button variant="outline" onClick={() => openRelatedChat(task, a.staffId)}>{t('pending.relatedChat')}</Button>}
           </>
         }
-        top={<DoneBox icon={<CheckIcon className="size-4" />} title={t(last.allow ? 'pending.done.approved' : 'pending.done.rejected')} desc={t(last.allow ? 'pending.done.approvedDesc' : 'pending.done.rejectedDesc', { name: v.who || t('pending.someone') })} />}
+        top={
+          isReviseLast ? (
+            <DoneBox icon={<CheckIcon className="size-4" />} title={t('approvalDetail.done.title')} desc={t('approvalDetail.done.desc', { name: v.who || t('pending.someone') })} />
+          ) : (
+            <DoneBox icon={<CheckIcon className="size-4" />} title={t(last.allow ? 'pending.done.approved' : 'pending.done.rejected')} desc={t(last.allow ? 'pending.done.approvedDesc' : 'pending.done.rejectedDesc', { name: v.who || t('pending.someone') })} />
+          )
+        }
       >
         {what}
         <DSec title={t('pending.history')}>
           <Timeline
             items={[
               { at: a.createdAt, text: t('pending.hist.requested') },
-              { at, text: t(last.allow ? 'pending.hist.approved' : 'pending.hist.rejected'), tone: 'now' },
+              { at, text: t(last.allow ? 'pending.hist.approved' : isReviseLast ? 'approvalDetail.hist.revised' : 'pending.hist.rejected'), tone: 'now' },
               ...(last.allow && task?.status === 'doing' ? [{ at, text: t('pending.hist.continue'), tone: 'cur' as const }] : []),
             ]}
           />
@@ -464,7 +683,8 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
     )
   }
 
-  if (phase === 'busy' && last) {
+  // 고쳐 달라를 보내는 중이면 처리 중 화면으로 바꾸지 않고 입력칸을 그대로 둔다 (버튼만 잠금) — 전하지 못하면 적은 글이 남게
+  if (phase === 'busy' && last && !isReviseLast) {
     const busyBtns = (
       <>
         <Button disabled className="min-w-28" aria-busy>
@@ -509,6 +729,92 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
           </DSec>
         }
         after={rawBox}
+      >
+        {what}
+        {table}
+      </DetailFrame>
+    )
+  }
+
+  if (d) {
+    const isBusy = phase === 'busy'
+    // 승인·반려가 실패하면 예전처럼 실패 상자 + 다시 시도. 고쳐 달라 실패는 입력칸 아래에 보인다
+    const failedDecide = phase === 'failed' && last && !isReviseLast ? last : null
+    const reviseFail = phase === 'failed' && isReviseLast ? (last?.failKind ?? 'error') : null
+    const isStale = reviseFail === 'stale'
+    const footer = isRevising ? (
+      <ReviseForm
+        value={reason}
+        onChange={setReason}
+        isBusy={isBusy}
+        failKind={reviseFail}
+        onSend={sendRevise}
+        onCancel={() => setIsRevising(false)}
+      />
+    ) : failedDecide ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={() => void retry()}>
+          <RotateCcwIcon /> {t('pending.retry')}
+        </Button>
+        {failedDecide.allow && (
+          <Button variant="outline" onClick={() => setIsRevising(true)}>
+            {t('approvalDetail.revise')}
+          </Button>
+        )}
+        <Button variant="ghost" onClick={() => openRelatedChat(task, a.staffId)}>
+          {t('pending.relatedChat')}
+        </Button>
+      </div>
+    ) : (
+      <>
+        {isLocked && <p className="text-muted-foreground m-0 text-sm leading-5">{t('approvalDetail.lockNote')}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* 탭으로 처음 닿는 버튼은 [고쳐 달라] — 허락이 기본 초점이 되지 않게 */}
+          <Button variant="outline" disabled={isBusy || isStale} onClick={() => setIsRevising(true)}>
+            {t('approvalDetail.revise')}
+          </Button>
+          <Button disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)} data-tour={p.isFirst ? 'first-approve' : undefined}>
+            <CheckIcon /> {t('approvalDetail.allow')}
+          </Button>
+          {ruleBtn}
+          {stopBtn}
+          <Button variant="ghost" disabled={isBusy || isStale} className="text-muted-foreground ml-auto" onClick={() => void decide(false)}>
+            {t('approvalDetail.reject')}
+          </Button>
+        </div>
+      </>
+    )
+    return (
+      <DetailFrame
+        {...frame(p, kindName)}
+        title={headline}
+        badge={
+          failedDecide ? (
+            <StatusBadge tone="err" icon={<AlertCircleIcon className={ICON} />}>{t('pending.badge.decideFailed')}</StatusBadge>
+          ) : (
+            <>
+              <KindBadge kind="approval" />
+              <StatusBadge tone="err">{t('approvalDetail.badge.outside')}</StatusBadge>
+            </>
+          )
+        }
+        staff={v.staff}
+        name={v.who}
+        meta={failedDecide ? t(failedDecide.allow ? 'pending.meta.approveNotSent' : 'pending.meta.rejectNotSent', { time: hhmm(failedDecide.settledAt ?? Date.now()) }) : t('pending.meta.waited', { dur: fmtDur(ctx.now - a.createdAt) })}
+        top={
+          failedDecide ? (
+            <FailBox title={t(failedDecide.allow ? 'pending.fail.approveTitle' : 'pending.fail.rejectTitle')}>
+              {t(failedDecide.failKind === 'stale' ? 'pending.fail.staleDesc' : 'pending.fail.errorDesc', { name: v.who || t('pending.someone'), device })}
+            </FailBox>
+          ) : undefined
+        }
+        after={
+          <>
+            {rawBox}
+            {!failedDecide && !isStale && ruleRow}
+          </>
+        }
+        footer={footer}
       >
         {what}
         {table}

@@ -36,7 +36,7 @@ export const PRESETS: { label: TKey; time: string; weekdays: number[]; instructi
 ]
 
 /** 결과 보기: 보고 말풍선이 있으면 그 대화로, 업무 카드가 있으면 업무 창으로 */
-export function openRunResult(run: ScheduleRun) {
+export function openRunResult(run: Pick<ScheduleRun, 'reportChatId' | 'room' | 'taskId'>) {
   const s = useOffice.getState()
   if (run.reportChatId != null) {
     s.openChatRoom(run.room ? run.room : null)

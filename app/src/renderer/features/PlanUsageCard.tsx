@@ -9,6 +9,7 @@ import { StatusMark } from '@/components/status-mark'
 import { useOffice } from '@/store'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import type { ChipEngine } from '@shared/planUsageChip'
+import { planEaseOf, type PlanEase } from '@shared/planEase'
 import { PLAN_WINDOW_LABEL, type AiProvider, type PlanUsage } from '@shared/types'
 import { Adv } from './today/parts'
 
@@ -73,7 +74,22 @@ export function resetClock(at: number) {
 }
 
 export function resetText(at: number) {
+  // 이미 지난 시각은 '…에 다시 채워졌어요' 한 마디만 (시안 9번)
+  if (at <= Date.now()) return t('planUsage.resetAtPast', { time: resetClock(at) })
   return `${t('planUsage.resetAt', { time: resetClock(at) })} · ${untilText(at)}`
+}
+
+/** 쉬운 말 한 마디 (시안 9번 가안) — 100%는 다시 채워지는 시각을 붙이고, 시각을 모르면 '다 썼어요'만 */
+export function planEaseText(ease: PlanEase, resetsAt?: number | null) {
+  if (ease === 'ok') return t('planUsage.ease.ok')
+  if (ease === 'save') return t('planUsage.ease.save')
+  return resetsAt && resetsAt > Date.now() ? t('planUsage.ease.out', { time: resetClock(resetsAt) }) : t('planUsage.ease.outNoTime')
+}
+
+const EASE_TONE: Record<PlanEase, string> = {
+  ok: 'bg-(--ok-bg) text-(--ok)',
+  save: 'bg-(--wait-bg) text-(--wait)',
+  out: 'bg-(--err-bg) text-(--err)',
 }
 
 /** 막대 색: 75% 이상 주의, 90% 이상(또는 막힘) 위험 (시안 payroll-bar hot·full) */
@@ -86,6 +102,7 @@ function Row({ usage, isDim }: { usage: PlanUsage; isDim: boolean }) {
   const shown = isOver ? 100 : Math.min(100, Math.max(0, pct ?? 0))
   const isFull = isOver || shown >= FULL_PERCENT
   const isHot = !isFull && (usage.status === 'allowed_warning' || shown >= HOT_PERCENT)
+  const ease = planEaseOf(usage.percent, usage.status)
   return (
     <div className={cn('flex flex-col gap-1 border-t border-(--line) py-3 first:border-t-0', isDim && 'opacity-55')}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -98,9 +115,14 @@ function Row({ usage, isDim }: { usage: PlanUsage; isDim: boolean }) {
         </div>
         <span className={cn('shrink-0 tabular-nums', isFull && 'font-semibold text-(--err)')}>
           {pct === null && !isOver ? '—' : t('v3pay.plan.usedLeft', { used: Math.round(shown), left: 100 - Math.round(shown) })}
-          {isOver ? ` · ${t('planUsage.limitReached')}` : isFull ? ` · ${t('v3pay.plan.almost')}` : ''}
         </span>
       </div>
+      {/* 숫자 옆 쉬운 말 — 상태는 색과 글을 함께. 좁은 폭에서는 다음 줄로 꺾인다 */}
+      {ease && (
+        <div className="flex justify-end">
+          <span className={cn('phone:text-base max-w-full rounded-full px-2 py-0.5 text-sm leading-5 font-semibold', EASE_TONE[ease])}>{planEaseText(ease, usage.resetsAt)}</span>
+        </div>
+      )}
     </div>
   )
 }

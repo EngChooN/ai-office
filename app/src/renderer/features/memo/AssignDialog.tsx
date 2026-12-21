@@ -22,7 +22,8 @@ import { MEMO_LIMITS, memoDisplayTitle, memoPlain, memoSourceLine, type MemoAssi
 import { roleLabel } from '@shared/roleLabel'
 import type { Staff } from '@shared/types'
 import { assignRooms, memoRoomTitle, type AssignRoom } from './memoRooms'
-import { assignPreview, sameSent } from './memoView'
+import { assignPreview, bodyOf, sameSent } from './memoView'
+import { RefineBar } from '@/features/work/RefineBar'
 import { useMemoUi } from './memoStore'
 import { useIsMemoOffline } from './phoneMemo'
 import type { MemoSession } from './session'
@@ -79,6 +80,8 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
   const [error, setError] = useState('')
   const [isSending, setIsSending] = useState(false)
   const isOffline = useIsMemoOffline()
+  // 4번 다듬기: [이걸로 바꾸기]로 고른 글 — 업무 한 장일 때만, 그때 보낼 글(basis)이 그대로일 때만 쓴다 (메모 원문은 안 바뀐다)
+  const [refined, setRefined] = useState<{ basis: string; text: string } | null>(null)
 
   const name = memoDisplayTitle({ title: noteTitle, lines })
   const p = useMemo(() => assignPreview({ noteTitle: name, lines, lineIds: ids, links, mode }), [name, lines, ids, links, mode])
@@ -91,6 +94,8 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
   /** 일을 받을 사람 — 단체방이면 그 방의 리더 */
   const target = toRoom ? room?.lead : person
   const n = p.drafts.length
+  const sendBody = n === 1 ? bodyOf(p.drafts[0].detail) : ''
+  const refinedNow = refined && n === 1 && refined.basis === sendBody ? refined.text : null
   const origin = p.sentLines.length ? memoSourceLine(name, lines, lines.indexOf(p.sentLines[0])) : ''
   const ordered = useMemo(() => [...staff].sort((a, b) => Number(b.id === last) - Number(a.id === last)), [staff, last])
   // 찾기 칸이 없을 만큼 적으면 남은 찾기 글자는 무시한다
@@ -114,7 +119,7 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
     try {
       // 화면의 글을 먼저 저장한다 — 뒤쪽은 저장된 글로 업무를 만든다
       if (!(await session.flush())) return setError(t('memo.assign.err.save'))
-      const r = await window.office.memoAssign({ noteId: session.id, lineIds: p.sentLines.map((l) => l.id), staffId: target.id, ...(toRoom && room ? { room: room.room } : {}), mode: p.mode, baseVersion: session.getState().version, ...(n === 1 && title?.trim() ? { title: title.trim() } : {}) })
+      const r = await window.office.memoAssign({ noteId: session.id, lineIds: p.sentLines.map((l) => l.id), staffId: target.id, ...(toRoom && room ? { room: room.room } : {}), mode: p.mode, baseVersion: session.getState().version, ...(n === 1 && title?.trim() ? { title: title.trim() } : {}), ...(refinedNow ? { detail: refinedNow } : {}) })
       await session.refresh()
       if ('reason' in r) return setError(reasonText(r))
       if (r.created.length) {
@@ -162,12 +167,33 @@ function AssignForm({ session, lineIds, onClose, onDone }: { session: MemoSessio
               </li>
             ))}
           </ol>
+        ) : refinedNow ? (
+          // 다듬은 글로 보낼 때: 그 글을 보이고 원문으로 되돌릴 수 있게 (메모 원문은 그대로)
+          <div className="flex flex-col gap-1.5">
+            <div className="selectable max-h-40 overflow-y-auto rounded-(--r-in) bg-(--surface-2) px-4 py-2.5 text-[13px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]" data-memo-drafts>
+              {refinedNow}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-muted-foreground text-sm">{t('refine.sendingRefined')}</span>
+              <Button variant="ghost" onClick={() => setRefined(null)} disabled={isSending}>
+                {t('refine.undo')}
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className="max-h-40 overflow-y-auto rounded-(--r-in) bg-(--surface-2) px-4 py-2.5" data-memo-drafts>
             {n ? p.sentLines.map((l) => <PreviewLine key={l.id} line={l} />) : <p className="text-muted-foreground m-0 text-[13px]">{t('memo.assign.none')}</p>}
           </div>
         )}
       </section>
+      <RefineBar
+        text={refinedNow ?? sendBody}
+        purpose="memo"
+        isMemo
+        onApply={(v) => setRefined({ basis: sendBody, text: v })}
+        startLabel={n > 1 ? t('memo.assign.goN', { n }) : t('memo.send')}
+        lockReason={n > 1 ? t('refine.lockMany', { bundle: t('memo.assign.bundle') }) : undefined}
+      />
       {p.canSplit && (
         <section>
           <h3 className={LABEL}>{t('memo.assign.how')}</h3>

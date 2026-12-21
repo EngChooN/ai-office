@@ -293,6 +293,8 @@ export interface MemoAssignInput {
   title?: string
   /** 화면이 본 버전 — 있으면 다르면 거절한다 (고르는 사이 다른 기기가 고친 경우) */
   baseVersion?: number
+  /** '지시문으로 다듬기'에서 [이걸로 바꾸기]로 고른 본문 — 업무가 한 장일 때만 '어디서 온 글' 줄 아래 본문을 이것으로 보낸다 (메모 원문은 그대로) */
+  detail?: string
 }
 
 export type MemoRejectReason = 'missing' | 'duplicate' | 'checked'

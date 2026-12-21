@@ -141,6 +141,7 @@ import type { LayoutApplyResult, LayoutPreview } from '../shared/officeLayoutTyp
 import { isUnacked, resultItemOf, type ScheduleResultItem } from '../shared/scheduleResultQueue.ts'
 import { companyPrompt, sanitizeCompany } from '../shared/companyInfo.ts'
 import { REVISION_REASON_MAX } from '../shared/approvalDetail.ts'
+import { approvalHeadline } from '../shared/approvalEffect.ts'
 import { maskPasswordInput } from '../shared/approvalEffectUi'
 import { MemoService, type MemoDeliver, type MemoHost } from './memo'
 import type { MemoAssignInput, MemoAssignResult, MemoChangedEvent, MemoClaimInput, MemoClaimResult, MemoDeviceRef, MemoNote, MemoNoteDetail, MemoNoteSummary, MemoSaveInput, MemoSaveResult, MemoSendEditInput, MemoSendEditResult, MemoUnmarkResult } from '../shared/memo'
@@ -2786,7 +2787,7 @@ export class Office extends EventEmitter<{
     }
     this.patch(s.id, { status: 'waiting', activity: t('officeMsg.waitApproval', { tool: a.toolName }) })
     this.postChat(s.id, t('officeMsg.approvalAsk', { tool: a.toolName, summary: a.summary }).slice(0, CHAT_TEXT_MAX), undefined, { id: a.id }, undefined, false, this.threadMetaOf(a.taskId))
-    this.emit('notify', { title: t('notify.approval', { name: s.name }), body: `${a.toolName} ${a.summary}`.slice(0, 120), staffId: s.id })
+    this.emit('notify', { title: t('notify.approval', { name: s.name }), body: (a.detail ? approvalHeadline(a) : `${a.toolName} ${a.summary}`).slice(0, 120), staffId: s.id })
     this.requestEffectGuess(a)
   }
 
@@ -6921,6 +6922,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const now = new Date()
     for (const r of store.running()) store.put({ ...r, result: 'stopped', reason: 'app_quit', endedAt: r.endedAt ?? now.getTime() })
     this.lastScheduleRun = store.latestPerSchedule()
+    // 업데이트 첫 실행: 옛 기록은 처리 대기에 올리지 않는다 (그 뒤 생긴 결과만)
+    store.settleOldResultsOnce(now.getTime())
     this.unackedScheduleRuns = new Map(store.unacked().map((r) => [r.id, r]))
     this.recordMissedSince(now)
   }

@@ -65,7 +65,8 @@ export const RESULT_LABEL: Record<ScheduleRunResult, TKey> = {
 export const REASON_LABEL: Record<ScheduleRunReason, TKey> = {
   no_staff: 'v3sched.reason.no_staff',
   held: 'v3sched.reason.held',
-  missed: 'v3sched.reason.missed',
+  // 놓침은 PC가 꺼졌다고 단정하지 않는다 — 처리 대기·폰과 같은 MISSED_TEXT (scheduleResult.missed)
+  missed: 'scheduleResult.missed',
   error: 'v3sched.reason.error',
   not_started: 'v3sched.reason.not_started',
   user_stop: 'v3sched.reason.user_stop',
