@@ -10,6 +10,18 @@ import com.claudeoffice.remote.R
 import com.claudeoffice.remote.S
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.LineBreak
+import com.claudeoffice.remote.RemoteApp
+import com.claudeoffice.remote.work.QuietHours
+import com.claudeoffice.remote.ui.theme.Radius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -81,8 +93,8 @@ fun SettingsTab(state: OfficeState, pcs: PcListState, onForget: () -> Unit, onRe
                     }
                     val (dot, label) = when {
                         state.gate != null -> c.statusWaiting to S.get(R.string.settings_conn_paused)
-                        state.reach == Reach.OK && state.lastSuccessAt > 0 -> c.statusWorking to S.get(R.string.settings_conn_ok, clock(state.lastSuccessAt))
-                        state.lastSuccessAt > 0 -> c.statusIdle to S.get(R.string.settings_conn_unreach, clock(state.lastSuccessAt))
+                        state.reach == Reach.OK && state.lastSuccessAt > 0 -> c.statusWorking to S.get(R.string.settings_conn_ok, clockWithDay(state.lastSuccessAt))
+                        state.lastSuccessAt > 0 -> c.statusIdle to S.get(R.string.settings_conn_unreach, clockWithDay(state.lastSuccessAt))
                         else -> c.statusIdle to S.get(R.string.settings_conn_unchecked)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,6 +121,7 @@ fun SettingsTab(state: OfficeState, pcs: PcListState, onForget: () -> Unit, onRe
                         if (exempt) Text(S.get(R.string.settings_off), style = Type.label, color = c.statusWorking)
                         else Text(S.get(R.string.settings_on_arrow), style = Type.label, color = c.statusWaiting)
                     }
+                    QuietHoursRows()
                 }
             }
             Spacer(Modifier.heightIn(min = Space.s5))
@@ -150,6 +163,47 @@ fun SettingsTab(state: OfficeState, pcs: PcListState, onForget: () -> Unit, onRe
             dismissButton = { PlainTextButton(S.get(R.string.btn_cancel), { renaming = false }, color = c.onSurfaceMuted) },
             containerColor = c.surface,
         )
+    }
+}
+
+/** 알림 받지 않는 시간 (시안 12개 6번 폰): 스위치(기본 꺼짐) + 시작·종료 시각. 꺼져 있으면 시각 칸은 흐리게 잠근다 */
+@Composable
+private fun QuietHoursRows() {
+    val c = Office.colors
+    val context = LocalContext.current
+    val repo = (context.applicationContext as RemoteApp).repository
+    val q by repo.quiet.collectAsStateWithLifecycle()
+    HorizontalDivider(color = c.outline)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = q.isOn, role = Role.Switch) { repo.setQuietHours(q.copy(isOn = it)) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(S.get(R.string.settings_quiet_title), style = Type.titleMedium, color = c.onSurface, modifier = Modifier.weight(1f))
+        Switch(checked = q.isOn, onCheckedChange = null)
+    }
+    Text(S.get(R.string.settings_quiet_hint), style = Type.bodySmall.copy(lineBreak = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Normal, LineBreak.WordBreak.Phrase)), color = c.onSurfaceMuted)
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s3)) {
+        TimeBox(S.get(R.string.settings_quiet_start), q.startMin, q.isOn, Modifier.weight(1f)) { repo.setQuietHours(q.copy(startMin = it)) }
+        TimeBox(S.get(if (q.isOvernight) R.string.settings_quiet_end_next else R.string.settings_quiet_end), q.endMin, q.isOn, Modifier.weight(1f)) { repo.setQuietHours(q.copy(endMin = it)) }
+    }
+    if (!q.isOn) MutedText(S.get(R.string.settings_quiet_off_note))
+}
+
+/** 시각 칸 한 개: 이름 + 큰 시각. 누르면 시계 고르기(24시간) */
+@Composable
+private fun TimeBox(label: String, minute: Int, enabled: Boolean, modifier: Modifier, onPick: (Int) -> Unit) {
+    val c = Office.colors
+    val context = LocalContext.current
+    val tone = if (enabled) c.onSurface else c.onSurfaceMuted
+    Column(
+        modifier.heightIn(min = 64.dp).alpha(if (enabled) 1f else 0.5f).clip(Radius.lg).background(c.surfaceMuted).border(1.dp, c.outline, Radius.lg)
+            .clickable(enabled = enabled, role = Role.Button) {
+                android.app.TimePickerDialog(context, { _, h, m -> onPick(h * 60 + m) }, minute / 60, minute % 60, true).show()
+            }
+            .padding(horizontal = Space.s3, vertical = Space.s2),
+    ) {
+        Text(label, style = Type.bodySmall, color = c.onSurfaceMuted)
+        Text(QuietHours.hhmm(minute), style = Type.titleLarge, color = tone)
     }
 }
 

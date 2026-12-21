@@ -32,6 +32,7 @@ import { ScheduleResultBadge, ScheduleResultGroupDetail, ScheduleResultRow } fro
 import { Banner, DetailHint, EmptyCard, Face, fmtDur, fmtWhen, hhmm, LoadingNote, MoreLink, Pane, PaneNote, PaneTabs, PracticeBanner, Row, SectionHead, SkDetail, SkRows, SplitLayout, StatusBadge } from './parts'
 import { openResult } from '@/features/results/useResults'
 import { usePageSearch } from '@/mobile/ui'
+import { PhoneSyncRow } from './PhoneSyncRow'
 import { useIsPracticeAsk, useIsTutorialRunning, usePracticeLeadId, useTutorialResultOpened, useTutorialTaskId } from '@/features/Tutorial'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { ConnectCard } from '../connect/ConnectEntry'
@@ -208,6 +209,8 @@ export function TodayPage() {
   function list() {
     return (
       <>
+        {/* 폰 앱: 마지막 확인 · 새로고침 (시안 6번 폰) */}
+        <PhoneSyncRow />
         <Pane>
           <PaneTabs
             label={t('nav.today')}
@@ -633,7 +636,8 @@ function useRecentResults(): GalleryEntry[] {
 }
 
 /** '일 맡기기' 칸(예시 칩 → 입력칸, 받을 직원 고르기). 직원이 없으면 '첫 직원 데려오기'. 빈 화면 두 곳(처음·처리 대기 없음)에서 쓴다 */
-function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { staff: Staff[]; title?: string; isExamplesHidden?: boolean }) {
+/** isPhoneExamples: 예시 칩을 숨긴 PC 빈 화면(예시 카드가 대신함)에서도 폰은 맡기기 버튼 아래에 예시 3개를 한 열로 (시안 7번 폰) */
+function TryTask({ staff, title = t('today.try.title'), isExamplesHidden, isPhoneExamples }: { staff: Staff[]; title?: string; isExamplesHidden?: boolean; isPhoneExamples?: boolean }) {
   // 업무 연습의 맡기기 걸음: 받는 사람은 연습 직원 한 명, 보낼 글은 첫 예시로만 (보고·결과 글이 그 예시 내용이라 다른 일을 적으면 안 맞는다)
   const practiceLeadId = usePracticeLeadId()
   const isPracticeAsk = useIsPracticeAsk() && Boolean(practiceLeadId)
@@ -712,6 +716,16 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden }: { st
                       <SendIcon /> {t('today.try.send', { name: target?.name ?? '' })}
                     </Button>
                   </div>
+                  {isExamplesHidden && isPhoneExamples && (
+                    <div className="phone:flex hidden flex-col gap-2">
+                      <div className="text-muted-foreground text-base font-semibold">{t('today.try.hintPhone')}</div>
+                      {examples.map((ex) => (
+                        <Button key={ex.label} variant="outline" size="lg" className="text-foreground h-auto min-h-12 w-full justify-start text-left text-base font-normal whitespace-normal" onClick={() => setText(ex.fill)}>
+                          {ex.label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                   {/* 예시로 채운 글이면 범위 표시 — 초안만 쓰고 보내거나 올리지 않는다 (시안 7번) */}
                   {isExampleText && (
                     <div className="flex flex-wrap items-center gap-2">
@@ -746,9 +760,20 @@ function EmptyToday({ staff }: { staff: Staff[] }) {
     <SplitLayout
       list={
         <>
-          <EmptyCard face={<Face staff={staff.find((x) => x.kind === 'hired' && countsAsStaff(x))} size={48} />} title={t('today.empty.title')} desc={t('today.empty.desc')} />
+          <PhoneSyncRow />
+          {/* 폰은 설명을 한 줄로 줄여 첫 화면에 예시 3개까지 보이게 (시안 7번 폰) */}
+          <EmptyCard
+            face={<Face staff={staff.find((x) => x.kind === 'hired' && countsAsStaff(x))} size={48} />}
+            title={t('today.empty.title')}
+            desc={
+              <>
+                <span className="phone:hidden">{t('today.empty.desc')}</span>
+                <span className="phone:inline hidden">{t('today.empty.descPhone')}</span>
+              </>
+            }
+          />
           <Pane pad className="flex flex-col gap-2.5">
-            <TryTask staff={staff} isExamplesHidden />
+            <TryTask staff={staff} isExamplesHidden isPhoneExamples />
           </Pane>
           <ExampleShelf className="mt-1" />
         </>

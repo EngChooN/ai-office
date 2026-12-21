@@ -30,6 +30,8 @@ export type ShellMessage =
   | { type: 'back' }
   /** 키보드가 WebView 아래를 가리는 높이(CSS px, 0 = 닫힘). ready에 features:['ime']를 보낸 화면에만 온다 (셸은 WebView를 줄이지 않는다) */
   | { type: 'insets'; ime: number }
+  /** 알림 받지 않는 시간 (시안 6번 폰): start·end는 하루 중 분. ready 때와 설정이 바뀔 때 온다 */
+  | { type: 'quiet'; on: boolean; start: number; end: number }
 
 /** id가 붙는 요청 (셸이 꼭 한 번 result로 답한다) */
 export type BridgeRequest =
@@ -48,7 +50,7 @@ export type BridgeNotice = { type: 'ready'; features?: string[] } | { type: 'bac
 /** 셸 응답을 기다리는 시간: PC 처리 상한 120초 + 여유 */
 export const BRIDGE_TIMEOUT_MS = 130_000
 
-const TYPES = new Set(['hello', 'result', 'event', 'resync', 'connection', 'back', 'insets'])
+const TYPES = new Set(['hello', 'result', 'event', 'resync', 'connection', 'back', 'insets', 'quiet'])
 
 /** 셸이 보낸 문자열을 읽는다. 모양이 틀리거나 모르는 종류면 null (버린다) */
 export function parseShellMessage(text: unknown): ShellMessage | null {
@@ -65,6 +67,8 @@ export function parseShellMessage(text: unknown): ShellMessage | null {
   if (m.type === 'result' && m.ok === false && (typeof m.error !== 'object' || m.error === null)) return null
   if (m.type === 'event' && typeof m.name !== 'string') return null
   if (m.type === 'insets' && !(typeof m.ime === 'number' && Number.isFinite(m.ime) && m.ime >= 0)) return null
+  const isMinute = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1440
+  if (m.type === 'quiet' && !(typeof m.on === 'boolean' && isMinute(m.start) && isMinute(m.end))) return null
   return msg as ShellMessage
 }
 

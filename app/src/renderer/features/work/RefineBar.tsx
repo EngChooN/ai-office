@@ -101,8 +101,9 @@ export function RefineBar({
   return (
     <div className={cn('flex min-w-0 flex-col gap-2', className)} data-refine-bar>
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <Button type="button" variant="secondary" disabled={isLocked} aria-busy={isBusy || undefined} onClick={() => void run()}>
+        {/* 폰: 보낼 글 아래 전폭 버튼, 'AI를 써요'는 그 아래 줄 (시안 4번 폰) */}
+        <span className="phone:w-full inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <Button type="button" variant="secondary" disabled={isLocked} aria-busy={isBusy || undefined} onClick={() => void run()} className="phone:min-h-12 phone:w-full">
             {isBusy ? <Loader2Icon className="animate-spin" aria-hidden /> : <SparkleIcon aria-hidden />}
             {isBusy ? t('refine.busy') : t('refine.btn')}
           </Button>
@@ -146,10 +147,10 @@ export function RefineBar({
           <span className="text-muted-foreground text-sm leading-5 font-semibold phone:text-base phone:leading-6">{t(isMemo ? 'refine.draftMemo' : 'refine.draft')}</span>
           <p className="selectable m-0 text-sm leading-6 font-semibold whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base">{draft}</p>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="secondary" className="min-h-10" onClick={close}>
+            <Button type="button" variant="secondary" className="phone:min-h-12 min-h-10" onClick={close}>
               {t('refine.keep')}
             </Button>
-            <Button type="button" className="min-h-10" onClick={() => apply(draft)}>
+            <Button type="button" className="phone:min-h-12 min-h-10" onClick={() => apply(draft)}>
               {t('refine.apply')}
             </Button>
           </div>

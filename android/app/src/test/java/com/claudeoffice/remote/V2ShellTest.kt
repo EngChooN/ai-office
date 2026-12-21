@@ -93,6 +93,8 @@ class V2ShellTest {
         assertEquals(BridgeRequest.Ready(setOf("ime")), parseBridge("""{"type":"ready","features":["ime",3,null]}"""))
         assertEquals(BridgeRequest.Ready(), parseBridge("""{"type":"ready","features":"ime"}"""))
         assertEquals("""{"type":"insets","ime":312}""", BridgeOut.insets(312))
+        // 시안 6번 폰: 알림 받지 않는 시간을 화면에 (분 단위)
+        assertEquals("""{"type":"quiet","on":true,"start":1320,"end":480}""", BridgeOut.quiet(true, 1320, 480))
         val call = parseBridge("""{"type":"call","id":"c1","method":"instruct","args":["kim","하이"],"confirm":true}""") as BridgeRequest.Call
         assertEquals("instruct", call.method)
         assertEquals(2, call.args.size)

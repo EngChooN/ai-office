@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { getLayoutState, subscribeLayout } from '@/layout/layoutState'
-import { FailBox } from '@/features/today/parts'
+import { Face, FailBox } from '@/features/today/parts'
 import { itemView, PendingDetail, type ViewCtx } from '@/features/today/PendingDetail'
 import { useDecidePhases } from '@/features/today/decidePhases'
 import { sendResult } from '@/features/today/pendingOutcome'
@@ -273,8 +273,8 @@ function AskPanel({ target, mapRef }: { target: OfficeAskTarget; mapRef: RefObje
   }
 
   if (!isPhone && !place) return null
-  // 결재는 판 높이를 정해 둔다 — 내용이 판 안에서 움직이고 버튼 줄이 판 아래에 보인다
-  const style = isPhone ? { left: 0, right: 0, bottom: 0, maxHeight: '85vh' } : { left: place!.left, top: place!.top, width: place!.width, maxHeight: place!.maxHeight, ...(isApprovalShown ? { height: place!.maxHeight } : {}) }
+  // 결재는 판 높이를 정해 둔다 — 내용이 판 안에서 움직이고 버튼 줄이 판 아래에 보인다. 폰은 자판(--ime)이 열리면 판 전체가 그만큼 올라간다
+  const style = isPhone ? { left: 0, right: 0, bottom: 'var(--ime, 0px)', maxHeight: 'calc(85vh - var(--ime, 0px))' } : { left: place!.left, top: place!.top, width: place!.width, maxHeight: place!.maxHeight, ...(isApprovalShown ? { height: place!.maxHeight } : {}) }
   return createPortal(
     <div
       ref={panelRef}
@@ -291,6 +291,8 @@ function AskPanel({ target, mapRef }: { target: OfficeAskTarget; mapRef: RefObje
     >
       {/* 머리: 제목은 판 바탕 위 글자, 닫기만 둥근 버튼 (막대 통째 알약 금지) */}
       <div className="flex min-h-14 shrink-0 items-center gap-2 pt-2 pr-3 pb-1 pl-5">
+        {/* 폰: 누구에게 답하는지 얼굴로 한 번 더 (시안 3번 폰 — 직원이 붙어 있을 때 주인 확인) */}
+        {isPhone && person && <Face staff={person} size={32} />}
         <h2 className="m-0 min-w-0 flex-1 text-lg leading-[26px] font-bold [overflow-wrap:anywhere]">{head}</h2>
         <Button size="icon" variant="ghost" className="glass-field" onClick={closeOfficeAsk} aria-label={t('officeAsk.close')}>
           <XIcon />
@@ -335,7 +337,7 @@ function QuestionAsk({ approval, taskTitle, back, send, onSend }: { approval: Ap
                 {q.multiSelect && <div className="text-muted-foreground mt-0.5 text-sm leading-5">{t('officeAsk.multi')}</div>}
               </div>
               {q.options.length > 0 && (
-                <div className="flex flex-wrap gap-2">
+                <div className="phone:flex-col flex flex-wrap gap-2">
                   {q.options.map((o) => (
                     <Chip
                       key={o.label}
@@ -343,7 +345,7 @@ function QuestionAsk({ approval, taskTitle, back, send, onSend }: { approval: Ap
                       disabled={isBusy}
                       title={o.description || undefined}
                       onClick={() => setPicked((p) => togglePick(p, q.question, o.label, q.multiSelect))}
-                      className="h-auto max-w-full py-2 text-left text-sm whitespace-normal [overflow-wrap:anywhere]"
+                      className="phone:min-h-12 phone:w-full phone:justify-start phone:text-base h-auto max-w-full py-2 text-left text-sm whitespace-normal [overflow-wrap:anywhere]"
                     >
                       {o.label}
                     </Chip>
@@ -356,7 +358,8 @@ function QuestionAsk({ approval, taskTitle, back, send, onSend }: { approval: Ap
                 </label>
                 <Textarea
                   id={fieldId}
-                  autoFocus={i === 0}
+                  // 폰은 판이 뜨자마자 자판이 올라와 질문·고르기를 가리지 않게 — 칸을 누를 때만
+                  autoFocus={i === 0 && !getLayoutState().isPhone}
                   value={custom[q.question] ?? ''}
                   disabled={isBusy}
                   onChange={(e) => setCustom((c) => ({ ...c, [q.question]: e.target.value }))}
@@ -377,7 +380,7 @@ function QuestionAsk({ approval, taskTitle, back, send, onSend }: { approval: Ap
         })}
         {isFailed && <FailBox title={t('officeAsk.fail.title')}>{t('officeAsk.fail.desc')}</FailBox>}
       </div>
-      <div className="flex min-h-16 shrink-0 flex-wrap items-center justify-end gap-2 px-5 pt-1 pb-4">
+      <div className="phone:[&>*]:min-h-12 phone:[&>*]:flex-1 flex min-h-16 shrink-0 flex-wrap items-center justify-end gap-2 px-5 pt-1 pb-4">
         <Button variant="secondary" onClick={closeOfficeAsk}>
           {t('officeAsk.later')}
         </Button>

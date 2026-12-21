@@ -214,6 +214,15 @@ fun elapsedText(since: Long, serverNow: Long, ago: Boolean = false): String {
 
 fun clock(localMillis: Long): String = SimpleDateFormat("HH:mm", Locale.US).format(Date(localMillis))
 
+/** 오늘이면 "01:52", 하루가 지났으면 날짜까지 ("12월 20일 (일) 13:52") — '마지막 확인'이 며칠 전인지 알게 (시안 6번 폰) */
+fun clockWithDay(localMillis: Long, now: Long = System.currentTimeMillis()): String {
+    val a = java.util.Calendar.getInstance().apply { timeInMillis = localMillis }
+    val b = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    if (a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) && a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)) return clock(localMillis)
+    val loc = Locale.getDefault()
+    return SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(loc, "MMMdEEEHHmm"), loc).format(Date(localMillis))
+}
+
 // ── 상태 화면 공용 틀 (디자인 5절) ─────────────────────────
 
 @Composable

@@ -507,6 +507,8 @@ private class Bridge(
     init {
         // 네트워크가 바뀌면 (와이파이↔LTE) 옛 소켓을 버리고 바로 다시 붙는다
         scope.launch { repo.networkAvailable.collect { stream.reconnectNow() } }
+        // 설정에서 알림 받지 않는 시간을 바꾸면 화면에도 바로 알린다 (처음 값은 ready 때 보낸다)
+        scope.launch { repo.quiet.collect { q -> if (isReady) post(BridgeOut.quiet(q.isOn, q.startMin, q.endMin)) } }
     }
 
     fun receive(text: String, proxy: JavaScriptReplyProxy) {
@@ -525,6 +527,7 @@ private class Bridge(
                 val isChanged = caps != screenCapabilities
                 screenCapabilities = caps
                 post(BridgeOut.hello(BuildConfig.VERSION_NAME, isTablet))
+                repo.quiet.value.let { q -> post(BridgeOut.quiet(q.isOn, q.startMin, q.endMin)) }
                 reporter.reset()
                 if (isForeground) {
                     if (isChanged && stream.isRunning) stream.stop()

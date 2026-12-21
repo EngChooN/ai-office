@@ -249,6 +249,14 @@ object BridgeOut {
 
     fun back(): String = """{"type":"back"}"""
 
+    /** 알림 받지 않는 시간 (시안 6번 폰) — 화면 첫 화면이 '쉬는 동안 기다리는 일'을 셀 때 쓴다. start·end는 하루 중 분 */
+    fun quiet(on: Boolean, start: Int, end: Int): String = buildJsonObject {
+        put("type", "quiet")
+        put("on", on)
+        put("start", start)
+        put("end", end)
+    }.toString()
+
     /** 키보드·시스템 바가 WebView를 가리는 높이 (CSS px). 화면이 features에 "ime"를 알렸을 때만 보낸다 */
     fun insets(ime: Int): String = buildJsonObject {
         put("type", "insets")

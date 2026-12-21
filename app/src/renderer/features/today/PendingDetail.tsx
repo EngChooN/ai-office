@@ -401,9 +401,23 @@ function ReviseForm({ value, onChange, isBusy, failKind, onSend, onCancel }: { v
   const id = useId()
   const st = revisionInput(value)
   const isStale = failKind === 'stale'
+  const boxRef = useRef<HTMLDivElement>(null)
+  // 폰: 자판이 올라와 화면 아래가 줄면 칸과 [보내기]까지 보이게 다시 내린다 (본문 끝에 있는 칸이라 자판 뒤에 숨기 쉽다)
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el?.closest('[data-layout=phone]')) return
+    const show = () => el.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    // 자판은 화면 크기를 바꾸지 않고 --ime로 비킨다 → 올라오는 시간을 두고 두 번
+    const timers = [window.setTimeout(show, 350), window.setTimeout(show, 800)]
+    window.addEventListener('resize', show)
+    return () => {
+      timers.forEach((x) => window.clearTimeout(x))
+      window.removeEventListener('resize', show)
+    }
+  }, [])
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm leading-5 font-semibold">
+    <div ref={boxRef} className="flex scroll-mb-4 flex-col gap-2">
+      <label htmlFor={id} className="phone:text-base phone:leading-6 text-sm leading-5 font-semibold">
         {t('approvalDetail.form.label')}
       </label>
       <Textarea
@@ -436,7 +450,7 @@ function ReviseForm({ value, onChange, isBusy, failKind, onSend, onCancel }: { v
           {t('approvalDetail.form.count', { n: fmtNumber(st.length), max: fmtNumber(st.max) })}
         </span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="phone:[&>*]:min-h-12 phone:[&>*]:flex-1 flex flex-wrap gap-2">
         <Button disabled={isBusy || isStale || !st.canSend} aria-busy={isBusy || undefined} onClick={onSend}>
           {isBusy ? <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" /> : <RotateCcwIcon />}
           {isBusy ? t('approval.processing') : t('approvalDetail.form.send')}
@@ -769,11 +783,11 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
       <>
         {isLocked && <p className="text-muted-foreground m-0 text-sm leading-5">{t('approvalDetail.lockNote')}</p>}
         <div className="flex flex-wrap items-center gap-2">
-          {/* 탭으로 처음 닿는 버튼은 [고쳐 달라] — 허락이 기본 초점이 되지 않게 */}
-          <Button variant="outline" disabled={isBusy || isStale} onClick={() => setIsRevising(true)}>
+          {/* 탭으로 처음 닿는 버튼은 [고쳐 달라] — 허락이 기본 초점이 되지 않게. 폰은 이 둘을 아래 고정 줄로(phoneBar) */}
+          <Button variant="outline" disabled={isBusy || isStale} onClick={() => setIsRevising(true)} className="phone:hidden">
             {t('approvalDetail.revise')}
           </Button>
-          <Button disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)} data-tour={p.isFirst ? 'first-approve' : undefined}>
+          <Button disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)} data-tour={p.isFirst ? 'first-approve' : undefined} className="phone:hidden">
             <CheckIcon /> {t('approvalDetail.allow')}
           </Button>
           {ruleBtn}
@@ -784,9 +798,22 @@ function ApprovalDetail(p: DetailProps & { a: Approval }) {
         </div>
       </>
     )
+    // 폰 아래 고정 줄: [고쳐 달라] [보내기 허락] (시안 1번 폰). 반려·멈추기·규칙은 본문 끝 줄에 남는다. 고쳐 달라 입력 중·실패면 고정 줄 없이 본문 끝에
+    const phoneBar =
+      isRevising || failedDecide ? null : (
+        <>
+          <Button variant="outline" size="lg" disabled={isBusy || isStale} onClick={() => setIsRevising(true)}>
+            {t('approvalDetail.revise')}
+          </Button>
+          <Button size="lg" disabled={isBusy || isLocked || isStale} onClick={() => void decide(true)}>
+            <CheckIcon /> {t('approvalDetail.allow')}
+          </Button>
+        </>
+      )
     return (
       <DetailFrame
         {...frame(p, kindName)}
+        phoneActions={phoneBar}
         title={headline}
         badge={
           failedDecide ? (

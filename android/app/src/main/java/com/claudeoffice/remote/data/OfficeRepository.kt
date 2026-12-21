@@ -43,6 +43,8 @@ import com.claudeoffice.remote.work.forPc
 import com.claudeoffice.remote.work.decisionNotice
 import com.claudeoffice.remote.work.lockNotice
 import com.claudeoffice.remote.work.newDecisions
+import com.claudeoffice.remote.work.QuietHours
+import com.claudeoffice.remote.work.shouldNotifyNow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -161,6 +163,15 @@ class OfficeRepository(private val context: Context) {
     private val _networkAvailable = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val networkAvailable: SharedFlow<Unit> = _networkAvailable.asSharedFlow()
     private var offlineJob: Job? = null
+
+    /** 알림 받지 않는 시간 — 설정 화면이 바꾸고, 웹 화면(첫 화면 '쉬는 동안 기다리는 일')도 셸 메시지로 받는다 */
+    private val _quiet = MutableStateFlow(prefs.quietHours)
+    val quiet: StateFlow<QuietHours> = _quiet.asStateFlow()
+
+    fun setQuietHours(q: QuietHours) {
+        prefs.quietHours = q
+        _quiet.value = q
+    }
 
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<OfficeState> = _state.asStateFlow()
@@ -800,12 +811,15 @@ class OfficeRepository(private val context: Context) {
                 p.clockOffset = r.serverTime - System.currentTimeMillis()
                 p.lastSuccessAt = System.currentTimeMillis()
                 p.lockRetryAt = 0
-                val fresh = newDecisions(r.value.decisions, p.notifiedIds)
-                decisionNotice(fresh)?.let {
-                    Notifier.showDecisions(context, it.forPc(prefix), entry)
-                    if (!prefs.delayBannerDone) prefs.delayBannerPending = true
+                // 알림 받지 않는 시간이면 알리지 않고 '알린 것'으로도 적지 않는다 → 끝난 뒤 첫 확인에서 한 번에 알린다 (시안 6번 폰)
+                if (shouldNotifyNow(prefs.quietHours)) {
+                    val fresh = newDecisions(r.value.decisions, p.notifiedIds)
+                    decisionNotice(fresh)?.let {
+                        Notifier.showDecisions(context, it.forPc(prefix), entry)
+                        if (!prefs.delayBannerDone) prefs.delayBannerPending = true
+                    }
+                    p.notifiedIds = r.value.decisions.map { it.id }.toSet()
                 }
-                p.notifiedIds = r.value.decisions.map { it.id }.toSet()
                 p.pendingCount = r.value.total
                 if (onScreen) _state.update { it.copy(decisions = r.value, reach = Reach.OK, clockOffset = p.clockOffset, lastSuccessAt = p.lastSuccessAt) }
             }

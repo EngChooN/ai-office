@@ -84,12 +84,13 @@ function openPhoneIntroOnce() {
 }
 
 bridge.on((msg) => {
-  if (msg.type === 'event') useMobileUi.setState({ lastEventAt: Date.now() })
+  if (msg.type === 'event') useMobileUi.setState({ lastEventAt: Date.now(), lastSyncAt: Date.now(), isSyncFailed: false })
+  if (msg.type === 'quiet') useMobileUi.setState({ quiet: { isOn: msg.on, startMin: msg.start, endMin: msg.end } })
   if (msg.type === 'connection') {
     const s = useMobileUi.getState()
     const isBack = msg.state === 'open' && s.wasOpen && s.connection !== 'open'
     const isFirstOpen = msg.state === 'open' && !s.wasOpen
-    useMobileUi.setState({ connection: msg.state, wasOpen: s.wasOpen || msg.state === 'open', ...(isBack ? { reconnectedAt: Date.now() } : {}) })
+    useMobileUi.setState({ connection: msg.state, wasOpen: s.wasOpen || msg.state === 'open', ...(isBack ? { reconnectedAt: Date.now() } : {}), ...(msg.state === 'open' ? { lastSyncAt: Date.now(), isSyncFailed: false } : {}) })
     if (isBack) tellResync()
     if (isFirstOpen) openPhoneIntroOnce()
   }

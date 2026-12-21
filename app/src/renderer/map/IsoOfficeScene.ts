@@ -2,6 +2,7 @@
 // 사무실의 유일한 장면이다(예전 OfficeScene은 지웠다). 미니 뷰 계약 7종은 officeStage가 쓴다.
 // 칸 계산은 shared/iso(순수 함수), 그림은 iso/isoArt. 그림이 없는 품목은 임시 상자로 그린다.
 // 가구는 shop.grid(B1, GridItem)에서 읽고, 의자가 모자라면 저장하지 않는 기본 자리(autoSeats)를 깐다.
+import { getLayoutState } from '@/layout/layoutState'
 import * as Phaser from 'phaser'
 import { useOffice, viewLevelOf } from '@/store'
 import { t, type TKey } from '@shared/i18n'
@@ -119,6 +120,8 @@ const HOLD_ICON_GAP = 3
 const SHADOW_BELOW = 0.01
 /** 대기 표시 누르는 영역 한 변 (화면 CSS px) */
 const ASK_HIT_PX = 44
+/** 폰은 손가락으로 누르니 48×48 (시안 3번 폰) */
+const ASK_HIT_PX_PHONE = 48
 /** 대기 표시를 누른 채 이만큼(CSS px) 넘게 움직이면 지도 끌기로 보고 판을 열지 않는다 */
 const ASK_DRAG_PX = 8
 const DEPTH = { floor: -10_000, night: 50_000, levelUp: 55_000, label: 60_000, tooltip: 61_000 } as const
@@ -2058,7 +2061,7 @@ export class IsoOfficeScene extends Phaser.Scene {
       zone.input.enabled = false
       return
     }
-    const size = (ASK_HIT_PX * (window.devicePixelRatio || 1)) / Math.max(1e-3, this.cameras.main.zoom)
+    const size = ((getLayoutState().isPhone ? ASK_HIT_PX_PHONE : ASK_HIT_PX) * (window.devicePixelRatio || 1)) / Math.max(1e-3, this.cameras.main.zoom)
     if (Math.abs(zone.width - size) > 0.01) zone.setSize(size, size)
     zone.setPosition(at.x, at.y)
     zone.input.enabled = true

@@ -11,8 +11,11 @@ import { openWorkCard } from '@/features/work/workUi'
 import { openExampleGallery } from '@/features/examples/exampleStore'
 import { openManualAdd, openServices } from '@/features/knowhow/knowhowStore'
 import { openTaskThread } from '@/features/roomWork/thread'
+import { openOfficeAsk } from '@/map/officeAskOpen'
 
 const p = new URLSearchParams(location.search)
+// 촬영 도구용: 사무실 그림 속 자리를 찾지 않고 대기 표시를 누른 것처럼 질문·결재 판을 연다 (시안 3번 폰 확인)
+;(window as unknown as { __openOfficeAsk: typeof openOfficeAsk }).__openOfficeAsk = openOfficeAsk
 // 첫 스냅샷이 들어온 뒤
 setTimeout(() => {
   const s = useOffice.getState()
@@ -86,6 +89,23 @@ p.get('click')
     ),
   )
 if (p.get('scroll') === 'bottom') setTimeout(() => document.querySelectorAll('main .overflow-y-auto').forEach((el) => el.scrollTo({ top: el.scrollHeight })), 1500)
+// sync=old|fail|first: 첫 화면 '마지막 확인' 줄 상태 · quiet=1: 22:00~08:00 알림 받지 않는 시간을 켜고 그동안 생긴 결재 2건 (시안 6번 폰)
+if (p.get('sync') || p.get('quiet'))
+  setTimeout(() => {
+    const now = Date.now()
+    const mode = p.get('sync')
+    useMobileUi.setState({
+      lastSyncAt: mode === 'first' ? null : mode === 'old' ? now - 2 * 3600_000 : now - 3 * 60_000,
+      isSyncFailed: mode === 'fail',
+      ...(p.get('quiet') ? { quiet: { isOn: true, startMin: 22 * 60, endMin: 8 * 60 } } : {}),
+    })
+    if (p.get('quiet')) {
+      // 지금 시각과 상관없이 '방금 끝난 쉬는 시간'이 되게 구간을 지금 앞뒤로 잡는다
+      const m = new Date(now).getHours() * 60 + new Date(now).getMinutes()
+      useMobileUi.setState({ quiet: { isOn: true, startMin: (m + 1440 - 600) % 1440, endMin: (m + 1440 - 60) % 1440 } })
+      useOffice.setState((st) => ({ staff: st.staff.map((x, i) => (x.approvals.length ? { ...x, approvals: x.approvals.map((a) => ({ ...a, createdAt: now - (120 + i) * 60_000 })) } : x)) }))
+    }
+  }, 1500)
 // ime=300: 키보드가 그 높이(px)만큼 열린 것처럼 (셸 insets 대신 --ime·data-keyboard를 직접)
 const imeHeight = Number(p.get('ime') ?? 0)
 if (imeHeight > 0)

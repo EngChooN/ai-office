@@ -1,3 +1,4 @@
+import type { QuietHours } from '@shared/phoneSync'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { create } from 'zustand'
 import type { View } from '@/store'
@@ -20,6 +21,12 @@ interface MobileUiState {
   reconnectedAt: number | null
   /** 끊기기 전 마지막으로 받은 시각 */
   lastEventAt: number | null
+  /** 마지막으로 PC 소식을 받은 때 (이벤트·연결·새로고침). 첫 화면 '마지막 확인' 줄 (시안 6번 폰) */
+  lastSyncAt: number | null
+  /** 새로고침이 실패했는가 (다음 성공에서 풀림) */
+  isSyncFailed: boolean
+  /** 폰 앱의 알림 받지 않는 시간 (셸 quiet 메시지) — 없으면 꺼짐 */
+  quiet: QuietHours | null
   isMoreOpen: boolean
   /** 뒤로 가기용 지난 화면 */
   history: View[]
@@ -48,6 +55,9 @@ export const useMobileUi = create<MobileUiState>((set, get) => ({
   wasOpen: false,
   reconnectedAt: null,
   lastEventAt: null,
+  lastSyncAt: null,
+  isSyncFailed: false,
+  quiet: null,
   isMoreOpen: false,
   history: [],
   isKeyboardOpen: false,

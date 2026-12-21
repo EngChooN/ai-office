@@ -12,6 +12,8 @@ import type { GalleryEntry } from '@shared/gallery'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
 import { summarizeChanges } from '@shared/changeSummary'
 import { effectOf } from '@shared/approvalEffect'
+import { approvalDetailOf } from '@shared/approvalDetail'
+import type { ScheduleResultItem } from '@shared/scheduleResultQueue'
 import { sendTextOf } from '@shared/approvalEffectUi'
 import { BROWSER_TOOL_PREFIX } from '@shared/browserTools'
 import { LANGS, t, type Lang } from '@shared/i18n'
@@ -354,6 +356,49 @@ if (sendMode) {
       : { element: '문의 내용', text: sendMode === 'long' ? letter.repeat(20) : letter.trim(), submit: true }
   const s4 = staff.find((s) => s.id === 's4')!
   Object.assign(s4, { status: 'waiting', approvals: [{ id: 'send1', staffId: 's4', toolName: tool, summary: JSON.stringify(input).slice(0, 80), effectI18n: effectOf(tool, input) ?? undefined, sendText: sendTextOf(tool, input), createdAt: now - 3 * min }] })
+}
+const MEMO_LINES = ['금요일 쉼 고객한테 알려야함 메일로', '월요일 9시 다시 염, 전화도 쉼', '첨부 pdf 있음', '택배 발송은 월요일부터', '단골 고객은 문자로도', '블로그 공지도 올릴지?', '교환 환불 접수 월요일', '네이버 톡톡 자동응답 바꾸기', '가게 문 앞 안내문 붙이기', '직원 출근 안 함']
+const MEMO_NOTE = { id: 'n1', title: '금요일 휴무 공지', lines: MEMO_LINES.slice(0, params.get('memo') === 'long' ? 10 : 3).map((text, i) => ({ id: `l${i + 1}`, kind: 'text', indent: 0, text })), version: 1, createdAt: now - 3600_000, updatedAt: now - 600_000, deletedAt: null }
+// ?ask=1|two: 김기획(s5)이 묻는 질문 (폰 사무실 느낌표 → 답하는 판, 시안 3번). two면 두 건
+if (params.get('ask')) {
+  staff.forEach((s) => {
+    s.approvals = []
+    if (s.status === 'waiting' || s.status === 'error') Object.assign(s, { status: 'idle', activity: '' })
+  })
+  const k = staff.find((s) => s.id === 's5')!
+  const q = (id: string, question: string, options: string[], ago: number) => ({ id, staffId: 's5', toolName: 'AskUserQuestion', summary: question, createdAt: now - ago * min, questions: [{ question, header: '휴무 안내문', multiSelect: false, options: options.map((label) => ({ label, description: '' })) }] })
+  Object.assign(k, { status: 'waiting', activity: '질문: 다시 여는 날', statusSince: now - 11 * min, approvals: [q('q1', '다시 여는 날이 언제인가요?', ['월요일 오전 9시', '월요일 오후 1시'], 11), ...(params.get('ask') === 'two' ? [q('q2', '전화 상담도 쉬나요?', ['네, 쉬어요', '전화는 받아요'], 9)] : [])] })
+}
+// ?mail=1|many|unknown|empty: s4가 고객에게 보낼 메일 결재 하나 (폰 결재 상세 — 받는 사람·본문·첨부 풀어 보기, 받는 사람 미확인이면 허락 잠금)
+const mailMode = params.get('mail')
+if (mailMode) {
+  const tool = 'mcp__gmail__send_email'
+  const people = ['김하나 <hana@example.com>', '이봄 <bom@example.com>', '박산 <san@example.com>']
+  if (mailMode === 'many') for (let i = 4; i <= 32; i++) people.push(`고객${i} <guest${i}@example.com>`)
+  const input: Record<string, unknown> =
+    mailMode === 'unknown'
+      ? { message: { headers: '읽을 수 없는 형식' } }
+      : mailMode === 'empty'
+        ? { to: people }
+        : { to: people, subject: '금요일 하루 쉬어 갑니다', body: '안녕하세요. 다온상점입니다.\n이번 금요일은 하루 쉬어 갑니다. 방문과 전화 상담이 어려우니 이용에 참고해 주세요.\n남겨 주신 문의는 월요일 오전 9시부터 차례로 답해 드리겠습니다. 감사합니다.', attachments: ['/Users/me/Documents/금요일 휴무 안내.pdf'] }
+  const s4 = staff.find((s) => s.id === 's4')!
+  Object.assign(s4, { status: 'waiting', approvals: [{ id: 'mail1', staffId: 's4', toolName: tool, summary: JSON.stringify(input).slice(0, 80), effectI18n: effectOf(tool, input) ?? undefined, detail: approvalDetailOf(tool, input) ?? undefined, createdAt: now - 3 * min }] })
+}
+// ?sres=1|many: 예약 결과가 처리 대기에 (1: 끝남 1건 · many: 끝남 3·실패 1·놓침 1)
+const sresMode = params.get('sres')
+if (sresMode) {
+  const at = (h: number, m: number) => new Date(new Date(now).setHours(h, m, 0, 0)).getTime()
+  const one: ScheduleResultItem[] = [{ runId: 'sr1', scheduleId: 'sc2', label: '휴무 안내 메일 정리', staffId: 's8', kind: 'done', at: at(7, 0), detail: '초안을 정리했어요. 보내지 않았어요.' }]
+  snapshot.scheduleResults =
+    sresMode === 'many'
+      ? [
+          ...one,
+          { runId: 'sr2', scheduleId: 'sc3', label: '주간 매출 정리', staffId: 's8', kind: 'done', at: at(6, 30), detail: '' },
+          { runId: 'sr3', scheduleId: 'sc4', label: '리뷰 답글 초안', staffId: 's6', kind: 'done', at: at(6, 0), detail: '' },
+          { runId: 'sr4', scheduleId: 'sc5', label: '재고 확인', staffId: 's2', kind: 'failed', at: at(5, 0), detail: 'AI 연결이 끊겨 멈췄어요' },
+          { runId: 'sr5', scheduleId: 'sc6', label: '아침 뉴스 요약', staffId: 's3', kind: 'missed', at: at(4, 0), detail: '' },
+        ]
+      : one
 }
 // ?fresh=1: 업무 0건(오늘의 업무 빈 화면 + 업무 예시 카드) · ?nostaff=1: 직원도 0명 (2.0 새 기능 업무 예시 모음)
 if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
@@ -1278,6 +1323,25 @@ const impl: Record<string, (...args: never[]) => unknown> = {
   snapshot: () => snapshot,
   decide: (approvalId: string) => settleApproval(approvalId),
   answerQuestion: (approvalId: string) => settleApproval(approvalId),
+  // 고쳐 달라: 결재는 닫히고 직원은 다시 일함 (?revise=fail이면 실패)
+  requestRevision: (approvalId: string) => {
+    if (params.get('revise') === 'fail') throw new Error('preview: revision failed')
+    return settleApproval(approvalId)
+  },
+  ackScheduleResults: (runIds: string[]) => {
+    const before = snapshot.scheduleResults?.length ?? 0
+    snapshot.scheduleResults = (snapshot.scheduleResults ?? []).filter((r) => !runIds.includes(r.runId))
+    pushSnapshot()
+    return before - snapshot.scheduleResults.length
+  },
+  // 지시문 다듬기: ?refine=fail|same|slow (기본은 1초 뒤 정리본)
+  refineInstruction: async (text: string) => {
+    const mode = params.get('refine')
+    await new Promise((r) => setTimeout(r, mode === 'slow' ? 600_000 : 1000))
+    if (mode === 'fail') throw new Error('다듬지 못했어요. 원문은 그대로예요.')
+    if (mode === 'same') return { original: text, revised: text, isSame: true }
+    return { original: text, revised: `목표: ${text.split('\n')[0]}\n\n할 일\n- 메모 내용을 정리해 고객 안내문 초안을 만들어 주세요.\n- 보내지 말고 초안만 보여 주세요.\n\n결과: 안내문 초안 1개`, isSame: false }
+  },
   instruct: (staffId: string, text: string, attachments?: LogEntry['attachments'], opts?: { replyTo?: number }) => pushInstruction(staffId, text, attachments, opts?.replyTo),
   // 일 멈추기: 직원은 쉬는 중 (결재도 함께 사라진다). 글이 있으면(지금 끼어들기) 내 말도 기록에 남는다
   interrupt: (staffId: string, text?: string, attachments?: LogEntry['attachments'], opts?: { replyTo?: number }) => {
@@ -1371,6 +1435,12 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     snapshot.settings = { ...snapshot.settings, ...patch }
     setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
   },
+  // 메모 한 장 (폰 메모 '일 시키기' 창 — 시안 4번 다듬기 확인). ?memo=long: 10줄
+  memoList: () => [{ id: 'n1', title: '금요일 휴무 공지', displayTitle: '금요일 휴무 공지', preview: '금요일 쉼 고객한테 알려야함 메일로', version: 1, createdAt: now - 3600_000, updatedAt: now - 10 * min, deletedAt: null, lineCount: MEMO_NOTE.lines.length, counts: { open: 0, byState: {} } }],
+  memoGet: () => ({ note: MEMO_NOTE, links: [], claim: null }),
+  memoClaim: (i: { deviceId: string; deviceKind: string }) => ({ ok: true, claim: { noteId: 'n1', deviceId: i.deviceId, deviceKind: i.deviceKind, seenAt: Date.now(), expiresAt: Date.now() + 60_000 }, note: MEMO_NOTE }),
+  memoRelease: () => undefined,
+  memoSave: (i: { lines: unknown[]; title: string }) => ({ ok: true, note: { ...MEMO_NOTE, ...i, version: MEMO_NOTE.version + 1 } }),
   // 예약 업무 실행 기록 — PC처럼 최근 것부터 (없는 일정이면 빈 목록)
   scheduleRuns: (id: string) => {
     if (!snapshot.schedules.some((s) => s.id === id)) return []

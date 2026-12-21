@@ -46,6 +46,19 @@ fun isPairHostAllowed(raw: String): Boolean {
     return TS_NET.matches(host)
 }
 
+/** 연결 실패 안내를 장소별로 가르기 (시안 5번 폰): 넣은 주소가 어느 길인지. 모르면 둘 다 안내한다 */
+enum class PairPlace { TAILSCALE, WIFI, UNKNOWN }
+
+/** 주소 칸 글(포트가 붙어 있어도 됨)로 장소를 고른다: 100.64/10·*.ts.net → 밖에서(Tailscale), 사설 IPv4 → 같은 와이파이 */
+fun pairPlaceOf(hostText: String): PairPlace {
+    val host = resolvePairAddress(hostText, "").first
+    return when {
+        isTailscaleIpv4(host) || TS_NET.matches(host) -> PairPlace.TAILSCALE
+        isPrivateIpv4(host) -> PairPlace.WIFI
+        else -> PairPlace.UNKNOWN
+    }
+}
+
 private val HOST_PORT = Regex("^([^:]+):(\\d{1,5})$")
 
 /**

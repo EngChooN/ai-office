@@ -2,7 +2,7 @@
 // 색은 index.css 변수(--surface·--fill·--ok 등)만 쓴다 → 다크는 저절로 따라간다.
 // 배치: 페이지 틀(ui/page)의 @container/page 폭으로 나눈다 — 좁으면 1칸, 640 이상 목록 42% + 상세, 900 이상 목록 320 + 상세, 1150 이상 오른쪽 240 칸.
 // 폰(phone:)은 목록 1칸이고 상세는 화면 전체를 덮는 새 화면(뒤로 버튼 + 아래 고정 버튼 줄)으로 연다.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon, MessageCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -254,9 +254,12 @@ export function DetailFrame({
   footer?: ReactNode
 }) {
   const bar = phoneActions ?? actions
+  // 글을 크게(150% 이상) 키웠거나 화면이 아주 낮으면 고정 줄이 본문을 가린다 → 고정을 풀고 본문 끝에 세로로 쌓는다 (시안 1번 폰 200%)
+  const isBarInline = useIsCrampedPhone() && Boolean(bar)
+  // 폰 새 화면은 자판이 열리면(--ime) 아래를 그만큼 비워 본문 끝 입력칸까지 내려 볼 수 있게 — PC에서는 fixed가 아니라 bottom이 아무 일도 안 한다
   return (
     <PhoneLayer isOn={isPhoneOpen}>
-      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
         {/* 폰 새 화면 머리: 뒤로(유리 원) + 제목 */}
         <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
           <button type="button" onClick={onBack} aria-label={t('pending.backTo', { name: backLabel })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
@@ -265,7 +268,7 @@ export function DetailFrame({
           <h1 className="min-w-0 flex-1 truncate text-[20px] leading-7 font-bold">{phoneTitle}</h1>
           <span className="w-12 shrink-0" />
         </header>
-        <div className={cn('phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-4', bar && 'phone:pb-28')}>
+        <div className={cn('phone:min-h-0 phone:flex-1 phone:overflow-y-auto phone:px-4 phone:pb-4', bar && !isBarInline && 'phone:pb-28')}>
           <PaneOrFooter footer={footer}>
             <div className="min-w-0">
               <nav aria-label={t('pending.crumbLabel')} className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-1.5 text-xs">
@@ -312,10 +315,11 @@ export function DetailFrame({
             )}
             {after}
           </PaneOrFooter>
+          {isBarInline && <div className="phone:flex mt-4 hidden flex-col gap-2 [&>*]:h-auto [&>*]:min-h-12 [&>*]:w-full [&>*]:whitespace-normal">{bar}</div>}
         </div>
         {/* 폰 아래 고정 버튼 줄 (시안 .actbar) */}
         {/* 감싸는 판 없이 버튼마다 떠 있는 유리(float) — 버튼 묶음 틀은 다른 화면에 없는 모양이라 뺐다 (12-15 대표) */}
-        {bar && (
+        {bar && !isBarInline && (
           <FloatLayer className="phone:flex fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 hidden flex-wrap justify-end gap-2 [&>*]:flex-1">
             {bar}
           </FloatLayer>
@@ -323,6 +327,22 @@ export function DetailFrame({
       </div>
     </PhoneLayer>
   )
+}
+
+/** 폰에서 아래 고정 줄을 풀어야 하나: 글자 배율 150% 이상(뿌리 글자 24px 이상) 또는 보이는 높이 420 미만 */
+function useIsCrampedPhone(): boolean {
+  const read = () => {
+    if (typeof window === 'undefined') return false
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    return root >= 24 || window.innerHeight < 420
+  }
+  const [is, setIs] = useState(read)
+  useEffect(() => {
+    const on = () => setIs(read())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return is
 }
 
 function PaneOrFooter({ footer, children }: { footer?: ReactNode; children: ReactNode }) {
@@ -595,7 +615,7 @@ export function SkDetail({ tall = 120 }: { tall?: number }) {
 }
 
 /** 빈 상태 (시안 R.empty): 얼굴 · 제목 · 설명 · 버튼 */
-export function EmptyCard({ face, title, desc, action, className }: { face?: ReactNode; title: string; desc?: string; action?: ReactNode; className?: string }) {
+export function EmptyCard({ face, title, desc, action, className }: { face?: ReactNode; title: string; desc?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col items-center rounded-(--r-card) bg-(--surface) p-8 text-center', className)}>
       {face}
