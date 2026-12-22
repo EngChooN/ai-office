@@ -368,7 +368,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     revertWork: (id: string) => office.revertWork(id),
     pushAndCreatePr: (id: string, title: string, body: string) => office.pushAndCreatePr(id, title, body),
     // 비서: 실행(secretaryRun)은 대표가 카드에서 누른 것 — 카드 안의 단계는 이 표의 다른 처리 함수로 돈다
-    secretaryAsk: (text: string, attachments?: Attachment[]) => secretary().ask(text, attachments),
+    secretaryAsk: (text: string, attachments?: Attachment[], mode?: string) => secretary().ask(text, attachments, mode === 'now' ? 'now' : 'wait'),
     secretaryCancelQueued: (msgId: number) => secretary().cancelQueued(msgId),
     secretaryCancelAsk: (msgId: number) => secretary().cancelAsk(msgId),
     secretaryStop: () => secretary().stopAnswer(),

@@ -10,6 +10,8 @@ export default {
   'v2sec.clear': { ko: '대화 지우기', en: 'Clear chat', ja: '会話を消す', zh: '清空对话' },
   'v2sec.clear.title': { ko: '비서와 나눈 대화를 지울까요?', en: 'Clear the conversation with the secretary?', ja: '秘書との会話を消しますか？', zh: '要清空与秘书的对话吗？' },
   'v2sec.clear.cancel': { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消' },
+  'v2sec.mode.afterHint': { ko: '하던 답을 마친 뒤 이어서 답해요', en: 'Answered after the current reply', ja: '今の回答が終わってから答えます', zh: '完成当前回答后再回答' },
+  'v2sec.mode.nowHint': { ko: '하던 답을 멈추고 먼저 답해요', en: 'Stops the current reply and answers this first', ja: '今の回答を止めて先に答えます', zh: '停下当前回答，先回答这条' },
   'v2sec.placeholder': { ko: '비서에게 묻거나 시켜 보세요', en: 'Ask or tell the secretary', ja: '秘書に聞くか頼んでみてください', zh: '向秘书提问或安排任务' },
   'v2sec.send': { ko: '보내기', en: 'Send', ja: '送信', zh: '发送' },
   'v2sec.empty.desc': { ko: '사용법을 묻거나, 사무실 현황을 물어보거나, “팀 만들고 직원 뽑아 줘”처럼 시켜 보세요. 무언가를 바꾸는 일은 확인 카드로 먼저 보여 드려요.', en: 'Ask how to use the app, check on the office, or say something like “make a team and hire staff.” Anything that changes things is shown first as a confirm card.', ja: '使い方を聞いたり、オフィスの状況を尋ねたり、「チームを作ってスタッフを採用して」のように頼んでみてください。何かを変える作業は、まず確認カードでお見せします。', zh: '可以询问用法、了解办公室现状，或像“建个团队并招聘员工”这样安排。会改变内容的操作会先用确认卡给你看。' },

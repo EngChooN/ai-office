@@ -1702,7 +1702,8 @@ export interface OfficeApi {
   /** 비서 (docs/specs/secretary.md): 말 보내기 · 확인 카드 실행(첨삭은 고른 수정본·고친 값과 함께) · 카드 취소 · 대화 지우기. 대화는 스냅샷 secretary로 받는다 */
   /** 줄이 꽉 찼거나 너무 잦으면 받지 않고 ok:false — 화면은 입력창에 글을 남긴다 */
   /** attachments: saveAttachments로 저장한 첨부 (id로 저장소에서 다시 찾는다 — 20MB 넘는 것·10개 넘는 것은 빼고 결과 dropped로 알린다). 글 없이 첨부만 보내도 된다 */
-  secretaryAsk(text: string, attachments?: Attachment[]): Promise<SecretaryAskResult>
+  /** mode now = 답하는 중이면 그 답을 멈추고 먼저 답한다 (끼어들기). 기본 wait = 차례를 기다린다 */
+  secretaryAsk(text: string, attachments?: Attachment[], mode?: ChatSendMode): Promise<SecretaryAskResult>
   /** 차례를 기다리는 질문 빼기 · 대기 질문을 하나로 합쳐 묻기 (이미 답을 시작했으면 false) */
   secretaryCancelQueued(msgId: number): Promise<boolean>
   secretaryMergeQueued(): Promise<boolean>

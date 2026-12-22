@@ -487,6 +487,52 @@ test('비서: 취소·중지한 뒤 온 결과는 답을 올리지 않고 사용
   sec.stop()
 })
 
+test("비서 '지금 끼어들기': 하던 답을 멈추고 먼저 답하며, 기다리던 질문은 그 뒤에 그대로. 끊긴 답의 사용량은 한 번", async () => {
+  const { sec, runs, state } = secretarySetup()
+  sec.ask('첫 질문')
+  await flush()
+  // 줄이 꽉 차도(3개) 끼어들기는 받는다
+  for (const q of ['둘째 질문', '셋째 질문', '넷째 질문']) assert.equal(sec.ask(q).ok, true)
+  assert.deepEqual(sec.ask('넘치는 질문'), { ok: false, reason: 'full' })
+  const late = { type: 'result', subtype: 'error', costUsd: 0.02, tokensIn: 100, tokensOut: 7 }
+  runs[0].push({ type: 'text', text: '늦은 답' })
+  runs[0].push(late)
+  runs[0].push(late)
+  const before = state().usageTodayTokens
+  assert.equal(sec.ask('급한 질문', undefined, 'now').ok, true)
+  await settle()
+  assert.equal(runs[0].closed, true)
+  assert.equal(runs.length, 2, '끼어든 질문만 시작한다')
+  assert.match(runs[1].prompt, /대표의 새 질문: 급한 질문/)
+  assert.doesNotMatch(runs[1].prompt, /둘째 질문|늦은 답/, '기다리는 질문은 앞 대화로 넘기지 않는다')
+  assert.equal(state().answering, idOf(state(), '급한 질문'))
+  assert.equal(state().usageTodayTokens - before, 107)
+  assert.deepEqual(state().queued, ['둘째 질문', '셋째 질문', '넷째 질문'].map((q) => idOf(state(), q)))
+  assert.equal(state().messages.find((m) => m.text === '첫 질문')?.isCanceled, undefined, '끊긴 질문은 대화에 그대로 남는다')
+  // 끼어든 답이 끝나면 기다리던 질문으로 — 방금 한 답은 앞 대화에 들어간다
+  runs[1].push({ type: 'text', text: '급한 답' })
+  runs[1].push({ type: 'result', subtype: 'success', costUsd: 0, tokensIn: 1, tokensOut: 1 })
+  runs[1].end()
+  await settle()
+  assert.equal(runs.length, 3)
+  assert.match(runs[2].prompt, /대표의 새 질문: 둘째 질문/)
+  assert.match(runs[2].prompt, /급한 답/)
+  sec.stop()
+})
+
+test("비서 '지금 끼어들기': 막 시작한 순간·연달아 눌러도 마지막 말에만 답하고, 쉬는 중이면 그냥 보낸다", async () => {
+  const { sec, runs, state } = secretarySetup()
+  sec.ask('쉬는 중 질문', undefined, 'now')
+  assert.ok(!state().messages.some((m) => m.role === 'notice'), '멈춘 답이 없으면 안내도 없다')
+  sec.ask('급한 하나', undefined, 'now')
+  sec.ask('급한 둘', undefined, 'now')
+  await settle()
+  assert.equal(runs.length, 1)
+  assert.match(runs[0].prompt, /대표의 새 질문: 급한 둘/)
+  assert.equal(state().answering, idOf(state(), '급한 둘'))
+  sec.stop()
+})
+
 test('비서: 닫은 뒤 온 오류 결과도 다른 AI로 넘어가지 않고 사용량이 전해진다', async () => {
   const used: string[] = []
   let push = (_e: unknown) => {}

@@ -24,6 +24,7 @@ export default {
   'stop.workingCount': { ko: '{count}명 일하는 중', en: '{count} working', ja: '{count}人が作業中', zh: '{count} 人工作中' },
   'stop.failed': { ko: '멈추지 못했어요. 잠시 뒤 다시 눌러 주세요', en: 'Couldn’t stop it. Please try again in a moment', ja: '止められませんでした。少ししてからもう一度押してください', zh: '未能停止，请稍后再试' },
   'secretary.stopped': { ko: '답하던 것을 멈췄어요. 이어서 물어보세요.', en: 'I stopped answering. Go ahead and ask again.', ja: '回答を止めました。続けて聞いてください。', zh: '已停止回答。可以继续提问。' },
+  'secretary.interrupted': { ko: '하던 답을 멈추고, 새로 보낸 말에 먼저 답할게요.', en: 'I stopped my reply to answer your new message first.', ja: '回答を止めて、新しいメッセージに先に答えます。', zh: '已停下当前回答，先回答你的新消息。' },
   'staff.stepsGuide': {
     ko: '[단계 카드] 할 일이 3단계 이상이면 시작할 때 TodoWrite로 단계를 적고, 단계가 바뀔 때마다 고치세요. 대표 화면에 단계 카드로 보입니다. 짧은 일·대화에는 쓰지 마세요.',
     en: '[Step card] If the work has three or more steps, list them with TodoWrite when you start and update it whenever a step changes. The owner sees it as a step card. Do not use it for short tasks or chatting.',

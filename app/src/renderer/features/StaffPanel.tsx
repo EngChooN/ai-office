@@ -755,8 +755,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                             onPick={(m) => (setSendMode(m), composerRef.current?.focus())}
                             label={t('v2staff.composer.mode')}
                             hints={{ after: 'v2staff.composer.afterHint', now: 'v2staff.composer.nowHint' }}
-                            className="mb-1 shrink-0 phone:mb-0.5"
-                            buttonClassName={cn('h-[30px] w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:h-9 phone:min-h-0 phone:min-w-0 phone:px-3 phone:text-sm', sendMode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground phone:bg-transparent phone:text-muted-foreground')}
                           />
                         )}
                       </div>

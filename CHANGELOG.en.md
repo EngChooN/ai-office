@@ -29,7 +29,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 - "Try asking for this" now has errand examples such as flight and lowest-price comparison and subscription cleanup, plus an "Errand assistant" role. They never pay or confirm bookings themselves. The "Watch a page" scheduled task reports only what changed, in 3 lines, on weekday mornings.
 - Get results as Excel, PowerPoint and Word files. Preview them right on the task card, then open or download them.
 - When a staff member stops, you see the cause in plain words with a button to fix it. On the PC you can also add new skills to staff: review a new way of working before installing it, and connect the services you use.
-- Multi-step work by staff or the secretary now shows a "Steps" card with progress. "Cancel" takes back just one message, and "Stop" halts the current work right away.
+- Multi-step work by staff or the secretary now shows a "Steps" card with progress. "Cancel" takes back just one message, and "Stop" halts the current work right away. You can now pick "Send when done" or "Interrupt now" for the secretary too.
 
 ### Improvements
 - The menu is down to 6 items and the rest are in "More". The office map is under "More › Office view". Files a staff member changed now have their own Changes tab next to Chat.

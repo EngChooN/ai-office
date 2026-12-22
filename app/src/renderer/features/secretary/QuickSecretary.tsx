@@ -14,7 +14,7 @@ import { EMPTY_SECRETARY, type TaskStatus } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { Avatar } from '../StaffCard'
 import { StateBadge, type Tone } from '../staffPanel/parts'
-import { ExampleChips, FailBand, SecretaryMessages, type SendFail } from './SecretaryChat'
+import { askSecretary, ExampleChips, FailBand, SecretaryMessages, SecretarySendMode, useSecretarySendMode, type SendFail } from './SecretaryChat'
 import { SecretaryFace } from './SecretaryFace'
 import { openWorkCard } from '@/features/work/workUi'
 
@@ -57,6 +57,7 @@ export function QuickSecretary() {
   const [query, setQuery] = useState('')
   const [fail, setFail] = useState<SendFail | null>(null)
   const [hasMoreBelow, setHasMoreBelow] = useState(false)
+  const sendMode = useSecretarySendMode()
   const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!isOpen) return
@@ -81,8 +82,7 @@ export function QuickSecretary() {
     setQuery('')
     setFail(null)
     // 기다리는 줄이 꽉 찼거나 너무 잦으면 main이 받지 않는다 — 쓴 글은 그대로 둔다
-    void window.office
-      .secretaryAsk(text)
+    void askSecretary(text, [], sendMode.isNow)
       .then((r) => {
         if (r && !r.ok && r.reason !== 'empty') {
           setQuery((now) => now || text)
@@ -148,7 +148,7 @@ export function QuickSecretary() {
             placeholder={t('v2sec.quick.ph')}
             className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none phone:text-base"
           />
-          {!IS_TOUCH && <Kbd>{MOD_KEY}K</Kbd>}
+          {sendMode.isBusy ? <SecretarySendMode mode={sendMode.mode} onPick={sendMode.setMode} className="-mr-2" /> : !IS_TOUCH && <Kbd>{MOD_KEY}K</Kbd>}
         </label>
         {fail && <FailBand fail={fail} />}
         <div ref={scrollRef} onScroll={checkMore} data-secretary-scroll className="relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1">

@@ -157,6 +157,14 @@ test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 �
   assert.match(chat, /talk\.plus\.reserve/)
 })
 
+test("보내는 방식 단추(12-22): 비서 화면·⌘K도 같은 부품, '지금 끼어들기'도 '끝나면 보내기'와 같은 모양", () => {
+  assert.match(read('secretary/SecretaryChat.tsx'), /\{!onSubmit && sendMode\.isBusy && <SecretarySendMode /)
+  assert.match(read('secretary/QuickSecretary.tsx'), /sendMode\.isBusy \? <SecretarySendMode /)
+  const modeMenu = read('../components/send-mode-menu.tsx')
+  assert.doesNotMatch(modeMenu, /--wait/) // 고른 방식에 따라 색이 바뀌지 않는다
+  assert.doesNotMatch(modeMenu, /buttonClassName\?/) // 화면마다 모양을 따로 넘기지 않는다
+})
+
 test('입력칸 자리표시(91절 후속): 칸이 좁으면 글자 중간에서 자르지 않고 키 안내 → 이름 → 지시하기 순으로 줄인다', () => {
   const panel = read('StaffPanel.tsx')
   assert.match(panel, /useFitPlaceholder\(composerEl, \[\.\.\.new Set\(\[keyHintProps\(composerPhFull\)\.placeholder, composerPhFull, t\('v2staff\.composer\.phShort'\)\]\)\]\)/)

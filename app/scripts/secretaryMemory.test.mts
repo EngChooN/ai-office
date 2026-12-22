@@ -7,7 +7,7 @@ const convo = (n: number) => Array.from({ length: n }, (_, i) => msg(i + 1))
 
 test('앞 대화: 마지막(지금 질문)과 안내 문구는 뺀다', () => {
   const m = [msg(1), msg(2, '안내', 'notice'), msg(3), msg(4)]
-  assert.deepEqual(priorMessages(m).map((x) => x.id), [1, 3])
+  assert.deepEqual(priorMessages(m, new Set([m.at(-1)!.id])).map((x) => x.id), [1, 3])
 })
 test('8개 이하면 밀려난 것이 없어 요약하지 않는다', () => {
   const { recent, overflow } = splitPrior(convo(CONTEXT_MESSAGES), null)

@@ -1522,8 +1522,6 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
               label={t('talk.mode.label')}
               hints={{ after: 'talk.mode.waitHint', now: 'talk.mode.nowHint' }}
               isDisabled={isDisabled}
-              className="mb-[3px] max-md:mb-1"
-              buttonClassName={cn('h-8 w-auto gap-0.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap hover:bg-(--fill-hover) phone:min-h-0 phone:min-w-0 max-md:min-h-0 max-md:min-w-0 max-md:px-2 max-md:text-sm', mode === 'now' ? 'bg-(--wait-bg) text-(--wait)' : 'lg-chip text-foreground max-md:bg-transparent max-md:text-muted-foreground')}
             />
           )}
         </div>

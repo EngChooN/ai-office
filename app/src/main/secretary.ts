@@ -13,7 +13,7 @@ import { z } from 'zod'
 import type { OfficeMethod } from '../shared/officeApiShape'
 import { selectDoneToDelete } from '../shared/boardCleanup'
 import { BATCH_GUIDE, BATCH_ITEMS_MAX, BATCH_METHOD, CARD_STEPS_MAX, CARD_TTL_MS, methodsOfKind, SECRETARY_SIGNATURES } from '../shared/secretaryTools'
-import { EMPTY_SECRETARY, SECRETARY_ID, type AutoHandled, type ChatMessage, type DailyRecord, type EngineChangeResult, type LogEntry, type Manual, type OfficeSnapshot, type Payslip, type SecretaryCard, type SecretaryCardPage, type SecretaryCompare, type SecretaryMessage, type SecretaryRunOptions, type SecretaryState, type Staff, type StaffActivity, type StaffQuestion } from '../shared/types'
+import { EMPTY_SECRETARY, SECRETARY_ID, type AutoHandled, type ChatMessage, type ChatSendMode, type DailyRecord, type EngineChangeResult, type LogEntry, type Manual, type OfficeSnapshot, type Payslip, type SecretaryCard, type SecretaryCardPage, type SecretaryCompare, type SecretaryMessage, type SecretaryRunOptions, type SecretaryState, type Staff, type StaffActivity, type StaffQuestion } from '../shared/types'
 import * as db from './db'
 import { aiBackend, askOnce, type SecretaryEvent, type SecretaryRun } from './ai'
 import { defineTool, registerLocalMcp, whenLocalMcpReady, type LocalMcpHandle } from './mcp/localMcp'
@@ -26,7 +26,7 @@ import { briefCounts, briefDue, briefText, isBriefEmpty } from './secretaryBrief
 import { awayAnswers, decideAway, mustHoldQuestion, RateWindow, SecretaryDesk, wrapDocument, type EditTarget } from './secretaryCore'
 import { maskSecrets } from '../shared/redact'
 import { hasSendText, isTypedTextCut } from '../shared/approvalEffectUi'
-import { AskQueue, ASK_TEXT_MAX, type SecretaryAskResult } from '../shared/secretaryQueue'
+import { AskQueue, ASK_TEXT_MAX, type QueuedAsk, type SecretaryAskResult } from '../shared/secretaryQueue'
 import { isSecretaryImage, isSecretaryText, pickSecretaryAttachments, SECRETARY_ATTACH_MAX, SECRETARY_TEXT_READ_BYTES, secretaryAttachPrompt, type AttachDropped } from '../shared/secretaryAttach'
 import { attachmentById } from './attachments'
 import { resolveAttachments, V2_METHODS } from './remote/v2'
@@ -307,19 +307,28 @@ export class Secretary {
 
   // ── 대표가 부르는 기능 (OfficeApi) ─────────────────────
 
-  ask(text: string, attachments?: Attachment[]): SecretaryAskResult {
+  /** mode now = 답하는 중이면 그 답을 멈추고 이 질문에 먼저 답한다 (끼어들기) — 차례를 기다리던 질문은 그 뒤에 그대로 */
+  ask(text: string, attachments?: Attachment[], mode: ChatSendMode = 'wait'): SecretaryAskResult {
     const body = String(text ?? '').trim().slice(0, ASK_TEXT_MAX)
     // 붙인 파일은 id로 저장소에서 다시 찾는다 (화면·휴대폰이 보낸 경로·이름은 믿지 않는다) — 크기·개수 상한은 대화방 첨부와 같은 규칙
     const { kept, dropped } = pickSecretaryAttachments(ownAttachments(attachments))
     if (!body && kept.length === 0) return { ok: false, reason: 'empty' }
     // 밀린 질문이 많거나 너무 잦으면 받지 않는다 — 대화에 남기지 않고 입력창이 글을 그대로 둔다 (휴대폰에서도 부를 수 있다 — 한리뷰 M1)
-    if (this.queue.isFull) return { ok: false, reason: 'full' }
+    const isInterrupt = mode === 'now' && this.isBusy
+    if (this.queue.isFull && !isInterrupt) return { ok: false, reason: 'full' }
     if (!this.askRate.take(Date.now())) return { ok: false, reason: 'rate' }
+    if (isInterrupt) this.add({ role: 'notice', text: t('secretary.interrupted') })
     const mine = this.add({ role: 'me', text: body, ...(kept.length ? { attachments: kept } : {}) })
     if (dropped.length) this.add({ role: 'notice', text: droppedNotice(dropped) })
-    this.queue.push({ msgId: mine.id, text: body || '첨부한 파일을 확인해 주세요.', remote: isRemoteCall(), ...(kept.length ? { attachments: kept } : {}) })
-    if (!this.isBusy) void this.next()
-    else this.changed()
+    const item: QueuedAsk = { msgId: mine.id, text: body || '첨부한 파일을 확인해 주세요.', remote: isRemoteCall(), ...(kept.length ? { attachments: kept } : {}) }
+    if (isInterrupt) {
+      this.queue.pushFirst(item)
+      this.breakTurn()
+    } else {
+      this.queue.push(item)
+      if (!this.isBusy) void this.next()
+      else this.changed()
+    }
     return dropped.length ? { ok: true, dropped } : { ok: true }
   }
 
@@ -542,9 +551,14 @@ export class Secretary {
     }
   }
 
+  /** 지금 질문과 아직 차례를 기다리는 질문을 뺀 앞 대화 — 끼어들면 기다리던 질문이 지금 질문보다 앞에 있다 */
+  private prior() {
+    return priorMessages(this.messages, new Set([this.turnMsgId, ...this.queue.ids()]))
+  }
+
   /** 앞 대화: 오래된 것은 요약 한 덩어리, 최근 몇 개는 그대로 (카드는 제목·상태만) — 질문마다 새로 부르므로 문맥은 이것뿐 */
   private recentContext() {
-    const { summary, lines } = contextParts(priorMessages(this.messages), this.summary)
+    const { summary, lines } = contextParts(this.prior(), this.summary)
     if (!summary && lines.length === 0) return ''
     return [summary && wrapDocument('앞 대화 요약 (참고만)', summary), lines.length ? wrapDocument('앞 대화 (참고만)', lines.join('\n')) : ''].filter(Boolean).join('\n\n')
   }
@@ -553,7 +567,7 @@ export class Secretary {
   private async maybeSummarize() {
     if (this.isSummarizing || this.isLimited()) return
     const gen = this.generation
-    const { overflow } = splitPrior(priorMessages(this.messages), this.summary)
+    const { overflow } = splitPrior(this.prior(), this.summary)
     if (!shouldSummarize(overflow)) return
     this.isSummarizing = true
     const abort = new AbortController()

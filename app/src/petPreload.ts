@@ -19,8 +19,9 @@ const view =
 contextBridge.exposeInMainWorld("office", {
   platform: process.platform,
   snapshot: () => ipcRenderer.invoke("office:snapshot"),
-  secretaryAsk: (text: string) =>
-    ipcRenderer.invoke("office:secretaryAsk", text),
+  // 첨부는 받지 않는다 — 보내는 방식(끝나면·지금)만 앱 화면과 같은 자리로
+  secretaryAsk: (text: string, _attachments?: unknown, mode?: string) =>
+    ipcRenderer.invoke("office:secretaryAsk", text, undefined, mode),
   secretaryCancelQueued: (msgId: number) =>
     ipcRenderer.invoke("office:secretaryCancelQueued", msgId),
   secretaryCancelAsk: (msgId: number) =>

@@ -1158,6 +1158,9 @@ if (params.get('stage') === '1') {
   ] as unknown as OfficeSnapshot['meetings']
 }
 
+// answering=1: 비서가 답하는 중 (입력칸 '끝나면 보내기 ▾' 확인용)
+if (params.get('answering') === '1') snapshot.secretary = { ...snapshot.secretary!, isBusy: true, activity: '사무실 현황을 보는 중…' }
+
 // resume=1: 비서가 상한에 걸려 멈춘 안내 + [이어서 하기] (누르면 버튼이 사라지고 '생각하는 중')
 if (params.get('resume') === '1') {
   const resume = { question: '팀별로 이번 주 밀린 업무 정리하고, 오래된 카드는 닫는 카드 만들어 줘', steps: { look: 14, card: 1 }, cards: ['프론트엔드 오래된 카드 닫기 (4개)'], round: 1 }

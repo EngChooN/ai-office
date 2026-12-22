@@ -48,6 +48,11 @@ export class AskQueue {
     this.items.push(item)
   }
 
+  /** 끼어들기: 맨 앞에 — 부르는 쪽이 바로 꺼내 답하므로 한도(QUEUE_MAX)를 보지 않는다 */
+  pushFirst(item: QueuedAsk) {
+    this.items.unshift(item)
+  }
+
   shift(): QueuedAsk | undefined {
     return this.items.shift()
   }
