@@ -1268,6 +1268,16 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   .glass-send:not(:disabled) { background: var(--primary-fill); }
   .glass-send:disabled { background: var(--glass-solid); }
 }
+/* 세로 폰에서 보내는 방식 버튼(.send-mode)이 들어온 입력칸: 글 칸이 윗줄을 다 쓰고, 버튼들은 아랫줄(＋ 왼쪽 · 보내는 방식과 보내기 오른쪽). 대화방·직원 패널·비서 공통 (빠른 비서는 찾기 칸이라 QuickSecretary에서).
+   가로로 돌린 폰(data-short)은 높이가 모자라 한 줄 그대로, PC는 data-layout이 없어 그대로 */
+[data-layout='phone']:not([data-short]) .lgx-field:has(.send-mode) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  /* 글 칸과 버튼을 묶은 안쪽 상자(대화방·직원 패널)를 풀어 한 묶음으로 줄을 나눈다 */
+  & > :has(> .send-mode) { display: contents; }
+  & :has(+ .send-mode) { order: -1; flex: 1 0 100%; padding-inline: 8px; } /* 버튼 바로 앞 = 글 칸. 둥근 모서리에 글이 붙지 않게 8px */
+  & .send-mode { margin-left: auto; }
+}
 /* 떠 있는 입력줄: 받침 띠 없이 유리 입력칸·버튼만 대화 위에 뜬다 (12-06 대표 지적: 영역 흐림 띠 없애기) */
 .foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; }
 /* ===== 유리 넓히기 4곳 (12-06 24절) — 같은 B안 유리를 떠 있는 판에 =====

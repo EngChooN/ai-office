@@ -131,7 +131,8 @@ export function QuickSecretary() {
           <DialogTitle className="text-lg leading-[26px] font-bold">{t('v2sec.quick.title')}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v2sec.quick.desc')}</DialogDescription>
         </div>
-        <label className="bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5 phone:h-12">
+        {/* 세로 폰에서 비서가 답하는 중이면 보내는 방식은 찾기 칸 아랫줄로 (다른 입력칸의 .send-mode 규칙과 같게) */}
+        <label className={cn('bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5', !sendMode.isBusy ? 'phone:h-12' : 'short:h-12 portrait:h-auto portrait:flex-wrap portrait:gap-y-0 portrait:rounded-[24px] portrait:pb-1')}>
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <input
             autoFocus
@@ -146,9 +147,9 @@ export function QuickSecretary() {
             }}
             onKeyDown={onKeyDown}
             placeholder={t('v2sec.quick.ph')}
-            className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none phone:text-base"
+            className={cn('placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none phone:text-base', sendMode.isBusy && 'portrait:h-11 portrait:basis-[calc(100%-1.5rem)]')}
           />
-          {sendMode.isBusy ? <SecretarySendMode mode={sendMode.mode} onPick={sendMode.setMode} className="-mr-2" /> : !IS_TOUCH && <Kbd>{MOD_KEY}K</Kbd>}
+          {sendMode.isBusy ? <SecretarySendMode mode={sendMode.mode} onPick={sendMode.setMode} className="-mr-2 ml-auto" /> : !IS_TOUCH && <Kbd>{MOD_KEY}K</Kbd>}
         </label>
         {fail && <FailBand fail={fail} />}
         <div ref={scrollRef} onScroll={checkMore} data-secretary-scroll className="relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1">

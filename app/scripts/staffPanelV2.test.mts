@@ -165,6 +165,20 @@ test("보내는 방식 단추(12-22): 비서 화면·⌘K도 같은 부품, '지
   assert.doesNotMatch(modeMenu, /buttonClassName\?/) // 화면마다 모양을 따로 넘기지 않는다
 })
 
+test('세로 폰(12-22): 보내는 방식 단추가 들어오면 글 칸이 윗줄을 다 쓴다 — 320 폭에서 31px까지 좁아졌다', () => {
+  const css = read('../index.css')
+  const start = css.indexOf("[data-layout='phone']:not([data-short]) .lgx-field:has(.send-mode) {")
+  assert.ok(start >= 0) // PC(data-layout 없음)·가로로 돌린 폰(data-short)에는 걸리지 않는다
+  const rule = css.slice(start, css.indexOf('\n}', start))
+  assert.match(rule, /flex-wrap: wrap/)
+  assert.match(rule, /:has\(\+ \.send-mode\) \{ order: -1; flex: 1 0 100%/)
+  assert.match(read('../components/send-mode-menu.tsx'), /cn\('send-mode', className\)/)
+  // 규칙은 '단추 바로 앞 = 글 칸'에 기댄다 — 사이에 다른 것이 끼면 깨진다
+  assert.match(read('StaffPanel.tsx'), /<Textarea[^]*?\/>\s*\{isBusy && \(\s*<SendModeMenu/)
+  assert.match(read('ChatPage.tsx'), /<MentionTextarea[^]*?\/>\s*\{\/\*[^]*?\*\/\}\s*\{busy\.length > 0 && \(\s*<SendModeMenu/)
+  assert.match(read('secretary/SecretaryChat.tsx'), /<Textarea[^]*?\/>\s*\{!onSubmit && sendMode\.isBusy && <SecretarySendMode /)
+})
+
 test('입력칸 자리표시(91절 후속): 칸이 좁으면 글자 중간에서 자르지 않고 키 안내 → 이름 → 지시하기 순으로 줄인다', () => {
   const panel = read('StaffPanel.tsx')
   assert.match(panel, /useFitPlaceholder\(composerEl, \[\.\.\.new Set\(\[keyHintProps\(composerPhFull\)\.placeholder, composerPhFull, t\('v2staff\.composer\.phShort'\)\]\)\]\)/)
