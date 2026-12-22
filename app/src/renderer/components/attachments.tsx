@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { ArtifactCards } from '@/components/artifact-card'
 import { openImageViewer, ViewerListContext } from '@/components/image-viewer'
 import { cn } from '@/lib/utils'
-import { keepNewer, useDraft } from '@/lib/drafts'
+import { keepNewer, useDraft, writeDraft } from '@/lib/drafts'
 import { attachmentUrl, isImageAttachment, type Attachment } from '@shared/types'
 import { t } from '@shared/i18n'
 import { fenceCode, isInsideFence, looksLikeCode } from '@shared/codePaste'
@@ -12,6 +12,9 @@ import { fenceCode, isInsideFence, looksLikeCode } from '@shared/codePaste'
 const FILE_MAX_BYTES = 20 * 1024 * 1024
 
 const NO_FILES: File[] = []
+
+/** 화면에 없는 입력칸에도 파일을 더한다 — 붙여 둔 파일·쓰던 글은 그대로 (키는 useDraftAttachments에 준 것과 같게) */
+export const addDraftFiles = (key: string, files: File[]) => writeDraft<File[]>(key, (prev) => [...prev, ...files], NO_FILES)
 
 /** 입력창에 붙일 파일 상태: 붙여넣기·끌어다 놓기·파일 선택 → 보낼 때 앱 첨부 폴더에 저장. key를 주면 다른 화면에 갔다 와도 남는다 (lib/drafts) */
 /** onTooBig: 20MB를 넘어 빠진 파일을 알려 받는다 (대화방은 '…은 20MB를 넘어 빠졌어요' 안내, 없으면 예전처럼 조용히 뺀다) */

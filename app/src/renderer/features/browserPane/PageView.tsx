@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type InputEvent as ReactInputEvent, type CompositionEvent, type ClipboardEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type InputEvent as ReactInputEvent, type CompositionEvent, type ClipboardEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { KeyboardIcon } from 'lucide-react'
 import type { BrowserInput, BrowserSelect, BrowserTyping, BrowserViewState } from '@shared/browserView'
 import { t } from '@shared/i18n'
@@ -9,6 +9,7 @@ import { useBackLayer } from '@/mobile/backStack'
 import { IS_TOUCH } from '@/shell'
 import { isMyTurn } from './browserStore'
 import { keyInput, modifiersOf } from './keys'
+import { ratioIn } from './mark'
 import { createTouch } from './touch'
 
 // 중계 화면: 그림을 그리고, 대표 차례일 때만 누르기·글자를 크롬에 보낸다. 그림은 이 화면에만 있고 저장하지 않는다
@@ -22,7 +23,7 @@ const EMPTY = IS_TOUCH ? '\u200b' : ''
 const isKeyboardUp = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ime')) > 0
 
 /** 칸 안에서 그림이 차지하는 자리 (모양이 다르면 가운데 맞춤으로 줄어든다). 화면 기준 px */
-function pictureBox(img: HTMLImageElement) {
+export function pictureBox(img: HTMLImageElement) {
   const r = img.getBoundingClientRect()
   const k = Math.min(r.width / (img.naturalWidth || r.width), r.height / (img.naturalHeight || r.height))
   const width = (img.naturalWidth || r.width) * k
@@ -30,9 +31,16 @@ function pictureBox(img: HTMLImageElement) {
   return { left: r.left + (r.width - width) / 2, top: r.top, width, height }
 }
 
-/** 칸 크기를 재서 중계를 켠다. 보지 않으면 멈춘다 */
-function useWatch(staffId: string, isOn: boolean) {
+/** 칸 크기를 재서 중계를 켠다. 보지 않으면 멈춘다. isHeld인 동안 바뀐 크기는 풀린 뒤에 전한다 */
+function useWatch(staffId: string, isOn: boolean, isHeld: boolean) {
   const ref = useRef<HTMLDivElement>(null)
+  const held = useRef({ isHeld, watch: null as (() => void) | null })
+  useEffect(() => {
+    held.current.isHeld = isHeld
+    if (isHeld) return
+    held.current.watch?.()
+    held.current.watch = null
+  }, [isHeld])
   useEffect(() => {
     const el = ref.current
     if (!el || !isOn) return
@@ -45,12 +53,13 @@ function useWatch(staffId: string, isOn: boolean) {
     // 너비를 끄는 동안에는 기다렸다가 한 번만 페이지 크기를 바꾼다
     const ro = new ResizeObserver(() => {
       clearTimeout(timer)
-      timer = setTimeout(watch, 200)
+      timer = setTimeout(() => (held.current.isHeld ? void (held.current.watch = watch) : watch()), 200)
     })
     ro.observe(el)
     const off = window.officeWindow?.onShown((isShown) => (isShown ? watch() : void window.officeBrowser?.watch(null)))
     return () => {
       clearTimeout(timer)
+      held.current.watch = null
       ro.disconnect()
       off?.()
       void window.officeBrowser?.watch(null)
@@ -59,16 +68,15 @@ function useWatch(staffId: string, isOn: boolean) {
   return ref
 }
 
-export function PageView({ staffId, state, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; onFrame: () => void; children?: ReactNode }) {
+/** isHeld: 멈춘 그림에 표시하는 동안 — 페이지에 아무것도 보내지 않고 크기도 바꾸지 않는다 */
+export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; imgRef: RefObject<HTMLImageElement | null>; hasFrame: boolean; isHeld: boolean; onFrame: () => void; children?: ReactNode }) {
   const isInside = state?.place === 'inside'
-  const isMine = isInside && isMyTurn(state)
-  const boxRef = useWatch(staffId, Boolean(isInside && state.status === 'live'))
-  const imgRef = useRef<HTMLImageElement>(null)
+  const isMine = isInside && isMyTurn(state) && !isHeld
+  const boxRef = useWatch(staffId, Boolean(isInside && state.status === 'live'), isHeld)
   const typeRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null)
   const pageWidth = useRef(0)
   /** 휴대폰: 지금 커서가 있는 칸 (kind가 null이면 키보드를 내린다). 같은 칸을 다시 눌러도 키보드가 다시 올라오게 매번 새로 담는다 */
   const [typing, setTyping] = useState<{ kind: BrowserTyping }>({ kind: null })
-  const [hasFrame, setHasFrame] = useState(false)
   const [select, setSelect] = useState<BrowserSelect | null>(null)
   const move = useRef<{ raf: number; input: BrowserInput | null }>({ raf: 0, input: null })
   const send = (input: BrowserInput) => window.officeBrowser?.input(staffId, input)
@@ -80,7 +88,6 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
       if (f.staffId !== staffId || !imgRef.current) return
       imgRef.current.src = `data:image/jpeg;base64,${f.data}`
       pageWidth.current = f.width
-      setHasFrame(true)
       latestOnFrame.current()
     })
     const offSelect = window.officeBrowser?.onSelect((s) => s.staffId === staffId && setSelect(s))
@@ -90,7 +97,7 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
       offSelect?.()
       offTyping?.()
     }
-  }, [staffId])
+  }, [staffId, imgRef])
   useEffect(() => {
     if (!isMine) {
       setSelect(null)
@@ -107,10 +114,7 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
   useEffect(() => () => cancelAnimationFrame(move.current.raf), [])
 
   /** 그림 안 비율 자리 */
-  const at = (e: { clientX: number; clientY: number }) => {
-    const r = pictureBox(imgRef.current!)
-    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }
-  }
+  const at = (e: { clientX: number; clientY: number }) => ratioIn(pictureBox(imgRef.current!), e)
   const mouse = (e: PointerEvent, type: 'move' | 'down' | 'up'): BrowserInput => ({ kind: 'mouse', type, ...at(e), button: type === 'move' ? 'none' : (BUTTONS[e.button] ?? 'none'), buttons: e.buttons, clicks: type === 'move' ? 0 : clicks.current.n, modifiers: modifiersOf(e) })
   /** 두 번·세 번 누르기 세기 (pointer 이벤트에는 횟수가 없다) */
   const clicks = useRef({ n: 0, at: 0, x: 0, y: 0 })

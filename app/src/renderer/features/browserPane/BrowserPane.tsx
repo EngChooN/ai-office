@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, ExternalLinkIcon, GlobeIcon, LockIcon, Maximize2Icon, Minimize2Icon, PanelRightCloseIcon, PlusIcon, RotateCwIcon, XIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, ExternalLinkIcon, GlobeIcon, LockIcon, Maximize2Icon, Minimize2Icon, PanelRightCloseIcon, PencilLineIcon, PlusIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { toWebUrl, type BrowserPageEntry, type BrowserTab, type BrowserTabAction, type BrowserViewState } from '@shared/browserView'
 import { t } from '@shared/i18n'
 import type { Staff } from '@shared/types'
+import { addDraftFiles } from '@/components/attachments'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,12 +14,14 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { useOffice } from '@/store'
 import { askConfirm } from '../settingsKit'
-import { hhmm } from '../talkKit'
+import { hhmm, isPhoneNow } from '../talkKit'
 import { browserAsk, foldBrowserPane, isMyTurn, openBrowserPane, receiveStates, useBrowserPane } from './browserStore'
-import { PageView } from './PageView'
+import { markTarget } from './mark'
+import { MarkLayer, type Shot } from './MarkLayer'
+import { PageView, pictureBox } from './PageView'
 import { PaneHandle, paneWidth, readRatio, usePaneFit } from './paneFit'
 
-/** 판이 이보다 좁으면 창으로 꺼내기·크게를, 더 좁으면 앞으로까지 더보기로 옮긴다 */
+/** 판이 이보다 좁으면 창으로 꺼내기·크게·표시해서 보내기를, 더 좁으면 앞으로까지 더보기로 옮긴다 */
 const NARROW = 570
 const TINY = 405
 
@@ -44,6 +47,10 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
   const [ratio, setRatio] = useState(readRatio)
   const [lastAt, setLastAt] = useState(0)
   const lastAtRef = useRef(0)
+  const imgRef = useRef<HTMLImageElement>(null)
+  const [hasFrame, setHasFrame] = useState(false)
+  /** 표시하려고 멈춘 그림 (표시하는 동안만) */
+  const [shot, setShot] = useState<Shot | null>(null)
   const isCover = !!fit && (isFull || !fit.canSplit)
   // 휴대폰 뒤로 가기와 같은 규칙: 덮은 화면은 하나씩 접힌다
   useBackLayer(isCover, foldBrowserPane, 'panel')
@@ -63,6 +70,36 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
   }, [isGone])
   if (!fit) return null
   const width = isCover ? fit.room : paneWidth(fit.room, ratio)
+  const innerWidth = width - (isCover ? 24 : 12)
+  const canMark = hasFrame && state?.status === 'live' && state.place === 'inside' && activeUrl(state) !== ''
+  const startMark = async () => {
+    const img = imgRef.current
+    if (!img) return
+    // 다음 그림이 와도 바뀌지 않게 따로 담는다
+    const image = new Image()
+    image.src = img.src
+    try {
+      await image.decode()
+      setShot({ image, unit: image.naturalWidth / pictureBox(img).width })
+    } catch {
+      showToast({ kind: 'err', title: t('browserView.mark.failed') })
+    }
+  }
+  const attachMark = (file: File) => {
+    const office = useOffice.getState()
+    const target = markTarget(staff.id, office)
+    addDraftFiles(target.key, [file])
+    setShot(null)
+    if (target.place === 'panel') {
+      office.select(staff.id)
+      // 빈 글: 쓰던 글은 그대로 두고 대화 탭으로 옮겨 입력칸에 커서를 둔다
+      office.setStaffDraft({ staffId: staff.id, text: '' })
+    }
+    // 입력칸을 덮고 있으면 비켜 준다 (PC에서 직원 패널은 덮이지 않는다)
+    if (!isCover || (target.place === 'panel' && !isPhoneNow())) return
+    if (fit.canSplit) useBrowserPane.setState({ isFull: false })
+    else foldBrowserPane()
+  }
   return (
     <>
       {!isCover && <PaneHandle room={fit.room} ratio={ratio} onRatio={setRatio} />}
@@ -73,11 +110,19 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
         className={cn('flex min-h-0 shrink-0 flex-col pt-1 pr-3 pb-3', isCover && 'bg-page absolute inset-y-0 z-20 pl-3 phone:fixed phone:inset-0 phone:!left-0 phone:!mt-0 phone:z-50 phone:!w-full phone:p-0 phone:pb-(--ime)')}
       >
         <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-in) phone:rounded-none phone:pt-[env(safe-area-inset-top)] phone:pb-[env(safe-area-inset-bottom)]">
-          <ToolRow staff={staff} state={state} width={width - (isCover ? 24 : 12)} canExpand={fit.canSplit} isFull={isFull} />
-          <PageView staffId={staff.id} state={state} onFrame={() => (lastAtRef.current = Date.now())}>
-            <PageNote staffId={staff.id} state={state} lastAt={lastAt} />
-          </PageView>
-          <TurnRow staff={staff} state={state} />
+          <div inert={!!shot} className={cn('shrink-0', shot && 'opacity-50')}>
+            <ToolRow staff={staff} state={state} width={innerWidth} canExpand={fit.canSplit} isFull={isFull} onMark={canMark ? startMark : undefined} />
+          </div>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <PageView staffId={staff.id} state={state} imgRef={imgRef} hasFrame={hasFrame} isHeld={!!shot} onFrame={() => ((lastAtRef.current = Date.now()), setHasFrame(true))}>
+              <PageNote staffId={staff.id} state={state} lastAt={lastAt} />
+            </PageView>
+            {/* 표시하는 동안에도 자리는 지킨다 — 페이지 칸 크기가 바뀌면 페이지가 다시 배치된다 */}
+            <div className={cn('shrink-0', shot && 'invisible')}>
+              <TurnRow staff={staff} state={state} onMark={canMark ? startMark : undefined} hasMark={innerWidth > NARROW} />
+            </div>
+            {shot && <MarkLayer shot={shot} onClose={() => setShot(null)} onAttach={attachMark} />}
+          </div>
         </div>
       </section>
     </>
@@ -95,7 +140,8 @@ async function moveBrowser(staffId: string, place: BrowserViewState['place']) {
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : '') || url
 
-function ToolRow({ staff, state, width, canExpand, isFull }: { staff: Staff; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean }) {
+/** onMark가 없으면 지금은 표시할 그림이 없는 것 */
+function ToolRow({ staff, state, width, canExpand, isFull, onMark }: { staff: Staff; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean; onMark: (() => void) | undefined }) {
   const staffId = staff.id
   const isMine = isMyTurn(state) && state?.place === 'inside'
   const isNarrow = width <= NARROW
@@ -132,6 +178,11 @@ function ToolRow({ staff, state, width, canExpand, isFull }: { staff: Staff; sta
             {IS_TOUCH && isMine && (
               <PopMenuItem icon={<CopyIcon />} onClick={() => (void window.officeBrowser?.copy(staffId), close())}>
                 {t('browserView.phone.copy')}
+              </PopMenuItem>
+            )}
+            {isNarrow && onMark && (
+              <PopMenuItem icon={<PencilLineIcon />} onClick={() => (close(), onMark())}>
+                {t('browserView.mark')}
               </PopMenuItem>
             )}
             {isNarrow && canPop && (
@@ -262,7 +313,7 @@ function TabHistory({ staffId, canGo, onDone }: { staffId: string; canGo: boolea
 }
 
 /** 누가 조작 중인지 + [내가 조작]·[돌려주기]. 직원이 로그인·결제 칸 앞에서 기다리면 눈에 띄게 */
-function TurnRow({ staff, state }: { staff: Staff; state: BrowserViewState | undefined }) {
+function TurnRow({ staff, state, onMark, hasMark }: { staff: Staff; state: BrowserViewState | undefined; onMark: (() => void) | undefined; hasMark: boolean }) {
   const all = useBrowserPane((s) => s.states)
   const staffList = useOffice((s) => s.staff)
   const others = all.filter((b) => b.staffId !== staff.id).flatMap((b) => staffList.find((s) => s.id === b.staffId) ?? [])
@@ -287,6 +338,12 @@ function TurnRow({ staff, state }: { staff: Staff; state: BrowserViewState | und
             ))
           }
         </PopMenu>
+      )}
+      {state && hasMark && (
+        <Button size="sm" variant="ghost" disabled={!onMark} className="disabled:bg-transparent" onClick={onMark}>
+          <PencilLineIcon />
+          {t('browserView.mark')}
+        </Button>
       )}
       {state && (
         <Button size="sm" variant={isMine || ask === 'secret' ? 'default' : 'outline'} className={cn(!isMine && ask !== 'secret' && 'bg-surface shadow-[0_0_0_1px_var(--line)]')} disabled={state.status !== 'live' || (IS_REMOTE_SCREEN && state.place === 'window')} onClick={() => void (isMine ? window.officeBrowser?.give(staff.id) : window.officeBrowser?.take(staff.id))}>
