@@ -23,6 +23,8 @@ import { reviewedAtOf, stepReviewStateOf } from '@shared/stepReview'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { BubbleMenuButton, ReplyBarLine, ReplyQuoteLine, useBubbleActions, type SheetAction } from './talkKit'
+import { CancelButton } from './StopControls'
+import { isSameSent } from '@shared/workSteps'
 import { PlanMarksLegend, PlanStepTags, planStepMarks } from './work/PlanStepTags'
 
 const TIME_FMT: Intl.DateTimeFormatOptions = { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }
@@ -105,6 +107,7 @@ export function DeliveryLine({ message: m, isStatic = false }: { message: ChatMe
       <DuoIcon name="meeting" size={14} className="mr-1" />{card.title}
     </button>
   )
+  const cancelable = rows.filter((r) => sentOf(r.s, m.id))
   if (rows.length === 1) return <div className="text-muted-foreground flex flex-wrap items-center justify-end gap-x-2 text-[11px]"><DeliveryRow row={rows[0]} m={m} isStatic={isStatic} />{cardLink}</div>
   const count = (states: ShownState[]) => rows.filter((r) => states.includes(r.state)).length
   const done = count(['done'])
@@ -120,14 +123,26 @@ export function DeliveryLine({ message: m, isStatic = false }: { message: ChatMe
         {attention > 0 && <span className="text-status-waiting flex items-center gap-1">{t('chat.delivery.summaryAttention', { count: attention })}</span>}
         <ChevronDownIcon className={cn('size-3 transition-transform', isOpen && 'rotate-180')} />
       </button>
+      {(cancelable.length > 1 || (cancelable.length === 1 && !isOpen)) && (
+        <CancelButton isStarted={cancelable.some((r) => sentOf(r.s, m.id)?.isStarted)} label={t(cancelable.length > 1 ? 'sent.cancelAll' : 'sent.cancel')} onCancel={() => cancelForAll(cancelable.map((r) => r.d.staffId), m.id)} />
+      )}
       {isOpen && rows.map((r) => <DeliveryRow key={r.d.staffId} row={r} m={m} isStatic={isStatic} />)}
       {cardLink}
     </div>
   )
 }
 
+/** 아직 취소할 수 있는 말인지 (직원 쪽 목록 — 끝났거나 업무 카드로 넘어간 말은 없다) */
+const sentOf = (s: Staff | undefined, chatId: number) => s?.sent?.find((x) => isSameSent(x, { chatId }))
+
+async function cancelForAll(staffIds: string[], chatId: number) {
+  const results = await Promise.all(staffIds.map((id) => window.office.cancelSent(id, { chatId })))
+  return results.find((r) => r !== 'gone') ?? 'gone'
+}
+
 function DeliveryRow({ row, m, isStatic }: { row: { d: ChatDelivery; s: Staff | undefined; name: string; state: ShownState }; m: ChatMessage; isStatic: boolean }) {
   const { d, s, name, state } = row
+  const sent = sentOf(s, m.id)
   const minutes = state === 'working' && s ? Math.floor((Date.now() - s.statusSince) / 60_000) : 0
   const link = (label: string, onClick: () => void) =>
     !isStatic && (
@@ -138,11 +153,12 @@ function DeliveryRow({ row, m, isStatic }: { row: { d: ChatDelivery; s: Staff | 
   return (
     <span className={cn('flex items-center gap-1', state === 'error' && 'text-status-error', state === 'approval' && 'text-status-waiting')}>
       <StateMark state={state} />
-      {t(STATE_KEY[state], { name })}
+      {state === 'canceled' && d.isStarted ? t('sent.canceledBy', { name }) : t(STATE_KEY[state], { name })}
       {minutes > 0 && <span>· {t('chat.delivery.minutes', { count: minutes })}</span>}
       {state === 'done' && d.reportId && link(t('chat.delivery.viewReport'), () => void goToMessage(d.reportId!))}
       {state === 'approval' && s && link(t('chat.delivery.approve'), () => useOffice.getState().openStaffApprovals(s.id))}
       {(state === 'error' || state === 'stopped') && link(t('chat.delivery.retry'), () => useOffice.getState().setChatDraft(m.text, m.taskRoute))}
+      {sent && <CancelButton isStarted={sent.isStarted} onCancel={() => window.office.cancelSent(d.staffId, { chatId: m.id })} />}
     </span>
   )
 }

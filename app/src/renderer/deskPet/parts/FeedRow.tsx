@@ -6,6 +6,9 @@ import {
   QueuedBadge,
   useQueuePosition,
 } from "@/features/secretary/QueuedBadge";
+import { StepsCard } from "@/features/StepsCard";
+import { CancelButton } from "@/features/StopControls";
+import { useOffice } from "@/store";
 import { DeliveryLine, ReplyQuote } from "@/features/ChatExtras";
 import type { AutoHandled, ChatMessage } from "@shared/types";
 import type { PetFeedItem } from "@shared/deskPet";
@@ -29,8 +32,15 @@ export function FeedRow({
     useQueuePosition(
       item.kind === "message" ? (item.secretaryMsgId ?? -1) : -1,
     ) > 0;
+  const isAnswering = useOffice(
+    (s) =>
+      item.kind === "message" &&
+      item.secretaryMsgId !== undefined &&
+      s.secretary?.answering === item.secretaryMsgId,
+  );
   switch (item.kind) {
     case "message":
+      if (item.steps) return <StepsCard steps={item.steps} />;
       return (
         <div
           className={cn(
@@ -48,7 +58,7 @@ export function FeedRow({
               "pet-bubble rounded-xl px-3 py-2",
               item.isMine ? "bubble-me bg-primary text-primary-foreground dark:bg-(--sel) dark:text-foreground" : "bg-muted",
               item.isError && "text-destructive",
-              isQueued && "opacity-60",
+              (isQueued || item.isCanceled) && "opacity-60",
             )}
           >
             {item.chat?.replyTo && (
@@ -81,6 +91,20 @@ export function FeedRow({
           {item.chat && <ChatMarks message={item.chat} />}
           {isQueued && item.secretaryMsgId !== undefined && (
             <QueuedBadge msgId={item.secretaryMsgId} />
+          )}
+          {isAnswering && item.secretaryMsgId !== undefined && (
+            <CancelButton
+              isStarted
+              className="self-end"
+              onCancel={() =>
+                window.office.secretaryCancelAsk(item.secretaryMsgId!)
+              }
+            />
+          )}
+          {item.isCanceled && (
+            <span className="text-muted-foreground self-end px-1 text-xs">
+              {t("sent.canceled")}
+            </span>
           )}
         </div>
       );

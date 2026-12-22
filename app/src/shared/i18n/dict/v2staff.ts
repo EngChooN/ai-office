@@ -66,7 +66,6 @@ export default {
   'v2staff.run.netWait': { ko: '인터넷 연결 기다림', en: 'Waiting for internet', ja: 'ネット接続待ち', zh: '等待网络连接' },
   'v2staff.run.todayDone': { ko: '오늘 끝낸 일 {n}', en: '{n} done today', ja: '今日終えた仕事 {n}', zh: '今天完成 {n}' },
   'v2staff.run.latest': { ko: '최근 {time}', en: 'last {time}', ja: '最新 {time}', zh: '最近 {time}' },
-  'v2staff.run.stop': { ko: '멈추기', en: 'Stop', ja: '止める', zh: '停止' },
   'v2staff.run.stopTitle': { ko: '하던 일을 멈춰요. 진행 중이던 업무 카드는 할 일로 돌아가요', en: 'Stops the current work. The in-progress task card goes back to To do', ja: '作業を止めます。進行中だった業務カードは「やること」に戻ります', zh: '停止当前工作。进行中的任务卡会回到待办' },
   // 입력줄
   'v2staff.composer.ph': { ko: '{name}에게 지시하기', en: 'Give {name} an order', ja: '{name}さんに指示する', zh: '给 {name} 下达指令' },

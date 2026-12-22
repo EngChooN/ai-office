@@ -1,6 +1,7 @@
 // 바탕화면 비서(맥 1차): 캐릭터 창·펼침 창이 함께 쓰는 순수 규칙 — 위치 보정, 끌기/클릭 구분, 결재·질문 처리 가능 여부, 말풍선 우선순위
 // 디자인: docs/design/desktop-secretary/README.md · 테스트: scripts/deskPet.test.mts
 
+import type { WorkSteps } from "./workSteps.ts";
 import type {
   Approval,
   AutoHandled,
@@ -1011,6 +1012,9 @@ export type PetFeedItem =
       chat?: ChatMessage;
       /** 비서에게 보낸 내 질문의 메시지 id — 차례를 기다리는 동안 '차례 기다림 · n번째'를 붙인다 */
       secretaryMsgId?: number;
+      /** 취소한 말 · 단계 카드 */
+      isCanceled?: boolean;
+      steps?: WorkSteps;
     }
   | { kind: "approval"; key: string; at: number; approval: PetApproval }
   | {
@@ -1090,7 +1094,9 @@ export function staffFeed(
   const out: PetFeedItem[] = [];
   let lastReply = "";
   for (const l of logs) {
-    if (l.type === "instruction")
+    if (l.steps)
+      out.push({ kind: "message", key: `log:${l.id}`, at: l.ts, isMine: false, text: l.text, isMarkdown: false, steps: l.steps });
+    else if (l.type === "instruction")
       out.push({
         kind: "message",
         key: `log:${l.id}`,
@@ -1098,6 +1104,7 @@ export function staffFeed(
         isMine: true,
         text: l.text,
         isMarkdown: false,
+        isCanceled: l.isCanceled,
       });
     else if (l.type === "reply") {
       lastReply = l.text;
@@ -1143,6 +1150,7 @@ export function roomFeed(
       text: m.text,
       isMarkdown: m.from !== "me",
       chat: m,
+      steps: m.steps,
     }));
 }
 

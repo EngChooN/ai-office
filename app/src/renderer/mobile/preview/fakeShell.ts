@@ -1,7 +1,7 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · steps=1(단계 카드·취소·중지, room=t1과 함께) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
 // 업무 대화방: thread=one|many|hidden(hiddenAll=1·seen=keep) — 방을 따로 안 고르면 예시 방(lab:lab1)이 열린다. 화면 언어 lang=ko|en|ja|zh · 밝기 mode=light|dark|system · PC 모양은 빌드할 때 PC_SHELL=1
 
 import { codexExitText } from '../../../shared/codexExit.ts'
@@ -1064,6 +1064,16 @@ if (params.get('group') === '1') {
 
 // runs=1: 개발팀 방(room 't1')에 말풍선 묶음 확인용 대화 (12-06) — 같은 사람 연속·끼어들기·5분 넘게 벌어짐·묶음 안 완료 보고·시스템 줄·내 연속(답장 인용)·결재 카드 뒤 일반 글.
 // 직원A 최가독(s3) · 직원B 한리뷰(s4, 결재 a1 대기 중). 여는 법: ?runs=1&view=chat&room=t1
+// steps=1: 단계 카드 · 보낸 말 취소 · 중지 버튼 (개발팀 방 room=t1)
+if (params.get('steps') === '1') {
+  const items = [{ text: '화면 고칠 곳 찾기', state: 'done' as const }, { text: '버튼과 카드 고치기', state: 'doing' as const }, { text: '확인하고 보고하기', state: 'todo' as const }]
+  chat.push({ id: 9801, ts: now - 2 * min, from: 'me', text: '@정리드 @최가독 로그인 화면을 고쳐 주세요', room: 't1', deliveries: [{ staffId: 's1', state: 'received' }, { staffId: 's3', state: 'canceled', isStarted: true }] })
+  chat.push({ id: 9802, ts: now - min, from: 's1', text: '업무 단계', room: 't1', steps: { items, isLive: true } })
+  const s1 = staff[0]
+  s1.sent = [{ chatId: 9801, isStarted: true }]
+  s1.progress = { state: 'working', text: '로그인 화면을 고쳐 주세요', room: 't1', chatId: 9801, queued: 0 } as unknown as NonNullable<Staff['progress']>
+}
+
 if (params.get('runs') === '1' && !demo) {
   const base = new Date(now)
   base.setHours(10, 0, 0, 0)

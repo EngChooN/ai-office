@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
-import { PauseIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { StopButton } from '../StopControls'
 import { Input } from '@/components/ui/input'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
@@ -66,9 +66,7 @@ export function RunStrip({ staff, progress, lastAt, onStop }: { staff: Staff; pr
           {text}
         </span>
         {onStop && (
-          <Button size="sm" variant="ghost" onClick={onStop} title={t('v2staff.run.stopTitle')}>
-            <PauseIcon /> {t('v2staff.run.stop')}
-          </Button>
+          <StopButton onStop={async () => onStop()} title={t('v2staff.run.stopTitle')} />
         )}
       </div>
       <div className="flex">

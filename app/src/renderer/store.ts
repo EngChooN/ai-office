@@ -5,6 +5,7 @@ import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
 import { applyUiTheme } from '@/lib/uiTheme'
 import { t } from '@shared/i18n'
+import { pushLiveLog } from '@shared/recordLogs'
 import { appendChat } from '@shared/chatRooms'
 import { markSeen, type ChatSeen } from '@shared/chatUnread'
 import { remoteTutorialSnapshot } from '@shared/tutorial'
@@ -260,7 +261,7 @@ export const useOffice = create<OfficeState>((set) => ({
   activeHint: null,
   setActiveHint: (activeHint) => set({ activeHint }),
   setQuickSecretaryOpen: (isQuickSecretaryOpen) => set({ isQuickSecretaryOpen }),
-  pushLog: (entry) => set((s) => ({ liveLogs: [...s.liveLogs.slice(-LIVE_LOG_MAX + 1), entry] })),
+  pushLog: (entry) => set((s) => ({ liveLogs: pushLiveLog(s.liveLogs, entry, LIVE_LOG_MAX) })),
   drafts: {},
   setDraft: ({ staffId, text }) =>
     set((s) => {

@@ -38,6 +38,7 @@ import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
 import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
+import { withLiveLogs } from '@shared/recordLogs'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
 import { ExternalActions } from './staffPanel/ExternalActions'
 import { FaultCard } from './fault/FaultCard'
@@ -197,12 +198,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const logs = useMemo<readonly LogEntry[]>(() => {
     const base = history.logs ?? []
     if (!isHired) return base
-    const lastId = base.at(-1)?.id ?? 0
-    const live = liveLogs.filter((l) => l.staffId === staff.id && l.id > lastId)
-    return live.length ? [...base, ...live] : base
+    return withLiveLogs(base, liveLogs.filter((l) => l.staffId === staff.id))
   }, [history.logs, liveLogs, staff.id, isHired])
   const [isConversationOnly, setIsConversationOnly] = useState(readConversationOnly)
-  const shownLogs = useMemo(() => (isConversationOnly ? logs.filter((l) => CONVERSATION_TYPES.has(l.type)) : logs), [logs, isConversationOnly])
+  const shownLogs = useMemo(() => (isConversationOnly ? logs.filter((l) => l.steps || CONVERSATION_TYPES.has(l.type)) : logs), [logs, isConversationOnly])
   // 이 직원과의 대화에 올라온 사진: 하나를 크게 보면 대화 속 다른 사진으로 이전·다음 (12-06 4·5단계), 원래 메시지로 가기는 그 썸네일로
   const logPhotos = useMemo<ViewerList>(
     () => ({

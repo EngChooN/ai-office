@@ -135,6 +135,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     artifactReveal: async (id: string, version?: number) => artifactReveal(String(id), typeof version === 'number' ? version : undefined),
     interrupt: (id: string, text?: string, attachments?: Attachment[], opts?: { replyTo?: number }) => office.interrupt(id, text, attachments, undefined, office.replyFor(id, opts?.replyTo)),
     waitingAction: (id: string, messageId: string, action: string) => office.waitingAction(id, messageId, action === 'now' ? 'now' : 'cancel'),
+    cancelSent: (id: string, ref: Parameters<Office['cancelSent']>[1]) => office.cancelSent(id, ref),
     resumeInTerminal: (id: string) => office.resumeInTerminal(id),
     changeEngine: (id: string, provider: Parameters<Office['changeEngine']>[1]) => office.changeEngine(id, provider),
     startQuickChat: (input: Parameters<Office['startQuickChat']>[0]) => office.startQuickChat(input),
@@ -369,6 +370,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     // 비서: 실행(secretaryRun)은 대표가 카드에서 누른 것 — 카드 안의 단계는 이 표의 다른 처리 함수로 돈다
     secretaryAsk: (text: string, attachments?: Attachment[]) => secretary().ask(text, attachments),
     secretaryCancelQueued: (msgId: number) => secretary().cancelQueued(msgId),
+    secretaryCancelAsk: (msgId: number) => secretary().cancelAsk(msgId),
+    secretaryStop: () => secretary().stopAnswer(),
     secretaryResume: (noticeId: number) => secretary().resume(noticeId),
     secretaryMergeQueued: () => secretary().mergeQueued(),
     secretaryRun: (cardId: string, options?: Parameters<Secretary['run']>[1]) => secretary().run(cardId, options ?? {}),

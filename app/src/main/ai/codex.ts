@@ -57,7 +57,7 @@ export function toCodexInput(text: string, attachments: Attachment[]) {
 export class CodexRuntime implements AgentRuntime {
   readonly provider = 'codex' as const
   private child: ChildProcessByStdio<Writable, Readable, Readable> | null = null
-  private inbox: { text: string; attachments: Attachment[]; slash?: CodexSlash }[] = []
+  private inbox: { id: string; text: string; attachments: Attachment[]; slash?: CodexSlash }[] = []
   private opts: RuntimeStartOpts | null = null
   private modelId: string | undefined
   /** state.model을 고를 때 요청했던 모델 (undefined = Codex 기본) — 요청이 바뀌면 다시 고른다 */
@@ -103,14 +103,24 @@ export class CodexRuntime implements AgentRuntime {
   get backlog() {
     return this.inbox.length
   }
+  get isBusy() {
+    return this.turnActive || this.inbox.length > 0
+  }
 
   dropQueued() {
     this.inbox = []
   }
 
-  send(text: string, attachments: Attachment[]) {
+  async cancelQueued(id: string): Promise<'idle' | 'behind' | false> {
+    const at = this.inbox.findIndex((x) => x.id === id)
+    if (at < 0) return false
+    this.inbox.splice(at, 1)
+    return this.isBusy ? 'behind' : 'idle'
+  }
+
+  send(text: string, attachments: Attachment[], id: string = crypto.randomUUID()) {
     this.autoTurns = 0
-    this.inbox.push({ text, attachments, slash: codexSlash(text) ?? undefined })
+    this.inbox.push({ id, text, attachments, slash: codexSlash(text) ?? undefined })
     void this.pump()
   }
 

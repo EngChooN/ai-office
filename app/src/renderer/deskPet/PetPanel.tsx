@@ -13,6 +13,7 @@ import { EXIT_MS, useExit } from "@/lib/motion";
 import { trayPlace } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useOffice } from "@/store";
+import { isStoppable, StopButton } from "@/features/StopControls";
 import { SecretaryFace } from "@/features/secretary/SecretaryFace";
 import { EMPTY_SECRETARY } from "@shared/types";
 import {
@@ -198,6 +199,10 @@ export function PetPanel() {
       : tab === "work" && workOption.target.kind === "staff"
         ? { kind: "staff", staffId: workOption.target.staffId }
         : { kind: "app" };
+  // [중지]: 묻기 탭은 답하는 비서, 맡기기 탭은 고른 직원이 일하는 중일 때
+  const workStaffId = workOption.target.kind === "staff" ? workOption.target.staffId : null;
+  const workStaff = tab === "work" ? staff.find((s) => s.id === workStaffId) : undefined;
+  const stopTarget = tab === "ask" ? (secretary.isBusy ? "secretary" : null) : workStaff && isStoppable(workStaff) ? workStaff.id : null;
   const workingNames = petWorkingNames(staff);
   const hasStaff = useCallback((id: string) => staff.some((s) => s.id === id), [staff]);
   const badge = petTabBadge(deck);
@@ -214,6 +219,13 @@ export function PetPanel() {
             · {stateLine}
           </span>
         </span>
+        {stopTarget && (
+          <StopButton
+            key={stopTarget}
+            className="[-webkit-app-region:no-drag]"
+            onStop={() => (stopTarget === "secretary" ? window.office.secretaryStop() : window.office.interrupt(stopTarget))}
+          />
+        )}
         {isAuto && (
           <Badge variant="info" title={t("deskPet.autoOnHint")}>
             {t("v3desk.pet.autoOn")}

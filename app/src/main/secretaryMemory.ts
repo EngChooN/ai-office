@@ -21,10 +21,10 @@ export interface StoredSummary {
   coveredTs: number
 }
 
-type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'approvalIds'> & Partial<Pick<SecretaryMessage, 'attachments'>>
+type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'approvalIds'> & Partial<Pick<SecretaryMessage, 'attachments' | 'isCanceled' | 'steps'>>
 
-/** 지금 질문(마지막 메시지)을 뺀 앞 대화 (안내 문구 제외) */
-export const priorMessages = <T extends Msg>(messages: T[]): T[] => messages.slice(0, -1).filter((m) => m.role !== 'notice')
+/** 지금 질문(마지막 메시지)을 뺀 앞 대화 (안내 문구·취소한 질문·단계 카드 제외) */
+export const priorMessages = <T extends Msg>(messages: T[]): T[] => messages.slice(0, -1).filter((m) => m.role !== 'notice' && !m.isCanceled && !m.steps)
 
 /** 대화 한 줄 (카드·결재 카드는 제목·개수만, 글은 CONTEXT_TEXT_MAX까지) */
 export function memoryLine(m: Msg): string {

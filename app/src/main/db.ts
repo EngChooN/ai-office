@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import type { WorkSteps } from '../shared/workSteps.ts'
 import { isThreadOnlyReport } from '../shared/taskThread'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
@@ -152,6 +153,8 @@ export function openDb() {
   if (!logCols.includes('text_i18n')) db.exec('ALTER TABLE log ADD COLUMN text_i18n TEXT')
   // 직원 패널 답장 대상(JSON) — 예전 기록은 비어 있다
   if (!logCols.includes('reply_to')) db.exec('ALTER TABLE log ADD COLUMN reply_to TEXT')
+  // 단계 카드·취소 표시(JSON) — 예전 기록은 비어 있다
+  if (!logCols.includes('extra')) db.exec('ALTER TABLE log ADD COLUMN extra TEXT')
   if (!staffCols.includes('team_id')) db.exec('ALTER TABLE staff ADD COLUMN team_id TEXT')
   if (!staffCols.includes('equipment')) db.exec('ALTER TABLE staff ADD COLUMN equipment TEXT')
   // 참고 문서(JSON 배열). 랩은 data JSON 안에 함께 저장된다
@@ -239,6 +242,8 @@ export function openDb() {
   if (!secretaryCols.includes('resume')) db.exec('ALTER TABLE secretary_message ADD COLUMN resume TEXT')
   // 대표가 질문에 붙인 파일 (JSON 배열 — Attachment)
   if (!secretaryCols.includes('attachments')) db.exec('ALTER TABLE secretary_message ADD COLUMN attachments TEXT')
+  // 단계 카드·취소 표시(JSON)
+  if (!secretaryCols.includes('extra')) db.exec('ALTER TABLE secretary_message ADD COLUMN extra TEXT')
   db.exec('CREATE TABLE IF NOT EXISTS chat_reservation (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS chat_group (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   // 예전 생김새 번호를 PixelLab 꾸미기 번호로 옮기고(보이는 모습 그대로), 옷차림이 겹치는 직원은 뒤에 온 직원만 새 생김새로 (2026-12-08 대표)
@@ -425,6 +430,7 @@ export function quickSessionIds(id: string, current: string | null): string[] {
 // ── 로그·사용량 ─────────────────────────────────────────
 
 interface LogRow {
+  extra?: string | null
   id: number
   staff_id: string
   ts: number
@@ -452,9 +458,22 @@ const parseReplyTo = (raw: string | null | undefined): LogReplyTo | undefined =>
     return undefined
   }
 }
+/** 기록·비서 대화의 덧붙임 칸 (단계 카드·취소 표시) */
+export type EntryExtra = Pick<LogEntry, 'steps' | 'isCanceled'>
+const parseExtra = (raw: string | null | undefined): EntryExtra => {
+  if (!raw) return {}
+  try {
+    const v = JSON.parse(raw) as EntryExtra
+    return { ...(v.steps && Array.isArray(v.steps.items) ? { steps: v.steps } : {}), ...(v.isCanceled ? { isCanceled: true } : {}) }
+  } catch {
+    return {}
+  }
+}
+const extraJson = (e: { steps?: WorkSteps; isCanceled?: boolean }) => (e.steps || e.isCanceled ? JSON.stringify({ steps: e.steps, isCanceled: e.isCanceled || undefined }) : null)
+
 const toLog = (r: LogRow): LogEntry => {
   const replyTo = parseReplyTo(r.reply_to)
-  return { id: r.id, staffId: r.staff_id, ts: r.ts, type: r.type, text: r.text, textI18n: parseI18n(r.text_i18n), attachments: parseAttachments(r.attachments), ...(replyTo ? { replyTo } : {}) }
+  return { id: r.id, staffId: r.staff_id, ts: r.ts, type: r.type, text: r.text, textI18n: parseI18n(r.text_i18n), attachments: parseAttachments(r.attachments), ...(replyTo ? { replyTo } : {}), ...parseExtra(r.extra) }
 }
 
 export function insertLog(staffId: string, type: LogType, text: string, attachments?: Attachment[], textI18n?: I18nArg, replyTo?: LogReplyTo): LogEntry {
@@ -464,6 +483,28 @@ export function insertLog(staffId: string, type: LogType, text: string, attachme
   const replyRaw = replyTo ? JSON.stringify(replyTo) : null
   const { lastInsertRowid } = run('INSERT INTO log (staff_id, ts, type, text, text_i18n, reply_to, attachments) VALUES (?, ?, ?, ?, ?, ?, ?)', staffId, ts, type, text, i18nRaw, replyRaw, raw)
   return { id: Number(lastInsertRowid), staffId, ts, type, text, textI18n, attachments: attachments?.length ? attachments : undefined, ...(replyTo ? { replyTo } : {}) }
+}
+
+/** 단계 카드가 바뀌거나 지시를 취소했을 때 같은 기록을 고친다 — 바뀐 기록 (없으면 undefined) */
+export function updateLog(staffId: string, id: number, patch: EntryExtra & { text?: string; textI18n?: I18nArg }): LogEntry | undefined {
+  const cur = logOfStaff(staffId, id)
+  if (!cur) return undefined
+  const next = { ...cur, ...patch }
+  run('UPDATE log SET text = ?, text_i18n = ?, extra = ? WHERE id = ?', next.text, next.textI18n === undefined ? null : JSON.stringify(next.textI18n), extraJson(next), id)
+  return next
+}
+
+/** 시작 전에 회수한 지시의 기록을 지운다 — 지운 기록 */
+export function takeLog(staffId: string, id: number): LogEntry | undefined {
+  const cur = logOfStaff(staffId, id)
+  if (cur) run('DELETE FROM log WHERE id = ?', id)
+  return cur
+}
+
+/** 앱이 꺼지며 '진행 중'으로 남은 단계 카드를 멈춘 모습으로 (켤 때 한 번) */
+export function settleLiveSteps() {
+  for (const [table, column] of [['log', 'extra'], ['secretary_message', 'extra'], ['chat', 'meta']] as const)
+    run(`UPDATE ${table} SET ${column} = json_set(${column}, '$.steps.isLive', json('false')) WHERE ${column} LIKE '%"isLive":true%' AND json_extract(${column}, '$.steps.isLive') = 1`)
 }
 
 /** id로 기록 한 줄 — 그 직원의 기록이 아니면 없는 것으로 (직원 패널 답장 대상 찾기) */
@@ -1085,7 +1126,7 @@ export function deleteScheduleRow(id: string) {
 type ChatRow = { id: number; ts: number; sender: string; text: string; attachments: string | null; approval: string | null; room: string | null; is_report?: number | null; meta?: string | null }
 
 /** chat.meta 칸에 모아 두는 것 */
-export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail' | 'taskRoute' | 'threadOnly' | 'movedRequestIds'>
+export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail' | 'taskRoute' | 'threadOnly' | 'movedRequestIds' | 'steps'>
 
 function parseChatMeta(raw: string | null | undefined): ChatMeta {
   if (!raw) return {}
@@ -1147,6 +1188,13 @@ export function updateChatMeta(id: number, change: (meta: ChatMeta) => ChatMeta)
   const meta = metaJson(change(parseChatMeta(row.meta)))
   run('UPDATE chat SET meta = ? WHERE id = ?', meta, id)
   return toChatMessage({ ...row, meta })
+}
+
+/** 시작 전에 회수한 말을 지운다 — 지운 메시지 (없으면 null) */
+export function takeChat(id: number): ChatMessage | null {
+  const m = getChat(id)
+  if (m) run('DELETE FROM chat WHERE id = ?', id)
+  return m
 }
 
 /** 메시지 글을 고친다 (중간 글 이어 붙이기) — 바뀐 메시지 (없으면 null) */
@@ -1343,6 +1391,7 @@ interface SecretaryRow {
   is_brief: number | null
   resume: string | null
   attachments?: string | null
+  extra?: string | null
 }
 
 /** 이어 하기 정보가 깨졌으면 버튼만 빼고 대화는 그대로 읽는다 (한리뷰) */
@@ -1374,18 +1423,19 @@ const toSecretaryMessage = (r: SecretaryRow): SecretaryMessage & { target?: unkn
   ...(r.is_brief ? { isBrief: true } : {}),
   ...resumeOf(r.resume),
   ...secretaryAttachmentsOf(r.attachments),
+  ...parseExtra(r.extra),
 })
 
 export function insertSecretaryMessage(m: Omit<SecretaryMessage, 'id'>, target?: unknown): SecretaryMessage {
   const { lastInsertRowid } = run(
-    'INSERT INTO secretary_message (ts, role, text, card, target, tokens, is_error, approval_ids, is_brief, resume, attachments) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    m.ts, m.role, m.text, m.card ? JSON.stringify(m.card) : null, target ? JSON.stringify(target) : null, m.tokens ?? null, m.isError ? 1 : null, m.approvalIds?.length ? JSON.stringify(m.approvalIds) : null, m.isBrief ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null,
+    'INSERT INTO secretary_message (ts, role, text, card, target, tokens, is_error, approval_ids, is_brief, resume, attachments, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    m.ts, m.role, m.text, m.card ? JSON.stringify(m.card) : null, target ? JSON.stringify(target) : null, m.tokens ?? null, m.isError ? 1 : null, m.approvalIds?.length ? JSON.stringify(m.approvalIds) : null, m.isBrief ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null, extraJson(m),
   )
   return { ...m, id: Number(lastInsertRowid) }
 }
 
 export function updateSecretaryMessage(m: SecretaryMessage) {
-  run('UPDATE secretary_message SET text = ?, card = ?, tokens = ?, is_error = ?, resume = ?, attachments = ? WHERE id = ?', m.text, m.card ? JSON.stringify(m.card) : null, m.tokens ?? null, m.isError ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null, m.id)
+  run('UPDATE secretary_message SET text = ?, card = ?, tokens = ?, is_error = ?, resume = ?, attachments = ?, extra = ? WHERE id = ?', m.text, m.card ? JSON.stringify(m.card) : null, m.tokens ?? null, m.isError ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null, extraJson(m), m.id)
 }
 
 /** 차례를 기다리던 질문을 빼거나 합쳐 사라진 말풍선 */

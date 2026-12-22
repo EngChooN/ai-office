@@ -104,6 +104,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   artifactReveal: P('open_on_pc', 's n?'),
   interrupt: R('s s? a? o?', [2]),
   waitingAction: R('s s s'),
+  cancelSent: R('s o'),
   resumeInTerminal: P('open_on_pc', 's'),
   // 엔진 바꾸기: 로그인 상태·쉬는 중인지는 PC(office.changeEngine)가 다시 확인하고, 엔진 값도 claude·codex만 받는다
   changeEngine: R('s s'),
@@ -308,6 +309,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   // 비서: 말 보내기·카드 실행(대표가 [실행]을 누른 것)·취소·지우기 — 휴대폰에서도 같은 화면
   secretaryAsk: R('s a?', [1]),
   secretaryCancelQueued: R('n'),
+  secretaryCancelAsk: R('n'),
+  secretaryStop: R(),
   secretaryMergeQueued: R(),
   secretaryResume: R('n'),
   secretaryRun: R('s o?'),
@@ -360,6 +363,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   saveManual: { 0: fieldsOf('saveManual', 0, { name: true, autoName: true, title: true, description: true, kind: true, scope: true, projectDir: true, body: true, steps: true }) },
   startRun: { 0: fieldsOf('startRun', 0, { manualName: true, scope: true, input: true, attachments: true, taskId: true, replyTo: true }) },
   instruct: { 3: fieldsOf('instruct', 3, { isAutonomous: true, replyTo: true }) },
+  cancelSent: { 1: fieldsOf('cancelSent', 1, { chatId: true, logId: true }) },
   interrupt: { 3: fieldsOf('interrupt', 3, { replyTo: true }) },
   // 자율 진행 켜기도 휴대폰에서 (위험 작업은 자율 진행이어도 건너뛰고, 켜면 PC에 알린다)
   createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true, assigneeId: true, parentId: true, start: true, doneWhen: true }) },

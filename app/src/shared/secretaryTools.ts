@@ -206,6 +206,7 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   hireMarket: exclude,
   // 대기 메시지 버튼은 패널에서 대표가 누르는 것 — 비서가 대신 보내거나 지우지 않는다
   waitingAction: exclude,
+  cancelSent: exclude,
   // 완전 자율(묻지 않고 끝까지)은 대표가 직접 켠다
   setAutoFull: exclude,
   pickFolder: exclude,
@@ -284,6 +285,8 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   // ── 비서 자신 (도구에 넣지 않음) ──
   secretaryAsk: exclude,
   secretaryCancelQueued: exclude,
+  secretaryCancelAsk: exclude,
+  secretaryStop: exclude,
   secretaryMergeQueued: exclude,
   secretaryResume: exclude,
   secretaryRun: exclude,
@@ -311,7 +314,7 @@ export const excludeMessage = (m: string) => {
   return hint ? `"${m}"는 비서가 쓸 수 없는 기능이에요 — ${hint}.` : `"${m}"는 비서가 쓸 수 없는 기능이에요.`
 }
 
-export const SECRETARY_SELF_METHODS =['secretaryAsk', 'secretaryCancelQueued', 'secretaryMergeQueued', 'secretaryResume', 'secretaryRun', 'secretaryCancel', 'secretaryClear', 'secretaryOpened'] as const
+export const SECRETARY_SELF_METHODS =['secretaryAsk', 'secretaryCancelQueued', 'secretaryCancelAsk', 'secretaryStop', 'secretaryMergeQueued', 'secretaryResume', 'secretaryRun', 'secretaryCancel', 'secretaryClear', 'secretaryOpened'] as const
 
 export const methodsOfKind = (kind: SecretaryToolKind) => (Object.keys(SECRETARY_TOOLS) as OfficeMethod[]).filter((m) => SECRETARY_TOOLS[m].kind === kind)
 

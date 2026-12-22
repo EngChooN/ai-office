@@ -78,8 +78,13 @@ export interface AgentRuntime {
   readonly queued: number
   /** 지금 처리 중인 지시 뒤에 줄 선 지시 수 */
   readonly backlog: number
+  /** 처리 중이거나 줄 선 지시가 하나라도 있나 (끊긴 결과가 온 뒤 이어 할 것이 있는지) */
+  readonly isBusy: boolean
   start(opts: RuntimeStartOpts): void
-  send(text: string, attachments: Attachment[]): void
+  /** id: 나중에 이 지시만 회수할 때 쓰는 번호 (없으면 새로 만든다) */
+  send(text: string, attachments: Attachment[], id?: string): void
+  /** 아직 시작하지 않은 지시 하나를 회수한다. idle = 회수했고 남은 일이 없음, behind = 회수했고 다른 일이 남음, false = 이미 시작했거나 모르는 지시 */
+  cancelQueued(id: string): Promise<'idle' | 'behind' | false>
   /** 지금 턴을 끊는다 (결과는 result 이벤트로 온다) */
   interrupt(): Promise<void>
   setModel(modelId: string | undefined): void

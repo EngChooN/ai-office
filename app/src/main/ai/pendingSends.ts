@@ -35,6 +35,11 @@ export class PendingSends {
     this.ids.push(id)
   }
 
+  /** 회수한 지시 하나를 뺀다 — 결과가 오지 않는다 */
+  drop(id: string) {
+    this.ids = this.ids.filter((x) => x !== id)
+  }
+
   /**
    * 결과가 처리했다고 알려 준 지시를 지운다 (한 턴에 합쳐 처리한 지시는 모두).
    * 목록이 없으면(옛 CLI·로컬 명령) 가장 먼저 보낸 하나를 처리한 것으로 본다

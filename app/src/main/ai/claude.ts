@@ -14,6 +14,7 @@ import { contextOf } from '../sessionRotate'
 import { PendingSends } from './pendingSends'
 import { exeName } from '../platform'
 import { LoginWatch } from '../../shared/loginError.ts'
+import { STEPS_TOOL } from '../../shared/workSteps.ts'
 import type { AgentRuntime, AiBackend, AskOptions, AskResult, RuntimeEvent, RuntimeStartOpts, RuntimeTuning, SecretaryEvent, SecretaryRun, SecretaryRunOpts } from './types'
 
 // SDK는 ESM 전용이라 externals로 두고 require(esm)로 불러온다
@@ -101,6 +102,10 @@ const usageTotals = (modelUsage: Record<string, { inputTokens: number; cacheRead
     { tokensIn: 0, tokensOut: 0 },
   )
 
+/** 줄 선 지시 하나를 엔진에서 빼는 호출 — 실행 코드에는 있지만 공개 타입에는 없다 (이미 꺼내 갔으면 false) */
+type CancelableQuery = Query & { cancelAsyncMessage?(uuid: string): Promise<boolean> }
+const CANCEL_QUEUED_MS = 3000
+
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 
 /** 직원 1명 = 스트리밍 입력 query 1개. 지시가 오면 큐에 넣는다 */
@@ -116,6 +121,8 @@ export class ClaudeRuntime implements AgentRuntime {
   private pending = new PendingSends()
   /** 보낸 지시 원본 (결과가 오면 지운다) — 세션을 강제로 닫을 때 줄 선 지시를 다시 보내는 데 쓴다 */
   private sentMsgs = new Map<string, SDKUserMessage>()
+  /** 보낼 때 받은 번호 → 다시 보내며 새로 붙인 uuid (closeKeepingQueued) — 번호로 회수할 수 있게 */
+  private resentIds = new Map<string, string>()
   /** 이번 세션의 로그인 오류 상태 — 세션을 닫거나 열 때마다 새로 만든다. 결과 전에 닫힌 세션의 오류가 다음 세션 결과에 남지 않게 (#20, 한리뷰 R2) */
   private login = new LoginWatch()
   /** 이번 턴의 도우미(서브에이전트) — 도는 중 + 끝난 것. 턴이 끝나면 끝난 것을 지운다 */
@@ -132,20 +139,52 @@ export class ClaudeRuntime implements AgentRuntime {
   get backlog() {
     return this.pending.behind
   }
+  get isBusy() {
+    return this.pending.count > 0
+  }
 
   dropQueued() {
     this.inbox = []
     this.pending.keepOnly([])
     this.sentMsgs.clear()
+    this.resentIds.clear()
   }
 
-  send(text: string, attachments: Attachment[]) {
-    const uuid = crypto.randomUUID()
+  send(text: string, attachments: Attachment[], id: string = crypto.randomUUID()) {
+    const uuid = id as NonNullable<SDKUserMessage['uuid']>
     const msg: SDKUserMessage = { type: 'user', message: { role: 'user', content: toContent(withLanguageTurn(text), attachments) }, parent_tool_use_id: null, uuid }
     this.pending.add(uuid)
     this.sentMsgs.set(uuid, msg)
     this.inbox.push(msg)
     this.wake?.()
+  }
+
+  async cancelQueued(id: string): Promise<'idle' | 'behind' | false> {
+    const uuid = this.resentIds.get(id) ?? id
+    const at = this.inbox.findIndex((m) => m.uuid === uuid)
+    if (at >= 0) {
+      this.inbox.splice(at, 1)
+      this.forget(uuid)
+    } else {
+      const q = this.q as CancelableQuery | null
+      if (!q?.cancelAsyncMessage || !this.pending.waiting.includes(uuid)) return false
+      // 응답이 늦어 포기한 뒤 회수됐다고 와도 목록에서는 뺀다 — 결과가 오지 않는 지시를 계속 세지 않게
+      const asked = q.cancelAsyncMessage(uuid).then(
+        (isCanceled) => (isCanceled && this.forget(uuid), isCanceled),
+        () => false,
+      )
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const late = new Promise<boolean>((r) => (timer = setTimeout(() => r(false), CANCEL_QUEUED_MS)))
+      const isCanceled = await Promise.race([asked, late])
+      clearTimeout(timer)
+      if (!isCanceled) return false
+    }
+    return this.isBusy ? 'behind' : 'idle'
+  }
+
+  private forget(uuid: string) {
+    this.pending.drop(uuid)
+    this.pruneSent()
   }
 
   /** 세션에 넘긴 지시는 닫힌 세션에서 결과가 오지 않는다 — 아직 inbox에 있는 것만 다음 세션 몫으로 남긴다 */
@@ -157,6 +196,7 @@ export class ClaudeRuntime implements AgentRuntime {
   private pruneSent() {
     const live = new Set<string>([this.pending.head, ...this.pending.waiting])
     for (const id of this.sentMsgs.keys()) if (!live.has(id)) this.sentMsgs.delete(id)
+    for (const [id, uuid] of this.resentIds) if (!live.has(uuid)) this.resentIds.delete(id)
   }
 
   async interrupt() {
@@ -168,14 +208,20 @@ export class ClaudeRuntime implements AgentRuntime {
     const inInbox = new Set<string | undefined>(this.inbox.map((m) => m.uuid))
     // 같은 sessionId로 resume하므로 CLI가 uuid로 중복을 거를 수 있다 — 새 uuid를 붙여 다시 보낸다.
     // 주의: SDK가 줄 선 지시를 끊긴 턴에 이미 합쳤을 수 있어 일부 작업이 겹칠 수 있다(보고 중복은 없다).
+    const originalOf = new Map([...this.resentIds].map(([id, uuid]) => [uuid, id]))
+    const renamed: [string, string][] = []
     const redo = this.pending.waiting.flatMap((id) => {
       const m = this.sentMsgs.get(id)
-      return !inInbox.has(id) && m ? [{ ...m, uuid: crypto.randomUUID() }] : []
+      if (inInbox.has(id) || !m) return []
+      const uuid = crypto.randomUUID()
+      renamed.push([originalOf.get(id) ?? id, uuid])
+      return [{ ...m, uuid }]
     })
     this.close()
     this.inbox.unshift(...redo)
     this.pending.replace(this.inbox.flatMap((m) => (m.uuid ? [m.uuid] : [])))
     for (const m of redo) if (m.uuid) this.sentMsgs.set(m.uuid, m)
+    for (const [id, uuid] of renamed) this.resentIds.set(id, uuid)
   }
 
   setModel(modelId: string | undefined) {
@@ -256,7 +302,9 @@ export class ClaudeRuntime implements AgentRuntime {
         // 답 글을 글자가 나오는 대로 받는다 (stream_event → textDelta)
         includePartialMessages: true,
         // 고용 직원 표시: 사용자 설정의 "질문 받기" hook이 이 세션은 건너뛴다 (질문은 canUseTool → 결재함·대신 답하기로)
-        env: { ...process.env, [HIRED_ENV]: '1' },
+        // 단계 카드: 목록을 한 번에 통째로 넘기는 TodoWrite를 쓰게 한다 — 두 설정이 함께 있어야 엔진이 이 도구를 연다
+        env: { ...process.env, [HIRED_ENV]: '1', CLAUDE_CODE_ENABLE_TASKS: '0' },
+        allowedTools: [STEPS_TOOL],
         mcpServers: o.mcpServers,
         // 사용자·프로젝트 .mcp.json과 claude.ai 커넥터(Gmail·Slack 등)는 붙이지 않는다 — 장비 탭에서 켠 것만 (도구 설명이 매 호출마다 문맥에 실린다)
         // 플러그인·Claude Desktop·직접 추가 MCP도 strict에선 SDK가 읽지 않으므로 equipment가 설정을 읽어 위 mcpServers로 넘긴다.

@@ -52,7 +52,8 @@ test('분류표: OfficeApi 메서드 전부를 조회 34·변경 76·제외 100(
   // 메모 11개(memo*)는 대표의 노트라 비서 도구에 없다 (제외 +11)
   // 업무 대화방 화면용 통로(previewChatTarget·taskThread·taskThreadUnread) 제외 +3
   // 시안 12개 뒤쪽 처리: 수정 요청·예약 결과 확인·지시문 다듬기·배치 저장 5개(layout*)는 화면 버튼 전용 (제외 +8)
-  assert.equal(methodsOfKind('exclude').length, 120 + SECRETARY_SELF_METHODS.length)
+  // 보낸 말 취소(cancelSent) 제외 +1 (비서 취소·중지는 비서 자신 쪽에서 센다)
+  assert.equal(methodsOfKind('exclude').length, 121 + SECRETARY_SELF_METHODS.length)
   // 연결·보안·상점 구매·바닥/벽·미션 보상·직원 장식·코드 저장은 비서 도구에 없다
   for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'buyItem', 'applySurface', 'claimMission', 'setGear', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun', 'createChatGroup', 'deleteChatGroup']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
   for (const m of ['fire', 'deleteTeam', 'mergeTeams', 'deleteLab', 'deleteManual']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].risk, 'danger', m)

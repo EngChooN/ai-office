@@ -95,7 +95,7 @@ export function PetCharacter() {
     if (wasBusy.current && !secretary.isBusy) {
       const last = [...secretary.messages]
         .reverse()
-        .find((m) => m.role === "secretary");
+        .find((m) => m.role === "secretary" && !m.steps);
       if (last) {
         setReply({ text: last.text, isError: Boolean(last.isError) });
         flash(last.isError ? "worried" : "happy");

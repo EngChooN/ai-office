@@ -91,7 +91,7 @@ export const isThreadOnlyReport = (kind: string | undefined, taskId: string | un
 /** 실시간으로 온 글 하나를 업무 대화방 글(id 오름차순)에 반영한다: 새 글은 제자리에 끼우고, 바뀐 글은 갈아 끼우고, 다른 업무로 옮겨진 글은 뺀다 */
 export function applyThreadMessage(list: readonly ChatMessage[], m: ChatMessage, taskId: string, topOf: (id: string) => string, hasMore: boolean): readonly ChatMessage[] {
   const at = list.findIndex((x) => x.id === m.id)
-  if (!isShownInThread(m, taskId, topOf)) return at < 0 ? list : list.filter((x) => x.id !== m.id)
+  if (m.isRetracted || !isShownInThread(m, taskId, topOf)) return at < 0 ? list : list.filter((x) => x.id !== m.id)
   if (at >= 0) return list.map((x) => (x.id === m.id ? m : x))
   // 아직 안 불러온 옛 글이 바뀐 것이면 위로 올려 불러올 때 함께 온다 — 사이를 건너뛰고 끼우지 않는다
   if (hasMore && list.length > 0 && m.id < list[0].id) return list

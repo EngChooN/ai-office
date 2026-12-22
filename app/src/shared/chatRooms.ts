@@ -274,6 +274,7 @@ export function chatLines(messages: ChatMessage[], room: string | undefined): Ch
 
 /** 새 메시지를 붙인다: 같은 id면 제자리에서 바꾸고(결재 결과), 방마다 최근 max개만 둔다 */
 export function appendChat(chat: ChatMessage[], m: ChatMessage, max: number): ChatMessage[] {
+  if (m.isRetracted) return chat.some((x) => x.id === m.id) ? chat.filter((x) => x.id !== m.id) : chat
   if (chat.some((x) => x.id === m.id)) return chat.map((x) => (x.id === m.id ? m : x))
   // 아직 안 불러온 옛 글이 바뀌어 온 것이면(업무를 지워 단체방에 다시 보이는 글 등) 맨 아래에 새 글처럼 붙이지 않는다 — 위로 올려 불러올 때 바뀐 채로 온다
   const firstInRoom = chat.find((x) => (x.room ?? '') === (m.room ?? ''))

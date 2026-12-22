@@ -23,6 +23,13 @@ contextBridge.exposeInMainWorld("office", {
     ipcRenderer.invoke("office:secretaryAsk", text),
   secretaryCancelQueued: (msgId: number) =>
     ipcRenderer.invoke("office:secretaryCancelQueued", msgId),
+  secretaryCancelAsk: (msgId: number) =>
+    ipcRenderer.invoke("office:secretaryCancelAsk", msgId),
+  secretaryStop: () => ipcRenderer.invoke("office:secretaryStop"),
+  interrupt: (staffId: string) =>
+    ipcRenderer.invoke("office:interrupt", staffId),
+  cancelSent: (staffId: string, ref: unknown) =>
+    ipcRenderer.invoke("office:cancelSent", staffId, ref),
   secretaryMergeQueued: () => ipcRenderer.invoke("office:secretaryMergeQueued"),
   secretaryResume: (noticeId: number) =>
     ipcRenderer.invoke("office:secretaryResume", noticeId),

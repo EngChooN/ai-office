@@ -65,6 +65,8 @@ import { impactShortItems } from './staffPanel/parts'
 import { typingNames } from '@shared/midReply'
 import { TypingDots } from '@/components/typing-dots'
 import { ErrorDetail } from './ErrorDetail'
+import { StepsCard } from './StepsCard'
+import { isStoppable, StopButton } from './StopControls'
 
 // 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
 // 폰(768 미만): 방 하나가 화면 전체(뒤로 = 방 목록 화면) · 768+: 방 목록 240 + 방 · 1400+: + 오른쪽 '이 방의 업무' 280.
@@ -839,6 +841,22 @@ function ProgressLines({ room, taskId }: { room: string | undefined; /** 업무 
         <ProgressLine key={s.id} staff={s} progress={s.progress} variant="chat" writing={isOneOnOne ? writingOf(s) : undefined} />
       ))}
       {typing.length > 0 && <TypingLine names={typing} />}
+      {/* 다른 방 일을 하는 중이고 이 방 말은 기다리기만 하는 직원은 뺀다 — 여기서 눌러 다른 방 일을 멈추지 않게 */}
+      <StopRow staff={working.filter((s) => isStoppable(s) && (staff.find((x) => x.id === s.id)?.progress?.room ?? undefined) === (room || undefined))} />
+    </div>
+  )
+}
+
+/** 이 방에서 일하는 직원별 [중지], 둘 이상이면 [모두 중지]도 */
+function StopRow({ staff }: { staff: readonly Staff[] }) {
+  if (staff.length === 0) return null
+  const stop = (id: string) => window.office.interrupt(id)
+  return (
+    <div role="group" aria-label={t('stop.title')} data-stop-row className="flex flex-wrap items-center gap-1.5">
+      {staff.map((s) => (
+        <StopButton key={s.id} onStop={() => stop(s.id)} label={`${s.name} ${t('stop.button')}`} title={t('stop.staffTitle', { name: s.name })} className="max-w-full" />
+      ))}
+      {staff.length > 1 && <StopButton onStop={() => Promise.all(staff.map((s) => stop(s.id)))} label={t('stop.all')} />}
     </div>
   )
 }
@@ -906,6 +924,8 @@ const Bubble = memo(function Bubble({
   taskTitle?: string
 }) {
   const isMe = m.from === 'me'
+  // 받은 직원 모두에게서 취소한 말은 흐리게 남긴다
+  const isCanceled = isMe && Boolean(m.deliveries?.length) && m.deliveries!.every((d) => d.state === 'canceled')
   const plugins = useMemo(() => [remarkMentions(mentions)], [mentions])
   const bubbleMenu = useBubbleMenu(m, { isMe, canReply })
   if (m.from === OFFICE_SENDER)
@@ -921,7 +941,7 @@ const Bubble = memo(function Bubble({
     </div>
   ) : null
   const bubble = (
-    <div {...bubbleMenu.pressProps} className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', PRESS_SURFACE_CLASS, isMe ? 'bubble-me bg-sel whitespace-pre-wrap' : 'bg-fill', isContinued ? 'rounded-[18px]' : isMe ? 'rounded-[18px_4px_18px_18px]' : 'rounded-[4px_18px_18px_18px]')}>
+    <div {...bubbleMenu.pressProps} className={cn('group selectable relative max-w-full min-w-0 px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] max-md:text-base max-md:leading-6', PRESS_SURFACE_CLASS, isMe ? 'bubble-me bg-sel whitespace-pre-wrap' : 'bg-fill', isCanceled && 'opacity-55', isContinued ? 'rounded-[18px]' : isMe ? 'rounded-[18px_4px_18px_18px]' : 'rounded-[4px_18px_18px_18px]')}>
       {bubbleMenu.menu}
       {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={false} />}
       {text}
@@ -931,7 +951,9 @@ const Bubble = memo(function Bubble({
   )
   // 기획안은 글 대신 카드로만 (같은 말을 두 번 보이지 않게) · 결재·질문은 카드 · 보고는 종류대로: 완료 보고 카드 · 착수·중간 보고 알림 · 답은 보통 말풍선
   const reportKind = !isMe && !isQuickStaff ? reportKindOf(m) : null
-  const content = m.plan ? (
+  const content = m.steps ? (
+    <StepsCard steps={m.steps} />
+  ) : m.plan ? (
     <PlanNotice plan={m.plan} />
   ) : m.approval ? (
     <ApprovalCard link={m.approval} pending={pendingApproval} text={m.text} staffName={senderName} isQuick={isQuickStaff} />

@@ -11,6 +11,7 @@ import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
 import type { AutoApproveConfig, AutoKind } from './autoApprove'
 import type { StaffCommand } from './slashCommands'
+import type { CancelSentResult, SentItem, SentRef, WorkSteps } from './workSteps'
 import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
 import type { PlanHoldState } from './planHold'
@@ -273,6 +274,8 @@ export interface Staff {
   unreadReports?: number
   /** 처리 중인 지시 정보 (없으면 처리할 지시가 없다) — main이 채운다 */
   progress?: StaffProgress | null
+  /** 지금 취소할 수 있는 보낸 말 (대표가 보낸 것만, 없으면 생략) — main이 채운다 */
+  sent?: SentItem[]
   /** 진행 중 칸에 있지만 앞 업무가 끝나길 기다리는 업무 카드 id (대기열·인터넷 대기 보관 포함) — 화면 표시용, main이 채운다 (shared/todayQueue.ts currentTaskOf) */
   queuedTaskIds?: string[]
   /** 지금 자율 진행(묻지 않고 끝까지) 중인지 — 자율 업무를 하는 중이거나 '완전 자율'이 켜져 있으면 true (화면 표시용, main이 채운다) */
@@ -616,6 +619,12 @@ export interface LogEntry {
   attachments?: Attachment[]
   /** 직원 패널 답장: 어느 말에 대한 답인지 (원래 기록 id·보낸 쪽·짧은 글). text에는 대표가 쓴 글만 있고 인용은 여기 따로 — 없으면 보통 말 */
   replyTo?: LogReplyTo
+  /** 업무 단계 카드 — 직원이 목록을 고치면 같은 기록이 바뀐다 */
+  steps?: WorkSteps
+  /** 처리 중에 취소한 지시 (흐리게 '취소됨') */
+  isCanceled?: true
+  /** 시작 전에 회수해 지운 기록 — 화면에서 뺀다 (저장소에는 남지 않는다) */
+  isRetracted?: true
 }
 
 /** 직원 패널 답장 대상 (저장용 — 말풍선 위 한 줄 인용). from = 'me'(대표) 또는 직원 id */
@@ -1104,6 +1113,10 @@ export interface ChatMessage {
   threadOnly?: true
   /** 이 말에 붙었다가 옮겨진 요청 id들 (리더가 옛 id로 분류하려 해도 말을 찾는다) */
   movedRequestIds?: string[]
+  /** 업무 단계 카드 — 직원이 목록을 고치면 같은 글이 바뀐다 */
+  steps?: WorkSteps
+  /** 시작 전에 회수해 지운 말 — 화면에서 뺀다 (저장소에는 남지 않는다) */
+  isRetracted?: true
 }
 
 /** 업무 대화방 '받는 업무' 값: task = 그 업무 · new = 새 일 · none = 기록 안 함 */
@@ -1152,6 +1165,8 @@ export interface ChatDelivery {
   reportId?: number
   /** 일을 시작하며 만든 업무 카드 */
   taskId?: string
+  /** state가 canceled일 때: 처리 중에 멈춘 것 (없으면 시작 전에 뺀 것) */
+  isStarted?: true
 }
 
 /** 대화방 예약 보내기·반복 지시: once는 at(시각)에 한 번, repeat는 기존 예약 업무처럼 time·weekdays에 */
@@ -1691,6 +1706,10 @@ export interface OfficeApi {
   /** 차례를 기다리는 질문 빼기 · 대기 질문을 하나로 합쳐 묻기 (이미 답을 시작했으면 false) */
   secretaryCancelQueued(msgId: number): Promise<boolean>
   secretaryMergeQueued(): Promise<boolean>
+  /** 보낸 질문 취소: 기다리면 빼고(retracted), 답하는 중이면 멈춘다(canceled) */
+  secretaryCancelAsk(msgId: number): Promise<CancelSentResult>
+  /** 지금 하는 답 중지 — 대화는 그대로 */
+  secretaryStop(): Promise<boolean>
   /** 상한에 걸려 멈춘 안내의 [이어서 하기] — 앞 시도에서 한 일을 넘겨 새로 답한다 (비서가 쉬고 있을 때만) */
   secretaryResume(noticeId: number): Promise<SecretaryResumeResult>
   secretaryRun(cardId: string, options?: SecretaryRunOptions): Promise<SecretaryCard | null>
@@ -1736,6 +1755,8 @@ export interface OfficeApi {
   interrupt(staffId: string, text?: string, attachments?: Attachment[], opts?: { replyTo?: number }): Promise<void>
   /** 대기 메시지 처리: now = 하던 일을 멈추고 바로 전한다 (끼어들기), cancel = 보내지 않고 지운다 */
   waitingAction(staffId: string, messageId: string, action: 'now' | 'cancel'): Promise<void>
+  /** 보낸 말 하나 취소: 시작 전이면 회수, 처리 중이면 그 말만 멈춘다 (원래 하던 일은 이어 간다) */
+  cancelSent(staffId: string, ref: SentRef): Promise<CancelSentResult>
   /** 직원 대화를 Claude Code(터미널)에서 이어서 연다. 못 열면 이유 문장, 열었으면 '' */
   resumeInTerminal(staffId: string): Promise<string>
   /** 직원 엔진(Claude ↔ GPT)을 바꾼다. 쉬는 중·새 엔진 준비됐을 때만, 대화는 새로 시작 (PC 전용) */
@@ -2295,6 +2316,10 @@ export interface SecretaryMessage {
   resume?: SecretaryResume
   /** 대표가 질문('me')에 붙인 파일 */
   attachments?: Attachment[]
+  /** 답하는 중에 취소한 질문 (흐리게 '취소됨') */
+  isCanceled?: boolean
+  /** 비서가 밝힌 진행 단계 카드 — 고치면 같은 메시지가 바뀐다 */
+  steps?: WorkSteps
 }
 
 export interface SecretaryState {
@@ -2313,6 +2338,8 @@ export interface SecretaryState {
   summaryCount?: number
   /** 차례를 기다리는 질문('me' 메시지 id, 먼저 답할 순서) */
   queued: number[]
+  /** 지금 답하는 질문('me' 메시지 id) — 취소 버튼을 붙일 자리. 예전 PC는 없음 */
+  answering?: number
 }
 
 export const EMPTY_SECRETARY: SecretaryState = { messages: [], isBusy: false, activity: '', usageTodayTokens: 0, isLimited: false, summary: '', queued: [] }

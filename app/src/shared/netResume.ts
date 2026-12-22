@@ -77,6 +77,14 @@ export class NetParking<O, Q> {
     return true
   }
 
+  /** 보관한 받은 일 중 조건에 맞는 것을 빼고 돌려준다 (대표가 보낸 말 취소) */
+  dropOrigins(staffId: string, isDropped: (o: O) => boolean): O[] {
+    const p = this.parked.get(staffId)
+    const dropped = p?.origins.filter(isDropped) ?? []
+    if (p && dropped.length) p.origins = p.origins.filter((o) => !dropped.includes(o))
+    return dropped
+  }
+
   /** 보관한 차례 대기 카드 줄을 바꾼다 (보관 중에 취합이 줄 설 때). 보관 중이 아니면 false */
   updateQueued(staffId: string, f: (queued: Q[]) => Q[]) {
     const p = this.parked.get(staffId)

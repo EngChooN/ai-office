@@ -14,6 +14,8 @@ import { type OlderState } from '../useStaffRecord'
 import { continuesRun } from '@shared/chatRun'
 import { IconText } from '@/components/duo-icon'
 import { Clamp, LoadingNote } from './parts'
+import { StepsCard } from '../StepsCard'
+import { LogCancel } from '../StopControls'
 
 // 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안): 머리(얼굴 48·이름·직무·상태·[＋][⋯][✕]) → 상태 띠(결재·진행) → 알약 탭 3개(대화·결재·정보) → 내용 → 입력줄.
 // 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
@@ -77,6 +79,12 @@ function RunTime({ time }: { time: string }) {
  */
 export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, isContinued = false, onReply, onJump }: { entry: LogEntry; name: string; avatar: number; teamId: string | null; isContinued?: boolean; onReply?: (entry: LogEntry) => void; onJump?: (logId: number) => void }) {
   const time = fmtDate(l.ts, HM)
+  if (l.steps)
+    return (
+      <div data-log-id={l.id} className="w-full min-w-0 pl-8 phone:pl-0">
+        <StepsCard steps={l.steps} />
+      </div>
+    )
   const internal = l.type === 'instruction' ? internalLabel(l.text) : undefined
   if (internal)
     return (
@@ -98,12 +106,13 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
         )}
         <div className="flex max-w-full min-w-0 items-end justify-end gap-1.5">
           {isContinued && <RunTime time={time} />}
-          <CopyMenuBubble text={l.text} onReply={reply} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]')}>
+          <CopyMenuBubble text={l.text} onReply={reply} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', l.isCanceled && 'opacity-55')}>
             {l.replyTo && <ReplyQuoteLine name={l.replyTo.from === 'me' ? t('chat.reply.me') : name} text={l.replyTo.text} onJump={onJump && (() => onJump(l.replyTo!.id))} />}
             <InstructionBody text={l.text} />
             <AttachmentView attachments={l.attachments} size="sm" />
           </CopyMenuBubble>
         </div>
+        <LogCancel staffId={l.staffId} logId={l.id} isCanceled={Boolean(l.isCanceled)} />
       </div>
     )
   if (l.type === 'reply' || l.type === 'result')

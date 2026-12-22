@@ -23,6 +23,7 @@ import { browserOutputDir } from './browser'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
+import { STEPS_TOOL } from '../shared/workSteps.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { lightCodexModel } from './ai/codexPricing'
 import { createRuntime, modelIdFor, type AgentRuntime, type RateLimitInfo, type RuntimeEvent, type RuntimeMcpServer, type ToolDecision } from './ai'
@@ -86,8 +87,10 @@ export interface HiredHooks {
   usage(staffId: string, delta: { cost: number; tokensIn: number; tokensOut: number }): void
   /** 앱 구조로 아낀 토큰(추정)을 급여 명세서용으로 기록 */
   saved(staffId: string, tokens: number): void
-  /** 대표가 하던 일을 멈춤 (보고 없이 끝남) */
-  stopped(staffId: string): void
+  /** 직원이 업무 단계 목록을 쓰거나 고침 (TodoWrite 입력 원문) */
+  steps?(staffId: string, input: unknown): void
+  /** 대표가 하던 일을 멈춤 (보고 없이 끝남). isCanceled = 일 전체가 아니라 보낸 말 하나를 취소해 손이 빔 */
+  stopped(staffId: string, isCanceled?: boolean): void
   /** 실행 중 예외로 멈춤 (보고 없이 끝남 — 받은 일 정리·대화방 알림) */
   /** pending: 오류 때 버린 줄 선 지시 수 (아직 엔진에 전하지 않은 몫) */
   failed(staffId: string, error: string, pending?: number): void
@@ -129,6 +132,9 @@ export const tuningOf = (s: Pick<Staff, 'effort' | 'fast'>): RuntimeTuning => ({
 const OFFICE_TOOL_PREFIX = 'mcp__office__'
 const QUESTION_TOOL = 'AskUserQuestion'
 
+/** 끊고 이어 보낼 지시. id가 있으면 그 번호로 나중에 회수할 수 있다 */
+type FollowUp = { text: string; attachments: Attachment[]; id?: string }
+
 /** 직원 1명 = 세션(AgentRuntime) 1개. 지시가 오면 세션에 넘기고, 결재는 canUseTool에서 대기한다 */
 class Worker {
   private rt: AgentRuntime
@@ -139,8 +145,10 @@ class Worker {
   private isRunning = false
   /** 일하는 중에 장비·지침·폴더가 바뀌면 끝난 뒤에 적용한다 */
   private pendingRestart: 'restart' | 'reset' | null = null
-  /** 중단을 요청한 뒤 끊긴 결과를 기다리는 중 — resume이면 끊고 바로 새 지시를 이어 받는다 (끼어들기) */
-  private stopping: 'stop' | 'resume' | null = null
+  /** 중단을 요청한 뒤 끊긴 결과를 기다리는 중 — resume이면 끊고 바로 새 지시를 이어 받는다 (끼어들기), cancel이면 줄 선 지시가 있을 때만 이어 가고 없으면 쉰다 (보낸 말 취소) */
+  private stopping: 'stop' | 'resume' | 'cancel' | null = null
+  /** 끊기 응답을 기다리느라 아직 엔진에 넘기지 않은 끼어든 지시 번호 — 그 전에 취소하면 빼서 보내지 않는다 */
+  private followUps = new Set<string>()
   /** 끊기 요청마다 올린다 — 마지막 요청만 세션을 강제로 닫고, 세션을 닫은 경로도 올려서 늦은 요청이 새 세션을 다시 닫지 않게 한다 */
   private interruptSeq = 0
   private baseline: { cost: number; tokensIn: number; tokensOut: number }
@@ -193,7 +201,7 @@ class Worker {
   }
 
   /** fresh: 업무 카드를 새로 받는 지시 — 이전 대화가 길지 않아도 새 대화로 시작하고 직전 보고만 넘긴다 */
-  send(text: string, attachments: Attachment[] = [], fresh = false) {
+  send(text: string, attachments: Attachment[] = [], fresh = false, sendId: string = crypto.randomUUID()) {
     const slash = parseSlash(text)
     if (slash && !this.isRunning) this.slashPending = slash.name
     // 손이 빈 상태에서 받은 새 지시만 — 일하는 중 끼어든 말은 같은 대화에 이어야 한다. /명령은 앞에 인수인계를 붙이면 명령이 깨지므로 넘기지 않는다
@@ -206,7 +214,7 @@ class Worker {
     }
     if (!this.isRunning && !slash) this.hooks.workStarted(this.staff.id)
     const wasRunning = this.isRunning
-    this.rt.send(text, attachments)
+    this.rt.send(text, attachments, sendId)
     if (!this.rt.isOpen) this.start()
     this.isRunning = true
     if (!wasRunning) this.watchFirstResponse()
@@ -296,14 +304,20 @@ class Worker {
     return had
   }
 
-  async interrupt(followUp?: { text: string; attachments: Attachment[] }) {
+  async interrupt(followUp?: FollowUp) {
     if (!this.isRunning || !this.rt.isOpen) {
       // 이미 손이 빈 직원이면 끊을 턴이 없다 — 붙들린 업무 카드만 정리한다
-      if (followUp) this.send(followUp.text, followUp.attachments)
+      if (followUp) this.send(followUp.text, followUp.attachments, false, followUp.id)
       else this.hooks.stopped(this.staff.id)
       return
     }
-    this.stopping = followUp ? 'resume' : 'stop'
+    await this.breakTurn(followUp ? 'resume' : 'stop', followUp)
+  }
+
+  private async breakTurn(kind: 'stop' | 'resume' | 'cancel', followUp?: FollowUp) {
+    this.stopping = kind
+    const followId = followUp?.id ?? crypto.randomUUID()
+    if (followUp) this.followUps.add(followId)
     const seq = ++this.interruptSeq
     // 엔진이 응답하지 않으면 끊기를 무한정 기다리지 않는다 — 시간이 지나면 세션을 강제로 닫고 새로 시작한다
     const isAnswered = await new Promise<boolean>((resolve) => {
@@ -316,13 +330,15 @@ class Worker {
     // 기다리는 사이 결과가 와서 중단 처리가 끝났거나, 더 나중 끊기 요청·다른 경로가 있으면 여기서 세션을 닫지 않는다
     const isHandled = this.stopping === null || seq !== this.interruptSeq
     if (!isAnswered && !isHandled) {
+      const isStop = this.stopping === 'stop'
       this.interruptSeq++
       this.clearFirstResponseTimer()
       this.stopping = null
       this.isRunning = false
-      this.hooks.log(this.staff.id, 'status', tk(followUp ? 'staff.err.forceClosed' : 'staff.err.forceStopped'))
+      this.hooks.log(this.staff.id, 'status', tk(!isStop ? 'staff.err.forceClosed' : 'staff.err.forceStopped'))
       this.clearDraft()
-      if (!followUp) {
+      if (isStop) {
+        this.followUps.clear()
         this.rt.dropQueued()
         this.rt.close()
         this.hideBackground()
@@ -334,8 +350,56 @@ class Worker {
       // 끼어들기: 일하는 중 받은 줄 선 지시는 새 세션에서 다시 보낸다 (정상 끼어들기와 같다)
       this.rt.closeKeepingQueued()
       this.applyPendingRestart()
+      if (this.followUps.size === 0) {
+        if (!this.rt.isBusy) return this.finishCanceled()
+        this.isRunning = true
+        if (!this.rt.isOpen) this.start()
+        this.watchFirstResponse()
+        return
+      }
     }
-    if (followUp) this.send(followUp.text, followUp.attachments)
+    // 기다리는 사이 이 말을 취소했으면(followUps에서 빠짐) 보내지 않는다
+    if (followUp && this.followUps.delete(followId)) this.send(followUp.text, followUp.attachments, false, followId)
+  }
+
+  /**
+   * 아직 시작하지 않은 지시 하나를 회수한다. queued = 줄에서만 빠짐(하던 일은 그대로),
+   * cut = 회수했지만 하던 일이 이미 끊겼거나 남은 일이 없음 → 부른 쪽이 cancelRunning으로 마무리한다, null = 이미 시작했다
+   */
+  async cancelQueued(sendId: string): Promise<'queued' | 'cut' | null> {
+    if (this.followUps.delete(sendId)) return 'cut'
+    const isBreaking = this.stopping !== null
+    const r = await this.rt.cancelQueued(sendId)
+    if (!r) return null
+    return isBreaking || r === 'idle' ? 'cut' : 'queued'
+  }
+
+  /** 처리 중인 말을 취소한다. note가 있으면 끊은 뒤 그 안내로 남은 일을 이어 가고, 없으면 줄 선 지시로 넘어가거나 쉰다 */
+  async cancelRunning(note: FollowUp | null) {
+    // 대표가 일 전체를 멈추는 중이면 그쪽이 마무리한다
+    if (this.stopping === 'stop') return
+    // 이미 끊는 중이거나, 끊긴 결과가 먼저 와서 엔진이 놀고 있으면 다시 끊지 않는다
+    if (this.isRunning && (this.stopping || !this.rt.isBusy)) {
+      if (note) this.send(note.text, note.attachments, false, note.id)
+      else if (this.stopping) this.stopping = 'cancel'
+      else if (this.followUps.size === 0) this.finishCanceled()
+      return
+    }
+    if (note) return this.interrupt(note)
+    if (!this.isRunning || !this.rt.isOpen) return this.finishCanceled()
+    await this.breakTurn('cancel')
+  }
+
+  /** 취소로 할 일이 없어짐 — 손을 놓고 다음 일을 받게 한다 */
+  private finishCanceled(usage: Partial<Staff> = {}) {
+    this.clearFirstResponseTimer()
+    this.slashPending = null
+    this.isRunning = false
+    this.clearDraft()
+    this.hideBackground()
+    this.hooks.update(this.staff.id, { status: 'idle', activity: '', ...usage })
+    this.hooks.stopped(this.staff.id, true)
+    this.applyPendingRestart()
   }
 
   /** 대화가 길어졌으면 새 대화로 시작하고, 지시 앞에 직전 보고를 인수인계로 붙인다 (이전 대화는 기록에 그대로 남는다) */
@@ -487,7 +551,7 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', s.provider === 'claude' ? t('staff.stepsGuide') : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,
@@ -506,7 +570,7 @@ class Worker {
         if (mustAsk) return this.askApproval(toolName, input, signal)
         const isAllowed =
           !isBrowserAutoGrant &&
-          ((toolName.startsWith(OFFICE_TOOL_PREFIX) && (toolName !== `${OFFICE_TOOL_PREFIX}capture_screen` || this.hooks.isScreenCaptureOn() || s.equipment.allowedTools.includes(toolName))) ||
+          (toolName === STEPS_TOOL || (toolName.startsWith(OFFICE_TOOL_PREFIX) && (toolName !== `${OFFICE_TOOL_PREFIX}capture_screen` || this.hooks.isScreenCaptureOn() || s.equipment.allowedTools.includes(toolName))) ||
           s.equipment.allowedTools.some((t) => toolName === t || toolName.startsWith(`mcp__${t}__`)) ||
           (command !== null && s.equipment.allowedTools.includes(READ_ONLY_BASH) && isReadOnlyCommand(command)) ||
           // 등록된 참고 문서를 읽는 건 결재 없이 ("모두 결재" 직원도)
@@ -556,6 +620,11 @@ class Worker {
           this.hooks.log(s.id, 'tool', `위험 경로 쓰기: ${summarizeInput(toolInput, toolName)}`.slice(0, ACTIVITY_MAX))
           if (this.hooks.isAutonomous(s.id)) return { deny: t('staff.deny.autonomous', { action: `${toolName}: ${summarizeInput(toolInput, toolName).slice(0, 200)}` }) }
           return { ask: true }
+        }
+        // 단계 목록은 기록 한 줄이 아니라 단계 카드로 보인다 (도우미 것은 직원의 단계가 아니다)
+        if (toolName === STEPS_TOOL) {
+          if (!fromHelper) this.hooks.steps?.(s.id, toolInput)
+          return null
         }
         const text = `${toolDisplayName(toolName)} ${summarizeInput(toolInput, toolName)}`.slice(0, ACTIVITY_MAX)
         this.hooks.update(s.id, { activity: text })
@@ -706,10 +775,12 @@ class Worker {
       if (this.stopping) {
         const kind = this.stopping
         this.stopping = null
-        if (kind === 'resume') {
-          this.hooks.update(id, { costUsd: this.staff.costUsd, tokensIn: this.staff.tokensIn, tokensOut: this.staff.tokensOut })
+        const spent = { costUsd: this.staff.costUsd, tokensIn: this.staff.tokensIn, tokensOut: this.staff.tokensOut }
+        if (kind === 'resume' || (kind === 'cancel' && (this.rt.isBusy || this.followUps.size > 0))) {
+          this.hooks.update(id, spent)
           return
         }
+        if (kind === 'cancel') return this.finishCanceled(spent)
         this.isRunning = false
         this.hideBackground()
         this.hooks.update(id, { status: 'idle', activity: '', costUsd: this.staff.costUsd, tokensIn: this.staff.tokensIn, tokensOut: this.staff.tokensOut })
@@ -815,12 +886,20 @@ export class HiredStaffManager {
     return this.workers.get(staffId)?.isWorking ?? false
   }
 
-  instruct(staffId: string, text: string, attachments: Attachment[] = [], fresh = false) {
-    this.workers.get(staffId)?.send(text, attachments, fresh)
+  instruct(staffId: string, text: string, attachments: Attachment[] = [], fresh = false, sendId?: string) {
+    this.workers.get(staffId)?.send(text, attachments, fresh, sendId)
   }
 
-  interrupt(staffId: string, followUp?: { text: string; attachments: Attachment[] }) {
+  interrupt(staffId: string, followUp?: FollowUp) {
     return this.workers.get(staffId)?.interrupt(followUp)
+  }
+
+  async cancelQueued(staffId: string, sendId: string) {
+    return (await this.workers.get(staffId)?.cancelQueued(sendId)) ?? null
+  }
+
+  async cancelRunning(staffId: string, note: FollowUp | null) {
+    await this.workers.get(staffId)?.cancelRunning(note)
   }
 
   /** 처리 중인 지시 뒤에 줄 선 지시 수 */

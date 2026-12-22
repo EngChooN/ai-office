@@ -24,6 +24,8 @@ import { findSecretaryHits, stepIndex } from '@shared/chatFind'
 import { SearchField, useSearchHighlight } from '../ChatExtras'
 import { Banner, Clamp } from '../staffPanel/parts'
 import { CopyMenuBubble } from '../talkKit'
+import { StepsCard } from '../StepsCard'
+import { CancelButton, StopButton } from '../StopControls'
 import { TypingDots } from '@/components/typing-dots'
 import { continuesRun } from '@shared/chatRun'
 
@@ -154,6 +156,13 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
       </div>
     )
   if (m.role === 'me') return <MyBubble message={m} isContinued={isContinued} />
+  if (m.steps)
+    return (
+      <div className="flex w-full min-w-0 flex-col">
+        {!isContinued && <Who ts={m.ts} />}
+        <StepsCard steps={m.steps} />
+      </div>
+    )
   const hasBox = Boolean(m.card || m.approvalIds)
   const bubble = (m.text.trim() || m.isError) && (
         <CopyMenuBubble
@@ -212,7 +221,8 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
 /** 내 말풍선: 차례를 기다리는 동안은 흐리게 + '차례 기다림 · n번째' 줄 */
 function MyBubble({ message: m, isContinued }: { message: SecretaryMessage; isContinued: boolean }) {
   const isQueued = useQueuePosition(m.id) > 0
-  const bubble = m.text.trim() && <CopyMenuBubble text={m.text} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', isQueued && 'opacity-60')}>{m.text}</CopyMenuBubble>
+  const isAnswering = useOffice((s) => s.secretary?.answering === m.id)
+  const bubble = m.text.trim() && <CopyMenuBubble text={m.text} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] whitespace-pre-wrap [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', (isQueued || m.isCanceled) && 'opacity-60')}>{m.text}</CopyMenuBubble>
   return (
     <div className="ml-auto flex max-w-[min(560px,88%)] min-w-0 flex-col items-end">
       {!isContinued && <Who isMe ts={m.ts} />}
@@ -235,6 +245,8 @@ function MyBubble({ message: m, isContinued }: { message: SecretaryMessage; isCo
           <QueuedBadge msgId={m.id} />
         </div>
       )}
+      {isAnswering && <CancelButton isStarted onCancel={() => window.office.secretaryCancelAsk(m.id)} className="mt-1" />}
+      {m.isCanceled && <span className="text-muted-foreground mt-1 text-xs phone:text-sm">{t('sent.canceled')}</span>}
     </div>
   )
 }
@@ -334,9 +346,12 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
       {isBusy && (
         <div className="mo-rise flex min-w-0 flex-col">
           <Who ts={Date.now()} />
-          <span role="status" className="text-muted-foreground bg-(--fill) self-start rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm phone:text-base">
+          <div className="flex flex-wrap items-center gap-2">
+          <span role="status" className="text-muted-foreground bg-(--fill) rounded-[18px] rounded-tl-[4px] px-3 py-2 text-sm phone:text-base">
             {activity || t('secretary.thinking').replace(/…$/, '')} <TypingDots className="ml-0.5 align-middle" />
           </span>
+          <StopButton onStop={() => window.office.secretaryStop()} />
+          </div>
         </div>
       )}
       <div ref={endRef} />

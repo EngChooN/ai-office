@@ -52,6 +52,7 @@ const AWAY_TIMEOUT_MS = 60_000
 import { lastProviderStatus, providerStatus } from './setup'
 import { isRemoteCall } from './remoteContext'
 import { engineGuide } from '../shared/engineModel'
+import { parseSteps, type CancelSentResult } from '../shared/workSteps.ts'
 const SECRETARY_MODEL = 'sonnet'
 // 12턴·$0.5로는 여러 직원·카드를 훑는 긴 질문이 중간에 멈췄다 — 턴과 비용을 같은 비율로 두 배 (턴당 약 $0.04 그대로). 그래도 걸리면 [이어서 하기]
 const MAX_TURNS = 24
@@ -164,6 +165,13 @@ export class Secretary {
   private queue = new AskQueue()
   private turnRemote = false
   private generation = 0
+  /** 질문(턴)마다 올린다 — 취소·중지로 올리면 그 턴의 남은 이벤트를 버리고 다음 질문으로 간다 */
+  private turnSeq = 0
+  /** 지금 답하는 질문의 'me' 메시지 id (이어 하기면 0) */
+  private turnMsgId = 0
+  /** 지금 답의 단계 카드 메시지 id */
+  private stepsMsgId: number | null = null
+  private toolsHandle: LocalMcpHandle | null = null
   /** 마지막 질문 한 건에 쓴 토큰 (측정용) */
   lastTurnTokens = 0
   private turnTools = 0
@@ -243,7 +251,7 @@ export class Secretary {
     const sum = this.summary
     const covered = sum ? this.messages.filter((m) => m.id <= sum.upTo && m.role !== 'notice') : []
     const range = sum && covered.length ? { summaryFrom: covered[0].ts, summaryTo: sum.coveredTs, summaryCount: covered.length } : {}
-    return { ...EMPTY_SECRETARY, messages: this.messages.slice(-MESSAGES_SHOWN), isBusy: this.isBusy, activity: this.activity, usageTodayTokens: u.tokensIn + u.tokensOut, isLimited: this.isLimited(), summary: sum?.text ?? '', ...range, queued: this.queue.ids() }
+    return { ...EMPTY_SECRETARY, messages: this.messages.slice(-MESSAGES_SHOWN), isBusy: this.isBusy, activity: this.activity, usageTodayTokens: u.tokensIn + u.tokensOut, isLimited: this.isLimited(), summary: sum?.text ?? '', ...range, queued: this.queue.ids(), ...(this.isBusy && this.turnMsgId ? { answering: this.turnMsgId } : {}) }
   }
 
   /** 토큰 한도(일·주·월) 중 하나라도 100%에 닿았는지 — 닿으면 조회·사용법 답만 (제안·AI 조회·대신 답하기는 쉰다) */
@@ -313,6 +321,65 @@ export class Secretary {
     if (!this.isBusy) void this.next()
     else this.changed()
     return dropped.length ? { ok: true, dropped } : { ok: true }
+  }
+
+  /** 보낸 질문 하나 취소: 차례를 기다리면 말풍선째 빼고, 답하는 중이면 멈추고 '취소됨'으로 남긴다. 이미 끝난 질문이면 아무것도 하지 않는다 */
+  cancelAsk(msgId: number): CancelSentResult {
+    if (this.cancelQueued(msgId)) return 'retracted'
+    if (!this.isBusy || !msgId || msgId !== this.turnMsgId) return 'gone'
+    this.patchMessage(msgId, { isCanceled: true })
+    this.breakTurn()
+    return 'canceled'
+  }
+
+  /** 지금 하는 답을 멈춘다 (대화와 차례를 기다리는 질문은 그대로). 쉬는 중이면 false */
+  stopAnswer(): boolean {
+    if (!this.isBusy) return false
+    this.add({ role: 'notice', text: t('secretary.stopped') })
+    this.breakTurn()
+    return true
+  }
+
+  /** 지금 턴을 끊고 다음 질문으로. 이 턴이 올린 확인 카드 중 아직 누르지 않은 것은 닫는다 (가구 되돌리기 카드는 앱이 올린 것이라 둔다) */
+  private breakTurn() {
+    this.turnSeq++
+    this.pendingResumeId = null
+    this.q?.close()
+    this.q = null
+    this.toolsHandle?.dispose()
+    this.toolsHandle = null
+    this.endSteps()
+    for (const m of this.messages) {
+      if (m.id <= this.turnStartId || m.card?.status !== 'pending') continue
+      if (m.card.steps.some((s) => s.method === 'restoreGridItems')) continue
+      this.desk.cancel(m.card.id)
+    }
+    void this.next()
+  }
+
+  private patchMessage(id: number, patch: Partial<SecretaryMessage>) {
+    const cur = this.messages.find((m) => m.id === id)
+    if (!cur) return false
+    const next = { ...cur, ...patch }
+    this.messages = this.messages.map((m) => (m.id === id ? next : m))
+    db.updateSecretaryMessage(next)
+    this.changed()
+    return true
+  }
+
+  /** 단계 카드를 올리거나 같은 카드를 고친다 */
+  private showSteps(input: unknown) {
+    const items = parseSteps(input)
+    if (!items) return false
+    const steps = { items, isLive: true }
+    if (this.stepsMsgId === null || !this.patchMessage(this.stepsMsgId, { steps })) this.stepsMsgId = this.add({ role: 'secretary', text: '', steps }).id
+    return true
+  }
+
+  private endSteps() {
+    const steps = this.messages.find((m) => m.id === this.stepsMsgId)?.steps
+    if (this.stepsMsgId !== null && steps) this.patchMessage(this.stepsMsgId, { steps: { ...steps, isLive: false } })
+    this.stepsMsgId = null
   }
 
   /** 차례를 기다리는 질문 하나 빼기 (그 말풍선도 지운다). 이미 답을 시작했으면 false */
@@ -429,6 +496,8 @@ export class Secretary {
     this.generation++
     this.pendingResumeId = null
     this.queue.clear()
+    this.endSteps()
+    this.turnMsgId = 0
     this.q?.close()
     this.q = null
     this.isBusy = false
@@ -440,17 +509,20 @@ export class Secretary {
     const item = this.queue.shift()
     if (!item?.text) {
       this.turnRemote = false
+      this.turnMsgId = 0
       this.isBusy = false
       this.activity = ''
       this.changed()
       return
     }
-    await this.turn(item.text, item.remote, null, item.attachments ?? [])
+    await this.turn(item.text, item.remote, null, item.attachments ?? [], item.msgId)
   }
 
   /** 질문 하나(또는 이어 하기 한 번)에 답하고 다음 질문으로 */
-  private async turn(text: string, remote: boolean, resume: SecretaryResume | null, attachments: Attachment[] = []) {
+  private async turn(text: string, remote: boolean, resume: SecretaryResume | null, attachments: Attachment[] = [], msgId = 0) {
     const gen = this.generation
+    const seq = ++this.turnSeq
+    this.turnMsgId = msgId
     this.turnRemote = remote
     this.isBusy = true
     this.activity = '생각하는 중…'
@@ -462,7 +534,8 @@ export class Secretary {
     this.turnStartId = this.messages.at(-1)?.id ?? 0
     this.changed()
     await this.answer(resume ? resumePrompt(resume, this.recentContext().includes(resume.question)) : `대표의 새 질문: ${text}`, attachments)
-    if (gen === this.generation) {
+    if (gen === this.generation && seq === this.turnSeq) {
+      this.endSteps()
       this.pendingResumeId = null
       void this.maybeSummarize()
       void this.next()
@@ -513,11 +586,17 @@ export class Secretary {
     const status = wrapDocument('지금 사무실 (요약 — 이걸로 답할 수 있으면 다시 조회하지 않는다)', compactOverview(this.office.snapshot(), 'all'))
     // 질문마다 새 토큰 — 끝나면 폐기한다
     // 앱을 켠 직후면 도구 서버가 뜰 때까지 기다린다 (못 뜨면 안내 문구로 끝낸다)
-    if (!(await whenLocalMcpReady())) {
+    const seq = this.turnSeq
+    const startGen = this.generation
+    const isReady = await whenLocalMcpReady()
+    // 기다리는 사이 취소·중지했으면 시작하지 않는다
+    if (seq !== this.turnSeq || startGen !== this.generation) return
+    if (!isReady) {
       this.add({ role: 'secretary', text: t('mcp.notReady'), isError: true })
       return
     }
     const toolsHandle = this.tools()
+    this.toolsHandle = toolsHandle
     // 붙인 파일: 그림은 AI가 직접 보게, 글 파일은 앞부분 내용을 붙이고, 나머지는 이름·크기만 (비서는 파일 읽기 도구가 없다)
     const attachNote = secretaryAttachPrompt(attachments, readAttachmentTexts(attachments))
     const images = attachments.filter(isSecretaryImage).map((a) => ({ path: a.path, mime: a.mime }))
@@ -539,17 +618,18 @@ export class Secretary {
     let gotResult = false
     try {
       for await (const m of q.events) {
-        if (gen !== this.generation) continue
+        if (gen !== this.generation || seq !== this.turnSeq) continue
         if (m.type === 'result') gotResult = true
         if (this.pendingResumeId !== null && startsWork(m.type)) this.resumeStarted()
         this.handle(m)
       }
     } catch (e) {
       // 결과를 이미 받은 뒤 프로세스가 오류로 끝나는 경우(상한 도달 시 SDK가 던진다)는 이미 안내했으니 또 띄우지 않는다
-      if (gen === this.generation && !gotResult) this.add({ role: 'secretary', text: '답하지 못했어요. 다시 보내 볼까요?', isError: true })
+      if (gen === this.generation && seq === this.turnSeq && !gotResult) this.add({ role: 'secretary', text: '답하지 못했어요. 다시 보내 볼까요?', isError: true })
       console.error('[secretary]', e)
     } finally {
       toolsHandle.dispose()
+      if (this.toolsHandle === toolsHandle) this.toolsHandle = null
       if (this.q === q) this.q = null
     }
   }
@@ -572,7 +652,7 @@ export class Secretary {
       this.turnTools++
       this.turnSteps = addStep(this.turnSteps, toolKind(m.name))
       const input = m.input as { method?: string; doc?: string }
-      this.activity = m.name.endsWith('propose') || m.name.endsWith('propose_edit') ? '확인 카드를 만드는 중…' : m.name.endsWith('read_guide') ? '사용법을 찾아보는 중…' : m.name.endsWith('overview') ? '사무실 현황을 보는 중…' : m.name.endsWith('staff_detail') ? '직원 정보를 보는 중…' : m.name.endsWith('period_summary') ? '기간 기록을 모으는 중…' : m.name.endsWith('arrange_office') ? '배치안을 만드는 중…' : m.name.endsWith('office_layout') ? '사무실 배치를 보는 중…' : (ACTIVITY[input.method ?? ''] ?? '살펴보는 중…')
+      this.activity = m.name.endsWith('__steps') ? '단계를 정리하는 중…' : m.name.endsWith('propose') || m.name.endsWith('propose_edit') ? '확인 카드를 만드는 중…' : m.name.endsWith('read_guide') ? '사용법을 찾아보는 중…' : m.name.endsWith('overview') ? '사무실 현황을 보는 중…' : m.name.endsWith('staff_detail') ? '직원 정보를 보는 중…' : m.name.endsWith('period_summary') ? '기간 기록을 모으는 중…' : m.name.endsWith('arrange_office') ? '배치안을 만드는 중…' : m.name.endsWith('office_layout') ? '사무실 배치를 보는 중…' : (ACTIVITY[input.method ?? ''] ?? '살펴보는 중…')
       this.changed()
       return
     }
@@ -581,7 +661,7 @@ export class Secretary {
     db.insertUsage(SECRETARY_ID, delta.cost, delta.tokensIn, delta.tokensOut)
     this.lastTurnTokens = delta.tokensIn + delta.tokensOut
     // 도구를 여러 번 쓴 답만 "이번 답 n 토큰"
-    const last = [...this.messages].reverse().find((x) => x.role === 'secretary' && !x.card)
+    const last = [...this.messages].reverse().find((x) => x.role === 'secretary' && !x.card && !x.steps)
     if (last) {
       const next = { ...last, tokens: delta.tokensIn + delta.tokensOut }
       this.messages = this.messages.map((x) => (x.id === last.id ? next : x))
@@ -634,6 +714,12 @@ export class Secretary {
     // 토큰: 자주 쓰는 것만 인자 모양을 싣고 나머지는 이름만 (틀리게 부르면 오류 답에 모양이 온다)
     const changeGuide = [...changeMethods.filter((m) => COMMON_CHANGES.has(m)).map((m) => `${m}${SECRETARY_SIGNATURES[m] ?? '()'}`), `그 밖: ${changeMethods.filter((m) => !COMMON_CHANGES.has(m)).join(', ')}`].join('\n')
     return registerLocalMcp('secretary', 'secretary', [
+        defineTool(
+          'steps',
+          '할 일이 3단계 이상일 때만: 단계 목록을 카드로 보여 준다. 시작할 때 전체를 한 번, 단계가 끝날 때마다 전체 목록을 다시 보내면 같은 카드가 바뀐다. 짧은 조회·답에는 쓰지 않는다.',
+          { steps: z.array(z.object({ text: z.string(), status: z.enum(['todo', 'doing', 'done']) })).min(1).max(12) },
+          async (input) => text(this.showSteps(input) ? '단계 카드를 고쳤어요. 이어서 하세요.' : '단계가 비어 있어요.'),
+        ),
         defineTool(
           'overview',
           '사무실 현황을 짧게. section: all(직원+결재 대기, 기본) · people(직원 상태) · approvals(결재·질문·기획 대기와 id) · tasks(열린 업무 카드와 id) · org(팀·프로젝트·멤버와 id) · schedules(예약 업무 전부와 id) · settings(설정·완전 자율·이번 달 비용). 질문에 필요한 section만.',

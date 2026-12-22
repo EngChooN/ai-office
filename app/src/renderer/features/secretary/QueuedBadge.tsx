@@ -21,7 +21,7 @@ export function QueuedBadge({ msgId }: { msgId: number }) {
   return (
     <span className="text-muted-foreground flex flex-wrap items-center justify-end gap-2 text-xs phone:text-base">
       <StateBadge tone="pause">{t('secretary.queue.position', { n })}</StateBadge>
-      <Button size="sm" variant="ghost" aria-label={t('secretary.queue.cancelLabel')} onClick={() => void window.office.secretaryCancelQueued(msgId)}>
+      <Button size="sm" variant="ghost" aria-label={t('secretary.queue.cancelLabel')} onClick={() => void window.office.secretaryCancelAsk(msgId)}>
         {t('secretary.queue.cancel')}
       </Button>
       {n === 1 && queued.length >= 2 && (

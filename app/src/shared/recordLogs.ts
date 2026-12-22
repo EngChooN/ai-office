@@ -33,7 +33,7 @@ function lowerBound(logs: readonly LogEntry[], beforeId: number) {
 }
 
 /**
- * 이미 가진 기록(a)에 새로 읽은 기록(b)을 합친다. 둘 다 id 오름차순, 같은 id는 a를 남긴다.
+ * 이미 가진 기록(a)에 새로 읽은 기록(b)을 합친다. 둘 다 id 오름차순, 같은 id는 a를 남기되 내용이 바뀌는 기록(단계 카드·취소 표시)은 새로 읽은 쪽으로 바꾼다.
  * 새로 더할 것이 없으면 a를 그대로 돌려줘 다시 그리지 않게 한다
  */
 export function mergeLogs(a: readonly LogEntry[], b: readonly LogEntry[]): readonly LogEntry[] {
@@ -43,6 +43,8 @@ export function mergeLogs(a: readonly LogEntry[], b: readonly LogEntry[]): reado
   if (b[0].id > a[a.length - 1].id) return [...a, ...b]
   if (b[b.length - 1].id < a[0].id) return [...b, ...a]
   const have = new Set(a.map((l) => l.id))
+  const changed = new Map(b.flatMap((l) => (have.has(l.id) && (l.steps || l.isCanceled) ? [[l.id, l]] : [])))
+  if (changed.size && a.some((l) => changed.has(l.id) && JSON.stringify(changed.get(l.id)) !== JSON.stringify(l))) a = a.map((l) => changed.get(l.id) ?? l)
   const fresh = b.filter((l) => !have.has(l.id))
   if (fresh.length === 0) return a
   return [...a, ...fresh].sort((x, y) => x.id - y.id)
@@ -61,6 +63,25 @@ export function mergeRecent(prev: LoadedRecord | null, r: LoadedRecord): LoadedR
   if (r.hasMore && r.logs.length > 0 && r.logs[0].id > last.id) return { logs: r.logs, hasMore: true }
   const logs = mergeLogs(prev.logs, r.logs)
   return logs === prev.logs ? prev : { ...prev, logs }
+}
+
+/**
+ * 불러온 기록에 실시간으로 온 기록을 얹는다: 뒤 기록은 이어 붙이고, 이미 있는 기록이 바뀌어 왔으면(단계 카드·취소) 제자리에서 갈아 끼우고, 회수한 말은 뺀다
+ */
+export function withLiveLogs(base: readonly LogEntry[], live: readonly LogEntry[]): readonly LogEntry[] {
+  if (!live.length) return base
+  const byId = new Map(live.map((l) => [l.id, l]))
+  const lastId = base.at(-1)?.id ?? 0
+  const isChanged = base.some((l) => byId.has(l.id) && (byId.get(l.id)!.steps || byId.get(l.id)!.isCanceled || byId.get(l.id)!.isRetracted))
+  const head = isChanged ? base.map((l) => byId.get(l.id) ?? l).filter((l) => !l.isRetracted) : base
+  const tail = live.filter((l) => l.id > lastId && !l.isRetracted)
+  return tail.length ? [...head, ...tail] : head
+}
+
+/** 실시간 기록을 쌓는다 — 같은 id면 제자리에서 바꾼다 (회수한 말은 표시만 남겨 withLiveLogs가 불러온 기록에서도 빼게 한다) */
+export function pushLiveLog(live: readonly LogEntry[], entry: LogEntry, max: number): LogEntry[] {
+  if ((entry.steps || entry.isCanceled || entry.isRetracted) && live.some((l) => l.id === entry.id)) return live.map((l) => (l.id === entry.id ? entry : l))
+  return [...live.slice(-max + 1), entry]
 }
 
 /** 날짜 구분선을 나눌 그 기기의 날짜 (YYYY-M-D) */
