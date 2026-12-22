@@ -13,6 +13,7 @@ export default {
   'sent.cancelAll': { ko: '모두 취소', en: 'Cancel for all', ja: 'すべて取り消す', zh: '全部取消' },
   'sent.canceled': { ko: '취소됨', en: 'Canceled', ja: '取り消し済み', zh: '已取消' },
   'sent.canceledBy': { ko: '{name} 취소됨', en: 'Canceled for {name}', ja: '{name} 取り消し済み', zh: '{name} 已取消' },
+  'sent.stopped': { ko: '답을 멈춤', en: 'Reply stopped', ja: '回答を停止', zh: '已停止回答' },
   'sent.cancelTitle': { ko: '아직 시작하지 않은 말이라 보내지 않은 것으로 해요', en: 'Not started yet — takes this message back', ja: 'まだ始まっていないので、送らなかったことにします', zh: '尚未开始，将撤回这条消息' },
   'sent.cancelStartedTitle': { ko: '이 말만 멈추고, 그전에 하던 일은 이어서 해요', en: 'Stops only this message; earlier work continues', ja: 'この依頼だけ止めて、前からの作業は続けます', zh: '只停止这条消息，之前的工作会继续' },
   'sent.gone': { ko: '이미 끝난 말이라 취소할 수 없어요', en: 'This one has already finished, so it can’t be canceled', ja: 'すでに終わっているため取り消せません', zh: '这条已处理完，无法取消' },

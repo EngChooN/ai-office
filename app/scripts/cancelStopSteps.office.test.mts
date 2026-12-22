@@ -357,6 +357,49 @@ test('늦은 회수 답 전에 앞일이 끝났으면 손을 놓고 다음 지�
   assert.equal(staff(a).status, 'working')
 }))
 
+/** 회수 답을 기다리는 사이 세션이 닫히고, 줄 선 말이 새 번호로 새 세션에 넘어갔다 */
+async function sessionSwapped() {
+  const { a, l, asks: old } = await withQueued()
+  const run = rt(a) as unknown as { inbox: { uuid: string }[]; closeKeepingQueued(): void; start(): void }
+  const canceled = office.cancelSent(a, { logId: l.id })
+  await flush()
+  run.closeKeepingQueued()
+  run.start()
+  // 앞에 다른 지시가 있어 새 세션에서도 이 말은 줄 서 있다
+  const uuid = run.inbox[0].uuid
+  run.inbox = []
+  ;(run as unknown as { pending: { replace(ids: string[]): void } }).pending.replace(['앞 지시', uuid])
+  const asked: string[] = []
+  const answers: ((v: boolean) => void)[] = []
+  ;(run as unknown as { q: unknown }).q = { cancelAsyncMessage: (id: string) => (asked.push(id), new Promise<boolean>((r) => answers.push(r))), close() {} }
+  return { a, old, canceled, uuid, asked, answers }
+}
+
+for (const [name, late] of [['성공', true], ['실패', false]] as const)
+  test(`회수 답을 기다리는 사이 세션이 바뀌면 옛 세션의 늦은 ${name} 답은 버리고 새 번호로 다시 확인한다`, async () => {
+    const { a, old, canceled, uuid, asked, answers } = await sessionSwapped()
+    old[0].resolve(late)
+    await flush()
+    assert.deepEqual(asked, [uuid], '새 세션에 새 번호로 묻는다')
+    assert.ok(instructionOf(a, '줄 선 말'), '새 세션이 답하기 전에는 지우지 않는다')
+    assert.equal(rt(a).interrupts, 0, '옛 답으로 하던 일을 끊지 않는다')
+    answers[0](true)
+    assert.equal(await canceled, 'retracted')
+    assert.equal(instructionOf(a, '줄 선 말'), undefined)
+    assert.equal(rt(a).interrupts, 0)
+  })
+
+test('세션이 바뀐 뒤 새 세션이 이미 그 말을 처리 중이면 회수가 아니라 멈춘다', async () => {
+  const { a, old, canceled, answers } = await sessionSwapped()
+  old[0].resolve(true)
+  await flush()
+  answers[0](false)
+  await flush()
+  assert.equal(rt(a).interrupts, 1)
+  assert.equal(await canceled, 'canceled')
+  assert.equal(instructionOf(a, '줄 선 말')?.isCanceled, true, '지우지 않고 취소됨으로 남긴다')
+})
+
 test('단계 카드: 다른 방에서 끼어들면 앞 카드는 닫히고 새 지시의 방에 새 카드가 생긴다', async () => {
   const { a, team } = await setup()
   await office.sendChat('@정리드 화면 고치기', undefined, team, 'wait')
@@ -530,6 +573,139 @@ test("비서 '지금 끼어들기': 막 시작한 순간·연달아 눌러도 �
   assert.equal(runs.length, 1)
   assert.match(runs[0].prompt, /대표의 새 질문: 급한 둘/)
   assert.equal(state().answering, idOf(state(), '급한 둘'))
+  sec.stop()
+})
+
+const done = { type: 'result', subtype: 'success', costUsd: 0, tokensIn: 1, tokensOut: 1 }
+const byText = (s: SecretaryState, text: string) => s.messages.find((m) => m.role === 'me' && m.text === text)
+
+test('비서: 연달아 끼어들어 답 없이 밀려난 말은 표시만 남고 다음 답·요약에 들어가지 않는다 (앱을 다시 켜도)', async () => {
+  const { sec, runs, state } = secretarySetup()
+  sec.ask('첫 질문')
+  await flush()
+  for (const q of ['밀린 하나', '밀린 둘', '마지막 말']) sec.ask(q, undefined, 'now')
+  await settle()
+  for (const q of ['첫 질문', '밀린 하나', '밀린 둘']) assert.equal(byText(state(), q)?.stopped, 'none', q)
+  assert.equal(byText(state(), '마지막 말')?.stopped, undefined)
+  assert.doesNotMatch(runs.at(-1)!.prompt, /첫 질문|밀린/)
+  runs.at(-1)!.push({ type: 'text', text: '마지막 답' })
+  runs.at(-1)!.push(done)
+  runs.at(-1)!.end()
+  await settle()
+  sec.stop()
+
+  const again = secretarySetup()
+  assert.equal(byText(again.state(), '밀린 하나')?.stopped, 'none')
+  again.sec.ask('다시 켠 뒤 질문')
+  await flush()
+  assert.match(again.runs[0].prompt, /마지막 답/)
+  assert.doesNotMatch(again.runs[0].prompt, /첫 질문|밀린/)
+  // 요약도 같은 앞 대화(prior)에서 고른다
+  const prior = (again.sec as unknown as { prior(): { text: string }[] }).prior()
+  assert.deepEqual(prior.map((m) => m.text), ['마지막 말', '마지막 답'])
+  again.sec.stop()
+})
+
+test('비서: 답하던 중 끼어들면 답한 데까지는 멈춘 말로 적어 참고하고, 다 답한 뒤면 표시하지 않는다', async () => {
+  const { sec, runs, state } = secretarySetup()
+  sec.ask('반쯤 답한 질문')
+  await flush()
+  runs[0].push({ type: 'text', text: '앞부분 답' })
+  await flush()
+  sec.ask('끼어든 말', undefined, 'now')
+  await settle()
+  assert.equal(byText(state(), '반쯤 답한 질문')?.stopped, 'partial')
+  assert.match(runs[1].prompt, /반쯤 답한 질문 \(대표가 끼어들어 답을 멈춘 말[^\n]*\n[^\n]*앞부분 답/)
+  runs[1].push({ type: 'text', text: '다 한 답' })
+  runs[1].push(done)
+  await flush()
+  sec.ask('또 끼어든 말', undefined, 'now')
+  await settle()
+  assert.equal(byText(state(), '끼어든 말')?.stopped, undefined)
+  sec.stop()
+})
+
+/** 한도에 걸려 멈춘 뒤 [이어서 하기]로 다시 시작한 비서 */
+async function resumed() {
+  const s = secretarySetup()
+  const tool = (name: string) => ({ type: 'tool', name: `mcp__secretary__${name}`, input: {} })
+  s.sec.ask('팀별로 정리해 줘')
+  await flush()
+  s.runs[0].push(tool('overview'))
+  s.runs[0].push({ ...done, subtype: 'max_turns' })
+  s.runs[0].end()
+  await settle()
+  const lastNotice = () => s.state().messages.filter((m) => m.role === 'notice').at(-1)!
+  const press = async () => {
+    assert.deepEqual(s.sec.resume(lastNotice().id), { ok: true })
+    await flush()
+  }
+  await press()
+  const inner = s.sec as unknown as {
+    showSteps(x: unknown): boolean
+    add(m: unknown): void
+    desk: { propose(x: unknown): { card: { id: string; status: string } } }
+  }
+  const card = (title: string) => {
+    const r = inner.desk.propose({ title, steps: [{ method: 'updateSettings', args: [{}] }] })
+    assert.ok(r.card, JSON.stringify(r))
+    inner.add({ role: 'secretary', text: '', card: r.card })
+    return r.card
+  }
+  return { ...s, tool, lastNotice, press, inner, card }
+}
+
+test('비서: 시작한 이어 하기에 끼어들면 한 일·닫은 카드·남은 일을 알리고, 다시 이어 하면 한 일은 되풀이하지 않는다', async () => {
+  const { sec, runs, state, tool, lastNotice, press, inner, card } = await resumed()
+  runs[1].push(tool('propose'))
+  await flush()
+  const ran = card('이미 실행한 카드')
+  sec.cancel(ran.id) // 대표가 이미 처리한 카드 (대기 중이 아님)
+  card('못 누른 카드')
+  inner.showSteps({ steps: [{ text: '조회', status: 'done' }, { text: '표로 정리', status: 'doing' }, { text: '보고', status: 'todo' }] })
+  sec.ask('급한 말', undefined, 'now')
+  await settle()
+  const n = lastNotice()
+  assert.match(n.text, /사무실 조회 1번 · 확인 카드 만들기 1번 했어요/)
+  assert.match(n.text, /실행되지 않았어요: 못 누른 카드/)
+  assert.match(n.text, /남은 일: 표로 정리 · 보고/)
+  assert.deepEqual([n.resume?.cards, n.resume?.closed, n.resume?.round], [['이미 실행한 카드'], ['못 누른 카드'], 2])
+  assert.match(runs[2].prompt, /대표의 새 질문: 급한 말/)
+  runs[2].push({ type: 'text', text: '급한 답' })
+  runs[2].push(done)
+  runs[2].end()
+  await settle()
+  assert.equal(state().isBusy, false)
+  await press()
+  assert.match(runs[3].prompt, /이미 만든 확인 카드: "이미 실행한 카드" — 같은 카드를 다시 만들지 않습니다/)
+  assert.match(runs[3].prompt, /닫혀서 실행되지 않은 확인 카드: "못 누른 카드"/)
+  assert.match(runs[3].prompt, /끝나지 않은 단계: 표로 정리 · 보고/)
+  // 이어 하기를 다 썼으면 버튼 없이 안내만
+  runs[3].push({ type: 'text', text: '이어서 볼게요' })
+  await flush()
+  assert.equal(sec.stopAnswer(), true)
+  await settle()
+  assert.equal(lastNotice().resume, undefined)
+  assert.match(lastNotice().text, /남은 일: 팀별로 정리해 줘\n남은 일은 나눠서/)
+  sec.stop()
+})
+
+test('비서: 시작한 이어 하기를 중지해도 안내와 버튼이 남고, 시작 전이면 원래 버튼이 그대로다', async () => {
+  const { sec, runs, state, lastNotice, press } = await resumed()
+  const first = state().messages.find((m) => m.resume)!
+  assert.equal(sec.stopAnswer(), true)
+  await settle()
+  assert.equal(state().messages.find((m) => m.id === first.id)?.resume?.used, undefined)
+  assert.equal(lastNotice().resume, undefined, '시작 전에 멈추면 일반 안내만')
+  assert.deepEqual(sec.resume(first.id), { ok: true })
+  await flush()
+  runs.at(-1)!.push({ type: 'text', text: '이어서 볼게요' })
+  await flush()
+  sec.stopAnswer()
+  await settle()
+  assert.match(lastNotice().text, /지금까지 사무실 조회 1번 했어요\.\n남은 일: 팀별로 정리해 줘/)
+  await press()
+  assert.match(runs.at(-1)!.prompt, /대표의 중지나 끼어들기로 중간에 멈췄습니다/)
   sec.stop()
 })
 

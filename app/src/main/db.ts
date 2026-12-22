@@ -458,18 +458,19 @@ const parseReplyTo = (raw: string | null | undefined): LogReplyTo | undefined =>
     return undefined
   }
 }
-/** 기록·비서 대화의 덧붙임 칸 (단계 카드·취소 표시) */
+/** 기록·비서 대화의 덧붙임 칸 (단계 카드·취소 표시, 비서는 끼어들어 멈춘 표시까지) */
 export type EntryExtra = Pick<LogEntry, 'steps' | 'isCanceled'>
-const parseExtra = (raw: string | null | undefined): EntryExtra => {
+type ExtraFields = EntryExtra & Pick<SecretaryMessage, 'stopped'>
+const parseExtra = (raw: string | null | undefined): ExtraFields => {
   if (!raw) return {}
   try {
-    const v = JSON.parse(raw) as EntryExtra
-    return { ...(v.steps && Array.isArray(v.steps.items) ? { steps: v.steps } : {}), ...(v.isCanceled ? { isCanceled: true } : {}) }
+    const v = JSON.parse(raw) as ExtraFields
+    return { ...(v.steps && Array.isArray(v.steps.items) ? { steps: v.steps } : {}), ...(v.isCanceled ? { isCanceled: true } : {}), ...(v.stopped === 'none' || v.stopped === 'partial' ? { stopped: v.stopped } : {}) }
   } catch {
     return {}
   }
 }
-const extraJson = (e: { steps?: WorkSteps; isCanceled?: boolean }) => (e.steps || e.isCanceled ? JSON.stringify({ steps: e.steps, isCanceled: e.isCanceled || undefined }) : null)
+const extraJson = (e: Pick<SecretaryMessage, 'steps' | 'isCanceled' | 'stopped'>) => (e.steps || e.isCanceled || e.stopped ? JSON.stringify({ steps: e.steps, isCanceled: e.isCanceled || undefined, stopped: e.stopped }) : null)
 
 const toLog = (r: LogRow): LogEntry => {
   const replyTo = parseReplyTo(r.reply_to)

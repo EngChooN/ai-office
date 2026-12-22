@@ -31,7 +31,7 @@ import { isSecretaryImage, isSecretaryText, pickSecretaryAttachments, SECRETARY_
 import { attachmentById } from './attachments'
 import { resolveAttachments, V2_METHODS } from './remote/v2'
 import type { Attachment } from '../shared/types'
-import { addStep, canOfferResume, isResumable, markResumeUsed, nextResume, resumePrompt, startsWork, stopNotice, toolKind, type ProgressSteps, type SecretaryResume, type SecretaryResumeResult } from '../shared/secretaryProgress'
+import { addStep, brokenNotice, canOfferResume, canResumeBroken, isResumable, markResumeUsed, nextResume, resumePrompt, startsWork, stopNotice, toolKind, type ProgressSteps, type SecretaryResume, type SecretaryResumeResult } from '../shared/secretaryProgress'
 import { autoArrange } from '../shared/iso/autoArrange'
 import type { GridItem } from '../shared/iso/furniture'
 import { isoLevelOf } from '../shared/iso/levels'
@@ -177,6 +177,8 @@ export class Secretary {
   private turnTools = 0
   /** 이번 질문의 마지막 이벤트가 답 글이었는지 (상한에 걸려도 답을 끝냈는지 판단) */
   private endedWithText = false
+  /** 이번 질문의 결과까지 받았는지 — 그 뒤에 끊으면 멈춘 것이 아니다 */
+  private isTurnDone = false
   /** 이번 시도에서 쓴 도구 종류별 수 · 원래 질문 · 이어 하기면 앞 시도 정보 · 시도 시작 전 마지막 메시지 id (멈춘 안내에 "어디까지 했는지") */
   private turnSteps: ProgressSteps = {}
   private turnQuestion = ''
@@ -323,6 +325,7 @@ export class Secretary {
     const item: QueuedAsk = { msgId: mine.id, text: body || '첨부한 파일을 확인해 주세요.', remote: isRemoteCall(), ...(kept.length ? { attachments: kept } : {}) }
     if (isInterrupt) {
       this.queue.pushFirst(item)
+      this.markStopped()
       this.breakTurn()
     } else {
       this.queue.push(item)
@@ -344,14 +347,24 @@ export class Secretary {
   /** 지금 하는 답을 멈춘다 (대화와 차례를 기다리는 질문은 그대로). 쉬는 중이면 false */
   stopAnswer(): boolean {
     if (!this.isBusy) return false
-    this.add({ role: 'notice', text: t('secretary.stopped') })
-    this.breakTurn()
+    this.breakTurn(t('secretary.stopped'))
     return true
   }
 
-  /** 지금 턴을 끊고 다음 질문으로. 이 턴이 올린 확인 카드 중 아직 누르지 않은 것은 닫는다 (가구 되돌리기 카드는 앱이 올린 것이라 둔다) */
-  private breakTurn() {
+  /** 끼어들어 멈출 질문에 표시를 남긴다. 답한 것이 없으면 앞 대화·요약에서도 빠진다 (이미 다 답했으면 그대로) */
+  private markStopped() {
+    if (!this.turnMsgId || this.isTurnDone) return
+    const hasAnswer = this.messages.some((m) => m.id > this.turnStartId && m.role === 'secretary' && !m.steps && !m.isBrief)
+    this.patchMessage(this.turnMsgId, { stopped: hasAnswer ? 'partial' : 'none' })
+  }
+
+  /** 지금 턴을 끊고 다음 질문으로. 이 턴이 올린 확인 카드 중 아직 누르지 않은 것은 닫는다 (가구 되돌리기 카드는 앱이 올린 것이라 둔다).
+   *  이미 시작한 이어 하기를 끊으면 어디까지 했는지 안내하고, 아니면 notice(있으면)만 남긴다 */
+  private breakTurn(notice = '') {
     this.turnSeq++
+    const broken = this.turnResume && this.pendingResumeId === null && !this.isTurnDone ? this.turnResume : null
+    const left = this.messages.find((m) => m.id === this.stepsMsgId)?.steps?.items.filter((x) => x.state !== 'done').map((x) => x.text) ?? []
+    const closed: SecretaryCard[] = []
     this.pendingResumeId = null
     this.q?.close()
     this.q = null
@@ -361,9 +374,20 @@ export class Secretary {
     for (const m of this.messages) {
       if (m.id <= this.turnStartId || m.card?.status !== 'pending') continue
       if (m.card.steps.some((s) => s.method === 'restoreGridItems')) continue
+      closed.push(m.card)
       this.desk.cancel(m.card.id)
     }
+    if (broken) this.addBrokenNotice(broken, closed, left)
+    else if (notice) this.add({ role: 'notice', text: notice })
     void this.next()
+  }
+
+  /** 이어 하다 끊김: 어디까지 했고 무엇이 남았는지 + (횟수가 남았으면) 다시 [이어서 하기]. 닫지 않은 카드는 '이미 만든 것'으로 넘겨 되풀이하지 않는다 */
+  private addBrokenNotice(prev: SecretaryResume, closed: SecretaryCard[], left: string[]) {
+    const kept = this.messages.flatMap((m) => (m.id > this.turnStartId && m.card && !closed.some((c) => c.id === m.card?.id) ? [m.card.title] : []))
+    const r = nextResume(prev, this.turnQuestion, this.turnSteps, kept, { closed: closed.map((c) => c.title), left })
+    const isOffered = canResumeBroken(r)
+    this.add({ role: 'notice', text: brokenNotice(r, isOffered), ...(isOffered ? { resume: r } : {}) })
   }
 
   private patchMessage(id: number, patch: Partial<SecretaryMessage>) {
@@ -537,6 +561,7 @@ export class Secretary {
     this.activity = '생각하는 중…'
     this.turnTools = 0
     this.endedWithText = false
+    this.isTurnDone = false
     this.turnSteps = {}
     this.turnQuestion = text
     this.turnResume = resume
@@ -683,6 +708,7 @@ export class Secretary {
       this.changed()
       return
     }
+    this.isTurnDone = true
     this.recordUsage(m)
     this.lastTurnTokens = m.tokensIn + m.tokensOut
     // 도구를 여러 번 쓴 답만 "이번 답 n 토큰"

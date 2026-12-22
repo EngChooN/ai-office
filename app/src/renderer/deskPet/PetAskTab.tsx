@@ -123,6 +123,7 @@ export function PetAskTab({
       hasCard: !!m.card || !!m.approvalIds,
       secretaryMsgId: m.role === "me" ? m.id : undefined,
       isCanceled: m.isCanceled,
+      isStopped: !!m.stopped,
       steps: m.steps,
     }));
     const autos: PetFeedItem[] = recentAuto(autoLog, now).map((h) => ({

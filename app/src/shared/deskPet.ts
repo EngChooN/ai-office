@@ -1014,6 +1014,8 @@ export type PetFeedItem =
       secretaryMsgId?: number;
       /** 취소한 말 · 단계 카드 */
       isCanceled?: boolean;
+      /** 비서에게 끼어들어 답을 멈춘 질문 */
+      isStopped?: boolean;
       steps?: WorkSteps;
     }
   | { kind: "approval"; key: string; at: number; approval: PetApproval }

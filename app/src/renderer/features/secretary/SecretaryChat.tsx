@@ -248,6 +248,7 @@ function MyBubble({ message: m, isContinued }: { message: SecretaryMessage; isCo
       )}
       {isAnswering && <CancelButton isStarted onCancel={() => window.office.secretaryCancelAsk(m.id)} className="mt-1" />}
       {m.isCanceled && <span className="text-muted-foreground mt-1 text-xs phone:text-sm">{t('sent.canceled')}</span>}
+      {m.stopped && !m.isCanceled && <span className="text-muted-foreground mt-1 text-xs phone:text-sm">{t('sent.stopped')}</span>}
     </div>
   )
 }

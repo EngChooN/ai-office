@@ -166,13 +166,13 @@ export class ClaudeRuntime implements AgentRuntime {
       if (!this.pending.waiting.includes(uuid)) return 'running'
       const q = this.q as CancelableQuery | null
       if (!q?.cancelAsyncMessage) return 'unknown'
-      try {
-        // false = 엔진이 이미 꺼내 갔다 (지금 턴에 합쳐진 말)
-        if (!(await q.cancelAsyncMessage(uuid))) return 'running'
-      } catch {
-        // 기다리는 사이 세션이 바뀌었으면 줄 선 지시는 새 세션 몫으로 옮겨져 있다 — 거기서 다시 찾는다
-        return this.q === q ? 'unknown' : this.cancelQueued(id)
-      }
+      // null = 답을 받지 못함
+      const isCut = await q.cancelAsyncMessage(uuid).catch(() => null)
+      // 기다리는 사이 세션이 바뀌었으면 줄 선 지시는 새 번호로 새 세션에 옮겨져 있다 — 옛 세션의 답은 성공이든 실패든 버리고 거기서 다시 찾는다
+      if (this.q !== q) return this.cancelQueued(id)
+      if (isCut === null) return 'unknown'
+      // false = 엔진이 이미 꺼내 갔다 (지금 턴에 합쳐진 말)
+      if (!isCut) return 'running'
     }
     this.forget(uuid)
     return this.isBusy ? 'behind' : 'idle'

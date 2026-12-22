@@ -27,6 +27,7 @@ import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 import { codexDots } from '../../../main/ai/codexPricing.ts'
 import { installThreadFake, recordCall } from './threadFake'
 import { installDemoStory } from './demoStory'
+import { brokenNotice, type SecretaryResume } from '@shared/secretaryProgress'
 
 // 미리보기도 휴대폰처럼 손가락 기기로 친다 (단축키 문구·Enter 줄바꿈 확인용)
 const realMatchMedia = window.matchMedia.bind(window)
@@ -1172,6 +1173,21 @@ if (params.get('resume') === '1') {
       { id: 13, ts: now, role: 'notice', text: t('secretary.resume.stopped', { done: '사무실 조회 14번 · 확인 카드 만들기 1번 했어요.' }), resume },
     ],
   } as unknown as OfficeSnapshot['secretary']
+}
+
+// resume=broken: 끼어들어 '답을 멈춤'으로 남은 질문 + 끊긴 이어 하기 안내
+if (params.get('resume') === 'broken') {
+  const resume: SecretaryResume = { question: '팀별로 밀린 업무 정리해 줘', steps: { look: 6, card: 1 }, cards: [], round: 2, isBroken: true, closed: ['오래된 카드 닫기 (4개)'], left: ['표로 정리', '보고'] }
+  snapshot.secretary = {
+    ...snapshot.secretary!,
+    messages: [
+      { id: 11, ts: now - 4 * min, role: 'me', text: '이번 주 비용 알려 줘', stopped: 'none' },
+      { id: 12, ts: now - 3 * min, role: 'notice', text: t('secretary.interrupted') },
+      { id: 13, ts: now - 2 * min, role: 'me', text: '지금 급한 결재부터 알려 줘' },
+      { id: 14, ts: now - min, role: 'notice', text: brokenNotice(resume, true), resume },
+      { id: 15, ts: now, role: 'secretary', text: '기다리는 결재가 2건 있어요.' },
+    ],
+  }
 }
 
 // island=<이름>: 다이나믹 아일랜드 시안(docs/design-refresh/renewal/island/mockup.html 1~14번) 상황 — 직원 6명(한리뷰·강백엔·이디자·김기획·오큐에이·최가독)만 남기고 업무·결재를 시안대로

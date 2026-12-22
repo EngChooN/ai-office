@@ -101,9 +101,9 @@ export function FeedRow({
               }
             />
           )}
-          {item.isCanceled && (
+          {(item.isCanceled || item.isStopped) && (
             <span className="text-muted-foreground self-end px-1 text-xs">
-              {t("sent.canceled")}
+              {t(item.isCanceled ? "sent.canceled" : "sent.stopped")}
             </span>
           )}
         </div>

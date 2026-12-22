@@ -2319,6 +2319,8 @@ export interface SecretaryMessage {
   attachments?: Attachment[]
   /** 답하는 중에 취소한 질문 (흐리게 '취소됨') */
   isCanceled?: boolean
+  /** 끼어들어 답을 멈춘 질문 ('답을 멈춤'). none = 답한 것이 없어 앞 대화·요약에서 뺀다, partial = 답하던 데까지는 앞 대화에 남긴다 */
+  stopped?: 'none' | 'partial'
   /** 비서가 밝힌 진행 단계 카드 — 고치면 같은 메시지가 바뀐다 */
   steps?: WorkSteps
 }

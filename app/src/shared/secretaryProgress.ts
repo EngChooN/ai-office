@@ -22,6 +22,12 @@ export interface SecretaryResume {
   round: number
   /** [이어서 하기]를 눌렀다 */
   used?: boolean
+  /** 한도가 아니라 대표가 끼어들거나 중지해 멈췄다 */
+  isBroken?: true
+  /** 멈추며 닫아 실행되지 않은 확인 카드 제목 — 이어 할 때 필요하면 다시 만든다 */
+  closed?: string[]
+  /** 단계 카드에서 끝나지 않은 단계 */
+  left?: string[]
 }
 
 export type SecretaryResumeFail = 'gone' | 'busy' | 'rate'
@@ -46,13 +52,20 @@ export function progressText(steps: ProgressSteps, lang?: Lang): string {
   return parts.length ? parts.join(' · ') + t('secretary.resume.doneTail', undefined, lang) : ''
 }
 
-/** 이번 멈춤의 이어 하기 정보 — 앞 시도(prev)가 있으면 한 일·카드를 이어 붙인다 */
-export const nextResume = (prev: SecretaryResume | null, question: string, attempt: ProgressSteps, cards: string[]): SecretaryResume => ({
-  question: prev?.question ?? question,
-  steps: mergeSteps(prev?.steps ?? {}, attempt),
-  cards: [...(prev?.cards ?? []), ...cards],
-  round: (prev?.round ?? 0) + 1,
-})
+/** 이번 멈춤의 이어 하기 정보 — 앞 시도(prev)가 있으면 한 일·카드를 이어 붙인다. broken = 끼어들기·중지로 끊김 (cards에는 닫은 카드를 넣지 않는다) */
+export function nextResume(prev: SecretaryResume | null, question: string, attempt: ProgressSteps, cards: string[], broken?: { closed: string[]; left: string[] }): SecretaryResume {
+  // 전에 닫힌 카드도 다시 만들 때까지 들고 간다
+  const closed = [...new Set([...(prev?.closed ?? []), ...(broken?.closed ?? [])])].filter((c) => !cards.includes(c))
+  return {
+    question: prev?.question ?? question,
+    steps: mergeSteps(prev?.steps ?? {}, attempt),
+    cards: [...(prev?.cards ?? []), ...cards],
+    round: (prev?.round ?? 0) + 1,
+    ...(broken ? { isBroken: true as const } : {}),
+    ...(closed.length ? { closed } : {}),
+    ...(broken?.left.length ? { left: broken.left } : {}),
+  }
+}
 
 /** 버튼을 줄지: 이번 시도에서 도구를 하나라도 썼고(진전 없이 같은 자리에서 돈만 쓰지 않게) 이어 하기를 다 쓰지 않았을 때 */
 export const canOfferResume = (r: SecretaryResume, attemptTools: number) => attemptTools > 0 && r.round <= MAX_RESUMES
@@ -63,6 +76,25 @@ export function stopNotice(r: SecretaryResume, isOffered: boolean): string {
   if (!done) return t('secretary.resume.stoppedPlain')
   return t(isOffered ? 'secretary.resume.stopped' : 'secretary.resume.stoppedSplit', { done })
 }
+
+/** 끊긴 이어 하기를 다시 줄지: 대표가 끊은 것이라 도구를 못 썼어도 준다 (횟수 상한은 그대로) */
+export const canResumeBroken = (r: SecretaryResume) => r.round <= MAX_RESUMES
+
+/** 이어 하다 끊긴 안내 글: 어디까지 했고 · 닫은 카드 · 남은 일 */
+export function brokenNotice(r: SecretaryResume, isOffered: boolean): string {
+  const question = r.question.replace(/\s+/g, ' ')
+  const done = progressText(r.steps)
+  return [
+    done ? t('secretary.resume.broken', { done }) : t('secretary.resume.brokenPlain'),
+    r.closed?.length ? t('secretary.resume.closed', { cards: r.closed.join(' · ') }) : '',
+    t('secretary.resume.left', { left: r.left?.join(' · ') || (question.length > LEFT_MAX ? `${question.slice(0, LEFT_MAX)}…` : question) }),
+    isOffered ? '' : t('secretary.resume.askLeft'),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+/** 단계 카드가 없을 때 남은 일로 보일 원래 질문의 글자 수 */
+const LEFT_MAX = 60
 
 /** [이어서 하기]를 아직 누를 수 있는지 — 안 눌렀고, 그 뒤에 대표가 새 질문을 하지 않았다 (화면과 PC가 같은 판단) */
 export function isResumable(messages: readonly { id: number; role: string; resume?: SecretaryResume }[], noticeId: number): boolean {
@@ -87,7 +119,8 @@ export function parseResume(raw: string): SecretaryResume | undefined {
   try {
     const r = JSON.parse(raw) as Partial<SecretaryResume> | null
     if (!r || typeof r.question !== 'string' || typeof r.round !== 'number' || !r.steps || typeof r.steps !== 'object' || !Array.isArray(r.cards)) return undefined
-    return r as SecretaryResume
+    const { closed, left, ...rest } = r as SecretaryResume
+    return { ...rest, ...(Array.isArray(closed) ? { closed } : {}), ...(Array.isArray(left) ? { left } : {}) }
   } catch {
     return undefined
   }
@@ -100,10 +133,12 @@ const QUESTION_HINT = 40
 export function resumePrompt(r: SecretaryResume, isQuestionInContext = false): string {
   const done = progressText(r.steps, 'ko')
   const cards = r.cards.length ? `\n이미 만든 확인 카드: ${r.cards.map((c) => `"${c}"`).join(', ')} — 같은 카드를 다시 만들지 않습니다.` : ''
+  const closed = r.closed?.length ? `\n닫혀서 실행되지 않은 확인 카드: ${r.closed.map((c) => `"${c}"`).join(', ')} — 아직 필요하면 다시 만듭니다.` : ''
+  const left = r.left?.length ? `\n끝나지 않은 단계: ${r.left.join(' · ')}` : ''
   const question = isQuestionInContext && r.question.length > QUESTION_HINT ? `앞 대화에 있는 "${r.question.slice(0, QUESTION_HINT)}…"로 시작하는 질문` : r.question
   return [
     `대표의 질문(이어서 하기): ${question}`,
-    `앞선 시도가 도구 사용 한도에 걸려 중간에 멈췄습니다.${done ? ` 그때까지 ${done}` : ''}${cards}`,
+    `앞선 시도가 ${r.isBroken ? '대표의 중지나 끼어들기로' : '도구 사용 한도에 걸려'} 중간에 멈췄습니다.${done ? ` 그때까지 ${done}` : ''}${cards}${closed}${left}`,
     '앞선 조회 결과는 남아 있지 않으니 꼭 필요한 조회만 다시 하고, 남은 부분부터 답을 마무리합니다. 앞 대화에 이미 쓴 내용은 되풀이하지 않습니다.',
   ].join('\n')
 }

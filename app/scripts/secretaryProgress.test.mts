@@ -124,7 +124,7 @@ test('이어 하기 프롬프트: 원 질문이 앞 대화에 이미 있으면 �
 })
 
 test('새 문구는 4개 언어 모두 있다', () => {
-  for (const key of ['secretary.resume.stopped', 'secretary.resume.stoppedSplit', 'secretary.resume.stoppedPlain', 'secretary.resume.button', 'secretary.resume.busy', 'secretary.resume.gone', 'secretary.resume.kind.look', 'secretary.resume.kind.card'] as const)
+  for (const key of ['secretary.resume.stopped', 'secretary.resume.stoppedSplit', 'secretary.resume.stoppedPlain', 'secretary.resume.broken', 'secretary.resume.brokenPlain', 'secretary.resume.closed', 'secretary.resume.left', 'secretary.resume.askLeft', 'sent.stopped', 'secretary.resume.button', 'secretary.resume.busy', 'secretary.resume.gone', 'secretary.resume.kind.look', 'secretary.resume.kind.card'] as const)
     for (const lang of LANGS) assert.ok(t(key, { done: 'x', n: 1 }, lang).length > 0, `${key} ${lang}`)
 })
 
