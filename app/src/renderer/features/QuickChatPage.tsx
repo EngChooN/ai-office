@@ -332,7 +332,7 @@ function StartPanel() {
               <div className="flex flex-wrap gap-2">
                 {examples.map((x) => (
                   // 예시 알약 = 칩과 같은 유리(data-slot="chip", 86절 D2)
-                  <button key={x.key} type="button" data-slot="chip" onClick={() => setText(x.fill)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-left text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+                  <button key={x.key} type="button" data-slot="chip" onClick={() => setText(x.fill)} className="bg-fill hover:bg-fill-hover min-h-10 max-w-full rounded-[24px] px-4 py-1.5 text-left text-[13px] font-semibold [overflow-wrap:anywhere] max-md:min-h-12 max-md:text-sm">
                     {x.label}
                   </button>
                 ))}

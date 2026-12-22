@@ -428,7 +428,7 @@ if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
   staff.forEach((s) => Object.assign(s, { approvals: [], status: 'idle', activity: '' }))
   if (params.get('nostaff') === '1') snapshot.staff = snapshot.staff.filter((s) => s.kind !== 'hired')
 }
-// ?suggest=1: 예시 칸에 기록에서 뽑은 제안 · ?suggest=none: 제안이 없어 칸을 숨긴 모습 (없으면 고정 예시)
+// ?suggest=1: 예시 칸에 기록에서 뽑은 제안 · ?suggest=long: 아주 긴 제안(띄어쓰기 있는·없는 글)과 짧은 제안 · ?suggest=none: 제안이 없어 칸을 숨긴 모습 (없으면 고정 예시)
 const suggestMode = params.get('suggest')
 if (suggestMode) {
   const items: Suggestion[] = [
@@ -436,7 +436,12 @@ if (suggestMode) {
     { key: 'b', kind: 'repeat', title: '주간 매출 보고서 정리', staffId: 's3', instruction: '주간 매출 보고서 정리. 상품별로 표를 만들어 주세요' },
     { key: 'c', kind: 'next', title: '지난달 판매 순위 정리', staffId: 's4' },
   ]
-  Object.assign(snapshot, { suggest: { isFirst: false, items: suggestMode === 'none' ? [] : items } })
+  const longItems: Suggestion[] = [
+    { key: 'l1', kind: 'repeat', title: '싹 다 개선하는데 그전에 시안 전부 만들어서 나 보여줘 그리고 고른 안으로 PC와 휴대폰 화면을 모두 맞춰 줘', staffId: 's1' },
+    { key: 'l2', kind: 'repeat', title: 'https://example.com/' + 'verylongaddress'.repeat(8), staffId: 's1' },
+    { key: 'l3', kind: 'repeat', title: '최신 코드 받기', staffId: 's1' },
+  ]
+  Object.assign(snapshot, { suggest: { isFirst: false, items: suggestMode === 'none' ? [] : suggestMode === 'long' ? longItems : items } })
 }
 // ?capa=: 직원 둘을 GPT 직원으로 (서비스 연결의 GPT 직원 막기·안내 확인, 백엔드 R4)
 if (params.get('capa')) staff.filter((x) => x.id === 's4' || x.id === 's9').forEach((x) => Object.assign(x, { provider: 'codex' }))
@@ -1171,6 +1176,8 @@ if (params.get('stage') === '1') {
 }
 
 // answering=1: 비서가 답하는 중 (입력칸 '끝나면 보내기 ▾' 확인용)
+// suggest=long: 비서 첫 화면·빠른 비서의 예시 칸도 보이게 대화를 비운다
+if (suggestMode === 'long') snapshot.secretary = { ...snapshot.secretary!, messages: [] }
 if (params.get('answering') === '1') snapshot.secretary = { ...snapshot.secretary!, isBusy: true, activity: '사무실 현황을 보는 중…' }
 
 // resume=1: 비서가 상한에 걸려 멈춘 안내 + [이어서 하기] (누르면 버튼이 사라지고 '생각하는 중')

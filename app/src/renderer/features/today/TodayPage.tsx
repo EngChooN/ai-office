@@ -703,7 +703,8 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden, isPhon
                       <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t(suggestions ? 'suggest.head' : 'today.try.hint')}</div>
                       <div className="flex flex-wrap gap-2">
                         {examples.map((ex) => (
-                          <Button key={ex.key} variant="outline" className="h-auto min-h-10 text-left whitespace-normal [overflow-wrap:anywhere]" onClick={() => pick(ex)}>
+                          // 공용 버튼은 줄어들지 않아서(shrink-0) max-w-full이 있어야 긴 제안이 칸 안에서 줄바꿈된다. 모서리 24: 한 줄이면 알약 그대로, 여러 줄이면 둥근 네모
+                          <Button key={ex.key} variant="outline" className="h-auto min-h-10 max-w-full rounded-[24px] py-2 text-left whitespace-normal [overflow-wrap:anywhere]" onClick={() => pick(ex)}>
                             {ex.label}
                           </Button>
                         ))}

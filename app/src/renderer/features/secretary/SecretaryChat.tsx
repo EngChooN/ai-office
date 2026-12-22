@@ -75,7 +75,7 @@ export function ExampleChips({ className, onPick }: { className?: string; onPick
           <button
             key={x.key}
             type="button"
-            className="glass-field inline-flex h-auto min-h-9 max-w-full shrink-0 items-center rounded-(--r-pill) border-0 px-4 py-1.5 text-left text-[13px] font-semibold whitespace-normal text-foreground [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid phone:min-h-12 phone:text-base"
+            className="glass-field inline-flex h-auto min-h-9 max-w-full shrink-0 items-center rounded-[24px] border-0 px-4 py-1.5 text-left text-[13px] font-semibold whitespace-normal text-foreground [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid phone:min-h-12 phone:text-base"
             onClick={() => onPick(x.fill)}
           >
             {x.label}
