@@ -20,7 +20,7 @@ function UsageDots({ dots }: { dots: number }) {
   )
 }
 
-/** 문장 속 모델 이름(GPT-6.3 Astra·Opus 5.5)이 줄 끝에서 둘로 끊기지 않게 한 덩어리로 묶는다 */
+/** 문장 속 모델 이름(GPT-6.3 Astra·Opus 5.6)이 줄 끝에서 둘로 끊기지 않게 한 덩어리로 묶는다 */
 export function KeepModelNames({ text }: { text: string }) {
   return text.split(/((?:GPT-[\d.]+|Fable|Opus|Sonnet|Haiku) [\w.]*\w)/).map((part, i) =>
     i % 2 ? (

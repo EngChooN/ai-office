@@ -64,8 +64,8 @@ test('GPT 직원: /model 6.2-sol은 저장값이 id로 바뀌고 새 이름으�
   assert.equal(modelOf(id), 'gpt-6.2-sol')
 })
 
-test('Claude 직원: /model opus는 저장값 opus, 답은 Opus 5.5', () => {
+test('Claude 직원: /model opus는 저장값 opus, 답은 Opus 5.6', () => {
   const id = hire('claude')
-  assert.match(say(id, '/model opus'), /Opus 5\.5/)
+  assert.match(say(id, '/model opus'), /Opus 5\.6/)
   assert.equal(modelOf(id), 'opus')
 })

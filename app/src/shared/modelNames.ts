@@ -1,19 +1,19 @@
 // 모델 이름·계열·세대 나누기 규칙 — 화면과 앱 뒤쪽이 같이 쓴다 (기획서 docs/design-refresh/latest-models/plan.md §2~3).
 // 저장값·부품에 보내는 값은 항상 id 그대로이고, 여기서 만드는 이름은 보여 주기용이다.
 
-/** 클로드 별칭이 지금 이어진 버전 (claude-agent-sdk 0.3.348 기준, 2026-12-16 확인 — 도구 버전을 올리면 같이 본다). 실제 연결 이름을 받으면 claudeModelLabel이 그쪽을 먼저 쓴다 */
-export const CLAUDE_VERSION: Record<string, string> = { fable: '5.2', opus: '5.5', sonnet: '5.5', haiku: '5.5' }
+/** 클로드 별칭이 지금 이어진 버전 (claude-agent-sdk 0.3.354 기준, 2026-12-22 확인 — fable·opus·sonnet은 main/ai/claude.ts가 이 버전으로 고정해 부른다 — 도구 버전을 올리면 같이 본다). 실제 연결 이름을 받으면 claudeModelLabel이 그쪽을 먼저 쓴다 */
+export const CLAUDE_VERSION: Record<string, string> = { fable: '5.2', opus: '5.6', sonnet: '5.6', haiku: '5.5' }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** 클로드 화면 이름: opus → Opus 5.5. 버전을 모르는 값(default 등)은 받은 그대로 */
+/** 클로드 화면 이름: opus → Opus 5.6. 버전을 모르는 값(default 등)은 받은 그대로 */
 export function claudeModelName(id: string): string {
   const v = CLAUDE_VERSION[id]
   return v ? `${cap(id)} ${v}` : id
 }
 
-/** 클로드가 알려 준 이름을 믿는 별칭 — default는 영어 문구('Default (recommended)')로 오고, fable은 앱이 버전까지 고정해 불러서(main/ai/claude.ts) 뺀다 */
-const RESOLVED_ALIASES = new Set(['opus', 'sonnet', 'haiku'])
+/** 클로드가 알려 준 이름을 믿는 별칭 — default는 영어 문구('Default (recommended)')로 오고, fable·opus·sonnet은 앱이 버전까지 고정해 불러서(main/ai/claude.ts) 뺀다 */
+const RESOLVED_ALIASES = new Set(['haiku'])
 
 /** 클로드가 알려 준 이름(ProviderStatus.modelInfos)이 '이름 + 숫자' 모양이면 그것을, 아니면 앱에 적어 둔 이름을 쓴다 */
 export function claudeModelLabel(id: string, infos?: readonly { id: string; displayName: string }[]): string {

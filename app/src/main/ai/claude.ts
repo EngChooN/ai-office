@@ -37,10 +37,11 @@ export function claudeBinaryPath() {
 
 const MODEL_ID: Record<ClaudeModel, string | undefined> = {
   default: undefined,
-  // Fable은 별칭이 아니라 버전까지 고정한 전체 이름으로 부른다 (화면·저장값은 'fable')
+  // Fable·Opus·Sonnet은 별칭이 아니라 버전까지 고정한 전체 이름으로 부른다 (화면·저장값은 'fable'·'opus'·'sonnet').
+  // 별칭이 새 버전을 가리키는지와 상관없이 화면 표기(shared/modelNames.ts CLAUDE_VERSION)와 같은 모델을 쓰게 한다
   fable: 'claude-fable-5-2',
-  opus: 'opus',
-  sonnet: 'sonnet',
+  opus: 'claude-opus-5-6',
+  sonnet: 'claude-sonnet-5-6',
   haiku: 'haiku',
 }
 /** Claude 별칭이 아니면(Codex 모델 id 등) 기본 모델 */

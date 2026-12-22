@@ -70,13 +70,15 @@ test('NEW 기한: 그날까지 보이고 다음 날부터 사라진다', () => {
 
 test('비서 확인 카드 내용: 모델은 코드 이름 대신 화면 이름', () => {
   const text = (model: string) => describeStep('updateStaff', ['s1', { model }], () => '김프론트')
-  assert.match(text('opus'), /Opus 5\.5/)
+  assert.match(text('opus'), /Opus 5\.6/)
   assert.match(text('gpt-6.2-sol'), /GPT-6\.2 Sol/)
   assert.doesNotMatch(text('default'), /default/)
 })
 
-test('실제 호출 이름은 claude-fable-5-2로 고정, 저장 규칙 목록(엔진·팩·불러오기)에 fable', () => {
+test('실제 호출 이름은 버전까지 고정(fable 5-2·opus 5-6·sonnet 5-6), 저장 규칙 목록(엔진·팩·불러오기)에 fable', () => {
   assert.match(src('src/main/ai/claude.ts'), /fable: 'claude-fable-5-2'/)
+  assert.match(src('src/main/ai/claude.ts'), /opus: 'claude-opus-5-6'/)
+  assert.match(src('src/main/ai/claude.ts'), /sonnet: 'claude-sonnet-5-6'/)
   assert.match(src('src/shared/engineModel.ts'), /CLAUDE_MODELS = new Set\(\['default', 'fable',/)
   assert.match(src('src/shared/staffPack.ts'), /'fable'/)
   assert.match(src('src/main/agents.ts'), /'fable'/)
