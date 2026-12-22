@@ -153,6 +153,9 @@ const applyLayout = () => {
   else delete root.dataset.keyboard
   if (isTightHeight(next, window.innerHeight, ime)) root.dataset.tight = ''
   else delete root.dataset.tight
+  // 작은 폰은 키보드가 열리면 대화 입력칸이 낮아진다 (StaffPanel·SecretaryChat max-h) — 글 끝에 커서가 있으면 쓰던 마지막 줄이 계속 보이게
+  const el = document.activeElement
+  if ('tight' in root.dataset && el instanceof HTMLTextAreaElement && el.closest('.lgx-field') && el.selectionEnd === el.value.length) el.scrollTop = el.scrollHeight
   setLayoutState(next)
   if (next.isKeyboardOpen !== useMobileUi.getState().isKeyboardOpen) useMobileUi.setState({ isKeyboardOpen: next.isKeyboardOpen })
 }

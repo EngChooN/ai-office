@@ -788,6 +788,7 @@ test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 440 미만�
   const quick = read('src/renderer/features/secretary/QuickSecretary.tsx')
   assert.match(quick, /<DialogFooter className="tight:relative tight:bottom-0 /)
   assert.match(quick, /className="tight:flex-none /)
+  assert.match(read('src/renderer/mobile/install.ts'), /'tight' in root\.dataset[^\n]*selectionEnd === el\.value\.length\) el\.scrollTop = el\.scrollHeight/) // 칸이 낮아져도 마지막 줄이 보인다
   // 긴 글: 버튼 줄이 있을 때만 남는 높이에 맞춰 줄인다 (직원 패널·비서)
   for (const f of ['StaffPanel.tsx', 'secretary/SecretaryChat.tsx']) assert.match(read(`src/renderer/features/${f}`), /portrait:has-\[\+\.send-mode\]:max-h-\[min\(\d+rem,calc\(100dvh-var\(--ime,0px\)/)
 })
