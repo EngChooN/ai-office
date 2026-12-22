@@ -22,9 +22,10 @@ function setup() {
   const inputs: BrowserInput[] = []
   const clock = { now: 1_000_000 }
   let controller: string | null = null
+  const screen = { place: 'inside' }
   const note = (name: string) => (...args: unknown[]) => void calls.push([name, ...args])
   const live = {
-    states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller }] as BrowserViewState[],
+    states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller, place: screen.place }] as BrowserViewState[],
     watch: note('watch'),
     take: (id: string, viewer: string) => (note('take')(id, viewer), void (controller = viewer)),
     give: (id: string) => (note('give')(id), void (controller = null)),
@@ -39,7 +40,7 @@ function setup() {
   }
   const relay = new PhoneRelay(live as never, () => clock.now, true)
   const look = (phone: string, since = 0) => relay.call(phone, 'watch', ['s1', SIZE, since]) as Promise<PhoneBrowserView>
-  return { relay, calls, inputs, clock, look, setController: (v: string | null) => (controller = v) }
+  return { relay, calls, inputs, clock, look, screen, setController: (v: string | null) => (controller = v) }
 }
 
 test('그림: 밀린 것은 건너뛰고 가장 새 한 장만, 안 보는 휴대폰에는 담아 두지 않는다', async () => {
@@ -106,6 +107,22 @@ test('5분 안에 다시 붙으면 조작이 이어진다', async () => {
     relay.sweep()
   }
   assert.ok(!calls.some((c) => c[0] === 'give'))
+})
+
+test('돌려주기: 그 휴대폰이 조작 중인 앱 안 화면만 — PC·다른 휴대폰·바깥 창의 조작은 풀지 못한다', async () => {
+  const { relay, calls, screen, setController } = setup()
+  const gives = () => calls.filter((c) => c[0] === 'give').length
+  for (const holder of ['pc', 'phone:p2', null]) {
+    setController(holder)
+    await relay.call('p1', 'give', ['s1'])
+  }
+  setController('phone:p1')
+  screen.place = 'window'
+  await relay.call('p1', 'give', ['s1'])
+  assert.equal(gives(), 0)
+  screen.place = 'inside'
+  await relay.call('p1', 'give', ['s1'])
+  assert.equal(gives(), 1)
 })
 
 test('파일 고르기는 휴대폰에 안내만, 고르기 목록은 조작 중인 휴대폰에만', async () => {
@@ -199,6 +216,43 @@ test('휴대폰: 앞 그림을 받은 뒤에만 다음을 묻고, 앱이 내려�
   assert.ok(got.length > n)
   await t.phone.api.watch(null)
   assert.equal(t.asked.at(-1)?.method, 'leave')
+})
+
+test('휴대폰: 다른 직원 화면으로 바꾸면 앞 화면의 남은 입력·늦은 답은 버리고, 크기만 바뀌면 이어 보낸다', async () => {
+  for (const isFail of [false, true]) {
+    const held: (() => void)[] = []
+    const t = fakeBridge((method) => {
+      if (method !== 'input') return new Promise(() => {})
+      return new Promise((resolve, reject) => held.push(() => (isFail ? reject(Object.assign(new Error('x'), { code: 'offline' })) : resolve({ typing: 'password' }))))
+    })
+    const typings: unknown[] = []
+    t.phone.api.onTyping!((k) => typings.push(k))
+    const sent = () => t.asked.filter((a) => a.method === 'input').map((a) => [a.args[0], (a.args[1] as { text: string }[]).map((e) => e.text).join('')])
+    const type = (id: string, text: string) => t.phone.api.input(id, { kind: 'text', text })
+    await t.phone.api.watch('s1', SIZE)
+    type('s1', 'A1')
+    type('s1', 'A2')
+    await t.phone.api.watch('s2', SIZE)
+    type('s2', 'B1')
+    held.shift()!()
+    await wait(5)
+    assert.deepEqual(sent(), [['s1', 'A1'], ['s2', 'B1']])
+    assert.deepEqual([typings.length, t.notices.length], [0, 0])
+    type('s2', 'B2')
+    await t.phone.api.watch('s2', { ...SIZE, width: 320 })
+    held.shift()!()
+    await wait(5)
+    if (!isFail) assert.deepEqual(sent().at(-1), ['s2', 'B2'])
+    // 닫았다가 같은 직원을 다시 열어도 남은 입력은 없다
+    type('s2', 'B3')
+    await t.phone.api.watch(null)
+    await t.phone.api.watch('s2', SIZE)
+    held.shift()?.()
+    await wait(5)
+    if (!isFail) assert.ok(!sent().some(([, text]) => text === 'B3'))
+    // 보기를 닫아야 되풀이가 끝나 시험이 종료된다
+    await t.phone.api.watch(null)
+  }
 })
 
 test('휴대폰: 이 기능을 모르는 예전 PC면 누를 때 업데이트 안내, 되풀이해 묻지 않는다', async () => {

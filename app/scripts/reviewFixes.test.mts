@@ -41,6 +41,16 @@ test('JSON 형태 비밀값 가리기', () => {
   assert.equal(maskSecrets('{"name":"x"}'), '{"name":"x"}')
 })
 
+test('긴 옵션의 따옴표 값은 공백까지 통째로 가린다', () => {
+  for (const [q, name] of [['"', '--password'], ["'", '--token'], ['`', '--secret'], ['\\"', '--api-key']])
+    for (const sep of [' ', '=']) {
+      const out = maskSecrets(`login ${name}${sep}${q}alpha beta${q} --next`)
+      assert.equal(out, `login ${name}${sep}${q}***${q} --next`)
+    }
+  assert.equal(maskSecrets('x --password "alpha beta'), 'x --password "***"')
+  assert.equal(maskSecrets('x --token abc123 ok'), 'x --token *** ok')
+})
+
 test('단계 JSON 검증', () => {
   assert.ok(validateSteps({}))
   assert.ok(validateSteps([{ id: 'a' }]))

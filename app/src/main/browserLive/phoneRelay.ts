@@ -118,6 +118,8 @@ export class PhoneRelay {
         this.phone(viewer)
         return this.live.take(staffId, viewer)
       case 'give':
+        // 자기가 조작 중인 앱 안 화면만 돌려준다 — PC(바깥 창 포함)나 다른 휴대폰의 조작은 풀지 못한다
+        if (!this.live.states().some((b) => b.staffId === staffId && b.controller === viewer && b.place === 'inside')) return
         return this.live.give(staffId)
       case 'nav':
         return this.live.nav(staffId, readNav(args[1]), viewer)

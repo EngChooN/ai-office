@@ -69,6 +69,8 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
   let wake: (() => void) | null = null
   const queue: BrowserInput[] = []
   let isSending = false
+  /** 보는 직원이 바뀌거나 닫힐 때마다 1씩 (크기만 바뀌면 그대로) — 앞 화면에 보낸 요청의 늦은 답은 버린다 */
+  let seat = 0
 
   const listeners = <T>() => {
     const set = new Set<(v: T) => void>()
@@ -131,11 +133,12 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
     isSending = true
     while (queue.length && target) {
       const { staffId } = target
+      const mine = seat
       try {
         const r = (await call('input', staffId, takeBatch(queue), seen)) as { typing?: BrowserTyping }
-        if (r.typing !== undefined) typings.emit(r.typing)
+        if (mine === seat && r.typing !== undefined) typings.emit(r.typing)
       } catch (raw) {
-        if ((raw as BridgeError).code === 'duplicate_call') continue
+        if ((raw as BridgeError).code === 'duplicate_call' || mine !== seat) continue
         // 끊긴 사이 쌓인 누르기가 나중에 한꺼번에 들어가지 않게 버린다
         queue.length = 0
         h.notice(t('browserView.phone.failed'))
@@ -173,6 +176,10 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
       onTyping: typings.on,
       async watch(staffId, size) {
         const wasWatching = target !== null
+        if ((staffId && size ? staffId : null) !== (target?.staffId ?? null)) {
+          seat++
+          queue.length = 0
+        }
         target = staffId && size ? { staffId, size } : null
         const mine = ++round
         seen = 0
