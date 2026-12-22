@@ -7,6 +7,10 @@ import { cn } from '@/lib/utils'
 import { useOffice, type View } from '@/store'
 import { PROVIDER_SECTION_ID } from '@/features/ProviderCards'
 import { requestSettingsSection } from '@/features/SettingsPage'
+import { requestShopTab } from '@/features/shopTab'
+import { openOfficeSettings } from '@/map/officeSettingsOpen'
+import { IS_REMOTE_SCREEN } from '@/shell'
+import { isPcOnlyPlace, openTargetOf, staffTargetOf, VIEW_LINK } from '@shared/openTargets'
 import { copyText } from '@/lib/copyText'
 import { t } from '@shared/i18n'
 
@@ -24,9 +28,16 @@ const COMPONENTS: Components = {
   a: ({ children, href }) =>
     // 화면 이동 링크 (비서 답의 [결재함 열기](#view=inbox)) — 앱 안에서 그 화면으로
     href?.startsWith(VIEW_LINK) ? (
+      // PC 앞에서만 바꾸는 칸은 휴대폰에서 열지 않는다 — PC에서 받은 답을 휴대폰에서 볼 수도 있다
+      IS_REMOTE_SCREEN && isPcOnlyPlace(href.slice(VIEW_LINK.length)) ? (
+        <span>
+          {children} <span className="text-muted-foreground">({t('v2sec.link.pcOnly')})</span>
+        </span>
+      ) : (
       <button type="button" onClick={() => openView(href.slice(VIEW_LINK.length))} className="hit-line text-primary underline underline-offset-2">
         {children}
       </button>
+      )
     ) : (
       <a href={href} target="_blank" rel="noreferrer" className="hit-line text-primary underline underline-offset-2">
         {children}
@@ -83,7 +94,6 @@ const REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [[remarkGfm, { sin
 // 인터넷에서 받은 글(새 버전 소식)은 글자만 — 링크·이미지·화면 이동 링크는 글자만 남긴다
 const UNTRUSTED_ELEMENTS = ['p', 'ul', 'ol', 'li', 'strong', 'em', 'del', 'code', 'blockquote', 'br']
 
-const VIEW_LINK = '#view='
 const VIEWS = new Set<View>(['today', 'memo', 'secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'services', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'])
 function openView(view: string) {
   const s = useOffice.getState()
@@ -94,6 +104,23 @@ function openView(view: string) {
     s.setQuickSecretaryOpen(false)
     s.setView('settings')
     return requestSettingsSection(PROVIDER_SECTION_ID)
+  }
+  // 칸 바로 열기 (shared/openTargets) — 열기만 하고 스위치는 건드리지 않는다
+  const target = openTargetOf(view)
+  if (target) {
+    s.setQuickSecretaryOpen(false)
+    if (target.view === 'quick') return s.setQuickStartOpen(true)
+    if (target.view === 'map') return openOfficeSettings()
+    s.setView(target.view as View)
+    if (target.view === 'shop') requestShopTab(target.section ?? '')
+    else if (target.section) requestSettingsSection(target.section)
+    return
+  }
+  const staff = staffTargetOf(view)
+  if (staff) {
+    if (!s.staff.some((x) => x.id === staff.staffId && x.kind === 'hired')) return
+    s.setQuickSecretaryOpen(false)
+    return s.openStaffSettings(staff.staffId, staff.section)
   }
   if (!VIEWS.has(view as View)) return
   s.setQuickSecretaryOpen(false)

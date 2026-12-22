@@ -1961,6 +1961,8 @@ export interface OfficeApi {
   autoApproveStatus(): Promise<AutoApproveState>
   /** '완전 자율' 켜기·끄기 — 켜면 끌 때까지 모든 결재를 승인한다. 켜기는 PC에서만 */
   setAutoFull(isFull: boolean): Promise<AutoApproveState>
+  /** 전체 멈추기 (메뉴 막대와 같은 일): 일하는 직원을 모두 멈추고 완전 자율도 끈다 */
+  stopAllWork(): Promise<{ stopped: number; autoWasOn: boolean }>
   autoApproveLog(): Promise<AutoHandled[]>
   /** 이 결재를 승인하고 같은 직원의 같은 종류 요청은 앞으로 자동 승인 (규칙을 만들 수 없는 결재면 false) */
   approveAlways(approvalId: string): Promise<boolean>
@@ -2279,6 +2281,8 @@ export interface SecretaryCard {
   compares?: SecretaryCompare[]
   /** '바뀌는 것' 목록 — 쉬운 말(메서드별 건수 + AI 사용 여부/돈·밖으로 보내기 없음). 확인 카드만, 예전 카드는 없음 */
   impact?: I18nText[]
+  /** 확인 없이 바로 바꾼 가벼운 화면 설정 — before로 [되돌리기]. isPcOnly면 휴대폰에서는 되돌리지 못한다 */
+  instant?: { before: Partial<Settings>; after: Partial<Settings>; isPcOnly?: boolean; /** done = 되돌렸다 · changed = 그사이 다른 값으로 바뀌어 되돌리지 않았다 */ undo?: 'done' | 'changed' }
 }
 
 /** 비서 카드 모음 한 쪽 — 카드가 달린 비서 메시지, id 내림차순(최근 먼저) */
@@ -2298,6 +2302,8 @@ export interface SecretaryRunOptions {
   revised?: string
   /** 묶음 단계에서 뺀 항목: 단계 번호 → 항목 번호들 (모두 1부터) */
   excluded?: Record<number, number[]>
+  /** 바로 바꾼 카드(instant)의 [되돌리기] */
+  undo?: boolean
 }
 
 export interface SecretaryMessage {

@@ -21,6 +21,7 @@ import { Collection } from './shop/dex'
 import { Catalog, Deals, SearchResults } from './shop/items'
 import { Ledger, ledgerLabel } from './shop/ledger'
 import { claimAll, Missions, splitMissions } from './shop/missions'
+import { onShopTab, takeShopTab } from './shopTab'
 
 type Tab = 'deals' | ShopCategory | 'collection' | 'missions' | 'ledger'
 const TABS: Tab[] = ['deals', 'furniture', 'level', 'wallpaper', 'floor', 'desk', 'chair', 'collection', 'missions', 'ledger']
@@ -80,6 +81,18 @@ export function ShopPage() {
     setFocusId(null)
     setQuery('')
   }
+  // 비서 답의 '상점의 미션 열기' 같은 바로가기 — 상점이 열려 있어도 그 탭으로 옮긴다
+  useEffect(() => {
+    const take = () => {
+      const asked = takeShopTab()
+      if (!asked || !(TABS as string[]).includes(asked)) return
+      setTab(asked as Tab)
+      setFocusId(null)
+      setQuery('')
+    }
+    take()
+    return onShopTab(take)
+  }, [])
   const findItem = (item: ShopItem) => {
     setTab(item.category)
     setFocusId(item.id)

@@ -293,6 +293,7 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   artifactOpenExternal: 'write',
   artifactReveal: 'write',
   listManuals: 'read',
+  stopAllWork: 'write',
   faultCheck: 'read',
   faultRestart: 'write',
   faultReleaseBrowserLock: 'write',

@@ -18,6 +18,19 @@ export const SECTION_ID = {
   approvalRules: 'settings-approval-rules',
   capture: 'settings-capture',
   quickApproval: 'settings-quick-approval',
+  // 비서 답의 '칸 바로 열기'가 찾아가는 칸 (shared/openTargets.ts)
+  language: 'settings-language',
+  uiMode: 'settings-ui-mode',
+  transparency: 'settings-transparency',
+  reportStyle: 'settings-report-style',
+  secretary: 'settings-secretary',
+  internalAi: 'settings-internal-ai',
+  saver: 'settings-saver',
+  demoDay: 'settings-demo-day',
+  login: 'settings-login',
+  keepAwake: 'settings-keep-awake',
+  connectMode: 'settings-connect-mode',
+  guide: 'settings-guide',
 } as const
 
 // AI 계정(ProviderCards PROVIDER_SECTION_ID)·자동 승인(AutoApprove AUTO_APPROVE_SECTION_ID)은 그 파일의 id를 글자 그대로 적는다 (이 파일은 화면 부품을 싣지 않게)
@@ -25,10 +38,10 @@ const PROVIDERS_ID = 'settings-providers'
 const AUTO_APPROVE_ID = 'settings-auto-approve'
 
 /** '간단히'에도 있는 칸 — 나머지 칸으로 가는 바로가기는 '모두 보기'로 바꿔서 연다 (시안 E) */
-export const SIMPLE_SECTIONS: ReadonlySet<string> = new Set([SECTION_ID.workMode, SECTION_ID.tray, SECTION_ID.phone, SECTION_ID.version, PROVIDERS_ID, AUTO_APPROVE_ID])
+export const SIMPLE_SECTIONS: ReadonlySet<string> = new Set([SECTION_ID.workMode, SECTION_ID.tray, SECTION_ID.phone, SECTION_ID.version, SECTION_ID.language, SECTION_ID.uiMode, SECTION_ID.transparency, SECTION_ID.reportStyle, SECTION_ID.login, SECTION_ID.keepAwake, PROVIDERS_ID, AUTO_APPROVE_ID])
 
 /** 접는 줄(›) — 바로가기로 열면 펼친다 */
-export const FOLD_SECTIONS: ReadonlySet<string> = new Set([PROVIDERS_ID, AUTO_APPROVE_ID, SECTION_ID.deskPet, SECTION_ID.pcs, SECTION_ID.approvalRules])
+export const FOLD_SECTIONS: ReadonlySet<string> = new Set([PROVIDERS_ID, AUTO_APPROVE_ID, SECTION_ID.deskPet, SECTION_ID.pcs, SECTION_ID.approvalRules, SECTION_ID.demoDay, SECTION_ID.connectMode, SECTION_ID.guide])
 
 /**
  * '간단히'에서 빠진 설정의 이름·한 줄 설명 줄 (C5 대표 결정, 12-09) — 누르면 requestSettingsSection(id)로 '모두 보기'의 그 칸을 연다.

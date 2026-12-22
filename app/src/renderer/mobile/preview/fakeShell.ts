@@ -1372,6 +1372,7 @@ const impl: Record<string, (...args: never[]) => unknown> = {
     ]
   },
   faultRestart: () => undefined,
+  stopAllWork: () => ({ stopped: 0, autoWasOn: false }),
   faultDismiss: () => undefined,
   faultReleaseBrowserLock: () => true,
   faultReportDraft: () => ({ title: '[고장] preview', body: 'preview' }),

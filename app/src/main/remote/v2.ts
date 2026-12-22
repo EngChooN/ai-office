@@ -224,6 +224,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   autoApproveStatus: R(),
   // 완전 자율: 휴대폰에서는 끄기만 (켜기는 office가 막는다)
   setAutoFull: R('b'),
+  stopAllWork: R(),
   autoApproveLog: R(),
   // 앞으로 항상 승인 규칙: 결재처럼 휴대폰에서도 만들고 지운다
   approveAlways: R('s'),
@@ -382,7 +383,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   // 첨부는 휴대폰에서 받지 않는다 (경로를 믿을 수 없다)
   // 첨부는 휴대폰에서 받지 않는다 (경로를 믿을 수 없다)
   saveChatReservation: { 0: fieldsExcept('saveChatReservation', 0, ['attachments'], { id: true, kind: true, text: true, room: true, at: true, time: true, weekdays: true, enabled: true, taskTarget: true }) },
-  secretaryRun: { 1: fieldsOf('secretaryRun', 1, { fromStep: true, edits: true, revised: true, excluded: true }) },
+  secretaryRun: { 1: fieldsOf('secretaryRun', 1, { fromStep: true, edits: true, revised: true, excluded: true, undo: true }) },
   updateSettings: {
     // 막는 목록은 REMOTE_BLOCKED_SETTINGS 한 곳 — 비서 카드 실행도 같은 목록으로 막는다 (secretaryCore)
     // 화면 캡처 허용·공용 브라우저 로그인은 PC에서만 (폰에서 대표 화면 캡처 권한을 켜지 못하게). 바탕화면 비서·로그인 시 자동 실행·메뉴 막대도 PC에서만 (화면 모드는 폰에서도 바꾼다 — 모르는 값은 restrictRemoteArgs가 버린다. 옛 색 테마 uiTheme은 허용 필드가 아니라 조용히 빠진다)

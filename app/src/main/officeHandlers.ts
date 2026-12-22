@@ -217,6 +217,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     answerQuestion: (approvalId: string, answers: Record<string, string>) => office.answerQuestion(approvalId, answers),
     autoApproveStatus: () => office.autoApproveStatus(),
     setAutoFull: (isFull: boolean) => office.setAutoFull(Boolean(isFull)),
+    stopAllWork: () => office.stopAllWork(),
     autoApproveLog: () => office.autoApproveLog(),
     approveAlways: (approvalId: string) => office.approveAlways(approvalId),
     approvalRules: () => office.approvalRules(),

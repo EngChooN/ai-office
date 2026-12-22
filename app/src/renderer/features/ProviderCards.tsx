@@ -247,7 +247,7 @@ export function ProviderAccountRows() {
 }
 
 /** 고급 › 비서·요약에 쓸 AI — 준비 안 된 쪽은 못 누른다 ('auto'는 Claude로 보인다. main도 Claude 우선) */
-export function InternalAiRow({ icon }: { icon?: RowIconDef }) {
+export function InternalAiRow({ id, icon }: { id?: string; icon?: RowIconDef }) {
   const internalAi = useOffice((s) => s.settings.internalAi)
   const { status } = useProviders()
   const save = useSaveSetting()
@@ -255,7 +255,7 @@ export function InternalAiRow({ icon }: { icon?: RowIconDef }) {
   // main(aiSelect)과 같은 기준: Claude는 '확인 못 함'도 쓸 수 있는 것으로 본다
   const isUsable = (p: AiProvider) => (status ? status[p].state === 'ready' || (p === 'claude' && status[p].state === 'unknown') : p === 'claude')
   return (
-    <SetRow rowKey="internalAi" icon={icon} label={t('v3set.internalAi.label')} desc={t('v3set.internalAi.hint')}>
+    <SetRow id={id} rowKey="internalAi" icon={icon} label={t('v3set.internalAi.label')} desc={t('v3set.internalAi.hint')}>
       {/* 시안 settings cat-ai: 펼침 상자(.settings-sel). 준비 안 된 쪽은 고를 수 없게 */}
       <NativeSelect aria-label={t('v3set.internalAi.label')} value={selected} onChange={(e) => save('internalAi', { internalAi: e.target.value as AiProvider })} className="min-w-[180px]">
         {PROVIDERS.map((p) => (

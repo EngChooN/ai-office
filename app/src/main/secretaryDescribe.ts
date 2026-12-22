@@ -6,9 +6,10 @@ import type { OfficeMethod } from '../shared/officeApiShape.ts'
 import type { Settings } from '../shared/types.ts'
 import { parseRoom } from '../shared/chatRooms.ts'
 import { SECRETARY_TOOLS, type SecretaryRisk } from '../shared/secretaryTools.ts'
+import { SECRETARY_SETTINGS, settingCaution, settingNow } from '../shared/secretarySettings.ts'
 import { shopItem } from '../shared/economy.ts'
 import { modelDisplayName } from '../shared/modelNames.ts'
-import { tr, type I18nArg, type I18nText } from '../shared/i18n/index.ts'
+import { LANG_NAMES, LANGS, tr, type I18nArg, type I18nText } from '../shared/i18n/index.ts'
 import type { TKey } from '../shared/i18n/dict/index.ts'
 
 /** 가구 방향 (화면 기준 — 사무실 화면의 돌리기 표시와 같다) */
@@ -17,26 +18,20 @@ const ROT = ['↙', '↖', '↗', '↘']
 /** id → 이름 (직원·팀·랩·업무 카드·결재). 모르면 null */
 export type NameOf = (id: string) => string | null
 
-/** 사전 키 이름: secretary.setting.<키> */
-/** 설정 이름표 (사전 키 secretary.setting.<키>). Settings의 모든 키를 적어야 타입 검사를 통과한다 — 새 설정이 카드에 영어 키로 보이지 않게 */
-const SETTING_KEY_MAP: Record<keyof Settings, true> = {
-  monthlyBudgetUsd: true, tokenBudget: true, theme: true, dayNight: true, uiMode: true, uiSkin: true, plants: true, isChatterOn: true, isSecretaryBriefOn: true,
-  workHours: true, layout: true, isTrayOn: true, isDeskPetOn: true, deskPetSize: true, deskPetOpacity: true, launchAtLogin: true, isKeepAwakeOn: true, company: true, isOnboarded: true, defaultCwd: true, seenHints: true, isHintsOff: true, connectGuide: true,
-  isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isStaffCaptureOn: true,
-  isSecretaryWebOn: true, sharedBrowserLogin: true, tokenSaverMode: true, reportStyle: true, quickApproval: true,
-}
-export const SETTING_KEYS = new Set<string>(Object.keys(SETTING_KEY_MAP))
-/** 이 설정은 바꿔도 꾸미기라 보통 (효과 없는 옛 설정 RETIRED_SETTINGS는 secretaryCore가 카드로 만들지 않는다) */
-const COSMETIC_SETTINGS = new Set(['dayNight', 'layout'])
+/** 설정 이름표 (사전 키 secretary.setting.<키>). 표(SECRETARY_SETTINGS)가 Settings의 모든 키를 적어야 타입 검사를 통과한다 — 새 설정이 카드에 영어 키로 보이지 않게 */
+export const SETTING_KEYS = new Set<string>(Object.keys(SECRETARY_SETTINGS))
 
 /** 사전 키 이름: secretary.field.<키> */
 const FIELD_KEYS = new Set([
   'name', 'role', 'title', 'detail', 'topic', 'goal', 'cwd', 'provider', 'model', 'avatar', 'systemPrompt', 'approvalMode', 'teamId', 'labId', 'labIds', 'leadId', 'memberIds', 'participantIds', 'assigneeId', 'status', 'rounds', 'color', 'time', 'weekdays', 'instruction', 'enabled', 'staffId', 'label', 'mcpServers', 'skills', 'allowedTools', 'disallowedTools', 'monthlyBudgetUsd', 'manualName', 'input', 'scope', 'body', 'description', 'kind', 'projectDir', 'floor', 'joinLabIds', 'leaveLabIds',
+  'isEnabled', 'start', 'end', 'day', 'week', 'month', 'weekday', 'isAi', 'work', 'customers', 'tone', 'teamIds', 'leadTeamId', 'effort', 'memory', 'fast',
 ])
 
-const ID_FIELDS = new Set(['teamId', 'labId', 'leadId', 'assigneeId', 'staffId', 'id'])
+const ID_FIELDS = new Set(['leadTeamId', 'teamId', 'labId', 'leadId', 'assigneeId', 'staffId', 'id'])
 const ID_LIST_FIELDS = new Set(['joinLabIds', 'leaveLabIds', 'labIds', 'memberIds', 'participantIds', 'staffIds', 'taskIds', 'teamIds'])
 const APPROVAL_MODES = new Set(['ask', 'acceptEdits'])
+const EFFORTS = new Set(['default', 'low', 'medium', 'high', 'xhigh', 'max'])
+const MEMORIES = new Set(['short', 'normal', 'long', 'full'])
 
 const L = (key: TKey, params?: Record<string, I18nArg>): I18nText => (params ? { key, params } : { key })
 const list = (items: I18nArg[], sep = ', '): I18nArg => (items.length ? { list: items, sep } : L('secretary.v.none'))
@@ -59,6 +54,8 @@ function valueText(key: string, v: unknown, nameOf: NameOf): I18nArg {
   if (ID_LIST_FIELDS.has(key) && Array.isArray(v)) return list(v.map((x) => idText(x, nameOf)))
   if (key === 'approvalMode' && typeof v === 'string') return APPROVAL_MODES.has(v) ? L(`secretary.v.approval.${v}` as TKey) : v
   if (key === 'weekdays' && Array.isArray(v)) return { list: v.map((d) => (Number(d) >= 0 && Number(d) <= 6 ? L(`secretary.v.weekday.${Number(d)}` as TKey) : String(d))), sep: '·' }
+  if (key === 'effort' && EFFORTS.has(String(v))) return L(`tuning.effort.${v}` as TKey)
+  if (key === 'memory' && MEMORIES.has(String(v))) return L(`memory.${v}` as TKey)
   if (key === 'provider' && typeof v === 'string') return v === 'codex' ? 'GPT' : v === 'claude' ? 'Claude' : v
   if (key === 'model' && typeof v === 'string' && v) return v === 'default' ? L('hire.model.default') : modelDisplayName(v)
   if (key === 'cwd' || key === 'projectDir') return v ? String(v) : L('secretary.v.noFolder')
@@ -75,11 +72,54 @@ function objectLines(o: Record<string, unknown>, nameOf: NameOf, label: (k: stri
     .map(([k, v]) => kv(label(k), valueText(k, v, nameOf)))
 }
 
+/** 고르는 설정값의 화면 이름 (설정 화면과 같은 사전 키) */
+const CHOICE_KEY: Record<string, [string, readonly string[]]> = {
+  uiMode: ['settingsPage.uiMode.', ['system', 'light', 'dark']],
+  dayNight: ['settingsPage.dayNight.', ['auto', 'day', 'evening', 'night', 'off']],
+  reportStyle: ['v3set.reportStyle.', ['easy', 'expert']],
+  quickApproval: ['secretary.v.quickApproval.', ['ask', 'acceptEdits']],
+}
+
+/** 설정값 하나를 설정 화면과 같은 말로 */
+function settingValue(key: string, v: unknown, nameOf: NameOf): I18nArg {
+  const choice = CHOICE_KEY[key]
+  if (choice && typeof v === 'string' && choice[1].includes(v)) return L(`${choice[0]}${v}` as TKey)
+  if (key === 'language' && typeof v === 'string') return v === 'auto' ? L('settings.language.auto') : (LANGS as readonly string[]).includes(v) ? LANG_NAMES[v as (typeof LANGS)[number]] : v
+  if (key === 'internalAi') return valueText('provider', v, nameOf)
+  if (key === 'seenHints') return Array.isArray(v) && v.length ? L('secretary.v.hintsSeen', { n: v.length }) : L('secretary.v.hintsAgain')
+  if (key === 'defaultCwd') return valueText('cwd', v, nameOf)
+  if (key === 'deskPetSize') return `${String(v)}px`
+  if (key === 'deskPetOpacity') return `${String(v)}%`
+  return valueText(key, v, nameOf)
+}
+
+/** 묶음 설정(근무시간·데모데이 등)의 칸 하나 */
+function settingField(key: string, field: string, v: unknown, nameOf: NameOf): I18nArg {
+  if (key === 'demoDay' && field === 'weekday' && Number(v) >= 0 && Number(v) <= 6) return L(`secretary.v.weekday.${Number(v)}` as TKey)
+  if (key === 'tokenBudget' && v === 0) return L('secretary.v.noLimit')
+  if ((field === 'time' || field === 'start' || field === 'end') && typeof v === 'string') return v
+  return valueText('', v, nameOf)
+}
+
+const isGroup = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** 설정 줄: "이름: 지금 → 바꿀 값". 묶음 설정은 바뀌는 칸만. 지금 값을 모르면 바꿀 값만 */
+function settingLines(patch: Record<string, unknown>, nameOf: NameOf, now?: Settings): I18nText[] {
+  return Object.entries(patch).flatMap(([k, v]) => {
+    const cur = now ? settingNow(now, k) : undefined
+    if (!isGroup(v)) return [now ? L('secretary.d.change', { label: settingLabel(k), before: settingValue(k, cur, nameOf), after: settingValue(k, v, nameOf) }) : kv(settingLabel(k), settingValue(k, v, nameOf))]
+    const label = (f: string) => L('secretary.d.pair', { label: settingLabel(k), value: fieldLabel(f) })
+    return Object.entries(v)
+      .filter(([f, x]) => !isGroup(cur) || cur[f] !== x)
+      .map(([f, x]) => (isGroup(cur) ? L('secretary.d.change', { label: label(f), before: settingField(k, f, cur[f], nameOf), after: settingField(k, f, x, nameOf) }) : kv(label(f), settingField(k, f, x, nameOf))))
+  })
+}
+
 const furniture = (id: unknown): I18nText => ({ key: `item.${String(id)}.name`, fallback: shopItem(String(id))?.name ?? String(id) })
 const gridSpot = (args: unknown[]) => ({ floor: String(args[1]), x: String(args[2]), y: String(args[3]), rot: ROT[Number(args[4])] ?? String(args[4]) })
 
 /** 확인 카드 단계의 내용: 실제로 실행될 인자를 줄마다 (id는 이름으로) — 사전 키+인자 */
-export function describeLines(method: OfficeMethod, args: unknown[], nameOf: NameOf): I18nText[] {
+export function describeLines(method: OfficeMethod, args: unknown[], nameOf: NameOf, settings?: Settings): I18nText[] {
   const [a0, a1, a2] = args
   const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
   const id = (v: unknown) => idText(v, nameOf)
@@ -116,7 +156,40 @@ export function describeLines(method: OfficeMethod, args: unknown[], nameOf: Nam
       lines.push(L('secretary.d.plan', { target: id(a0) }), L(a1 ? 'secretary.d.planApprove' : 'secretary.d.redo'), ...(a2 ? [L('secretary.d.opinion', { text: quote(a2) })] : []))
       break
     case 'updateSettings':
-      lines.push(...objectLines(obj(a0), nameOf, settingLabel))
+      lines.push(...settingLines(obj(a0), nameOf, settings))
+      break
+    // 매일 쓰는 조작 (plan-secretary.md 1-4) — 실제로 보낼 글·대상을 숨기지 않는다
+    case 'reworkTask':
+      lines.push(L('secretary.d.task', { target: id(a0) }), L('secretary.d.fixNote', { text: quote(a1) }))
+      break
+    case 'requestRevision':
+      lines.push(L('secretary.d.approval', { target: id(a0) }), L('secretary.d.fixNote', { text: quote(a1) }))
+      break
+    case 'moveTaskRequest':
+      lines.push(L('secretary.d.request', { text: nameOf(`chat:${a0}`) ?? `#${a0}` }), a1 === 'new' ? L('secretary.d.moveNew') : a1 === 'none' ? L('secretary.d.moveNone') : L('secretary.d.moveTo', { target: id(a1) }))
+      break
+    case 'waitingAction':
+      lines.push(L('secretary.d.recipient', { who: id(a0) }), L('secretary.d.waitingText', { text: nameOf(`waiting:${a0}:${a1}`) ?? String(a1) }), L(a2 === 'now' ? 'secretary.d.waitingNow' : 'secretary.d.waitingCancel'))
+      break
+    case 'cancelSent': {
+      const chatId = obj(a1).chatId
+      lines.push(L('secretary.d.recipient', { who: id(a0) }), L('secretary.d.sentText', { text: nameOf(`chat:${chatId}`) ?? `#${chatId}` }), L('secretary.d.sentNote'))
+      break
+    }
+    case 'setAutoFull':
+      lines.push(L('secretary.d.autoOff'))
+      break
+    case 'stopAllWork':
+      lines.push(L('secretary.d.stopAll'), L('secretary.d.stopAllAuto'), L('secretary.d.stopAllKeep'))
+      break
+    case 'closeQuickChat':
+      lines.push(L('secretary.d.target', { target: id(a0) }), L('secretary.d.quickKeep'))
+      break
+    case 'deleteChatGroup':
+      lines.push(L('secretary.d.target', { target: id(a0) }), L('secretary.d.roomDeleteNote'))
+      break
+    case 'ackScheduleResults':
+      lines.push(L('secretary.d.ackResults', { list: list(Array.isArray(a0) ? a0.map((x) => nameOf(`run:${x}`) ?? String(x)) : []) }))
       break
     case 'changeEngine':
       lines.push(L('secretary.d.target', { target: id(a0) }), kv(fieldLabel('provider'), valueText('provider', a1, nameOf)), kv(fieldLabel('model'), L('secretary.v.engineDefaultModel')), L('secretary.d.engineNewChat'))
@@ -234,7 +307,20 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
     risk = max(risk, 'caution')
     reason ??= why
   }
-  if (method === 'updateSettings' && Object.keys(o0).some((k) => !COSMETIC_SETTINGS.has(k))) up('예산·업무 모드 같은 설정이 바뀌어요')
+  // 설정은 권한이 넓어지거나 돈·모든 직원에 닿을 때만 주의 — 까닭은 설정 표 한 곳에 (secretarySettings)
+  if (method === 'updateSettings') {
+    const why = settingCaution(o0)
+    if (why) up(why)
+  }
+  if (method === 'requestRevision') up('결재를 되돌리고 직원에게 다시 하라고 전해요 — 고칠 점을 확인하세요')
+  if (method === 'faultRestart') up('고장 표시를 지우고 못 끝낸 일을 다시 맡겨요')
+  if (method === 'faultReleaseBrowserLock') up('그 직원이 쓰던 브라우저가 닫힐 수 있어요')
+  if (method === 'waitingAction') up(args[2] === 'now' ? '하던 일을 멈추고 이 말을 먼저 전해요' : '기다리던 메시지를 보내지 않아요')
+  if (method === 'cancelSent') up('이미 시작한 일이면 하던 일이 멈춰요')
+  if (method === 'setAutoFull') up('이제부터 결재를 하나씩 직접 승인해야 해요')
+  if (method === 'stopAllWork') up('일하는 직원이 모두 멈추고, 멈춘 일은 다시 맡겨야 이어져요')
+  if (method === 'closeQuickChat') up('하던 일이 있으면 멈춰요')
+  if (method === 'updateStaff' && o1.memory === 'full') up('대화를 오래 기억해 AI 사용량이 늘 수 있어요')
   if (method === 'openFoundFile') up(a1 === 'reveal' ? 'PC에서 파인더(탐색기)가 열려요' : 'PC에서 그 파일이 열려요')
   if (method === 'changeEngine') up('이전 대화 맥락이 이어지지 않고 새로 시작돼요')
   if (method === 'setEquipment') up('직원이 쓸 수 있는 도구·결재 없이 쓰는 도구가 바뀌어요')
@@ -251,11 +337,12 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
 export const maxRisk = (risks: SecretaryRisk[]) => risks.reduce(max, 'normal' as SecretaryRisk)
 
 /** 직원에게 일이 나가 AI 사용량이 드는 변경 */
-const WORK_METHODS = new Set<string>(['instruct', 'forkExternal', 'sendChat', 'saveSchedule', 'runScheduleNow', 'releasePlanHold', 'releasePlanHoldItem', 'startRun', 'reviewRun', 'retryRun', 'assignTask', 'startTasks', 'startMeeting', 'reviewPlan', 'resumePlan', 'trainStaff', 'trainGroups', 'chatReservationAction'])
+const WORK_METHODS = new Set<string>(['instruct', 'forkExternal', 'sendChat', 'saveSchedule', 'runScheduleNow', 'releasePlanHold', 'releasePlanHoldItem', 'startRun', 'reviewRun', 'retryRun', 'assignTask', 'startTasks', 'startMeeting', 'reviewPlan', 'resumePlan', 'trainStaff', 'trainGroups', 'chatReservationAction', 'reworkTask', 'requestRevision', 'faultRestart', 'moveTaskRequest'])
 
 /** 직원에게 일이 나가는 호출인가 — createTask도 담당(assigneeId)과 start가 있으면 바로 맡겨(= assignTask) 일이 나간다 */
 function sendsWork(c: { method: string; args?: unknown[] }): boolean {
   if (WORK_METHODS.has(c.method)) return true
+  if (c.method === 'waitingAction') return c.args?.[2] === 'now'
   if (c.method !== 'createTask') return false
   const a0 = c.args?.[0]
   const o = (a0 && typeof a0 === 'object' ? a0 : {}) as Record<string, unknown>

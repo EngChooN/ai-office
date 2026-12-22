@@ -7,6 +7,7 @@ import { TS_PRIVATE_KEYS, type Approval, type AutoApproveState, type ChatMessage
 import { approvalHeadline } from '../shared/approvalEffect.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { isQuitTask } from '../shared/taskQuit.ts'
+import { settingsNowText } from '../shared/secretarySettings.ts'
 
 /** 도구 결과 한 번의 상한 (글자) */
 export const COMPACT_MAX = 6000
@@ -22,6 +23,7 @@ const ago = (ms: number, now: number) => {
 }
 const hhmm = (ts: number) => new Date(ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
 const STATUS: Record<string, string> = { working: '일하는 중', waiting: '확인 필요', error: '오류', idle: '쉬는 중', offline: '퇴근' }
+const RESULT: Record<string, string> = { done: '끝남', failed: '실패', missed: '못 돌았음' }
 const TASK_STATUS: Record<string, string> = { todo: '할 일', doing: '진행 중', review: '검토', done: '완료' }
 
 export const capText = (t: string, max = COMPACT_MAX) => (t.length > max ? `${t.slice(0, max)}\n…(더 있음 — 범위를 좁혀 다시 조회하세요)` : t)
@@ -48,6 +50,9 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
     out.push(`## 직원 (고용 ${hired.length}명: ${counts || '없음'}${external ? ` · 외부 세션 ${external}` : ''})`)
     for (const s of hired) out.push(`- ${s.name} [${s.id}] ${s.role} · 엔진 ${s.provider === 'codex' ? 'GPT' : 'Claude'}${team(s.teamId) ? ` · ${team(s.teamId)}` : ''} · ${STATUS[s.status] ?? s.status} ${ago(s.statusSince, now)}${s.activity ? ` · ${clip(s.activity, 60)}` : ''}${s.approvals.length ? ` · 대기 ${s.approvals.length}` : ''}`)
   }
+  // 빠른 대화는 일 맡길 직원이 아니라 따로 — 닫기(closeQuickChat)용 id
+  const quick = section === 'people' ? snap.staff.filter((s) => s.isQuick && !s.quickClosedAt) : []
+  if (quick.length) out.push(`## 열린 빠른 대화 (${quick.length}개)`, ...quick.slice(0, 20).map((s) => `- ${clip(s.quickTitle || s.name, 60)} [${s.id}] · ${STATUS[s.status] ?? s.status}`))
   if (section === 'all' || section === 'approvals') {
     const approvals = snap.staff.flatMap((s) => s.approvals.map((a) => ({ a, s })))
     const plans = snap.tasks.filter((t) => t.plan?.status === 'waiting' && t.status !== 'done')
@@ -72,6 +77,11 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
     for (const t of snap.teams.filter((x) => x.kind === 'hired')) out.push(`- ${t.name} [${t.id}] · 리더 ${name(t.leadId) || '없음'} · ${hired.filter((s) => s.teamId === t.id).map((s) => s.name).join(', ') || '팀원 없음'}`)
     out.push('## 프로젝트')
     for (const l of snap.labs) out.push(`- ${l.name} [${l.id}] · 리더 ${name(l.leadId) || '없음'} · 멤버 ${l.memberIds.map(name).filter(Boolean).join(', ') || '없음'} · 목표: ${clip(l.goal, 80)}${l.cwd ? ` · 일하는 곳 ${l.cwd}` : ''}`)
+    if (snap.chatGroups?.length) {
+      out.push('## 여러 팀 단체방')
+      const names = (ids: string[], from: { id: string; name: string }[]) => ids.map((id) => from.find((x) => x.id === id)?.name).filter(Boolean)
+      for (const g of snap.chatGroups) out.push(`- ${g.name} [${g.id}] · ${[...names(g.teamIds, snap.teams), ...names(g.labIds, snap.labs)].join(', ')}`)
+    }
     // 끝낸(보관한) 프로젝트 — 다시 열기(unarchiveLab)용. 많으면 최근 20개만
     const ended = snap.archivedLabs ?? []
     if (ended.length) {
@@ -82,6 +92,8 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
   if (section === 'schedules') {
     out.push(`## 예약 업무 (${snap.schedules.length}개)`)
     for (const x of snap.schedules.slice(0, 40)) out.push(`- [${x.id}] ${clip(x.label, 60)} · ${name(x.staffId) || '퇴사자'} · ${x.time} · ${weekdaysText(x.weekdays)} · ${x.enabled ? '켬' : '끔'} · 지시: ${clip(x.instruction, 100)}`)
+    const unread = snap.scheduleResults ?? []
+    if (unread.length) out.push(`## 확인 안 한 예약 결과 (${unread.length}건)`, ...unread.slice(0, 40).map((r) => `- [${r.runId}] ${clip(r.label, 60)} · ${RESULT[r.kind] ?? r.kind} · ${logTime(r.at, now)}`))
     if (!snap.schedules.length) out.push('없어요. 새로 만들려면 saveSchedule로 제안하세요.')
   }
   if (section === 'settings') {
@@ -91,6 +103,7 @@ export function compactOverview(snap: OfficeSnapshot, section: OverviewSection =
       `- 업무 모드 ${st.isWorkMode ? '켬' : '끔'} · 월 비용 예산 $${st.monthlyBudgetUsd} · 토큰 한도 일 ${st.tokenBudget.day} / 주 ${st.tokenBudget.week} / 월 ${st.tokenBudget.month}`,
       `- 근무시간 ${st.workHours.isEnabled ? `${st.workHours.start}–${st.workHours.end}` : '끔'} · 이번 달 비용 $${snap.monthCostUsd.toFixed(2)}`,
       `- 완전 자율: ${autoText(snap.autoApprove)}`,
+      `- 바꿀 수 있는 설정의 지금 값(updateSettings 이름 그대로): ${settingsNowText(st)}`,
     )
   }
   return capText(out.join('\n'))
@@ -115,6 +128,8 @@ export function compactStaffDetail(snap: OfficeSnapshot, staffId: string, record
     `- 장비 (setEquipment에 그대로 넘기는 값): 연결 도구 ${(s.equipment.mcpServers ?? []).join(', ') || '없음'} · 스킬 ${s.equipment.skills === 'all' ? '전부' : s.equipment.skills.join(', ') || '없음'} · 월 예산 ${s.equipment.monthlyBudgetUsd ? `$${s.equipment.monthlyBudgetUsd}` : '제한 없음'}`,
     `- 결재 없이 쓰는 도구: ${s.equipment.allowedTools.join(', ') || '없음'} · 막는 도구: ${s.equipment.disallowedTools.join(', ') || '없음'}`,
     `- 참고 문서: ${s.refDocs?.join(', ') || '없음'}`,
+    `- 생각 깊이 effort=${s.effort ?? 'default'} · 기억 길이 memory=${s.memory ?? 'normal'} · 빠르게 fast=${s.fast === true}${s.fault ? ` · 고장: ${clip(s.fault.kind, 60)}` : ''}`,
+    ...(s.progress?.waiting?.length ? [`- 기다리는 메시지: ${s.progress.waiting.map((w) => `[${w.id}] ${clip(w.text, 60)}`).join(' / ')}`] : []),
     `- 오늘 완료 ${s.todayDone} · 이번 세션 비용 $${s.costUsd.toFixed(2)}`,
     '### 업무 지침 (원문 그대로)',
     s.systemPrompt || '(비어 있음)',

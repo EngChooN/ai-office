@@ -14,7 +14,7 @@ import { Hint, SwitchRow, type RowIconDef } from '../settingsKit'
 
 const ICON: RowIconDef = { Icon: MoonIcon, color: '#5E5CE6' }
 
-export function KeepAwakeRow({ status }: { status: RemoteStatus }) {
+export function KeepAwakeRow({ id, status }: { id?: string; status: RemoteStatus }) {
   const isOn = useOffice((s) => s.settings.isKeepAwakeOn === true)
   const [isBusy, setIsBusy] = useState(false)
   const [failedTo, setFailedTo] = useState<boolean | null>(null)
@@ -32,6 +32,7 @@ export function KeepAwakeRow({ status }: { status: RemoteStatus }) {
   }
   return (
     <SwitchRow
+      id={id}
       rowKey="isKeepAwakeOn"
       icon={ICON}
       label={t('keepAwake.label')}

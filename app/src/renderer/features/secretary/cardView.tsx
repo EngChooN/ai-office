@@ -8,7 +8,7 @@ import { StateBadge, type Tone } from '../staffPanel/parts'
 // 확인 카드·첨삭 카드의 상태 보기 — 카드 머리 배지와 오른쪽 카드 모음 줄이 같은 규칙을 쓴다 (시안 secretary.js confirmCard·side)
 
 /** 다시 하면 하나 더 생기는 일 — [이어서 하기] 전에 이미 됐는지 확인하라고 알린다 (한리뷰 낮음) */
-export const NOT_REPEATABLE = new Set(['hire', 'createTeam', 'createLab', 'createTask', 'sendChat', 'instruct', 'interrupt', 'forkExternal', 'startMeeting', 'startRun', 'saveSchedule', 'runScheduleNow', 'recruitExternal'])
+export const NOT_REPEATABLE = new Set(['hire', 'createTeam', 'createLab', 'createTask', 'sendChat', 'instruct', 'interrupt', 'forkExternal', 'startMeeting', 'startRun', 'saveSchedule', 'runScheduleNow', 'recruitExternal', 'createChatGroup', 'startQuickChat', 'reworkTask', 'faultRestart'])
 
 const DISMISS_KEY = 'office:secretaryClosedCards'
 const DISMISS_MAX = 200
@@ -70,8 +70,8 @@ export function phaseLabel(card: SecretaryCard, phase: CardPhase): string {
   }
 }
 
-export function PhaseBadge({ card, phase }: { card: SecretaryCard; phase: CardPhase }) {
-  return <StateBadge tone={PHASE_TONE[phase]}>{phaseLabel(card, phase)}</StateBadge>
+export function PhaseBadge({ card, phase, label }: { card: SecretaryCard; phase: CardPhase; label?: string }) {
+  return <StateBadge tone={PHASE_TONE[phase]}>{label ?? phaseLabel(card, phase)}</StateBadge>
 }
 
 /** 카드 테두리: 가는 회색 선, 오래된 제안은 회색 바탕 (시안 .secretary-cc). 상태(기다림·끝남·멈춤)는 머리 배지(PhaseBadge)가 — 12-06 6단계: 왼쪽 색 띠 없앰 */
@@ -85,11 +85,12 @@ export function cardFrameClass(phase: CardPhase) {
 const HM = { hour: '2-digit', minute: '2-digit', hour12: false } as const
 
 /** 카드 머리 한 줄: 배지 + "확인 카드 · n단계" … 시각 */
-export function CardHead({ card, phase, kindLabel }: { card: SecretaryCard; phase: CardPhase; kindLabel: string }) {
+/** label: 배지 글을 바꿀 때 (바로 바꾼 설정) */
+export function CardHead({ card, phase, kindLabel, label }: { card: SecretaryCard; phase: CardPhase; kindLabel: string; label?: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <PhaseBadge card={card} phase={phase} />
+        <PhaseBadge card={card} phase={phase} label={label} />
         <span className="text-muted-foreground text-xs phone:text-base">{kindLabel}</span>
       </div>
       {/* 끝난 카드는 끝난 시각 "14:23 완료" (예전 카드는 끝난 시각이 없어 만든 시각) */}

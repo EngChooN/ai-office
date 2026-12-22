@@ -1,7 +1,7 @@
 // 2.0 2단계 화면 문구 (v2secretary) — 같은 키가 다른 파일에 있으면 테스트가 잡는다
 // 비서 화면(대화 | 카드 모음)·확인 카드·빠른 비서(⌘K). 시안 report/a/secretary.js
 export default {
-  'v2sec.page.desc': { ko: '말로 묻고 시켜요 · 바꾸는 일은 확인 카드에서 승인해야 실행돼요', en: 'Ask and give tasks in words · changes run only after you approve the confirm card', ja: '言葉で聞いて頼めます · 変更は確認カードで承認してから実行されます', zh: '用说话的方式提问和安排 · 变更需在确认卡上批准后才会执行' },
+  'v2sec.page.desc': { ko: '말로 묻고 시켜요 · 바꾸는 일은 카드에서 승인해야 실행되고, 가벼운 화면 설정만 바로 바뀌어요', en: 'Ask and give tasks in words · changes run after you approve the card; only light display settings change right away', ja: '言葉で聞いて頼めます · 変更はカードで承認すると実行され、軽い画面設定だけすぐに変わります', zh: '用语言提问和吩咐 · 更改需在卡片上批准后执行，只有简单的显示设置会直接更改' },
   'v2sec.usage': { ko: '오늘 비서 AI 사용량 · {level}', en: "Secretary's AI use today · {level}", ja: '今日の秘書AI使用量 · {level}', zh: '今日秘书 AI 用量 · {level}' },
   'v2sec.usage.low': { ko: '적음', en: 'low', ja: '少ない', zh: '少' },
   'v2sec.usage.mid': { ko: '보통', en: 'medium', ja: 'ふつう', zh: '中等' },
@@ -131,4 +131,14 @@ export default {
   'v2sec.task.review': { ko: '검토 대기', en: 'To review', ja: '確認待ち', zh: '待审阅' },
   'v2sec.task.done': { ko: '완료', en: 'Done', ja: '完了', zh: '完成' },
   'v2sec.topbar': { ko: '찾기·비서에게 묻기', en: 'Find · Ask secretary', ja: '検索・秘書に聞く', zh: '查找·问秘书' },
+  // 바로 바꾼 설정 줄 · 칸 바로 열기 링크 (plan-secretary.md 2절)
+  'v2sec.instant.title': { ko: '바로 바꿨어요', en: 'Changed right away', ja: 'すぐに変更しました', zh: '已直接更改' },
+  'v2sec.instant.kind': { ko: '가벼운 화면 설정', en: 'Light display setting', ja: '軽い画面設定', zh: '简单显示设置' },
+  'v2sec.instant.undo': { ko: '되돌리기', en: 'Undo', ja: '元に戻す', zh: '撤销' },
+  'v2sec.instant.undone': { ko: '원래대로 되돌렸어요', en: 'Changed back', ja: '元に戻しました', zh: '已恢复原样' },
+  'v2sec.instant.changed': { ko: '그사이 다른 값으로 바뀌어 되돌리지 않았어요', en: 'It was changed again since, so it was left as it is', ja: 'その後ほかの値に変わったため、戻しませんでした', zh: '之后又改成了其他值，因此没有恢复' },
+  'v2sec.instant.pcOnly': { ko: '되돌리기는 PC 앞에서 할 수 있어요', en: 'You can undo this at the PC', ja: '元に戻す操作はPCでできます', zh: '可在电脑上撤销' },
+  'v2sec.instant.fail': { ko: '되돌리지 못했어요. 다시 눌러 주세요', en: 'Couldn\'t undo. Please try again', ja: '元に戻せませんでした。もう一度押してください', zh: '未能撤销，请重试' },
+  'v2sec.link.pcOnly': { ko: 'PC에서 열기', en: 'open on the PC', ja: 'PCで開く', zh: '在电脑上打开' },
+  'v2sec.danger.deleteRoom': { ko: '단체방 지우기', en: 'Delete group chat', ja: 'グループチャットを削除', zh: '删除群聊' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

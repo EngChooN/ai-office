@@ -164,7 +164,7 @@ function LanguageRow() {
   const language = useOffice((s) => s.settings.language)
   const save = useSaveSetting()
   return (
-    <SetRow rowKey="language" icon={ic(GlobeIcon, BLUE)} label={t('settings.language.title')} desc={t('v3set.e.language.desc')}>
+    <SetRow id={SECTION_ID.language} rowKey="language" icon={ic(GlobeIcon, BLUE)} label={t('settings.language.title')} desc={t('v3set.e.language.desc')}>
       <NativeSelect value={language} onChange={(e) => save('language', { language: e.target.value as LangSetting })} aria-label={t('settings.language.label')}>
         <option value="auto">{t('settings.language.auto')}</option>
         {LANGS.map((l) => (
@@ -182,7 +182,7 @@ function UiModeRow() {
   const save = useSaveSetting()
   // 화면 모드는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts)
   return (
-    <SetRow rowKey="uiMode" icon={ic(MoonIcon, INDIGO)} label={t('settingsPage.uiMode.title')} desc={IS_REMOTE_SCREEN ? t('settingsPage.uiMode.sharedWithPc') : t('v3set.e.uiMode.desc')}>
+    <SetRow id={SECTION_ID.uiMode} rowKey="uiMode" icon={ic(MoonIcon, INDIGO)} label={t('settingsPage.uiMode.title')} desc={IS_REMOTE_SCREEN ? t('settingsPage.uiMode.sharedWithPc') : t('v3set.e.uiMode.desc')}>
       <Segmented aria-label={t('settingsPage.uiMode.title')} value={uiMode} onValueChange={(v) => save('uiMode', { uiMode: v })} options={UI_MODES.map((m) => ({ value: m.value, label: t(m.labelKey) }))} />
     </SetRow>
   )
@@ -195,6 +195,7 @@ function ReduceTransparencyRow() {
   const markSaved = useMarkSaved()
   return (
     <SwitchRow
+      id={SECTION_ID.transparency}
       rowKey="reduceTransparency"
       icon={ic(PaletteIcon, INDIGO)}
       label={t('settingsPage.reduceTransparency.title')}
@@ -234,7 +235,7 @@ function ReportStyleRow() {
   const reportStyle = useOffice((s) => s.settings.reportStyle)
   const save = useSaveSetting()
   return (
-    <SetRow rowKey="reportStyle" icon={ic(MessageSquareTextIcon, TEAL)} label={t('settingsPage.reportStyle.title')} desc={t('v3set.e.reportStyle.desc')}>
+    <SetRow id={SECTION_ID.reportStyle} rowKey="reportStyle" icon={ic(MessageSquareTextIcon, TEAL)} label={t('settingsPage.reportStyle.title')} desc={t('v3set.e.reportStyle.desc')}>
       <Segmented
         aria-label={t('settingsPage.reportStyle.title')}
         value={reportStyle ?? 'easy'}
@@ -269,6 +270,7 @@ function SecretaryRows() {
   return (
     <>
       <SwitchRow
+        id={SECTION_ID.secretary}
         rowKey="isSecretaryBriefOn"
         icon={ic(SunIcon, ORANGE)}
         label={t('settingsPage.secretaryBrief.title')}
@@ -315,6 +317,7 @@ function SaverRow() {
   const save = useSaveSetting()
   return (
     <SwitchRow
+      id={SECTION_ID.saver}
       rowKey="tokenSaverMode"
       icon={ic(LeafIcon, GREEN)}
       label={t('v3set.saver.label')}
@@ -361,7 +364,7 @@ function OfficeMoveRow() {
 function DemoDayFold() {
   const demoDay = useOffice((s) => s.settings.demoDay)
   return (
-    <FoldRow id="settings-demo-day" icon={ic(CalendarDaysIcon, ORANGE)} label={t('gallery.demo.title')} desc={t('v3set.e.demo.desc')} value={demoDay.isEnabled ? t('v3set.e.on') : t('v3set.e.off')}>
+    <FoldRow id={SECTION_ID.demoDay} icon={ic(CalendarDaysIcon, ORANGE)} label={t('gallery.demo.title')} desc={t('v3set.e.demo.desc')} value={demoDay.isEnabled ? t('v3set.e.on') : t('v3set.e.off')}>
       <div className="phone:[&_*]:text-base px-4 py-3">
         <Hint className="mb-2">{t('v2results.demoSettingsDesc')}</Hint>
         <DemoDaySettings />
@@ -385,7 +388,7 @@ function RangeInput({ min, max, step = 1, value, onChange, label, valueText }: {
 function LoginRow() {
   const launchAtLogin = useOffice((s) => s.settings.launchAtLogin)
   const save = useSaveSetting()
-  return <SwitchRow rowKey="launchAtLogin" icon={ic(PowerIcon, GREEN)} label={t('v3set.login.label')} desc={t('v3set.e.login.desc')} checked={launchAtLogin} onChange={(v) => save('launchAtLogin', { launchAtLogin: v })} />
+  return <SwitchRow id={SECTION_ID.login} rowKey="launchAtLogin" icon={ic(PowerIcon, GREEN)} label={t('v3set.login.label')} desc={t('v3set.e.login.desc')} checked={launchAtLogin} onChange={(v) => save('launchAtLogin', { launchAtLogin: v })} />
 }
 
 function TrayRow() {
@@ -482,7 +485,7 @@ function GuideFold() {
   const hasPractice = useOffice((s) => Boolean(s.tutorial?.hasPractice))
   const update = (patch: Parameters<typeof window.office.updateSettings>[0]) => void window.office.updateSettings(patch)
   return (
-    <FoldRow id="settings-guide" icon={ic(FlagIcon, BLUE)} label={t('settingsPage.guide.onboarding')} desc={t('v3set.e.guide.desc')}>
+    <FoldRow id={SECTION_ID.guide} icon={ic(FlagIcon, BLUE)} label={t('settingsPage.guide.onboarding')} desc={t('v3set.e.guide.desc')}>
       <SetFoot>
         {!IS_REMOTE_SCREEN && (
           <Button variant="outline" size="sm" onClick={() => update({ isOnboarded: false })}>
@@ -668,7 +671,7 @@ function AllList() {
         <ProvidersFold />
         <ReportStyleRow />
         <SecretaryRows />
-        <InternalAiRow icon={ic(SparklesIcon, DARK)} />
+        <InternalAiRow id={SECTION_ID.internalAi} icon={ic(SparklesIcon, DARK)} />
       </SetGroup>
       <SetGroup title={t('v3set.e.group.work')}>
         <AutoApproveFold />
@@ -758,7 +761,10 @@ export function SettingsPage() {
       if (el) {
         el.scrollIntoView({ block: 'start', behavior: 'smooth' })
         timer = window.setTimeout(() => {
-          document.getElementById(scrollTo)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+          const target = document.getElementById(scrollTo)
+          target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+          // 어느 칸으로 왔는지 잠깐 테두리로 알린다 (움직임 없이 색만)
+          target?.animate([{ boxShadow: 'inset 0 0 0 2px var(--primary)' }, { boxShadow: 'inset 0 0 0 2px var(--primary)', offset: 0.7 }, { boxShadow: 'inset 0 0 0 2px transparent' }], { duration: 1600 })
           setScrollTo(null)
         }, 400)
       } else if (++tries < 30) timer = window.setTimeout(find, 100)

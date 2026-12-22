@@ -646,8 +646,10 @@ async function resumed() {
     add(m: unknown): void
     desk: { propose(x: unknown): { card: { id: string; status: string } } }
   }
+  // 지금 값과 같거나 빈 설정은 카드가 되지 않으므로 매번 다른 값으로
+  let budget = 700
   const card = (title: string) => {
-    const r = inner.desk.propose({ title, steps: [{ method: 'updateSettings', args: [{}] }] })
+    const r = inner.desk.propose({ title, steps: [{ method: 'updateSettings', args: [{ monthlyBudgetUsd: ++budget }] }] })
     assert.ok(r.card, JSON.stringify(r))
     inner.add({ role: 'secretary', text: '', card: r.card })
     return r.card

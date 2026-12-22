@@ -54,6 +54,7 @@ export const OFFICE_METHODS = [
   'deleteTasks',
   'mergeTasks',
   'boardCleanupPlan',
+  'stopAllWork',
   'startMeeting',
   'saveSchedule',
   'deleteSchedule',

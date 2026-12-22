@@ -203,7 +203,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
   )
 
   const modeFold = (
-    <FoldRow id="settings-connect-mode" icon={MODE_ICON} label={t('v3set.link.modeCard')} desc={t('v3set.e.modeDesc')} value={t(MODE_VALUE[status.mode])}>
+    <FoldRow id={SECTION_ID.connectMode} icon={MODE_ICON} label={t('v3set.link.modeCard')} desc={t('v3set.e.modeDesc')} value={t(MODE_VALUE[status.mode])}>
       <ModeRows status={status} onMode={(m) => void markSaved('remoteMode', () => actions.changeMode(m))} onGuide={openGuide} />
     </FoldRow>
   )
@@ -227,7 +227,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
     return (
       <>
         {phoneSwitch}
-        <KeepAwakeRow status={status} />
+        <KeepAwakeRow id={SECTION_ID.keepAwake} status={status} />
         {dialogs}
       </>
     )
@@ -261,7 +261,7 @@ export function ConnectCards({ part, outsideRows }: { part: 'simple' | 'all'; ou
       )}
       <SetGroup id={SECTION_ID.remote} title={t('v3set.e.group.connect')}>
         {phoneSwitch}
-        <KeepAwakeRow status={status} />
+        <KeepAwakeRow id={SECTION_ID.keepAwake} status={status} />
         {phoneFold}
         {pcsFold}
         {modeFold}

@@ -3,16 +3,19 @@
 
 import type { OfficeMethod } from '../shared/officeApiShape.ts'
 import { BATCH_ITEMS_MAX, BATCH_LABEL, BATCH_METHOD, CARD_STEPS_MAX, CARD_TTL_MS, cardRisk, cleanCompares, excludeMessage, isChangeMethod, isReadMethod, SECRETARY_SIGNATURES, SECRETARY_TOOLS } from '../shared/secretaryTools.ts'
-import { RETIRED_SETTINGS, type SecretaryBatchItem, type SecretaryCard, type SecretaryCompare, type SecretaryRunOptions, type SecretaryStep, type SecretaryStepStatus } from '../shared/types.ts'
+import { RETIRED_SETTINGS, type SecretaryBatchItem, type SecretaryCard, type SecretaryCompare, type SecretaryRunOptions, type SecretaryStep, type SecretaryStepStatus, type Settings } from '../shared/types.ts'
 import type { I18nText } from '../shared/i18n/index.ts'
 import path from 'node:path'
 import { checkArgs, V2_METHODS } from './remote/v2.ts'
 import { REMOTE_BLOCKED_METHODS, remoteBlockedSettingKeys } from './remoteGuard.ts'
 import { isRemoteCall } from './remoteContext.ts'
+import { failedResult, REMOTE_CARD_BLOCKED, SINGLE_STEP_METHODS } from './secretaryGuard.ts'
+import { isInstantPatch, isSameSettings, prepareSettings, settingNow } from '../shared/secretarySettings.ts'
 import { cardImpact, describeLines, linesText, maxRisk, stepRisk, type NameOf } from './secretaryDescribe.ts'
 
 const REMOTE_FILE_BLOCKED = '파일 열기는 이 PC 앞에서만 할 수 있어요. 카드를 만들지 말고, 이 PC 앞에서 다시 말해 달라고 안내하세요.'
 const REMOTE_SETTING_BLOCKED = '이 설정은 다른 기기(휴대폰)에서는 바꿀 수 없어요. 카드를 만들지 말고, 이 PC 앞에서 설정 화면을 열어 바꾸라고 안내하세요.'
+const REMOTE_ROOM_BLOCKED = '단체방 지우기는 이 PC 앞에서만 할 수 있어요.'
 
 const READ_BEFORE_APPROVE = '밖으로 보낼 글이 있는 결재라 대표가 전문을 읽고 직접 승인해야 해요. 카드를 만들지 말고 show_approvals로 결재 카드를 띄워 주세요.'
 
@@ -42,6 +45,10 @@ export interface DeskDeps {
   isRemote?(): boolean
   /** 확인 카드의 요약으로는 보낼 글이 다 안 보이는 결재인지 — 그렇다면 승인 제안을 받지 않는다 (반려는 된다) */
   needsFullText?(approvalId: string): boolean
+  /** 지금 설정값 — 카드에 '지금 → 바꿀 값'을 보이고, 가벼운 화면 설정은 바로 바꾼 뒤 [되돌리기]를 붙인다. 없으면 늘 확인 카드로 */
+  currentSettings?(): Settings
+  /** 그 단계를 할 수 없는 까닭 (secretaryGuard) — 만들 때와 [실행]할 때 둘 다 본다. 할 수 있으면 null */
+  guard?(method: OfficeMethod, args: unknown[]): string | null
   /** 카드가 바뀌면 (저장·화면 갱신) */
   cardChanged(card: SecretaryCard): void
 }
@@ -196,7 +203,7 @@ export class SecretaryDesk {
 
   /** 조회 도구: 조회 메서드만 바로 부른다. 바꾸는 메서드·제외 메서드는 거절 */
   async read(method: string, args: unknown[] = []): Promise<unknown> {
-    if (!isReadMethod(method)) throw new Error(isChangeMethod(method) ? `"${method}"는 바꾸는 일이라 바로 할 수 없어요. propose로 확인 카드를 만들어 주세요.` : excludeMessage(method))
+    if (!isReadMethod(method)) throw new Error(isChangeMethod(method) ? `"${method}"는 바꾸는 일이라 바로 할 수 없어요. propose로 확인 카드를 만들어 주세요.` : excludeMessage(method, this.deps.isRemote?.() ?? false))
     const bad = checkArgs(V2_METHODS[method].args, args)
     if (bad) throw new Error(`${bad}의 값이 맞지 않아요. 인자 모양: ${method}${SECRETARY_SIGNATURES[method] ?? ''}`)
     // 폴더를 받는 조회는 직원·프로젝트 작업 폴더 안만 (모델이 고른 아무 경로나 읽지 않게 — 한리뷰 M2)
@@ -217,7 +224,7 @@ export class SecretaryDesk {
   }
 
   private isRemoteBlocked(method: OfficeMethod, args: unknown[]) {
-    return (REMOTE_BLOCKED_METHODS as readonly string[]).includes(method) || (method === 'updateSettings' && remoteBlockedSettingKeys(args).length > 0)
+    return (REMOTE_BLOCKED_METHODS as readonly string[]).includes(method) || REMOTE_CARD_BLOCKED.has(method) || (method === 'updateSettings' && remoteBlockedSettingKeys(args).length > 0)
   }
 
   /** 보낼 글을 다 못 본 채 승인하는 단계인지 (승인 · 승인하고 앞으로 자동 승인) */
@@ -227,21 +234,27 @@ export class SecretaryDesk {
 
   /** 카드 단계 실행 — 원격(휴대폰)에서 누른 [실행]이면 원격에서 막은 설정은 PC 앞에서만 */
   private async callStep(method: OfficeMethod, args: unknown[]) {
-    if (isRemoteCall() && this.isRemoteBlocked(method, args)) throw new Error((REMOTE_BLOCKED_METHODS as readonly string[]).includes(method) ? '파일 열기는 이 PC 앞에서만 할 수 있어요.' : '이 설정은 다른 기기에서는 바꿀 수 없어요. 이 PC 앞에서 설정 화면을 열어 바꿔 주세요.')
+    if (isRemoteCall() && this.isRemoteBlocked(method, args)) throw new Error(REMOTE_CARD_BLOCKED.has(method) ? REMOTE_ROOM_BLOCKED : (REMOTE_BLOCKED_METHODS as readonly string[]).includes(method) ? '파일 열기는 이 PC 앞에서만 할 수 있어요.' : '이 설정은 다른 기기에서는 바꿀 수 없어요. 이 PC 앞에서 설정 화면을 열어 바꿔 주세요.')
     // 예전에 만들어 저장해 둔 카드도 여기서 막는다
     if (this.isBlindApproval(method, args)) throw new Error('보낼 글이 있는 결재예요. 결재 카드에서 전문을 읽고 승인해 주세요.')
-    return await this.deps.call(method, args)
+    // 카드를 만든 뒤 대상이 사라졌거나 이미 끝났을 수 있다
+    const no = this.deps.guard?.(method, args)
+    if (no) throw new Error(no)
+    const result = await this.deps.call(method, args)
+    const failed = failedResult(method, result)
+    if (failed) throw new Error(failed)
+    return result
   }
 
   /** 단계의 본문·위험도·고칠 값 — 실제 인자로 (고친 뒤에도 다시 만든다) */
   private stepView(method: OfficeMethod, args: unknown[]) {
     const { risk, reason } = stepRisk(method, args)
-    const lines = describeLines(method, args, this.deps.nameOf ?? (() => null))
+    const lines = describeLines(method, args, this.deps.nameOf ?? (() => null), this.deps.currentSettings?.())
     return { detail: linesText(lines), detailI18n: lines, risk, ...(reason ? { riskReason: reason } : {}), editable: editableOf(method, args) }
   }
 
   /** 확인 카드 만들기 — 실행하지 않는다 */
-  propose(input: ProposeInput): { card: SecretaryCard } | { error: string } {
+  propose(input: ProposeInput): { card: SecretaryCard; /** 가벼운 화면 설정이라 이미 바꿨다 */ isInstant?: boolean } | { error: string } {
     const steps = input.steps ?? []
     if (steps.length === 0) return { error: '단계가 없어요' }
     if (steps.length > CARD_STEPS_MAX) return { error: `한 카드에는 ${CARD_STEPS_MAX}단계까지예요. 나눠서 제안해 주세요.` }
@@ -264,8 +277,11 @@ export class SecretaryDesk {
     }
     // 주의할 점은 앱이 확인한 것만 (모델이 적은 말은 notes로 따로). 묶음은 항목으로 펼쳐서 본다
     const calls = built.flatMap((s) => s.items ?? [s]).map((s) => ({ method: s.method as OfficeMethod, args: s.args }))
+    if (built.length > 1 && calls.some((c) => SINGLE_STEP_METHODS.has(c.method))) return { error: '되돌릴 수 없는 일이라 다른 단계와 섞지 않아요. 이 단계 하나만 담은 카드로 따로 제안하세요.' }
+    if (this.deps.isRemote?.() && calls.some((c) => REMOTE_CARD_BLOCKED.has(c.method))) return { error: `${REMOTE_ROOM_BLOCKED} 카드를 만들지 말고 그렇게 안내하세요.` }
     if (this.deps.isRemote?.() && calls.some((c) => this.isRemoteBlocked(c.method, c.args))) return { error: calls.some((c) => (REMOTE_BLOCKED_METHODS as readonly string[]).includes(c.method)) ? REMOTE_FILE_BLOCKED : REMOTE_SETTING_BLOCKED }
     if (calls.some((c) => this.isBlindApproval(c.method, c.args))) return { error: READ_BEFORE_APPROVE }
+    const instant = this.instantSettings(calls)
     const warnings = [...new Set([...built.flatMap((s) => (s.items ?? [s]).flatMap((x) => (x.riskReason ? [x.riskReason] : []))), ...(this.deps.precheck?.(calls) ?? [])])].map((w) => clip(w))
     const notes = (input.warnings ?? []).map((w) => clip(w))
     const compares = cleanCompares(this.deps.compareOf?.(calls) ?? [])
@@ -282,21 +298,78 @@ export class SecretaryDesk {
       status: 'pending',
       createdAt: this.deps.now(),
     }
+    if (instant) return this.applyInstant(card, instant)
     this.cards.set(card.id, card)
     this.deps.cardChanged(card)
     return { card }
   }
 
+  /** 카드의 단계가 모두 가벼운 화면 설정이면 한데 모은 바꿀 값 (하나라도 다른 일이 섞이면 null = 확인 카드) */
+  private instantSettings(calls: { method: OfficeMethod; args: unknown[] }[]): Partial<Settings> | null {
+    if (!this.deps.currentSettings || !calls.every((c) => c.method === 'updateSettings' && isInstantPatch(c.args[0] as Record<string, unknown>))) return null
+    return Object.assign({}, ...calls.map((c) => c.args[0])) as Partial<Settings>
+  }
+
+  /** 확인 없이 바로 바꾸고, 되돌릴 값과 함께 끝난 카드로 남긴다. 저장에 실패하면 카드를 남기지 않는다 */
+  private applyInstant(card: SecretaryCard, after: Partial<Settings>): { card: SecretaryCard; isInstant: true } | { error: string } {
+    const now = this.deps.currentSettings!()
+    const before = Object.fromEntries(Object.keys(after).map((k) => [k, settingNow(now, k)])) as Partial<Settings>
+    try {
+      const r = this.deps.call('updateSettings', [after])
+      if (r instanceof Promise) r.catch((e) => console.error('[secretary] 설정 바꾸기', e))
+    } catch (e) {
+      return { error: clip(e instanceof Error ? e.message : String(e), 160) }
+    }
+    const done: SecretaryCard = {
+      ...card,
+      status: 'done',
+      steps: card.steps.map((s) => ({ ...s, status: 'done', ...(s.items ? { items: s.items.map((it) => ({ ...it, status: 'done' as const })) } : {}) })),
+      finishedAt: this.deps.now(),
+      instant: { before, after, ...(remoteBlockedSettingKeys([after]).length ? { isPcOnly: true } : {}) },
+    }
+    this.cards.set(done.id, done)
+    this.deps.cardChanged(done)
+    return { card: done, isInstant: true }
+  }
+
+  /** 바로 바꾼 카드의 [되돌리기] — 그사이 다른 값으로 바뀌었으면 덮어쓰지 않는다 */
+  private async undoInstant(card: SecretaryCard): Promise<SecretaryCard> {
+    const { instant } = card
+    if (!instant || instant.undo || card.status !== 'done' || !this.deps.currentSettings) return card
+    if (isRemoteCall() && remoteBlockedSettingKeys([instant.before]).length) return card
+    if (!isSameSettings(instant.after, this.deps.currentSettings())) return this.update({ ...card, instant: { ...instant, undo: 'changed' } })
+    // 두 번 누르기 막기: 저장을 기다리기 전에 표시하고, 실패하면 되돌려 놓는다
+    this.update({ ...card, instant: { ...instant, undo: 'done' } })
+    try {
+      await this.deps.call('updateSettings', [instant.before])
+    } catch (e) {
+      this.update(card)
+      throw e
+    }
+    return this.cards.get(card.id) ?? card
+  }
+
   /** 변경 호출 하나 — 메서드·인자 모양을 확인하고 본문은 앱이 실제 인자로 만든다 (모델 글은 note로만 — 한리뷰 H1) */
   private buildCall(where: string, s: ProposeCall): { call: Omit<SecretaryStep, 'status' | 'items'> } | { error: string } {
-    if (!isChangeMethod(s.method)) return { error: `${where} ${isReadMethod(s.method) ? `"${s.method}": 조회는 카드 없이 read로 바로 하세요` : excludeMessage(s.method)}` }
-    const args = Array.isArray(s.args) ? s.args : []
+    if (!isChangeMethod(s.method)) return { error: `${where} ${isReadMethod(s.method) ? `"${s.method}": 조회는 카드 없이 read로 바로 하세요` : excludeMessage(s.method, this.deps.isRemote?.() ?? false)}` }
+    let args = Array.isArray(s.args) ? s.args : []
     const bad = checkArgs(V2_METHODS[s.method].args, args)
     if (bad) return { error: `${where} "${s.method}": ${bad}의 값이 맞지 않아요. 인자 모양: ${s.method}${SECRETARY_SIGNATURES[s.method] ?? ''}` }
     // 효과 없어 뺀 옛 설정은 카드로 만들지 않는다 (office.updateSettings가 버려 '바꿨다'고 답하게 되므로)
     const patch = s.method === 'updateSettings' ? args[0] : null
     const retired = typeof patch === 'object' && patch !== null ? RETIRED_SETTINGS.filter((k) => Object.hasOwn(patch, k)) : []
     if (retired.length) return { error: `${where} "updateSettings": ${retired.join('·')}는 지금 없는 설정이에요(화분 개수·사무실 색·직원 수다는 사무실 그림에 효과가 없어 뺐어요). 빼고 다시 제안하세요.` }
+    // 휴대폰에서 막힌 설정은 값을 따지지 않고 propose가 까닭과 함께 막는다
+    if (patch && !(this.deps.isRemote?.() && remoteBlockedSettingKeys(args).length)) {
+      const now = this.deps.currentSettings?.()
+      const r = prepareSettings(patch as Record<string, unknown>, now)
+      if ('error' in r) return { error: `${where} "updateSettings": ${r.error}` }
+      if (now && isSameSettings(r.patch, now)) return { error: `${where} "updateSettings": 이미 그렇게 되어 있어요. 카드를 만들지 말고 그렇게 답하세요.` }
+      // 이미 같은 값인 설정은 빼고 바뀌는 것만 카드에 (섞어 부탁했을 때)
+      args = [now ? Object.fromEntries(Object.entries(r.patch).filter(([k, v]) => !isSameSettings({ [k]: v }, now))) : r.patch]
+    }
+    const no = this.deps.isRemote?.() && this.isRemoteBlocked(s.method, args) ? null : this.deps.guard?.(s.method, args)
+    if (no) return { error: `${where} "${s.method}": ${no}` }
     // 지시 문장 같은 값은 줄이지 않는다
     const note = [s.label, s.detail].map((x) => x?.trim()).filter(Boolean).join(' · ')
     return { call: { ...this.stepView(s.method, args), method: s.method, label: SECRETARY_TOOLS[s.method].label ?? s.method, labelI18n: toolLabel(s.method), args, ...(note ? { note: clip(note) } : {}) } }
@@ -390,6 +463,7 @@ export class SecretaryDesk {
   async run(cardId: string, options: SecretaryRunOptions = {}): Promise<SecretaryCard | null> {
     const card = this.cards.get(cardId)
     if (!card) return null
+    if (options.undo) return this.undoInstant(card)
     const isContinue = card.status === 'failed' && options.fromStep !== undefined
     if (card.status !== 'pending' && !isContinue) return card
     if (card.status === 'pending' && this.deps.now() - card.createdAt > CARD_TTL_MS) return this.update({ ...card, status: 'expired' })
@@ -468,7 +542,6 @@ export class SecretaryDesk {
       try {
         const args = resolveRefs(step.args, current.steps.map((s) => s.result)) as unknown[]
         const result = await this.callStep(step.method as OfficeMethod, args)
-        if (result === false) throw new Error('이미 처리됐거나 대상을 찾지 못했어요')
         set({ status: 'done', result: pickResult(result) })
       } catch (e) {
         isFailed = true
@@ -493,8 +566,7 @@ export class SecretaryDesk {
       }
       set(j, { status: 'running' })
       try {
-        const result = await this.callStep(it.method as OfficeMethod, it.args)
-        if (result === false) throw new Error('이미 처리됐거나 대상을 찾지 못했어요')
+        await this.callStep(it.method as OfficeMethod, it.args)
         set(j, { status: 'done' })
       } catch (e) {
         set(j, { status: 'failed', error: clip(e instanceof Error ? e.message : String(e), 160) })

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { AlertTriangleIcon, CheckIcon, MinusIcon, PencilIcon, RotateCwIcon, XIcon } from 'lucide-react'
+import { AlertTriangleIcon, CheckIcon, MinusIcon, PencilIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useOffice, type View } from '@/store'
 import { useNow } from '@/features/status'
+import { IS_REMOTE_SCREEN } from '@/shell'
 import type { SecretaryBatchItem, SecretaryCard, SecretaryStep } from '@shared/types'
 import { t, tr, type TKey } from '@shared/i18n'
 import { NativeSelect } from '@/components/ui/select'
@@ -21,7 +22,7 @@ import { ErrorDetail } from '../ErrorDetail'
 // "10분 안에 승인하지 않으면 다시 확인해요" + [반려] [고치기] [승인]. [승인]을 눌러야만 앱이 실행한다 (main secretaryCore)
 
 /** 위험 카드의 동사 버튼 */
-const DANGER_VERB: Record<string, TKey> = { fire: 'secretary.danger.fire', deleteTeam: 'secretary.danger.deleteTeam', deleteLab: 'secretary.danger.deleteLab', deleteManual: 'secretary.danger.deleteManual' }
+const DANGER_VERB: Record<string, TKey> = { fire: 'secretary.danger.fire', deleteTeam: 'secretary.danger.deleteTeam', deleteLab: 'secretary.danger.deleteLab', deleteManual: 'secretary.danger.deleteManual', deleteChatGroup: 'v2sec.danger.deleteRoom' }
 
 /** 끝난 카드 [결과 보기]가 여는 화면 — 마지막으로 성공한 단계의 일 */
 const RESULT_VIEW: Record<string, View> = {
@@ -33,9 +34,10 @@ const RESULT_VIEW: Record<string, View> = {
   saveSchedule: 'schedule', deleteSchedule: 'schedule', runScheduleNow: 'schedule',
   saveManual: 'manuals', deleteManual: 'manuals', trainStaff: 'manuals', trainGroups: 'manuals', startRun: 'manuals',
   saveKnowledge: 'knowledge', deleteKnowledge: 'knowledge',
-  decide: 'inbox', answerQuestion: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings',
+  decide: 'inbox', answerQuestion: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings', setAutoFull: 'settings',
+  reworkTask: 'board', moveTaskRequest: 'board', requestRevision: 'inbox', waitingAction: 'chat', cancelSent: 'chat', createChatGroup: 'chat', deleteChatGroup: 'chat', startQuickChat: 'chat', closeQuickChat: 'chat', ackScheduleResults: 'schedule', faultRestart: 'dashboard', faultReleaseBrowserLock: 'dashboard', stopAllWork: 'dashboard',
 }
-const BOARD_METHODS = new Set(['createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan', 'quitPlan', 'quitTask', 'quitTasks', 'reopenQuitTasks'])
+const BOARD_METHODS = new Set(['reworkTask', 'createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan', 'quitPlan', 'quitTask', 'quitTasks', 'reopenQuitTasks'])
 const methodsOf = (card: SecretaryCard) => card.steps.flatMap((s) => (s.items ?? [s]).filter((x) => x.status === 'done').map((x) => x.method))
 /** 끝난 카드가 보여 줄 화면 (모르면 null) */
 export function resultViewOf(card: SecretaryCard): View | null {
@@ -89,7 +91,54 @@ function StepNo({ step, no }: { step: SecretaryStep; no: number }) {
   return <span className={cn(base, 'bg-(--surface-2)')}>{no}</span>
 }
 
+/** 바로 바꾼 가벼운 화면 설정 (plan-secretary.md 2-2) — 확인 없이 끝났으므로 무엇이 바뀌었는지와 [되돌리기]만 짧게 */
+function InstantCard({ card, instant }: { card: SecretaryCard; instant: NonNullable<SecretaryCard['instant']> }) {
+  const [isSending, setIsSending] = useState(false)
+  const [isFailed, setIsFailed] = useState(false)
+  const undo = async () => {
+    setIsSending(true)
+    setIsFailed(false)
+    try {
+      await window.office.secretaryRun(card.id, { undo: true })
+    } catch {
+      setIsFailed(true)
+    } finally {
+      setIsSending(false)
+    }
+  }
+  return (
+    <article className={cardFrameClass('ok')} aria-label={t('v2sec.instant.title')}>
+      <CardHead card={card} phase="ok" kindLabel={t('v2sec.instant.kind')} label={t('v2sec.instant.title')} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-[1_1_200px] whitespace-pre-wrap [overflow-wrap:anywhere]">{card.steps.map(detailOf).join('\n')}</p>
+        {!instant.undo &&
+          (IS_REMOTE_SCREEN && instant.isPcOnly ? (
+            <span className="text-muted-foreground text-xs phone:text-base">{t('v2sec.instant.pcOnly')}</span>
+          ) : (
+            <Button size="sm" variant="outline" disabled={isSending} onClick={() => void undo()}>
+              <Undo2Icon /> {t('v2sec.instant.undo')}
+            </Button>
+          ))}
+      </div>
+      {instant.undo && (
+        <p role="status" className="text-muted-foreground text-xs phone:text-base">
+          {t(instant.undo === 'done' ? 'v2sec.instant.undone' : 'v2sec.instant.changed')}
+        </p>
+      )}
+      {isFailed && (
+        <p role="alert" className="text-xs text-(--err) phone:text-base">
+          {t('v2sec.instant.fail')}
+        </p>
+      )}
+    </article>
+  )
+}
+
 export function ConfirmCard({ card }: { card: SecretaryCard }) {
+  return card.instant ? <InstantCard card={card} instant={card.instant} /> : <StepsCard card={card} />
+}
+
+function StepsCard({ card }: { card: SecretaryCard }) {
   const now = useNow(30_000)
   const closed = useClosedCards((s) => s.ids)
   const closeCard = useClosedCards((s) => s.close)
