@@ -1,4 +1,4 @@
-// 단계 카드: 직원이 쓰는 업무 단계 목록(TodoWrite)과 비서의 steps 도구를 같은 모양으로 바꾸고 센다. 화면은 features/StepsCard.tsx
+// 단계 카드: 직원이 쓰는 업무 단계 목록(Claude는 TodoWrite, GPT는 update_plan)과 비서의 steps 도구를 같은 모양으로 바꾸고 센다. 화면은 features/StepsCard.tsx
 
 /** Claude 직원이 단계 목록을 통째로 넘기는 도구 */
 export const STEPS_TOOL = 'TodoWrite'
@@ -27,16 +27,17 @@ export type SentItem = SentRef & { isStarted: boolean }
 /** retracted = 시작 전에 회수함 · canceled = 처리 중에 멈춤 · gone = 이미 끝났거나 없는 말 (아무것도 멈추지 않음) · unknown = 엔진 답이 아직 없어 확인 못 함 (아무것도 멈추지 않음 — 늦게 답이 오면 그때 마무리한다) */
 export type CancelSentResult = 'retracted' | 'canceled' | 'gone' | 'unknown'
 
-const STATE_OF: Record<string, WorkStepState> = { completed: 'done', done: 'done', in_progress: 'doing', doing: 'doing', pending: 'todo', todo: 'todo' }
+const STATE_OF: Record<string, WorkStepState> = { completed: 'done', done: 'done', in_progress: 'doing', inProgress: 'doing', doing: 'doing', pending: 'todo', todo: 'todo' }
 
-/** 도구 입력 → 단계 목록. 모양이 다르거나 빈 목록이면 null (카드를 만들지 않는다) */
+/** 도구 입력(todos·steps) 또는 Codex 계획 알림(plan) → 단계 목록. 모양이 다르거나 빈 목록이면 null (카드를 만들지 않는다) */
 export function parseSteps(input: unknown): WorkStep[] | null {
-  const raw = input && typeof input === 'object' ? ((input as { todos?: unknown; steps?: unknown }).todos ?? (input as { steps?: unknown }).steps) : null
+  const o = input && typeof input === 'object' ? (input as { todos?: unknown; steps?: unknown; plan?: unknown }) : {}
+  const raw = o.todos ?? o.steps ?? o.plan
   if (!Array.isArray(raw)) return null
   const items = raw.slice(0, STEPS_MAX).flatMap((x): WorkStep[] => {
     if (!x || typeof x !== 'object') return []
-    const { content, text, status, state } = x as Record<string, unknown>
-    const label = String(content ?? text ?? '').replace(/\s+/g, ' ').trim()
+    const { content, text, step, status, state } = x as Record<string, unknown>
+    const label = String(content ?? text ?? step ?? '').replace(/\s+/g, ' ').trim()
     return label ? [{ text: label.slice(0, STEP_TEXT_MAX), state: STATE_OF[String(status ?? state)] ?? 'todo' }] : []
   })
   return items.length ? items : null

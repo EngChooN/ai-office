@@ -137,6 +137,9 @@ export function approvalSettings(_mode: 'ask' | 'acceptEdits') {
 /** 셸 네트워크 허용 시 app-server 프로세스에 넘기는 -c 설정 (workspace-write 샌드박스의 network_access) */
 export const shellNetworkArgs = (on: boolean | undefined): string[] => (on ? ['-c', 'sandbox_workspace_write.network_access=true'] : [])
 
+/** 단계 카드: 계획 도구(update_plan)는 기본이 꺼짐이라 켜야 turn/plan/updated 알림이 온다 (실제 Codex 0.178로 확인) */
+export const PLAN_TOOL_ARGS = ['-c', 'tools.update_plan={enabled=true}']
+
 /**
  * model/list 결과에서 모델을 고른다: 요청한 모델이 목록에 있으면 그것, 아니면 기본(isDefault), 그것도 없으면 첫 번째.
  * 골라 둔 GPT 모델이 목록에서 빠졌으면(예: gpt-5.6-terra) 같은 계열의 지금 세대로, 계열을 모르면(gpt-5.5) 속 작업과 같은 규칙으로 — 말없이 가장 비싼 기본(Astra)으로 넘어가지 않게
@@ -180,6 +183,8 @@ export function translateNotification(method: string, params: Json, state: Codex
     }
     return []
   }
+  // 계획 전체가 매번 통째로 온다: { plan: [{ step, status: pending | inProgress | completed }], explanation }
+  if (method === 'turn/plan/updated') return [{ type: 'steps', input: { plan: params.plan } }]
   if (method === 'thread/tokenUsage/updated') {
     const tu = obj(params.tokenUsage)
     state.usage = usageOf(tu.total)

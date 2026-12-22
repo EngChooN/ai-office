@@ -33,6 +33,8 @@ export type RuntimeEvent =
   /** 쓰고 있는 답 글 조각 (글자가 나오는 대로). 다 쓰면 같은 글이 text로 한 번 더 온다 */
   | { type: 'textDelta'; text: string }
   | { type: 'fileTouched'; path: string }
+  /** 업무 단계 목록이 바뀜 (Codex 계획 알림 원문 — parseSteps가 읽는다). Claude는 도구 호출이라 onToolUse로 온다 */
+  | { type: 'steps'; input: unknown }
   /** 앱이 보내지 않은 턴을 엔진이 스스로 시작 (Codex /goal 이어 하기) — 이 턴의 result를 업무 끝으로 받는다 */
   | { type: 'autoTurn' }
   /** 한 턴의 끝. costUsd·tokens는 세션 시작부터의 누적 */
@@ -56,6 +58,8 @@ export interface RuntimeStartOpts {
   tuning: RuntimeTuning
   /** 공급자 기본 지침 뒤에 덧붙이는 글 */
   systemPromptAppend: string
+  /** Codex 전용: 지시마다 끝에 붙이는 짧은 안내 — 긴 지침 속 안내는 자주 놓치고, 이어받은 대화에는 새 지침(developerInstructions)이 먹지 않는다 (실제 Codex 0.178로 확인) */
+  turnNote?: string
   mcpServers: Record<string, RuntimeMcpServer>
   /** 장비 탭에서 고른 연결 도구 이름 전부 (공급자 자체 설정에 있는 서버를 포함 — 고르지 않은 것은 공급자가 끈다) */
   selectedMcp: string[]

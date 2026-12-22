@@ -87,7 +87,7 @@ export interface HiredHooks {
   usage(staffId: string, delta: { cost: number; tokensIn: number; tokensOut: number }): void
   /** 앱 구조로 아낀 토큰(추정)을 급여 명세서용으로 기록 */
   saved(staffId: string, tokens: number): void
-  /** 직원이 업무 단계 목록을 쓰거나 고침 (TodoWrite 입력 원문) */
+  /** 직원이 업무 단계 목록을 쓰거나 고침 (Claude TodoWrite 입력 또는 Codex 계획 알림 원문) */
   steps?(staffId: string, input: unknown): void
   /** 대표가 하던 일을 멈춤 (보고 없이 끝남). isCanceled = 일 전체가 아니라 보낸 말 하나를 취소해 손이 빔 */
   stopped(staffId: string, isCanceled?: boolean): void
@@ -544,6 +544,7 @@ class Worker {
     // 맥 권한이 빠진 채 누르면 클릭이 무시되고 시스템 설정만 열리니, 시작할 때 빠진 권한을 미리 알려 준다
     const computerNotice = mcpServers[COMPUTER_EQUIPMENT] ? computerPermissionNotice() : null
     const computerGuide = mcpServers[COMPUTER_EQUIPMENT] ? [t('staff.computer.guide'), computerNotice && t('staff.computer.noPermission', { notice: computerNotice })].filter(Boolean).join('\n') : ''
+    const stepsGuide = t(s.provider === 'codex' ? 'staff.stepsGuide.codex' : 'staff.stepsGuide')
     // 백그라운드 작업 목록은 CLI 프로세스 단위라 새로 열면 비운다
     this.backgroundTasks = []
     this.rt.start({
@@ -552,7 +553,8 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', s.provider === 'claude' ? t('staff.stepsGuide') : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      turnNote: s.provider === 'codex' ? t('staff.stepsTurn.codex') : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,
@@ -746,6 +748,11 @@ class Worker {
     }
     if (m.type === 'fileTouched') {
       this.hooks.touched(id, m.path)
+      return
+    }
+    // Codex 단계 목록 — 끊는 중인 턴의 늦은 목록은 버린다 (Claude는 onToolUse에서 같은 처리)
+    if (m.type === 'steps') {
+      if (!this.stopping) this.hooks.steps?.(id, m.input)
       return
     }
     // 손이 빈 뒤 엔진이 스스로 연 턴(Codex 목표 이어 하기)은 새 업무로 받는다 — 안 그러면 끝 결과를 버려 '작업 중'에 멈춘다
