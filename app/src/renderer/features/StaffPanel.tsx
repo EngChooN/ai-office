@@ -747,7 +747,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
                           placeholder={isFirstLoading ? t('v2staff.loadingPh') : composerPh}
                           aria-label={t('v2staff.composer.ph', { name: staff.name })}
-                          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:text-base phone:leading-6"
+                          // 보내는 방식이 아랫줄로 가면(index.css .send-mode) 그만큼 높아진다 — 낮은 세로 폰에서 긴 글 윗부분이 머리 밑으로 들어가지 않게 남는 높이에 맞춰 줄인다
+                          className="portrait:has-[+.send-mode]:max-h-[min(10rem,calc(100dvh-var(--ime,0px)-env(safe-area-inset-top)-196px))] field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:text-base phone:leading-6"
                         />
                         {isBusy && (
                           <SendModeMenu

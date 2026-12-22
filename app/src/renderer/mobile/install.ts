@@ -3,7 +3,7 @@
 
 import { loadChatHistory, useOffice } from '@/store'
 import { isPhoneLayout } from '@/layout/useLayout'
-import { createLayoutTracker, setLayoutState } from '@/layout/layoutState'
+import { createLayoutTracker, isTightHeight, setLayoutState } from '@/layout/layoutState'
 import { createBridge, type BridgeNotice } from './bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
 import { setPreviewArtifact } from '@/lib/artifactPreview'
@@ -151,6 +151,8 @@ const applyLayout = () => {
   else delete root.dataset.slim
   if (next.isKeyboardOpen) root.dataset.keyboard = ''
   else delete root.dataset.keyboard
+  if (isTightHeight(next, window.innerHeight, ime)) root.dataset.tight = ''
+  else delete root.dataset.tight
   setLayoutState(next)
   if (next.isKeyboardOpen !== useMobileUi.getState().isKeyboardOpen) useMobileUi.setState({ isKeyboardOpen: next.isKeyboardOpen })
 }

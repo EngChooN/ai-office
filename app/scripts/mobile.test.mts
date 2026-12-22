@@ -12,7 +12,7 @@ import { folderName, recentFolderEntries, recentFolders } from '../src/renderer/
 import { t } from '../src/shared/i18n/index.ts'
 import { ARTIFACT_CDNS } from '../src/shared/artifact.ts'
 import { pinchStep } from '../src/renderer/map/gestures.ts'
-import { createLayoutTracker, decideLayout, getLayoutState, setLayoutState, subscribeLayout } from '../src/renderer/layout/layoutState.ts'
+import { createLayoutTracker, decideLayout, getLayoutState, isTightHeight, setLayoutState, subscribeLayout } from '../src/renderer/layout/layoutState.ts'
 
 const APP = path.resolve(import.meta.dirname, '..')
 const read = (p: string) => fs.readFileSync(path.join(APP, p), 'utf8')
@@ -770,6 +770,26 @@ test('축소형(slim): 폭 600 미만 세로 폰만 — 폴드 분할·태블릿
   const t = createLayoutTracker({ width: 390, height: 844 })
   assert.equal(t.update({ width: 390, height: 844, ime: 0, isTyping: true }).isSlim, true)
   assert.equal(t.update({ width: 390, height: 420, ime: 0, isTyping: true }).isSlim, true)
+})
+
+test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 440 미만이면 tight — 빠른 비서 버튼 줄이 글 칸을 덮지 않게 푼다', () => {
+  const at = (width: number, height: number, ime: number) => isTightHeight(createLayoutTracker({ width, height }).update({ width, height, ime, isTyping: true }), height, ime)
+  assert.equal(at(320, 568, 260), true)
+  assert.equal(at(320, 640, 300), true)
+  assert.equal(at(320, 640, 0), false) // 키보드가 없으면 그대로
+  assert.equal(at(360, 780, 300), false)
+  assert.equal(at(390, 844, 336), false)
+  assert.equal(at(740, 360, 200), false) // 가로로 돌린 폰
+  assert.equal(at(1100, 700, 300), false) // 태블릿(PC 배치)
+  // 예전 셸: ime 대신 WebView 높이가 준다
+  const old = createLayoutTracker({ width: 320, height: 568 })
+  assert.equal(isTightHeight(old.update({ width: 320, height: 308, ime: 0, isTyping: true }), 308, 0), true)
+  assert.match(read('src/renderer/index.css'), /@custom-variant tight \(&:where\(\[data-layout=phone\]\[data-tight\] \*\)\)/)
+  const quick = read('src/renderer/features/secretary/QuickSecretary.tsx')
+  assert.match(quick, /<DialogFooter className="tight:relative tight:bottom-0 /)
+  assert.match(quick, /className="tight:flex-none /)
+  // 긴 글: 버튼 줄이 있을 때만 남는 높이에 맞춰 줄인다 (직원 패널·비서)
+  for (const f of ['StaffPanel.tsx', 'secretary/SecretaryChat.tsx']) assert.match(read(`src/renderer/features/${f}`), /portrait:has-\[\+\.send-mode\]:max-h-\[min\(\d+rem,calc\(100dvh-var\(--ime,0px\)/)
 })
 
 test('축소형: isSlim만 바뀌어도 구독한 화면이 다시 그려진다', () => {

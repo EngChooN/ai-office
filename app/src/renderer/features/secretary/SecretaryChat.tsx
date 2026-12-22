@@ -521,7 +521,8 @@ export function SecretaryComposer({
           rows={1}
           aria-label={t('v2sec.placeholder')}
           placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH || sendMode.isBusy ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
-          className="field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 disabled:bg-transparent py-[9px] leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:leading-6"
+          // 낮은 세로 폰: 보내는 방식이 아랫줄로 가 높아진 만큼 글 칸 최대 높이를 줄인다 (StaffPanel과 같게)
+          className="portrait:has-[+.send-mode]:max-h-[min(8rem,calc(100dvh-var(--ime,0px)-env(safe-area-inset-top)-204px))] field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 disabled:bg-transparent py-[9px] leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:leading-6"
         />
         {!onSubmit && sendMode.isBusy && <SecretarySendMode mode={sendMode.mode} onPick={(m) => (sendMode.setMode(m), ref.current?.focus())} />}
         <Button size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>

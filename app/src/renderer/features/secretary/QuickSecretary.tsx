@@ -152,7 +152,7 @@ export function QuickSecretary() {
           {sendMode.isBusy ? <SecretarySendMode mode={sendMode.mode} onPick={sendMode.setMode} className="-mr-2 ml-auto" /> : !IS_TOUCH && <Kbd>{MOD_KEY}K</Kbd>}
         </label>
         {fail && <FailBand fail={fail} />}
-        <div ref={scrollRef} onScroll={checkMore} data-secretary-scroll className="relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+        <div ref={scrollRef} onScroll={checkMore} data-secretary-scroll className="tight:flex-none relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
           <div className="flex flex-col gap-3 pb-1">
             {q && (
               <>
@@ -242,7 +242,8 @@ export function QuickSecretary() {
           </div>
         </div>
         {/* 공통 버튼 줄 — 다른 창과 같은 유리 질감 버튼(86절 A11). 윗줄 없이 판 위에 바로(80절 A안) */}
-        <DialogFooter className="shrink-0 items-center">
+        {/* 낮은 세로 폰에서 키보드가 열리면(tight:) 붙어 있는 버튼 줄이 찾기 칸을 덮는다 → 버튼 줄을 풀어 창 전체가 함께 스크롤되게 */}
+        <DialogFooter className="tight:relative tight:bottom-0 shrink-0 items-center">
           <span className="text-muted-foreground mr-auto text-xs phone:text-base">{t('v2sec.quick.sinceOnly')}</span>
           <Button variant="outline" onClick={close}>
             {t('v2sec.quick.close')}
