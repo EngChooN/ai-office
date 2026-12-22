@@ -137,7 +137,7 @@ const sentOf = (s: Staff | undefined, chatId: number) => s?.sent?.find((x) => is
 
 async function cancelForAll(staffIds: string[], chatId: number) {
   const results = await Promise.all(staffIds.map((id) => window.office.cancelSent(id, { chatId })))
-  return results.find((r) => r !== 'gone') ?? 'gone'
+  return results.includes('unknown') ? 'unknown' : (results.find((r) => r !== 'gone') ?? 'gone')
 }
 
 function DeliveryRow({ row, m, isStatic }: { row: { d: ChatDelivery; s: Staff | undefined; name: string; state: ShownState }; m: ChatMessage; isStatic: boolean }) {

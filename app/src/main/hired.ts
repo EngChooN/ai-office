@@ -121,7 +121,7 @@ export interface HiredHooks {
 }
 
 /** 지시를 보낸 뒤 엔진에서 첫 이벤트가 이만큼 안 오면 멈춘 것으로 본다 / 끼어들기(interrupt) 응답을 이만큼 기다린 뒤 강제로 끊는다 (시험에서 줄여 쓴다) */
-export const stallTiming = { firstResponseMs: 5 * 60_000, interruptMs: 10_000 }
+export const stallTiming = { firstResponseMs: 5 * 60_000, interruptMs: 10_000, /** 보낸 말 회수 답을 기다렸다가 화면에 '확인 중'으로 알리기까지 */ cancelAnswerMs: 3000 }
 
 /** 쓰고 있는 답 글을 화면에 보내는 간격 — 글자마다 보내지 않고 이만큼 모아 보낸다 */
 export const DRAFT_FLUSH_MS = 80
@@ -364,14 +364,15 @@ class Worker {
 
   /**
    * 아직 시작하지 않은 지시 하나를 회수한다. queued = 줄에서만 빠짐(하던 일은 그대로),
-   * cut = 회수했지만 하던 일이 이미 끊겼거나 남은 일이 없음 → 부른 쪽이 cancelRunning으로 마무리한다, null = 이미 시작했다
+   * cut = 회수했지만 하던 일이 이미 끊겼거나 남은 일이 없음 → 부른 쪽이 cancelRunning으로 마무리한다,
+   * running = 이미 시작했다고 확인됨, unknown = 확인하지 못함 (아무것도 끊지 않는다)
    */
-  async cancelQueued(sendId: string): Promise<'queued' | 'cut' | null> {
+  async cancelQueued(sendId: string): Promise<'queued' | 'cut' | 'running' | 'unknown'> {
     if (this.followUps.delete(sendId)) return 'cut'
-    const isBreaking = this.stopping !== null
     const r = await this.rt.cancelQueued(sendId)
-    if (!r) return null
-    return isBreaking || r === 'idle' ? 'cut' : 'queued'
+    if (r === 'running' || r === 'unknown') return r
+    // 끊는 중인지는 답을 받은 뒤에 본다 — 늦게 온 답이면 그사이 끊기가 끝나고 다른 일을 하고 있을 수 있다
+    return this.stopping !== null || r === 'idle' ? 'cut' : 'queued'
   }
 
   /** 처리 중인 말을 취소한다. note가 있으면 끊은 뒤 그 안내로 남은 일을 이어 가고, 없으면 줄 선 지시로 넘어가거나 쉰다 */
@@ -623,7 +624,8 @@ class Worker {
         }
         // 단계 목록은 기록 한 줄이 아니라 단계 카드로 보인다 (도우미 것은 직원의 단계가 아니다)
         if (toolName === STEPS_TOOL) {
-          if (!fromHelper) this.hooks.steps?.(s.id, toolInput)
+          // 끊는 중인 턴의 늦은 목록은 버린다 — 끼어든 새 지시의 카드로 보이지 않게
+          if (!fromHelper && !this.stopping) this.hooks.steps?.(s.id, toolInput)
           return null
         }
         const text = `${toolDisplayName(toolName)} ${summarizeInput(toolInput, toolName)}`.slice(0, ACTIVITY_MAX)
@@ -895,7 +897,7 @@ export class HiredStaffManager {
   }
 
   async cancelQueued(staffId: string, sendId: string) {
-    return (await this.workers.get(staffId)?.cancelQueued(sendId)) ?? null
+    return (await this.workers.get(staffId)?.cancelQueued(sendId)) ?? 'unknown'
   }
 
   async cancelRunning(staffId: string, note: FollowUp | null) {

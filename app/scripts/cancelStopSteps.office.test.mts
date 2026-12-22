@@ -25,6 +25,8 @@ const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const db = await import('../src/main/db.ts')
 const { Secretary } = await import('../src/main/secretary.ts')
 const { aiBackend } = await import('../src/main/ai/index.ts')
+const { stallTiming } = await import('../src/main/hired.ts')
+const { FallbackBackend } = await import('../src/main/ai/fallback.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 
 await startLocalMcp()
@@ -271,6 +273,117 @@ test('앱이 꺼지며 남은 진행 중 단계 카드는 다시 켤 때 멈춤�
   assert.equal(chat().find((m) => m.steps)!.steps!.isLive, false)
 })
 
+// ── 엔진의 회수 답이 늦을 때 ──
+
+/** 회수 요청에 시험이 정한 때 답하는 엔진 */
+function slowCancel(id: string) {
+  const asks: { resolve(v: boolean): void; reject(e: Error): void }[] = []
+  ;(rt(id) as unknown as { q: unknown }).q = { cancelAsyncMessage: () => new Promise<boolean>((resolve, reject) => asks.push({ resolve, reject })), close() {} }
+  return asks
+}
+/** 먼저 하던 일 하나와, 엔진 줄에 선 말 하나 */
+async function withQueued() {
+  const { a } = await setup()
+  tell(a, '먼저 하던 일')
+  init(a)
+  tell(a, '줄 선 말')
+  const l = instructionOf(a, '줄 선 말')!
+  assert.deepEqual(staff(a).sent?.find((x) => x.logId === l.id), { logId: l.id, isStarted: false })
+  return { a, l, asks: slowCancel(a) }
+}
+const quickAnswer = async (run: () => Promise<void>) => {
+  const before = stallTiming.cancelAnswerMs
+  stallTiming.cancelAnswerMs = 20
+  try {
+    await run()
+  } finally {
+    stallTiming.cancelAnswerMs = before
+  }
+}
+
+test('회수 답이 늦으면 unknown — 하던 일을 끊지 않고, 늦게 회수됐다고 오면 그때 말만 사라진다', () => quickAnswer(async () => {
+  const { a, l, asks } = await withQueued()
+  assert.equal(await office.cancelSent(a, { logId: l.id }), 'unknown')
+  assert.equal(await office.cancelSent(a, { logId: l.id }), 'unknown', '다시 눌러도 같은 요청을 기다린다')
+  assert.equal(asks.length, 1)
+  assert.equal(rt(a).interrupts, 0)
+  assert.ok(instructionOf(a, '줄 선 말'), '확인 전에는 화면에 남는다')
+  asks[0].resolve(true)
+  await settle()
+  assert.equal(rt(a).interrupts, 0)
+  assert.equal(staff(a).status, 'working')
+  assert.equal(instructionOf(a, '줄 선 말'), undefined)
+  assert.deepEqual(staff(a).sent?.map((x) => x.logId), [instructionOf(a, '먼저 하던 일')!.id])
+  rt(a).result('끝')
+  await settle()
+  assert.equal(staff(a).status, 'idle', '회수한 말의 결과를 기다리며 멈춰 있지 않는다')
+}))
+
+test('회수 답이 늦게 "이미 처리 중"으로 오면 그때 그 말만 멈춘다', () => quickAnswer(async () => {
+  const { a, l, asks } = await withQueued()
+  assert.equal(await office.cancelSent(a, { logId: l.id }), 'unknown')
+  assert.equal(rt(a).interrupts, 0)
+  asks[0].resolve(false)
+  await flush()
+  assert.equal(rt(a).interrupts, 1)
+  assert.equal(instructionOf(a, '줄 선 말')?.isCanceled, true)
+}))
+
+test('회수 요청이 실패하면 아무것도 끊지 않고 다시 누를 수 있다', async () => {
+  const { a, l, asks } = await withQueued()
+  const first = office.cancelSent(a, { logId: l.id })
+  await flush()
+  asks[0].reject(new Error('timeout'))
+  assert.equal(await first, 'unknown')
+  assert.equal(rt(a).interrupts, 0)
+  const again = office.cancelSent(a, { logId: l.id })
+  await flush()
+  asks[1].resolve(true)
+  assert.equal(await again, 'retracted')
+  assert.equal(rt(a).interrupts, 0)
+})
+
+test('늦은 회수 답 전에 앞일이 끝났으면 손을 놓고 다음 지시를 받는다', () => quickAnswer(async () => {
+  const { a, l, asks } = await withQueued()
+  assert.equal(await office.cancelSent(a, { logId: l.id }), 'unknown')
+  const head = (rt(a) as unknown as { pending: { head: string } }).pending.head
+  rt(a).sdk({ type: 'result', subtype: 'success', is_error: false, result: '끝', num_turns: 1, total_cost_usd: 0, modelUsage: {}, user_message_uuids: [head] })
+  await settle()
+  asks[0].resolve(true)
+  await settle()
+  assert.equal(rt(a).interrupts, 0)
+  assert.equal(staff(a).status, 'idle')
+  tell(a, '새 지시')
+  assert.equal(staff(a).status, 'working')
+}))
+
+test('단계 카드: 다른 방에서 끼어들면 앞 카드는 닫히고 새 지시의 방에 새 카드가 생긴다', async () => {
+  const { a, team } = await setup()
+  await office.sendChat('@정리드 화면 고치기', undefined, team, 'wait')
+  await settle()
+  init(a)
+  steps(a, 'completed', 'in_progress')
+  const old = chat().find((m) => m.steps)!
+  assert.equal(old.room, team)
+  await office.sendChat('@정리드 급한 문구부터', undefined, undefined, 'now')
+  await flush()
+  assert.equal(chat().find((m) => m.id === old.id)!.steps!.isLive, false, '끼어들면 앞 카드가 바로 닫힌다')
+  rt(a).interrupted()
+  await settle()
+  init(a)
+  steps(a, 'in_progress', 'pending', 'pending')
+  steps(a, 'completed', 'in_progress', 'pending')
+  const cards = chat().filter((m) => m.steps)
+  assert.equal(cards.length, 2, '같은 처리 안에서는 한 장을 고친다')
+  assert.deepEqual(cards.find((m) => m.id === old.id)!.steps, { ...old.steps!, isLive: false }, '앞 카드 내용은 덮이지 않는다')
+  const fresh = cards.find((m) => m.id !== old.id)!
+  assert.equal(fresh.room ?? undefined, mine('급한 문구부터')!.room ?? undefined)
+  assert.equal(fresh.steps!.isLive, true)
+  rt(a).result('끝')
+  await settle()
+  assert.ok(chat().filter((m) => m.steps).every((m) => !m.steps!.isLive))
+})
+
 // ── 비서 ──
 
 interface FakeRun { prompt: string; push(e: unknown): void; end(): void; closed: boolean }
@@ -354,4 +467,42 @@ test('비서: 중지하면 대화는 남고 단계 카드가 멈추며 다음 �
   assert.equal(runs.length, 2)
   assert.equal(state().isBusy, true)
   sec.stop()
+})
+
+test('비서: 취소·중지한 뒤 온 결과는 답을 올리지 않고 사용량만 한 번 남긴다', async () => {
+  const { sec, runs, state } = secretarySetup()
+  const late = { type: 'result', subtype: 'error', costUsd: 0.02, tokensIn: 100, tokensOut: 7 }
+  for (const [i, stop] of [() => sec.cancelAsk(idOf(state(), '질문 0')), () => sec.stopAnswer()].entries()) {
+    sec.ask(`질문 ${i}`)
+    await flush()
+    // close 뒤에도 이미 나온 결과는 온다
+    runs[i].push({ type: 'text', text: '늦은 답' })
+    runs[i].push(late)
+    runs[i].push(late)
+    stop()
+    await settle()
+    assert.equal(state().usageTodayTokens, 107 * (i + 1))
+    assert.ok(!state().messages.some((m) => m.text === '늦은 답' || m.isError))
+  }
+  sec.stop()
+})
+
+test('비서: 닫은 뒤 온 오류 결과도 다른 AI로 넘어가지 않고 사용량이 전해진다', async () => {
+  const used: string[] = []
+  let push = (_e: unknown) => {}
+  const engine = (name: string) => ({
+    secretary: () => {
+      used.push(name)
+      return { events: (async function* () { yield await new Promise((r) => (push = r)) })(), close() {} }
+    },
+  })
+  const run = new FallbackBackend((() => ['claude', 'codex']) as never, ((p: string) => engine(p)) as never).secretary({} as never)
+  const got: unknown[] = []
+  const done = (async () => { for await (const e of run.events) got.push(e) })()
+  await flush()
+  run.close()
+  const result = { type: 'result', subtype: 'error', costUsd: 0.01, tokensIn: 5, tokensOut: 1 }
+  push(result)
+  await done
+  assert.deepEqual([used, got], [['claude'], [result]])
 })

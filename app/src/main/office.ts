@@ -219,7 +219,7 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { HiredStaffManager } from './hired'
+import { HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
 import { parseLegacyApproval } from './approvalLegacy'
@@ -306,6 +306,13 @@ const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
 type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
+/** 취소 한 번. isConfirmed = 회수됐는지·처리 중인지 엔진 답을 받았다 */
+interface CancelJob {
+  run: Promise<CancelSentResult>
+  isConfirmed: boolean
+}
+/** 지시 하나가 하는 업무 카드 */
+const cardIdOf = (o: Origin) => (o.kind === 'task' ? o.taskId : o.kind === 'delegate' ? o.parentCardId : o.cardId)
 
 type Counters = Partial<Record<LogType, number>>
 
@@ -1891,6 +1898,10 @@ export class Office extends EventEmitter<{
       text = this.withLeadNotes(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
       const withdrew = this.withdrawApprovals(staffId) && !parseSlash(text)
+      // 끊긴 턴은 완료 처리를 거치지 않는다 — 하던 일의 단계 카드를 여기서 닫고, 새 단계는 끼어든 지시의 방에 새 카드로
+      this.endSteps(staffId)
+      const follow = this.origins.get(staffId)?.find((o) => o.sendId === sendId)
+      if (follow?.room !== undefined) this.stepsOrigin.set(staffId, follow)
       await this.manager.interrupt(staffId, { text: withdrew ? `${t('staff.msg.withdrawn')}\n\n${text}` : text, attachments, id: sendId })
       return
     }
@@ -1906,7 +1917,7 @@ export class Office extends EventEmitter<{
   // ── 보낸 말 취소 ──────────────────────────────────────
 
   /** 취소를 처리하는 중인 말 — 두 번 눌러도 한 번만 */
-  private canceling = new Map<Origin, Promise<CancelSentResult>>()
+  private canceling = new Map<Origin, CancelJob>()
 
   /**
    * 대표가 보낸 말 하나를 취소한다. 시작 전이면 회수하고, 처리 중이면 그 말만 멈춘 뒤 원래 하던 일을 이어 가게 한다.
@@ -1924,9 +1935,25 @@ export class Office extends EventEmitter<{
     if (parked) return this.cancelParked(staffId, parked)
     const origin = (this.origins.get(staffId) ?? []).find(isRef)
     if (!origin) return 'gone'
-    const running = this.canceling.get(origin) ?? this.cancelOrigin(staffId, origin).finally(() => this.canceling.delete(origin))
-    this.canceling.set(origin, running)
-    return running
+    let job = this.canceling.get(origin)
+    if (!job) {
+      const started: CancelJob = { isConfirmed: false, run: Promise.resolve('gone') }
+      this.canceling.set(origin, started)
+      started.run = this.cancelOrigin(staffId, origin, () => (started.isConfirmed = true)).finally(() => this.canceling.delete(origin))
+      job = started
+    }
+    return this.cancelAnswer(staffId, origin, job)
+  }
+
+  /** 엔진 답이 늦으면 'unknown'으로 먼저 알린다 — 취소는 계속 기다리다가 답이 오면 그 답대로 마무리한다 (회수됐는데 받은 일에 남아 있지 않게) */
+  private async cancelAnswer(staffId: string, origin: Origin, job: CancelJob): Promise<CancelSentResult> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), stallTiming.cancelAnswerMs)))
+    const r = await Promise.race([job.run, late])
+    clearTimeout(timer)
+    if (r) return r
+    if (job.isConfirmed) return job.run
+    return this.origins.get(staffId)?.includes(origin) ? 'unknown' : 'gone'
   }
 
   /** 인터넷을 기다리며 보관한 말: 남은 일이 있으면 이어 갈 때 이 말은 빼라고 알리고, 없으면 보관을 푼다 */
@@ -1940,19 +1967,22 @@ export class Office extends EventEmitter<{
     return 'canceled'
   }
 
-  private async cancelOrigin(staffId: string, origin: Origin): Promise<CancelSentResult> {
-    const how = origin.sendId ? await this.manager.cancelQueued(staffId, origin.sendId) : null
+  private async cancelOrigin(staffId: string, origin: Origin, onConfirmed: () => void): Promise<CancelSentResult> {
+    const how = origin.sendId ? await this.manager.cancelQueued(staffId, origin.sendId) : 'running'
     // 기다리는 사이 그 말이 끝났거나 일 전체가 멈췄으면 다른 일을 건드리지 않는다
     const before = this.origins.get(staffId) ?? []
     if (!before.includes(origin)) return 'gone'
-    const isStarted = how === null
+    // 처리 중인지 확인하지 못했으면 아무것도 끊지 않는다 — 다른 일을 하고 있을 수 있다
+    if (how === 'unknown') return 'unknown'
+    onConfirmed()
+    const isStarted = how === 'running'
     const current = isStarted ? this.currentOrigins(staffId) : []
-    // 시작했다고 보기 어려운데(줄에 있음) 회수도 못 했으면 지금 턴에 합쳐진 말이다 — 처리 중인 말로 다룬다
     const rest = before.filter((o) => o !== origin)
     this.origins.set(staffId, rest)
     this.closeCanceledWork(staffId, origin)
     this.markCanceled(staffId, origin, isStarted)
     if (how !== 'queued') {
+      this.endSteps(staffId) // 끊긴 턴의 단계 카드 — 남은 일은 새 카드로
       // 줄 선 말은 엔진이 이어서 답한다. 끊기는 턴에 함께 있던 일만 안내를 보내 이어 가게 한다
       const behind = this.manager.backlog(staffId)
       const cut = isStarted ? rest.filter((o) => current.includes(o)) : rest.slice(0, Math.max(0, rest.length - behind))
@@ -2016,6 +2046,9 @@ export class Office extends EventEmitter<{
   /** 지금 일의 단계 카드 (직원마다 한 장) — 목록이 바뀌면 같은 글·기록을 고친다 */
   private stepCards = new Map<string, { chatId: number; logId: number; items: WorkStep[] }>()
 
+  /** 끼어든 지시 — 받은 일 맨 앞(원래 일)의 방이 아니라 이 지시의 방에 단계 카드를 올린다 */
+  private stepsOrigin = new Map<string, Origin>()
+
   private onSteps(staffId: string, input: unknown) {
     const items = parseSteps(input)
     if (!items || !this.hired.has(staffId)) return
@@ -2026,9 +2059,13 @@ export class Office extends EventEmitter<{
     if (cur && this.saveSteps(staffId, { ...cur, items }, true)) return
     const steps: WorkSteps = { items, isLive: true }
     // 대화로 시킨 일이면 그 방에도 보이고, 보드·기획에서 맡은 일이면 중간 글처럼 업무 대화방에만
-    const taskId = this.threadTaskOf(staffId)
-    const isAsked = this.currentOrigins(staffId).some((o) => o.kind === 'chat')
-    const m = this.postChat(staffId, this.stepsText(items), undefined, undefined, this.roomOf(staffId), false, { steps, ...(taskId ? { taskId, ...(isAsked ? {} : { threadOnly: true as const }) } : {}) })
+    const current = this.currentOrigins(staffId)
+    const picked = this.stepsOrigin.get(staffId)
+    const follow = picked && current.includes(picked) ? picked : undefined
+    const followCard = follow && (cardIdOf(follow) ?? (follow.chatId ? db.getChat(follow.chatId)?.linkedTask?.taskId : undefined))
+    const taskId = follow ? this.threadMetaOf(followCard).taskId : this.threadTaskOf(staffId)
+    const isAsked = (follow ? [follow] : current).some((o) => o.kind === 'chat')
+    const m = this.postChat(staffId, this.stepsText(items), undefined, undefined, follow ? this.roomForOrigins(staffId, [follow]) : this.roomOf(staffId), false, { steps, ...(taskId ? { taskId, ...(isAsked ? {} : { threadOnly: true as const }) } : {}) })
     const entry = this.log(staffId, 'tool', this.stepsLogText(items), undefined, undefined, { steps })
     this.stepCards.set(staffId, { chatId: m.id, logId: entry.id, items })
   }
@@ -2050,6 +2087,7 @@ export class Office extends EventEmitter<{
 
   /** 끝남·멈춤·오류·연결 끊김: 진행 표시를 멈춘다 */
   private endSteps(staffId: string) {
+    this.stepsOrigin.delete(staffId)
     const cur = this.stepCards.get(staffId)
     if (!cur) return
     this.saveSteps(staffId, cur, false)
@@ -7818,7 +7856,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /** 지금 턴이 하는 업무 카드 — 보드 카드·대화 지시 카드·위임받은 일의 리더 카드 (줄 선 지시 제외) */
   private workCardOf(staffId: string): string | undefined {
     for (const o of this.currentOrigins(staffId)) {
-      const id = o.kind === 'task' ? o.taskId : o.kind === 'delegate' ? o.parentCardId : o.cardId
+      const id = cardIdOf(o)
       if (id && this.tasks.has(id)) return id
     }
     return undefined

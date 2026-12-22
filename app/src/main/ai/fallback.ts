@@ -45,7 +45,8 @@ export class FallbackBackend implements AiBackend {
           for await (const e of run.events) {
             // 아무 말도 하기 전에 오류로 끝나면 다음 공급자로 (로그인 만료·실행 실패)
             // 로그인 안 됨 글은 보여 주기 전에 다음 공급자로 넘긴다 (#20 — 예전엔 영어 원문이 답으로 나가 넘어가지 못했다)
-            if (!started && (e.type === 'loginNeeded' || (e.type === 'result' && e.subtype === 'error')) && i < order.length - 1) {
+            // 닫은 뒤(취소·중지) 온 결과는 넘어갈 곳이 없다 — 사용량을 남기게 그대로 넘긴다
+            if (!started && !closed && (e.type === 'loginNeeded' || (e.type === 'result' && e.subtype === 'error')) && i < order.length - 1) {
               failed = true
               break
             }

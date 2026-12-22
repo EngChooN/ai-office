@@ -1072,6 +1072,13 @@ if (params.get('steps') === '1') {
   const s1 = staff[0]
   s1.sent = [{ chatId: 9801, isStarted: true }]
   s1.progress = { state: 'working', text: '로그인 화면을 고쳐 주세요', room: 't1', chatId: 9801, queued: 0 } as unknown as NonNullable<Staff['progress']>
+  // 둘째 직원: 긴 작업 글 + 줄 선 일 — [중지]가 밀리지 않는지
+  const s2 = staff.find((x) => x.name === '임안드')
+  if (s2) {
+    s2.status = 'working'
+    s2.activity = 'Bash npm run typecheck && node --test scripts/cancelStopSteps.office.test.mts'
+    s2.progress = { state: 'working', text: '검사 돌리기', room: 't1', queued: 2 } as unknown as NonNullable<Staff['progress']>
+  }
 }
 
 if (params.get('runs') === '1' && !demo) {

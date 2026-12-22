@@ -618,7 +618,15 @@ export class Secretary {
     let gotResult = false
     try {
       for await (const m of q.events) {
-        if (gen !== this.generation || seq !== this.turnSeq) continue
+        if (gen !== this.generation || seq !== this.turnSeq) {
+          // 취소·중지한 뒤 온 결과: 답은 버려도 쓴 사용량은 한 번 남긴다
+          if (m.type === 'result' && !gotResult) {
+            gotResult = true
+            this.recordUsage(m)
+            this.changed()
+          }
+          continue
+        }
         if (m.type === 'result') gotResult = true
         if (this.pendingResumeId !== null && startsWork(m.type)) this.resumeStarted()
         this.handle(m)
@@ -632,6 +640,11 @@ export class Secretary {
       if (this.toolsHandle === toolsHandle) this.toolsHandle = null
       if (this.q === q) this.q = null
     }
+  }
+
+  /** 질문마다 새 query라 누적값이 곧 이번 질문의 사용량 */
+  private recordUsage(m: Extract<SecretaryEvent, { type: 'result' }>) {
+    db.insertUsage(SECRETARY_ID, m.costUsd, m.tokensIn, m.tokensOut)
   }
 
   private handle(m: SecretaryEvent) {
@@ -656,14 +669,12 @@ export class Secretary {
       this.changed()
       return
     }
-    // 질문마다 새 query라 누적값이 곧 이번 질문의 사용량
-    const delta = { cost: m.costUsd, tokensIn: m.tokensIn, tokensOut: m.tokensOut }
-    db.insertUsage(SECRETARY_ID, delta.cost, delta.tokensIn, delta.tokensOut)
-    this.lastTurnTokens = delta.tokensIn + delta.tokensOut
+    this.recordUsage(m)
+    this.lastTurnTokens = m.tokensIn + m.tokensOut
     // 도구를 여러 번 쓴 답만 "이번 답 n 토큰"
     const last = [...this.messages].reverse().find((x) => x.role === 'secretary' && !x.card && !x.steps)
     if (last) {
-      const next = { ...last, tokens: delta.tokensIn + delta.tokensOut }
+      const next = { ...last, tokens: this.lastTurnTokens }
       this.messages = this.messages.map((x) => (x.id === last.id ? next : x))
       db.updateSecretaryMessage(next)
     }

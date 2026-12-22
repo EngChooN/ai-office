@@ -18,7 +18,7 @@ import { t } from '../../shared/i18n/index.ts'
 import { serviceById } from '../../shared/serviceCatalog.ts'
 import { faultInfoOf, StderrRing, type FaultInfo } from '../../shared/faultTriage.ts'
 import { editNeedsAsk } from '../../shared/autoApprove.ts'
-import type { AgentRuntime, RateLimitInfo, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
+import type { AgentRuntime, CancelQueued, RateLimitInfo, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
 
 /** Codex app-server 패키지 폴더 (bin/codex-app-server + bin/codex-code-mode-host + codex-path/rg).
  * 설치본: Resources/codex. 개발: AI_OFFICE_CODEX_DIR 또는 app/vendor/codex/<플랫폼>-<arch> (scripts/fetch-codex.mts 가 받는다) */
@@ -111,9 +111,9 @@ export class CodexRuntime implements AgentRuntime {
     this.inbox = []
   }
 
-  async cancelQueued(id: string): Promise<'idle' | 'behind' | false> {
+  async cancelQueued(id: string): Promise<CancelQueued> {
     const at = this.inbox.findIndex((x) => x.id === id)
-    if (at < 0) return false
+    if (at < 0) return 'running'
     this.inbox.splice(at, 1)
     return this.isBusy ? 'behind' : 'idle'
   }

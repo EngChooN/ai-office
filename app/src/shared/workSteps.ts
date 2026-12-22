@@ -24,8 +24,8 @@ export interface SentRef {
 }
 /** 취소할 수 있는 보낸 말 (Staff.sent) — isStarted면 처리 중이라 멈추고, 아니면 회수한다 */
 export type SentItem = SentRef & { isStarted: boolean }
-/** retracted = 시작 전에 회수함 · canceled = 처리 중에 멈춤 · gone = 이미 끝났거나 없는 말 (아무것도 멈추지 않음) */
-export type CancelSentResult = 'retracted' | 'canceled' | 'gone'
+/** retracted = 시작 전에 회수함 · canceled = 처리 중에 멈춤 · gone = 이미 끝났거나 없는 말 (아무것도 멈추지 않음) · unknown = 엔진 답이 아직 없어 확인 못 함 (아무것도 멈추지 않음 — 늦게 답이 오면 그때 마무리한다) */
+export type CancelSentResult = 'retracted' | 'canceled' | 'gone' | 'unknown'
 
 const STATE_OF: Record<string, WorkStepState> = { completed: 'done', done: 'done', in_progress: 'doing', doing: 'doing', pending: 'todo', todo: 'todo' }
 

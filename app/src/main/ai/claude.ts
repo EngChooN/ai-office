@@ -15,7 +15,7 @@ import { PendingSends } from './pendingSends'
 import { exeName } from '../platform'
 import { LoginWatch } from '../../shared/loginError.ts'
 import { STEPS_TOOL } from '../../shared/workSteps.ts'
-import type { AgentRuntime, AiBackend, AskOptions, AskResult, RuntimeEvent, RuntimeStartOpts, RuntimeTuning, SecretaryEvent, SecretaryRun, SecretaryRunOpts } from './types'
+import type { AgentRuntime, AiBackend, AskOptions, AskResult, CancelQueued, RuntimeEvent, RuntimeStartOpts, RuntimeTuning, SecretaryEvent, SecretaryRun, SecretaryRunOpts } from './types'
 
 // SDK는 ESM 전용이라 externals로 두고 require(esm)로 불러온다
 // 모듈 객체는 읽기 전용이라 복사해 둔다 — 시험이 query만 바꿔 끼워 어댑터가 SDK에 넘기는 옵션을 볼 수 있게
@@ -104,7 +104,6 @@ const usageTotals = (modelUsage: Record<string, { inputTokens: number; cacheRead
 
 /** 줄 선 지시 하나를 엔진에서 빼는 호출 — 실행 코드에는 있지만 공개 타입에는 없다 (이미 꺼내 갔으면 false) */
 type CancelableQuery = Query & { cancelAsyncMessage?(uuid: string): Promise<boolean> }
-const CANCEL_QUEUED_MS = 3000
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 
@@ -159,26 +158,23 @@ export class ClaudeRuntime implements AgentRuntime {
     this.wake?.()
   }
 
-  async cancelQueued(id: string): Promise<'idle' | 'behind' | false> {
+  async cancelQueued(id: string): Promise<CancelQueued> {
     const uuid = this.resentIds.get(id) ?? id
     const at = this.inbox.findIndex((m) => m.uuid === uuid)
-    if (at >= 0) {
-      this.inbox.splice(at, 1)
-      this.forget(uuid)
-    } else {
+    if (at >= 0) this.inbox.splice(at, 1)
+    else {
+      if (!this.pending.waiting.includes(uuid)) return 'running'
       const q = this.q as CancelableQuery | null
-      if (!q?.cancelAsyncMessage || !this.pending.waiting.includes(uuid)) return false
-      // 응답이 늦어 포기한 뒤 회수됐다고 와도 목록에서는 뺀다 — 결과가 오지 않는 지시를 계속 세지 않게
-      const asked = q.cancelAsyncMessage(uuid).then(
-        (isCanceled) => (isCanceled && this.forget(uuid), isCanceled),
-        () => false,
-      )
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const late = new Promise<boolean>((r) => (timer = setTimeout(() => r(false), CANCEL_QUEUED_MS)))
-      const isCanceled = await Promise.race([asked, late])
-      clearTimeout(timer)
-      if (!isCanceled) return false
+      if (!q?.cancelAsyncMessage) return 'unknown'
+      try {
+        // false = 엔진이 이미 꺼내 갔다 (지금 턴에 합쳐진 말)
+        if (!(await q.cancelAsyncMessage(uuid))) return 'running'
+      } catch {
+        // 기다리는 사이 세션이 바뀌었으면 줄 선 지시는 새 세션 몫으로 옮겨져 있다 — 거기서 다시 찾는다
+        return this.q === q ? 'unknown' : this.cancelQueued(id)
+      }
     }
+    this.forget(uuid)
     return this.isBusy ? 'behind' : 'idle'
   }
 

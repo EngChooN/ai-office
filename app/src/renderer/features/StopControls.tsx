@@ -39,7 +39,8 @@ export function StopButton({ onStop, label = t('stop.button'), title = t('stop.t
 /** 내 말풍선 아래 [↶ 취소](시작 전) · [■ 취소](처리 중) */
 export function CancelButton({ isStarted, onCancel, label = t('sent.cancel'), className }: { isStarted: boolean; onCancel: () => Promise<CancelSentResult>; label?: string; className?: string }) {
   const { isBusy, press } = useAction(async () => {
-    if ((await onCancel()) === 'gone') showToast(t('sent.gone'))
+    const r = await onCancel()
+    if (r === 'gone' || r === 'unknown') showToast(t(r === 'gone' ? 'sent.gone' : 'sent.unknown'))
   })
   const Icon = isStarted ? SquareIcon : Undo2Icon
   return (

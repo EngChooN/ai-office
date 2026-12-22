@@ -66,7 +66,7 @@ import { typingNames } from '@shared/midReply'
 import { TypingDots } from '@/components/typing-dots'
 import { ErrorDetail } from './ErrorDetail'
 import { StepsCard } from './StepsCard'
-import { isStoppable, StopButton } from './StopControls'
+import { isStoppable } from './StopControls'
 
 // 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
 // 폰(768 미만): 방 하나가 화면 전체(뒤로 = 방 목록 화면) · 768+: 방 목록 240 + 방 · 1400+: + 오른쪽 '이 방의 업무' 280.
@@ -830,33 +830,20 @@ function ProgressLines({ room, taskId }: { room: string | undefined; /** 업무 
   }, [staff, room, taskId, tasks, topOf, threadMessages])
   const drafts = useOffice((s) => s.drafts)
   if (working.length === 0) return null
+  const isHere = (s: Staff) => (staff.find((x) => x.id === s.id)?.progress?.room ?? undefined) === (room || undefined)
   // 쓰는 글은 지금 하는 지시의 방에만 — 다른 방 지시가 대기로 섞여 보이는 방에는 안 띄운다
-  const writingOf = (s: (typeof working)[number]) => (s.status === 'working' && (staff.find((x) => x.id === s.id)?.progress?.room ?? undefined) === (room || undefined) ? drafts[s.id] : undefined)
+  const writingOf = (s: (typeof working)[number]) => (s.status === 'working' && isHere(s) ? drafts[s.id] : undefined)
+  // 다른 방 일을 하는 중이고 이 방 말은 기다리기만 하는 직원에는 [중지]를 두지 않는다 — 여기서 눌러 다른 방 일을 멈추지 않게
+  const canStop = (s: Staff) => isStoppable(s) && isHere(s)
   // 글자가 흐르는 상자는 1:1 대화(빠른 대화 방)에서만. 단체방은 문단이 끝나면 메시지로 올라오고, 쓰는 동안은 이름만 한 줄로
   const isOneOnOne = Boolean(quickStaffIdOf(room))
   const typing = isOneOnOne ? [] : working.filter((s) => writingOf(s)).map((s) => s.name)
   return (
     <div className="flex flex-col gap-1.5">
       {working.map((s) => (
-        <ProgressLine key={s.id} staff={s} progress={s.progress} variant="chat" writing={isOneOnOne ? writingOf(s) : undefined} />
+        <ProgressLine key={s.id} staff={s} progress={s.progress} variant="chat" writing={isOneOnOne ? writingOf(s) : undefined} onStop={canStop(s) ? () => window.office.interrupt(s.id) : undefined} />
       ))}
       {typing.length > 0 && <TypingLine names={typing} />}
-      {/* 다른 방 일을 하는 중이고 이 방 말은 기다리기만 하는 직원은 뺀다 — 여기서 눌러 다른 방 일을 멈추지 않게 */}
-      <StopRow staff={working.filter((s) => isStoppable(s) && (staff.find((x) => x.id === s.id)?.progress?.room ?? undefined) === (room || undefined))} />
-    </div>
-  )
-}
-
-/** 이 방에서 일하는 직원별 [중지], 둘 이상이면 [모두 중지]도 */
-function StopRow({ staff }: { staff: readonly Staff[] }) {
-  if (staff.length === 0) return null
-  const stop = (id: string) => window.office.interrupt(id)
-  return (
-    <div role="group" aria-label={t('stop.title')} data-stop-row className="flex flex-wrap items-center gap-1.5">
-      {staff.map((s) => (
-        <StopButton key={s.id} onStop={() => stop(s.id)} label={`${s.name} ${t('stop.button')}`} title={t('stop.staffTitle', { name: s.name })} className="max-w-full" />
-      ))}
-      {staff.length > 1 && <StopButton onStop={() => Promise.all(staff.map((s) => stop(s.id)))} label={t('stop.all')} />}
     </div>
   )
 }

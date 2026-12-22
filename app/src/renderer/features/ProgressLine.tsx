@@ -8,10 +8,11 @@ import { Markdown } from '@/components/markdown'
 import { Avatar } from './StaffCard'
 import { STATUS_META } from './status'
 import { HelperPanel, HelpersToggle, useHelpersOpen } from '@/components/helper-badge'
+import { StopButton } from './StopControls'
 import { TypingDots } from '@/components/typing-dots'
 
 /** 지시를 받은 직원이 답하기 전까지의 상태 한 줄 (#9) — 대화방(chat)과 직원 패널 업무 탭(panel)이 같이 쓴다. writing: 1:1 대화에서 쓰고 있는 답 글 (다 쓰면 진짜 말풍선으로 올라온다 — 단체방은 이름만 'OO 쓰는 중…') */
-export function ProgressLine({ staff, progress, variant, writing }: { staff: Pick<Staff, 'name' | 'avatar' | 'activity' | 'teamId' | 'provider' | 'equipment' | 'helpers'>; progress: StaffProgress; variant: 'chat' | 'panel'; writing?: string }) {
+export function ProgressLine({ staff, progress, variant, writing, onStop }: { staff: Pick<Staff, 'name' | 'avatar' | 'activity' | 'teamId' | 'provider' | 'equipment' | 'helpers'>; progress: StaffProgress; variant: 'chat' | 'panel'; writing?: string; /** 대화방: 상태 글 오른쪽 [중지] */ onStop?: () => Promise<unknown> }) {
   // 도우미 N명과 함께 ▾ — 펼친 목록은 상태 줄 아래에 (폭이 320 미만이면 ×N, 줄을 감싼 @container 기준)
   const helpers = useHelpersOpen()
   const helperToggle = <HelpersToggle staff={staff} isOpen={helpers.isOpen} onToggle={helpers.toggle} />
@@ -28,7 +29,9 @@ export function ProgressLine({ staff, progress, variant, writing }: { staff: Pic
         <span className="text-foreground max-w-[40%] min-w-0 truncate font-medium">{staff.name}</span>
         {dot}
         <span className={cn('min-w-0 truncate font-medium', meta.text)}>{t(PROGRESS_LABEL[progress.state])}</span>
-        {detail && <span className="min-w-0 truncate">· {detail}</span>}
+        {onStop && <StopButton onStop={onStop} title={t('stop.staffTitle', { name: staff.name })} className="h-6 gap-1 px-2 text-[11px] leading-4 phone:h-auto phone:min-h-11 phone:px-3 phone:text-sm" />}
+        {/* 자리가 모자라면 이름·상태보다 이 글이 먼저 줄어든다 */}
+        {detail && <span className="min-w-0 shrink-[999] truncate">· {detail}</span>}
         {more && <span className="shrink-0">· {more}</span>}
         {helperToggle}
       </div>

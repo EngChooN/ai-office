@@ -69,6 +69,9 @@ export interface RuntimeStartOpts {
   onToolUse(toolName: string, input: unknown, fromHelper: boolean): { deny: string } | { ask: true } | null
 }
 
+/** idle = 회수했고 남은 일이 없음 · behind = 회수했고 다른 일이 남음 · running = 이미 시작했다고 확인됨 · unknown = 확인하지 못함 (다른 일을 끊으면 안 된다) */
+export type CancelQueued = 'idle' | 'behind' | 'running' | 'unknown'
+
 /** 직원 1명 = 세션 1개 */
 export interface AgentRuntime {
   readonly provider: AiProvider
@@ -83,8 +86,8 @@ export interface AgentRuntime {
   start(opts: RuntimeStartOpts): void
   /** id: 나중에 이 지시만 회수할 때 쓰는 번호 (없으면 새로 만든다) */
   send(text: string, attachments: Attachment[], id?: string): void
-  /** 아직 시작하지 않은 지시 하나를 회수한다. idle = 회수했고 남은 일이 없음, behind = 회수했고 다른 일이 남음, false = 이미 시작했거나 모르는 지시 */
-  cancelQueued(id: string): Promise<'idle' | 'behind' | false>
+  /** 아직 시작하지 않은 지시 하나를 회수한다. 엔진이 답할 때까지 기다린다 (오래 걸릴 수 있어 기다릴 시간은 부르는 쪽이 정한다) */
+  cancelQueued(id: string): Promise<CancelQueued>
   /** 지금 턴을 끊는다 (결과는 result 이벤트로 온다) */
   interrupt(): Promise<void>
   setModel(modelId: string | undefined): void
