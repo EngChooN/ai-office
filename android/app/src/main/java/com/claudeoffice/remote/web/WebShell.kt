@@ -87,7 +87,6 @@ import com.claudeoffice.remote.data.OfficeRepository
 import com.claudeoffice.remote.net.ApiResult
 import java.io.ByteArrayInputStream
 import java.util.UUID
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -265,7 +264,8 @@ fun WebShell(
     // 뒤로 가기: 화면이 먼저 처리(시트 닫기·이전 화면). 처리하지 않으면 앱을 뒤로 보낸다
     BackHandler {
         scope.launch {
-            if (!bridge.askBack()) {
+            // 화면이 멈춘 안내가 떠 있으면 답할 화면이 없으니 바로 내린다
+            if (failed || !bridge.askBack()) {
                 if (webView.canGoBack()) webView.goBack() else activity.moveTaskToBack(true)
             }
         }
@@ -411,8 +411,10 @@ private fun createWebView(
 
             // 화면의 confirm·alert·prompt를 네이티브 창으로 (없으면 confirm이 늘 false라 QR 다시 만들기 등이 막힌다)
             override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
-                AlertDialog.Builder(activity).setMessage(message).setCancelable(false)
-                    .setPositiveButton(S.get(R.string.btn_ok)) { _, _ -> result.confirm() }.show()
+                AlertDialog.Builder(activity).setMessage(message)
+                    .setPositiveButton(S.get(R.string.btn_ok)) { _, _ -> result.confirm() }
+                    // 알릴 뿐인 창이라 뒤로 가기·바깥 누름도 확인으로 닫는다
+                    .setOnCancelListener { result.confirm() }.show()
                 return true
             }
 
@@ -474,7 +476,7 @@ private class Bridge(
     private var reply: JavaScriptReplyProxy? = null
     private var isReady = false
     private var isForeground = true
-    private var pendingBack: CompletableDeferred<Boolean>? = null
+    private val backQueue = BackQueue()
     /** 화면이 키보드 높이를 직접 처리하는지 (ready의 features "ime") — 바뀌면 셸 패딩이 다시 그려진다 */
     var isImeByScreen by androidx.compose.runtime.mutableStateOf(false)
         private set
@@ -607,7 +609,7 @@ private class Bridge(
                 chipPlace = r.place
                 if (r.dark != null) chipDark = r.dark
             }
-            is BridgeRequest.BackResult -> pendingBack?.complete(r.handled)
+            is BridgeRequest.BackResult -> backQueue.answer(r.handled)
             is BridgeRequest.Invalid -> r.id?.let { post(BridgeOut.fail(it, 0, "invalid_message", S.get(R.string.bridge_bad_request))) }
         }
     }
@@ -628,9 +630,7 @@ private class Bridge(
 
     suspend fun askBack(): Boolean {
         if (!isReady) return false
-        val wait = CompletableDeferred<Boolean>().also { pendingBack = it }
-        post(BridgeOut.back())
-        return withTimeoutOrNull(400) { wait.await() } ?: false
+        return backQueue.ask { post(BridgeOut.back()) }
     }
 
     /** 키보드 높이를 화면에 알린다: insets 메시지 + CSS 변수 --ime (화면이 둘 중 무엇을 써도 같은 값) */
@@ -677,8 +677,7 @@ private class Bridge(
         isChipSlot = false
         chipPlace = null
         chipDark = null
-        pendingBack?.complete(false)
-        pendingBack = null
+        backQueue.reset()
     }
 
     // ── EventSink ──

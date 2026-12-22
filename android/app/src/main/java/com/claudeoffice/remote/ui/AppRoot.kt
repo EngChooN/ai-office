@@ -239,7 +239,9 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
                     waitingApproval = step.waitingApproval,
                     onStop = ::stopConnecting,
                 ).also { BackHandler { stopConnecting() } }
-                is Onboarding.Failed -> if (isPlainConnectFail(step.error)) ConnectFailScreen(
+                is Onboarding.Failed -> {
+                    BackHandler { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null }
+                    if (isPlainConnectFail(step.error)) ConnectFailScreen(
                     step.error,
                     onRetry = { connect(step.qr) },
                     onScan = { onboarding = Onboarding.Scan },
@@ -256,8 +258,12 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
                     onBackToPrevious = if (state.gate == null) ({ onboarding = null }) else null,
                     tried = step.tried,
                 )
+                }
                 Onboarding.QrNeedsUpdate -> GateScreen(Gate.NeedsAppUpdate, 0, onScan = { onboarding = Onboarding.Scan }, onRetry = { onboarding = Onboarding.Scan }, onSettings = null)
+                    .also { BackHandler { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null } }
+                // 연결 완료에서 뒤로 가기는 버튼과 같이 앱으로 들어간다
                 is Onboarding.Connected -> ConnectedScreen(state.address, step.refreshedName) { onboarding = null }
+                    .also { BackHandler { onboarding = null } }
             }
             state.gate == Gate.NotConnected -> StartScreen(onScan = { onboarding = Onboarding.Scan }, onManual = { onboarding = Onboarding.Manual })
             // PC가 바뀌면 key가 달라져 화면(웹·상세·선택)이 새로 만들어진다 — 이전 PC 내용이 남지 않는다
