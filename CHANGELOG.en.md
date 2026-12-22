@@ -16,29 +16,28 @@ Writing rules
 Please update the PC and phone apps together. A new phone must be approved on the PC to connect. For now, you can write memos only on the PC.
 
 ### At a glance
-- **New** "Today" home, alerts and step reports
-- **New** Memo: write notes and assign work from them
-- **New** Results as Excel, PowerPoint and Word files
-- **New** Errand examples and "Watch a page"
+- **New** "Today" home, alerts and reports
+- **New** In-app browser: view, use, mark
+- **New** Memo, plus Excel and Word files
+- **New** Secretary: settings, new summary
 - **Better** New design; full text in approvals
 
 ### New features
-- Home is now "Today", showing what you need to do, what the AI is doing, and what's finished. "Office alerts" at the top show who is working and approvals, questions and finished tasks in one line, and assigned work is reported at the start, at each step, and at the end.
-- "Memo" is new. Write notes on the PC, assign selected text or a to-do line to your staff or a group room, and follow progress right beside it. On the phone you can read, check off items and assign work, but not write yet.
-- Pick a job in the panel next to a room to see just that job's messages and keep talking there. Before you send, you can see which job your message goes to and change it. Stalled jobs can still be resumed or redone.
-- "Try asking for this" now has errand examples such as flight and lowest-price comparison and subscription cleanup, plus an "Errand assistant" role. They never pay or confirm bookings themselves. The "Watch a page" scheduled task reports only what changed, in 3 lines, on weekday mornings.
-- Get results as Excel, PowerPoint and Word files. Preview them right on the task card, then open or download them.
-- When a staff member stops, you see the cause in plain words with a button to fix it. On the PC you can also add new skills to staff: review a new way of working before installing it, and connect the services you use.
-- Multi-step work by staff or the secretary now shows a "Steps" card with progress. "Cancel" takes back just one message, and "Stop" halts the current work right away. You can now pick "Send when done" or "Interrupt now" for the secretary too.
+- The "Today" home and "Office alerts" show progress at a glance. "Jobs in this room" lets you talk job by job, and GPT staff now show "Steps" cards too.
+- Watch the page a staff member opened inside the app, take over, then hand it back. You can also mark up the screen and attach it to the chat. It works on the phone too, but popping out to a window and picking files are PC only.
+- Write notes in "Memo" and assign selected text or a to-do line right away. On the phone you can read, check off items and assign work, but not write yet.
+- Ask the secretary to change settings, open panels, or shop and decorate. The daily summary is new, and the example boxes suggest things based on your own history.
+- Get results as Excel, PowerPoint and Word files. There is now an "Errand assistant" that never pays by itself and a "Watch a page" task, and on the PC you can add new skills to staff.
 
 ### Improvements
-- The menu is down to 6 items and the rest are in "More". The office map is under "More › Office view". Files a staff member changed now have their own Changes tab next to Chat.
-- A new see-through design. Color themes are gone, and it's simply Light or Dark. Pop-up windows now share one look, and ask before closing if you've started typing.
-- The desktop secretary is redone with Ask, Assign and Approvals tabs, and the office and staff art is redrawn. Before staff post a comment, message or form on the web, the approval card shows the full text to be sent.
-- A new phone must be approved on the PC before it connects. You can connect up to 8 phones.
-- Plain-language reports are even plainer. Staff use everyday words instead of developer terms, and when you need to choose, they say what each option leads to and which one they recommend.
-- "Reports & results" now has Results, Reports and Daily log tabs, so you can flip through results as large picture cards and read the report alongside. 1,000 tasks with results and 300 report-only tasks are kept separately, so reports never push results out.
-- The Opus and Sonnet tiers now use the latest 5.6 models, and the hire window and staff info show 5.6.
+- The menu is down to 6 items, with a new Light or Dark design and new art. Files a staff member changed are in the Changes tab of their window.
+- Approval cards show the full text to be sent to the web, and plain-language reports are even plainer. Flip through results as large picture cards; they are kept separately so reports never push them out.
+- "Cancel" takes back a message and "Stop" halts the current work, and you can pick how to send to the secretary too. When a staff member stops, you see the cause in plain words with a button to fix it.
+- The Opus and Sonnet tiers now use the latest 5.6 models. A new phone must be approved on the PC before it connects, and you can connect up to 8.
+
+### Bug fixes
+- The phone's back button now closes only the topmost window or menu.
+- Fixed the input box getting narrow, or your text being hidden, on small phones and in portrait view.
 
 ## [1.10.1] - 2026-11-29
 
