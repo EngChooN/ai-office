@@ -1,7 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, PlusIcon, SendIcon, SettingsIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, SettingsIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
+import { COMPOSER_FOOT, COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button, PhoneHit } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { LayerProvider } from '@/components/ui/layer'
@@ -688,7 +689,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 {isHired && (
                   // 대화방 공통 입력줄: ＋ · 글 · 보내기 한 알약(입력칸 2안, 90절) — 단체방처럼 바탕 없이 기록 위에 떠 있다.
                   // 작은 창에서 매뉴얼·명령 메뉴가 길어지면 기록 칸 높이 안에서 스크롤된다
-                  <footer ref={foot.footRef} className="foot-float flex max-h-full flex-col gap-2 overflow-y-auto px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <footer ref={foot.footRef} className={cn(COMPOSER_FOOT, 'max-h-full overflow-y-auto')}>
                     {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />}
                     {(shownReply || reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
                       // 쓰는 중 정보(답장·검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
@@ -712,10 +713,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     {slashQuery !== null && (
                       <SlashMenu query={slashQuery} items={slashItems} active={slashKeys.active} onPick={handleSlashPick} emptyText={slashMode === 'manual' ? t('slashMenu.emptyManual') : undefined} />
                     )}
-                    {/* 입력 알약 (90절 2안, ChatPage와 같은 크기 PC 50·폰 54): ＋(칸 안 왼쪽) · 글 · [보내는 방식 ▾] · 보내기(칸 안 오른쪽, 늘 같은 자리). 여러 줄이면 알약이 자라고 버튼은 아래에 붙는다 */}
-                    <div data-tour="staff-composer" className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]">
+                    <ComposerField data-tour="staff-composer">
                       {/* ＋: 파일 붙이기 · 매뉴얼대로 시키기 · 고급(명령어 목록 · 일하는 방식 → 직원 설정 창의 그 칸). 자율 진행이 켜져 있으면 점 */}
-                      <PopMenu icon={<><PlusIcon /><PhoneHit /></>} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName="lgs lg-on text-primary size-[38px] rounded-full phone:size-10 phone:min-h-0 phone:min-w-0">
+                      <PopMenu icon={<ComposerPlusMark className="size-4 phone:size-5" />} label={t('v2staff.plus')} hasDot={isAutonomous} className="shrink-0" buttonClassName={COMPOSER_PLUS}>
                         {(close) => (
                           <>
                             <AttachButton onPick={(files) => (draftFiles.add(files), close())} className="hover:bg-accent flex min-h-9 items-center gap-2 rounded-(--r-menu-item) px-2.5 text-left text-sm">
@@ -747,8 +747,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           {...keyHintProps(t('v2staff.composer.ph', { name: staff.name }))}
                           placeholder={isFirstLoading ? t('v2staff.loadingPh') : composerPh}
                           aria-label={t('v2staff.composer.ph', { name: staff.name })}
-                          // 보내는 방식이 아랫줄로 가면(index.css .send-mode) 그만큼 높아진다 — 낮은 세로 폰에서 긴 글 윗부분이 머리 밑으로 들어가지 않게 남는 높이에 맞춰 줄인다
-                          className="portrait:has-[+.send-mode]:max-h-[min(10rem,calc(100dvh-var(--ime,0px)-env(safe-area-inset-top)-196px))] field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-40 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:text-base phone:leading-6"
+                          className={cn(COMPOSER_TEXT, 'max-h-40 phone:max-h-32')}
                         />
                         {isBusy && (
                           <SendModeMenu
@@ -759,19 +758,13 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           />
                         )}
                       </div>
-                      <Button
-                        type="button"
-                        size="icon"
-                        className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0"
+                      <ComposerSend
                         onClick={sendNow}
                         disabled={!hasDraft || isFirstLoading}
                         aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
                         title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
-                      >
-                        <SendIcon className="size-[18px] phone:size-5" />
-                        <PhoneHit />
-                      </Button>
-                    </div>
+                      />
+                    </ComposerField>
                     <ComposerHintLine isFiles isSlash />
                   </footer>
                 )}

@@ -36,9 +36,9 @@ interface MobileUiState {
   /** 폰 위 막대 찾기 버튼으로 펼친 화면 안 찾기 칸 (오늘의 업무·결재함·업무 보드 — 시안처럼 찾기는 머리 버튼 하나, 누르면 칸이 펼쳐진다) */
   isPageSearchOpen: boolean
   setPageSearchOpen(v: boolean): void
-  /** 폰 비서 위 막대 [대화 지우기]를 누른 횟수 — 비서 화면이 바뀌면 확인 창을 연다 (시안: 비서 머리는 찾기·지우기) */
-  secretaryClearSeq: number
-  askSecretaryClear(): void
+  /** 도움말 서랍 (폰 틀이 그린다) — 위 막대 ?·더보기·비서 ⋯ 메뉴에서 연다 */
+  isHelpOpen: boolean
+  setHelpOpen(v: boolean): void
   /** 폰 위 막대 ＋(새로 만들기)를 누른 횟수 — 매뉴얼실·일정·팀 구성 화면이 바뀌면 각자 새로 만들기를 연다 (시안 org.js phoneActions: 본문 위 '새 ○○' 버튼 대신 머리 ＋) */
   pageNewSeq: number
   askPageNew(): void
@@ -64,8 +64,8 @@ export const useMobileUi = create<MobileUiState>((set, get) => ({
   isPcOutdated: false,
   isPageSearchOpen: false,
   setPageSearchOpen: (isPageSearchOpen) => set({ isPageSearchOpen }),
-  secretaryClearSeq: 0,
-  askSecretaryClear: () => set((s) => ({ secretaryClearSeq: s.secretaryClearSeq + 1 })),
+  isHelpOpen: false,
+  setHelpOpen: (isHelpOpen) => set({ isHelpOpen }),
   pageNewSeq: 0,
   askPageNew: () => set((s) => ({ pageNewSeq: s.pageNewSeq + 1 })),
   requestPath: (kind) =>

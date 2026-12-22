@@ -9,6 +9,7 @@ import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
 import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { useMobileUi } from './ui'
 import { runPhoneBack } from './backStack'
+import { goPrevView, trackViews } from './viewHistory'
 import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
 import { hadOwnerAtBoot } from '@/lib/webOwner'
@@ -111,24 +112,10 @@ export function handleBack(): boolean {
     office.select(null)
     return true
   }
-  if (runPhoneBack()) return true
-  const { history } = useMobileUi.getState()
-  const prev = history.at(-1)
-  if (!prev) return false
-  isGoingBack = true
-  useMobileUi.setState({ history: history.slice(0, -1) })
-  office.setView(prev)
-  isGoingBack = false
-  return true
+  return runPhoneBack() || goPrevView()
 }
 
-// 화면을 옮길 때마다 지난 화면을 기록한다 (뒤로 가기로 돌아갈 때는 기록하지 않는다)
-let isGoingBack = false
-const HISTORY_MAX = 20
-useOffice.subscribe((s, prev) => {
-  if (s.view === prev.view || isGoingBack) return
-  useMobileUi.setState((u) => ({ history: [...u.history.filter((v) => v !== prev.view), prev.view].slice(-HISTORY_MAX) }))
-})
+trackViews()
 
 // 폰·태블릿 배치와 키보드: 판정은 layoutState.ts (키보드를 뺀 높이로 — 입력 중에 배치가 바뀌어 입력칸이 다시 만들어지지 않게)
 // 결과는 <html data-layout="phone" data-short data-split data-slim>(CSS phone:·short:·split:·side:·slim:)와 useLayout(틀 고르기)이 같이 본다
@@ -153,7 +140,7 @@ const applyLayout = () => {
   else delete root.dataset.keyboard
   if (isTightHeight(next, window.innerHeight, ime)) root.dataset.tight = ''
   else delete root.dataset.tight
-  // 작은 폰은 키보드가 열리면 대화 입력칸이 낮아진다 (StaffPanel·SecretaryChat max-h) — 글 끝에 커서가 있으면 쓰던 마지막 줄이 계속 보이게
+  // 작은 폰은 키보드가 열리면 대화 입력칸이 낮아진다 (index.css .send-mode) — 글 끝에 커서가 있으면 쓰던 마지막 줄이 계속 보이게
   const el = document.activeElement
   if ('tight' in root.dataset && el instanceof HTMLTextAreaElement && el.closest('.lgx-field') && el.selectionEnd === el.value.length) el.scrollTop = el.scrollHeight
   setLayoutState(next)

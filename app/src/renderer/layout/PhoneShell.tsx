@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, Trash2Icon, ChevronRightIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -85,11 +85,12 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const isPhoneList = useChatView((s) => s.isPhoneList)
   const isWhiteHead = (view === 'chat' && !isPhoneList) || view === 'secretary'
   // 도움말 서랍: 위 막대 ? 버튼(12-07 대표 2번 — 더보기 시트 맨 아래만으론 눈에 안 띄어서)과 더보기 시트 맨 아래 '도움말'에서 연다
-  const [isHelpOpen, setIsHelpOpen] = useState(false)
+  const isHelpOpen = useMobileUi((s) => s.isHelpOpen)
+  const setIsHelpOpen = useMobileUi((s) => s.setHelpOpen)
 
   return (
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
-    // 대화방 화면(data-phone-room)이면 아래 탭을 숨긴다 — index.css .phone-shell:has([data-phone-room])
+    // 대화방(data-phone-room)·비서(data-phone-full) 화면이면 위 막대와 아래 탭을 숨긴다 — index.css .phone-shell:has(…)
     <div className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <div className="relative min-h-0 flex-1">
         <main ref={mainRef} className={cn('phone-main absolute inset-0 flex min-w-0 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
@@ -129,7 +130,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 // 위 막대 오른쪽 아이콘: 40 원을 유리 알약 하나에 묶는다(시안 .abtns). 막대 높이 64/56/52 모두 위아래 여백이 같게(12/8/6) 가운데에 놓인다 — 크기는 여기 한 곳에서만 바꾼다
 const HEADER_ICON = 'size-10 phone:min-h-10 phone:min-w-10 rounded-full text-foreground hover:bg-fill'
 /** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
-const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge', 'secretary']
+const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge']
 /** 새로 만들기가 있는 화면: 머리 버튼은 찾기 + ＋ (시안 org.js phoneActions — 본문 위 '새 ○○' 버튼 없음). ＋는 화면이 usePageNew로 받는다.
  *  일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
 const PAGE_NEW_VIEWS: View[] = ['org', 'schedule']
@@ -143,8 +144,6 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const setHireOpen = useOffice((s) => s.setHireOpen)
   const isPageSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
-  const askSecretaryClear = useMobileUi((s) => s.askSecretaryClear)
-  const hasSecretaryMessages = useOffice((s) => (s.secretary?.messages.length ?? 0) > 0)
   // 직원 목록 화면: 머리 버튼은 찾기 + ＋(직원 추가) 두 개 (시안 staff.js phoneActions — ✨ 대신 ＋, 아이콘 1~2개 규칙)
   const isStaffList = view === 'dashboard'
   // 대화 화면 단체방 칸: 찾기는 방 목록 찾기 칸을 연다(ChatRoomList) — 탭 줄 옆 돋보기를 없애고 머리 찾기 하나로(12-16). 빠른 대화 칸은 찾기 칸이 없어 다른 화면처럼 빠른 비서
@@ -181,12 +180,6 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
         ) : (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
             <SearchIcon className="size-5" />
-          </Button>
-        )}
-        {/* 비서: 찾기 옆에 대화 지우기 (시안 secretary phoneActions — 본문 위 버튼 줄 없음) */}
-        {view === 'secretary' && (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={askSecretaryClear} disabled={!hasSecretaryMessages} aria-label={t('v2sec.clear')}>
-            <Trash2Icon className="size-5" />
           </Button>
         )}
         {hasPageNew && (

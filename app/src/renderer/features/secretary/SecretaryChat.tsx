@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronDownIcon, PlusIcon, RotateCwIcon, SendIcon } from 'lucide-react'
-import { Button, PhoneHit } from '@/components/ui/button'
+import { ChevronDownIcon, RotateCwIcon } from 'lucide-react'
+import { COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { AttachButton, AttachmentView, DraftAttachments, pasteCodeBlock, useDraftAttachments } from '@/components/attachments'
 import { Markdown } from '@/components/markdown'
@@ -497,14 +498,12 @@ export function SecretaryComposer({
       {fail && <FailBand fail={fail} />}
       {tooBig.length > 0 && <FailBand fail={{ kind: 'custom', text: tooBig.map((f) => t('talk.attach.tooBig', { name: f.name, size: sizeText(f.size) })).join(' ') }} />}
       {canAttach && <DraftAttachments files={files.files} onRemove={files.remove} />}
-      {/* 입력칸 2안(90절): ＋ · 글 · 보내기가 한 알약 — 대화방과 같은 크기. ＋가 없으면(onSubmit) 글이 칸 왼쪽 16px에서 시작.
-          보내기는 폰 Button 최소 48px을 푼다(phone:min-*-0) — 안 풀면 ＋보다 커지고 칸이 높아져 안내 글이 아래로 처졌다(12-16) */}
-      <div className={cn('glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 phone:rounded-[27px] phone:p-[7px]', !canAttach && 'pl-4 phone:pl-4')}>
+      {/* ＋가 없으면(onSubmit) 글이 칸 왼쪽 16px에서 시작 */}
+      <ComposerField className={cn(!canAttach && 'pl-4 phone:pl-4')}>
         {canAttach && (
-          <AttachButton onPick={files.add} className="lgs lg-on text-primary relative inline-flex size-[38px] shrink-0 items-center justify-center rounded-full disabled:opacity-50 phone:size-10">
+          <AttachButton onPick={files.add} className={COMPOSER_PLUS}>
             <span className="sr-only">{t('talk.plus.attach')}</span>
-            <PlusIcon aria-hidden className="size-5" />
-            <PhoneHit />
+            <ComposerPlusMark />
           </AttachButton>
         )}
         <Textarea
@@ -521,15 +520,11 @@ export function SecretaryComposer({
           rows={1}
           aria-label={t('v2sec.placeholder')}
           placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH || sendMode.isBusy ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
-          // 낮은 세로 폰: 보내는 방식이 아랫줄로 가 높아진 만큼 글 칸 최대 높이를 줄인다 (StaffPanel과 같게)
-          className="portrait:has-[+.send-mode]:max-h-[min(8rem,calc(100dvh-var(--ime,0px)-env(safe-area-inset-top)-204px))] field-sizing-content placeholder:truncate placeholder-shown:field-sizing-fixed placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap max-h-32 min-h-[38px] min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 disabled:bg-transparent py-[9px] leading-5 shadow-none focus-visible:ring-0 phone:min-h-10 phone:placeholder-shown:h-10 phone:py-2 phone:leading-6"
+          className={COMPOSER_TEXT}
         />
         {!onSubmit && sendMode.isBusy && <SecretarySendMode mode={sendMode.mode} onPick={(m) => (sendMode.setMode(m), ref.current?.focus())} />}
-        <Button size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full phone:size-10 phone:min-h-0 phone:min-w-0" onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')}>
-          <SendIcon className="size-[18px] phone:size-5" />
-          <PhoneHit />
-        </Button>
-      </div>
+        <ComposerSend onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')} />
+      </ComposerField>
     </div>
   )
 }

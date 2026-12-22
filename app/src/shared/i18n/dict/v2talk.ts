@@ -11,6 +11,7 @@ export default {
   'talk.people.empty': { ko: '아직 이 방에 직원이 없어요', en: 'No staff in this room yet', ja: 'まだこのルームにスタッフがいません', zh: '本群还没有员工' },
   'talk.me': { ko: '대표', en: 'You', ja: '代表', zh: '我' },
   'talk.lead': { ko: '리더', en: 'Leader', ja: 'リーダー', zh: '负责人' },
+  'talk.back': { ko: '뒤로', en: 'Back', ja: '戻る', zh: '返回' },
   'talk.backTo': { ko: '뒤로: {name}', en: 'Back: {name}', ja: '戻る: {name}', zh: '返回：{name}' },
   'talk.loading': { ko: '대화를 불러오는 중…', en: 'Loading the conversation…', ja: '会話を読み込み中…', zh: '正在加载对话…' },
   'talk.loadingInput': { ko: '불러오는 중…', en: 'Loading…', ja: '読み込み中…', zh: '加载中…' },

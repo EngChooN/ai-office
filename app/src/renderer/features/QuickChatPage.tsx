@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, ClipboardPlusIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, SparklesIcon, Trash2Icon, XIcon } from 'lucide-react'
-import { Button, PhoneHit } from '@/components/ui/button'
+import { COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
+import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
@@ -27,7 +28,7 @@ import { useProviders } from './ProviderCards'
 import { useChatView } from './chatView'
 import { useNow } from './status'
 import { useDecide } from './useDecide'
-import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, PaneHead, QuickIcon, RoomTitlePill, Sk, TalkTabs } from './talkKit'
+import { ComposerHintLine, FailBox, hhmm, keyHintProps, LoadingNote, MoreLink, Pane, PaneHead, QuickIcon, RoomBackButton, RoomTitlePill, Sk, TalkTabs } from './talkKit'
 import { PhoneSearch } from '@/components/ui/phone-search'
 import { Segmented } from '@/components/ui/segmented'
 
@@ -473,9 +474,7 @@ function Conversation({ staff: s }: { staff: Staff }) {
         <div ref={headRef} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[calc(var(--phone-head,0px)+6px)] md:px-4 md:pt-3.5 [&>*]:pointer-events-auto">
           {/* 폰: 뒤로 · 제목 알약 · ✕ 대화 닫기(닫힌 대화는 지우기). 버튼이 하나라 ⋯ 로 묶지 않는다 — 업무로 만들기는 아래 상태 줄에 */}
           <div className="flex min-w-0 items-center gap-2 md:hidden">
-            <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={() => useChatView.setState({ isPhoneList: true })} aria-label={t('talk.backTo', { name: t('talk.tab.quick') })}>
-              <ChevronLeftIcon className="size-[22px]" />
-            </Button>
+            <RoomBackButton name={t('talk.tab.quick')} onClick={() => useChatView.setState({ isPhoneList: true })} />
             <RoomTitlePill name={title} subline={subline} isLoaded icon={pillIcon} className="flex-1" />
             {endButton('size-[46px]')}
           </div>
@@ -636,12 +635,11 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
           <DraftAttachments files={files.files} onRemove={files.remove} />
         </div>
       )}
-      {/* 입력칸 2안(90절): ＋ · 글 · 보내기가 한 알약 — ChatPage와 같은 크기. 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
-      <div className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 max-md:rounded-[27px] max-md:p-[7px]">
-        <AttachButton onPick={files.add} className="lgs lg-on text-primary relative inline-flex size-[38px] shrink-0 items-center justify-center rounded-full max-md:size-10">
+      {/* 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
+      <ComposerField>
+        <AttachButton onPick={files.add} className={COMPOSER_PLUS}>
           <span className="sr-only">{t('talk.plus.attach')}</span>
-          <PlusIcon aria-hidden className="size-5" />
-          <PhoneHit />
+          <ComposerPlusMark />
         </AttachButton>
         <div className="flex min-w-0 flex-1 items-end">
           <MentionTextarea
@@ -653,14 +651,11 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
             rows={1}
             {...keyHintProps(t('talk.input.quick'))}
             aria-label={t('talk.input.quick')}
-            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap placeholder:truncate placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
+            className={COMPOSER_TEXT}
           />
         </div>
-        <Button onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" aria-label={t('quick.send')} title={t('quick.send')}>
-          <SendIcon className="size-[18px] max-md:size-5" />
-          <PhoneHit />
-        </Button>
-      </div>
+        <ComposerSend onClick={() => void send()} disabled={!draft.trim() && files.files.length === 0} aria-label={t('quick.send')} title={t('quick.send')} />
+      </ComposerField>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, MessageCircleWarningIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, MessageCircleWarningIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
-import { Button, PhoneHit } from '@/components/ui/button'
+import { COMPOSER_FOOT, COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
 import { cn } from '@/lib/utils'
@@ -58,7 +59,7 @@ import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
 import { SendModeMenu } from '@/components/send-mode-menu'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomTitlePill, Sk } from './talkKit'
+import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomBackButton, RoomTitlePill, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
@@ -235,9 +236,7 @@ function RoomChatPage() {
             {thread && <ThreadHead task={thread.task} roomName={name} roomUnread={roomUnread} isSearchOpen={isSearchOpen} onSearch={openSearch} />}
             {/* 폰: 뒤로 · 제목 알약 · ⋯ (사진·파일·방에서 검색은 ⋯ 메뉴 맨 위로) */}
             <div className={cn('flex min-w-0 items-center gap-2 md:hidden', thread && 'hidden')}>
-              <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={() => setPhoneList(true)} aria-label={t('talk.backTo', { name: t('nav.chat') })}>
-                <ChevronLeftIcon className="size-[22px]" />
-              </Button>
+              <RoomBackButton name={t('nav.chat')} onClick={() => setPhoneList(true)} />
               <RoomTitlePill name={name} subline={subline} isLoaded={isLoaded} className="flex-1" />
               <RoomSettingsMenu
                 room={room}
@@ -1347,7 +1346,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
       useOffice.getState().setChatDraft(text, { kind: 'new' })
     }
     return (
-      <div ref={footRef} className="foot-float phone:pb-2 flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3">
+      <div ref={footRef} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3')}>
         <div className="lg-plate flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3" data-thread-readonly>
           <p className="m-0 min-w-0 flex-[1_1_220px] text-[13px] leading-5 max-md:text-base max-md:leading-6">
             <b className="block font-bold">{t('thread.read.title')}</b>
@@ -1364,7 +1363,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   const inputHint = keyHintProps(t(thread ? (thread.reopensOnSend ? 'thread.inputAgain' : 'thread.input') : IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room'))
   return (
     // 메뉴를 펴면 '맨 아래로' 버튼·떠 있는 머리보다 위로 — 메뉴 줄을 가리지 않게
-    <div ref={footRef} className={cn('foot-float phone:pb-2 flex flex-col gap-2 px-3 pt-2 pb-[34px] md:px-4 md:py-3', menu && 'z-30!')}>
+    <div ref={footRef} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3', menu && 'z-30!')}>
       {slashQuery !== null && (
         <SlashMenu
           query={slashQuery}
@@ -1478,8 +1477,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
       ) : (
         shownTarget && <TargetBar title={shownTarget.title} isPicked={shownTarget.isPicked} note={shownTarget.isFromReply ? t('thread.target.reply') : undefined} isOpen={menu === 'target'} onChange={() => setMenu((v) => (v === 'target' ? null : 'target'))} />
       )}
-      {/* 입력칸 2안(90절): ＋ 동그라미(칸 안 왼쪽) · 글 · 보내기 동그라미(칸 안 오른쪽, 늘 같은 자리) 한 알약. 여러 줄이면 알약이 자라고 두 동그라미는 아래에 붙는다 */}
-      <div className="glass-field lgx-field flex min-w-0 items-end gap-2.5 rounded-[25px] p-1.5 max-md:rounded-[27px] max-md:p-[7px]">
+      <ComposerField>
         <Button
           type="button"
           variant="ghost"
@@ -1489,10 +1487,9 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
           aria-label={t('talk.plus.label')}
           aria-haspopup="menu"
           aria-expanded={menu === 'plus'}
-          className="lgs lg-on text-primary relative size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0"
+          className={COMPOSER_PLUS}
         >
-          <PlusIcon className="size-5" />
-          <PhoneHit />
+          <ComposerPlusMark />
         </Button>
         <div className={cn('flex min-w-0 flex-1 items-end gap-1.5', menu === 'plus' && 'pointer-events-none')} inert={menu === 'plus' || undefined}>
           <MentionTextarea
@@ -1512,7 +1509,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
             rows={1}
             {...inputHint}
             placeholder={isDisabled ? t('talk.loadingInput') : inputHint.placeholder}
-            className="field-sizing-content placeholder-shown:field-sizing-fixed placeholder:text-muted-foreground max-h-32 min-h-[38px] flex-1 resize-none border-0 bg-transparent px-0 py-[9px] text-sm leading-5 shadow-none placeholder-shown:h-[38px] placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap focus-visible:ring-0 max-md:min-h-10 max-md:py-2 max-md:text-base max-md:leading-6 max-md:placeholder-shown:h-10"
+            className={COMPOSER_TEXT}
           />
           {/* 전달 방식 = 직원 패널과 같은 부품(굵은 이름·설명·체크, 펼쳐지며 뜸) — 단체방 설명은 '일하는 직원은 …' (110절) */}
           {busy.length > 0 && (
@@ -1525,11 +1522,8 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
             />
           )}
         </div>
-        <Button onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} size="icon" className="glass-send lgs-in relative size-[38px] shrink-0 rounded-full max-md:size-10 phone:min-h-0 phone:min-w-0" title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send">
-          <SendIcon className="size-[18px] max-md:size-5" />
-          <PhoneHit />
-        </Button>
-      </div>
+        <ComposerSend onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send" />
+      </ComposerField>
       {reserveNote && <p className="lg-plate text-wait m-0 self-start rounded-full px-3 py-1 text-xs max-md:text-sm">{reserveNote}</p>}
       <ComposerHintLine isFiles isMention />
     </div>

@@ -39,8 +39,8 @@ export function decideLayout(width: number, stableHeight: number): Omit<LayoutSt
   return { isPhone, isShort, isSplit, isSlim: isPhone && !isShort && !isSplit }
 }
 
-/** 키보드 위로 남는 높이가 이보다 낮으면, 제목·글 칸·붙어 있는 버튼 줄이 한 창에 다 들어가지 않는다 */
-export const TIGHT_MAX_HEIGHT = 440
+/** 키보드 위로 남는 높이가 이보다 낮으면, 제목·글 칸·붙어 있는 버튼 줄이 한 창에 다 들어가지 않는다 (빠른 비서가 답하는 중이면 글 칸이 두 줄이라 480에서도 가렸다) */
+export const TIGHT_MAX_HEIGHT = 500
 
 /** 세로 폰에서 키보드가 열려 남는 높이가 모자란지 (CSS tight:). 셸이 WebView를 줄이면 height가, 아니면 ime가 키보드만큼을 뺀다 */
 export const isTightHeight = (s: LayoutState, height: number, ime: number) => s.isPhone && !s.isShort && s.isKeyboardOpen && height - ime < TIGHT_MAX_HEIGHT

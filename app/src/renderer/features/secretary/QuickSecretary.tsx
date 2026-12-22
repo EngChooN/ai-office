@@ -129,7 +129,7 @@ export function QuickSecretary() {
       <DialogContent className="mobile:top-[calc((100dvh-var(--ime,0px))*0.06+env(safe-area-inset-top))] mobile:max-h-[calc((100dvh-var(--ime,0px))*0.94-env(safe-area-inset-top)-1rem)] top-[12%] flex max-h-[80vh] max-w-xl translate-y-0 flex-col gap-3">
         <div className="pr-10">
           <DialogTitle className="text-lg leading-[26px] font-bold">{t('v2sec.quick.title')}</DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v2sec.quick.desc')}</DialogDescription>
+          <DialogDescription className="tight:sr-only mt-1 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v2sec.quick.desc')}</DialogDescription>
         </div>
         {/* 세로 폰에서 비서가 답하는 중이면 보내는 방식은 찾기 칸 아랫줄로 (다른 입력칸의 .send-mode 규칙과 같게) */}
         <label className={cn('bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5', !sendMode.isBusy ? 'phone:h-12' : 'short:h-12 portrait:h-auto portrait:flex-wrap portrait:gap-y-0 portrait:rounded-[24px] portrait:pb-1')}>

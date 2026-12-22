@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDownIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, ReplyIcon, SparklesIcon, UsersIcon, XIcon } from 'lucide-react'
+import { ChevronDownIcon, ChevronLeftIcon, CopyIcon, MessagesSquareIcon, PresentationIcon, ReplyIcon, SparklesIcon, UsersIcon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
@@ -210,7 +211,7 @@ export function ShortcutIcon({ kind, size, pending = 0 }: { kind: 'meeting' | 'q
 
 /** 채팅방 A안 제목 알약(90절): 방 아이콘 + 이름(한 줄, 넘치면 …, 전체는 title) + 부제. 머리 버튼과 같은 유리 층에 입력칸과 같은 진하기(.lgs-plate).
  *  단체방은 사람들 아이콘, 빠른 대화는 반짝이(icon) */
-export function RoomTitlePill({ name, subline, isLoaded, icon = <UsersIcon className="size-[17px]" />, className }: { name: string; subline: string; isLoaded: boolean; icon?: ReactNode; className?: string }) {
+export function RoomTitlePill({ name, subline, isLoaded, icon = <UsersIcon className="size-[17px]" />, className }: { name: string; /** 비우면 이름 한 줄 */ subline?: string; isLoaded: boolean; icon?: ReactNode; className?: string }) {
   return (
     <div className={cn('glass glass-btn lgs-plate flex h-[46px] min-w-0 items-center gap-[9px] rounded-full pr-4 pl-[7px]', className)} title={isLoaded ? name : undefined}>
       <span aria-hidden className="bg-sel text-primary inline-flex size-8 shrink-0 items-center justify-center rounded-full">
@@ -220,12 +221,21 @@ export function RoomTitlePill({ name, subline, isLoaded, icon = <UsersIcon class
       {isLoaded ? (
         <span className="flex min-w-0 flex-col">
           <h1 className="m-0 truncate text-[15px] leading-[19px] font-bold">{name}</h1>
-          <span className="lgs-sub truncate text-xs leading-[15px] font-medium">{subline}</span>
+          {subline && <span className="lgs-sub truncate text-xs leading-[15px] font-medium">{subline}</span>}
         </span>
       ) : (
         <Sk className="h-4 w-2/5 flex-none" />
       )}
     </div>
+  )
+}
+
+/** 폰 대화 화면 왼쪽 위 뒤로 ○ — 단체방·빠른 대화·비서 공통. name: 돌아갈 곳 이름(없으면 '뒤로') */
+export function RoomBackButton({ name, onClick }: { name?: string; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={onClick} aria-label={name ? t('talk.backTo', { name }) : t('talk.back')}>
+      <ChevronLeftIcon className="size-[22px]" />
+    </Button>
   )
 }
 

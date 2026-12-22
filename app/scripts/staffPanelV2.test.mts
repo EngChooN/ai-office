@@ -64,7 +64,7 @@ test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 
   assert.match(modeMenu, /<PopMenu/)
   assert.match(modeMenu, /\(\['after', 'now'\] as const\)\.map/)
   assert.match(modeMenu, /<CheckIcon /)
-  assert.equal((panel.match(/<SendIcon[ />]/g) ?? []).length >= 1, true)
+  assert.equal((panel.match(/<ComposerSend\s/g) ?? []).length, 1)
   assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
   // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다
   assert.equal((panel + read('staffPanel/ExternalActions.tsx')).match(/common\.sendFailedKept/g)?.length, 1)
@@ -106,7 +106,7 @@ test('통일 패널(ux10 10번 → 12-16): 탭은 늘 대화·결재·바뀐 파
   assert.match(panel, /<ReviewTab staff=\{staff\} onAsked=\{\(\) => setTab\('work'\)\}/)
   assert.doesNotMatch(panel, /<InfoTab[ >]|tab === 'info'|openInfo|StaffInfoView|StaffInfoPicker/)
   assert.doesNotMatch(panel, /NowAside|HIRED_TABS|QUICK_TABS|EXTERNAL_TABS|isToolsLook|v2staff\.tab\.advMenu|@max-\[439px\]/)
-  assert.equal((panel.match(/<PlusIcon \/>/g) ?? []).length, 1) // 입력줄 ＋만 (머리 ＋는 12-16 2차에서 뺐고, 일 시키기 ＋는 12-16 3차부터 ⋯ 메뉴 안)
+  assert.equal((panel.match(/<PlusIcon|<ComposerPlusMark /g) ?? []).length, 1) // 입력줄 ＋만 (머리 ＋는 12-16 2차에서 뺐고, 일 시키기 ＋는 12-16 3차부터 ⋯ 메뉴 안)
   assert.match(read('staffPanel/ExternalActions.tsx'), /staffPanel\.external\.bring/)
 })
 

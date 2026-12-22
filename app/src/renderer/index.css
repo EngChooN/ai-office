@@ -944,6 +944,9 @@ body:where(:root[data-solid] *) { background: var(--page); }
   /* 단체방|빠른 대화 칸: 흰 목록 위라 고른 칸을 회색 유리로(떨어진 알약 탭·투명도 줄이기 대체와 같은 값) */
   :root:not([data-skin='game']) .talk-tabs > .mo-thumb { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
 }
+/* 비서 (12-22 대표: 단체방처럼): 방 목록이 따로 없어 폰이면 폭과 상관없이 위 막대·아래 탭을 숨기고 뒤로 버튼 머리만 띄운다. 대화는 섬 자리까지 올라간다 */
+.phone-shell:has([data-phone-full]) :is(.phone-tabbar, .phone-room-hide) { display: none; }
+.phone-shell [data-page-scroll]:has([data-phone-full]) { padding-top: 0; }
 /* 채팅방 상단 A안(90절): 방 안에서는 대화가 섬 자리(폰 머리)까지 올라가고, 흰 머리 대신 방이 그린 위 흐림(.room-fade-t)이 덮는다.
    떠 있는 방 머리는 섬 자리 아래(ChatPage pt-[calc(var(--phone-head)+6px)]). 위 '대화' 제목 줄이 숨는 폰 한 칸(768 미만)에서만 —
    목록·방이 나란히 서는 폭(분할 768~839·가로 폰)은 제목 줄이 보여 본문이 그 밑에서 시작한다(12-16) */
@@ -1279,6 +1282,8 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   & > :has(> .send-mode) { display: contents; }
   & :has(+ .send-mode) { order: -1; flex: 1 0 100%; padding-inline: 8px; } /* 버튼 바로 앞 = 글 칸. 둥근 모서리에 글이 붙지 않게 8px */
   & .send-mode { margin-left: auto; }
+  /* 버튼이 아랫줄로 가 높아진 만큼, 낮은 폰에서 긴 글 윗부분이 머리 밑으로 들어가지 않게 남는 높이에 맞춰 줄인다 */
+  & textarea { max-height: min(8rem, calc(100dvh - var(--ime, 0px) - env(safe-area-inset-top) - 204px)); }
 }
 /* 떠 있는 입력줄: 받침 띠 없이 유리 입력칸·버튼만 대화 위에 뜬다 (12-06 대표 지적: 영역 흐림 띠 없애기) */
 .foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; }
@@ -1492,15 +1497,16 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 /* 직접 만든 .mat-plate는 포커스 링(focus-ring = box-shadow)이 재질 그림자에 덮이므로 바깥 선으로 */
 :root:not([data-skin='game']) .mat-plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* plate 위 주 버튼: 파랑을 입힌 유리 질감(흐림 없음) — 12-10 시안 그대로.
-   페이지 안(data-page-scroll) 주 버튼도 위 보조 버튼처럼 data-layer 없이 같은 질감 — 유리 판·메뉴 안과 투명도 줄이기는 원래 단색 */
-:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *)):not(:disabled) {
+   페이지 안(data-page-scroll) 주 버튼도 위 보조 버튼처럼 data-layer 없이 같은 질감 — 유리 판·메뉴 안과 투명도 줄이기는 원래 단색.
+   폰 대화 입력칸 보내기(.lgx-field .glass-send)는 모두 비서와 같은 진한 파랑 (12-22 대표 통일 — 단체방·직원 패널만 옅었다). PC는 화면마다 그대로 */
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), [data-layout='phone']:not([data-solid]) .lgx-field .glass-send):not(:disabled) {
   background: var(--glass-primary-bg);
   box-shadow: var(--lg-primary-edge);
   color: #fff;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *)):not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), [data-layout='phone']:not([data-solid]) .lgx-field .glass-send):not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
 /* 늘 어두운 곳의 떠 있는 줄(.lg-dark FloatLayer — 데모데이 발표장, 86절 B2b): 밝은 화면에서도 올림은 어두운 유리 값, 꺼진 버튼 글자는 흰색 반투명.
    올림 유리는 유리가 켜진 때만 — 이 선택자가 투명도 줄이기·대비 높이기 대응(위 25절 올림 = --glass-solid)보다 구체적이라 감싸지 않으면 대응 규칙을 덮는다(12-10 한리뷰).
    흐림 미지원은 25절 대응이 없어 밝은 화면 흰 올림이 어두운 줄에 깔리므로 여기서 단색(.lg-dark의 --glass-solid) */

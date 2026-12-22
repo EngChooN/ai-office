@@ -772,12 +772,12 @@ test('축소형(slim): 폭 600 미만 세로 폰만 — 폴드 분할·태블릿
   assert.equal(t.update({ width: 390, height: 420, ime: 0, isTyping: true }).isSlim, true)
 })
 
-test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 440 미만이면 tight — 빠른 비서 버튼 줄이 글 칸을 덮지 않게 푼다', () => {
+test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 500 미만이면 tight — 빠른 비서 버튼 줄이 글 칸을 덮지 않게 푼다', () => {
   const at = (width: number, height: number, ime: number) => isTightHeight(createLayoutTracker({ width, height }).update({ width, height, ime, isTyping: true }), height, ime)
   assert.equal(at(320, 568, 260), true)
   assert.equal(at(320, 640, 300), true)
   assert.equal(at(320, 640, 0), false) // 키보드가 없으면 그대로
-  assert.equal(at(360, 780, 300), false)
+  assert.equal(at(360, 780, 300), true) // 비서가 답하는 중이면 글 칸이 두 줄이라 480에서도 '끝나면 보내기'가 가렸다
   assert.equal(at(390, 844, 336), false)
   assert.equal(at(740, 360, 200), false) // 가로로 돌린 폰
   assert.equal(at(1100, 700, 300), false) // 태블릿(PC 배치)
@@ -789,8 +789,37 @@ test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 440 미만�
   assert.match(quick, /<DialogFooter className="tight:relative tight:bottom-0 /)
   assert.match(quick, /className="tight:flex-none /)
   assert.match(read('src/renderer/mobile/install.ts'), /'tight' in root\.dataset[^\n]*selectionEnd === el\.value\.length\) el\.scrollTop = el\.scrollHeight/) // 칸이 낮아져도 마지막 줄이 보인다
-  // 긴 글: 버튼 줄이 있을 때만 남는 높이에 맞춰 줄인다 (직원 패널·비서)
-  for (const f of ['StaffPanel.tsx', 'secretary/SecretaryChat.tsx']) assert.match(read(`src/renderer/features/${f}`), /portrait:has-\[\+\.send-mode\]:max-h-\[min\(\d+rem,calc\(100dvh-var\(--ime,0px\)/)
+  // 긴 글: 버튼 줄이 있을 때만 남는 높이에 맞춰 줄인다 (비서·단체방·직원 패널 공통 규칙 하나)
+  const css = read('src/renderer/index.css')
+  const rule = css.slice(css.indexOf('.lgx-field:has(.send-mode) {'))
+  assert.match(rule.slice(0, rule.indexOf('\n}')), /& textarea \{ max-height: min\(8rem, calc\(100dvh - var\(--ime, 0px\)/)
+})
+
+test('비서 휴대폰 화면(12-22): 단체방처럼 위 막대·아래 탭 없이 뒤로 버튼, 휴대폰 뒤로 가기도 같은 길 — 지난 화면, 없으면 홈', () => {
+  const css = read('src/renderer/index.css')
+  assert.match(css, /\.phone-shell:has\(\[data-phone-full\]\) :is\(\.phone-tabbar, \.phone-room-hide\) \{ display: none; \}/)
+  const page = read('src/renderer/features/secretary/SecretaryPage.tsx')
+  assert.match(page, /<span data-phone-full hidden \/>/)
+  assert.match(page, /<RoomBackButton onClick=\{goPrevViewOrHome\} \/>/)
+  assert.match(page, /onPhoneBack\(goPrevViewOrHome\)/)
+  // 뒤로 버튼은 단체방·빠른 대화와 같은 부품
+  for (const f of ['ChatPage', 'QuickChatPage']) assert.match(read(`src/renderer/features/${f}.tsx`), /<RoomBackButton /)
+  const back = read('src/renderer/mobile/viewHistory.ts')
+  assert.match(back, /if \(!goPrevView\(\)\) moveBack\('today'\)/)
+  assert.match(back, /s\.view === prev\.view \|\| isGoingBack\) return/) // 되돌아간 것은 기록하지 않는다 (두 화면을 맴돌지 않게)
+  assert.match(read('src/renderer/mobile/install.ts'), /return runPhoneBack\(\) \|\| goPrevView\(\)/)
+})
+
+test('대화 입력칸 모양은 composer-field 한 곳: 비서·단체방·빠른 대화·직원 패널이 같은 부품을 쓴다 (12-22)', () => {
+  for (const f of ['secretary/SecretaryChat', 'ChatPage', 'QuickChatPage', 'StaffPanel']) {
+    const src = read(`src/renderer/features/${f}.tsx`)
+    for (const part of [/<ComposerField/, /<ComposerSend/, /<ComposerPlusMark/, /COMPOSER_PLUS\}/, /className=\{(cn\()?COMPOSER_TEXT/]) assert.match(src, part, f)
+    assert.doesNotMatch(src, /lgx-field|glass-send/, f) // 화면마다 따로 그리지 않는다
+  }
+  // 켜진 보내기 색도 폰에선 모두 비서와 같은 진한 파랑 (기본·올림 두 규칙)
+  assert.equal((read('src/renderer/index.css').match(/\[data-layout='phone'\]:not\(\[data-solid\]\) \.lgx-field \.glass-send\):not\(:disabled\)/g) ?? []).length, 2)
+  // 입력줄 아래 여백도 같은 값
+  for (const f of ['secretary/SecretaryPage', 'ChatPage', 'StaffPanel']) assert.match(read(`src/renderer/features/${f}.tsx`), /cn\(COMPOSER_FOOT, /, f)
 })
 
 test('축소형: isSlim만 바뀌어도 구독한 화면이 다시 그려진다', () => {

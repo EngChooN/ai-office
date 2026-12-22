@@ -1,27 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronRightIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ChevronRightIcon, HelpCircleIcon, MoreHorizontalIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { useFloatingFoot } from '@/components/floating-foot'
+import { COMPOSER_FOOT } from '@/components/composer-field'
+import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { Page } from '@/components/ui/page'
 import { MOD_KEY } from '@/lib/platform'
 import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
+import { onPhoneBack } from '@/mobile/backStack'
 import { useMobileUi } from '@/mobile/ui'
+import { goPrevViewOrHome } from '@/mobile/viewHistory'
 import { EMPTY_SECRETARY, type SecretaryCard } from '@shared/types'
 import { failedStepNo, usageLevel } from '@shared/secretaryShelf'
 import { t, tr } from '@shared/i18n'
 import { ExampleChips, SecretaryComposer, SecretaryMessages, SecretarySearch, type SecretaryFocus } from './SecretaryChat'
 import { useFindShortcut } from '../ChatExtras'
+import { RoomBackButton, RoomTitlePill } from '../talkKit'
 import { SecretaryFace } from './SecretaryFace'
 import { CanHelpCard, CardShelf, useShelf } from './CardShelf'
 import { NOT_REPEATABLE } from './cardView'
 import { resultViewOf } from './ConfirmCard'
 import { Banner, BubbleSkeleton, LoadingNote, StateBadge } from '../staffPanel/parts'
 
-// 비서 화면 (시안 report/a/secretary.js): 대화 | 카드 모음(태블릿 280 · PC 320 · 넓은 PC 360). 폰은 대화 한 칸 + 위 접힌 줄.
+// 비서 화면 (시안 report/a/secretary.js): 대화 | 카드 모음(태블릿 280 · PC 320 · 넓은 PC 360). 폰은 대화 한 칸 + 위 접힌 줄이고,
+// 단체방처럼 위 막대·아래 탭 없이 뒤로 ○ · 제목 알약 · ⋯ 만 떠 있다 (12-22 대표).
 // 대화 칸은 대화방 틀(흰 판, 입력줄 맨 아래). 확인 카드는 대화에 그대로 두고, 오른쪽에 기다리는 것·끝난 것을 모아 보여 준다
 
 /** 빈 대화: 얼굴 48 + 무엇을 도와드릴까요? + 설명 + 칩 4개 */
@@ -125,18 +132,20 @@ export function SecretaryPage() {
   const [focus, setFocus] = useState<SecretaryFocus | null>(null)
   const [isClearOpen, setIsClearOpen] = useState(false)
   useFindShortcut(() => setIsSearchOpen(true))
-  // 폰: 찾기·지우기는 위 막대 버튼 (시안 secretary phoneActions) — 본문 위 버튼 줄을 두지 않는다
-  const isPhoneSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
-  const clearSeq = useMobileUi((s) => s.secretaryClearSeq)
-  const firstClearSeq = useRef(clearSeq)
-  useEffect(() => {
-    if (clearSeq !== firstClearSeq.current) setIsClearOpen(true)
-  }, [clearSeq])
-  const isFindOpen = isSearchOpen || isPhoneSearchOpen
-  const closeFind = useCallback(() => {
-    setIsSearchOpen(false)
-    useMobileUi.getState().setPageSearchOpen(false)
+  // 폰: 떠 있는 머리(뒤로·제목·⋯ + 접힌 줄·찾기 줄) 높이 → --head-h (대화 위 여백·위 흐림). PC는 이 틀이 없어(contents) 0
+  const colRef = useRef<HTMLDivElement>(null)
+  const headRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const head = headRef.current
+    if (!head) return
+    const set = () => colRef.current?.style.setProperty('--head-h', `${head.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(head, { box: 'border-box' })
+    return () => ro.disconnect()
   }, [])
+  // 휴대폰 뒤로 가기도 머리의 뒤로 버튼과 같게: 들어오기 전 화면으로, 없으면 홈
+  useEffect(() => onPhoneBack(goPrevViewOrHome), [])
   const goTo = useCallback((id: number) => setFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 })), [])
   useCardToasts(goTo)
   const level = usageLevel(usageTodayTokens)
@@ -162,30 +171,60 @@ export function SecretaryPage() {
     >
       {/* 오른쪽 카드 칸은 창 폭이 아니라 본문 폭(@container/page)으로 — 직원 패널을 넓혀 본문이 680 아래로 줄면 접고 대화 위 '확인 대기' 줄(PendingFold)로 */}
       <div className="grid h-full min-h-0 grid-cols-1 items-stretch gap-4 @min-[680px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[832px]/page:grid-cols-[minmax(0,1fr)_320px] @min-[832px]/page:gap-6 @min-[1180px]/page:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 phone:gap-2">
-          {isLoading && <LoadingNote className="phone:px-4">{t('v2sec.loading')}</LoadingNote>}
-          <div className="phone:px-4 phone:pt-2 phone:empty:hidden">
-            <PendingFold onGo={goTo} selectedId={focus?.id ?? null} />
-          </div>
-          {isFindOpen && (
-            <div className="phone:px-4">
-              <SecretarySearch onClose={closeFind} onQuery={setSearchQuery} onGo={goTo} />
+        <div ref={colRef} data-room-float className="flex min-h-0 min-w-0 flex-col gap-3 phone:relative">
+          <span data-phone-full hidden />
+          <div aria-hidden className="room-fade-t hidden phone:block" />
+          {/* 폰: 단체방 머리와 같은 자리·부품으로 대화 위에 떠 있다. PC: 틀 없이 대화 위 줄 그대로 */}
+          <div ref={headRef} className="contents phone:pointer-events-none phone:absolute phone:inset-x-0 phone:top-0 phone:z-20 phone:flex phone:flex-col phone:gap-2 phone:px-3 phone:pt-[calc(var(--phone-head,0px)+6px)] phone:[&>*]:pointer-events-auto">
+            <div className="hidden min-w-0 items-center gap-2 phone:flex">
+              <RoomBackButton onClick={goPrevViewOrHome} />
+              <RoomTitlePill name={t('secretary.name')} isLoaded icon={<SecretaryFace />} className="flex-1" />
+              <PopMenu opens="down" icon={<MoreHorizontalIcon className="size-5" />} label={t('shell.more')} buttonClassName="glass glass-btn size-[46px] rounded-full">
+                {(close) => (
+                  <>
+                    {hasMessages && (
+                      <PopMenuItem icon={<SearchIcon />} onClick={() => (close(), setIsSearchOpen(true))}>
+                        {t('v2sec.find')}
+                      </PopMenuItem>
+                    )}
+                    <PopMenuItem icon={<HelpCircleIcon />} onClick={() => (close(), useMobileUi.getState().setHelpOpen(true))}>
+                      {t('helpMenu.open')}
+                    </PopMenuItem>
+                    {hasMessages && (
+                      <PopMenuItem icon={<Trash2Icon />} className="text-err" onClick={() => (close(), setIsClearOpen(true))}>
+                        {t('v2sec.clear')}
+                      </PopMenuItem>
+                    )}
+                  </>
+                )}
+              </PopMenu>
             </div>
-          )}
+            {isLoading && <LoadingNote>{t('v2sec.loading')}</LoadingNote>}
+            <div className="phone:empty:hidden">
+              <PendingFold onGo={goTo} selectedId={focus?.id ?? null} />
+            </div>
+            {isSearchOpen && (
+              <div>
+                <SecretarySearch onClose={() => setIsSearchOpen(false)} onQuery={setSearchQuery} onGo={goTo} />
+              </div>
+            )}
+          </div>
           {/* 대화 칸 (대화방 틀): 대화 위에 띠·입력줄이 유리로 떠 있다 (12-06 대표: 단체방처럼, 입력줄 뒤 바탕 없이) */}
           <section ref={foot.boxRef} className="bg-card relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-card) shadow-(--shadow-card) phone:rounded-none phone:shadow-none">
             {/* 맨 끝 빈 칸 = 입력줄 높이, 끝으로 내릴 때(scrollIntoView)도 입력줄 위까지만 — 마지막 글이 입력줄 뒤에 깔리지 않게 */}
-            <div data-secretary-scroll data-foot-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollPaddingBottom: 'calc(var(--foot-h, 0px) + var(--phone-foot, 0px) + 16px)' }}>
+            <div data-secretary-scroll data-foot-scroll className="min-h-0 flex-1 overflow-y-auto" style={{ scrollPaddingTop: 'var(--head-h, 0px)', scrollPaddingBottom: 'calc(var(--foot-h, 0px) + var(--phone-foot, 0px) + 16px)' }}>
+              <div aria-hidden className="h-(--head-h) hidden phone:block" />
               {isLoading ? (
                 <div className="p-4">
                   <BubbleSkeleton tall={88} />
                 </div>
               ) : (
-                <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isFindOpen ? searchQuery : ''} focus={focus} />
+                <SecretaryMessages className="p-4" empty={<Empty />} searchQuery={isSearchOpen ? searchQuery : ''} focus={focus} />
               )}
               <div aria-hidden style={{ height: 'calc(var(--foot-h, 0px) + var(--phone-foot, 0px))' }} />
             </div>
-            <div ref={foot.footRef} style={{ bottom: 'var(--phone-foot, 0px)' }} className="foot-float flex flex-col gap-2 px-3 pt-2 pb-3 md:px-4 md:py-3">
+            <div aria-hidden className="room-fade-b is-thin hidden phone:block" />
+            <div ref={foot.footRef} style={{ bottom: 'var(--phone-foot, 0px)' }} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3')}>
               {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
               {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
               <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
@@ -197,7 +236,7 @@ export function SecretaryPage() {
             </p>
           )}
         </div>
-        <aside className="phone:pb-(--phone-foot) hidden min-h-0 flex-col gap-4 overflow-y-auto @min-[680px]/page:flex">
+        <aside className="phone:pt-[calc(var(--phone-head,0px)+8px)] phone:pr-3 phone:pb-3 hidden min-h-0 flex-col gap-4 overflow-y-auto @min-[680px]/page:flex">
           <CardShelf onGo={goTo} selectedId={focus?.id ?? null} isLoading={isLoading} />
           {!isLoading && <CanHelpCard />}
         </aside>
