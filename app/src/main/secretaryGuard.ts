@@ -4,6 +4,8 @@
 import type { OfficeMethod } from '../shared/officeApiShape.ts'
 import { EFFORT_LEVELS, type OfficeSnapshot } from '../shared/types.ts'
 import { placeLink } from '../shared/openTargets.ts'
+import type { MissionsView } from '../shared/economy.ts'
+import { guardShop, isShopMethod, type Call } from './secretaryShop.ts'
 
 const MEMORY = ['short', 'normal', 'long', 'full']
 const EFFORT: readonly string[] = ['default', ...EFFORT_LEVELS]
@@ -18,8 +20,9 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /** 앞 단계 결과("$1.id")는 아직 모르는 값이라 만들 때는 넘긴다 */
 const isRef = (v: unknown) => typeof v === 'string' && /^\$\d+\./.test(v)
 
-/** 할 수 없는 까닭 (할 수 있으면 null) */
-export function guardStep(snap: OfficeSnapshot, method: OfficeMethod, args: unknown[]): string | null {
+/** 할 수 없는 까닭 (할 수 있으면 null). planned = 카드를 만들 때 같은 카드의 앞 단계들 ([실행]할 때는 없음) */
+export function guardStep(snap: OfficeSnapshot, method: OfficeMethod, args: unknown[], planned?: readonly Call[], missions?: () => MissionsView): string | null {
+  if (isShopMethod(method)) return args.some(isRef) ? null : guardShop(snap, method, args, planned, missions)
   const [a0, a1, a2] = args
   if (isRef(a0)) return null
   const staff = snap.staff.find((s) => s.id === a0)
@@ -96,6 +99,8 @@ export function guardStep(snap: OfficeSnapshot, method: OfficeMethod, args: unkn
 /** 부르기는 했지만 실제로는 안 된 결과면 그 까닭 (화면용 함수들은 오류 대신 값으로 알린다) */
 export function failedResult(method: OfficeMethod, result: unknown): string | null {
   if (result === false) return '이미 처리됐거나 대상을 찾지 못했어요'
+  // 사기·보상 받기는 안 돼도 오류 대신 { ok: false, message }를 준다
+  if (isObj(result) && result.ok === false) return typeof result.message === 'string' && result.message ? result.message : '하지 못했어요'
   if (method === 'cancelSent' && result === 'gone') return '이미 끝난 일이라 거두지 못했어요'
   if (method === 'moveTaskRequest' && result === null) return '그 글을 옮기지 못했어요. 대표가 보낸 글만 옮길 수 있어요'
   if (method === 'ackScheduleResults' && result === 0) return '이미 확인한 결과예요'

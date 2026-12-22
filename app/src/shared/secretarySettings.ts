@@ -52,7 +52,7 @@ export const SECRETARY_SETTINGS: Record<keyof Settings, SettingSpec> = {
   reportStyle: card('보고 말투 "easy"(쉬운 말)|"expert"(전문가)', oneOf(['easy', 'expert'])),
   isWorkMode: card('업무 모드 boolean', bool),
   tokenSaverMode: card('토큰 절약 모드 boolean (새 직원에게만)', bool),
-  isSecretaryBriefOn: card('비서 아침 요약 boolean', bool),
+  isSecretaryBriefOn: card('비서 매일 요약 boolean', bool),
   isSecretaryWebOn: card('비서 웹 검색 boolean', bool),
   internalAi: card('비서·요약에 쓸 AI "claude"|"codex"(GPT)', oneOf(['claude', 'codex'])),
   demoDay: card('데모데이 { isEnabled, weekday: 0(일)~6(토), time: "HH:MM", isAi: 직원이 직접 발표 }', shape({ isEnabled: bool, weekday: (v) => int(v, 0, 6), time: clock, isAi: bool })),

@@ -1484,7 +1484,7 @@ export function saveSecretarySummary(s: { text: string; upTo: number; coveredTs:
   run("INSERT INTO setting (key, value) VALUES ('secretaryContextSummary', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", s ? JSON.stringify(s) : '')
 }
 
-/** 비서를 마지막으로 연 시각 (ms, 없으면 null) — 아침 요약이 "그동안"의 시작점으로 쓴다 */
+/** 비서를 마지막으로 연 시각 (ms, 없으면 null) — 매일 요약이 "그동안"의 시작점으로 쓴다 */
 export function secretarySeenAt(): number | null {
   const v = Number(get<{ value: string }>("SELECT value FROM setting WHERE key = 'secretaryBriefSeenAt'")?.value)
   return Number.isFinite(v) && v > 0 ? v : null

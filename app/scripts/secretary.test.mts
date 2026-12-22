@@ -39,14 +39,15 @@ function setup(over: Partial<DeskDeps> = {}) {
 
 const hireArgs = (name: string) => [{ name, role: '프론트엔드 개발', avatar: 3, model: 'default', cwd: '', systemPrompt: '', approvalMode: 'ask', teamId: '$1.id' }]
 
-test('분류표: OfficeApi 메서드 전부를 조회 35·변경 90·제외 107(+비서 자신)으로 빠짐없이', () => {
+test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 102(+비서 자신)으로 빠짐없이', () => {
   assert.deepEqual(Object.keys(SECRETARY_TOOLS).sort(), [...OFFICE_METHODS].sort())
   // 예약 실행 기록·데모데이 미리보기·기록 있는 날(조회 +3), 예약 실행 멈추기·프로젝트 보관·다시 열기·보류 하나 시작(변경 +4), 멈춘 직원 다시 맡기기(변경 +1)
   assert.equal(methodsOfKind('read').length, 35)
   // 업무 그만두기·여러 개 그만두기·되돌리기(변경 +3)
   // 매일 쓰는 조작(plan-secretary.md 1-4): 다시 요청·요청 옮기기·고장 다시 켜기·잠금 풀기·수정 요청·예약 결과 확인·단체방 만들기/지우기·
   // 기다리는 메시지·보낸 말 취소·완전 자율 끄기·빠른 대화 시작/닫기(제외 → 변경 +13), 모든 일 멈추기(+1). 고장 점검은 조회로(+1)
-  assert.equal(methodsOfKind('change').length, 90)
+  // 상점·꾸미기: 사기·벽지와 바닥·책상과 의자·미션 보상·칭호(제외 → 변경 +5)
+  assert.equal(methodsOfKind('change').length, 95)
   // 통로 자동 고치기·새 휴대폰 승인(제외 +2), 지식 연결 문서 열기(+1)
   // 능력 설치 승인 통로(skillGrant) 제외 +1, 휴대폰 한 대 끊기(revokeRemotePhone) 제외 +1, 하위 업무 보고 찾기(findTaskReport — 화면 이동용) 제외 +1
   // Tailscale 앱 열기(openTailscaleApp) 제외 +1
@@ -55,9 +56,9 @@ test('분류표: OfficeApi 메서드 전부를 조회 35·변경 90·제외 107(
   // 업무 대화방 화면용 통로(previewChatTarget·taskThread·taskThreadUnread) 제외 +3
   // 시안 12개 뒤쪽 처리: 수정 요청·예약 결과 확인·지시문 다듬기·배치 저장 5개(layout*)는 화면 버튼 전용 (제외 +8)
   // 보낸 말 취소(cancelSent) 제외 +1 (비서 취소·중지는 비서 자신 쪽에서 센다)
-  assert.equal(methodsOfKind('exclude').length, 107 + SECRETARY_SELF_METHODS.length)
-  // 연결·보안·상점 구매·바닥/벽·미션 보상·직원 장식·코드 저장은 비서 도구에 없다
-  for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'buyItem', 'applySurface', 'claimMission', 'setGear', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
+  assert.equal(methodsOfKind('exclude').length, 102 + SECRETARY_SELF_METHODS.length)
+  // 연결·보안·코드 저장은 비서 도구에 없다
+  for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
   for (const m of ['fire', 'deleteTeam', 'mergeTeams', 'deleteLab', 'deleteManual', 'deleteChatGroup']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].risk, 'danger', m)
 })
 
@@ -584,7 +585,7 @@ test('묶음: OfficeApi 메서드가 아닌 카드 형식 — 항목은 변경 �
   assert.ok('error' in bad([{ method: BATCH_METHOD, items: Array.from({ length: BATCH_ITEMS_MAX + 1 }, () => closeTask('t')) }]), '항목 상한')
   assert.ok('error' in bad([{ method: BATCH_METHOD, items: [{ method: BATCH_METHOD, args: [] }] }]), '묶음 안 묶음')
   assert.ok('error' in bad([{ method: BATCH_METHOD, items: [{ method: 'snapshot', args: [] }] }]), '조회 항목')
-  assert.ok('error' in bad([{ method: BATCH_METHOD, items: [{ method: 'buyItem', args: ['desk'] }] }]), '제외 메서드 항목')
+  assert.ok('error' in bad([{ method: BATCH_METHOD, items: [{ method: 'commitChanges', args: ['s1', 'x'] }] }]), '제외 메서드 항목')
   assert.ok('error' in bad([{ method: BATCH_METHOD, items: [{ method: 'updateTask', args: [1, 2] }] }]), '항목 인자 모양')
   assert.ok('error' in bad([{ method: 'createTask', args: [{ title: 't', detail: '', teamId: null }] }, { method: BATCH_METHOD, items: [{ method: 'assignTask', args: ['$1.id', 's1'] }] }]), '항목은 앞 단계 참조 불가')
   assert.ok('error' in bad([{ method: BATCH_METHOD, items: [closeTask('t1')] }, { method: 'assignTask', args: ['$1.id', 's1'] }]), '묶음 단계는 참조 불가')
@@ -713,23 +714,20 @@ test('보드 정리안의 단계는 그대로 propose 할 수 있다 (묶음 형
   assert.equal(r.card.risk, 'caution', '합치기(카드 지움)가 들어 있어 주의')
 })
 
-test('꾸미기: 가지고 있는 가구 배치 8개는 확인 카드 · 사기·바닥/벽·미션·장식은 제외하고 이유와 상점 화면을 알려 준다', async () => {
+test('꾸미기: 가지고 있는 가구 배치 8개와 상점 5개는 확인 카드, 사기는 주의 카드', async () => {
   const decor = ['placeItem', 'moveItem', 'storeItem', 'placeGridItem', 'moveGridItem', 'setGridItemOn', 'stowAllGrid', 'restoreGridItems'] as const
   for (const m of decor) assert.equal(SECRETARY_TOOLS[m].kind, 'change', m)
   assert.equal(SECRETARY_TOOLS.stowAllGrid.risk, 'caution')
-  const { excludeMessage, SECRETARY_SIGNATURES } = await import('../src/shared/secretaryTools.ts')
+  const { SECRETARY_SIGNATURES } = await import('../src/shared/secretaryTools.ts')
   for (const m of decor) assert.ok(SECRETARY_SIGNATURES[m], `${m} 인자 모양`)
   const { desk, calls } = setup()
-  for (const m of ['buyItem', 'applySurface', 'claimMission', 'setGear'] as const) {
-    assert.equal(SECRETARY_TOOLS[m].kind, 'exclude', m)
-    assert.match(excludeMessage(m), /#view=shop/, m)
-    const r = desk.propose({ steps: [{ method: m, args: ['x'] }] })
-    assert.ok('error' in r && r.error.includes('#view=shop'), `${m}: 상점 화면 안내`)
-    await assert.rejects(desk.read(m, ['x']), /상점/)
+  for (const m of ['buyItem', 'applySurface', 'claimMission', 'setGear', 'setTitle'] as const) {
+    assert.equal(SECRETARY_TOOLS[m].kind, 'change', m)
+    assert.equal(SECRETARY_TOOLS[m].risk, m === 'buyItem' ? 'caution' : 'normal', m)
+    assert.ok(SECRETARY_SIGNATURES[m], `${m} 인자 모양`)
+    // 조회로는 부를 수 없다 — 카드로만
+    await assert.rejects(desk.read(m, ['x']), /propose/)
   }
-  // 묶음 항목으로도 사기는 안 된다
-  const inBatch = desk.propose({ steps: [{ method: BATCH_METHOD, items: [{ method: 'placeGridItem', args: ['fern', 1, 2, 3, 0] }, { method: 'buyItem', args: ['desk'] }] }] })
-  assert.ok('error' in inBatch && inBatch.error.includes('#view=shop'))
   // 인자 모양: 칸 놓기 (itemId, floor, gx, gy, rot) · 전부 치우기 (floor, keepSeats)
   assert.ok('error' in desk.propose({ steps: [{ method: 'placeGridItem', args: ['fern', 1, 2] }] }))
   assert.ok('error' in desk.propose({ steps: [{ method: 'stowAllGrid', args: [0, 'yes'] }] }))

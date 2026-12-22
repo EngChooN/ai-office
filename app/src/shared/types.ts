@@ -1716,7 +1716,7 @@ export interface OfficeApi {
   secretaryRun(cardId: string, options?: SecretaryRunOptions): Promise<SecretaryCard | null>
   secretaryCancel(cardId: string): Promise<void>
   secretaryClear(): Promise<void>
-  /** 비서 화면을 열었다 — 오래 비웠다 돌아왔다면 아침 요약을 대화에 올린다 */
+  /** 비서 화면을 열었다 — 오늘 처음이거나 오래 비웠다 돌아왔다면 매일 요약을 대화에 올린다 */
   secretaryOpened(): Promise<void>
   /** 비서 카드 모음 '완료·보관' 전체: 처리가 끝난 카드(완료·실패·취소·만료·대체)를 최근부터 limit개(기본 50, 최대 200). beforeId(메시지 id)보다 앞선 것만. 보관 기간(30일) 안의 것만 */
   secretaryCardHistory(opts?: { beforeId?: number; limit?: number }): Promise<SecretaryCardPage>
@@ -2217,6 +2217,8 @@ export interface SecretaryStep {
   /** 이 단계의 위험도와 이유 (인자 값으로 정한다) */
   risk?: 'normal' | 'caution' | 'danger'
   riskReason?: string
+  /** 사는 단계의 값 — 카드에 보인 값보다 비싸졌으면 실행하지 않는다 */
+  price?: number
   /** 묶음 단계(method "batch")의 항목들 — 카드에서 항목마다 뺄 수 있다. 실행은 위에서 아래로, 한 항목이 실패해도 나머지는 한다 */
   items?: SecretaryBatchItem[]
 }
@@ -2235,6 +2237,8 @@ export interface SecretaryBatchItem {
   note?: string
   risk?: 'normal' | 'caution' | 'danger'
   riskReason?: string
+  /** 사는 단계의 값 — 카드에 보인 값보다 비싸졌으면 실행하지 않는다 */
+  price?: number
   /** 대표가 카드에서 뺀 항목 — 실행하지 않는다 (이어서 하기에서도) */
   isExcluded?: boolean
 }
@@ -2317,7 +2321,7 @@ export interface SecretaryMessage {
   isError?: boolean
   /** 답 안에 띄울 결재 카드의 결재 id들 — 화면이 지금 결재 목록에서 찾아 그리고, 없으면 "이미 처리됐어요" */
   approvalIds?: string[]
-  /** 아침(밤사이) 요약 — 아래에 [다시 안 보기]가 붙는다 */
+  /** 매일 요약 — 아래에 [다시 안 보기]가 붙는다 */
   isBrief?: boolean
   /** 상한에 걸려 멈춘 안내(notice) — 아래에 [이어서 하기]가 붙는다 */
   resume?: SecretaryResume

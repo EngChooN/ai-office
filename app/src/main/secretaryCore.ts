@@ -10,6 +10,9 @@ import { checkArgs, V2_METHODS } from './remote/v2.ts'
 import { REMOTE_BLOCKED_METHODS, remoteBlockedSettingKeys } from './remoteGuard.ts'
 import { isRemoteCall } from './remoteContext.ts'
 import { failedResult, REMOTE_CARD_BLOCKED, SINGLE_STEP_METHODS } from './secretaryGuard.ts'
+import { moneyOf, type Call } from './secretaryShop.ts'
+import { priceOf, shopItem } from '../shared/economy.ts'
+import { t } from '../shared/i18n/index.ts'
 import { isInstantPatch, isSameSettings, prepareSettings, settingNow } from '../shared/secretarySettings.ts'
 import { cardImpact, describeLines, linesText, maxRisk, stepRisk, type NameOf } from './secretaryDescribe.ts'
 
@@ -47,8 +50,10 @@ export interface DeskDeps {
   needsFullText?(approvalId: string): boolean
   /** 지금 설정값 — 카드에 '지금 → 바꿀 값'을 보이고, 가벼운 화면 설정은 바로 바꾼 뒤 [되돌리기]를 붙인다. 없으면 늘 확인 카드로 */
   currentSettings?(): Settings
-  /** 그 단계를 할 수 없는 까닭 (secretaryGuard) — 만들 때와 [실행]할 때 둘 다 본다. 할 수 있으면 null */
-  guard?(method: OfficeMethod, args: unknown[]): string | null
+  /** 그 단계를 할 수 없는 까닭 (secretaryGuard) — 만들 때와 [실행]할 때 둘 다 본다. planned = 만들 때 같은 카드의 앞 단계 ([실행]할 때는 없음). 할 수 있으면 null */
+  guard?(method: OfficeMethod, args: unknown[], planned?: readonly Call[]): string | null
+  /** 지금 회사 돈 — 사는 카드에 값과 남는 돈을 보인다 */
+  funds?(): number
   /** 카드가 바뀌면 (저장·화면 갱신) */
   cardChanged(card: SecretaryCard): void
 }
@@ -233,13 +238,16 @@ export class SecretaryDesk {
   }
 
   /** 카드 단계 실행 — 원격(휴대폰)에서 누른 [실행]이면 원격에서 막은 설정은 PC 앞에서만 */
-  private async callStep(method: OfficeMethod, args: unknown[]) {
+  private async callStep(method: OfficeMethod, args: unknown[], price?: number) {
     if (isRemoteCall() && this.isRemoteBlocked(method, args)) throw new Error(REMOTE_CARD_BLOCKED.has(method) ? REMOTE_ROOM_BLOCKED : (REMOTE_BLOCKED_METHODS as readonly string[]).includes(method) ? '파일 열기는 이 PC 앞에서만 할 수 있어요.' : '이 설정은 다른 기기에서는 바꿀 수 없어요. 이 PC 앞에서 설정 화면을 열어 바꿔 주세요.')
     // 예전에 만들어 저장해 둔 카드도 여기서 막는다
     if (this.isBlindApproval(method, args)) throw new Error('보낼 글이 있는 결재예요. 결재 카드에서 전문을 읽고 승인해 주세요.')
     // 카드를 만든 뒤 대상이 사라졌거나 이미 끝났을 수 있다
     const no = this.deps.guard?.(method, args)
     if (no) throw new Error(no)
+    // 카드에 보인 값보다 비싸졌으면(특가가 끝남) 사지 않는다 — 대표가 승인한 값이 아니다
+    const item = price === undefined ? undefined : shopItem(String(args[0]))
+    if (item && priceOf(item) > price!) throw new Error(t('secretary.guard.priceChanged'))
     const result = await this.deps.call(method, args)
     const failed = failedResult(method, result)
     if (failed) throw new Error(failed)
@@ -247,10 +255,11 @@ export class SecretaryDesk {
   }
 
   /** 단계의 본문·위험도·고칠 값 — 실제 인자로 (고친 뒤에도 다시 만든다) */
-  private stepView(method: OfficeMethod, args: unknown[]) {
+  private stepView(method: OfficeMethod, args: unknown[], planned: readonly Call[] = []) {
     const { risk, reason } = stepRisk(method, args)
-    const lines = describeLines(method, args, this.deps.nameOf ?? (() => null), this.deps.currentSettings?.())
-    return { detail: linesText(lines), detailI18n: lines, risk, ...(reason ? { riskReason: reason } : {}), editable: editableOf(method, args) }
+    const money = moneyOf(this.deps.funds?.() ?? 0, method, args, planned)
+    const lines = describeLines(method, args, this.deps.nameOf ?? (() => null), this.deps.currentSettings?.(), money)
+    return { detail: linesText(lines), detailI18n: lines, risk, ...(reason ? { riskReason: reason } : {}), ...(money ? { price: money.price } : {}), editable: editableOf(method, args) }
   }
 
   /** 확인 카드 만들기 — 실행하지 않는다 */
@@ -259,15 +268,17 @@ export class SecretaryDesk {
     if (steps.length === 0) return { error: '단계가 없어요' }
     if (steps.length > CARD_STEPS_MAX) return { error: `한 카드에는 ${CARD_STEPS_MAX}단계까지예요. 나눠서 제안해 주세요.` }
     const built: SecretaryStep[] = []
+    // 앞 단계까지 한 일 — "사서 놓기"처럼 뒤 단계가 앞 단계에 기대는 카드를 만들 때 본다
+    const planned = () => built.flatMap((b): Call[] => b.items ?? [b])
     for (const [i, s] of steps.entries()) {
       const no = i + 1
       if (s.method === BATCH_METHOD) {
-        const r = this.buildBatch(no, s)
+        const r = this.buildBatch(no, s, planned())
         if ('error' in r) return r
         built.push(r.step)
         continue
       }
-      const r = this.buildCall(`${no}번`, s)
+      const r = this.buildCall(`${no}번`, s, planned())
       if ('error' in r) return r
       for (const ref of refsIn(r.call.args)) {
         if (ref.step < 1 || ref.step >= no) return { error: `${no}번: 참조 $${ref.step}는 앞 단계만 가리킬 수 있어요` }
@@ -294,7 +305,7 @@ export class SecretaryDesk {
       warnings,
       ...(notes.length ? { notes } : {}),
       ...(compares.length ? { compares } : {}),
-      impact: cardImpact(calls),
+      impact: cardImpact(calls, this.deps.funds?.()),
       status: 'pending',
       createdAt: this.deps.now(),
     }
@@ -350,7 +361,7 @@ export class SecretaryDesk {
   }
 
   /** 변경 호출 하나 — 메서드·인자 모양을 확인하고 본문은 앱이 실제 인자로 만든다 (모델 글은 note로만 — 한리뷰 H1) */
-  private buildCall(where: string, s: ProposeCall): { call: Omit<SecretaryStep, 'status' | 'items'> } | { error: string } {
+  private buildCall(where: string, s: ProposeCall, planned: readonly Call[]): { call: Omit<SecretaryStep, 'status' | 'items'> } | { error: string } {
     if (!isChangeMethod(s.method)) return { error: `${where} ${isReadMethod(s.method) ? `"${s.method}": 조회는 카드 없이 read로 바로 하세요` : excludeMessage(s.method, this.deps.isRemote?.() ?? false)}` }
     let args = Array.isArray(s.args) ? s.args : []
     const bad = checkArgs(V2_METHODS[s.method].args, args)
@@ -368,15 +379,15 @@ export class SecretaryDesk {
       // 이미 같은 값인 설정은 빼고 바뀌는 것만 카드에 (섞어 부탁했을 때)
       args = [now ? Object.fromEntries(Object.entries(r.patch).filter(([k, v]) => !isSameSettings({ [k]: v }, now))) : r.patch]
     }
-    const no = this.deps.isRemote?.() && this.isRemoteBlocked(s.method, args) ? null : this.deps.guard?.(s.method, args)
+    const no = this.deps.isRemote?.() && this.isRemoteBlocked(s.method, args) ? null : this.deps.guard?.(s.method, args, planned)
     if (no) return { error: `${where} "${s.method}": ${no}` }
     // 지시 문장 같은 값은 줄이지 않는다
     const note = [s.label, s.detail].map((x) => x?.trim()).filter(Boolean).join(' · ')
-    return { call: { ...this.stepView(s.method, args), method: s.method, label: SECRETARY_TOOLS[s.method].label ?? s.method, labelI18n: toolLabel(s.method), args, ...(note ? { note: clip(note) } : {}) } }
+    return { call: { ...this.stepView(s.method, args, planned), method: s.method, label: SECRETARY_TOOLS[s.method].label ?? s.method, labelI18n: toolLabel(s.method), args, ...(note ? { note: clip(note) } : {}) } }
   }
 
   /** 묶음 단계 — 항목은 변경 메서드만, 앞 단계 참조 없이. 위험도는 항목 중 가장 높은 것 */
-  private buildBatch(no: number, s: ProposeInput['steps'][number]): { step: SecretaryStep } | { error: string } {
+  private buildBatch(no: number, s: ProposeInput['steps'][number], planned: readonly Call[]): { step: SecretaryStep } | { error: string } {
     const list = s.items ?? []
     if (list.length === 0) return { error: `${no}번 묶음: 항목이 없어요` }
     if (list.length > BATCH_ITEMS_MAX) return { error: `${no}번 묶음: 항목은 ${BATCH_ITEMS_MAX}개까지예요. 나눠서 제안해 주세요.` }
@@ -384,7 +395,7 @@ export class SecretaryDesk {
     for (const [j, it] of list.entries()) {
       const where = `${no}번 묶음의 ${j + 1}번 항목`
       if (it.method === BATCH_METHOD) return { error: `${where}: 묶음 안에 묶음을 넣을 수 없어요` }
-      const r = this.buildCall(where, it)
+      const r = this.buildCall(where, it, [...planned, ...items])
       if ('error' in r) return r
       if (refsIn(r.call.args).length) return { error: `${where}: 묶음 항목은 앞 단계를 참조할 수 없어요` }
       // 위험한 일(해고·삭제 등)은 한 번에 여러 개 하지 않는다 — 하나씩 카드로 (권한을 넓히지 않게)
@@ -541,7 +552,7 @@ export class SecretaryDesk {
       }
       try {
         const args = resolveRefs(step.args, current.steps.map((s) => s.result)) as unknown[]
-        const result = await this.callStep(step.method as OfficeMethod, args)
+        const result = await this.callStep(step.method as OfficeMethod, args, step.price)
         set({ status: 'done', result: pickResult(result) })
       } catch (e) {
         isFailed = true
@@ -566,7 +577,7 @@ export class SecretaryDesk {
       }
       set(j, { status: 'running' })
       try {
-        await this.callStep(it.method as OfficeMethod, it.args)
+        await this.callStep(it.method as OfficeMethod, it.args, it.price)
         set(j, { status: 'done' })
       } catch (e) {
         set(j, { status: 'failed', error: clip(e instanceof Error ? e.message : String(e), 160) })

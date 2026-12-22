@@ -36,6 +36,7 @@ const RESULT_VIEW: Record<string, View> = {
   saveKnowledge: 'knowledge', deleteKnowledge: 'knowledge',
   decide: 'inbox', answerQuestion: 'inbox', approveAlways: 'inbox', deleteApprovalRule: 'settings', updateSettings: 'settings', setAutoFull: 'settings',
   reworkTask: 'board', moveTaskRequest: 'board', requestRevision: 'inbox', waitingAction: 'chat', cancelSent: 'chat', createChatGroup: 'chat', deleteChatGroup: 'chat', startQuickChat: 'chat', closeQuickChat: 'chat', ackScheduleResults: 'schedule', faultRestart: 'dashboard', faultReleaseBrowserLock: 'dashboard', stopAllWork: 'dashboard',
+  buyItem: 'shop', claimMission: 'shop', setTitle: 'shop', applySurface: 'map', setGear: 'map', placeItem: 'map', placeGridItem: 'map', moveGridItem: 'map', storeItem: 'map', stowAllGrid: 'map', restoreGridItems: 'map',
 }
 const BOARD_METHODS = new Set(['reworkTask', 'createTask', 'updateTask', 'assignTask', 'startTasks', 'stopTask', 'mergeTasks', 'resumePlan', 'quitPlan', 'quitTask', 'quitTasks', 'reopenQuitTasks'])
 const methodsOf = (card: SecretaryCard) => card.steps.flatMap((s) => (s.items ?? [s]).filter((x) => x.status === 'done').map((x) => x.method))

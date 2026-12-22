@@ -7,9 +7,11 @@ import type { Settings } from '../shared/types.ts'
 import { parseRoom } from '../shared/chatRooms.ts'
 import { SECRETARY_TOOLS, type SecretaryRisk } from '../shared/secretaryTools.ts'
 import { SECRETARY_SETTINGS, settingCaution, settingNow } from '../shared/secretarySettings.ts'
-import { shopItem } from '../shared/economy.ts'
+import { shopItem, type Zone } from '../shared/economy.ts'
+import type { Call, Money } from './secretaryShop.ts'
+import { moneyOf } from './secretaryShop.ts'
 import { modelDisplayName } from '../shared/modelNames.ts'
-import { LANG_NAMES, LANGS, tr, type I18nArg, type I18nText } from '../shared/i18n/index.ts'
+import { fmtNumber, LANG_NAMES, LANGS, t, tr, type I18nArg, type I18nText } from '../shared/i18n/index.ts'
 import type { TKey } from '../shared/i18n/dict/index.ts'
 
 /** 가구 방향 (화면 기준 — 사무실 화면의 돌리기 표시와 같다) */
@@ -116,10 +118,11 @@ function settingLines(patch: Record<string, unknown>, nameOf: NameOf, now?: Sett
 }
 
 const furniture = (id: unknown): I18nText => ({ key: `item.${String(id)}.name`, fallback: shopItem(String(id))?.name ?? String(id) })
+const coin = (n: number) => L('v3shop.coin', { n: fmtNumber(Math.round(n)) })
 const gridSpot = (args: unknown[]) => ({ floor: String(args[1]), x: String(args[2]), y: String(args[3]), rot: ROT[Number(args[4])] ?? String(args[4]) })
 
 /** 확인 카드 단계의 내용: 실제로 실행될 인자를 줄마다 (id는 이름으로) — 사전 키+인자 */
-export function describeLines(method: OfficeMethod, args: unknown[], nameOf: NameOf, settings?: Settings): I18nText[] {
+export function describeLines(method: OfficeMethod, args: unknown[], nameOf: NameOf, settings?: Settings, money?: Money): I18nText[] {
   const [a0, a1, a2] = args
   const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
   const id = (v: unknown) => idText(v, nameOf)
@@ -246,7 +249,28 @@ export function describeLines(method: OfficeMethod, args: unknown[], nameOf: Nam
     case 'mergeTeams':
       lines.push(L('secretary.d.removeTeam', { target: id(a0) }), L('secretary.d.intoTeam', { target: id(a1) }))
       break
-    // 꾸미기 (가지고 있는 가구만 — 사는 일은 비서 도구에 없다)
+    // 상점 — 값과 남는 돈을 숨기지 않는다 (plan-secretary.md 2-2)
+    case 'buyItem':
+      lines.push(
+        L('secretary.d.item', { name: furniture(a0) }),
+        ...(money
+          ? [L(money.isDeal ? 'secretary.d.priceDeal' : 'secretary.d.price', { price: coin(money.price) }), L('secretary.d.moneyLeft', { from: coin(money.from), left: coin(money.left) })]
+          : []),
+      )
+      break
+    case 'applySurface':
+      lines.push(L('secretary.d.zone', { zone: { key: `zone.${String(a0)}` as TKey, fallback: String(a0 as Zone) } }), L(a1 === 'floor' ? 'secretary.d.floorTo' : 'secretary.d.wallTo', { name: a2 ? furniture(a2) : L('secretary.v.basic') }))
+      break
+    case 'setGear':
+      lines.push(L('secretary.d.recipient', { who: id(a0) }), L(a1 === 'chair' ? 'secretary.d.chairTo' : 'secretary.d.deskTo', { name: a2 ? furniture(a2) : L('secretary.v.basic') }))
+      break
+    case 'claimMission':
+      lines.push(L('secretary.d.mission', { name: nameOf(`mission:${a0}`) ?? String(a0) }))
+      break
+    case 'setTitle':
+      lines.push(L('secretary.d.title', { name: a0 ? (nameOf(`title:${a0}`) ?? String(a0)) : L('secretary.v.none') }))
+      break
+    // 꾸미기 (서랍에 있는 가구, 또는 같은 카드 앞 단계에서 사는 가구)
     case 'placeGridItem':
       lines.push(L('secretary.d.furniture', { name: furniture(a0) }), L('secretary.d.gridSpot', gridSpot(args)))
       break
@@ -312,6 +336,7 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
     const why = settingCaution(o0)
     if (why) up(why)
   }
+  if (method === 'buyItem') up(t('secretary.warn.buy'))
   if (method === 'requestRevision') up('결재를 되돌리고 직원에게 다시 하라고 전해요 — 고칠 점을 확인하세요')
   if (method === 'faultRestart') up('고장 표시를 지우고 못 끝낸 일을 다시 맡겨요')
   if (method === 'faultReleaseBrowserLock') up('그 직원이 쓰던 브라우저가 닫힐 수 있어요')
@@ -351,12 +376,16 @@ function sendsWork(c: { method: string; args?: unknown[] }): boolean {
 
 /**
  * 확인 카드 '바뀌는 것' 목록: 메서드별 건수(묶음은 항목으로 펼쳐 센다) + AI 사용 여부 또는 '돈·밖으로 보내기 없음'.
- * 비서는 돈 쓰기(buyItem 등)·밖으로 보내는 메서드를 쓸 수 없어(SECRETARY_TOOLS exclude) 카드 자체로는 늘 없음 — 직원 일은 따로 결재
+ * 사는 단계가 있으면 카드 전체에서 쓰는 돈과 남는 돈. 밖으로 보내는 메서드는 비서가 쓸 수 없다(SECRETARY_TOOLS exclude) — 직원 일은 따로 결재
  */
-export function cardImpact(calls: { method: string; args?: unknown[] }[]): I18nText[] {
+export function cardImpact(calls: { method: string; args?: unknown[] }[], funds = 0): I18nText[] {
   const counts = new Map<string, number>()
   for (const c of calls) counts.set(c.method, (counts.get(c.method) ?? 0) + 1)
   const lines = [...counts].map(([m, n]) => L('secretary.impact.count', { label: { key: `secretary.tool.${m}` as TKey, fallback: SECRETARY_TOOLS[m as OfficeMethod]?.label ?? m }, n }))
-  lines.push(L(calls.some(sendsWork) ? 'secretary.impact.aiWork' : 'secretary.impact.noMoney'))
+  const spent = calls.reduce((sum, c) => sum + (moneyOf(0, c.method, c.args ?? [])?.price ?? 0), 0)
+  if (spent) lines.push(L('secretary.impact.spend', { total: coin(spent), left: coin(funds - spent) }))
+  if (calls.some(sendsWork)) lines.push(L('secretary.impact.aiWork'))
+  else if (calls.some((c) => c.method === 'claimMission')) lines.push(L('secretary.impact.earn'))
+  else if (!spent) lines.push(L('secretary.impact.noMoney'))
   return lines
 }

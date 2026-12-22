@@ -23,7 +23,7 @@ export const OPEN_TARGETS = {
   'settings:work-mode': set('업무 모드', 'work-mode'),
   'settings:providers': set('AI 계정', 'providers'),
   'settings:report-style': set('보고 말투', 'report-style'),
-  'settings:secretary': set('비서 아침 요약·웹 검색', 'secretary'),
+  'settings:secretary': set('비서 매일 요약·웹 검색', 'secretary'),
   'settings:internal-ai': set('비서·요약에 쓸 AI', 'internal-ai'),
   'settings:auto': set('완전 자율', 'auto-approve'),
   'settings:approval-rules': set('자동 승인 규칙', 'approval-rules'),

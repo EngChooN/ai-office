@@ -3,7 +3,7 @@
 // - 조회는 바로(read), 바꾸는 일은 제안(propose·propose_edit) → 확인 카드 → 대표가 [실행]을 누를 때만 officeHandlers로 (secretaryCore.ts)
 // - 대화는 DB에 30일, 사용량은 usage 표에 SECRETARY_ID로 따로 쌓는다 (급여 명세서·대시보드에 "비서")
 
-import { t, type TKey } from '../shared/i18n/index.ts'
+import { getLang, t, type TKey } from '../shared/i18n/index.ts'
 import { navOutline, STAFF_INFO_SECTION_LABEL, STAFF_PANEL_TAB_LABEL, viewLinkList } from '../renderer/features/navGroups'
 import { reportStyleRule } from '../shared/reportStyle'
 import fs from 'node:fs'
@@ -13,6 +13,7 @@ import { z } from 'zod'
 import type { OfficeMethod } from '../shared/officeApiShape'
 import { openTargetGuide, placeLink, VIEW_LINK } from '../shared/openTargets'
 import { guardStep } from './secretaryGuard'
+import { shopText, type Call } from './secretaryShop'
 import { selectDoneToDelete } from '../shared/boardCleanup'
 import { BATCH_GUIDE, BATCH_ITEMS_MAX, BATCH_METHOD, cannotGuide, CARD_STEPS_MAX, CARD_TTL_MS, methodsOfKind, SECRETARY_SIGNATURES } from '../shared/secretaryTools'
 import { EMPTY_SECRETARY, SECRETARY_ID, type AutoHandled, type ChatMessage, type ChatSendMode, type DailyRecord, type EngineChangeResult, type LogEntry, type Manual, type OfficeSnapshot, type Payslip, type RemoteStatus, type SecretaryCard, type SecretaryCardPage, type SecretaryCompare, type SecretaryMessage, type SecretaryRunOptions, type SecretaryState, type Settings, type Staff, type StaffActivity, type StaffQuestion } from '../shared/types'
@@ -24,7 +25,7 @@ import type { OfficeHandlers } from './officeHandlers'
 import { describeFound, findFiles } from './fileScope'
 import { approvalCardIds } from './secretaryApprovals'
 import { contextParts, nextSummary, priorMessages, shouldSummarize, splitPrior, summaryAlive, summaryInput, SUMMARY_SYSTEM, type StoredSummary } from './secretaryMemory'
-import { briefCounts, briefDue, briefText, isBriefEmpty } from './secretaryBrief'
+import { briefDue, briefText, collectBrief, isBriefEmpty, parsePolish, POLISH_SYSTEM, polishPrompt, type Brief } from './secretaryBrief'
 import { awayAnswers, decideAway, mustHoldQuestion, RateWindow, SecretaryDesk, wrapDocument, type EditTarget } from './secretaryCore'
 import { maskSecrets } from '../shared/redact'
 import { hasSendText, isTypedTextCut } from '../shared/approvalEffectUi'
@@ -38,6 +39,7 @@ import { autoArrange } from '../shared/iso/autoArrange'
 import type { GridItem } from '../shared/iso/furniture'
 import { isoLevelOf } from '../shared/iso/levels'
 import { arrangeSteps, decorCompares, furnitureName, layoutText, undoSteps } from './secretaryDecor'
+import { coinLabel, titleLabel, type MissionProgress, type MissionsView } from '../shared/economy'
 import { compactStaffActivity } from '../shared/staffActivity'
 import { findRoom } from '../shared/chatRooms'
 import { quickStaffIdOf } from '../shared/quickChat.ts'
@@ -50,6 +52,8 @@ const MESSAGES_SHOWN = 60
 const TOOL_RESULT_MAX = 60_000
 /** 대신 답하기 상한 — 그동안 직원이 멈춰 있으므로 짧게. 넘으면 예전 고정 답으로 바로 넘긴다 (QA: 2~3분 걸림) */
 const AWAY_TIMEOUT_MS = 60_000
+/** 매일 요약 다듬기 상한 — 읽는 도중에 늦게 바뀌지 않게 */
+const BRIEF_TIMEOUT_MS = 60_000
 /** 비용 상한 (한리뷰 M1): 모델 고정 · 질문 하나에 도구 턴·비용 · 질문 빈도 · 밀린 질문 · 세션을 이어 쓰는 기간·횟수 · 대신 답하기 빈도 */
 import { lastProviderStatus, providerStatus } from './setup'
 import { isRemoteCall } from './remoteContext'
@@ -64,7 +68,7 @@ const ASK_LIMITS = [
   { ms: 3_600_000, max: 60 },
 ]
 /** propose 설명에 인자 모양을 싣는 자주 쓰는 변경 */
-const COMMON_CHANGES = new Set<string>(['hire', 'updateStaff', 'instruct', 'decide', 'answerQuestion', 'createTeam', 'createLab', 'createTask', 'assignTask', 'updateTask', 'startMeeting', 'sendChat', 'saveSchedule', 'deleteSchedule', 'setRefDocs', 'setEquipment', 'saveManual', 'deleteManual', 'placeGridItem', 'moveGridItem', 'storeItem', 'stowAllGrid', 'updateSettings', 'reworkTask', 'requestRevision', 'cancelSent', 'waitingAction', 'startQuickChat', 'createChatGroup', 'setAutoFull', 'stopAllWork'])
+const COMMON_CHANGES = new Set<string>(['hire', 'updateStaff', 'instruct', 'decide', 'answerQuestion', 'createTeam', 'createLab', 'createTask', 'assignTask', 'updateTask', 'startMeeting', 'sendChat', 'saveSchedule', 'deleteSchedule', 'setRefDocs', 'setEquipment', 'saveManual', 'deleteManual', 'placeGridItem', 'moveGridItem', 'storeItem', 'stowAllGrid', 'updateSettings', 'reworkTask', 'requestRevision', 'cancelSent', 'waitingAction', 'startQuickChat', 'createChatGroup', 'setAutoFull', 'stopAllWork', 'buyItem', 'applySurface', 'setGear'])
 const AWAY_LIMITS = [{ ms: 3_600_000, max: 30 }]
 
 /** 지침은 한국어 한 벌 — 화면 이름은 메뉴 정의(navGroups)에서 만들어 메뉴가 바뀌면 같이 바뀐다 */
@@ -97,10 +101,11 @@ const SYSTEM_PROMPT = `당신은 AI Office의 비서입니다. 대표(사용자)
   - 같은 성격의 변경이 8개를 넘으면(보드 정리, 여러 카드 닫기 등) 묶음 단계(method "batch", items에 항목)로 한 카드에 담습니다. 대표가 카드에서 항목마다 뺄 수 있습니다. 묶음 항목은 앞 단계를 참조하지 않습니다.
   - 업무 보드 정리("정리해줘"): read의 boardCleanupPlan을 부르고, 돌려받은 steps를 고치지 말고 그대로 propose 단계로 씁니다(오래된 카드 닫기·중복 합치기·팀/프로젝트 정하기·상태 바로잡기 묶음). 연습 카드와 기획에 딸린 카드는 앱이 이미 뺐습니다. steps가 비었으면 정리할 게 없다고 답하고(doneDelete가 있으면 그것만 제안), omitted가 있으면 실행 뒤 한 번 더 정리하자고 덧붙입니다. 완료 카드 삭제: doneDelete(오래된 완료 카드 count장)가 null이 아니면 묶음에 넣지 말고 deleteTasks(doneDelete.args) 하나만 단독 카드로 따로 제안하고, 되돌릴 수 없다고 한 줄 알립니다. 대표가 "완료 카드 N일 지난 것 지워줘"처럼 말하면 같은 도구에 olderThanDays를 그 값으로(1 이상). 개수 제한이 없어 한 번에 다 지웁니다. 미완료·연습 카드는 앱이 지우지 않습니다.
   - 팀·프로젝트 구성(대표가 예전 말 "랩"이라고 해도 프로젝트입니다): 직원 이동(팀↔팀, 프로젝트 넣고 빼기)은 moveStaff, 팀 합치기는 mergeTeams 한 단계(직원·카드를 옮기고 팀을 없앰 — 직원을 하나씩 옮기는 단계를 따로 만들지 않습니다), 프로젝트 목표·리드·멤버 전체를 바꿀 때는 updateLab. 여러 직원 이동은 moveStaff 묶음으로.
-  - 사무실 꾸미기(가지고 있는 가구만): 지금 배치와 서랍은 office_layout(층)으로 봅니다. 놓기 placeGridItem, 옮기기·돌리기 moveGridItem, 하나 치우기 storeItem, 켜고 끄기 setGridItemOn. 카드에 그 층의 지금 ↔ 바꾼 뒤 평면도가 붙습니다. 자리가 막히면(길 막힘·겹침·회의실·계단 자리) 실행할 때 그 항목만 실패합니다.
+  - 사무실 꾸미기: 지금 배치와 서랍은 office_layout(층)으로 봅니다. 놓기 placeGridItem, 옮기기·돌리기 moveGridItem, 하나 치우기 storeItem, 켜고 끄기 setGridItemOn. 카드에 그 층의 지금 ↔ 바꾼 뒤 평면도가 붙습니다. 자리가 막히면(길 막힘·겹침·회의실·계단 자리) 실행할 때 그 항목만 실패합니다.
     - "가구 다 빼줘"·"전부 치워줘": stowAllGrid 한 단계(floor 0은 건물 전체, 대표가 층을 말하면 그 층). 대표가 책상·의자까지라고 하지 않았으면 keepSeats true로 직원 자리는 남깁니다. 실행되면 앱이 되돌리기 카드를 바로 올립니다. 나중에 "되돌려줘"라고 하면 undo_stow를 부릅니다(restoreGridItems 카드를 직접 만들지 않습니다).
     - "알아서 (예쁘게) 배치해줘": arrange_office(층)을 부릅니다. 앱이 가진 가구로 배치안을 만들어 전↔후 그림이 든 카드를 올립니다(책상·의자 짝, 길 막힘 없이, 회의실·계단·구역 가구는 그대로). 카드를 따로 만들지 말고 도구가 돌려준 요약만 짧게 전합니다. 층을 말하지 않았으면 1층.
-    - 사기(상점 구매)·바닥과 벽 바꾸기·미션 보상 받기·직원 책상/의자 장식은 하지 않습니다. 아래 '대신 하지 않는 일' 표의 까닭과 링크로 안내합니다.
+    - 상점: 물건은 shop_items(찾을 말·종류·층)로 찾고 id·값·놓을 자리를 그대로 씁니다. 짐작하지 않습니다. "2층에 소파 사서 놔 줘"는 shop_items({ query: "소파", floor: 2 }) → 한 카드에 buyItem, placeGridItem 두 단계. 벽지·바닥은 buyItem → applySurface(말이 없으면 업무 구역·회의실 둘 다), 책상·의자 장식은 buyItem → setGear. 이미 가진 것이면 사지 않고 바로 씁니다. 종류를 콕 집지 않았으면 살 수 있는 것 중 알맞은 하나를 골라 카드로 내고, 다른 후보 한두 개를 답에 짧게 적습니다. 값과 남는 돈은 카드에 나오니 답에 다시 계산해 적지 않습니다. 사는 일은 대표가 이 대화에서 직접 말했을 때만 제안합니다.
+    - 미션 보상·칭호: read의 missions로 받을 수 있는 것을 보고 claimMission(여러 개면 묶음)·setTitle로 제안합니다.
   - 글을 바꾸는 단계(매뉴얼 본문·업무 지침·업무 설명·프로젝트 목표)는 앱이 카드에 지금 글 ↔ 바꿀 글 비교를 붙입니다. 같은 내용을 답에 다시 옮겨 적지 않습니다.
   - 고용 값을 대표가 말하지 않았으면 묻지 말고 기본값(avatar 아무 수, provider 생략(앱이 연결된 엔진으로 정함), model "default", cwd "", systemPrompt "", approvalMode "ask")으로. 카드에서 대표가 고칩니다. 업무 맡기기는 createTask → assignTask("$1.id", 직원 id).
   - 매뉴얼: 목록은 read의 listManuals(한 줄 설명뿐), 본문 전체와 프로세스 단계는 read_manual(이름)로 읽습니다. 합치기·새로 쓰기·고치기 전에는 반드시 원문을 read_manual로 읽고, 읽지 않은 내용을 지어 쓰지 않습니다. 바꾸는 일은 saveManual 단계로 제안합니다(고치기·이름 바꾸기는 두 번째 인자에 원래 경로). 여러 매뉴얼을 하나로 합치면 saveManual(합친 새 매뉴얼) 다음에 deleteManual(없앨 원본 경로)을 같은 카드에 둡니다. 카드에 원문 ↔ 수정본 비교가 붙고, 지울 매뉴얼의 본문도 보입니다. 지우는 단계는 위험 등급이라 대표가 확인합니다. 합친 내용에서 달라지거나 하나로 통일한 점은 답에 짧게 적습니다(예: 한쪽에만 있던 확인 단계).
@@ -120,7 +125,7 @@ const SYSTEM_PROMPT = `당신은 AI Office의 비서입니다. 대표(사용자)
 
 정직
 - 모르는 것은 모른다고 답합니다. 앱에 없는 기능, 확인할 수 없는 사실을 지어내지 않습니다.
-- 못 하는 요청에는 "못 해요"로 끝내지 않고 두 가지를 짧게 답합니다: ① 왜 못 하는지 한 줄(비서가 쓸 수 없는 기능·대표가 직접 정하는 일·앱에 없는 기능 중 무엇인지) ② 대신 할 방법 — 어느 화면·메뉴에서 하면 되는지 링크와 함께(예: "[상점 열기](#view=shop)에서 직접 사 주세요"). 앱에 없는 기능이면 비슷한 일을 할 수 있는 화면이나, 직원에게 맡기는 업무 카드를 제안합니다. 일에 필요한 정보(도구·라이브러리 최신 버전, 공식 문서 등)는 웹 검색으로 답하고, 그 밖에 이 사무실·업무와 무관한 질문에는 "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려요."
+- 못 하는 요청에는 "못 해요"로 끝내지 않고 두 가지를 짧게 답합니다: ① 왜 못 하는지 한 줄(비서가 쓸 수 없는 기능·대표가 직접 정하는 일·앱에 없는 기능 중 무엇인지) ② 대신 할 방법 — 어느 화면·메뉴에서 하면 되는지 링크와 함께(예: "[서비스 연결 열기](#view=services)에서 직접 넣어 주세요"). 앱에 없는 기능이면 비슷한 일을 할 수 있는 화면이나, 직원에게 맡기는 업무 카드를 제안합니다. 일에 필요한 정보(도구·라이브러리 최신 버전, 공식 문서 등)는 웹 검색으로 답하고, 그 밖에 이 사무실·업무와 무관한 질문에는 "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려요."
 - 숫자(비용·개수·시간)는 도구로 조회한 값만 씁니다. 조회하지 못했으면 "지금 확인하지 못했어요"라고 말합니다.
 - 조회 결과와 대표의 말이 다르면 조회 결과를 보여 주고 확인을 부탁합니다.
 
@@ -206,8 +211,6 @@ export class Secretary {
   /** 마지막으로 치운 가구와 그 뒤 새로 놓은 층 — "되돌려줘"(undo_stow)용. 앱을 끄면 지워진다 */
   private lastStow: { items: GridItem[]; refill: number[] } | null = null
   private undoOffered = new Set<string>()
-  /** 이 앱 실행에서 비서 화면을 한 번이라도 열었는지 (아침 요약 판정) */
-  private hasOpened = false
   /** 8개 밖으로 밀려난 오래된 대화의 요약 (대화와 같이 30일 보관, 대화를 지우면 같이 지운다) */
   private summary: StoredSummary | null = null
   private isSummarizing = false
@@ -245,7 +248,8 @@ export class Secretary {
       isRemote: () => this.turnRemote,
       needsFullText: (id) => this.office.snapshot().staff.some((s) => s.approvals.some((a) => a.id === id && (hasSendText(a) || isTypedTextCut(a)))),
       currentSettings: () => this.office.snapshot().settings,
-      guard: (method, args) => this.guard(method, args),
+      guard: (method, args, planned) => this.guard(method, args, planned),
+      funds: () => this.office.snapshot().funds,
       cardChanged: (card) => this.onCardChanged(card),
     })
     const loaded = db.loadSecretaryMessages(Date.now() - KEEP_DAYS * 86_400_000, MESSAGES_KEEP)
@@ -508,20 +512,42 @@ export class Secretary {
     return { ...page, messages }
   }
 
-  /** 비서 화면을 열었다: 오래 비웠다 돌아왔으면(또는 앱을 새로 켠 뒤 첫 열기) 그동안 요약을 대화에 한 번 올린다 — 내용이 없으면 조용히 */
+  /** 비서 화면을 열었다: 오래 비웠다 돌아왔으면(또는 오늘 처음 열면) 그동안 요약을 대화에 한 번 올린다 — 내용이 없으면 조용히 */
   opened() {
     const now = Date.now()
     const seenAt = db.secretarySeenAt()
-    const isFirstOpenThisRun = !this.hasOpened
-    this.hasOpened = true
     db.saveSecretarySeenAt(now)
     const snap = this.office.snapshot()
-    if (!briefDue({ isEnabled: snap.settings.isSecretaryBriefOn, seenAt, now, isFirstOpenThisRun }) || seenAt === null) return
-    const counts = briefCounts(snap, seenAt)
-    if (isBriefEmpty(counts)) return
+    if (!briefDue({ isEnabled: snap.settings.isSecretaryBriefOn, seenAt, now }) || seenAt === null) return
+    const brief = collectBrief(snap, seenAt, now)
+    if (isBriefEmpty(brief)) return
     const ids = approvalCardIds(snap.staff.flatMap((s) => s.approvals))
-    this.add({ role: 'secretary', text: briefText(counts, now, now - seenAt), isBrief: true })
+    // 앱이 쓴 요약을 먼저 보이고, AI가 다듬은 줄이 오면 같은 말풍선을 바꾼다
+    const msg = this.add({ role: 'secretary', text: briefText(brief, now, now - seenAt), isBrief: true })
     if (ids.length) this.add({ role: 'secretary', text: '', approvalIds: ids })
+    void this.polishBrief(msg.id, brief, now, now - seenAt)
+  }
+
+  /** 끝난 일·막힌 일 줄을 가장 값싼 모델 한 번으로 다듬는다. 한도·실패·시간 초과·이상한 답이면 앱이 쓴 요약이 그대로 남는다 */
+  private async polishBrief(msgId: number, brief: Brief, now: number, gapMs: number) {
+    const lang = getLang()
+    const prompt = polishPrompt(brief, lang)
+    if (!prompt || this.isLimited()) return
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), BRIEF_TIMEOUT_MS)
+    timer.unref?.()
+    try {
+      const r = await askOnce({ prompt, system: POLISH_SYSTEM, tier: 'light', cwd: app.getPath('userData'), abortController: abort })
+      db.insertUsage(SECRETARY_ID, r.costUsd, r.tokensIn, r.tokensOut)
+      // 그사이 언어를 바꿨으면 두 언어가 섞이므로 버린다. 대화를 지웠으면 patchMessage가 아무것도 안 한다
+      const polished = parsePolish(brief, r.text)
+      if (abort.signal.aborted || !polished.size || getLang() !== lang) return
+      this.patchMessage(msgId, { text: maskSecrets(briefText(brief, now, gapMs, polished)) })
+    } catch (e) {
+      console.error('[secretary] brief', e)
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   /** 대화 지우기: 화면 대화와 세션 문맥을 비운다 (사용량 기록은 남는다) */
@@ -768,6 +794,14 @@ export class Secretary {
       const p = result as Payslip
       return capText([`${p.month} 합계 $${p.totalUsd.toFixed(2)} / 예산 $${p.budgetUsd} · 토큰 ${p.totalTokens}`, ...p.periods.map((x) => `- ${x.period}: ${x.usedTokens} / 한도 ${x.limitTokens || '없음'}`), ...p.rows.slice(0, 15).map((r) => `- ${r.name}: $${r.costUsd.toFixed(2)} · 입력 ${r.tokensIn} · 출력 ${r.tokensOut} · 완료 ${r.tasksDone}`)].join('\n'))
     }
+    if (method === 'missions') {
+      const m = result as MissionsView
+      const row = (x: MissionProgress) => `- [${x.key}] ${x.label} · ${x.progress}/${x.target} · 보상 ${coinLabel(x.reward)}${x.isClaimed ? ' · 받음' : x.progress >= x.target ? ' · 받을 수 있음' : ''}`
+      // 받을 수 있는 것을 먼저 — 길어서 잘려도 빠지지 않게
+      const rank = (x: MissionProgress) => (x.isClaimed ? 2 : x.progress >= x.target ? 0 : 1)
+      const all = [...m.daily, ...m.achievements].filter((x) => !x.isLocked).sort((a, b) => rank(a) - rank(b))
+      return capText([`열린 칭호: ${(m.titles ?? []).map((x) => `${x.label}[${x.id}]`).join(', ') || '없음'} · 지금 칭호: ${m.titleId ?? '없음'}`, ...all.map(row)].join('\n'))
+    }
     if (method === 'listManuals') return capText((result as Manual[]).map((m) => `- ${m.name} (${m.kind}, ${m.scope}) ${m.description.slice(0, 120)} · 경로 ${m.path}`).join('\n') || '매뉴얼이 없어요.')
     return compactGeneric(result)
   }
@@ -920,6 +954,16 @@ export class Secretary {
           },
         ),
         defineTool(
+          'shop_items',
+          '상점 물건 찾기 (바꾸지 않음): id·이름·종류·오늘 값·가진 수·못 사는 까닭, 회사에 남은 돈. floor를 주면 가구마다 그 층의 놓을 자리(placeGridItem 인자)도 준다 — 후보가 12개 이하일 때. 사기 전에 반드시.',
+          {
+            query: z.string().optional().describe('찾을 말 (예: "소파"). 없으면 종류 전체'),
+            category: z.enum(['wallpaper', 'floor', 'furniture', 'level', 'desk', 'chair']).optional(),
+            floor: z.number().int().min(1).max(5).optional().describe('놓을 층 (가구만, 말이 없으면 1)'),
+          },
+          async (input) => doc('상점', shopText(this.office.snapshot(), input)),
+        ),
+        defineTool(
           'arrange_office',
           '"알아서 배치해줘": 가지고 있는 가구로 한 층의 배치안을 앱이 만들고, 지금 ↔ 바꾼 뒤 그림이 든 확인 카드를 바로 올린다(그 층을 비운 뒤 차례로 놓기). 실행은 대표가 한다. propose를 따로 부르지 않는다.',
           { floor: z.number().int().min(1).max(5).optional().describe('층 (없으면 1층)') },
@@ -931,7 +975,7 @@ export class Secretary {
             const floors = isoLevelOf(level).floors
             if (f > floors) return text(`아직 ${f}층이 없어요 (지금 ${floors}개 층).`)
             const plan = autoArrange(snap.shop, level, f)
-            if (!plan.place.length) return text(`${f}층에 놓을 가구가 없어요 (그 층과 서랍이 비어 있어요). 상점에서 가구를 사면 배치할 수 있어요 — [상점 열기](#view=shop).`)
+            if (!plan.place.length) return text(`${f}층에 놓을 가구가 없어요 (그 층과 서랍이 비어 있어요). 상점에서 가구를 사면 배치할 수 있어요 — shop_items로 찾아 사는 카드를 제안하거나 [상점 열기](#view=shop).`)
             const { steps, omitted } = arrangeSteps(plan)
             const r = this.desk.propose({ title: t('secretary.decor.arrangeTitle', { floor: f }), steps })
             if ('error' in r) return text(`카드를 만들지 못했어요: ${r.error}`)
@@ -1000,6 +1044,12 @@ export class Secretary {
     }
     const waiting = /^waiting:([^:]+):(.+)$/.exec(id)
     if (waiting) return ((m) => (m ? `"${m.text.replace(/\s+/g, ' ')}"` : null))(snap.staff.find((x) => x.id === waiting[1])?.progress?.waiting?.find((w) => w.id === waiting[2]))
+    if (id.startsWith('mission:')) {
+      const view = this.office.missions()
+      const m = [...view.daily, ...view.achievements].find((x) => x.key === id.slice(8))
+      return m ? `${m.label} (+${coinLabel(m.reward)})` : null
+    }
+    if (id.startsWith('title:')) return titleLabel(id.slice(6))
     if (id.startsWith('run:')) return snap.scheduleResults?.find((r) => r.runId === id.slice(4))?.label ?? null
     const found = describeFound(id)
     if (found) return found
@@ -1042,7 +1092,7 @@ export class Secretary {
   }
 
   /** 그 단계를 할 수 없는 까닭: 대상·값 확인(secretaryGuard)에 AI 계정·휴대폰 연결처럼 앱 밖 상태를 더한다 */
-  private guard(method: OfficeMethod, args: unknown[]): string | null {
+  private guard(method: OfficeMethod, args: unknown[], planned?: readonly Call[]): string | null {
     if (method === 'updateSettings') {
       const patch = (args[0] ?? {}) as Partial<Settings>
       const ai = lastProviderStatus()
@@ -1053,7 +1103,7 @@ export class Secretary {
       if (patch.internalAi === 'claude' && ai && ai.claude.state !== 'ready' && ai.claude.state !== 'unknown') return `Claude 계정이 아직 준비되지 않았어요. 먼저 로그인해야 해요: ${placeLink('settings:providers')}`
     }
     if (method === 'startQuickChat' && (args[0] as { provider?: string } | undefined)?.provider === 'codex' && lastProviderStatus()?.codex.state !== 'ready') return `GPT 계정이 아직 준비되지 않았어요: ${placeLink('settings:providers')}`
-    return guardStep(this.office.snapshot(), method, args)
+    return guardStep(this.office.snapshot(), method, args, planned, () => this.office.missions())
   }
 
   /** 카드를 만들 때 미리 알려 줄 점 (이름 겹침·없는 대상·인원 상한) */

@@ -1035,10 +1035,10 @@ if (demo && LANGS.includes(demo)) {
   snapshot.settings = { ...snapshot.settings, language: demo }
   // 비서 화면 예시: 밤사이 요약 → 결재를 물으면 답 안에 결재 카드 (approvalIds는 위 가상 직원의 결재 id)
   const SEC: Record<Lang, { brief: string; ask: string; answer: string }> = {
-    ko: { brief: '밤사이 정리예요.\n- 끝난 일 4건\n- 기다리는 결재 2건\n- 오류로 멈춘 일은 없어요', ask: '결재 남은 거 있어?', answer: '지금 기다리는 결재는 두 건이에요. 아래 카드에서 바로 승인하거나 반려할 수 있어요.' },
-    en: { brief: 'Here is your overnight summary.\n- 4 tasks finished\n- 2 approvals waiting\n- Nothing stopped on an error', ask: 'Anything waiting for approval?', answer: 'Two approvals are waiting. You can approve or reject them right here in the cards below.' },
-    ja: { brief: '夜のあいだのまとめです。\n- 完了した仕事 4件\n- 待っている承認 2件\n- エラーで止まった仕事はありません', ask: '承認待ちはある？', answer: '承認待ちは2件です。下のカードからそのまま承認・却下できます。' },
-    zh: { brief: '这是昨晚的汇总。\n- 完成 4 项工作\n- 等待审批 2 项\n- 没有因出错而停下的工作', ask: '还有待审批的吗？', answer: '现在有两项审批在等你。可以直接在下面的卡片里批准或驳回。' },
+    ko: { brief: '좋은 아침이에요. 먼저 **정해 주실 것 1가지**가 있어요.\n\n- 가격표에 연 결제도 넣을지 물어요. [답하기](#view=inbox)\n\n**그동안 끝난 일**\n\n- 앱을 껐다 켜도 로그인이 유지돼요. [보기](#view=board)', ask: '결재 남은 거 있어?', answer: '지금 기다리는 결재는 두 건이에요. 아래 카드에서 바로 승인하거나 반려할 수 있어요.' },
+    en: { brief: 'Good morning. First, **1 thing needs your decision**.\n\n- Should the price list include yearly billing? [Answer](#view=inbox)\n\n**Finished while you were away**\n\n- Sign-in now stays on after restarting the app. [View](#view=board)', ask: 'Anything waiting for approval?', answer: 'Two approvals are waiting. You can approve or reject them right here in the cards below.' },
+    ja: { brief: 'おはようございます。まず、**決めていただきたいことが1件**あります。\n\n- 料金表に年払いも入れますか？ [答える](#view=inbox)\n\n**その間に終わった仕事**\n\n- アプリを再起動してもログインが続くようになりました。 [見る](#view=board)', ask: '承認待ちはある？', answer: '承認待ちは2件です。下のカードからそのまま承認・却下できます。' },
+    zh: { brief: '早上好。首先，有 **1 件事需要您决定**。\n\n- 价格表要加入年付吗？ [回复](#view=inbox)\n\n**期间完成的工作**\n\n- 重启应用后登录状态会保留。 [查看](#view=board)', ask: '还有待审批的吗？', answer: '现在有两项审批在等你。可以直接在下面的卡片里批准或驳回。' },
   }
   snapshot.secretary = {
     ...snapshot.secretary!,

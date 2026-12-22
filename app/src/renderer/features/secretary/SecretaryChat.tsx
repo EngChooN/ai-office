@@ -86,7 +86,7 @@ export function ExampleChips({ className }: { className?: string }) {
   )
 }
 
-/** 아침 요약 아래 [다시 안 보기] — 누르면 설정이 꺼지고 안내 문구로 바뀐다 */
+/** 매일 요약 아래 [다시 안 보기] — 누르면 설정이 꺼지고 안내 문구로 바뀐다 */
 function BriefOff() {
   const isOn = useOffice((s) => s.settings.isSecretaryBriefOn)
   if (!isOn) return <span className="text-muted-foreground text-xs phone:text-base">{t('secretary.brief.offDone')}</span>
@@ -188,6 +188,9 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
                 </Button>
               )}
             </div>
+          ) : m.isBrief ? (
+            // 매일 요약은 정해 주실 것이 접혀 가려지지 않게 다 편다
+            <Markdown>{m.text}</Markdown>
           ) : (
             <Clamp lines={3} moreKey="v2sec.more" lessKey="v2sec.less">
               <Markdown>{m.text}</Markdown>

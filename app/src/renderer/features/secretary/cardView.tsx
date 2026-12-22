@@ -8,7 +8,7 @@ import { StateBadge, type Tone } from '../staffPanel/parts'
 // 확인 카드·첨삭 카드의 상태 보기 — 카드 머리 배지와 오른쪽 카드 모음 줄이 같은 규칙을 쓴다 (시안 secretary.js confirmCard·side)
 
 /** 다시 하면 하나 더 생기는 일 — [이어서 하기] 전에 이미 됐는지 확인하라고 알린다 (한리뷰 낮음) */
-export const NOT_REPEATABLE = new Set(['hire', 'createTeam', 'createLab', 'createTask', 'sendChat', 'instruct', 'interrupt', 'forkExternal', 'startMeeting', 'startRun', 'saveSchedule', 'runScheduleNow', 'recruitExternal', 'createChatGroup', 'startQuickChat', 'reworkTask', 'faultRestart'])
+export const NOT_REPEATABLE = new Set(['hire', 'createTeam', 'createLab', 'createTask', 'sendChat', 'instruct', 'interrupt', 'forkExternal', 'startMeeting', 'startRun', 'saveSchedule', 'runScheduleNow', 'recruitExternal', 'createChatGroup', 'startQuickChat', 'reworkTask', 'faultRestart', 'buyItem', 'placeGridItem', 'placeItem'])
 
 const DISMISS_KEY = 'office:secretaryClosedCards'
 const DISMISS_MAX = 200
