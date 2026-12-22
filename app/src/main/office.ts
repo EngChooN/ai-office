@@ -130,6 +130,7 @@ import { countsAsStaff, QUICK_ROOM_PREFIX, quickModel, quickRoomId, quickStaffId
 import { chatLogMarkdown } from '../shared/chatLogExport'
 import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
 import type { RoomMediaKind } from '../shared/roomMedia'
+import type { SuggestState } from '../shared/suggest'
 import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
 import { draftCovered, isSameRule, matchRule, ruleLabel, type ApprovalRule } from '../shared/approvalRules'
 import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../shared/askDecision'
@@ -503,6 +504,9 @@ export class Office extends EventEmitter<{
   /** 비서 대화·카드 — 비서(secretary.ts)가 바꿔 끼운다. 스냅샷으로 PC 화면·휴대폰에 같이 간다 */
   secretaryState: () => SecretaryState | undefined = () => undefined
 
+  /** 예시 칸 제안 — 비서가 바꿔 끼운다. 스냅샷을 만드는 중에 불리므로 snapshot()을 다시 부르면 안 된다 */
+  suggestState: (snap: OfficeSnapshot) => SuggestState | undefined = () => undefined
+
   /** 비서 대화가 바뀌면 화면에 다시 보낸다 */
   secretaryChanged() {
     this.scheduleEmit()
@@ -862,7 +866,7 @@ export class Office extends EventEmitter<{
       if (!projectTeams.has(id)) projectTeams.set(id, { id, name: path.basename(s.cwd) || s.cwd, color: TEAM_COLORS[hash(s.cwd) % TEAM_COLORS.length], leadId: null, kind: 'project' })
       return { ...s, teamId: id }
     })
-    return {
+    const snap: OfficeSnapshot = {
       staff: [...[...this.hired.values()].map((s) => this.liveStaff(s)), ...external.map((s) => this.liveStaff(s))],
       teams: [...this.teams.values(), ...projectTeams.values()],
       labs: [...this.labs.values()],
@@ -893,6 +897,7 @@ export class Office extends EventEmitter<{
       tutorial: this.tutorial.snapshot(),
       ...(this.lineAlertList().length ? { lineAlerts: this.lineAlertList() } : {}),
     }
+    return { ...snap, suggest: this.suggestState(snap) }
   }
 
   /** 실제 작업 폴더: 직접 지정한 폴더, 지정 안 했으면 홈 폴더(범용 — 지시에 나온 어느 프로젝트든 오간다) */

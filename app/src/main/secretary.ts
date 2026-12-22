@@ -26,6 +26,8 @@ import { describeFound, findFiles } from './fileScope'
 import { approvalCardIds } from './secretaryApprovals'
 import { contextParts, nextSummary, priorMessages, shouldSummarize, splitPrior, summaryAlive, summaryInput, SUMMARY_SYSTEM, type StoredSummary } from './secretaryMemory'
 import { briefDue, briefText, collectBrief, isBriefEmpty, parsePolish, POLISH_SYSTEM, polishPrompt, type Brief } from './secretaryBrief'
+import { collectSuggestions, markAsked, parseSuggest, SUGGEST_ONLY_SYSTEM, SUGGEST_SYSTEM, suggestDue, suggestPrompt, suggestState, type SuggestCandidate, type SuggestStore } from './secretarySuggest'
+import type { SuggestState } from '../shared/suggest'
 import { awayAnswers, decideAway, mustHoldQuestion, RateWindow, SecretaryDesk, wrapDocument, type EditTarget } from './secretaryCore'
 import { maskSecrets } from '../shared/redact'
 import { hasSendText, isTypedTextCut } from '../shared/approvalEffectUi'
@@ -54,6 +56,11 @@ const TOOL_RESULT_MAX = 60_000
 const AWAY_TIMEOUT_MS = 60_000
 /** 매일 요약 다듬기 상한 — 읽는 도중에 늦게 바뀌지 않게 */
 const BRIEF_TIMEOUT_MS = 60_000
+/** 제안 다듬기는 비서를 열 때 매일 요약과 한 번에 부른다. 오후까지 비서를 안 열었으면 그때 따로 한 번 */
+const SUGGEST_CHECK_MS = 30 * 60_000
+const SUGGEST_ALONE_HOUR = 12
+/** 후보를 다시 뽑는 간격 — 그사이 업무가 바뀌면 바로 다시 뽑는다 */
+const SUGGEST_FRESH_MS = 10 * 60_000
 /** 비용 상한 (한리뷰 M1): 모델 고정 · 질문 하나에 도구 턴·비용 · 질문 빈도 · 밀린 질문 · 세션을 이어 쓰는 기간·횟수 · 대신 답하기 빈도 */
 import { lastProviderStatus, providerStatus } from './setup'
 import { isRemoteCall } from './remoteContext'
@@ -214,6 +221,9 @@ export class Secretary {
   /** 8개 밖으로 밀려난 오래된 대화의 요약 (대화와 같이 30일 보관, 대화를 지우면 같이 지운다) */
   private summary: StoredSummary | null = null
   private isSummarizing = false
+  /** 예시 칸 제안: 저장해 둔 다듬은 글 · 마지막으로 뽑은 후보 (스냅샷마다 다시 세지 않게) */
+  private suggest: SuggestStore | null = null
+  private suggestCache: { sig: string; list: SuggestCandidate[]; state: SuggestState } | null = null
 
   constructor(office: Office, handlers: () => OfficeHandlers) {
     this.office = office
@@ -253,6 +263,8 @@ export class Secretary {
       cardChanged: (card) => this.onCardChanged(card),
     })
     const loaded = db.loadSecretaryMessages(Date.now() - KEEP_DAYS * 86_400_000, MESSAGES_KEEP)
+    this.suggest = db.secretarySuggest()
+    setInterval(() => this.polishSuggestAlone(), SUGGEST_CHECK_MS).unref?.()
     this.summary = summaryAlive(db.secretarySummary(), Date.now(), KEEP_DAYS)
     if (!this.summary) db.saveSecretarySummary(null)
     for (const m of loaded) {
@@ -518,36 +530,80 @@ export class Secretary {
     const seenAt = db.secretarySeenAt()
     db.saveSecretarySeenAt(now)
     const snap = this.office.snapshot()
-    if (!briefDue({ isEnabled: snap.settings.isSecretaryBriefOn, seenAt, now }) || seenAt === null) return
-    const brief = collectBrief(snap, seenAt, now)
-    if (isBriefEmpty(brief)) return
+    const isDue = briefDue({ isEnabled: snap.settings.isSecretaryBriefOn, seenAt, now })
+    const brief = isDue && seenAt !== null ? collectBrief(snap, seenAt, now) : null
+    if (!brief || seenAt === null || isBriefEmpty(brief)) return void this.polish(null)
     const ids = approvalCardIds(snap.staff.flatMap((s) => s.approvals))
     // 앱이 쓴 요약을 먼저 보이고, AI가 다듬은 줄이 오면 같은 말풍선을 바꾼다
     const msg = this.add({ role: 'secretary', text: briefText(brief, now, now - seenAt), isBrief: true })
     if (ids.length) this.add({ role: 'secretary', text: '', approvalIds: ids })
-    void this.polishBrief(msg.id, brief, now, now - seenAt)
+    void this.polish({ msgId: msg.id, brief, now, gapMs: now - seenAt })
   }
 
-  /** 끝난 일·막힌 일 줄을 가장 값싼 모델 한 번으로 다듬는다. 한도·실패·시간 초과·이상한 답이면 앱이 쓴 요약이 그대로 남는다 */
-  private async polishBrief(msgId: number, brief: Brief, now: number, gapMs: number) {
+  /** 예시 칸 제안 (스냅샷을 만드는 중에 불린다). 업무·언어가 그대로면 앞서 뽑은 것을 쓴다 */
+  suggestions(snap: OfficeSnapshot): SuggestState {
+    const now = Date.now()
+    const held = snap.planHold?.items.map((h) => h.id).join() ?? ''
+    const queued = snap.staff.map((s) => `${s.id}:${s.queuedTaskIds?.join() ?? ''}`).join()
+    const work = snap.tasks.map((x) => `${x.id}${x.status}${x.updatedAt}${x.failure?.at ?? ''}`).join()
+    const sig = [getLang(), Math.floor(now / SUGGEST_FRESH_MS), snap.schedules.length, held, queued, work].join('|')
+    if (this.suggestCache?.sig !== sig) {
+      const list = collectSuggestions(snap, now)
+      this.suggestCache = { sig, list, state: suggestState(list, this.suggest, !snap.tasks.some((x) => !x.isPractice)) }
+    }
+    return this.suggestCache.state
+  }
+
+  /** 오후까지 비서를 안 열어 요약과 합치지 못한 날 — 제안만 따로 한 번 */
+  private polishSuggestAlone() {
+    if (new Date().getHours() < SUGGEST_ALONE_HOUR) return
+    const { planHold } = this.office.snapshot()
+    if (!planHold?.isHeld) void this.polish(null)
+  }
+
+  /**
+   * 가장 값싼 모델 한 번으로 매일 요약의 끝난 일·막힌 일 줄과 예시 칸 제안을 함께 다듬는다.
+   * 제안은 하루 한 번 이하, 새 후보가 있을 때만. 한도·실패·시간 초과·이상한 답이면 앱이 쓴 글이 그대로 남는다
+   */
+  private async polish(work: { msgId: number; brief: Brief; now: number; gapMs: number } | null) {
+    if (this.isLimited()) return
     const lang = getLang()
-    const prompt = polishPrompt(brief, lang)
-    if (!prompt || this.isLimited()) return
+    const now = Date.now()
+    this.office.snapshot() // 후보를 지금 기록으로
+    const list = this.suggestCache?.list ?? []
+    const isSuggest = suggestDue(list, this.suggest, now, lang)
+    const briefPrompt = work && polishPrompt(work.brief, lang)
+    if (!briefPrompt && !isSuggest) return
+    // 부르기 전에 적는다 — 실패하거나 앱을 껐다 켜도 오늘은 다시 부르지 않는다
+    if (isSuggest) this.saveSuggest(markAsked(list, this.suggest, now, lang))
+    const prompt = [briefPrompt, isSuggest && suggestPrompt(list, lang)].filter(Boolean).join('\n\n')
+    const system = !briefPrompt ? SUGGEST_ONLY_SYSTEM : isSuggest ? `${POLISH_SYSTEM}\n\n${SUGGEST_SYSTEM}\n모든 번호를 JSON 배열 하나에 담습니다.` : POLISH_SYSTEM
     const abort = new AbortController()
     const timer = setTimeout(() => abort.abort(), BRIEF_TIMEOUT_MS)
     timer.unref?.()
     try {
-      const r = await askOnce({ prompt, system: POLISH_SYSTEM, tier: 'light', cwd: app.getPath('userData'), abortController: abort })
+      const r = await askOnce({ prompt, system, tier: 'light', cwd: app.getPath('userData'), abortController: abort })
       db.insertUsage(SECRETARY_ID, r.costUsd, r.tokensIn, r.tokensOut)
+      if (abort.signal.aborted) return
+      if (isSuggest && this.suggest) {
+        this.saveSuggest({ ...this.suggest, lines: { ...this.suggest.lines, ...parseSuggest(list, r.text) } })
+        this.changed()
+      }
       // 그사이 언어를 바꿨으면 두 언어가 섞이므로 버린다. 대화를 지웠으면 patchMessage가 아무것도 안 한다
-      const polished = parsePolish(brief, r.text)
-      if (abort.signal.aborted || !polished.size || getLang() !== lang) return
-      this.patchMessage(msgId, { text: maskSecrets(briefText(brief, now, gapMs, polished)) })
+      const polished = work && parsePolish(work.brief, r.text)
+      if (!work || !polished?.size || getLang() !== lang) return
+      this.patchMessage(work.msgId, { text: maskSecrets(briefText(work.brief, work.now, work.gapMs, polished)) })
     } catch (e) {
       console.error('[secretary] brief', e)
     } finally {
       clearTimeout(timer)
     }
+  }
+
+  private saveSuggest(s: SuggestStore) {
+    this.suggest = s
+    this.suggestCache = null
+    db.saveSecretarySuggest(s)
   }
 
   /** 대화 지우기: 화면 대화와 세션 문맥을 비운다 (사용량 기록은 남는다) */

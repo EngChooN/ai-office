@@ -40,6 +40,8 @@ import { ExampleShelf } from '../examples/ExampleCards'
 import { FirstHint } from '../FirstHint'
 import { RefineBar } from '../work/RefineBar'
 import { toOneLine } from '@shared/refineFilePlanUi'
+import { suggestAsk, suggestLabel } from '@shared/suggest'
+import { useSuggestions } from '../useSuggestions'
 
 type Sel = { kind: 'pending'; key: string } | { kind: 'running'; staffId: string } | { kind: 'done'; taskId: string }
 type Tab = 'today' | 'done'
@@ -652,12 +654,20 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden, isPhon
     { label: t('today.try.ex2'), fill: t('today.try.fill2') },
     { label: t('today.try.ex3'), fill: t('today.try.fill3') },
   ]
-  const examples = isPracticeAsk ? allExamples.slice(0, 1) : allExamples
+  const fixed: { key: string; label: string; fill: string; staffId?: string | null }[] = (isPracticeAsk ? allExamples.slice(0, 1) : allExamples).map((ex) => ({ key: ex.label, ...ex }))
+  // 일을 맡겨 본 사람에게는 고정 예시 대신 기록에서 뽑은 제안 (없으면 칸을 숨긴다)
+  const suggestions = useSuggestions({ max: 3 })
+  const examples = suggestions ? suggestions.map((s) => ({ key: s.key, label: suggestLabel(s), fill: toOneLine(suggestAsk(s)), staffId: s.staffId })) : fixed
+  const pick = (ex: (typeof examples)[number]) => {
+    setText(ex.fill)
+    // 하던 직원이 이어서 하게 (그 사이 나간 직원이면 고른 사람 그대로)
+    if (ex.staffId && real.some((s) => s.id === ex.staffId)) setAssignee(ex.staffId)
+  }
   // 예시로 채운 글 그대로면 '초안만 작성' 표시 (보내야 시작)
-  const isExampleText = examples.some((ex) => ex.fill === text.trim())
+  const isExampleText = fixed.some((ex) => ex.fill === text.trim())
   const send = async () => {
     const body = text.trim()
-    if (!body || !target || (isPracticeAsk && body !== examples[0].fill)) return
+    if (!body || !target || (isPracticeAsk && body !== fixed[0].fill)) return
     setIsBusy(true)
     try {
       await window.office.createTask({ title: body.split('\n')[0].slice(0, 80), detail: body, teamId: target.teamId, assigneeId: target.id, start: true })
@@ -688,12 +698,12 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden, isPhon
                 <FirstHint id="today" target="today-ask" sides={['right', 'below', 'above']} />
                 {/* 연습 맡기기 걸음은 예시 버튼부터 눌러야 해서(입력칸은 읽기 전용) 예시~맡기기 버튼을 한 강조로 묶는다. 간격은 바깥 묶음 그대로 */}
                 <div data-tour="today-ask-group" className="flex flex-col gap-[inherit]">
-                  {!isExamplesHidden && (
+                  {(!isExamplesHidden || suggestions) && examples.length > 0 && (
                     <>
-                      <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t('today.try.hint')}</div>
+                      <div className="text-muted-foreground phone:text-base text-xs font-semibold">{t(suggestions ? 'suggest.head' : 'today.try.hint')}</div>
                       <div className="flex flex-wrap gap-2">
                         {examples.map((ex) => (
-                          <Button key={ex.label} variant="outline" className="h-auto min-h-10 text-left whitespace-normal" onClick={() => setText(ex.fill)}>
+                          <Button key={ex.key} variant="outline" className="h-auto min-h-10 text-left whitespace-normal [overflow-wrap:anywhere]" onClick={() => pick(ex)}>
                             {ex.label}
                           </Button>
                         ))}
@@ -716,11 +726,11 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden, isPhon
                       <SendIcon /> {t('today.try.send', { name: target?.name ?? '' })}
                     </Button>
                   </div>
-                  {isExamplesHidden && isPhoneExamples && (
+                  {isExamplesHidden && isPhoneExamples && !suggestions && (
                     <div className="phone:flex hidden flex-col gap-2">
                       <div className="text-muted-foreground text-base font-semibold">{t('today.try.hintPhone')}</div>
                       {examples.map((ex) => (
-                        <Button key={ex.label} variant="outline" size="lg" className="text-foreground h-auto min-h-12 w-full justify-start text-left text-base font-normal whitespace-normal" onClick={() => setText(ex.fill)}>
+                        <Button key={ex.key} variant="outline" size="lg" className="text-foreground h-auto min-h-12 w-full justify-start text-left text-base font-normal whitespace-normal" onClick={() => pick(ex)}>
                           {ex.label}
                         </Button>
                       ))}

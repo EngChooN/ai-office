@@ -14,6 +14,8 @@ import { ConfirmCard } from './ConfirmCard'
 import { EditCompareCard } from './EditCompareCard'
 import { useDraft } from '@/lib/drafts'
 import { useSecretaryDraft } from './draft'
+import { useSuggestions } from '../useSuggestions'
+import { suggestAskSecretary, suggestLabel } from '@shared/suggest'
 import { SecretaryFace } from './SecretaryFace'
 import { QueuedBadge, useQueuePosition } from './QueuedBadge'
 import { fmtDate, t } from '@shared/i18n'
@@ -41,47 +43,45 @@ const timeText = (ts: number) => fmtDate(ts, HM)
 /** 칩에 넣을 카드 제목 — 길면 앞부분만 */
 const clipTitle = (title: string) => (title.length > 24 ? `${title.slice(0, 24)}…` : title)
 
-/** 예시 질문 (완료 기준 ★ 질문에서) — 이름이 들어가는 칩은 이 사무실 직원으로 채운다 */
-export function useExampleQuestions() {
+/** 빈 비서 화면의 칩 (버튼 이름 → 입력칸에 채울 글). 일을 맡겨 본 사람에게는 기록에서 뽑은 제안, 처음 쓰는 사람·연습 중에는 예시 질문. 빈 목록이면 칸을 숨긴다 */
+export function useSecretaryExamples(): { isSuggested: boolean; items: { key: string; label: string; fill: string }[] } {
   const staff = useOffice((s) => s.staff)
+  const suggestions = useSuggestions({ max: 3 })
   // 연습·빠른 대화 임시 직원은 예시에 이름을 쓰지 않는다
   const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
-  const qa = hired.find((s) => /QA|큐에이|테스트/i.test(s.role)) ?? hired[0]
   const designer = hired.find((s) => /디자/.test(s.role))
   // 방금 끝낸 확인 카드가 있으면 이어 묻기 칩을 앞에 (시안 done: "배너 진행 상황 알려 줘")
   const lastCard = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).messages.findLast((m) => m.card?.kind === 'confirm')?.card)
   const doneTitle = lastCard?.status === 'done' ? clipTitle(lastCard.title) : ''
-  const follow = doneTitle ? [t('v2sec.follow.progress', { title: doneTitle }), t('v2sec.follow.next')] : []
-  return [
-    ...follow,
-    t('secretary.ex.status'),
-    t('secretary.ex.approvals'),
-    t('secretary.ex.overnight'),
-    t('secretary.ex.hire'),
-    designer ? t('secretary.ex.designNamed', { name: designer.name }) : t('secretary.ex.design'),
-    qa ? t('secretary.ex.guideNamed', { name: qa.name }) : t('secretary.ex.guide'),
-  ]
+  const asIs = (texts: string[]) => texts.map((x) => ({ key: x, label: x, fill: x }))
+  const follow = asIs(doneTitle ? [t('v2sec.follow.progress', { title: doneTitle }), t('v2sec.follow.next')] : [])
+  if (suggestions) return { isSuggested: true, items: [...follow, ...suggestions.map((s) => ({ key: s.key, label: suggestLabel(s), fill: suggestAskSecretary(s) }))].slice(0, 4) }
+  const fixed = [t('secretary.ex.status'), t('secretary.ex.approvals'), t('secretary.ex.overnight'), t('secretary.ex.hire'), designer ? t('secretary.ex.designNamed', { name: designer.name }) : t('secretary.ex.design')]
+  return { isSuggested: false, items: [...follow, ...asIs(fixed)].slice(0, 4) }
 }
 
-/** 예시 질문 칩 4개 줄 (시안 .chiprow: 줄바꿈). 대화가 없을 때만 — 비서 첫 화면·빠른 비서 빈 화면.
+/** 칩 줄 (시안 .chiprow: 줄바꿈). 대화가 없을 때만 — 비서 첫 화면·빠른 비서 빈 화면. 누르면 입력칸에 채우기만 하고 보내지 않는다.
  *  대화 중 입력줄 위 칩은 12-06 대표 지적(공간 낭비)으로 없앴다 */
-export function ExampleChips({ className }: { className?: string }) {
-  const questions = useExampleQuestions().slice(0, 4)
-  const isBusy = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).isBusy)
+export function ExampleChips({ className, onPick }: { className?: string; onPick: (text: string) => void }) {
+  const { isSuggested, items } = useSecretaryExamples()
+  if (!items.length) return null
+  const head = t(isSuggested ? 'suggest.head' : 'v2sec.quick.faq')
   return (
-    <div role="group" aria-label={t('v2sec.quick.faq')} className={cn('flex flex-wrap gap-2', className)}>
-      {questions.map((q) => (
-        // 처음 화면의 출발점 단추 — 유리 알약 (25절 4번), 크기는 칩 그대로
-        <button
-          key={q}
-          type="button"
-          disabled={isBusy}
-          className="glass-field inline-flex h-auto min-h-9 max-w-full shrink-0 items-center rounded-(--r-pill) border-0 px-4 py-1.5 text-[13px] font-semibold whitespace-normal text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed disabled:text-muted-foreground phone:min-h-12 phone:text-base"
-          onClick={() => void window.office.secretaryAsk(q)}
-        >
-          {q}
-        </button>
-      ))}
+    <div className={cn('flex flex-col gap-2', className)}>
+      <span className="text-muted-foreground text-xs font-bold phone:text-base">{head}</span>
+      <div role="group" aria-label={head} className="flex flex-wrap gap-2 [justify-content:inherit]">
+        {items.map((x) => (
+          // 처음 화면의 출발점 단추 — 유리 알약 (25절 4번), 크기는 칩 그대로
+          <button
+            key={x.key}
+            type="button"
+            className="glass-field inline-flex h-auto min-h-9 max-w-full shrink-0 items-center rounded-(--r-pill) border-0 px-4 py-1.5 text-left text-[13px] font-semibold whitespace-normal text-foreground [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid phone:min-h-12 phone:text-base"
+            onClick={() => onPick(x.fill)}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

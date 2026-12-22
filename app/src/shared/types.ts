@@ -15,6 +15,7 @@ import type { CancelSentResult, SentItem, SentRef, WorkSteps } from './workSteps
 import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
 import type { PlanHoldState } from './planHold'
+import type { SuggestState } from './suggest'
 import type { ChangeSummary } from './changeSummary'
 import type { ChatTargetPreview, TaskThreadPage } from './taskThread'
 import type { ApprovalRule, ApprovalRuleDraft } from './approvalRules'
@@ -1370,6 +1371,8 @@ export interface OfficeSnapshot {
   autoApprove: AutoApproveState
   /** 비서 대화·확인 카드 (옛 main이면 비어 있을 수 있다) — 휴대폰 앱도 스냅샷으로 같이 받는다 */
   secretary?: SecretaryState
+  /** 예시 칸에 보일 기록 맞춤 제안 (옛 main이면 없다 → 고정 예시) */
+  suggest?: SuggestState
   /** 직원별 /명령어 자동완성 목록 (세션을 연 적 있는 직원만 — 없으면 loadStaffCommands로 불러온다). 막힌 기본 명령은 이미 빠져 있다 */
   staffCommands?: Record<string, StaffCommand[]>
   /** 첫 업무 튜토리얼 진행 상태 (옛 main이면 없다) */

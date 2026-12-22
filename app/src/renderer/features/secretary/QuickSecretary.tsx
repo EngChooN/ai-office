@@ -59,6 +59,7 @@ export function QuickSecretary() {
   const [hasMoreBelow, setHasMoreBelow] = useState(false)
   const sendMode = useSecretarySendMode()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!isOpen) return
     setSince(Date.now())
@@ -135,6 +136,7 @@ export function QuickSecretary() {
         <label className={cn('bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5', !sendMode.isBusy ? 'phone:h-12' : 'short:h-12 portrait:h-auto portrait:flex-wrap portrait:gap-y-0 portrait:rounded-[24px] portrait:pb-1')}>
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <input
+            ref={inputRef}
             autoFocus
             role="combobox"
             aria-expanded={hits.length > 0}
@@ -219,11 +221,13 @@ export function QuickSecretary() {
               </>
             )}
             {!q && !hasTalk && (
-              // 비어 있을 때: 자주 묻는 것 칩 (시안엔 없지만 처음 쓰는 사람의 출발점으로 둔다)
-              <div className="flex flex-col gap-2">
-                <span className="text-muted-foreground text-xs font-bold phone:text-base">{t('v2sec.quick.faq')}</span>
-                <ExampleChips />
-              </div>
+              // 비어 있을 때: 기록에서 뽑은 제안 (처음 쓰는 사람은 자주 묻는 것)
+              <ExampleChips
+                onPick={(text) => {
+                  setQuery(text)
+                  inputRef.current?.focus()
+                }}
+              />
             )}
             {hasTalk && (
               <>

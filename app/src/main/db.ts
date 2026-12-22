@@ -9,6 +9,7 @@ import type { KnowledgeEntry } from '../shared/knowledge'
 import { sanitizeMemoLines, type MemoLink, type MemoNote, type MemoSentLine } from '../shared/memo'
 import type { GalleryEntry, Praise } from '../shared/gallery'
 import type { UnreadReports } from '../shared/unreadReports'
+import type { SuggestStore } from './secretarySuggest.ts'
 import { LANGS, t as tDict, tr, type I18nArg, type I18nText, type TKey } from '../shared/i18n/index.ts'
 import { app } from 'electron'
 import path from 'node:path'
@@ -1492,6 +1493,22 @@ export function secretarySeenAt(): number | null {
 
 export function saveSecretarySeenAt(ts: number) {
   run("INSERT INTO setting (key, value) VALUES ('secretaryBriefSeenAt', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(ts))
+}
+
+/** 예시 칸 제안: AI가 다듬은 글과 마지막으로 부른 날 (main/secretarySuggest.ts) */
+export function secretarySuggest(): SuggestStore | null {
+  const raw = get<{ value: string }>("SELECT value FROM setting WHERE key = 'secretarySuggest'")?.value
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as Partial<SuggestStore>
+    return typeof v.day === 'string' && typeof v.lang === 'string' && Array.isArray(v.seen) && v.lines && typeof v.lines === 'object' ? (v as SuggestStore) : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSecretarySuggest(s: SuggestStore) {
+  run("INSERT INTO setting (key, value) VALUES ('secretarySuggest', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(s))
 }
 
 export function clearSecretaryMessages() {

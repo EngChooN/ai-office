@@ -14,6 +14,8 @@ import { commandDescription, commandItem, manualItem, SlashMenu, usePersonalManu
 import { matchCommands, runsOnEnter } from '@shared/slashCommands'
 import { manualLabel } from '@shared/manualName'
 import { useOffice } from '@/store'
+import { suggestAsk, suggestLabel } from '@shared/suggest'
+import { useSuggestions } from './useSuggestions'
 import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, ChatTaskTarget, Lab, Staff, Team } from '@shared/types'
 import { reportKindOf } from '@shared/types'
 import { chatApprovalView } from '@shared/chatApproval'
@@ -323,8 +325,12 @@ function RoomHello({ room }: { room: RoomInfo | undefined }) {
   const lead = useOffice((s) => (room?.leadId ? s.staff.find((x) => x.id === room.leadId) : undefined))
   const setChatDraft = useOffice((s) => s.setChatDraft)
   // 구성원 수는 리더 빼고 (시안 '리더 백서버 · 구성원 2명')
-  const count = useRoomPeople(room).filter((s) => s.id !== room?.leadId).length
-  const examples = [t('talk.hello.ex1'), t('talk.hello.ex2')]
+  const people = useRoomPeople(room)
+  const count = people.filter((s) => s.id !== room?.leadId).length
+  // 이 방 직원이 하던 일에서 뽑은 제안. 처음 쓰는 사람·연습 중이면 고정 예시, 없으면 숨김
+  const staffIds = useMemo(() => (room ? new Set(people.map((s) => s.id)) : undefined), [people, room])
+  const suggestions = useSuggestions({ max: 3, staffIds })
+  const examples = suggestions ? suggestions.map((s) => ({ key: s.key, label: suggestLabel(s), fill: suggestAsk(s) })) : [t('talk.hello.ex1'), t('talk.hello.ex2')].map((x) => ({ key: x, label: x, fill: x }))
   // 시스템 줄 (시안 chat-line): 대표가 만든 단체방 / 팀·프로젝트마다 저절로 생긴 방 + 리더·구성원 수. 만든 시각은 데이터에 없어 날짜 줄은 뺀다
   const made = room?.kind === 'group'
   const systemLine = !room ? null : lead ? t(made ? 'talk.hello.madeLead' : 'talk.hello.autoLead', { name: lead.name, count }) : t(made ? 'talk.hello.made' : 'talk.hello.auto', { count })
@@ -334,13 +340,16 @@ function RoomHello({ room }: { room: RoomInfo | undefined }) {
       {lead ? <Avatar avatar={lead.avatar} name={lead.name} teamId={lead.teamId} className="size-12 rounded-full" /> : <span className="bg-sel text-primary inline-flex size-12 items-center justify-center rounded-full"><UsersIcon className="size-6" /></span>}
       <h3 className="m-0 text-base leading-6 font-bold max-md:text-lg">{t('talk.hello.title')}</h3>
       <p className="text-muted-foreground m-0 text-[13px] leading-5 max-md:text-base max-md:leading-6">{lead ? t('talk.hello.descLead', { name: lead.name }) : t('talk.hello.desc')}</p>
-      <div className="flex flex-wrap justify-center gap-2">
-        {examples.map((x) => (
-          <button key={x} type="button" onClick={() => setChatDraft(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
-            {x}
-          </button>
-        ))}
-      </div>
+      {suggestions && examples.length > 0 && <p className="text-muted-foreground m-0 mt-2 text-xs leading-[18px] max-md:text-sm">{t('suggest.head')}</p>}
+      {examples.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {examples.map((x) => (
+            <button key={x.key} type="button" onClick={() => setChatDraft(x.fill)} className="bg-fill hover:bg-fill-hover min-h-10 max-w-full rounded-[24px] px-4 py-1.5 text-[13px] font-semibold [overflow-wrap:anywhere] max-md:min-h-12 max-md:text-sm">
+              {x.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

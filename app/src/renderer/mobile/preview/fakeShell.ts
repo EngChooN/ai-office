@@ -7,6 +7,7 @@
 import { codexExitText } from '../../../shared/codexExit.ts'
 import { APP_VERSION } from '@/lib/changelog'
 import { companyFromXp, DEFAULT_EQUIPMENT, DEFAULT_SETTINGS, type ArtifactInfo, type ArtifactRef, type ChatMessage, type LogEntry, type OfficeSnapshot, type Staff, type StaffFault, type WorkState } from '@shared/types'
+import type { Suggestion } from '@shared/suggest'
 import type { GridItem, SeatSetPart } from '@shared/iso/furniture'
 import type { GalleryEntry } from '@shared/gallery'
 import type { KnowledgeEntry, KnowledgeInput } from '@shared/knowledge'
@@ -426,6 +427,16 @@ if (params.get('fresh') === '1' || params.get('nostaff') === '1') {
   snapshot.meetings = []
   staff.forEach((s) => Object.assign(s, { approvals: [], status: 'idle', activity: '' }))
   if (params.get('nostaff') === '1') snapshot.staff = snapshot.staff.filter((s) => s.kind !== 'hired')
+}
+// ?suggest=1: 예시 칸에 기록에서 뽑은 제안 · ?suggest=none: 제안이 없어 칸을 숨긴 모습 (없으면 고정 예시)
+const suggestMode = params.get('suggest')
+if (suggestMode) {
+  const items: Suggestion[] = [
+    { key: 'a', kind: 'stuck', title: '반품 문의 답장 쓰기', staffId: 's2' },
+    { key: 'b', kind: 'repeat', title: '주간 매출 보고서 정리', staffId: 's3', instruction: '주간 매출 보고서 정리. 상품별로 표를 만들어 주세요' },
+    { key: 'c', kind: 'next', title: '지난달 판매 순위 정리', staffId: 's4' },
+  ]
+  Object.assign(snapshot, { suggest: { isFirst: false, items: suggestMode === 'none' ? [] : items } })
 }
 // ?capa=: 직원 둘을 GPT 직원으로 (서비스 연결의 GPT 직원 막기·안내 확인, 백엔드 R4)
 if (params.get('capa')) staff.filter((x) => x.id === 's4' || x.id === 's9').forEach((x) => Object.assign(x, { provider: 'codex' }))

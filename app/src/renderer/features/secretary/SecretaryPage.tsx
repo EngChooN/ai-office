@@ -21,6 +21,7 @@ import { ExampleChips, SecretaryComposer, SecretaryMessages, SecretarySearch, ty
 import { useFindShortcut } from '../ChatExtras'
 import { RoomBackButton, RoomTitlePill } from '../talkKit'
 import { SecretaryFace } from './SecretaryFace'
+import { requestSecretaryDraft } from './draft'
 import { CanHelpCard, CardShelf, useShelf } from './CardShelf'
 import { NOT_REPEATABLE } from './cardView'
 import { resultViewOf } from './ConfirmCard'
@@ -37,7 +38,7 @@ function Empty() {
       <SecretaryFace className="size-12" />
       <h4 className="mt-3 mb-1 text-lg leading-[26px] font-bold">{t('secretary.empty.title')}</h4>
       <p className="text-muted-foreground text-sm leading-[22px] phone:text-base phone:leading-6">{t('v2sec.empty.desc')}</p>
-      <ExampleChips className="mt-4 justify-center" />
+      <ExampleChips className="mt-4 items-center justify-center" onPick={requestSecretaryDraft} />
     </div>
   )
 }

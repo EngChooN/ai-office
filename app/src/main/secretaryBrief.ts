@@ -68,7 +68,7 @@ export type BriefSnap = Pick<OfficeSnapshot, 'tasks' | 'staff'> & Partial<Pick<O
 // ── 글 다듬기 (규칙) ──────────────────────────────────
 
 /** 비밀값을 가린 뒤 링크·서식 기호를 걷어 낸 한 줄. 가리기 전에 자르면 토큰 앞부분이 남으므로 순서를 바꾸지 않는다 */
-function plain(raw: string): string {
+export function plain(raw: string): string {
   return maskSecrets(raw)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[`*#<>[\]|~\\]/g, '')
@@ -76,7 +76,7 @@ function plain(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
-const clip = (s: string, n: number) => ([...s].length > n ? `${[...s].slice(0, n - 1).join('').trimEnd()}…` : s)
+export const clip = (s: string, n: number) => ([...s].length > n ? `${[...s].slice(0, n - 1).join('').trimEnd()}…` : s)
 
 /** 저장 번호·파일 이름·주소·코드처럼 개발 말이 든 글인가 */
 const DEV_WORDS = [
@@ -123,17 +123,22 @@ export function finishedAt(task: Pick<Task, 'updatedAt' | 'history'>): number {
 
 const link = (label: string, view: string) => `[${label}](#view=${view})`
 
+/** 카드 id → 대표가 시킨 맨 위 카드. 기획이 대신 처리한 카드(absorbedIds)도 그 기획으로 묶는다 */
+export function topOfTasks(tasks: readonly Task[]): (id: string) => Task | undefined {
+  const byId = new Map(tasks.map((x) => [x.id, x]))
+  const absorbedBy = new Map(tasks.flatMap((x) => (x.plan?.absorbedIds ?? []).map((id) => [id, x.id] as const)))
+  return (id) => {
+    const top = topTaskId(id, (x) => byId.get(x))
+    return byId.get(topTaskId(absorbedBy.get(top) ?? top, (x) => byId.get(x)))
+  }
+}
+
 /** 스냅샷에서 요약에 담을 것을 모은다 (조회만 — 지어내지 않는다) */
 export function collectBrief(snap: BriefSnap, since: number, now: number): Brief {
   const nameOf = (id: string | null | undefined) => plain(snap.staff.find((s) => s.id === id)?.name ?? '')
   const tasks = snap.tasks.filter((x) => !x.isPractice)
   const byId = new Map(tasks.map((x) => [x.id, x]))
-  // 기획이 대신 처리한 카드(absorbedIds)도 그 기획 한 줄로 묶는다
-  const absorbedBy = new Map(tasks.flatMap((x) => (x.plan?.absorbedIds ?? []).map((id) => [id, x.id] as const)))
-  const topOf = (id: string): Task | undefined => {
-    const top = topTaskId(id, (x) => byId.get(x))
-    return byId.get(topTaskId(absorbedBy.get(top) ?? top, (x) => byId.get(x)))
-  }
+  const topOf = topOfTasks(tasks)
   const title = (x: Pick<Task, 'title'>) => clip(plain(x.title), TITLE_MAX)
 
   // 끝난 일: 대표가 시킨 일(맨 위 카드)만. 하위 업무는 위 일이 끝나야 나온다
@@ -286,7 +291,7 @@ export function polishPrompt(b: Brief, lang: Lang = getLang()): string | null {
   return [`쓸 언어: ${LANG_NAMES[lang]}`, ...docs].join('\n\n')
 }
 
-const digits = (s: string) => s.match(/\d+(?:[.,]\d+)*/g) ?? []
+export const digits = (s: string) => s.match(/\d+(?:[.,]\d+)*/g) ?? []
 
 /**
  * AI 답을 줄마다 검사해 쓸 만한 것만 (번호 → 글). 아는 번호이고, 길이가 맞고, 링크·개발 말이 없고, 자료에 없는 숫자가 없어야 한다.

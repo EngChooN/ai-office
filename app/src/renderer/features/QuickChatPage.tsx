@@ -14,6 +14,8 @@ import { useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { useOffice } from '@/store'
+import { suggestAsk, suggestLabel, type SuggestPick } from '@shared/suggest'
+import { useSuggestions } from './useSuggestions'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { AiProvider, ChatMessage, QuickChatStats, Staff } from '@shared/types'
 import { isLongAnswer, quickRoomId } from '@shared/quickChat'
@@ -245,6 +247,8 @@ function LoadingConv() {
   )
 }
 
+const QUICK_PICK: SuggestPick = { max: 3, kinds: ['repeat'] }
+
 /** 대화를 고르지 않았을 때 (빈 화면·처음): 어떤 AI와 + 예시 칩 + 입력칸에서 바로 시작. 실패하면 이유·다시 시도·다른 AI */
 function StartPanel() {
   const defaultApproval = useOffice((s) => s.settings.quickApproval ?? 'ask')
@@ -254,7 +258,9 @@ function StartPanel() {
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<{ engine: AiProvider; reason: string; raw: string } | null>(null)
   const { status } = useProviders(true)
-  const examples = [t('talk.quick.ex1'), t('talk.quick.ex2'), t('talk.quick.ex3')]
+  // 임시 직원은 앞서 하던 일을 모르므로 '자주 시키는 일'만 권한다
+  const suggestions = useSuggestions(QUICK_PICK)
+  const examples = suggestions ? suggestions.map((s) => ({ key: s.key, label: suggestLabel(s), fill: suggestAsk(s) })) : [t('talk.quick.ex1'), t('talk.quick.ex2'), t('talk.quick.ex3')].map((x) => ({ key: x, label: x, fill: x }))
   const fail = (p: AiProvider, reason: string, question: string, raw = '') => {
     setError({ engine: p, reason, raw })
     showToast({ kind: 'err', title: t('talk.quick.startFailToast'), desc: t('talk.quick.startFailToastDesc'), actions: [{ label: t('talk.quick.retry'), onClick: () => void start(question, p) }] })
@@ -322,14 +328,16 @@ function StartPanel() {
           <>
             <h2 className="m-0 text-lg leading-[26px] font-[650]">{t('talk.quick.whoTitle')}</h2>
             {who(provider)}
-            <div className="flex flex-wrap gap-2">
-              {examples.map((x) => (
-                // 예시 알약 = 칩과 같은 유리(data-slot="chip", 86절 D2)
-                <button key={x} type="button" data-slot="chip" onClick={() => setText(x)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
-                  {x}
-                </button>
-              ))}
-            </div>
+            {examples.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {examples.map((x) => (
+                  // 예시 알약 = 칩과 같은 유리(data-slot="chip", 86절 D2)
+                  <button key={x.key} type="button" data-slot="chip" onClick={() => setText(x.fill)} className="bg-fill hover:bg-fill-hover min-h-10 rounded-full px-4 text-left text-[13px] font-semibold max-md:min-h-12 max-md:text-sm">
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
         {files.files.length > 0 && <DraftAttachments files={files.files} onRemove={files.remove} />}

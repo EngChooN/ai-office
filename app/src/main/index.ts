@@ -460,6 +460,7 @@ app.whenReady().then(async () => {
   serveArtifacts()
   secretary = new Secretary(office, () => handlers!)
   office.secretaryState = () => secretary?.state()
+  office.suggestState = (snap) => secretary?.suggestions(snap)
   office.answerWhileAway = (staff, questions) => secretary!.answerWhileAway(staff, questions)
   createPeer()
   remote = createRemote()
