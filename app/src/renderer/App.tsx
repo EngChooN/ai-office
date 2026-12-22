@@ -16,6 +16,8 @@ import { NavTabs } from '@/features/NavTabs'
 import { NAV_GROUP_DEFS, groupOfView, showsTabRow } from '@/features/navGroups'
 import { Sidebar, SidebarToggle } from '@/features/Sidebar'
 import { StaffPanel } from '@/features/StaffPanel'
+import { BrowserPane } from '@/features/browserPane/BrowserPane'
+import { BrowserBand } from '@/features/browserPane/BrowserBand'
 import { LevelUp } from '@/features/LevelUp'
 import { DemoStage } from '@/features/DemoStageHost'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
@@ -182,6 +184,7 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
           {!isWorkMode && <DemoLiveBand />}
+          {!IS_REMOTE_SCREEN && <BrowserBand />}
           {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}
           {isLoaded && !staff.some((s) => !s.isQuick) && view !== 'dashboard' && <EmptyOfficeHint />}
           {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
@@ -197,6 +200,8 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
             </PageTabsProvider>
           </div>
         </main>
+        {/* 직원 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 이 PC 앱 창에만 */}
+        {!IS_REMOTE_SCREEN && <BrowserPane />}
         <StaffPanel />
       </div>
       {children}

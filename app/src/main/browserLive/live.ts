@@ -1,0 +1,578 @@
+import crypto from 'node:crypto'
+import { keepCookieCopy } from './cookieCopy.ts'
+import type { BrowserDialog, BrowserFrame, BrowserInput, BrowserNav, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
+import { toWebUrl } from '../../shared/browserView.ts'
+import { findChrome, launchChrome, type Chrome } from './chrome.ts'
+import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
+import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
+
+// 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다.
+// 중계 그림은 받는 대로 화면에 넘기고 앱 뒤쪽에는 한 장도 남기지 않는다 (파일·기록 없음)
+
+/** 페이지가 이보다 좁게 그려지면 휴대폰 모양으로 바뀌는 사이트가 많아, 좁은 칸에서는 줄여서 보여 준다 */
+const MIN_PAGE_WIDTH = 960
+/** 직원 도구가 떨어지고 아무도 안 보면 이만큼 뒤에 크롬을 끈다 */
+const IDLE_CLOSE_MS = 3 * 60_000
+const JPEG_QUALITY = 72
+
+export interface BrowserLiveHooks {
+  changed(states: BrowserViewState[]): void
+  frame(frame: BrowserFrame): void
+  select(select: BrowserSelect): void
+  /** 대표가 조작을 시작·끝냈다 (끝낼 때는 기다리던 직원 도구를 풀기 직전) */
+  taken(staffId: string): void
+  given(staffId: string): void
+  pickFiles(isMultiple: boolean): Promise<string[]>
+  /** 대표가 조작 중이라 막힌 직원 도구가 받는 말 */
+  lockedMessage(): string
+}
+
+type Wait = 'free' | 'waited' | 'cancelled'
+
+/** Input.dispatch* 의 마우스 이름 */
+const MOUSE_TYPE = { move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' } as const
+
+class StaffBrowser {
+  readonly staffId: string
+  readonly token = crypto.randomBytes(24).toString('base64url')
+  profile = ''
+  chrome: Chrome | null = null
+  mux: CdpMux | null = null
+  staffPeer: WsPeer | null = null
+  view: MuxHandle | null = null
+  owner: BrowserViewState['owner'] = 'staff'
+  place: BrowserViewState['place'] = 'inside'
+  tabs: BrowserTab[] = []
+  activeId: string | null = null
+  dialog: BrowserDialog | null = null
+  /** 보고 있는 탭의 세션 */
+  page: string | null = null
+  frameSize = { width: 0, height: 0 }
+  selectNode: string | null = null
+  isStarting = false
+  /** 켜기·끄기·옮기기는 한 번에 하나씩 */
+  work: Promise<unknown> = Promise.resolve()
+  /** 누르기·글자는 온 순서대로 */
+  inputs: Promise<unknown> = Promise.resolve()
+  waiters = new Set<() => void>()
+  /** 앱 화면이 보내고 답을 기다리는 명령 */
+  calls = new Map<number, (msg: CdpMsg) => void>()
+  idleTimer: NodeJS.Timeout | null = null
+
+  constructor(staffId: string) {
+    this.staffId = staffId
+  }
+}
+
+export class BrowserLive {
+  private readonly hooks: BrowserLiveHooks
+  private readonly exe: () => string | null
+  private readonly gate: WsGate
+  private browsers = new Map<string, StaffBrowser>()
+  private watched: { staffId: string; size: PaneSize } | null = null
+
+  constructor(hooks: BrowserLiveHooks, exe: () => string | null = () => findChrome()) {
+    this.hooks = hooks
+    this.exe = exe
+    this.gate = createWsGate((token) => this.open(token))
+  }
+
+  /** 직원 도구가 붙을 주소. 크롬이 없거나 문이 안 열렸으면 null (예전처럼 도구가 바깥 창을 띄운다). 크롬은 처음 붙을 때 켠다 */
+  endpoint(staffId: string, profile: string): string | null {
+    if (!this.exe()) return null
+    const b = this.browsers.get(staffId) ?? new StaffBrowser(staffId)
+    const url = this.gate.url(b.token)
+    if (!url) return null
+    this.browsers.set(staffId, b)
+    // 공용 로그인을 켜고 끄면 폴더가 바뀐다 — 켜져 있던 크롬은 옛 폴더를 쓰므로 끈다
+    if (b.profile && b.profile !== profile) void this.stop(b)
+    b.profile = profile
+    return url
+  }
+
+  states(): BrowserViewState[] {
+    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog }))
+  }
+
+  isUserControlling(staffId?: string): boolean {
+    return staffId ? this.browsers.get(staffId)?.owner === 'user' : [...this.browsers.values()].some((b) => b.owner === 'user')
+  }
+
+  /** 직원 차례가 올 때까지 기다린다. waited면 그사이 대표가 화면을 바꿨을 수 있다 */
+  waitTurn(staffId: string, signal: AbortSignal): Promise<Wait> {
+    const b = this.browsers.get(staffId)
+    if (b?.owner !== 'user') return Promise.resolve('free')
+    return new Promise((resolve) => {
+      const done = (r: Wait) => {
+        b.waiters.delete(free)
+        signal.removeEventListener('abort', cancel)
+        resolve(r)
+      }
+      const free = () => done('waited')
+      const cancel = () => done('cancelled')
+      if (signal.aborted) return resolve('cancelled')
+      b.waiters.add(free)
+      signal.addEventListener('abort', cancel)
+    })
+  }
+
+  take(staffId: string) {
+    const b = this.browsers.get(staffId)
+    if (!b?.chrome || b.owner === 'user') return
+    b.owner = 'user'
+    b.mux?.setLocked(true)
+    this.interceptFiles(b)
+    this.hooks.taken(staffId)
+    this.changed()
+  }
+
+  give(staffId: string) {
+    const b = this.browsers.get(staffId)
+    if (!b || b.owner !== 'user') return
+    b.owner = 'staff'
+    b.selectNode = null
+    // 대표가 누른 채 돌려준 키·단추가 남지 않게 쌓인 누르기는 버린다
+    b.inputs = Promise.resolve()
+    this.interceptFiles(b)
+    b.mux?.setLocked(false)
+    this.hooks.given(staffId)
+    for (const free of [...b.waiters]) free()
+    this.scheduleIdle(b)
+    this.changed()
+  }
+
+  /** 보고 있는 화면 하나만 중계한다 */
+  watch(staffId: string | null, size?: PaneSize) {
+    const before = this.watched && this.browsers.get(this.watched.staffId)
+    const next = staffId ? this.browsers.get(staffId) : undefined
+    this.watched = staffId && size ? { staffId, size } : null
+    if (before && before !== next) {
+      this.stopCast(before)
+      this.scheduleIdle(before)
+    }
+    if (next) this.startCast(next)
+  }
+
+  async move(staffId: string, place: BrowserViewState['place']) {
+    const b = this.browsers.get(staffId)
+    if (!b?.chrome || b.place === place) return
+    // 바깥 창으로 꺼내는 것은 대표가 직접 하려는 것이다 — 그동안 직원은 기다린다
+    if (place === 'window') this.take(staffId)
+    await this.queue(b, async () => {
+      if (!b.chrome || !b.mux) return
+      const urls = b.tabs.map((t) => t.url).filter((u) => /^https?:/.test(u))
+      const activeUrl = b.tabs.find((t) => t.id === b.activeId)?.url
+      // 창을 닫으면 사라지는 로그인 쿠키(만료 없는 것)만 메모리로 옮겨 싣는다. 나머지는 폴더에 남아 있다
+      const { cookies } = (await b.mux.call('Storage.getCookies')) as { cookies: Record<string, unknown>[] }
+      const session = cookies.filter((c) => c.session === true).map(({ size: _s, session: _n, expires: _e, ...c }) => c)
+      b.isStarting = true
+      this.changed()
+      try {
+        await this.shut(b)
+        b.place = place
+        await this.launch(b)
+        const mux = b.mux as CdpMux
+        if (session.length) await mux.call('Storage.setCookies', { cookies: session }).catch(() => {})
+        const blank = b.tabs.map((t) => t.id)
+        for (const url of urls) await mux.call('Target.createTarget', { url })
+        if (urls.length) for (const id of blank) await mux.call('Target.closeTarget', { targetId: id }).catch(() => {})
+        const back = b.tabs.find((t) => t.url === activeUrl)
+        if (back) await this.show(b, back.id)
+      } finally {
+        b.isStarting = false
+        this.changed()
+      }
+    })
+  }
+
+  async nav(staffId: string, nav: BrowserNav) {
+    const b = this.controlled(staffId)
+    if (!b?.page) return
+    if (nav.to === 'reload') return void this.page(b, 'Page.reload')
+    if (nav.to === 'url') {
+      const url = toWebUrl(nav.url)
+      if (url) this.page(b, 'Page.navigate', { url })
+      return
+    }
+    const h = await this.page(b, 'Page.getNavigationHistory')
+    if (!h) return
+    const entry = nav.to === 'entry' ? h.entries.find((e: { id: number }) => e.id === nav.id) : h.entries[h.currentIndex + (nav.to === 'back' ? -1 : 1)]
+    if (entry) this.page(b, 'Page.navigateToHistoryEntry', { entryId: entry.id })
+  }
+
+  async tab(staffId: string, action: BrowserTabAction) {
+    const b = this.browsers.get(staffId)
+    if (!b?.mux) return
+    // 다른 탭 구경은 조작이 아니다. 새로 열고 닫는 것은 대표 차례에만
+    if (action.do === 'show') return this.show(b, action.id)
+    if (b.owner !== 'user') return
+    if (action.do === 'close') return void (await b.mux.call('Target.closeTarget', { targetId: action.id }))
+    const { targetId } = await b.mux.call('Target.createTarget', { url: 'about:blank' })
+    await this.show(b, targetId)
+  }
+
+  async history(staffId: string): Promise<BrowserPageEntry[]> {
+    const b = this.browsers.get(staffId)
+    const h = b && (await this.page(b, 'Page.getNavigationHistory'))
+    if (!h) return []
+    return h.entries.map((e: { id: number; title: string; url: string }, i: number) => ({ id: e.id, title: e.title, url: e.url, isCurrent: i === h.currentIndex })).reverse()
+  }
+
+  answerDialog(staffId: string, isAccepted: boolean, text?: string) {
+    const b = this.controlled(staffId)
+    if (b?.dialog) this.page(b, 'Page.handleJavaScriptDialog', { accept: isAccepted, ...(text !== undefined ? { promptText: text } : {}) })
+  }
+
+  async choose(staffId: string, index: number) {
+    const b = this.controlled(staffId)
+    const objectId = b?.selectNode
+    if (!b || !objectId) return
+    b.selectNode = null
+    await this.page(b, 'Runtime.callFunctionOn', {
+      objectId,
+      functionDeclaration: 'function (i) { this.focus(); if (i < 0 || this.selectedIndex === i) return; this.selectedIndex = i; this.dispatchEvent(new Event("input", { bubbles: true, composed: true })); this.dispatchEvent(new Event("change", { bubbles: true })) }',
+      arguments: [{ value: Math.trunc(index) }],
+      userGesture: true,
+    })
+  }
+
+  async selectedText(staffId: string): Promise<string> {
+    const b = this.controlled(staffId)
+    const r = b && (await this.page(b, 'Runtime.evaluate', { expression: '(() => { const a = document.activeElement; return a && typeof a.selectionStart === "number" && a.type !== "password" ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection()) })()', returnByValue: true }))
+    return typeof r?.result?.value === 'string' ? r.result.value : ''
+  }
+
+  input(staffId: string, e: BrowserInput) {
+    const b = this.controlled(staffId)
+    if (!b?.page) return
+    b.inputs = b.inputs.then(() => (b.owner === 'user' ? this.dispatch(b, e) : undefined)).catch(() => {})
+  }
+
+  /** 직원이 나갔거나 앱을 끈다 */
+  async remove(staffId: string) {
+    const b = this.browsers.get(staffId)
+    if (!b) return
+    this.give(staffId)
+    this.browsers.delete(staffId)
+    await this.stop(b)
+  }
+
+  dispose() {
+    this.gate.close()
+    for (const b of this.browsers.values()) b.chrome?.drop()
+  }
+
+  // ── 켜고 끄기 ────────────────────────────────
+
+  private queue<T>(b: StaffBrowser, run: () => Promise<T>): Promise<T> {
+    const next = b.work.then(run, run)
+    b.work = next.catch(() => {})
+    return next
+  }
+
+  /** 직원 도구가 열쇠를 들고 왔다 */
+  private async open(token: string) {
+    const b = [...this.browsers.values()].find((x) => x.token === token)
+    if (!b || b.staffPeer) return null
+    await this.queue(b, async () => {
+      if (b.chrome) return
+      // 공용 로그인: 같은 폴더를 크롬 둘이 열 수 없다. 대표가 조작 중인 크롬은 빼앗지 않는다
+      for (const other of this.browsers.values()) {
+        if (other === b || other.profile !== b.profile || !other.chrome) continue
+        if (other.owner === 'user') throw new Error('profile in use')
+        await this.stop(other)
+      }
+      b.isStarting = true
+      b.place = 'inside'
+      this.changed()
+      try {
+        await this.launch(b)
+      } finally {
+        b.isStarting = false
+        this.changed()
+      }
+    })
+    const mux = b.mux
+    if (!mux || b.staffPeer) return null
+    if (b.idleTimer) clearTimeout(b.idleTimer)
+    return (peer: WsPeer) => {
+      b.staffPeer = peer
+      // 손님 자리가 만들어질 때까지 온 명령은 모아 둔다
+      const early: CdpMsg[] = []
+      let handle: MuxHandle | null = null
+      let isClosed = false
+      void mux.attach('staff', (msg) => peer.send(JSON.stringify(msg))).then(
+        (h) => {
+          if (isClosed) return h.detach()
+          handle = h
+          for (const m of early.splice(0)) h.send(m)
+        },
+        () => peer.close(),
+      )
+      return {
+        onText: (text: string) => {
+          const msg = JSON.parse(text) as CdpMsg
+          if (handle) handle.send(msg)
+          else early.push(msg)
+        },
+        onClose: () => {
+          isClosed = true
+          handle?.detach()
+          if (b.staffPeer === peer) b.staffPeer = null
+          this.scheduleIdle(b)
+        },
+      }
+    }
+  }
+
+  private async launch(b: StaffBrowser) {
+    const exe = this.exe()
+    if (!exe) throw new Error('no chrome')
+    keepCookieCopy(b.profile)
+    const mux: CdpMux = new CdpMux((msg) => chrome.send(msg), this.hooks.lockedMessage)
+    const chrome: Chrome = launchChrome({
+      exe,
+      profile: b.profile,
+      isHeadless: b.place === 'inside',
+      onMessage: (msg) => mux.receive(msg),
+      onExit: () => {
+        mux.dispose()
+        if (b.mux === mux) this.gone(b)
+      },
+    })
+    b.chrome = chrome
+    b.mux = mux
+    mux.setLocked(b.owner === 'user')
+    mux.onStaffTab = (id) => void (b.owner === 'staff' && b.activeId !== id && this.show(b, id))
+    b.view = await mux.attach('view', (msg) => this.onView(b, msg))
+    await this.viewCall(b, 'Target.setDiscoverTargets', { discover: true })
+    const first = b.tabs[0]
+    if (first && !b.activeId) await this.show(b, first.id)
+  }
+
+  /** 앱이 끄는 것 (옮기기 포함) */
+  private async shut(b: StaffBrowser) {
+    const { chrome, staffPeer } = b
+    if (!chrome) return
+    b.mux = null
+    staffPeer?.close()
+    await chrome.close()
+    this.clear(b)
+  }
+
+  private async stop(b: StaffBrowser) {
+    await this.shut(b)
+    b.place = 'inside'
+    this.changed()
+  }
+
+  /** 크롬이 스스로 꺼졌다 (바깥 창을 닫음·멈춤) — 대표 차례였으면 직원에게 돌려준다 */
+  private gone(b: StaffBrowser) {
+    b.staffPeer?.close()
+    b.mux = null
+    this.clear(b)
+    b.place = 'inside'
+    this.give(b.staffId)
+    this.changed()
+  }
+
+  private clear(b: StaffBrowser) {
+    if (b.idleTimer) clearTimeout(b.idleTimer)
+    b.idleTimer = null
+    b.chrome = null
+    b.view = null
+    b.tabs = []
+    b.activeId = null
+    b.page = null
+    b.dialog = null
+    b.selectNode = null
+    for (const [id, done] of b.calls) done({ id, error: { code: -32000, message: 'browser closed' } })
+    b.calls.clear()
+  }
+
+  private scheduleIdle(b: StaffBrowser) {
+    if (b.idleTimer) clearTimeout(b.idleTimer)
+    b.idleTimer = null
+    const isIdle = () => b.chrome && !b.staffPeer && b.owner === 'staff' && this.watched?.staffId !== b.staffId
+    if (!isIdle()) return
+    b.idleTimer = setTimeout(() => void (isIdle() && this.queue(b, () => (isIdle() ? this.stop(b) : Promise.resolve()))), IDLE_CLOSE_MS)
+    b.idleTimer.unref()
+  }
+
+  private changed() {
+    this.hooks.changed(this.states())
+  }
+
+  // ── 앱 화면 쪽 ────────────────────────────────
+
+  private controlled(staffId: string) {
+    const b = this.browsers.get(staffId)
+    return b?.owner === 'user' ? b : null
+  }
+
+  private viewSeq = 0
+
+  /** 앱 화면 손님으로 부른다 (탭 세션이 앱 것이라 직원 도구에는 보이지 않는다) */
+  private viewCall(b: StaffBrowser, method: string, params: object = {}, sessionId?: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      if (!b.view || !b.mux) return reject(new Error('closed'))
+      const id = ++this.viewSeq
+      b.calls.set(id, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)))
+      b.view.send({ id, method, params, sessionId })
+    })
+  }
+
+  /** 보고 있는 탭에 부른다. 탭이 사라졌거나 실패하면 null */
+  private page(b: StaffBrowser, method: string, params: object = {}): Promise<any> {
+    return b.page ? this.viewCall(b, method, params, b.page).catch(() => null) : Promise.resolve(null)
+  }
+
+  private async show(b: StaffBrowser, targetId: string) {
+    if (b.activeId === targetId || !b.tabs.some((t) => t.id === targetId)) return
+    if (b.page) {
+      this.stopCast(b)
+      this.viewCall(b, 'Target.detachFromTarget', { sessionId: b.page }).catch(() => {})
+    }
+    b.activeId = targetId
+    b.page = null
+    b.dialog = null
+    const r = await this.viewCall(b, 'Target.attachToTarget', { targetId, flatten: true }).catch(() => null)
+    // 붙는 사이 다른 탭으로 옮겼으면 그쪽에 맡긴다
+    if (!r || b.activeId !== targetId) return
+    b.page = r.sessionId
+    void this.page(b, 'Page.enable')
+    this.interceptFiles(b)
+    this.startCast(b)
+    this.changed()
+  }
+
+  private startCast(b: StaffBrowser) {
+    if (!this.watched || this.watched.staffId !== b.staffId || b.place !== 'inside' || !b.page) return
+    const { width, height, scale } = this.watched.size
+    const pageWidth = Math.round(Math.max(width, MIN_PAGE_WIDTH))
+    const pageHeight = Math.round((height * pageWidth) / width)
+    void this.page(b, 'Page.bringToFront')
+    void this.page(b, 'Emulation.setDeviceMetricsOverride', { width: pageWidth, height: pageHeight, deviceScaleFactor: 0, mobile: false })
+    // 그림을 따로 찍지(captureScreenshot) 않는다 — 찍는 동안 크롬이 페이지 배율을 바꿔 그 사이 누른 자리가 어긋난다
+    void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: Math.round(pageWidth * scale), maxHeight: Math.round(pageHeight * scale) })
+  }
+
+  private stopCast(b: StaffBrowser) {
+    void this.page(b, 'Page.stopScreencast')
+    void this.page(b, 'Emulation.clearDeviceMetricsOverride')
+  }
+
+  private interceptFiles(b: StaffBrowser) {
+    void this.page(b, 'Page.setInterceptFileChooserDialog', { enabled: b.owner === 'user' && b.place === 'inside' })
+  }
+
+  private onView(b: StaffBrowser, msg: CdpMsg) {
+    if (msg.id !== undefined) {
+      const done = b.calls.get(msg.id)
+      b.calls.delete(msg.id)
+      return done?.(msg)
+    }
+    const { method, params = {} } = msg
+    if (method === 'Target.targetCreated' || method === 'Target.targetInfoChanged') {
+      const { targetId: id, type, title, url } = params.targetInfo
+      if (type !== 'page') return
+      const tab = { id, title, url }
+      const isNew = !b.tabs.some((t) => t.id === id)
+      b.tabs = isNew ? [...b.tabs, tab] : b.tabs.map((t) => (t.id === id ? tab : t))
+      // 새로 열린 탭(링크·팝업)을 따라간다
+      if (isNew && b.view) void this.show(b, id)
+      return this.changed()
+    }
+    if (method === 'Target.targetDestroyed') {
+      if (!b.tabs.some((t) => t.id === params.targetId)) return
+      b.tabs = b.tabs.filter((t) => t.id !== params.targetId)
+      if (b.activeId === params.targetId) {
+        b.activeId = null
+        b.page = null
+        b.dialog = null
+        const last = b.tabs.at(-1)
+        if (last) void this.show(b, last.id)
+        // 맥은 바깥 창을 다 닫아도 크롬이 남는다 — 다 본 것으로 치고 끈다
+        else if (b.place === 'window' && !b.isStarting) void this.queue(b, () => this.shut(b)).then(() => this.gone(b))
+      }
+      return this.changed()
+    }
+    if (!msg.sessionId || msg.sessionId !== b.page) return
+    if (method === 'Page.screencastFrame') {
+      void this.page(b, 'Page.screencastFrameAck', { sessionId: params.sessionId })
+      b.frameSize = { width: params.metadata.deviceWidth, height: params.metadata.deviceHeight }
+      if (this.watched?.staffId === b.staffId) this.hooks.frame({ staffId: b.staffId, data: params.data })
+    } else if (method === 'Page.javascriptDialogOpening') {
+      b.dialog = { type: params.type, message: params.message, value: params.defaultPrompt ?? '' }
+      this.changed()
+    } else if (method === 'Page.javascriptDialogClosed') {
+      b.dialog = null
+      this.changed()
+    } else if (method === 'Page.loadEventFired') void this.refreshTitles(b)
+    else if (method === 'Page.fileChooserOpened' && b.owner === 'user') void this.pickFiles(b, params.backendNodeId, params.mode === 'selectMultiple')
+  }
+
+  /** 제목은 바뀌어도 소식이 늦을 때가 있어, 페이지를 다 읽으면 한 번 다시 본다 */
+  private async refreshTitles(b: StaffBrowser) {
+    const r = await this.viewCall(b, 'Target.getTargets').catch(() => null)
+    if (!r) return
+    const infos = new Map<string, BrowserTab>(r.targetInfos.map((i: { targetId: string; title: string; url: string }) => [i.targetId, { id: i.targetId, title: i.title, url: i.url }]))
+    b.tabs = b.tabs.map((t) => infos.get(t.id) ?? t)
+    this.changed()
+  }
+
+  private async pickFiles(b: StaffBrowser, backendNodeId: number, isMultiple: boolean) {
+    const page = b.page
+    const files = await this.hooks.pickFiles(isMultiple)
+    if (files.length && b.owner === 'user' && b.page === page) await this.page(b, 'DOM.setFileInputFiles', { files, backendNodeId })
+  }
+
+  // ── 대표가 누르고 쓰기 ────────────────────────
+
+  private async dispatch(b: StaffBrowser, e: BrowserInput) {
+    if (e.kind === 'text') return void this.page(b, 'Input.insertText', { text: e.text })
+    if (e.kind === 'compose') return void this.page(b, 'Input.imeSetComposition', { text: e.text, selectionStart: e.text.length, selectionEnd: e.text.length })
+    if (e.kind === 'key') {
+      return void this.page(b, 'Input.dispatchKeyEvent', {
+        type: e.type === 'up' ? 'keyUp' : e.text ? 'keyDown' : 'rawKeyDown',
+        key: e.key,
+        code: e.code,
+        windowsVirtualKeyCode: e.keyCode,
+        modifiers: e.modifiers,
+        ...(e.text ? { text: e.text, unmodifiedText: e.text } : {}),
+        ...(e.commands.length ? { commands: e.commands } : {}),
+      })
+    }
+    const x = e.x * b.frameSize.width
+    const y = e.y * b.frameSize.height
+    if (e.kind === 'wheel') return void this.page(b, 'Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: e.dx, deltaY: e.dy, modifiers: e.modifiers })
+    if (e.type === 'down') {
+      b.selectNode = null
+      if (e.button === 'left' && (await this.openSelect(b, x, y))) return
+    }
+    // 누르기의 답은 기다리지 않는다 — 누른 뒤 알림 창이 뜨면 닫을 때까지 답이 안 온다
+    void this.page(b, 'Input.dispatchMouseEvent', { type: MOUSE_TYPE[e.type], x, y, button: e.button, buttons: e.buttons, clickCount: e.clicks, modifiers: e.modifiers })
+  }
+
+  /** 누른 자리가 고르기 칸이면 목록을 앱 화면에 넘기고 true */
+  private async openSelect(b: StaffBrowser, x: number, y: number): Promise<boolean> {
+    const at = await this.page(b, 'DOM.getNodeForLocation', { x: Math.round(x), y: Math.round(y), includeUserAgentShadowDOM: false })
+    if (!at?.backendNodeId) return false
+    const node = await this.page(b, 'DOM.resolveNode', { backendNodeId: at.backendNodeId })
+    const objectId = node?.object?.objectId
+    if (!objectId) return false
+    const r = await this.page(b, 'Runtime.callFunctionOn', {
+      objectId,
+      functionDeclaration: 'function () { if (!(this instanceof this.ownerDocument.defaultView.HTMLSelectElement) || this.multiple || this.size > 1 || this.disabled) return null; return { options: [...this.options].slice(0, 500).map((o) => ({ label: o.label, isDisabled: o.disabled })), selected: this.selectedIndex } }',
+      returnByValue: true,
+    })
+    const found = r?.result?.value as Pick<BrowserSelect, 'options' | 'selected'> | null | undefined
+    const box = found && (await this.page(b, 'DOM.getBoxModel', { backendNodeId: at.backendNodeId }))
+    if (!found || !box) return false
+    const [x1, y1, , , x3, y3] = box.model.border as number[]
+    const { width, height } = b.frameSize
+    b.selectNode = objectId
+    this.hooks.select({ staffId: b.staffId, ...found, x: x1 / width, y: y1 / height, width: (x3 - x1) / width, height: (y3 - y1) / height })
+    return true
+  }
+}

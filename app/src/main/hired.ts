@@ -16,8 +16,8 @@ import os from 'node:os'
 import { insertUsage, saveSessionId } from './db'
 import { findCodexRollout, readCodexTail } from './ai/codexSession'
 import { findSessionFile, handoffText, readSessionTail, rotateLimits } from './sessionRotate'
-import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, browserAutoVerdict, browserVerdict } from '../shared/browserTools.ts'
-import { COMPUTER_EQUIPMENT, computerSummary, computerSummaryI18n, computerVerdict, toolDisplayName } from '../shared/computerTools.ts'
+import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAutoVerdict, browserVerdict, isSecretBrowserInput } from '../shared/browserTools.ts'
+import { COMPUTER_EQUIPMENT, COMPUTER_TOOL_PREFIX, computerSummary, computerSummaryI18n, computerVerdict, toolDisplayName } from '../shared/computerTools.ts'
 import { parseSlash, type RawCommand } from '../shared/slashCommands.ts'
 import { browserOutputDir } from './browser'
 import { computerPermissionNotice } from './computer'
@@ -100,6 +100,10 @@ export interface HiredHooks {
   browserBlockedBy?(staffId: string): string | null
   /** 한가해졌을 때 공용 브라우저 락을 쥐었거나 막혀 있던 직원이면 놓고 true — 세션을 닫아 크롬을 끝내고 다음 지시 때 다시 연다 */
   releaseBrowser?(staffId: string): boolean
+  /** 대표가 이 직원의 브라우저를 직접 조작하는 동안 기다린다. waited = 기다리다 돌려받음(화면이 바뀌었을 수 있다) */
+  waitBrowserTurn?(staffId: string, signal: AbortSignal): Promise<'free' | 'waited' | 'cancelled'>
+  /** 대표가 직원 브라우저를 직접 조작하는 중인가 (staffId가 없으면 누구 것이든) */
+  isBrowserHeld?(staffId?: string): boolean
   /** 직원이 쓰고 있는 답 글 (글자가 나오는 대로, 몰아서). 빈 글 = 다 썼거나 멈춤 */
   draft?(staffId: string, text: string): void
   /** 세션 시작 시 덧붙이는 팀 맥락 */
@@ -547,6 +551,38 @@ class Worker {
     const stepsGuide = t(s.provider === 'codex' ? 'staff.stepsGuide.codex' : 'staff.stepsGuide')
     // 백그라운드 작업 목록은 CLI 프로세스 단위라 새로 열면 비운다
     this.backgroundTasks = []
+    const decideTool = (toolName: string, input: Record<string, unknown>, signal: AbortSignal): Promise<ToolDecision> => {
+      // 대표가 브라우저를 직접 조작하는 동안에는 앱 화면도 찍지 못한다 — 칸에 비밀번호가 보일 수 있다
+      if (toolName.startsWith(COMPUTER_TOOL_PREFIX) && this.hooks.isBrowserHeld?.()) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('browserView.staff.noCapture') })
+      // 브라우저 조회(스냅샷·스크린샷·탭 목록)는 결재 없이. 이동·클릭·입력 등은 아래 평소 흐름(결재함·자동결재 판정)으로
+      if (browserVerdict(toolName, input) === 'allow' || computerVerdict(toolName, input) === 'allow') return Promise.resolve<ToolDecision>({ behavior: 'allow' })
+      const command = toolName === 'Bash' && typeof input.command === 'string' ? input.command : null
+      // 사무실 내부 도구(팀 조회·위임)와 장비로 허용한 도구는 결재 없이 쓴다
+      // 화면 캡처는 대표 화면이 그대로 찍히므로, 설정의 '직원 화면 캡처 허용'이 켜져 있으면(기본) 모두, 꺼지면 장비에서 "화면 캡처 자율"을 켠 직원만 결재 없이 찍는다
+      // 브라우저 자동 허용 켜기는 장비·규칙과 상관없이 늘 대표 승인을 거친다 (끄기는 바로)
+      const isBrowserAutoGrant = toolName === BROWSER_AUTO_TOOL && input.on !== false
+      if (this.hooks.serviceToolBlocked?.(s.id, toolName) === true) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('service.deny.scope') })
+      const mustAsk = this.hooks.mustAskTool?.(s.id, toolName) === true
+      if (mustAsk) return this.askApproval(toolName, input, signal)
+      const isAllowed =
+        !isBrowserAutoGrant &&
+        (toolName === STEPS_TOOL || (toolName.startsWith(OFFICE_TOOL_PREFIX) && (toolName !== `${OFFICE_TOOL_PREFIX}capture_screen` || this.hooks.isScreenCaptureOn() || s.equipment.allowedTools.includes(toolName))) ||
+        s.equipment.allowedTools.some((t) => toolName === t || toolName.startsWith(`mcp__${t}__`)) ||
+        (command !== null && s.equipment.allowedTools.includes(READ_ONLY_BASH) && isReadOnlyCommand(command)) ||
+        // 등록된 참고 문서를 읽는 건 결재 없이 ("모두 결재" 직원도)
+        isRefDocRead(toolName, input, refDocPaths, os.homedir()))
+      if (isAllowed) return Promise.resolve<ToolDecision>({ behavior: 'allow' })
+      const questions = toolName === QUESTION_TOOL ? toQuestions(input) : undefined
+      // 비밀번호 칸은 요약에서 ***로 가려져 다른 비밀번호와 구별되지 않는다 — 한 번 허용으로 넘기지 않고 다시 묻는다
+      if (!questions && maskPasswordInput(toolName, input) === input && this.hooks.takeOneShotAllow(s.id, toolName, summarizeInput(input, toolName))) return Promise.resolve<ToolDecision>({ behavior: 'allow' })
+      const auto = this.hooks.autoDecide(s.id, toolName, input, summarizeInput(input, toolName), questions)
+      if (!auto) return this.askApproval(toolName, input, signal, questions)
+      // 대신 답(비서 등)을 만들다 실패하면 평소처럼 대표를 기다린다
+      return auto.then(
+        (r): ToolDecision => (r.deny ? { behavior: 'deny', message: r.deny } : r.answers ? { behavior: 'allow', updatedInput: { ...input, answers: r.answers } } : { behavior: 'allow' }),
+        () => this.askApproval(toolName, input, signal, questions),
+      )
+    }
     this.rt.start({
       cwd: s.cwd,
       modelId: this.modelId(this.modelNow),
@@ -560,36 +596,7 @@ class Worker {
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,
       skills: s.equipment.skills,
       disallowedTools: s.equipment.disallowedTools.filter((t) => !isBashPolicyMark(t)),
-      canUseTool: (toolName, input, signal) => {
-        // 브라우저 조회(스냅샷·스크린샷·탭 목록)는 결재 없이. 이동·클릭·입력 등은 아래 평소 흐름(결재함·자동결재 판정)으로
-        if (browserVerdict(toolName, input) === 'allow' || computerVerdict(toolName, input) === 'allow') return Promise.resolve<ToolDecision>({ behavior: 'allow' })
-        const command = toolName === 'Bash' && typeof input.command === 'string' ? input.command : null
-        // 사무실 내부 도구(팀 조회·위임)와 장비로 허용한 도구는 결재 없이 쓴다
-        // 화면 캡처는 대표 화면이 그대로 찍히므로, 설정의 '직원 화면 캡처 허용'이 켜져 있으면(기본) 모두, 꺼지면 장비에서 "화면 캡처 자율"을 켠 직원만 결재 없이 찍는다
-        // 브라우저 자동 허용 켜기는 장비·규칙과 상관없이 늘 대표 승인을 거친다 (끄기는 바로)
-        const isBrowserAutoGrant = toolName === BROWSER_AUTO_TOOL && input.on !== false
-        if (this.hooks.serviceToolBlocked?.(s.id, toolName) === true) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('service.deny.scope') })
-        const mustAsk = this.hooks.mustAskTool?.(s.id, toolName) === true
-        if (mustAsk) return this.askApproval(toolName, input, signal)
-        const isAllowed =
-          !isBrowserAutoGrant &&
-          (toolName === STEPS_TOOL || (toolName.startsWith(OFFICE_TOOL_PREFIX) && (toolName !== `${OFFICE_TOOL_PREFIX}capture_screen` || this.hooks.isScreenCaptureOn() || s.equipment.allowedTools.includes(toolName))) ||
-          s.equipment.allowedTools.some((t) => toolName === t || toolName.startsWith(`mcp__${t}__`)) ||
-          (command !== null && s.equipment.allowedTools.includes(READ_ONLY_BASH) && isReadOnlyCommand(command)) ||
-          // 등록된 참고 문서를 읽는 건 결재 없이 ("모두 결재" 직원도)
-          isRefDocRead(toolName, input, refDocPaths, os.homedir()))
-        if (isAllowed) return Promise.resolve<ToolDecision>({ behavior: 'allow' })
-        const questions = toolName === QUESTION_TOOL ? toQuestions(input) : undefined
-        // 비밀번호 칸은 요약에서 ***로 가려져 다른 비밀번호와 구별되지 않는다 — 한 번 허용으로 넘기지 않고 다시 묻는다
-        if (!questions && maskPasswordInput(toolName, input) === input && this.hooks.takeOneShotAllow(s.id, toolName, summarizeInput(input, toolName))) return Promise.resolve<ToolDecision>({ behavior: 'allow' })
-        const auto = this.hooks.autoDecide(s.id, toolName, input, summarizeInput(input, toolName), questions)
-        if (!auto) return this.askApproval(toolName, input, signal, questions)
-        // 대신 답(비서 등)을 만들다 실패하면 평소처럼 대표를 기다린다
-        return auto.then(
-          (r): ToolDecision => (r.deny ? { behavior: 'deny', message: r.deny } : r.answers ? { behavior: 'allow', updatedInput: { ...input, answers: r.answers } } : { behavior: 'allow' }),
-          () => this.askApproval(toolName, input, signal, questions),
-        )
-      },
+      canUseTool: (toolName, input, signal) => (toolName.startsWith(BROWSER_TOOL_PREFIX) ? this.inBrowserTurn(toolName, input, signal, () => decideTool(toolName, input, signal)) : decideTool(toolName, input, signal)),
       onToolUse: (toolName, toolInput, fromHelper) => {
         // 도우미 쓰기가 켜진 직원의 도우미는 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
         if (fromHelper && isHelpersOn(s) && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
@@ -601,6 +608,8 @@ class Worker {
           this.hooks.log(s.id, 'tool', `막힘 (서비스 범위): ${toolName}`.slice(0, ACTIVITY_MAX))
           return { deny: t('service.deny.scope') }
         }
+        // 대표가 직접 조작 중인 브라우저: 허용 규칙이 있는 도구도 위 차례 기다리기를 거치게 한다
+        if (toolName.startsWith(BROWSER_TOOL_PREFIX) && this.hooks.isBrowserHeld?.(s.id)) return { ask: true }
         // '항상 물어보기' 서비스 도구는 settings.json 허용 규칙·장비 허용보다 앞서 묻는다 (실행 전 훅이 ask를 내면 허용 규칙이 있어도 승인 절차로 간다)
         if (this.hooks.mustAskTool?.(s.id, toolName) === true) return { ask: true }
         // "위험 명령 금지"는 결재 판단보다 앞서 막는다 (settings.json 허용 규칙·자율 장비로도 못 뚫게). 자율 진행 중에는 장비 설정과 상관없이 켠다
@@ -638,6 +647,22 @@ class Worker {
     })
   }
 
+  /** 브라우저 도구는 대표가 직접 조작하는 동안 기다린다 — 결재를 받는 사이 조작이 시작됐으면 한 번 더 */
+  private async inBrowserTurn(toolName: string, input: Record<string, unknown>, signal: AbortSignal, decide: () => Promise<ToolDecision>): Promise<ToolDecision> {
+    // 조작 중이 아니면 기다림 없이 지난다 (결재가 예전처럼 바로 올라간다)
+    const isHeld = () => this.hooks.isBrowserHeld?.(this.staff.id) === true
+    const blocked = async (): Promise<ToolDecision | null> => {
+      const turn = (await this.hooks.waitBrowserTurn?.(this.staff.id, signal)) ?? 'free'
+      if (turn === 'cancelled') return { behavior: 'deny', message: t('staff.deny.cancelled') }
+      // 기다리는 동안 화면이 바뀌었을 수 있다 — 옛 화면을 보고 정한 누르기는 돌려보내고 다시 보게 한다 (보기만 하는 도구는 그대로)
+      return turn === 'waited' && browserVerdict(toolName, input) !== 'allow' ? { behavior: 'deny', message: t('browserView.staff.handedBack') } : null
+    }
+    const before = isHeld() ? await blocked() : null
+    if (before) return before
+    const decision = await decide()
+    return (decision.behavior === 'allow' && isHeld() && (await blocked())) || decision
+  }
+
   private askApproval(toolName: string, input: Record<string, unknown>, signal: AbortSignal, questions?: StaffQuestion[]) {
     const approval: Approval = {
       id: `${this.staff.id}:${crypto.randomUUID()}`,
@@ -657,6 +682,8 @@ class Worker {
       questions,
       // 결재 카드의 "앞으로 항상 승인" — 위험 명령·질문이면 붙지 않는다
       alwaysRule: questions ? undefined : (ruleDraftFor(toolName, input) ?? undefined),
+      // 로그인·결제 칸 앞에서 기다린다 — 브라우저 칸이 [내가 조작]을 바로 띄운다
+      ...(!questions && toolName.startsWith(BROWSER_TOOL_PREFIX) && isSecretBrowserInput(toolName.slice(BROWSER_TOOL_PREFIX.length), input) ? { isSecretField: true } : {}),
       // 브라우저 결재 카드의 "이 직원 브라우저 자동 허용" — 자동 허용으로 넘길 수 있는 조작이고 아직 꺼져 있을 때만
       ...(!questions && this.staff.equipment.browserAuto !== true && browserVerdict(toolName, input) === 'wait' && browserAutoVerdict(toolName, input) === 'allow' ? { browserAutoOffer: true } : {}),
     }

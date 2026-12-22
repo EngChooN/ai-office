@@ -1,0 +1,310 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, ExternalLinkIcon, GlobeIcon, LockIcon, Maximize2Icon, Minimize2Icon, PanelRightCloseIcon, PlusIcon, RotateCwIcon, XIcon } from 'lucide-react'
+import { toWebUrl, type BrowserPageEntry, type BrowserTab, type BrowserTabAction, type BrowserViewState } from '@shared/browserView'
+import { t } from '@shared/i18n'
+import type { Staff } from '@shared/types'
+import { PopMenu, PopMenuItem } from '@/components/pop-menu'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
+import { useBackLayer } from '@/mobile/backStack'
+import { useOffice } from '@/store'
+import { askConfirm } from '../settingsKit'
+import { hhmm } from '../talkKit'
+import { browserAsk, foldBrowserPane, openBrowserPane, receiveStates, useBrowserPane } from './browserStore'
+import { PageView } from './PageView'
+import { PaneHandle, paneWidth, readRatio, usePaneFit } from './paneFit'
+
+/** 판이 이보다 좁으면 창으로 꺼내기·크게를, 더 좁으면 앞으로까지 더보기로 옮긴다 */
+const NARROW = 570
+const TINY = 405
+
+// 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 한 판 안에 위 도구 줄 → 페이지(폭 전부) → 아래 조작 줄.
+// 좁으면 일부 도구가, 탭은 늘 더보기에 있다.
+// 직원이 쓰는 진짜 크롬을 실시간으로 보여 준다. 조작은 한 번에 한쪽만. 앱 틀(App.tsx)의 본문과 직원 패널 사이에 한 번 붙인다
+
+export function BrowserPane() {
+  const { openId, openView, states } = useBrowserPane()
+  const staff = useOffice((s) => s.staff.find((x) => x.id === openId))
+  const isHere = useOffice((s) => s.view === openView || s.selectedId === openId)
+  useEffect(() => {
+    void window.officeBrowser?.state().then(receiveStates)
+    return window.officeBrowser?.onState(receiveStates)
+  }, [])
+  if (!staff || !isHere) return null
+  return <Pane key={staff.id} staff={staff} state={states.find((b) => b.staffId === staff.id)} />
+}
+
+function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefined }) {
+  const isFull = useBrowserPane((s) => s.isFull)
+  const fit = usePaneFit()
+  const [ratio, setRatio] = useState(readRatio)
+  const [lastAt, setLastAt] = useState(0)
+  const lastAtRef = useRef(0)
+  const isCover = !!fit && (isFull || !fit.canSplit)
+  // 휴대폰 뒤로 가기와 같은 규칙: 덮은 화면은 하나씩 접힌다
+  useBackLayer(isCover, foldBrowserPane, 'panel')
+  // 덮인 본문은 탭 키로 들어가지 못하게
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>('.app-body > main')
+    if (!isCover || !main) return
+    main.inert = true
+    return () => {
+      main.inert = false
+    }
+  }, [isCover])
+  // 끊긴 순간의 시각만 남긴다 (그림마다 다시 그리지 않게)
+  const isGone = !state
+  useEffect(() => {
+    if (isGone) setLastAt(lastAtRef.current)
+  }, [isGone])
+  if (!fit) return null
+  const width = isCover ? fit.room : paneWidth(fit.room, ratio)
+  return (
+    <>
+      {!isCover && <PaneHandle room={fit.room} ratio={ratio} onRatio={setRatio} />}
+      <section
+        data-browser-pane
+        aria-label={t('browserView.title', { name: staff.name })}
+        style={isCover ? { left: fit.left, width } : { width }}
+        className={cn('flex min-h-0 shrink-0 flex-col pt-1 pr-3 pb-3', isCover && 'bg-page absolute inset-y-0 z-20 pl-3 phone:fixed phone:inset-0 phone:!left-0 phone:!mt-0 phone:z-50 phone:!w-full phone:p-0')}
+      >
+        <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-in) phone:rounded-none phone:pt-[env(safe-area-inset-top)] phone:pb-[env(safe-area-inset-bottom)]">
+          <ToolRow staff={staff} state={state} width={width - (isCover ? 24 : 12)} canExpand={fit.canSplit} isFull={isFull} />
+          <PageView staffId={staff.id} state={state} onFrame={() => (lastAtRef.current = Date.now())}>
+            <PageNote staffId={staff.id} state={state} lastAt={lastAt} />
+          </PageView>
+          <TurnRow staff={staff} state={state} />
+        </div>
+      </section>
+    </>
+  )
+}
+
+const isBlank = (url: string) => url === 'about:blank'
+/** 탭 이름: 제목이 없으면 주소 */
+const tabName = (tab: BrowserTab) => (isBlank(tab.url) ? t('browserView.newTab') : tab.title || tab.url)
+
+async function moveBrowser(staffId: string, place: BrowserViewState['place']) {
+  if (place === 'window' && !(await askConfirm({ title: t('browserView.popOut.title'), desc: t('browserView.popOut.desc'), confirmLabel: t('browserView.popOut.ok') }))) return
+  await window.officeBrowser?.move(staffId, place).catch(() => showToast({ kind: 'err', title: t('browserView.failed') }))
+}
+
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : '') || url
+
+function ToolRow({ staff, state, width, canExpand, isFull }: { staff: Staff; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean }) {
+  const staffId = staff.id
+  const isMine = state?.owner === 'user' && state.place === 'inside'
+  const isNarrow = width <= NARROW
+  const isTiny = width <= TINY
+  const nav = (to: 'back' | 'forward' | 'reload') => void window.officeBrowser?.nav(staffId, { to })
+  const canPop = state?.place === 'inside'
+  const toggleFull = () => useBrowserPane.setState({ isFull: !isFull })
+  const fullLabel = t(isFull ? 'browserView.half' : 'browserView.full')
+  const tool = (label: string, icon: ReactNode, onClick: () => void, isDisabled = false) => (
+    <Button type="button" size="icon" variant="ghost" className="size-8 disabled:bg-transparent" disabled={isDisabled} aria-label={label} title={label} onClick={onClick}>
+      {icon}
+    </Button>
+  )
+  return (
+    <div className={cn('flex shrink-0 items-center gap-0.5', isNarrow ? 'p-1.5' : 'px-2.5 py-2')}>
+      {tool(t('browserView.back'), <ChevronLeftIcon />, () => nav('back'), !isMine)}
+      {!isTiny && tool(t('browserView.forward'), <ChevronRightIcon />, () => nav('forward'), !isMine)}
+      {tool(t('browserView.reload'), <RotateCwIcon />, () => nav('reload'), !isMine)}
+      <Address key={state?.activeId} staffId={staffId} state={state} isMine={isMine} hasIcon={!isNarrow} />
+      {!isNarrow && canPop && tool(t('browserView.popOut'), <ExternalLinkIcon />, () => void moveBrowser(staffId, 'window'))}
+      {!isNarrow && canExpand && tool(fullLabel, isFull ? <Minimize2Icon /> : <Maximize2Icon />, toggleFull)}
+      {tool(t('browserView.fold'), <PanelRightCloseIcon />, foldBrowserPane)}
+      <PopMenu icon={<EllipsisIcon />} label={t('browserView.more')} opens="down" menuWidth={280} buttonClassName="size-8" isDisabled={!state}>
+        {(close) => (
+          <>
+            <TabList staffId={staffId} state={state} isMine={isMine} onDone={close} />
+            <div className="my-1 border-t border-(--line)" />
+            {isTiny && isMine && (
+              <PopMenuItem icon={<ChevronRightIcon />} onClick={() => (nav('forward'), close())}>
+                {t('browserView.forward')}
+              </PopMenuItem>
+            )}
+            {isNarrow && canPop && (
+              <PopMenuItem icon={<ExternalLinkIcon />} onClick={() => (close(), void moveBrowser(staffId, 'window'))}>
+                {t('browserView.popOut')}
+              </PopMenuItem>
+            )}
+            {isNarrow && canExpand && (
+              <PopMenuItem icon={isFull ? <Minimize2Icon /> : <Maximize2Icon />} onClick={() => (toggleFull(), close())}>
+                {fullLabel}
+              </PopMenuItem>
+            )}
+            <PopMenuItem
+              icon={<CopyIcon />}
+              onClick={() => {
+                void navigator.clipboard.writeText(activeUrl(state)).then(() => showToast({ kind: 'ok', title: t('browserView.copied') }))
+                close()
+              }}
+            >
+              {t('browserView.copyUrl')}
+            </PopMenuItem>
+            <TabHistory staffId={staffId} canGo={isMine} onDone={close} />
+          </>
+        )}
+      </PopMenu>
+    </div>
+  )
+}
+
+const activeUrl = (state: BrowserViewState | undefined) => {
+  const url = state?.tabs.find((x) => x.id === state.activeId)?.url ?? ''
+  return isBlank(url) ? '' : url
+}
+
+/** 평소에는 사이트 이름만. 누르면 전체 주소가 보이고, 대표 차례에는 고쳐서 옮겨 간다 */
+function Address({ staffId, state, isMine, hasIcon }: { staffId: string; state: BrowserViewState | undefined; isMine: boolean; hasIcon: boolean }) {
+  const url = activeUrl(state)
+  const [typed, setTyped] = useState<string | null>(null)
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (typed === null || !isMine || !toWebUrl(typed)) return
+    void window.officeBrowser?.nav(staffId, { to: 'url', url: typed })
+    setTyped(null)
+  }
+  if (typed === null) {
+    const Icon = url.startsWith('https:') ? LockIcon : GlobeIcon
+    return (
+      <Button type="button" size="sm" variant="secondary" disabled={!state} aria-label={`${t('browserView.address')} ${url}`} title={url} onClick={() => setTyped(url)} className="text-foreground mx-1 min-w-0 flex-1 text-[13px] font-normal">
+        {hasIcon && url && <Icon className="size-3.5" />}
+        <span className="truncate">{url ? hostOf(url) : t('browserView.address')}</span>
+      </Button>
+    )
+  }
+  return (
+    <form onSubmit={handleSubmit} className="mx-1 min-w-0 flex-1">
+      <Input autoFocus aria-label={t('browserView.address')} className="h-8 text-[13px]" readOnly={!isMine} value={typed} onFocus={(e) => e.currentTarget.select()} onBlur={() => setTyped(null)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setTyped(null))} onChange={(e) => setTyped(e.target.value)} />
+    </form>
+  )
+}
+
+/** 열린 탭. 다른 탭 보기는 언제나, 새로 열고 닫기는 대표 차례에만 */
+function TabList({ staffId, state, isMine, onDone }: { staffId: string; state: BrowserViewState | undefined; isMine: boolean; onDone: () => void }) {
+  const run = (action: BrowserTabAction) => {
+    void window.officeBrowser?.tab(staffId, action)
+    if (action.do !== 'close') onDone()
+  }
+  return (
+    <div>
+      <p className="text-muted-foreground px-2.5 py-1 text-xs">{t('browserView.tabs')}</p>
+      <ul className="max-h-48 overflow-y-auto">
+        {state?.tabs.map((tab) => {
+          const isActive = tab.id === state.activeId
+          return (
+            <li key={tab.id} className="flex items-center">
+              <PopMenuItem title={tab.url} onClick={() => run({ do: 'show', id: tab.id })} className={cn('min-w-0 flex-1', isActive && 'text-primary font-semibold')}>
+                <span aria-current={isActive || undefined} className="truncate">
+                  {tabName(tab)}
+                </span>
+              </PopMenuItem>
+              {isMine && (
+                <Button type="button" size="icon" variant="ghost" className="size-8" aria-label={t('browserView.closeTab', { title: tabName(tab) })} onClick={() => run({ do: 'close', id: tab.id })}>
+                  <XIcon />
+                </Button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {isMine && (
+        <PopMenuItem icon={<PlusIcon />} onClick={() => run({ do: 'new' })} className="w-full">
+          {t('browserView.newTab')}
+        </PopMenuItem>
+      )}
+    </div>
+  )
+}
+
+/** 이 탭이 지나온 페이지. 옮겨 가기는 대표 차례에만 */
+function TabHistory({ staffId, canGo, onDone }: { staffId: string; canGo: boolean; onDone: () => void }) {
+  const [entries, setEntries] = useState<BrowserPageEntry[]>([])
+  useEffect(() => void window.officeBrowser?.history(staffId).then(setEntries), [staffId])
+  return (
+    <div className="mt-1 border-t border-(--line) pt-1">
+      <p className="text-muted-foreground px-2.5 py-1 text-xs">{t('browserView.history')}</p>
+      {!entries.length && <p className="text-muted-foreground px-2.5 py-1 text-sm">{t('browserView.history.empty')}</p>}
+      <ul className="max-h-60 overflow-y-auto">
+        {entries.map((e) => (
+          <li key={e.id}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={!canGo || e.isCurrent}
+              title={e.url}
+              onClick={() => {
+                void window.officeBrowser?.nav(staffId, { to: 'entry', id: e.id })
+                onDone()
+              }}
+              className={cn('text-foreground disabled:text-foreground block h-auto w-full truncate rounded-(--r-menu-item) px-2.5 py-1.5 text-left font-normal disabled:bg-transparent', e.isCurrent && 'font-semibold')}
+            >
+              {isBlank(e.url) ? t('browserView.newTab') : e.title || e.url}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** 누가 조작 중인지 + [내가 조작]·[돌려주기]. 직원이 로그인·결제 칸 앞에서 기다리면 눈에 띄게 */
+function TurnRow({ staff, state }: { staff: Staff; state: BrowserViewState | undefined }) {
+  const all = useBrowserPane((s) => s.states)
+  const staffList = useOffice((s) => s.staff)
+  const others = all.filter((b) => b.staffId !== staff.id).flatMap((b) => staffList.find((s) => s.id === b.staffId) ?? [])
+  const isMine = state?.owner === 'user'
+  const ask = isMine ? null : browserAsk(staff)
+  const key = isMine ? 'browserView.myTurn' : ask === 'secret' ? 'browserView.secret' : ask ? 'browserView.asking' : staff.status === 'idle' ? 'browserView.staffIdle' : 'browserView.staffTurn'
+  return (
+    <div className={cn('flex min-h-12 shrink-0 items-center gap-2 py-2 pr-2.5 pl-4 text-[13px]', ask && 'bg-wait-bg')}>
+      <span aria-hidden className={cn('size-2 shrink-0 rounded-full', isMine ? 'bg-primary' : ask ? 'bg-(--status-waiting)' : 'bg-(--status-working)')} />
+      <p role="status" className={cn('min-w-0 flex-1 leading-[1.35] font-semibold break-keep', isMine && 'text-primary')}>
+        {state && t(key, { name: staff.name })}
+        {ask === 'secret' && <span className="text-muted-foreground block text-xs font-normal">{t('browserView.secret.hint')}</span>}
+      </p>
+      {others.length > 0 && (
+        <PopMenu icon={<span className="text-[13px]">+{others.length}</span>} label={others.map((s) => s.name).join(', ')} opens="up" buttonClassName="size-8">
+          {(close) =>
+            others.map((s) => (
+              <PopMenuItem key={s.id} onClick={() => (openBrowserPane(s.id), close())}>
+                {t('browserView.title', { name: s.name })}
+              </PopMenuItem>
+            ))
+          }
+        </PopMenu>
+      )}
+      {state && (
+        <Button size="sm" variant={isMine || ask === 'secret' ? 'default' : 'outline'} className={cn(!isMine && ask !== 'secret' && 'bg-surface shadow-[0_0_0_1px_var(--line)]')} disabled={state.status !== 'live'} onClick={() => void (isMine ? window.officeBrowser?.give(staff.id) : window.officeBrowser?.take(staff.id))}>
+          {t(isMine ? 'browserView.give' : 'browserView.take')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** 페이지 자리에 그림 대신(또는 위에) 보이는 안내 */
+function PageNote({ staffId, state, lastAt }: { staffId: string; state: BrowserViewState | undefined; lastAt: number }) {
+  if (!state) return <p className="bg-popover text-popover-foreground absolute inset-x-3 bottom-3 rounded-(--r-in) px-3 py-2 text-center text-[13px] shadow-(--shadow-card)">{lastAt ? t('browserView.ended', { time: hhmm(lastAt) }) : t('browserView.empty')}</p>
+  const isOutside = state.place === 'window' && state.status === 'live'
+  // 빈 탭은 크롬이 까맣게 그리기도 해 안내로 덮는다
+  if (!isOutside && state.status === 'live' && activeUrl(state)) return null
+  return (
+    <div className="bg-surface absolute inset-0 grid place-content-center justify-items-center gap-3 p-6 text-center">
+      <p className="font-semibold">{t(state.status === 'starting' ? 'browserView.starting' : isOutside ? 'browserView.outside.title' : 'browserView.empty')}</p>
+      {isOutside && (
+        <>
+          <p className="text-muted-foreground max-w-[360px] text-sm break-keep">{t('browserView.outside.desc')}</p>
+          <Button size="sm" variant="secondary" onClick={() => void moveBrowser(staffId, 'inside')}>
+            {t('browserView.bringIn')}
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}

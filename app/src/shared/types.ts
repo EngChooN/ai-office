@@ -140,6 +140,8 @@ export interface Approval {
   waitReason?: ApprovalWaitReason
   /** 브라우저 결재 카드의 "이 직원 브라우저 자동 허용" 버튼을 보일지 (자동 허용으로 넘길 수 있는 조작이고 아직 꺼져 있을 때) */
   browserAutoOffer?: boolean
+  /** 직원이 브라우저의 로그인·결제 칸 앞에서 기다리는 결재 */
+  isSecretField?: boolean
   /** 결재가 올라올 때 직원이 하던 업무 카드 (모르면 없음 — 대화 지시·도움 요청 등) */
   taskId?: string
 }

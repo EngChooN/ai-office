@@ -6,6 +6,7 @@ import type { OfficePackApi } from './shared/staffPack'
 import type { OfficeSceneApi } from './shared/sceneExport'
 import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi, WorkspacesState } from './shared/workspace'
+import type { OfficeBrowserApi } from './shared/browserView'
 
 // 메서드는 office:<이름> invoke, on* 은 같은 이름 채널 구독으로 연결한다 (목록은 shared/officeApiShape — 원격 v2와 같은 목록)
 const METHODS = OFFICE_METHODS
@@ -107,3 +108,30 @@ const workspaces: OfficeWorkspacesApi = {
   remove: (id) => ipcRenderer.invoke('workspace:remove', id),
 }
 contextBridge.exposeInMainWorld('officeWorkspaces', workspaces)
+
+// 직원 브라우저 보기·직접 조작 (PC 전용 browserView:* 채널 — OfficeApi 밖이라 휴대폰·원격 v2로 번지지 않는다)
+const listen = <T>(channel: string) => (cb: (payload: T) => void) => {
+  const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.off(channel, listener)
+  }
+}
+const browser: OfficeBrowserApi = {
+  state: () => ipcRenderer.invoke('browserView:state'),
+  onState: listen('browserView:onState'),
+  onFrame: listen('browserView:onFrame'),
+  onSelect: listen('browserView:onSelect'),
+  watch: (staffId, size) => ipcRenderer.invoke('browserView:watch', staffId, size),
+  take: (staffId) => ipcRenderer.invoke('browserView:take', staffId),
+  give: (staffId) => ipcRenderer.invoke('browserView:give', staffId),
+  move: (staffId, place) => ipcRenderer.invoke('browserView:move', staffId, place),
+  nav: (staffId, nav) => ipcRenderer.invoke('browserView:nav', staffId, nav),
+  tab: (staffId, action) => ipcRenderer.invoke('browserView:tab', staffId, action),
+  history: (staffId) => ipcRenderer.invoke('browserView:history', staffId),
+  dialog: (staffId, isAccepted, text) => ipcRenderer.invoke('browserView:dialog', staffId, isAccepted, text),
+  choose: (staffId, index) => ipcRenderer.invoke('browserView:choose', staffId, index),
+  copy: (staffId) => ipcRenderer.invoke('browserView:copy', staffId),
+  input: (staffId, input) => ipcRenderer.send('browserView:input', staffId, input),
+}
+contextBridge.exposeInMainWorld('officeBrowser', browser)

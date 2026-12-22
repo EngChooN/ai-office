@@ -12,6 +12,7 @@ import { sweepImportTmp } from './skillImport'
 import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRemoteConfig } from './db'
 import { attachmentById, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
+import { registerBrowserView } from './browserView'
 import { OfficeTray } from './tray'
 import { quickTaskDialog, stopAllDialog, stopAllResult, updateDialog } from './desktopText'
 import { PetWindows } from './petWindow'
@@ -484,6 +485,8 @@ app.whenReady().then(async () => {
     onCurrent: () => petSource.onSwitch(),
     tap: (workspaceId, msg) => petSource.onMessage(workspaceId, msg),
   })
+  // 첫 직원 세션보다 먼저 — 세션을 열 때 브라우저 도구가 붙을 주소를 정한다
+  registerBrowserView(office, () => win)
   office.start()
   void remote.init()
   peerManager?.start()
@@ -518,6 +521,7 @@ app.on('before-quit', (e) => {
   secretary?.stop()
   updates?.stop()
   office.stop()
+  office.browserLive?.dispose()
   peerManager?.dispose()
   stopLocalMcp()
   if (!remote) return

@@ -108,15 +108,28 @@ export function browserOutputDir(staffId: string) {
   return path.join(browserProfileDir(staffId), 'output')
 }
 
-/** 세션 mcpServers에 넣을 Playwright MCP 설정. 실행 환경이 없으면 null */
-export function browserMcpConfig(staffId: string, isShared = false): McpConfig | null {
+/** 크롬에 붙을 주소를 담은 파일 (나만 읽기). 열쇠는 앱을 켤 때마다 새로 만들어 지난 파일로는 못 붙는다 */
+function writeConnectFile(staffId: string, cdpEndpoint: string) {
+  const file = path.join(browserProfileDir(staffId), 'connect.json')
+  fs.writeFileSync(file, JSON.stringify({ browser: { cdpEndpoint } }), { mode: 0o600 })
+  fs.chmodSync(file, 0o600)
+  return file
+}
+
+/**
+ * 세션 mcpServers에 넣을 Playwright MCP 설정. 실행 환경이 없으면 null.
+ * endpoint(로그인 폴더): 앱이 띄운 크롬에 붙을 주소 — 있으면 그 화면이 앱 안에 보인다. 없으면(크롬이 없는 PC 등) 예전처럼 도구가 바깥 창을 띄운다.
+ * 주소에는 비밀 열쇠가 있어 실행 인자·환경 변수(다른 프로그램이 볼 수 있다) 대신 나만 읽는 파일로 넘긴다
+ */
+export function browserMcpConfig(staffId: string, isShared = false, endpoint: (profile: string) => string | null = () => null): McpConfig | null {
   const npx = findNpx()
   if (!npx) return null
   const profile = browserProfilePath(app.getPath('userData'), staffId, isShared)
   const output = browserOutputDir(staffId)
   fs.mkdirSync(profile, { recursive: true })
   fs.mkdirSync(output, { recursive: true })
-  const args = ['-y', PLAYWRIGHT_MCP, '--user-data-dir', profile, '--output-dir', output]
+  const url = endpoint(profile)
+  const args = ['-y', PLAYWRIGHT_MCP, ...(url ? ['--config', writeConnectFile(staffId, url)] : ['--user-data-dir', profile]), '--output-dir', output]
   const env = { ...toolEnv(), PATH: [npx.dir, toolEnv().PATH].filter(Boolean).join(path.delimiter) } as Record<string, string>
   return { type: 'stdio', command: npx.command, args: [...npx.prefix, ...args], env }
 }

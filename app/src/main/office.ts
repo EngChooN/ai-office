@@ -185,9 +185,10 @@ import { customMcpList, equipmentCatalog, importedMcpNames, mcpConfigs, saveCust
 import { SecretVaultError } from './mcpSecret'
 import { parseCustomMcp, removeCustomMcp, upsertCustomMcp, type CustomMcp, type CustomMcpInput } from '../shared/customMcp.ts'
 import { browserMcpConfig, createBrowserLock } from './browser'
+import type { BrowserLive } from './browserLive/live'
 import { computerMcpConfig } from './computer'
 import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools.ts'
-import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT } from '../shared/browserTools.ts'
+import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX } from '../shared/browserTools.ts'
 import { CLAUDE_MODEL_CHOICES, EFFORT_CHOICES, parseEffortArg, parseCodexModelArg, parseFastArg, parseModelArg, parseSlash, parseTranslations, pendingDescriptions, slashAction, toStaffCommands, translationPrompt, type RawCommand, type StaffCommand } from '../shared/slashCommands.ts'
 import { listManuals, removeManual, saveManual } from './manuals'
 import * as feature from './featureApi'
@@ -582,6 +583,11 @@ export class Office extends EventEmitter<{
       },
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
+      waitBrowserTurn: (id, signal) => {
+        if (this.isBrowserHeld(id)) this.patch(id, { activity: t('browserView.staff.waiting') })
+        return this.browserLive?.waitTurn(id, signal) ?? Promise.resolve('free')
+      },
+      isBrowserHeld: (id) => this.isBrowserHeld(id),
       equippedMcp: (id) => {
         const s = this.hired.get(id)
         if (!s) return {}
@@ -595,14 +601,14 @@ export class Office extends EventEmitter<{
               this.browserBlocked.delete(id)
               // 쥔 직원은 일이 끝나도 세션(=크롬)을 열어 둔 채 락을 들고 있다. 쉬는 중이면 지금 닫고 바로 넘겨받는다 (#22)
               const holder = isShared ? this.browserLock.holder() : null
-              if (holder && holder !== id && !this.manager.isWorking(holder)) this.manager.restart(holder)
+              if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserHeld(holder)) this.manager.restart(holder)
               if (isShared && !this.browserLock.claim(id)) {
                 this.browserBlocked.add(id)
-                // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다)
-                if (holder) this.manager.restart(holder)
+                // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다). 대표가 직접 조작 중이면 건드리지 않는다
+                if (holder && !this.isBrowserHeld(holder)) this.manager.restart(holder)
                 return []
               }
-              const config = browserMcpConfig(s.id, isShared)
+              const config = browserMcpConfig(s.id, isShared, (profile) => this.browserLive?.endpoint(s.id, profile) ?? null)
               return config ? [[name, config]] : []
             }
             // 기본 장비 '컴퓨터 조작'(맥·윈도우)
@@ -1354,6 +1360,7 @@ export class Office extends EventEmitter<{
     const parked = this.netParked.cancel(staffId)
     if (parked) for (const id of [...parked.origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : [])), ...parked.queued.map((q) => q.taskId)]) this.returnToTodo(id, undefined, staffId)
     this.manager.remove(staffId)
+    void this.browserLive?.remove(staffId)
     this.releaseBrowserFor(staffId)
     this.hired.delete(staffId)
     this.commands.delete(staffId)
@@ -3908,8 +3915,23 @@ export class Office extends EventEmitter<{
   }
 
   /** 공용 브라우저 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
-  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id))
+  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserHeld(id))
   private browserBlocked = new Set<string>()
+  /** 앱 안 브라우저 (index.ts가 붙인다. 없으면 직원 도구가 예전처럼 바깥 창을 띄운다) */
+  browserLive: BrowserLive | null = null
+  private isBrowserHeld(id?: string) {
+    return this.browserLive?.isUserControlling(id) ?? false
+  }
+  /** 대표가 직원 브라우저를 직접 조작하기 시작함 */
+  noteBrowserTaken(id: string) {
+    this.log(id, 'approval', tk('browserView.log.taken'))
+  }
+  /** 돌려줌: 기다리던 브라우저 결재는 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다 */
+  noteBrowserGiven(id: string) {
+    this.log(id, 'approval', tk('browserView.log.given'))
+    for (const a of [...(this.hired.get(id)?.approvals ?? [])]) if (a.toolName.startsWith(BROWSER_TOOL_PREFIX)) this.decide(a.id, false, '', t('browserView.staff.handedBack'))
+  }
+
   /** 공용 브라우저 락을 쥐었거나 막혀 있던 직원이면 정리하고 true (호출한 쪽이 세션을 닫는다) */
   private releaseBrowserFor(id: string) {
     const held = this.browserLock.holder() === id
@@ -4076,6 +4098,8 @@ export class Office extends EventEmitter<{
           t('staff.tool.screen.desc'),
           { caption: z.string().describe(t('staff.tool.caption')) },
           async ({ caption }) => {
+            // 대표가 직원 브라우저를 직접 조작하는 동안에는 찍지 않는다 — 앱 화면에 비밀번호가 보일 수 있다
+            if (this.isBrowserHeld()) return text(t('browserView.staff.noCapture'))
             const file = path.join(os.tmpdir(), `claude-office-capture-${Date.now()}.png`)
             try {
               const png = await captureScreenPng(electronCaptureDeps)
