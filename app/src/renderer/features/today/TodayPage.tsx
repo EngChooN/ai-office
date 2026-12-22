@@ -79,7 +79,7 @@ export function TodayPage() {
 
   const [tab, setTab] = useState<Tab>('today')
   const [query, setQuery] = useState('')
-  const search = usePageSearch(query)
+  const search = usePageSearch(query, () => setQuery(''))
   const [chip, setChip] = useState<KindChip>('all')
   const [owner, setOwner] = useState('')
   const [isAllShown, setIsAllShown] = useState(false)

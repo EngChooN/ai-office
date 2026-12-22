@@ -86,7 +86,7 @@ export function WhatsNew20({ isReplay, onClose, onHistory }: { isReplay: boolean
         e.preventDefault()
         ;(e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
       }}
-      // Esc와 안드로이드 뒤로 가기(mobile/install handleBack이 Esc로 보낸다): 자세히에서는 목록으로, 목록에서는 닫기
+      // Esc와 안드로이드 뒤로 가기(ui/dialog가 Esc로 보낸다): 자세히에서는 목록으로, 목록에서는 닫기
       onEscapeKeyDown={(e) => {
         if (current === null) return
         e.preventDefault()

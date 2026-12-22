@@ -10,6 +10,7 @@ import { EXIT_MS, useBump, useExit } from '@/lib/motion'
 import { IS_TOUCH } from '@/shell'
 import { IS_WINDOWS } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
+import { useBackButton, useBackLayer } from '@/mobile/backStack'
 import { t } from '@shared/i18n'
 import { openQuickList, openRoomsTab, type ChatTab } from './chatView'
 
@@ -230,10 +231,11 @@ export function RoomTitlePill({ name, subline, isLoaded, icon = <UsersIcon class
   )
 }
 
-/** 폰 대화 화면 왼쪽 위 뒤로 ○ — 단체방·빠른 대화·비서 공통. name: 돌아갈 곳 이름(없으면 '뒤로') */
+/** 폰 대화 화면 왼쪽 위 뒤로 ○ — 단체방·빠른 대화·비서 공통. 보이는 동안 휴대폰 뒤로 가기도 같은 일을 한다. name: 돌아갈 곳 이름(없으면 '뒤로') */
 export function RoomBackButton({ name, onClick }: { name?: string; onClick: () => void }) {
+  const ref = useBackButton(onClick)
   return (
-    <Button variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={onClick} aria-label={name ? t('talk.backTo', { name }) : t('talk.back')}>
+    <Button ref={ref} variant="ghost" size="icon" className="glass glass-btn size-[46px] shrink-0 rounded-full" onClick={onClick} aria-label={name ? t('talk.backTo', { name }) : t('talk.back')}>
       <ChevronLeftIcon className="size-[22px]" />
     </Button>
   )
@@ -398,6 +400,7 @@ export function ActionSheet({ label, preview, actions, onClose, isReturnFocus = 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 열릴 때 한 번
   }, [])
+  useBackLayer(state === 'open', onClose)
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault()

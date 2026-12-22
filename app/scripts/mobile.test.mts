@@ -795,19 +795,17 @@ test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 500 미만�
   assert.match(rule.slice(0, rule.indexOf('\n}')), /& textarea \{ max-height: min\(8rem, calc\(100dvh - var\(--ime, 0px\)/)
 })
 
-test('비서 휴대폰 화면(12-22): 단체방처럼 위 막대·아래 탭 없이 뒤로 버튼, 휴대폰 뒤로 가기도 같은 길 — 지난 화면, 없으면 홈', () => {
+test('비서 휴대폰 화면(12-22): 단체방처럼 위 막대·아래 탭 없이 뒤로 버튼, 휴대폰 뒤로 가기도 같은 길(RoomBackButton) — 지난 화면, 없으면 홈', () => {
   const css = read('src/renderer/index.css')
   assert.match(css, /\.phone-shell:has\(\[data-phone-full\]\) :is\(\.phone-tabbar, \.phone-room-hide\) \{ display: none; \}/)
   const page = read('src/renderer/features/secretary/SecretaryPage.tsx')
   assert.match(page, /<span data-phone-full hidden \/>/)
-  assert.match(page, /<RoomBackButton onClick=\{goPrevViewOrHome\} \/>/)
-  assert.match(page, /onPhoneBack\(goPrevViewOrHome\)/)
+  assert.match(page, /<RoomBackButton onClick=\{goPrevView\} \/>/)
   // 뒤로 버튼은 단체방·빠른 대화와 같은 부품
   for (const f of ['ChatPage', 'QuickChatPage']) assert.match(read(`src/renderer/features/${f}.tsx`), /<RoomBackButton /)
   const back = read('src/renderer/mobile/viewHistory.ts')
-  assert.match(back, /if \(!goPrevView\(\)\) moveBack\('today'\)/)
-  assert.match(back, /s\.view === prev\.view \|\| isGoingBack\) return/) // 되돌아간 것은 기록하지 않는다 (두 화면을 맴돌지 않게)
-  assert.match(read('src/renderer/mobile/install.ts'), /return runPhoneBack\(\) \|\| goPrevView\(\)/)
+  assert.match(back, /moveBack\(history\.at\(-1\) \?\? HOME\)/)
+  assert.match(back, /if \(isGoingBack\) return/) // 되돌아간 것은 기록하지 않는다 (두 화면을 맴돌지 않게)
 })
 
 test('대화 입력칸 모양은 composer-field 한 곳: 비서·단체방·빠른 대화·직원 패널이 같은 부품을 쓴다 (12-22)', () => {

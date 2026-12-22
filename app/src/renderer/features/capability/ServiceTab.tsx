@@ -12,6 +12,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
+import { useBackButton } from '@/mobile/backStack'
 import { t, tx } from '@shared/i18n'
 import { friendlyError } from '@shared/ipcError'
 import { countsAsStaff } from '@shared/quickChat'
@@ -216,6 +217,7 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
   const missing = scope !== 'all' && picked.length === 0 ? t('capa.svc.pickStaff') : needsToken && !token.trim() ? t('capa.svc.keyNeeded') : ''
 
   const namesOf = (ids: string[]) => ids.map((id) => staff.find((x) => x.id === id)?.name ?? id).join(', ')
+  const backRef = useBackButton(onBack)
   const connect = async () => {
     if (missing) return setNote({ text: missing, tone: 'err' })
     setIsBusy(true)
@@ -283,7 +285,7 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
   return (
     <div className="flex flex-col gap-5">
       <div className="flex min-w-0 items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label={t('capa.back')} onClick={onBack} className="-ml-2 shrink-0">
+        <Button ref={backRef} variant="ghost" size="icon" aria-label={t('capa.back')} onClick={onBack} className="-ml-2 shrink-0">
           <ArrowLeftIcon />
         </Button>
         <ServiceMark view={view} size={48} />

@@ -1,5 +1,5 @@
 // 결과물 크게 보기 (시안 results-2026 A안): 그림·문서를 크게 먼저, 이전·다음, 같은 업무의 다른 결과물, '보고 읽기'(넓으면 옆, 좁으면 아래).
-// 공용 Dialog로 만들어 Esc와 휴대폰 뒤로 가기(mobile/install.ts handleBack)가 같은 길로 닫는다
+// 공용 Dialog로 만들어 Esc와 휴대폰 뒤로 가기(mobile/backStack.ts)가 같은 길로 닫는다
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, ExternalLinkIcon, FileIcon, FileTextIcon, Maximize2Icon, Minimize2Icon, RotateCwIcon, XIcon } from 'lucide-react'
 import { ArtifactViewerBody } from '@/components/artifact-viewer'

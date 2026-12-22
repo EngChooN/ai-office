@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { LayerProvider } from '@/components/ui/layer'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { cn } from '@/lib/utils'
-import { onPhoneBack } from '@/mobile/backStack'
+import { useBackLayer } from '@/mobile/backStack'
 import { IS_TOUCH } from '@/shell'
 import { Banner, fmtWhen, Pane } from '@/features/today/parts'
 import { t } from '@shared/i18n'
@@ -177,7 +177,7 @@ function NoteBody({ session, state, focusSeq, scrollRef, assigning, setAssigning
     return () => window.removeEventListener('keydown', onKey)
   }, [isPicking, assigning, stopPick])
   // 휴대폰 뒤로 가기는 줄 고르기부터 끈다 (그다음이 목록으로)
-  useEffect(() => (isPicking ? onPhoneBack(() => (stopPick(), true)) : undefined), [isPicking, stopPick])
+  useBackLayer(isPicking, stopPick, 'page')
   const pick = (id: string) =>
     setPicked((old) => {
       const next = new Set(old)

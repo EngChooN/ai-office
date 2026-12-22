@@ -103,7 +103,7 @@ export function ManualsPage() {
   const { held: heldDeleting, isOpen: isDeleteOpen } = useHeld(deleting)
   const [query, setQuery] = useState('')
   // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
-  const pageSearch = usePageSearch(query)
+  const pageSearch = usePageSearch(query, () => setQuery(''))
   // 폰: 매뉴얼 추가는 아래 둥근 ＋ (본문 위 버튼은 PC만 — 시안 manuals.js 폰에는 본문 위 버튼이 없다)
   usePageNew(() => setStarting('describe'))
   // 밖(직원 도구 탭 등)에서 '가져오기'로 연 요청 — 한 번만 받는다

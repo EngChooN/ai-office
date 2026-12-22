@@ -50,7 +50,7 @@ export function BoardPage() {
   const [isWeek, setIsWeek] = useState(false)
   const [query, setQuery] = useState('')
   // 폰 찾기 칸: 위 막대 오른쪽 찾기 버튼 하나로 펼친다 (시안 board phoneActions — 본문 안 찾기 버튼은 두지 않는다)
-  const search = usePageSearch(query)
+  const search = usePageSearch(query, () => setQuery(''))
   const [pages, setPages] = useState<Record<BoardGroup, number>>({ mine: 0, work: 0, done: 0 })
   const [isDoneOpen, setIsDoneOpen] = useState(false)
   const [menuId, setMenuId] = useState<string | null>(null)

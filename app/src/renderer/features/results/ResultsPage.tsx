@@ -12,7 +12,7 @@ import { filterPillClass } from '@/components/ui/filter-pill'
 import { FilterMenu, TabSearch, TAB_ICON_CLASS } from '@/components/filter-menu'
 import { Page } from '@/components/ui/page'
 import { openDemoDay } from '@/features/DemoStageHost'
-import { onPhoneBack } from '@/mobile/backStack'
+import { useBackLayer } from '@/mobile/backStack'
 import { Face as StaffFace } from '@/features/today/parts'
 import { openWorkCard } from '@/features/work/workUi'
 import { FirstHint } from '@/features/FirstHint'
@@ -139,14 +139,7 @@ export function ResultsPage() {
     })
   }, [selectedRow])
   // 휴대폰 뒤로 가기: 상세가 화면을 덮었을 때(뒤로 단추가 보일 때)만 목록으로
-  useEffect(() => {
-    if (!showDetail) return
-    return onPhoneBack(() => {
-      if (!document.getElementById(DETAIL_BACK_ID)?.offsetParent) return false
-      backToList()
-      return true
-    })
-  }, [showDetail, backToList])
+  useBackLayer(showDetail, () => (document.getElementById(DETAIL_BACK_ID)?.offsetParent ? backToList() : false), 'page')
 
   // 다른 화면의 '결과 보기'로 들어오면 그 결과를 고른다 (기간 밖이면 '전체'로). 아직 결과가 없는 업무(검토 전에 지운 결과 등)면 카드의 보고 탭을 연다
   useEffect(() => {

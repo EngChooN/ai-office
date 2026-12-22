@@ -7,6 +7,7 @@ import { EXIT_MS, useExit } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { useShallow } from 'zustand/react/shallow'
 import { useOffice, useWorkMode } from '@/store'
+import { useBackLayer } from '@/mobile/backStack'
 import type { Staff } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
@@ -48,7 +49,8 @@ export function PanelMenu({
   const assignBlocked: TKey | null = staff.isQuick ? 'staffPanel.info.quickOnly' : staff.kind !== 'hired' ? 'staffPanel.info.externalOnly' : null
   const close = () => setIsOpen(false)
 
-  // 바깥을 누르거나 Esc(안드로이드 뒤로 가기도 Esc로 온다)면 닫는다
+  useBackLayer(isOpen, close)
+  // 바깥을 누르거나 Esc면 닫는다
   useEffect(() => {
     if (!isOpen) return
     const onDown = (e: PointerEvent) => !boxRef.current?.contains(e.target as Node) && setIsOpen(false)

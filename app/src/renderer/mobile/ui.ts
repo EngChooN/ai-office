@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { create } from 'zustand'
 import type { View } from '@/store'
 import type { ConnectionState } from './bridge'
+import { useBackSearch } from './backStack'
 
 // 모바일 빌드에만 있는 화면 상태: 경로 입력 시트·한 줄 안내·연결 상태·더보기·탭 기록·키보드
 // 데스크톱 store(store.ts)에는 원격 사정을 넣지 않는다
@@ -83,15 +84,17 @@ export const useMobileUi = create<MobileUiState>((set, get) => ({
 
 /**
  * 폰 화면 안 찾기 칸: 위 막대 찾기 버튼으로 펼쳤거나 찾는 말이 남아 있을 때만 보인다(시안: 본문 위 찾기 줄 없음).
- * 펼치면 칸에 바로 커서를 둔다. PC는 늘 보이므로 isShown은 phone: 클래스에만 쓴다
+ * 펼치면 칸에 바로 커서를 둔다. 휴대폰 뒤로 가기는 찾는 말을 지우고 접는다(clear). PC는 늘 보이므로 isShown은 phone: 클래스에만 쓴다
  */
-export function usePageSearch(query: string) {
+export function usePageSearch(query: string, clear: () => void) {
   const isOpen = useMobileUi((s) => s.isPageSearchOpen)
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (isOpen) ref.current?.focus()
   }, [isOpen])
-  return { isShown: isOpen || query.trim() !== '', ref }
+  const isShown = isOpen || query.trim() !== ''
+  useBackSearch(isShown, () => ref.current, () => (clear(), useMobileUi.getState().setPageSearchOpen(false)))
+  return { isShown, ref }
 }
 
 /** 폰 위 막대 ＋를 누르면 onNew를 부른다 (화면이 열릴 때의 값은 건너뛴다 — 다른 화면에서 누른 횟수로 열리지 않게) */

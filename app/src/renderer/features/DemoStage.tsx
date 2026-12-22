@@ -20,6 +20,7 @@ import { PixelAvatarImg } from './StaffCard'
 import { t } from '@shared/i18n'
 import { friendlyToastText } from '@shared/ipcError'
 import { DuoIcon } from '@/components/duo-icon'
+import { useBackLayer } from '@/mobile/backStack'
 
 /** 발표장 위 떠 있는 줄: 화면 모드와 상관없이 어두운 유리(.lg-dark) + 흰 글자 — 안의 버튼·한마디 칸이 머리 유리 규칙(FloatLayer)으로 칠해진다 */
 const STAGE_GLASS = 'lg-dark [--text:#fff] [--foreground:#fff] [--muted-foreground:rgba(255,255,255,.72)]'
@@ -86,6 +87,8 @@ export function StageOverlay({ meetingId, onClose }: { meetingId: string; onClos
     setIsShown(false)
     later(onClose, LEAVE_MS)
   }
+
+  useBackLayer(isShown, leave, 'page')
 
   // 들어오는 전환
   useEffect(() => {
@@ -267,6 +270,7 @@ function ZoomedSlide({ image, onClose }: { image: Attachment; onClose: () => voi
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [onClose])
+  useBackLayer(true, onClose, 'page')
   return (
     <button type="button" aria-label={t('stage.zoomClose')} title={t('stage.zoomClose')} onClick={onClose} className="absolute inset-0 z-10 flex cursor-zoom-out items-center justify-center bg-black/85 p-6">
       <img src={attachmentUrl(image)} alt={image.name} className="max-h-full max-w-full object-contain" style={{ boxShadow: `0 0 0 3px ${ART_KIT.K.metalL}, 0 0 0 6px #2a2230` }} />

@@ -18,6 +18,7 @@ import { PRACTICE_MINUTES as MINUTES } from '@/lib/waysIntro'
 import { Banner, FailBox, hhmm, StatusBadge } from './today/parts'
 import { t, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { useBackLayer } from '@/mobile/backStack'
 import { ErrorDetail } from './ErrorDetail'
 
 // 첫 실행 안내 (시안 onboarding.js): 환영(1/4) → AI 계정(2/4) → 연습 고르기(3/4) → 연습(진짜 화면 위 안내 — 이 창은 숨는다) → 끝(4/4)
@@ -132,7 +133,14 @@ export function Onboarding() {
   }, [isWaitingFix, check, checkProviders])
 
   // 휴대폰·원격 화면에는 띄우지 않는다 — 안내의 중심인 연습과 AI 계정 확인은 PC에서 한다 (휴대폰은 처음 힌트·? 도움말만)
-  if (!isLoaded || isOnboarded || step === 'practice' || IS_REMOTE_SCREEN) return null
+  const isShown = isLoaded && !isOnboarded && step !== 'practice' && !IS_REMOTE_SCREEN
+  // 휴대폰 뒤로 가기: 앞 단계로, 앞 단계가 없으면 앱을 내린다
+  useBackLayer(isShown, () => {
+    if (step === 'login') return setStep('welcome')
+    if (step === 'pick') return setStep('login')
+    return 'leave'
+  })
+  if (!isShown) return null
 
   const reward = tut?.step === DONE_STEP ? tut.reward : 0
   /** 안내를 마친다 — 축하 단계에 머문 연습은 접는다 (연습 회사는 첫 실제 고용 때 저절로 지워진다) */

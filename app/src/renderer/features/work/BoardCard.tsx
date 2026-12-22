@@ -22,6 +22,7 @@ import { useTutorialTaskId } from '../Tutorial'
 import { PracticeBadge } from '../StaffCard'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { HoldBadge, StartNowButton, useHeldTasks } from '@/components/hold-badge'
+import { useBackLayer } from '@/mobile/backStack'
 import type { HeldItem } from '@shared/planHold'
 import { badgeOf, canMoveTo, cardActions, isFailed, lastAt, movePlan, MOVE_TARGETS, planProgress, planReporters, planWho, stageIndex, type CardAction } from './boardModel'
 import { clockLabel, FaceName, sinceLabel, StageBar, useQueuedIds, WorkBadge } from './parts'
@@ -490,6 +491,7 @@ function CardMenu({ task, state, onClose }: { task: Task; state: 'open' | 'close
       document.removeEventListener('keydown', onKey)
     }
   }, [task.id, onClose, state])
+  useBackLayer(state === 'open', onClose)
   const pick = (fn: () => void) => () => {
     onClose()
     fn()

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LayerProvider } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
+import { useBackLayer } from '@/mobile/backStack'
 import { GIF_SECONDS } from '@shared/sceneExport'
 import { t } from '@shared/i18n'
 import { useSceneExport, type ExportNotice } from './useSceneExport'
@@ -68,6 +69,8 @@ function ExportPopover({ onClose }: { onClose: () => void }) {
       document.removeEventListener('keydown', onKey)
     }
   }, [onClose])
+
+  useBackLayer(true, onClose)
 
   const handleGo = () => {
     onClose()

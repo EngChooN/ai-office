@@ -6,6 +6,7 @@ import { t } from '@shared/i18n'
 import { useTallSheet } from '@/components/use-tall-sheet'
 import { useSheetDrag, useSheetMark } from '@/components/use-sheet-drag'
 import { LayerProvider } from '@/components/ui/layer'
+import { useBackLayer } from '@/mobile/backStack'
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -41,6 +42,8 @@ function DialogContent({
   useSheetMark(el)
   // 닫기는 숨은 ✕를 눌러 Radix 닫기 흐름(onOpenChange)을 그대로 탄다
   useSheetDrag(el, () => closeRef.current?.click())
+  // 휴대폰 뒤로 가기: 이 창에 Esc를 보내 창마다 정한 닫기 길(묻고 닫기·앞 단계로·막기)을 그대로 탄다. bubbles를 꺼 뒤에 열린 다른 것의 Esc는 울리지 않는다
+  useBackLayer(el !== null, () => (el?.dataset.state === 'open' ? void el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true })) : false))
   const setRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       setEl(node)

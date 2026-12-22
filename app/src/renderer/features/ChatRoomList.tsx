@@ -112,7 +112,7 @@ export function ChatRoomList({ className, current, onPicked }: { className?: str
   // 대화 화면에선 폰 위 '대화' 제목 줄의 찾기 버튼이 이 칸을 연다(찾기 버튼 하나, 12-16) — 회의실 등 다른 화면에 놓인 목록은 탭 줄 옆 돋보기 그대로
   const isPageSearchOpen = useMobileUi((s) => s.isPageSearchOpen)
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
-  const search = usePhoneSearch(query, isChatView ? { isOpen: isPageSearchOpen, setIsOpen: setPageSearchOpen } : undefined)
+  const search = usePhoneSearch(query, () => setQuery(''), isChatView ? { isOpen: isPageSearchOpen, setIsOpen: setPageSearchOpen } : undefined)
   const isPhoneCollapsed = search.isCollapsed
   const searchButton = isChatView ? null : <PhoneSearchButton label={t('talk.list.find')} onClick={search.open} className={cn(!isPhoneCollapsed && 'gsel text-primary')} />
 

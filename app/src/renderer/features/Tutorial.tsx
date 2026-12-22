@@ -15,6 +15,8 @@ import { navTourTarget } from './nav'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
 import { useHeld } from '@/lib/motion'
 import { DuoIcon } from '@/components/duo-icon'
+import { useBackLayer } from '@/mobile/backStack'
+import { askConfirm } from './settingsKit'
 import { WorkDialog } from './work/WorkDialog'
 
 const PAD = 5
@@ -197,6 +199,15 @@ export function TutorialGuide() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [running])
+  // 휴대폰 뒤로 가기: 화면은 그대로 두고 끝낼지 묻는다 (안내 도중 연 창·직원 패널은 그것부터 닫는다)
+  useBackLayer(
+    running,
+    () =>
+      void askConfirm({ title: t('v3onb.practice.endAsk'), confirmLabel: t('v3onb.practice.end'), cancelLabel: t('v3onb.practice.keep') }).then((ok) => {
+        if (ok) void window.office.tutorialAct({ type: 'end' })
+      }),
+    'guide',
+  )
 
   useLayoutEffect(() => {
     const el = tipRef.current

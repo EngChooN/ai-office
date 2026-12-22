@@ -6,7 +6,7 @@ import { Page } from '@/components/ui/page'
 import { LoadingNote, Pane } from '@/features/today/parts'
 import { FirstHint } from '@/features/FirstHint'
 import { cn } from '@/lib/utils'
-import { onPhoneBack } from '@/mobile/backStack'
+import { useBackLayer } from '@/mobile/backStack'
 import { usePageNew } from '@/mobile/ui'
 import { t } from '@shared/i18n'
 import type { MemoLine } from '@shared/memo'
@@ -44,7 +44,7 @@ export function MemoPage() {
     useMemoTab.setState({ isListWanted: false })
     void openNote(null)
   }, [isListWanted])
-  useEffect(() => (isNote ? onPhoneBack(() => (void openNote(null), true)) : undefined), [isNote])
+  useBackLayer(isNote, () => void openNote(null), 'page')
   usePageNew(() => void createNote())
   const isEmpty = load === 'ok' && !notes.some((n) => n.deletedAt === null)
   const open = notes.find((n) => n.id === openId)

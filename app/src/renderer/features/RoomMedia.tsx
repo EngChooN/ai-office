@@ -7,6 +7,7 @@ import { openImageViewer, type ViewerItem, type ViewerList } from '@/components/
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
+import { useBackLayer } from '@/mobile/backStack'
 import { roomKey } from '@shared/chatUnread'
 import { isMediaOf, mediaView, prependMedia, type RoomMediaKind, type RoomMediaPage } from '@shared/roomMedia'
 import { attachmentUrl, type ArtifactRef, type ChatMessage, type Staff } from '@shared/types'
@@ -71,6 +72,7 @@ type Tab = RoomMediaKind
 export function RoomMediaPanel({ room, roomName, onGoto, onClose, className }: { room: string | undefined; roomName: string; onGoto: (messageId: number) => void; onClose: () => void; className?: string }) {
   const [tab, setTab] = useState<Tab>('photos')
   const [opened, setOpened] = useState<ArtifactRef | null>(null)
+  useBackLayer(true, onClose, 'page')
   const staff = useOffice((s) => s.staff)
   const kinds = { photos: useMediaKind(room, 'photos', tab === 'photos'), results: useMediaKind(room, 'results', tab === 'results') }
   const photoView = kinds.photos.view

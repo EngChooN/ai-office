@@ -142,7 +142,7 @@ function QuickList({ current, className, isLoaded }: { current: Staff | undefine
       {chats.length >= TOOLS_MIN && (
         <div className="flex flex-wrap gap-2 px-4 pt-3">
           {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
-          <PhoneSearch query={query} label={t('talk.quick.find')}>
+          <PhoneSearch query={query} onClear={() => setQuery('')} label={t('talk.quick.find')}>
             <label className="glass-field flex h-8 min-w-0 flex-[1_1_180px] items-center gap-2 rounded-full px-3 max-md:h-11 max-md:px-3.5">
               <SearchIcon className="text-muted-foreground size-4 shrink-0" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('talk.quick.find')} aria-label={t('talk.quick.find')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base" />

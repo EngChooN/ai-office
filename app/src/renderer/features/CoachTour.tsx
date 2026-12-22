@@ -10,6 +10,7 @@ import { isVisibleBox, placeTip, TIP_MARGIN } from './coachTip'
 import { t } from '@shared/i18n'
 import type { TKey } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
+import { useBackLayer } from '@/mobile/backStack'
 
 type Chapter = 'office' | 'work' | 'review' | 'results' | 'knowledge' | 'company'
 
@@ -191,6 +192,8 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
   useEffect(() => {
     if (isOpen && step.view) setView(step.view)
   }, [isOpen, step, setView])
+
+  useBackLayer(isOpen, stop)
 
   // 그만 보기: 다시 보는 곳을 알려 준다
   function stop() {

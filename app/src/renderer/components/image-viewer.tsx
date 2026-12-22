@@ -7,6 +7,7 @@ import { keyName } from '@/lib/keyName'
 import { attachmentUrl, type Attachment } from '@shared/types'
 import { t } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
+import { useBackLayer } from '@/mobile/backStack'
 
 // 사진 크게 보기 (12-06 4단계 A안: 어두운 바탕 가운데 사진 + 아래 도구, 5단계: 같은 방 사진 이전·다음 + 원래 메시지로 가기).
 // 대화 말풍선·직원 패널·결과물 상세·방 사진함이 모두 이 창 하나를 연다 (openImageViewer). 그리는 곳은 App의 ImageViewerHost 하나
@@ -84,7 +85,8 @@ const SWIPE_PX = 60
 type View = { scale: number; x: number; y: number }
 
 export function ImageViewerHost() {
-  const { items, index } = useViewer()
+  const { items, index, close } = useViewer()
+  useBackLayer(items.length > 0, close, 'cover')
   if (!items.length) return null
   return createPortal(<Viewer key={items[index].attachment.id} />, document.body)
 }

@@ -318,7 +318,7 @@ function ApprovalHistory({ staff, pendingKey, filter }: { staff: Staff; pendingK
     <div className="flex flex-col">
       {/* 찾기 칸도 위 막대와 같은 B안 유리(.glass-field) — 상점 찾기 칸과 같다 (12-09 대표 '왜 리퀴드가 아니냐') */}
       {/* 폰: 칸 대신 오른쪽 돋보기 유리 버튼, 누르면 펼침 (108절) */}
-      <PhoneSearch query={query} label={t('v2staff.appr.search')} buttonClassName="mx-4 mb-3 self-end">
+      <PhoneSearch query={query} onClear={() => setQuery('')} label={t('v2staff.appr.search')} buttonClassName="mx-4 mb-3 self-end">
         <label className="glass-field mx-4 mb-3 flex h-8 items-center gap-2 rounded-(--r-pill) px-3 phone:h-11 phone:px-3.5">
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <Input

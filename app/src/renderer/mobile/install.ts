@@ -8,7 +8,8 @@ import { createBridge, type BridgeNotice } from './bridge'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from './remoteOffice'
 import { setPreviewArtifact } from '@/lib/artifactPreview'
 import { useMobileUi } from './ui'
-import { runPhoneBack } from './backStack'
+import { flushSync } from 'react-dom'
+import { closeTopLayer } from './backStack'
 import { goPrevView, trackViews } from './viewHistory'
 import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
@@ -98,21 +99,11 @@ bridge.on((msg) => {
   if (msg.type === 'back') bridge.notify({ type: 'backResult', handled: handleBack() })
 })
 
-/** 안드로이드 뒤로 가기: 열린 대화상자·시트 → 직원 패널 → 화면 안 한 단계(결과 상세 → 목록, backStack) → 직전 탭. 닫을 게 없으면 false (셸이 앱을 뒤로 보낸다) */
+/** 안드로이드 뒤로 가기: 열린 것 중 맨 위 하나만 닫고(backStack 명부), 없으면 지난 화면으로. 홈이라 갈 곳이 없으면 false (셸이 앱을 내린다).
+ *  flushSync: 닫힌 결과를 바로 그려 명부에서 뺀다 — 빠르게 두 번 누르면 두 번째가 그다음 것을 닫게 */
 export function handleBack(): boolean {
-  // 대화상자·아래 시트(더보기·경로 입력 포함)는 모두 Radix Dialog — Esc와 같은 길로 닫는다
-  const dialogs = document.querySelectorAll('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')
-  const top = dialogs[dialogs.length - 1]
-  if (top) {
-    top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
-    return true
-  }
-  const office = useOffice.getState()
-  if (office.selectedId) {
-    office.select(null)
-    return true
-  }
-  return runPhoneBack() || goPrevView()
+  const result = flushSync(closeTopLayer)
+  return result === 'none' ? goPrevView() : result === 'closed'
 }
 
 trackViews()

@@ -25,6 +25,7 @@ import { openConnectGuide } from './connect/guideStore'
 import { openDonate } from './DonateButton'
 import { LayerProvider } from '@/components/ui/layer'
 import { PRACTICE_MINUTES, waysCount } from '@/lib/waysIntro'
+import { useBackLayer } from '@/mobile/backStack'
 import { openWays } from './waysStore'
 
 const NO_COMPLETED: TutorialScenario[] = []
@@ -107,6 +108,8 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, state])
+
+  useBackLayer(state === 'open', onClose)
 
   const run = (fn: () => void) => () => {
     onClose()

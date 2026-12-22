@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { filterPillClass } from '@/components/ui/filter-pill'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { useBackSearch } from '@/mobile/backStack'
 import { t } from '@shared/i18n'
 
 /** 탭 줄 오른쪽 아이콘 동그라미 (깔때기·돋보기·⋯ 공용 크기) */
@@ -47,6 +48,7 @@ export function TabSearch({ query, onChange, label }: { query: string; onChange:
   const close = () => {
     if (query.trim() === '') setIsOpen(false)
   }
+  useBackSearch(isShown, () => ref.current, () => (onChange(''), setIsOpen(false)))
   if (!isShown)
     return (
       <Button type="button" variant="ghost" size="icon" aria-label={label} title={label} onClick={() => setIsOpen(true)} className={cn(filterPillClass(), TAB_ICON_CLASS)}>

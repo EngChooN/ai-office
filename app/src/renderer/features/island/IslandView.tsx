@@ -20,6 +20,7 @@ import { resetTime } from '../AlertBar'
 import { approvalImpactItems } from '../staffPanel/parts'
 import { shownHold, staffStatusText, staffTone } from '../staffPanel/staffTone'
 import { holdText, useHeldOfStaff } from '@/components/hold-badge'
+import { useBackLayer } from '@/mobile/backStack'
 import { UNDO_MS, useIslandUi, type PendingStop } from './islandUi'
 import { AutoApproveBadge, AutoApproveChip } from '../AutoApproveMark'
 import { FirstHint } from '../FirstHint'
@@ -374,6 +375,7 @@ function IslandCard({ variant, data, isClosing }: { variant: Variant; data: Isla
     return () => clearTimeout(timer)
   }, [allowed])
 
+  useBackLayer(!isClosing, close)
   // Esc는 언제나 닫기, Tab은 카드 안에서만 돈다
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {

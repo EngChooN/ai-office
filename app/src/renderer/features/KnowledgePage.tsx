@@ -119,7 +119,7 @@ export function KnowledgePage() {
   const [kind, setKind] = useState<KnowledgeKind | 'all'>('all')
   const [query, setQuery] = useState('')
   // 폰: 찾기 칸은 위 막대 찾기 버튼을 눌러야 펼친다 (PhoneShell PAGE_SEARCH_VIEWS, 결재함과 같음)
-  const pageSearch = usePageSearch(query)
+  const pageSearch = usePageSearch(query, () => setQuery(''))
   const [limit, setLimit] = useState(PAGE)
   const [editing, setEditing] = useState<KnowledgeInput | null>(null)
   const [deleting, setDeleting] = useState<KnowledgeEntry | null>(null)

@@ -74,7 +74,7 @@ export function InboxPage() {
 
   const [tab, setTab] = useState<Tab>('pending')
   const [query, setQuery] = useState('')
-  const search = usePageSearch(query)
+  const search = usePageSearch(query, () => setQuery(''))
   const [group, setGroup] = useState<InboxGroup | 'all'>('all')
   const [owner, setOwner] = useState('')
   const [limit, setLimit] = useState(PAGE)

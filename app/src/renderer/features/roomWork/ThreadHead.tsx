@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
+import { useBackButton } from '@/mobile/backStack'
 import { taskEndedAt, taskRowState } from '@shared/roomWork'
 import { isShownInThread } from '@shared/taskThread'
 import { fmtDate, t } from '@shared/i18n'
@@ -23,11 +24,12 @@ export function ThreadHead({ task, roomName, roomUnread, isSearchOpen, onSearch 
   const queued = useQueuedIds()
   const state = taskRowState(task, queued)
   const sub = useSubCount(task)
+  const backRef = useBackButton(closeThread)
   const back = t('talk.backTo', { name: roomName })
   const subline = [topStateText(state), owner ?? t('talk.work.noOne'), task.status === 'done' ? fmtDate(taskEndedAt(task), { month: 'long', day: 'numeric' }) : sub ? t('rh.aside.sub', sub) : null].filter(Boolean).join(' · ')
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Button variant="ghost" onClick={closeThread} data-thread-back aria-label={[back, roomUnread > 0 && t('chat.unread.count', { count: roomUnread })].filter(Boolean).join(' · ')} className="glass glass-btn text-primary h-[46px] max-w-[min(34%,200px)] min-w-0 shrink-0 gap-0.5 rounded-full pr-3.5 pl-2 text-sm font-semibold max-md:min-w-[46px] max-md:px-2.5">
+      <Button ref={backRef} variant="ghost" onClick={closeThread} data-thread-back aria-label={[back, roomUnread > 0 && t('chat.unread.count', { count: roomUnread })].filter(Boolean).join(' · ')} className="glass glass-btn text-primary h-[46px] max-w-[min(34%,200px)] min-w-0 shrink-0 gap-0.5 rounded-full pr-3.5 pl-2 text-sm font-semibold max-md:min-w-[46px] max-md:px-2.5">
         <ChevronLeftIcon className="size-5 shrink-0" />
         <span className="min-w-0 truncate max-md:hidden">{roomName}</span>
         {roomUnread > 0 && <span className="ml-1 flex shrink-0 max-md:ml-0.5"><CountBadge n={roomUnread} label={t('chat.unread.count', { count: roomUnread })} /></span>}

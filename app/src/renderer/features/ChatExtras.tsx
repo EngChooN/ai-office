@@ -22,6 +22,7 @@ import { markReviewed } from '@/features/work/BoardCard'
 import { reviewedAtOf, stepReviewStateOf } from '@shared/stepReview'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
+import { useBackLayer } from '@/mobile/backStack'
 import { BubbleMenuButton, ReplyBarLine, ReplyQuoteLine, useBubbleActions, type SheetAction } from './talkKit'
 import { CancelButton } from './StopControls'
 import { isSameSent } from '@shared/workSteps'
@@ -585,6 +586,7 @@ export function ReserveMenu({ goesTo, onPick, onSendNow, onClose }: { goesTo?: R
       document.removeEventListener('keydown', onKey)
     }
   }, [onClose])
+  useBackLayer(true, onClose)
   const pill = 'hover:bg-accent rounded-full border px-2 py-0.5 text-[11px] max-md:min-h-11 max-md:px-3 max-md:text-sm'
   const today18 = at(now, 0, 18)
   const save = () => {
@@ -831,6 +833,7 @@ export function ChatSearch({ room, taskId, onClose, onQuery }: { room: string | 
  * onMove가 있을 때만 하나씩 이동한다 — Enter·↓는 다음(더 예전), Shift+Enter·↑는 이전, Esc는 닫기
  */
 export function SearchField({ query, onChange, total, index, onMove, onClose, children }: { query: string; onChange: (q: string) => void; total: number; index: number; onMove?: (step: number) => void; onClose: () => void; children?: ReactNode }) {
+  useBackLayer(true, onClose, 'page')
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return
     if (e.key === 'Escape') return onClose()

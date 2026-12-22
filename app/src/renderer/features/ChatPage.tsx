@@ -41,7 +41,7 @@ import { AlwaysApproveButton } from './AutoApprove'
 import { ChatSearch, DeliveryLine, PlanNotice, ReplyBar, ReplyQuote, ReportCard, ReservationCards, StepReportCard, ReserveMenu, reservationInput, RoomCard, goToMessage, useBubbleMenu, useChatMessage, useFindShortcut, useSearchHighlight } from './ChatExtras'
 import { firstUnread, roomKey, seenOf, unreadByRoom } from '@shared/chatUnread'
 import { isShownInRoom, isShownInThread, threadTaskIdOf } from '@shared/taskThread'
-import { onPhoneBack } from '@/mobile/backStack'
+import { useBackLayer } from '@/mobile/backStack'
 import { pickKey, TargetBar, TargetList, useChatTarget } from './roomWork/TargetBar'
 import { ThreadHead, ThreadSummaryLine } from './roomWork/ThreadHead'
 import { closeThread, loadOlderThread, markThreadRead, openTaskThread, retryThread, ThreadContext, threadDivider, useOpenThread, useThread, useTopOf } from './roomWork/thread'
@@ -179,15 +179,6 @@ function RoomChatPage() {
   const threadContext = useMemo(() => (threadId ? { taskId: threadId, isReadOnly: Boolean(thread?.isReadOnly) } : null), [threadId, thread?.isReadOnly])
   const roomUnread = useOffice((s) => (threadId && s.chatSeen ? (unreadByRoom(s.chat, s.chatSeen)[roomKey(room?.room)] ?? 0) : 0))
   useEffect(() => setIsSearchOpen(false), [threadId])
-  useEffect(
-    () =>
-      onPhoneBack(() => {
-        if (!useThread.getState().openId) return false
-        closeThread()
-        return true
-      }),
-    [],
-  )
   // 방을 옮기면 직접 고른 '받는 업무'를 푼다 (다른 방에 다녀온 뒤 옛 값으로 보내지 않게)
   const pickedRoom = useRef(room?.room)
   useEffect(() => {
@@ -1276,7 +1267,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   const [closedDraft, setClosedDraft] = useState<string | null>(null)
   const isMentionOpen = suggestions.length > 0 && closedDraft !== draft
   const mentionItems = isMentionOpen ? suggestions.flatMap((g) => g.items) : []
-  const mentionKeys = useSlashKeys(mentionItems.length, isMentionOpen ? (mentionQuery ?? null) : null, (i) => handleMention(mentionItems[i]))
+  const mentionKeys = useSlashKeys(mentionItems.length, isMentionOpen ? (mentionQuery ?? null) : null, (i) => handleMention(mentionItems[i]), { onBack: () => setClosedDraft(draft) })
   const mentionListRef = useRef<HTMLDivElement>(null)
   const mentionOptionId = (index: number) => `${inputId}-mention-${index}`
   useEffect(() => {
@@ -1364,7 +1355,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   return (
     // 메뉴를 펴면 '맨 아래로' 버튼·떠 있는 머리보다 위로 — 메뉴 줄을 가리지 않게
     <div ref={footRef} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3', menu && 'z-30!')}>
-      {slashQuery !== null && (
+      {slashQuery !== null && !slashKeys.isClosed && (
         <SlashMenu
           query={slashQuery}
           items={slashItems}
@@ -1581,6 +1572,7 @@ function MenuRow({ icon, children, onClick, isOn, hint }: { icon?: ReactNode; ch
 function MenuSheet({ label, children, onClose, align = 'left' }: { label: string; children: ReactNode; onClose: () => void; align?: 'left' | 'right' }) {
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(ref, onClose)
+  useBackLayer(true, onClose)
   return (
     <>
       <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" />

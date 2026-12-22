@@ -15,6 +15,7 @@ import { Face, FailBox } from '@/features/today/parts'
 import { itemView, PendingDetail, type ViewCtx } from '@/features/today/PendingDetail'
 import { useDecidePhases } from '@/features/today/decidePhases'
 import { sendResult } from '@/features/today/pendingOutcome'
+import { useBackLayer } from '@/mobile/backStack'
 import { collectAnswers, togglePick, type Custom, type Picked } from '@shared/questionAnswer'
 import { initialPick, listHeadKind, nextAfterSent, officeAskItems, officeAskPlace, officeAskView, type OfficeAskItem, type PanelPlace } from '@shared/officeAskUi'
 import { waitLabel, waitTime } from '@shared/workWait'
@@ -152,6 +153,8 @@ function AskPanel({ target, mapRef }: { target: OfficeAskTarget; mapRef: RefObje
 
   const toList = () => setPickedKey(null)
   const canList = items.length >= 2
+  // 휴대폰 뒤로 가기: 여러 건 중 하나를 보고 있으면 '목록으로'와 같게, 아니면 판을 닫는다
+  useBackLayer(true, canList && shown.mode === 'detail' ? toList : closeOfficeAsk, 'page')
 
   let head = name
   let body: React.ReactNode

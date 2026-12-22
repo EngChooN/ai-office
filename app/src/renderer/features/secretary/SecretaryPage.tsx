@@ -12,9 +12,8 @@ import { MOD_KEY } from '@/lib/platform'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { onPhoneBack } from '@/mobile/backStack'
 import { useMobileUi } from '@/mobile/ui'
-import { goPrevViewOrHome } from '@/mobile/viewHistory'
+import { goPrevView } from '@/mobile/viewHistory'
 import { EMPTY_SECRETARY, type SecretaryCard } from '@shared/types'
 import { failedStepNo, usageLevel } from '@shared/secretaryShelf'
 import { t, tr } from '@shared/i18n'
@@ -144,8 +143,6 @@ export function SecretaryPage() {
     ro.observe(head, { box: 'border-box' })
     return () => ro.disconnect()
   }, [])
-  // 휴대폰 뒤로 가기도 머리의 뒤로 버튼과 같게: 들어오기 전 화면으로, 없으면 홈
-  useEffect(() => onPhoneBack(goPrevViewOrHome), [])
   const goTo = useCallback((id: number) => setFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 })), [])
   useCardToasts(goTo)
   const level = usageLevel(usageTodayTokens)
@@ -177,7 +174,7 @@ export function SecretaryPage() {
           {/* 폰: 단체방 머리와 같은 자리·부품으로 대화 위에 떠 있다. PC: 틀 없이 대화 위 줄 그대로 */}
           <div ref={headRef} className="contents phone:pointer-events-none phone:absolute phone:inset-x-0 phone:top-0 phone:z-20 phone:flex phone:flex-col phone:gap-2 phone:px-3 phone:pt-[calc(var(--phone-head,0px)+6px)] phone:[&>*]:pointer-events-auto">
             <div className="hidden min-w-0 items-center gap-2 phone:flex">
-              <RoomBackButton onClick={goPrevViewOrHome} />
+              <RoomBackButton onClick={goPrevView} />
               <RoomTitlePill name={t('secretary.name')} isLoaded icon={<SecretaryFace />} className="flex-1" />
               <PopMenu opens="down" icon={<MoreHorizontalIcon className="size-5" />} label={t('shell.more')} buttonClassName="glass glass-btn size-[46px] rounded-full">
                 {(close) => (

@@ -37,6 +37,7 @@ import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffP
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
 import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
+import { useBackLayer } from '@/mobile/backStack'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { withLiveLogs } from '@shared/recordLogs'
@@ -315,6 +316,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }, [staffFocus, quoteJump, staff.id, tab, history.logs, history.hasMore, history.older, history.loadOlder, shownLogs, clearStaffFocus, scrollToItem])
 
   const handleClose = () => select(null)
+  useBackLayer(true, handleClose, 'panel')
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)
   const [pickedManual, setPickedManual] = useDraft<ManualChoice | null>(`staff:${staff.id}:manual`, null)
   /** 일하는 방식 칸의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값 — 직원 설정 창에서 켜도 여기 붙도록 store에 둔다 */
@@ -441,7 +443,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     setPickedManual(manualChoices[i])
     setDraft('')
   }
-  const slashKeys = useSlashKeys(slashItems?.length ?? 0, slashQuery, handleSlashPick)
+  const slashKeys = useSlashKeys(slashItems?.length ?? 0, slashQuery, handleSlashPick, { level: 'panel' })
 
   const sendNow = () => void handleSend(isBusy && sendMode === 'now')
   // Esc는 Claude Code처럼 하던 일을 멈춘다 (쓰던 글은 그대로 둔다)
@@ -710,7 +712,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         )}
                       </div>
                     )}
-                    {slashQuery !== null && (
+                    {slashQuery !== null && !slashKeys.isClosed && (
                       <SlashMenu query={slashQuery} items={slashItems} active={slashKeys.active} onPick={handleSlashPick} emptyText={slashMode === 'manual' ? t('slashMenu.emptyManual') : undefined} />
                     )}
                     <ComposerField data-tour="staff-composer">

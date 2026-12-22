@@ -142,6 +142,8 @@ export default {
   'v3onb.practice.pos': { ko: '연습 {n}/{total}', en: 'Practice {n}/{total}', ja: '練習 {n}/{total}', zh: '练习 {n}/{total}' },
   'v3onb.practice.label': { ko: '연습 안내', en: 'Practice guide', ja: '練習の案内', zh: '练习引导' },
   'v3onb.practice.end': { ko: '연습 끝내기', en: 'End practice', ja: '練習を終える', zh: '结束练习' },
+  'v3onb.practice.endAsk': { ko: '연습을 끝낼까요?', en: 'End the practice?', ja: '練習を終えますか？', zh: '要结束练习吗？' },
+  'v3onb.practice.keep': { ko: '계속하기', en: 'Keep going', ja: '続ける', zh: '继续' },
 
   // ── 끝 (4/4) ──
   'v3onb.done.title': { ko: '해냈어요!', en: 'You did it!', ja: 'できました！', zh: '完成啦！' },

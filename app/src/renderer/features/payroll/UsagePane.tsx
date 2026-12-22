@@ -81,7 +81,7 @@ export function UsagePane({ slip, periodLabel }: { slip: Payslip; periodLabel: s
       {isTools && (
         <div className="flex min-w-0 flex-wrap items-center gap-2 px-4 pt-3 pb-2">
           {/* 폰: 칸 대신 돋보기 유리 버튼, 누르면 펼침 (108절) */}
-          <PhoneSearch query={query} label={t('v3pay.search')}>
+          <PhoneSearch query={query} onClear={() => setQuery('')} label={t('v3pay.search')}>
             <div className="relative min-w-0 max-w-[280px] flex-[1_1_200px] phone:max-w-none">
               <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
               <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3pay.search')} aria-label={t('v3pay.search')} className="h-10 pl-10" />

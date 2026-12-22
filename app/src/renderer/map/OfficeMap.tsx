@@ -35,6 +35,7 @@ import { useSceneExport } from '@/features/sceneExport/useSceneExport'
 import { Banner, EmptyCard, hhmm, LoadingNote, MoreLink, Pane } from '@/features/today/parts'
 import { ToneMark } from '@/features/staffPanel/parts'
 import { isReducedMotion } from '@/lib/reducedMotion'
+import { useBackLayer } from '@/mobile/backStack'
 import { t } from '@shared/i18n'
 import { levelTitle } from '@shared/i18n/names'
 
@@ -593,6 +594,9 @@ export function OfficeMap() {
   const [isNextOpen, setIsNextOpen] = useState(false)
   // 장면이 준비되기 전에는 안으로 들어가도 바깥 화면을 그대로 둔다 (준비되면 바로 들어간다)
   const isInside = isInsideWanted && isStageReady
+  // 휴대폰 뒤로 가기: 꾸미기 → 층 화면 → 건물 밖
+  useBackLayer(isInsideWanted, () => useOffice.getState().setInside(false), 'page')
+  useBackLayer(isInsideWanted && isDecorating, () => useOffice.getState().setDecorating(false), 'page')
   // 그림을 읽는 동안은 지도 가운데 '불러오는 중'이 이미 있다 — 위 줄 안내까지 두 번 띄우지 않는다
   const isArtReady = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const hostRef = useRef<HTMLDivElement>(null)
