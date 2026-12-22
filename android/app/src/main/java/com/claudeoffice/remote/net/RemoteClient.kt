@@ -79,6 +79,10 @@ fun Connection.lanConnectTimeoutSec(): Long = if (isLanOnly) LAN_ONLY_CONNECT_TI
 const val V2_CALL_READ_SEC = 130L
 const val V2_CALL_TOTAL_SEC = 140L
 
+/** /v2/browser: 서버는 그림이 없어도 10초 안에 답한다 */
+const val BROWSER_READ_SEC = 20L
+const val BROWSER_TOTAL_SEC = 30L
+
 /** 이벤트 스트림: 35초 동안 아무것도 못 받으면 끊긴 것으로 본다 (keep-alive 15초를 두 번 놓치고 여유 5초, 8-4절) */
 const val SSE_SILENCE_SEC = 35L
 
@@ -273,6 +277,10 @@ class RemoteClient(
     private val externalCallHttp by lazy {
         pinnedClient(conn.spki, readTimeoutSec = V2_CALL_READ_SEC, callTimeoutSec = V2_CALL_TOTAL_SEC, reuseConnections = true, timingLabel = "v2call-ext").newBuilder().dispatcher(callDispatcher).build()
     }
+    // 브라우저 그림: 서버가 10초 안에 답하므로 오래 기다리지 않는다. 연결은 호출과 나눠 쓴다
+    private val lanBrowserHttp by lazy { lanCallHttp.newBuilder().readTimeout(BROWSER_READ_SEC, java.util.concurrent.TimeUnit.SECONDS).callTimeout(BROWSER_TOTAL_SEC, java.util.concurrent.TimeUnit.SECONDS).build() }
+    private val externalBrowserHttp by lazy { externalCallHttp.newBuilder().readTimeout(BROWSER_READ_SEC, java.util.concurrent.TimeUnit.SECONDS).callTimeout(BROWSER_TOTAL_SEC, java.util.concurrent.TimeUnit.SECONDS).build() }
+    private fun browserHttp(e: Endpoint) = if (e.route == Route.LAN) lanBrowserHttp else externalBrowserHttp
     private val lanStreamHttp by lazy { pinnedClient(conn.spki, conn.lanConnectTimeoutSec(), SSE_SILENCE_SEC, 0) }
     private val externalStreamHttp by lazy { pinnedClient(conn.spki, readTimeoutSec = SSE_SILENCE_SEC, callTimeoutSec = 0) }
     private fun callHttp(e: Endpoint) = if (e.route == Route.LAN) lanCallHttp else externalCallHttp
@@ -397,6 +405,21 @@ class RemoteClient(
                 request(urlV2(e, "call")).header("Idempotency-Key", idempotencyKey).capabilities(capabilities).post(body).build()
             }, retryStale = true) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
         }
+    }
+
+    /**
+     * POST /v2/browser — 직원 브라우저 보기·조작. watch는 새 그림이 날 때까지(최대 10초) 기다리는 물음이라 v2Slots를 쓰지 않는다
+     * (화면이 한 번에 하나만 묻는다: SSE 2 + 호출 5 + watch 1 = 서버의 주소당 8개). 누르기·글자 등 나머지는 보통 호출처럼 자리를 받는다
+     */
+    suspend fun v2Browser(method: String, args: JsonArray, idempotencyKey: String): ApiResult<JsonElement> {
+        val body = buildJsonObject {
+            put("method", method)
+            put("args", args)
+        }.toString().toRequestBody(jsonType)
+        suspend fun ask() = exchange(::browserHttp, { e ->
+            request(urlV2(e, "browser")).header("Idempotency-Key", idempotencyKey).post(body).build()
+        }, retryStale = true) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
+        return if (method == "watch") ask() else v2Slots.withPermit { ask() }
     }
 
     /**

@@ -42,7 +42,13 @@ export function usePaneFit(): PaneFit | null {
   useLayoutEffect(() => {
     const main = document.querySelector<HTMLElement>('.app-body > main')
     const body = main?.parentElement
-    if (!main || !body) return
+    if (!main || !body) {
+      // 폰 틀: 나란히 둘 본문이 없다 — 화면 전체
+      const root = document.documentElement
+      const ro = new ResizeObserver(() => setFit({ left: 0, room: root.clientWidth, canSplit: false }))
+      ro.observe(root)
+      return () => ro.disconnect()
+    }
     const measure = () => {
       const box = body.getBoundingClientRect()
       const left = main.getBoundingClientRect().left - box.left

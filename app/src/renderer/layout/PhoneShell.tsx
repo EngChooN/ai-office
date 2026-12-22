@@ -10,6 +10,8 @@ import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } f
 import { NavTabs } from '@/features/NavTabs'
 import { NavMoreList } from '@/features/NavMoreList'
 import { notifiableVersion, useUpdateStore } from '@/lib/update'
+import { BrowserBand } from '@/features/browserPane/BrowserBand'
+import { BrowserPane } from '@/features/browserPane/BrowserPane'
 import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
 import { AutoApproveBadge } from '@/features/AutoApproveMark'
@@ -106,6 +108,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
             <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />
           </div>
           <ConnectionBanner />
+          <BrowserBand />
           <div className="phone-room-hide contents">
             {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
             <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />
@@ -119,6 +122,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
       </div>
       <NoticeBar />
       <StaffPanel />
+      <BrowserPane />
       <MoreSheet onHelp={() => setIsHelpOpen(true)} />
       <HelpDrawer isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       <PathInputSheet />

@@ -64,6 +64,9 @@ export interface RemoteContext {
 // 첨부 올리기(/v2/attachments)·첨부·결과물 받기(/v2/files·/v2/artifacts)는 '화면 보기' 허락을 받은 열쇠만 — 그 허락 검사는 v2routes가 한다
 export const isPeerPathAllowed = (path: string) => path === '/v2/events' || path === '/v2/call' || path === '/v2/attachments' || path.startsWith('/v2/peer/') || /^\/v2\/(files|artifacts)\//.test(path)
 
+/** 휴대폰의 브라우저 보기·조작 (다른 PC 열쇠는 위 목록에 없어 403) */
+export const BROWSER_PATH = '/v2/browser'
+
 const RETRY_SEC_WHEN_UNAVAILABLE = 5
 /** 승인 대기 중 휴대폰이 다시 물어볼 간격 (초) */
 export const APPROVAL_POLL_SEC = 2
@@ -118,7 +121,7 @@ export function preflight(req: Pick<RemoteRequest, 'url' | 'authorization' | 'ip
   if (auth.isClaimRetry && path !== '/v2/call') return fail('token_revoked')
   // 피어 토큰은 휴대폰 토큰보다 좁다: v1·v2 대부분의 경로는 막고 /v2/events·/v2/peer/*·/v2/call(결재 메서드만, 아래에서 다시 거른다)만 지나간다 (설계서 8-1)
   if (auth.slot !== 'phone' && !isPeerPathAllowed(path)) return { status: 403, headers: {}, body: { protocolVersion: version ? Number(version[1]) : 1, error: 'scope_denied', message: '이 연결로는 할 수 없는 일이에요' } }
-  const retryAfterSec = guard.rateLimit(now, auth.slot, auth.phoneId)
+  const retryAfterSec = guard.rateLimit(now, auth.slot, auth.phoneId, path === BROWSER_PATH ? 'browser' : 'call')
   if (retryAfterSec !== null) return fail('rate_limited', { retryAfterSec })
   if (!ctx.isReady) return fail('office_unavailable', { retryAfterSec: RETRY_SEC_WHEN_UNAVAILABLE })
   return null

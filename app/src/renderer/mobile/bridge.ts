@@ -43,6 +43,8 @@ export type BridgeRequest =
   | { type: 'read'; fileId: string; version?: number }
   /** 미리보기 문서를 셸에 맡기고 전용 주소({url})를 받는다 — srcDoc은 화면 CSP를 물려받아 결과물 스크립트가 막힌다 */
   | { type: 'view'; html: string }
+  /** 직원 브라우저 보기·조작 — 셸이 따로 된 통로(POST /v2/browser)로 보낸다 */
+  | { type: 'browser'; method: string; args: unknown[] }
 
 /** 답이 없는 알림 */
 export type BridgeNotice = { type: 'ready'; features?: string[] } | { type: 'backResult'; handled: boolean } | { type: 'chip'; show: boolean; x?: number; y?: number; w?: number; pad?: boolean; dark?: boolean }

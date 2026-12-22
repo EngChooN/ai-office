@@ -258,6 +258,29 @@ class V2ShellTest {
         assertNull(server.takeRequest().getHeader("X-Office-Capabilities"))
     }
 
+    @Test fun browserMessageIsParsedAndHidesTypedText() {
+        val r = parseBridge("""{"type":"browser","id":"b1","method":"input","args":["s1",[{"kind":"text","text":"hunter2"}],3]}""") as BridgeRequest.Browser
+        assertEquals("input", r.method)
+        assertEquals(3, r.args.size)
+        assertFalse(r.toString().contains("hunter2"))
+        assertTrue(parseBridge("""{"type":"browser","id":"b1","method":"../call","args":[]}""") is BridgeRequest.Invalid)
+        assertTrue(parseBridge("""{"type":"browser","method":"state","args":[]}""") is BridgeRequest.Invalid)
+    }
+
+    @Test fun browserUsesItsOwnPathAndOldPcSaysNotFound() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"protocolVersion":2,"serverTime":5,"ok":true,"result":{"seq":7}}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"protocolVersion":2,"error":"not_found","message":"x"}"""))
+        val r = client().v2Browser("watch", JsonArray(emptyList()), "k-1") as ApiResult.Ok
+        assertEquals("""{"seq":7}""", r.value.toString())
+        val req = server.takeRequest()
+        assertEquals("/v2/browser", req.path)
+        assertEquals("k-1", req.getHeader("Idempotency-Key"))
+        assertEquals("Bearer $token", req.getHeader("Authorization"))
+        assertEquals("""{"method":"watch","args":[]}""", req.body.readUtf8())
+        val old = client().v2Browser("state", JsonArray(emptyList()), "k-2") as ApiResult.Fail
+        assertTrue(BridgeOut.fail("b1", old.error).contains("not_found"))
+    }
+
     @Test fun v2IsPinnedLikeV1() = runBlocking {
         val other = HeldCertificate.Builder().ecdsa256().build()
         server.enqueue(MockResponse().setBody("{}"))

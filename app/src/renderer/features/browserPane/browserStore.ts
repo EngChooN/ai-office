@@ -3,6 +3,7 @@ import type { BrowserViewState } from '@shared/browserView'
 import { chatRoomMembers, findRoom } from '@shared/chatRooms'
 import { quickStaffIdOf } from '@shared/quickChat'
 import type { Staff } from '@shared/types'
+import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 
 // 오른쪽 브라우저 칸의 상태. 어느 직원 화면을 열었는지는 이번 실행에서만 기억한다
@@ -39,6 +40,9 @@ export function isTalkingWith(staffId: string): boolean {
   return room ? chatRoomMembers(room, s.staff).some((m) => m.id === staffId) : true
 }
 
+/** 이 화면(PC 창 또는 이 휴대폰)이 조작 중인가 */
+export const isMyTurn = (b: BrowserViewState | undefined) => b?.owner === 'user' && b.controller === window.officeBrowser?.me()
+
 const hasPage = (b: BrowserViewState) => b.status === 'live' && b.tabs.some((t) => /^https?:/.test(t.url))
 
 /** 새 상태를 받는다. 대화 중인 직원이 페이지를 처음 열면 칸도 연다 */
@@ -47,7 +51,8 @@ export function receiveStates(states: BrowserViewState[]) {
   const isAlive = (id: string) => states.some((b) => b.staffId === id)
   useBrowserPane.setState({ states, folded: before.folded.filter(isAlive) })
   const isShowingLive = before.openId !== null && isAlive(before.openId)
-  if (isShowingLive) return
+  // 휴대폰에서는 화면 전체를 덮으므로 저절로 열지 않는다 — 띠의 [브라우저 열기]로 연다
+  if (isShowingLive || IS_REMOTE_SCREEN) return
   const started = states.find((b) => hasPage(b) && !before.states.some((p) => p.staffId === b.staffId && hasPage(p)) && !before.folded.includes(b.staffId) && isTalkingWith(b.staffId))
   if (started) openBrowserPane(started.staffId)
 }

@@ -1,7 +1,7 @@
 // 개발 미리보기 전용 가짜 안드로이드 셸: OfficeBridge 계약(docs/specs/android-bridge.md)대로 답하고, 사무실은 고정 데이터
 // 실제 어댑터(remoteOffice.ts)·폰 틀을 그대로 거치므로 pc_only·confirm_required·첨부 올리기도 브라우저에서 확인할 수 있다
 // 앱(dist-mobile)에는 들어가지 않는다 — mobile-preview.html만 이 파일을 쓴다
-// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · steps=1(단계 카드·취소·중지, room=t1과 함께) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
+// 주소 쿼리: view=board · select=s4 · hire=1 · more=1 · banner=reconnecting|closed · work=1 · pc=old(hello·칸 배치를 모르는 예전 PC) · browser=주소(직원 브라우저를 시험용 중계로) · decor=1(꾸미기 서랍에 가구, 놓기·옮기기·넣기 응답) · xp=28000(회사 경험치 — 개편 안내 확인용) · ws=1(상태 보드: 대표 응답 대기·재검토 필요 카드) · kinds=1(개발팀 방 끝에 답·중간 보고·완료 보고, room=t1과 함께) · rail=1(접은 방 목록 띠: 방마다 안 읽은 글·결재 기다림) · steps=1(단계 카드·취소·중지, room=t1과 함께) · runs=1(연속 메시지 묶기: 개발팀 방 room=t1·직원 기록) · island=work|idle|ask|risky|question|question-many|done|error|usage80|usage95|many(다이나믹 아일랜드 시안 상황, isl=open이면 펼친 카드) · rh=1(이 방의 업무 기록·추가/수정 요청 예시, 랩 방이 열림 · card=rh1이면 카드 상세) · pcws=blue|teal|orange(다른 PC 창 아일랜드 표시, pcstate=ready|reconnecting|offline·pcname=이름·pcself=1이면 그 PC를 목록에만 둔 이 PC 창) · errs=1(오류 원문이 쉬운 문장 + [자세히]로 접히는지 — 실패 카드·지식·자동 승인·완전 자율·사람 바꾸기 등, 아래 isErrs 설명)
 // 업무 대화방: thread=one|many|hidden(hiddenAll=1·seen=keep) — 방을 따로 안 고르면 예시 방(lab:lab1)이 열린다. 화면 언어 lang=ko|en|ja|zh · 밝기 mode=light|dark|system · PC 모양은 빌드할 때 PC_SHELL=1
 
 import { codexExitText } from '../../../shared/codexExit.ts'
@@ -1819,6 +1819,21 @@ function chipDark(dark: boolean | undefined): boolean {
   return matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+const browserRelay = params.get('browser')
+const askBrowser = async (method: string, args: unknown[]) => {
+  const r = await fetch(browserRelay!, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, args }) })
+  return { ...(await r.json()), status: r.status }
+}
+if (browserRelay) {
+  // 실제로는 이벤트 통로로 오는 상태 변화
+  let last = ''
+  setInterval(async () => {
+    const r = await askBrowser('state', []).catch(() => null)
+    const text = JSON.stringify(r?.result?.states ?? [])
+    if (text !== last) port.onmessage?.({ data: `{"type":"event","name":"browserState","data":${(last = text)}}` })
+  }, 500)
+}
+
 type Port = { postMessage(text: string): void; onmessage: ((e: { data: string }) => void) | null }
 const port: Port = {
   onmessage: null,
@@ -1862,6 +1877,12 @@ const port: Port = {
       return void Promise.resolve()
         .then(() => impl[msg.method]?.(...(msg.args as never[])))
         .then(ok, (e: unknown) => fail(500, 'internal', e instanceof Error ? e.message : String(e)))
+    }
+    // 직원 브라우저: ?browser=주소면 시험용 실제 중계로 넘긴다 (본문은 POST /v2/browser와 같다). 없으면 켜진 브라우저가 없는 PC
+    if (msg.type === 'browser') {
+      if (params.get('pc') === 'old') return fail(404, 'not_found', '찾을 수 없어요')
+      if (!browserRelay) return msg.method === 'state' ? ok({ me: 'phone:preview', states: [] }) : fail(500, 'call_failed', '켜진 브라우저가 없어요')
+      return void askBrowser(msg.method, msg.args).then((r) => (r.ok ? ok(r.result) : fail(r.status, r.error, r.message)), () => fail(0, 'unreachable', 'PC에 닿지 않아요'))
     }
     if (msg.type === 'upload') return ok({ id: crypto.randomUUID(), name: msg.name, mime: msg.mime, size: Math.floor((msg.base64.length * 3) / 4) })
     // 예전 PC(1.4.5 전)는 결과물 받기 주소를 몰라 not_found로 답한다

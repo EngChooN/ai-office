@@ -46,6 +46,15 @@ export default {
   'browserView.dialog.cancel': { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消' },
   'browserView.dialog.leave': { ko: '이 페이지에서 나갈까요? 저장하지 않은 내용은 사라져요.', en: 'Leave this page? Unsaved changes will be lost.', ja: 'このページから移動しますか？保存していない内容は消えます。', zh: '要离开此页面吗？未保存的内容会丢失。' },
   'browserView.failed': { ko: '브라우저를 옮기지 못했어요', en: 'Couldn’t move the browser', ja: 'ブラウザを移動できませんでした', zh: '无法移动浏览器' },
+  'browserView.otherTurn': { ko: '다른 기기에서 조작 중 · {name} 님이 연 화면', en: 'Controlled from your other device · opened by {name}', ja: '別の端末で操作中・{name}さんが開いた画面', zh: '正在另一台设备上操作 · 由{name}打开' },
+  // 휴대폰에만
+  'browserView.phone.keyboard': { ko: '키보드', en: 'Keyboard', ja: 'キーボード', zh: '键盘' },
+  'browserView.phone.copy': { ko: '고른 글 복사', en: 'Copy selected text', ja: '選択した文字をコピー', zh: '复制所选文字' },
+  'browserView.phone.copied': { ko: '휴대폰에 복사했어요', en: 'Copied to your phone', ja: 'スマホにコピーしました', zh: '已复制到手机' },
+  'browserView.phone.nothingToCopy': { ko: '고른 글이 없어요. 글자를 길게 누르면 골라져요', en: 'Nothing is selected. Touch and hold text to select it', ja: '選択した文字がありません。文字を長押しすると選択できます', zh: '没有选中文字。长按文字即可选中' },
+  'browserView.phone.noFiles': { ko: '파일은 PC에서만 고를 수 있어요', en: 'Files can only be chosen on your PC', ja: 'ファイルはPCでのみ選べます', zh: '只能在电脑上选择文件' },
+  'browserView.phone.failed': { ko: '브라우저에 전하지 못했어요. 다시 해 주세요', en: 'Couldn’t reach the browser. Please try again', ja: 'ブラウザに届きませんでした。もう一度お試しください', zh: '未能传送到浏览器，请重试' },
+  'browserView.phone.outside': { ko: 'PC에서 앱 안으로 가져오면 여기서 볼 수 있어요.', en: 'Bring it back into the app on your PC to see it here.', ja: 'PCでアプリ内に戻すと、ここで見られます。', zh: '在电脑上移回应用内后，即可在此查看。' },
   // 직원(AI)에게 가는 말
   'browserView.staff.waiting': { ko: '대표님이 브라우저를 조작하는 동안 기다리는 중', en: 'Waiting while you use the browser', ja: 'ブラウザの操作が終わるのを待っています', zh: '等待您操作浏览器' },
   'browserView.staff.locked': { ko: '대표가 지금 이 브라우저를 직접 조작하고 있어 도구를 쓸 수 없습니다. 돌려받을 때까지 브라우저 도구를 다시 부르지 말고 다른 일을 하세요.', en: 'The user is controlling this browser right now, so the tool is blocked. Do not call browser tools again until it is handed back; work on something else.', ja: 'ユーザーが今このブラウザを直接操作しているため、ツールは使えません。返されるまでブラウザのツールを呼ばず、ほかの作業をしてください。', zh: '用户正在直接操作此浏览器，工具暂不可用。交还之前请勿再次调用浏览器工具，先做其他工作。' },

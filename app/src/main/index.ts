@@ -13,6 +13,7 @@ import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRe
 import { attachmentById, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
 import { registerBrowserView } from './browserView'
+import type { PhoneRelay } from './browserLive/phoneRelay'
 import { OfficeTray } from './tray'
 import { quickTaskDialog, stopAllDialog, stopAllResult, updateDialog } from './desktopText'
 import { PetWindows } from './petWindow'
@@ -62,6 +63,8 @@ let win: BrowserWindow | null = null
 
 // 원격 접속(휴대폰): 기본 꺼짐. 설정에서 켤 때만 HTTPS 포트를 연다 (DB를 연 뒤에 만든다)
 let remote: RemoteService | null = null
+// 휴대폰에서 브라우저 보기·조작 (직원 세션보다 먼저 만든다)
+let phoneBrowser: PhoneRelay | null = null
 /** 폰 연결이 켜진 동안만 PC가 잠들지 않게 (설정 isKeepAwakeOn) */
 const keepAwake = new KeepAwake(powerSaveBlocker)
 const syncKeepAwake = () => {
@@ -117,6 +120,7 @@ function createRemote() {
       attachment: attachmentById,
       saveUpload,
       artifactFile: artifactFileFor,
+      browser: (phoneId, method, args) => runAsRemote(() => phoneBrowser?.call(phoneId, method, args)),
     },
   })
 }
@@ -486,7 +490,7 @@ app.whenReady().then(async () => {
     tap: (workspaceId, msg) => petSource.onMessage(workspaceId, msg),
   })
   // 첫 직원 세션보다 먼저 — 세션을 열 때 브라우저 도구가 붙을 주소를 정한다
-  registerBrowserView(office, () => win)
+  phoneBrowser = registerBrowserView(office, () => win, (states) => remote?.publish('browserState', states))
   office.start()
   void remote.init()
   peerManager?.start()

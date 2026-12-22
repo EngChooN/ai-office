@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { handleComposerKey } from '@/lib/composerKeys'
+import { BrowserBand } from './browserPane/BrowserBand'
 import { ComposerHintLine, keyHintProps, ReplyBarLine, useFitPlaceholder } from './talkKit'
 import { useOffice } from '@/store'
 import { isImageAttachment, type Attachment, type LogEntry, type LogReplyTo, type LogType, type Staff } from '@shared/types'
@@ -566,6 +567,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                 {staff.progress && <RunStrip staff={staff} progress={staff.progress} lastAt={logs.at(-1)?.ts ?? null} onStop={isBusy ? handleInterrupt : null} />}
                 {/* 고장 도우미: 멈춘 이유와 고치는 버튼 (어느 탭에서나) */}
                 {staff.fault && <FaultCard staff={staff} variant="panel" className="my-1.5" />}
+              </div>
+              {/* 폰에서는 이 패널이 화면 전체라 본문 맨 위 브라우저 줄이 가려진다 — 여기서도 보인다 */}
+              <div className="hidden shrink-0 phone:block">
+                <BrowserBand />
               </div>
             </div>
           </LayerProvider>

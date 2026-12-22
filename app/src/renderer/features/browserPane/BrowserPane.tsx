@@ -6,13 +6,15 @@ import type { Staff } from '@shared/types'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { useOffice } from '@/store'
 import { askConfirm } from '../settingsKit'
 import { hhmm } from '../talkKit'
-import { browserAsk, foldBrowserPane, openBrowserPane, receiveStates, useBrowserPane } from './browserStore'
+import { browserAsk, foldBrowserPane, isMyTurn, openBrowserPane, receiveStates, useBrowserPane } from './browserStore'
 import { PageView } from './PageView'
 import { PaneHandle, paneWidth, readRatio, usePaneFit } from './paneFit'
 
@@ -22,7 +24,7 @@ const TINY = 405
 
 // 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 한 판 안에 위 도구 줄 → 페이지(폭 전부) → 아래 조작 줄.
 // 좁으면 일부 도구가, 탭은 늘 더보기에 있다.
-// 직원이 쓰는 진짜 크롬을 실시간으로 보여 준다. 조작은 한 번에 한쪽만. 앱 틀(App.tsx)의 본문과 직원 패널 사이에 한 번 붙인다
+// 직원이 쓰는 진짜 크롬을 실시간으로 보여 준다. 조작은 한 번에 한쪽만. PC·태블릿은 앱 틀(App.tsx)의 본문과 직원 패널 사이에, 폰은 폰 틀(PhoneShell)에 화면 전체로
 
 export function BrowserPane() {
   const { openId, openView, states } = useBrowserPane()
@@ -68,7 +70,7 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
         data-browser-pane
         aria-label={t('browserView.title', { name: staff.name })}
         style={isCover ? { left: fit.left, width } : { width }}
-        className={cn('flex min-h-0 shrink-0 flex-col pt-1 pr-3 pb-3', isCover && 'bg-page absolute inset-y-0 z-20 pl-3 phone:fixed phone:inset-0 phone:!left-0 phone:!mt-0 phone:z-50 phone:!w-full phone:p-0')}
+        className={cn('flex min-h-0 shrink-0 flex-col pt-1 pr-3 pb-3', isCover && 'bg-page absolute inset-y-0 z-20 pl-3 phone:fixed phone:inset-0 phone:!left-0 phone:!mt-0 phone:z-50 phone:!w-full phone:p-0 phone:pb-(--ime)')}
       >
         <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-in) phone:rounded-none phone:pt-[env(safe-area-inset-top)] phone:pb-[env(safe-area-inset-bottom)]">
           <ToolRow staff={staff} state={state} width={width - (isCover ? 24 : 12)} canExpand={fit.canSplit} isFull={isFull} />
@@ -95,11 +97,12 @@ const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : '') || 
 
 function ToolRow({ staff, state, width, canExpand, isFull }: { staff: Staff; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean }) {
   const staffId = staff.id
-  const isMine = state?.owner === 'user' && state.place === 'inside'
+  const isMine = isMyTurn(state) && state?.place === 'inside'
   const isNarrow = width <= NARROW
   const isTiny = width <= TINY
   const nav = (to: 'back' | 'forward' | 'reload') => void window.officeBrowser?.nav(staffId, { to })
-  const canPop = state?.place === 'inside'
+  // 창으로 꺼내기는 PC 앞에서만
+  const canPop = state?.place === 'inside' && !IS_REMOTE_SCREEN
   const toggleFull = () => useBrowserPane.setState({ isFull: !isFull })
   const fullLabel = t(isFull ? 'browserView.half' : 'browserView.full')
   const tool = (label: string, icon: ReactNode, onClick: () => void, isDisabled = false) => (
@@ -126,6 +129,11 @@ function ToolRow({ staff, state, width, canExpand, isFull }: { staff: Staff; sta
                 {t('browserView.forward')}
               </PopMenuItem>
             )}
+            {IS_TOUCH && isMine && (
+              <PopMenuItem icon={<CopyIcon />} onClick={() => (void window.officeBrowser?.copy(staffId), close())}>
+                {t('browserView.phone.copy')}
+              </PopMenuItem>
+            )}
             {isNarrow && canPop && (
               <PopMenuItem icon={<ExternalLinkIcon />} onClick={() => (close(), void moveBrowser(staffId, 'window'))}>
                 {t('browserView.popOut')}
@@ -139,7 +147,7 @@ function ToolRow({ staff, state, width, canExpand, isFull }: { staff: Staff; sta
             <PopMenuItem
               icon={<CopyIcon />}
               onClick={() => {
-                void navigator.clipboard.writeText(activeUrl(state)).then(() => showToast({ kind: 'ok', title: t('browserView.copied') }))
+                void copyText(activeUrl(state)).then((isOk) => isOk && showToast({ kind: 'ok', title: t('browserView.copied') }))
                 close()
               }}
             >
@@ -258,9 +266,10 @@ function TurnRow({ staff, state }: { staff: Staff; state: BrowserViewState | und
   const all = useBrowserPane((s) => s.states)
   const staffList = useOffice((s) => s.staff)
   const others = all.filter((b) => b.staffId !== staff.id).flatMap((b) => staffList.find((s) => s.id === b.staffId) ?? [])
-  const isMine = state?.owner === 'user'
-  const ask = isMine ? null : browserAsk(staff)
-  const key = isMine ? 'browserView.myTurn' : ask === 'secret' ? 'browserView.secret' : ask ? 'browserView.asking' : staff.status === 'idle' ? 'browserView.staffIdle' : 'browserView.staffTurn'
+  const isMine = isMyTurn(state)
+  const isOther = state?.owner === 'user' && !isMine
+  const ask = state?.owner === 'user' ? null : browserAsk(staff)
+  const key = isMine ? 'browserView.myTurn' : isOther ? 'browserView.otherTurn' : ask === 'secret' ? 'browserView.secret' : ask ? 'browserView.asking' : staff.status === 'idle' ? 'browserView.staffIdle' : 'browserView.staffTurn'
   return (
     <div className={cn('flex min-h-12 shrink-0 items-center gap-2 py-2 pr-2.5 pl-4 text-[13px]', ask && 'bg-wait-bg')}>
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', isMine ? 'bg-primary' : ask ? 'bg-(--status-waiting)' : 'bg-(--status-working)')} />
@@ -280,7 +289,7 @@ function TurnRow({ staff, state }: { staff: Staff; state: BrowserViewState | und
         </PopMenu>
       )}
       {state && (
-        <Button size="sm" variant={isMine || ask === 'secret' ? 'default' : 'outline'} className={cn(!isMine && ask !== 'secret' && 'bg-surface shadow-[0_0_0_1px_var(--line)]')} disabled={state.status !== 'live'} onClick={() => void (isMine ? window.officeBrowser?.give(staff.id) : window.officeBrowser?.take(staff.id))}>
+        <Button size="sm" variant={isMine || ask === 'secret' ? 'default' : 'outline'} className={cn(!isMine && ask !== 'secret' && 'bg-surface shadow-[0_0_0_1px_var(--line)]')} disabled={state.status !== 'live' || (IS_REMOTE_SCREEN && state.place === 'window')} onClick={() => void (isMine ? window.officeBrowser?.give(staff.id) : window.officeBrowser?.take(staff.id))}>
           {t(isMine ? 'browserView.give' : 'browserView.take')}
         </Button>
       )}
@@ -299,10 +308,12 @@ function PageNote({ staffId, state, lastAt }: { staffId: string; state: BrowserV
       <p className="font-semibold">{t(state.status === 'starting' ? 'browserView.starting' : isOutside ? 'browserView.outside.title' : 'browserView.empty')}</p>
       {isOutside && (
         <>
-          <p className="text-muted-foreground max-w-[360px] text-sm break-keep">{t('browserView.outside.desc')}</p>
-          <Button size="sm" variant="secondary" onClick={() => void moveBrowser(staffId, 'inside')}>
-            {t('browserView.bringIn')}
-          </Button>
+          <p className="text-muted-foreground max-w-[360px] text-sm break-keep">{t(IS_REMOTE_SCREEN ? 'browserView.phone.outside' : 'browserView.outside.desc')}</p>
+          {!IS_REMOTE_SCREEN && (
+            <Button size="sm" variant="secondary" onClick={() => void moveBrowser(staffId, 'inside')}>
+              {t('browserView.bringIn')}
+            </Button>
+          )}
         </>
       )}
     </div>

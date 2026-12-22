@@ -1,29 +1,41 @@
 import { clipboard, dialog, ipcMain, type BrowserWindow } from 'electron'
-import type { BrowserInput, BrowserNav, BrowserTabAction, PaneSize } from '../shared/browserView.ts'
+import { PC_VIEWER, type BrowserInput, type BrowserNav, type BrowserTabAction, type BrowserViewState, type PaneSize } from '../shared/browserView.ts'
 import { t } from '../shared/i18n/index.ts'
 import { BrowserLive } from './browserLive/live'
+import { PhoneRelay } from './browserLive/phoneRelay'
 import type { Office } from './office'
 
 /**
- * 앱 안 브라우저를 사무실과 앱 창에 잇는다. browserView:* 통로는 이 PC의 앱 창만 쓴다
- * — 휴대폰·원격 창·바탕화면 비서에는 화면도 조작도 나가지 않는다 (OfficeApi 밖)
+ * 앱 안 브라우저를 사무실·앱 창·휴대폰에 잇는다. browserView:* 통로는 이 PC의 앱 창만, 돌려주는 PhoneRelay는 휴대폰 통로(/v2/browser)만 쓴다
+ * — 다른 PC 화면·원격 창·바탕화면 비서에는 화면도 조작도 나가지 않는다 (OfficeApi 밖)
  */
-export function registerBrowserView(office: Office, win: () => BrowserWindow | null): BrowserLive {
+export function registerBrowserView(office: Office, win: () => BrowserWindow | null, tellPhones: (states: BrowserViewState[]) => void): PhoneRelay {
   const send = (channel: string, payload: unknown) => win()?.webContents.send(channel, payload)
   const live = new BrowserLive({
-    changed: (states) => send('browserView:onState', states),
-    frame: (frame) => send('browserView:onFrame', frame),
-    select: (select) => send('browserView:onSelect', select),
+    changed: (states) => {
+      send('browserView:onState', states)
+      tellPhones(states)
+    },
+    frame: (frame) => {
+      send('browserView:onFrame', frame)
+      phone.frame(frame)
+    },
+    select: (select, viewer) => (viewer === PC_VIEWER ? send('browserView:onSelect', select) : phone.select(select, viewer)),
     taken: (id) => office.noteBrowserTaken(id),
     given: (id) => office.noteBrowserGiven(id),
     lockedMessage: () => t('browserView.staff.locked'),
-    pickFiles: async (isMultiple) => {
+    pickFiles: async (isMultiple, viewer) => {
+      if (viewer !== PC_VIEWER) {
+        phone.blockFiles(viewer)
+        return []
+      }
       const w = win()
       if (!w) return []
       const r = await dialog.showOpenDialog(w, { properties: isMultiple ? ['openFile', 'multiSelections'] : ['openFile'] })
       return r.canceled ? [] : r.filePaths
     },
   })
+  const phone = new PhoneRelay(live)
   office.browserLive = live
   const isAppWindow = (sender: Electron.WebContents) => sender === win()?.webContents
   const handle = (name: string, fn: (...args: never[]) => unknown) =>
@@ -51,5 +63,5 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
   ipcMain.on('browserView:input', (e, staffId: string, input: BrowserInput) => {
     if (isAppWindow(e.sender)) live.input(staffId, input)
   })
-  return live
+  return phone
 }

@@ -49,6 +49,10 @@ sealed interface BridgeRequest {
     data class Chip(val show: Boolean, val place: ChipPlace? = null, val dark: Boolean? = null) : BridgeRequest
     /** window.office.<method>(...args) — POST /v2/call */
     data class Call(val id: String, val method: String, val args: JsonArray, val confirm: Boolean) : BridgeRequest
+    /** 직원 브라우저 보기·조작 — POST /v2/browser. args에 입력한 글이 들어 있을 수 있어 기록에 남기지 않는다 */
+    data class Browser(val id: String, val method: String, val args: JsonArray) : BridgeRequest {
+        override fun toString() = "Browser(id=$id, method=$method)"
+    }
     /** saveAttachments의 파일 하나 — POST /v2/attachments */
     data class Upload(val id: String, val name: String, val mime: String, val base64: String) : BridgeRequest
     /**
@@ -100,7 +104,7 @@ fun parseBridge(text: String): BridgeRequest {
         "ready" -> BridgeRequest.Ready(
             ((o["features"] as? JsonArray).orEmpty()).mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.toSet(),
         )
-        "call" -> {
+        "call", "browser" -> {
             val method = o.str("method")?.takeIf { METHOD_NAME.matches(it) }
             val args = when (val a = o["args"]) {
                 null, JsonNull -> JsonArray(emptyList())
@@ -108,6 +112,7 @@ fun parseBridge(text: String): BridgeRequest {
                 else -> null
             }
             if (id == null || method == null || args == null) BridgeRequest.Invalid(id, "bad_call")
+            else if (o.str("type") == "browser") BridgeRequest.Browser(id, method, args)
             else BridgeRequest.Call(id, method, args, (o["confirm"] as? JsonPrimitive)?.content == "true")
         }
         "upload" -> {

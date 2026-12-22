@@ -111,6 +111,24 @@ test('직접 조작 중: 넣은 값(비밀번호)이 직원 도구의 네트워�
   assert.deepEqual(staffGot.slice(1).map((m) => m.params?.message), ['열림'])
 })
 
+test('돌려준 뒤: 거절된 페이지만 실행 자리를 새로 알려 직원 도구가 다시 읽게 한다', async () => {
+  const { mux, staffGot, staff, attach } = await setup()
+  for (const s of ['s', 'other']) {
+    attach('root1', s, s)
+    for (const id of [1, 2]) mux.receive({ method: 'Runtime.executionContextCreated', sessionId: s, params: { context: { id } } })
+  }
+  mux.receive({ method: 'Runtime.executionContextDestroyed', sessionId: 's', params: { executionContextId: 1 } })
+  mux.setLocked(true)
+  staff.send({ id: 1, method: 'Runtime.evaluate', sessionId: 's' })
+  staffGot.length = 0
+  mux.setLocked(false)
+  assert.deepEqual(staffGot.map((m) => [m.sessionId, m.method, m.params?.context?.id]), [['s', 'Runtime.executionContextsCleared', undefined], ['s', 'Runtime.executionContextCreated', 2]])
+  staffGot.length = 0
+  mux.setLocked(true)
+  mux.setLocked(false)
+  assert.equal(staffGot.length, 0)
+})
+
 test('직원이 움직인 탭을 알려 준다 (읽기만 한 탭은 아니다)', async () => {
   const { mux, staff, attach } = await setup()
   const tabs: string[] = []

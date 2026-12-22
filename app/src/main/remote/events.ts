@@ -6,13 +6,13 @@ import type { ServerResponse } from 'node:http'
 import { NO_CAPABILITIES, type Capabilities } from './capabilities.ts'
 import { stripAttachmentPaths, V2_PROTOCOL_VERSION } from './v2.ts'
 
-export type HubEvent = 'snapshot' | 'log' | 'chat' | 'focus' | 'remoteStatus' | 'memoChanged'
+export type HubEvent = 'snapshot' | 'log' | 'chat' | 'focus' | 'remoteStatus' | 'memoChanged' | 'browserState'
 export type ByeReason = 'token_revoked' | 'remote_disabled' | 'shutdown' | 'replaced' | 'slow_consumer' | 'permission_changed'
 
 /** 다시 붙을 때 보내 줄 이벤트 (snapshot·remoteStatus는 마지막 값만 의미가 있어 쌓지 않는다) */
 const REPLAYED: ReadonlySet<HubEvent> = new Set(['log', 'chat', 'focus'])
 /** 마지막 값만 의미가 있어 묶어 보내는 이벤트 (remoteStatus는 요청마다 접속 기록이 바뀌어 호출마다 나가던 것을 묶는다) */
-const COALESCED: ReadonlySet<HubEvent> = new Set(['snapshot', 'remoteStatus'])
+const COALESCED: ReadonlySet<HubEvent> = new Set(['snapshot', 'remoteStatus', 'browserState'])
 export const SSE_LIMITS = {
   /** 쌓아 둘 이벤트 수·시간 (먼저 차는 쪽) */
   bufferMax: 500,
@@ -123,6 +123,8 @@ export class EventHub {
   private shaped(event: HubEvent, data: unknown, c: Client): unknown | null {
     // 짝만 지은 PC 열쇠(화면 보기 권한 없음)에는 hello·keep-alive만 — 연결 상태만 알 수 있다
     if (c.slot && !c.view) return null
+    // 직원 브라우저는 내 휴대폰에만 — 다른 PC에는 화면 보기를 허락했어도 보내지 않는다
+    if (c.slot && event === 'browserState') return null
     return this.source.shape ? this.source.shape(event, data, c.capabilities) : data
   }
 

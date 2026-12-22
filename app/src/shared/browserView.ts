@@ -1,4 +1,8 @@
-// 앱 안 브라우저(직원 크롬을 오른쪽 칸에서 보기·직접 조작)의 화면 ↔ 앱 뒤쪽 약속. PC 창 전용이라 OfficeApi(휴대폰·원격 공용) 밖에 둔다
+// 앱 안 브라우저(직원 크롬을 보기·직접 조작)의 화면 ↔ 앱 뒤쪽 약속. 이 PC 창과 내 휴대폰만 쓴다 —
+// 다른 PC 화면·원격 창·바탕화면 비서로 번지지 않게 OfficeApi 밖에 둔다 (휴대폰은 따로 된 통로 /v2/browser)
+
+/** 보는 곳 이름: 이 PC 창. 휴대폰은 PhoneRelay가 'phone:…'을 붙인다 */
+export const PC_VIEWER = 'pc'
 
 export interface BrowserTab {
   id: string
@@ -21,6 +25,8 @@ export interface BrowserViewState {
   place: 'inside' | 'window'
   /** 지금 누가 조작하나 — 한 번에 한쪽만 */
   owner: 'staff' | 'user'
+  /** 대표 차례일 때 조작하는 기기 (보는 곳 이름) */
+  controller: string | null
   tabs: BrowserTab[]
   activeId: string | null
   dialog: BrowserDialog | null
@@ -30,6 +36,9 @@ export interface BrowserViewState {
 export interface BrowserFrame {
   staffId: string
   data: string
+  /** 그림에 담긴 페이지 크기 (CSS px) */
+  width: number
+  height: number
 }
 
 export interface BrowserPageEntry {
@@ -71,7 +80,21 @@ export interface BrowserSelect {
 export type BrowserNav = { to: 'back' | 'forward' | 'reload' } | { to: 'url'; url: string } | { to: 'entry'; id: number }
 export type BrowserTabAction = { do: 'new' } | { do: 'show' | 'close'; id: string }
 
+/** 지금 글을 받을 수 있는 칸 (휴대폰 키보드를 띄울지·비밀번호 키보드인지) */
+export type BrowserTyping = 'text' | 'password' | null
+
+/** 휴대폰이 받아 가는 것: 가장 새 그림 한 장과 그사이 생긴 일. 바뀐 것이 없으면 frame은 null */
+export interface PhoneBrowserView {
+  seq: number
+  frame: BrowserFrame | null
+  select: BrowserSelect | null
+  /** 페이지가 파일을 고르라고 했지만 휴대폰에서는 못 고른다 */
+  isFileBlocked: boolean
+}
+
 export interface OfficeBrowserApi {
+  /** 이 화면의 보는 곳 이름 */
+  me(): string
   state(): Promise<BrowserViewState[]>
   onState(cb: (states: BrowserViewState[]) => void): () => void
   onFrame(cb: (frame: BrowserFrame) => void): () => void
@@ -87,7 +110,9 @@ export interface OfficeBrowserApi {
   history(staffId: string): Promise<BrowserPageEntry[]>
   dialog(staffId: string, isAccepted: boolean, text?: string): Promise<void>
   choose(staffId: string, index: number): Promise<void>
-  /** 페이지에서 고른 글을 PC 클립보드로 */
+  /** 휴대폰에만: 누른 뒤 글을 받을 칸이 있는지 */
+  onTyping?(cb: (typing: BrowserTyping) => void): () => void
+  /** 페이지에서 고른 글을 이 기기의 클립보드로 */
   copy(staffId: string): Promise<void>
   input(staffId: string, input: BrowserInput): void
 }
@@ -104,4 +129,34 @@ export function toWebUrl(typed: string): string | null {
     return URL.canParse(url) ? new URL(url).href : null
   }
   return `https://www.google.com/search?q=${encodeURIComponent(text)}`
+}
+
+/** 맥 크롬은 편집 키를 명령 이름으로 받아야 움직인다 (윈도우는 키만으로 된다) */
+const MAC_COMMANDS: Record<string, string> = {
+  Backspace: 'deleteBackward',
+  Delete: 'deleteForward',
+  ArrowLeft: 'moveLeft',
+  ArrowRight: 'moveRight',
+  ArrowUp: 'moveUp',
+  ArrowDown: 'moveDown',
+  'Alt+Backspace': 'deleteWordBackward',
+  'Alt+ArrowLeft': 'moveWordLeft',
+  'Alt+ArrowRight': 'moveWordRight',
+  'Meta+Backspace': 'deleteToBeginningOfLine',
+  'Meta+ArrowLeft': 'moveToLeftEndOfLine',
+  'Meta+ArrowRight': 'moveToRightEndOfLine',
+  'Meta+ArrowUp': 'moveToBeginningOfDocument',
+  'Meta+ArrowDown': 'moveToEndOfDocument',
+  'Meta+a': 'selectAll',
+  'Meta+x': 'cut',
+  'Meta+z': 'undo',
+}
+
+/** modifiers는 CDP 조합키 값 (Alt 1 · Ctrl 2 · Meta 4 · Shift 8) */
+export function macCommands(rawKey: string, modifiers: number): string[] {
+  const key = rawKey.length === 1 ? rawKey.toLowerCase() : rawKey
+  const isShift = Boolean(modifiers & 8)
+  const name = MAC_COMMANDS[`${modifiers & 4 ? 'Meta+' : modifiers & 1 ? 'Alt+' : ''}${key}`]
+  if (!name) return []
+  return [isShift && name.startsWith('move') ? `${name}AndModifySelection` : isShift && name === 'undo' ? 'redo' : name]
 }

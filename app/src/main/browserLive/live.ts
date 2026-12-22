@@ -1,28 +1,40 @@
 import crypto from 'node:crypto'
 import { keepCookieCopy } from './cookieCopy.ts'
-import type { BrowserDialog, BrowserFrame, BrowserInput, BrowserNav, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
-import { toWebUrl } from '../../shared/browserView.ts'
+import type { BrowserDialog, BrowserFrame, BrowserInput, BrowserNav, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
+import { PC_VIEWER, toWebUrl } from '../../shared/browserView.ts'
 import { findChrome, launchChrome, type Chrome } from './chrome.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
 
 // 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다.
-// 중계 그림은 받는 대로 화면에 넘기고 앱 뒤쪽에는 한 장도 남기지 않는다 (파일·기록 없음)
+// 중계 그림은 받는 대로 화면에 넘기고 파일·기록에 남기지 않는다. 보는 곳(이 PC 창·휴대폰)은 여럿일 수 있고, 조작은 한 곳에서만 한다
 
 /** 페이지가 이보다 좁게 그려지면 휴대폰 모양으로 바뀌는 사이트가 많아, 좁은 칸에서는 줄여서 보여 준다 */
 const MIN_PAGE_WIDTH = 960
 /** 직원 도구가 떨어지고 아무도 안 보면 이만큼 뒤에 크롬을 끈다 */
 const IDLE_CLOSE_MS = 3 * 60_000
 const JPEG_QUALITY = 72
+/** 휴대폰에는 이 배율까지만 또렷하게 (데이터 아끼기) */
+const PHONE_MAX_SCALE = 2
+/** 누른 결과(칸에 커서가 들어감)가 페이지에 반영될 시간 */
+const SETTLE_MS = 120
+
+/** 페이지에서 글 받는 칸에 커서가 있는지 — 겹친 틀·그림자 안까지 따라간다. 남의 틀 안은 볼 수 없어 받을 수 있다고 본다 */
+const TYPING_SCRIPT = `(() => { let a = document.activeElement
+  for (;;) { const inner = a?.shadowRoot?.activeElement ?? (a?.tagName === 'IFRAME' ? a.contentDocument?.activeElement : null); if (!inner) break; a = inner }
+  if (!a) return null
+  if (a.tagName === 'INPUT') return a.type === 'password' ? 'password' : /^(button|checkbox|color|file|image|radio|range|reset|submit)$/.test(a.type) || a.readOnly ? null : 'text'
+  return a.tagName === 'IFRAME' || a.isContentEditable || (a.tagName === 'TEXTAREA' && !a.readOnly) ? 'text' : null })()`
 
 export interface BrowserLiveHooks {
   changed(states: BrowserViewState[]): void
   frame(frame: BrowserFrame): void
-  select(select: BrowserSelect): void
+  /** viewer: 지금 조작하는 기기 */
+  select(select: BrowserSelect, viewer: string): void
   /** 대표가 조작을 시작·끝냈다 (끝낼 때는 기다리던 직원 도구를 풀기 직전) */
   taken(staffId: string): void
   given(staffId: string): void
-  pickFiles(isMultiple: boolean): Promise<string[]>
+  pickFiles(isMultiple: boolean, viewer: string): Promise<string[]>
   /** 대표가 조작 중이라 막힌 직원 도구가 받는 말 */
   lockedMessage(): string
 }
@@ -41,11 +53,12 @@ class StaffBrowser {
   staffPeer: WsPeer | null = null
   view: MuxHandle | null = null
   owner: BrowserViewState['owner'] = 'staff'
+  controller: string | null = null
   place: BrowserViewState['place'] = 'inside'
   tabs: BrowserTab[] = []
   activeId: string | null = null
   dialog: BrowserDialog | null = null
-  /** 보고 있는 탭의 세션 */
+  /** 중계하는 탭의 세션 */
   page: string | null = null
   frameSize = { width: 0, height: 0 }
   selectNode: string | null = null
@@ -69,7 +82,8 @@ export class BrowserLive {
   private readonly exe: () => string | null
   private readonly gate: WsGate
   private browsers = new Map<string, StaffBrowser>()
-  private watched: { staffId: string; size: PaneSize } | null = null
+  /** 보는 곳마다 지금 보는 직원과 칸 크기 */
+  private viewers = new Map<string, { staffId: string; size: PaneSize }>()
 
   constructor(hooks: BrowserLiveHooks, exe: () => string | null = () => findChrome()) {
     this.hooks = hooks
@@ -91,7 +105,7 @@ export class BrowserLive {
   }
 
   states(): BrowserViewState[] {
-    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog }))
+    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog }))
   }
 
   isUserControlling(staffId?: string): boolean {
@@ -116,13 +130,22 @@ export class BrowserLive {
     })
   }
 
-  take(staffId: string) {
+  /** 조작을 가져온다. 다른 기기가 조작 중이면 그 기기에서 넘겨받는다 (직원은 그대로 기다린다) */
+  take(staffId: string, viewer = PC_VIEWER) {
     const b = this.browsers.get(staffId)
-    if (!b?.chrome || b.owner === 'user') return
+    if (!b?.chrome || b.controller === viewer) return
+    // 바깥 창은 PC 앞에서만 만질 수 있다
+    if (viewer !== PC_VIEWER && b.place !== 'inside') return
+    const isFromStaff = b.owner === 'staff'
     b.owner = 'user'
-    b.mux?.setLocked(true)
-    this.interceptFiles(b)
-    this.hooks.taken(staffId)
+    b.controller = viewer
+    b.selectNode = null
+    if (isFromStaff) {
+      b.mux?.setLocked(true)
+      this.interceptFiles(b)
+      this.hooks.taken(staffId)
+    }
+    this.refit(b)
     this.changed()
   }
 
@@ -130,10 +153,12 @@ export class BrowserLive {
     const b = this.browsers.get(staffId)
     if (!b || b.owner !== 'user') return
     b.owner = 'staff'
+    b.controller = null
     b.selectNode = null
     // 대표가 누른 채 돌려준 키·단추가 남지 않게 쌓인 누르기는 버린다
     b.inputs = Promise.resolve()
     this.interceptFiles(b)
+    this.refit(b)
     b.mux?.setLocked(false)
     this.hooks.given(staffId)
     for (const free of [...b.waiters]) free()
@@ -141,15 +166,19 @@ export class BrowserLive {
     this.changed()
   }
 
-  /** 보고 있는 화면 하나만 중계한다 */
-  watch(staffId: string | null, size?: PaneSize) {
-    const before = this.watched && this.browsers.get(this.watched.staffId)
-    const next = staffId ? this.browsers.get(staffId) : undefined
-    this.watched = staffId && size ? { staffId, size } : null
-    if (before && before !== next) {
-      this.stopCast(before)
-      this.scheduleIdle(before)
+  /** 이 보는 곳이 볼 화면을 정한다. 아무도 안 보는 화면은 중계를 멈춘다 */
+  watch(staffId: string | null, size?: PaneSize, viewer = PC_VIEWER) {
+    const leftId = this.viewers.get(viewer)?.staffId
+    this.viewers.delete(viewer)
+    if (staffId && size) this.viewers.set(viewer, { staffId, size })
+    const left = leftId && leftId !== staffId ? this.browsers.get(leftId) : undefined
+    if (left && this.isWatched(left)) this.startCast(left)
+    else if (left) {
+      this.stopCast(left)
+      this.scheduleIdle(left)
     }
+    const next = staffId ? this.browsers.get(staffId) : undefined
+    // 새로 보러 온 곳도 바로 한 장 받게 다시 시작한다
     if (next) this.startCast(next)
   }
 
@@ -185,8 +214,8 @@ export class BrowserLive {
     })
   }
 
-  async nav(staffId: string, nav: BrowserNav) {
-    const b = this.controlled(staffId)
+  async nav(staffId: string, nav: BrowserNav, viewer = PC_VIEWER) {
+    const b = this.controlled(staffId, viewer)
     if (!b?.page) return
     if (nav.to === 'reload') return void this.page(b, 'Page.reload')
     if (nav.to === 'url') {
@@ -200,12 +229,12 @@ export class BrowserLive {
     if (entry) this.page(b, 'Page.navigateToHistoryEntry', { entryId: entry.id })
   }
 
-  async tab(staffId: string, action: BrowserTabAction) {
+  async tab(staffId: string, action: BrowserTabAction, viewer = PC_VIEWER) {
     const b = this.browsers.get(staffId)
     if (!b?.mux) return
     // 다른 탭 구경은 조작이 아니다. 새로 열고 닫는 것은 대표 차례에만
     if (action.do === 'show') return this.show(b, action.id)
-    if (b.owner !== 'user') return
+    if (b.controller !== viewer) return
     if (action.do === 'close') return void (await b.mux.call('Target.closeTarget', { targetId: action.id }))
     const { targetId } = await b.mux.call('Target.createTarget', { url: 'about:blank' })
     await this.show(b, targetId)
@@ -218,13 +247,13 @@ export class BrowserLive {
     return h.entries.map((e: { id: number; title: string; url: string }, i: number) => ({ id: e.id, title: e.title, url: e.url, isCurrent: i === h.currentIndex })).reverse()
   }
 
-  answerDialog(staffId: string, isAccepted: boolean, text?: string) {
-    const b = this.controlled(staffId)
+  answerDialog(staffId: string, isAccepted: boolean, text?: string, viewer = PC_VIEWER) {
+    const b = this.controlled(staffId, viewer)
     if (b?.dialog) this.page(b, 'Page.handleJavaScriptDialog', { accept: isAccepted, ...(text !== undefined ? { promptText: text } : {}) })
   }
 
-  async choose(staffId: string, index: number) {
-    const b = this.controlled(staffId)
+  async choose(staffId: string, index: number, viewer = PC_VIEWER) {
+    const b = this.controlled(staffId, viewer)
     const objectId = b?.selectNode
     if (!b || !objectId) return
     b.selectNode = null
@@ -236,16 +265,29 @@ export class BrowserLive {
     })
   }
 
-  async selectedText(staffId: string): Promise<string> {
-    const b = this.controlled(staffId)
+  async selectedText(staffId: string, viewer = PC_VIEWER): Promise<string> {
+    const b = this.controlled(staffId, viewer)
     const r = b && (await this.page(b, 'Runtime.evaluate', { expression: '(() => { const a = document.activeElement; return a && typeof a.selectionStart === "number" && a.type !== "password" ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection()) })()', returnByValue: true }))
     return typeof r?.result?.value === 'string' ? r.result.value : ''
   }
 
-  input(staffId: string, e: BrowserInput) {
-    const b = this.controlled(staffId)
+  input(staffId: string, e: BrowserInput, viewer = PC_VIEWER) {
+    const b = this.controlled(staffId, viewer)
     if (!b?.page) return
-    b.inputs = b.inputs.then(() => (b.owner === 'user' ? this.dispatch(b, e) : undefined)).catch(() => {})
+    b.inputs = b.inputs.then(() => (b.controller === viewer ? this.dispatch(b, e) : undefined)).catch(() => {})
+  }
+
+  /** 방금 보낸 누르기가 끝난 뒤, 글을 받을 칸에 커서가 있는지 */
+  async typing(staffId: string, viewer = PC_VIEWER): Promise<BrowserTyping> {
+    const b = this.controlled(staffId, viewer)
+    if (!b) return null
+    await b.inputs
+    await new Promise((r) => setTimeout(r, SETTLE_MS))
+    // 누르자마자 알림 창이 뜨면 답이 안 온다
+    if (b.dialog) return null
+    const r = await this.page(b, 'Runtime.evaluate', { expression: TYPING_SCRIPT, returnByValue: true, timeout: 500 })
+    const kind = r?.result?.value
+    return kind === 'text' || kind === 'password' ? kind : null
   }
 
   /** 직원이 나갔거나 앱을 끈다 */
@@ -393,7 +435,7 @@ export class BrowserLive {
   private scheduleIdle(b: StaffBrowser) {
     if (b.idleTimer) clearTimeout(b.idleTimer)
     b.idleTimer = null
-    const isIdle = () => b.chrome && !b.staffPeer && b.owner === 'staff' && this.watched?.staffId !== b.staffId
+    const isIdle = () => b.chrome && !b.staffPeer && b.owner === 'staff' && !this.isWatched(b)
     if (!isIdle()) return
     b.idleTimer = setTimeout(() => void (isIdle() && this.queue(b, () => (isIdle() ? this.stop(b) : Promise.resolve()))), IDLE_CLOSE_MS)
     b.idleTimer.unref()
@@ -405,9 +447,25 @@ export class BrowserLive {
 
   // ── 앱 화면 쪽 ────────────────────────────────
 
-  private controlled(staffId: string) {
+  private controlled(staffId: string, viewer: string) {
     const b = this.browsers.get(staffId)
-    return b?.owner === 'user' ? b : null
+    return b?.owner === 'user' && b.controller === viewer ? b : null
+  }
+
+  private isWatched(b: StaffBrowser) {
+    return [...this.viewers.values()].some((v) => v.staffId === b.staffId)
+  }
+
+  /** 페이지 크기를 맞출 곳: 조작 중인 기기 → 이 PC → 휴대폰. 나머지는 같은 그림을 줄여서 본다 */
+  private lead(b: StaffBrowser) {
+    const here = [...this.viewers].filter(([, v]) => v.staffId === b.staffId)
+    const [viewer, seat] = here.find(([id]) => id === b.controller) ?? here.find(([id]) => id === PC_VIEWER) ?? here.at(-1) ?? []
+    return viewer && seat ? { viewer, size: seat.size } : null
+  }
+
+  /** 조작하는 기기가 바뀌면 크기도 바뀔 수 있다. PC에서만 볼 때는 그대로다 */
+  private refit(b: StaffBrowser) {
+    if ([...this.viewers].some(([id, v]) => id !== PC_VIEWER && v.staffId === b.staffId)) this.startCast(b)
   }
 
   private viewSeq = 0
@@ -447,14 +505,22 @@ export class BrowserLive {
   }
 
   private startCast(b: StaffBrowser) {
-    if (!this.watched || this.watched.staffId !== b.staffId || b.place !== 'inside' || !b.page) return
-    const { width, height, scale } = this.watched.size
-    const pageWidth = Math.round(Math.max(width, MIN_PAGE_WIDTH))
+    const lead = this.lead(b)
+    if (!lead || b.place !== 'inside' || !b.page) return
+    const { width, height, scale } = lead.size
+    const isPhone = lead.viewer !== PC_VIEWER
+    // 휴대폰에서 직접 조작할 때는 글자가 읽히게 휴대폰 너비로 그린다. 보기만 할 때는 직원이 보던 넓은 모양 그대로
+    const pageWidth = Math.round(isPhone && lead.viewer === b.controller ? width : Math.max(width, MIN_PAGE_WIDTH))
     const pageHeight = Math.round((height * pageWidth) / width)
+    const zoom = isPhone ? (width / pageWidth) * Math.min(scale, PHONE_MAX_SCALE) : scale
     void this.page(b, 'Page.bringToFront')
     void this.page(b, 'Emulation.setDeviceMetricsOverride', { width: pageWidth, height: pageHeight, deviceScaleFactor: 0, mobile: false })
     // 그림을 따로 찍지(captureScreenshot) 않는다 — 찍는 동안 크롬이 페이지 배율을 바꿔 그 사이 누른 자리가 어긋난다
-    void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: Math.round(pageWidth * scale), maxHeight: Math.round(pageHeight * scale) })
+    // 이미 중계 중이고 페이지가 가만히 있으면 다시 켜도 새 그림이 오지 않는다 — 껐다 켠다
+    void this.page(b, 'Page.stopScreencast')
+    void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: Math.round(pageWidth * zoom), maxHeight: Math.round(pageHeight * zoom) })
+    // 키보드가 올라와 화면이 낮아져도 쓰던 칸이 보이게
+    if (isPhone && lead.viewer === b.controller) void this.page(b, 'Runtime.evaluate', { expression: 'document.activeElement !== document.body && document.activeElement?.scrollIntoViewIfNeeded?.()' })
   }
 
   private stopCast(b: StaffBrowser) {
@@ -501,7 +567,7 @@ export class BrowserLive {
     if (method === 'Page.screencastFrame') {
       void this.page(b, 'Page.screencastFrameAck', { sessionId: params.sessionId })
       b.frameSize = { width: params.metadata.deviceWidth, height: params.metadata.deviceHeight }
-      if (this.watched?.staffId === b.staffId) this.hooks.frame({ staffId: b.staffId, data: params.data })
+      if (this.isWatched(b)) this.hooks.frame({ staffId: b.staffId, data: params.data, ...b.frameSize })
     } else if (method === 'Page.javascriptDialogOpening') {
       b.dialog = { type: params.type, message: params.message, value: params.defaultPrompt ?? '' }
       this.changed()
@@ -522,9 +588,10 @@ export class BrowserLive {
   }
 
   private async pickFiles(b: StaffBrowser, backendNodeId: number, isMultiple: boolean) {
-    const page = b.page
-    const files = await this.hooks.pickFiles(isMultiple)
-    if (files.length && b.owner === 'user' && b.page === page) await this.page(b, 'DOM.setFileInputFiles', { files, backendNodeId })
+    const { page, controller } = b
+    if (!controller) return
+    const files = await this.hooks.pickFiles(isMultiple, controller)
+    if (files.length && b.controller === controller && b.page === page) await this.page(b, 'DOM.setFileInputFiles', { files, backendNodeId })
   }
 
   // ── 대표가 누르고 쓰기 ────────────────────────
@@ -572,7 +639,7 @@ export class BrowserLive {
     const [x1, y1, , , x3, y3] = box.model.border as number[]
     const { width, height } = b.frameSize
     b.selectNode = objectId
-    this.hooks.select({ staffId: b.staffId, ...found, x: x1 / width, y: y1 / height, width: (x3 - x1) / width, height: (y3 - y1) / height })
+    if (b.controller) this.hooks.select({ staffId: b.staffId, ...found, x: x1 / width, y: y1 / height, width: (x3 - x1) / width, height: (y3 - y1) / height }, b.controller)
     return true
   }
 }

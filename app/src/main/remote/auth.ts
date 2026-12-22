@@ -19,6 +19,8 @@ const SWEEP_EVERY = 100
 const RATE_WINDOW_MS = 60_000
 /** 토큰당 분당 요청 수 (v1·v2 합산, v2 규격 9절 — v1의 120에서 늘림) */
 const RATE_MAX = 300
+/** 브라우저 화면 통로(/v2/browser)는 따로 센다 — 그림·누르기가 잦아 다른 요청의 몫을 쓰지 않게 */
+const BROWSER_RATE_MAX = 3000
 /** 휴대폰 연결 QR(토큰 원문)의 유효 시간 — 이 안에 처음 연결을 시작해야 한다 (시안 5분) */
 export const QR_TTL_MS = 5 * 60_000
 /** 새 휴대폰이 처음 연결할 때 PC 앞에서 승인을 기다리는 시간 — 넘으면 거절(approval_timeout) */
@@ -490,10 +492,12 @@ export class AuthGuard {
   }
 
   /** 인증된 요청의 속도 제한 (토큰 칸마다 분당 300회). 넘으면 다시 시도할 수 있을 때까지 남은 초 */
-  rateLimit(now: number, slot: AuthSlot = 'phone', phoneId?: string): number | null {
-    const key = slot === 'phone' ? (phoneId ? `phone:${phoneId}` : (this.state.tokenHash ?? '')) : slot
+  rateLimit(now: number, slot: AuthSlot = 'phone', phoneId?: string, lane: 'call' | 'browser' = 'call'): number | null {
+    const owner = slot === 'phone' ? (phoneId ? `phone:${phoneId}` : (this.state.tokenHash ?? '')) : slot
+    const key = lane === 'browser' ? `browser:${owner}` : owner
+    const max = lane === 'browser' ? BROWSER_RATE_MAX : RATE_MAX
     const list = [...(this.rates.get(key) ?? []).filter((t) => now - t < RATE_WINDOW_MS)]
-    if (list.length >= RATE_MAX) return Math.max(1, Math.ceil((list[0] + RATE_WINDOW_MS - now) / 1000))
+    if (list.length >= max) return Math.max(1, Math.ceil((list[0] + RATE_WINDOW_MS - now) / 1000))
     list.push(now)
     this.rates.set(key, list)
     return null

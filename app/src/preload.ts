@@ -109,7 +109,7 @@ const workspaces: OfficeWorkspacesApi = {
 }
 contextBridge.exposeInMainWorld('officeWorkspaces', workspaces)
 
-// 직원 브라우저 보기·직접 조작 (PC 전용 browserView:* 채널 — OfficeApi 밖이라 휴대폰·원격 v2로 번지지 않는다)
+// 직원 브라우저 보기·직접 조작 (PC 창 전용 browserView:* 채널. 휴대폰은 /v2/browser로 따로)
 const listen = <T>(channel: string) => (cb: (payload: T) => void) => {
   const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
   ipcRenderer.on(channel, listener)
@@ -118,6 +118,7 @@ const listen = <T>(channel: string) => (cb: (payload: T) => void) => {
   }
 }
 const browser: OfficeBrowserApi = {
+  me: () => 'pc',
   state: () => ipcRenderer.invoke('browserView:state'),
   onState: listen('browserView:onState'),
   onFrame: listen('browserView:onFrame'),

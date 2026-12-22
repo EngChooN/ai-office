@@ -33,7 +33,8 @@ export interface RemoteServerOptions {
   onAccess?(entry: AccessEntry): void
 }
 
-export type HandledResponse = RemoteResponse & { after?: () => unknown }
+/** isQuiet: 접속 기록에 남기지 않는다 (1초에 여러 번 오는 화면 그림) */
+export type HandledResponse = RemoteResponse & { after?: () => unknown; isQuiet?: boolean }
 export type AccessLogger = (status: number, error?: string) => void
 
 const REQUEST_TIMEOUT_MS = 15_000
@@ -152,7 +153,7 @@ export class RemoteServer {
     const path = (req.url ?? '/').split('?')[0]
     const access: AccessLogger = (status, error) => opts.onAccess?.({ at: Date.now(), ip: clientIp(req), method: req.method ?? '', path: path.slice(0, 120), status, ...(error ? { error } : {}) })
     if (opts.stream?.(req, res, { ip: clientIp(req), access, markAuthed: () => this.markAuthed(req.socket) })) return
-    const send = (status: number, body: Record<string, unknown>, headers: Record<string, string>, after?: () => unknown) => {
+    const send = (status: number, body: Record<string, unknown>, headers: Record<string, string>, after?: () => unknown, isQuiet = false) => {
       const text = JSON.stringify(body)
       const base = { ...headers, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' }
       if (Buffer.byteLength(text) >= GZIP_MIN_BYTES && /\bgzip\b/i.test(String(req.headers['accept-encoding'] ?? ''))) {
@@ -169,7 +170,7 @@ export class RemoteServer {
         res.writeHead(status, { ...base, 'Content-Length': Buffer.byteLength(text) })
         res.end(text, () => void after?.())
       }
-      access(status, typeof body.error === 'string' ? body.error : undefined)
+      if (!isQuiet) access(status, typeof body.error === 'string' ? body.error : undefined)
     }
     // 본문보다 인증이 먼저 — 막힌 요청은 본문을 읽지 않고 바로 답하고 연결을 닫는다 (인증 없이 1MB를 받아 주지 않게)
     const checked = opts.precheck?.({ url: req.url ?? '/', authorization: req.headers.authorization, ip: clientIp(req) }) ?? null
@@ -210,7 +211,7 @@ export class RemoteServer {
       }
       if (res.destroyed) return
       // 연결이 끊기는 변경(원격 끄기·QR 다시 만들기)은 응답이 폰에 다 간 뒤에 한다
-      send(r.status, r.body, r.headers, r.after)
+      send(r.status, r.body, r.headers, r.after, r.isQuiet)
     })
   }
 }

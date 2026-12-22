@@ -13,6 +13,7 @@ v2는 PC 화면이 부르는 `window.office`(OfficeApi) 전체를 휴대폰이 �
 | 2 | `GET /v2/events` | 서버가 보내는 이벤트 스트림(SSE). OfficeApi의 모든 `on*` 이벤트 |
 | 3 | `POST /v2/attachments` | 첨부 파일 올리기(파일 하나씩, 바이트 그대로) |
 | 4 | `GET /v2/files/{id}` | 사무실 파일(첨부 이미지 등) 받기. PC 화면의 `office-file://file/{id}`에 해당 |
+| 5 | `POST /v2/browser` | 직원 브라우저를 휴대폰에서 보기·조작 `{method, args}` (7-4절) |
 | — | v1 4종 | `/v1/status`·`/v1/decisions`·`/v1/decisions/{id}`·`/v1/instructions`. 규격 그대로. 1.0.x 앱이 계속 쓴다 |
 
 | 항목 | 값 |
@@ -339,6 +340,21 @@ Authorization: Bearer <token>
 - `id`가 UUID 모양이 아니거나 저장소에 없으면 **호출 전체를 거절**한다: `400 invalid_attachment`(어느 `args` 위치인지만 알려 줌).
 - 한 호출의 첨부 수는 PC 화면과 같은 상한을 따른다. 상한은 구현 때 PC의 값을 그대로 쓴다.
 
+### 7-4. 직원 브라우저 — `POST /v2/browser`
+본문은 `/v2/call`과 같은 `{method, args}`, 성공 답은 `{protocolVersion, serverTime, ok, result}`. 인증·잠금은 다른 경로와 같고, **휴대폰 열쇠만** 쓴다(다른 PC 열쇠는 화면 보기를 허락했어도 `403 scope_denied`). 이 경로를 모르는 PC는 `404 not_found` → 화면이 PC 업데이트를 안내한다.
+
+| `method` | `args` | 하는 일 |
+|---|---|---|
+| `state` | — | `{me, states}`. `me`는 이 휴대폰의 이름 — `states[].controller`와 같으면 내가 조작 중 |
+| `watch` | 직원 id, `{width,height,scale}`, 마지막 그림 번호 | 그 뒤의 **가장 새 그림 한 장**. 없으면 10초까지 기다렸다 빈 답. 앞 답을 받은 뒤 다음을 묻는다 — 느린 망에서도 밀려 쌓이지 않는다 |
+| `leave` | — | 그만 본다. 15초 동안 묻지 않아도 같다 |
+| `take` · `give` | 직원 id | 조작 가져오기 · 직원에게 돌려주기. 조작하던 휴대폰이 5분 동안 아무것도 묻지 않으면 PC가 돌려준다(PC가 조작 중이면 그대로) |
+| `input` | 직원 id, 입력 목록(200개까지), 보고 누른 그림 번호 | 답의 `typing`이 `text`·`password`면 키보드를 올린다. 같은 `Idempotency-Key`는 `duplicate_call` |
+| `nav` · `tab` · `history` · `dialog` · `choose` · `copy` | 직원 id, … | 주소·탭·지나온 페이지·알림 창·고르기 목록·고른 글 복사 |
+
+- 본문 128KB까지, 속도 제한은 다른 요청과 **따로** 분당 3000회. 성공한 요청은 접속 기록에 남기지 않고, 그림과 입력한 글은 저장·기록하지 않는다.
+- 파일 고르기는 휴대폰에서 막고 `watch` 답의 `isFileBlocked`로 알린다. 바깥 창으로 꺼내기는 PC에서만.
+
 ## 8. `GET /v2/events` (SSE)
 ### 8-1. 연결
 ```
@@ -368,6 +384,7 @@ data: {"…":"…"}
 | `onChat` | `chat` | `ChatMessage` |
 | `onFocus` | `focus` | 직원 id(JSON 문자열) |
 | `onRemoteStatus` | `remoteStatus` | `RemoteStatus` |
+| (OfficeApi 밖) | `browserState` | `BrowserViewState[]` — 직원 브라우저 상태(7-4절). 휴대폰 연결에만, 500ms로 묶음 |
 
 연결·제어용 이벤트(OfficeApi에는 없음, 서버가 만든다)
 | `event` | `data` | 언제 |
@@ -471,6 +488,7 @@ v1 7절의 코드를 **그대로** 쓰고, v2에서 더해지는 것만 아래�
 ## 변경 이력 (이 문서)
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-22 | `POST /v2/browser`(7-4절)와 이벤트 `browserState` 추가 — 하위 호환(새 경로·새 이벤트) (정리드) |
 | 2026-12-21 | 9절 오류표에 `422 blocked`(+`reason`) 추가 — 칸 배치에서 쓰던 것을 표에 적고, 결재 승인 막힘(`recipient_unknown`·`detail_truncated`)도 같은 코드로 |
 | 2026-10-23 | 자동결재 메서드 3개(`autoApproveStatus`·`setAutoApprove`·`autoApproveLog`, R) 추가 — 5절 81 → 84개, R 55 → 58. 하위 호환(새 메서드) (강백엔) |
 | 2026-10-23 | `setRemoteFullAccess` 삭제(5절 82 → 81개, P 7 → 6). 폰이 부르면 `404 unknown_method`. `RemoteStatus.isFullAccess`는 `true` 고정으로 유지 (강백엔) |

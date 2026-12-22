@@ -1,16 +1,34 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import type { BrowserInput, BrowserSelect, BrowserViewState } from '@shared/browserView'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type InputEvent as ReactInputEvent, type CompositionEvent, type ClipboardEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { KeyboardIcon } from 'lucide-react'
+import type { BrowserInput, BrowserSelect, BrowserTyping, BrowserViewState } from '@shared/browserView'
 import { t } from '@shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useBackLayer } from '@/mobile/backStack'
+import { IS_TOUCH } from '@/shell'
+import { isMyTurn } from './browserStore'
 import { keyInput, modifiersOf } from './keys'
+import { createTouch } from './touch'
 
 // 중계 화면: 그림을 그리고, 대표 차례일 때만 누르기·글자를 크롬에 보낸다. 그림은 이 화면에만 있고 저장하지 않는다
 
 const BUTTONS = ['left', 'middle', 'right'] as const
 const IS_MAC = window.office?.platform === 'darwin'
+/** 휴대폰 키보드는 빈 칸에서 지우기를 알려 주지 않아, 안 보이는 글자를 하나 넣어 두고 지워지는지 본다 */
+const EMPTY = IS_TOUCH ? '\u200b' : ''
+
+/** 셸이 알려 준 키보드 높이가 있으면 올라와 있는 것 (뒤로가기로 내려도 커서는 남아 있어 커서로는 모른다) */
+const isKeyboardUp = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ime')) > 0
+
+/** 칸 안에서 그림이 차지하는 자리 (모양이 다르면 가운데 맞춤으로 줄어든다). 화면 기준 px */
+function pictureBox(img: HTMLImageElement) {
+  const r = img.getBoundingClientRect()
+  const k = Math.min(r.width / (img.naturalWidth || r.width), r.height / (img.naturalHeight || r.height))
+  const width = (img.naturalWidth || r.width) * k
+  const height = (img.naturalHeight || r.height) * k
+  return { left: r.left + (r.width - width) / 2, top: r.top, width, height }
+}
 
 /** 칸 크기를 재서 중계를 켠다. 보지 않으면 멈춘다 */
 function useWatch(staffId: string, isOn: boolean) {
@@ -43,10 +61,13 @@ function useWatch(staffId: string, isOn: boolean) {
 
 export function PageView({ staffId, state, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; onFrame: () => void; children?: ReactNode }) {
   const isInside = state?.place === 'inside'
-  const isMine = isInside && state.owner === 'user'
+  const isMine = isInside && isMyTurn(state)
   const boxRef = useWatch(staffId, Boolean(isInside && state.status === 'live'))
   const imgRef = useRef<HTMLImageElement>(null)
-  const typeRef = useRef<HTMLTextAreaElement>(null)
+  const typeRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null)
+  const pageWidth = useRef(0)
+  /** 휴대폰: 지금 커서가 있는 칸 (kind가 null이면 키보드를 내린다). 같은 칸을 다시 눌러도 키보드가 다시 올라오게 매번 새로 담는다 */
+  const [typing, setTyping] = useState<{ kind: BrowserTyping }>({ kind: null })
   const [hasFrame, setHasFrame] = useState(false)
   const [select, setSelect] = useState<BrowserSelect | null>(null)
   const move = useRef<{ raf: number; input: BrowserInput | null }>({ raf: 0, input: null })
@@ -58,24 +79,36 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
     const offFrame = window.officeBrowser?.onFrame((f) => {
       if (f.staffId !== staffId || !imgRef.current) return
       imgRef.current.src = `data:image/jpeg;base64,${f.data}`
+      pageWidth.current = f.width
       setHasFrame(true)
       latestOnFrame.current()
     })
     const offSelect = window.officeBrowser?.onSelect((s) => s.staffId === staffId && setSelect(s))
+    const offTyping = window.officeBrowser?.onTyping?.((kind) => setTyping({ kind }))
     return () => {
       offFrame?.()
       offSelect?.()
+      offTyping?.()
     }
   }, [staffId])
   useEffect(() => {
-    if (!isMine) setSelect(null)
-    else typeRef.current?.focus()
+    if (!isMine) {
+      setSelect(null)
+      setTyping({ kind: null })
+    } else if (!IS_TOUCH) typeRef.current?.focus()
   }, [isMine])
+  // 휴대폰 키보드: 글 받을 칸을 눌렀을 때만 올린다
+  useLayoutEffect(() => {
+    if (!IS_TOUCH || !typeRef.current) return
+    typeRef.current.value = EMPTY
+    typeRef.current.blur()
+    if (typing.kind) typeRef.current.focus({ preventScroll: true })
+  }, [typing])
   useEffect(() => () => cancelAnimationFrame(move.current.raf), [])
 
   /** 그림 안 비율 자리 */
   const at = (e: { clientX: number; clientY: number }) => {
-    const r = imgRef.current!.getBoundingClientRect()
+    const r = pictureBox(imgRef.current!)
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }
   }
   const mouse = (e: PointerEvent, type: 'move' | 'down' | 'up'): BrowserInput => ({ kind: 'mouse', type, ...at(e), button: type === 'move' ? 'none' : (BUTTONS[e.button] ?? 'none'), buttons: e.buttons, clicks: type === 'move' ? 0 : clicks.current.n, modifiers: modifiersOf(e) })
@@ -87,11 +120,22 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
     if (move.current.input) send(move.current.input)
     move.current.input = null
   }
+  const latest = useRef({ at, send })
+  latest.current = { at, send }
+  const finger = useRef<number | null>(null)
+  const touch = useMemo(() => createTouch({ at: (p) => latest.current.at(p), send: (i) => latest.current.send(i), pageScale: () => pageWidth.current / (pictureBox(imgRef.current!).width || 1) }), [])
+  /** 손가락이면 여기서 끝낸다 (두 번째 손가락은 무시) */
+  const isTouch = (e: PointerEvent) => e.pointerType === 'touch'
   const handleDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!isMine || !hasFrame) return
     e.preventDefault()
+    if (isTouch(e) && finger.current !== null) return
     e.currentTarget.setPointerCapture(e.pointerId)
     setSelect(null)
+    if (isTouch(e)) {
+      finger.current = e.pointerId
+      return touch.down(e)
+    }
     const c = clicks.current
     const isAgain = e.timeStamp - c.at < 500 && Math.hypot(e.clientX - c.x, e.clientY - c.y) < 5
     clicks.current = { n: isAgain ? c.n + 1 : 1, at: e.timeStamp, x: e.clientX, y: e.clientY }
@@ -108,15 +152,26 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
   }
   const handleMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!isMine || !hasFrame) return
+    if (isTouch(e)) return void (e.pointerId === finger.current && touch.move(e))
     move.current.input = mouse(e, 'move')
     if (!move.current.raf) move.current.raf = requestAnimationFrame(flushMove)
   }
   const handleUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (isTouch(e)) {
+      if (e.pointerId !== finger.current) return
+      finger.current = null
+      return touch.up(e, e.timeStamp)
+    }
     if (!isMine || !hasFrame) return
     flushMove()
     send(mouse(e, 'up'))
   }
-  const handleKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleCancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerId !== finger.current) return
+    finger.current = null
+    touch.cancel()
+  }
+  const handleKey = (e: KeyboardEvent<HTMLElement>) => {
     // 이 칸의 키는 페이지 것이다 — 앱의 Esc·단축키가 함께 먹지 않게
     e.stopPropagation()
     if (e.nativeEvent.isComposing || e.keyCode === 229) return
@@ -130,6 +185,46 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
     e.preventDefault()
     send(keyInput(e.nativeEvent, type, IS_MAC))
   }
+  const press = (key: string, keyCode: number) => {
+    for (const type of ['down', 'up'] as const) send(keyInput({ key, code: key, keyCode, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, type, IS_MAC))
+  }
+  const typeProps = {
+    ref: typeRef,
+    'aria-label': t('browserView.input'),
+    autoComplete: 'off',
+    autoCorrect: 'off',
+    autoCapitalize: 'none',
+    spellCheck: false,
+    className: 'pointer-events-none absolute top-0 left-0 h-5 w-px resize-none border-0 p-0 opacity-0 outline-none',
+    onKeyDown: handleKey,
+    onKeyUp: handleKey,
+    onCompositionUpdate: (e: CompositionEvent) => send({ kind: 'compose', text: e.data }),
+    onCompositionEnd: (e: CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      send({ kind: 'text', text: e.data })
+      e.currentTarget.value = EMPTY
+    },
+    onInput: (e: ReactInputEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const { inputType, data, isComposing } = e.nativeEvent
+      if (isComposing) return
+      // 키로 못 받은 것(조합 끝의 빈칸·이모지 고르기·휴대폰 키보드) — 조합 글은 위에서 이미 보냈다
+      if (inputType === 'insertText' && data) send({ kind: 'text', text: data })
+      else if (inputType === 'insertLineBreak' || inputType === 'insertParagraph') press('Enter', 13)
+      else if (inputType.startsWith('delete')) press('Backspace', 8)
+      e.currentTarget.value = EMPTY
+    },
+    onPaste: (e: ClipboardEvent) => {
+      e.preventDefault()
+      const text = e.clipboardData.getData('text/plain')
+      if (text) send({ kind: 'text', text })
+    },
+  }
+
+  /** 칸 안에서 그림의 자리 — 고르기 목록을 그 위에 맞춘다 */
+  const selectArea = () => {
+    const box = boxRef.current!.getBoundingClientRect()
+    const p = pictureBox(imgRef.current!)
+    return { left: p.left - box.left, top: p.top - box.top, width: p.width, height: p.height, boxHeight: box.height }
+  }
 
   return (
     <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden bg-white" data-browser-page>
@@ -138,41 +233,20 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
         onPointerDown={handleDown}
         onPointerMove={handleMove}
         onPointerUp={handleUp}
+        onPointerCancel={handleCancel}
         onContextMenu={(e) => isMine && e.preventDefault()}
         onWheel={(e) => isMine && hasFrame && send({ kind: 'wheel', ...at(e), dx: e.deltaX, dy: e.deltaY, modifiers: modifiersOf(e) })}
       >
-        <img ref={imgRef} alt={t('browserView.screen')} draggable={false} className={cn('block h-auto w-full', !hasFrame && 'invisible', !state && 'opacity-60 grayscale')} />
+        <img ref={imgRef} alt={t('browserView.screen')} draggable={false} className={cn('block size-full object-contain object-top', !hasFrame && 'invisible', !state && 'opacity-60 grayscale')} />
       </div>
-      {isMine && (
-        <textarea
-          ref={typeRef}
-          aria-label={t('browserView.input')}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          className="pointer-events-none absolute top-0 left-0 h-5 w-px resize-none border-0 p-0 opacity-0 outline-none"
-          onKeyDown={handleKey}
-          onKeyUp={handleKey}
-          onCompositionUpdate={(e) => send({ kind: 'compose', text: e.data })}
-          onCompositionEnd={(e) => {
-            send({ kind: 'text', text: e.data })
-            e.currentTarget.value = ''
-          }}
-          onInput={(e) => {
-            const { inputType, data, isComposing } = e.nativeEvent as InputEvent
-            if (isComposing) return
-            // 키로 못 받은 글자(조합 끝의 빈칸·이모지 고르기) — 조합 글은 위에서 이미 보냈다
-            if (inputType === 'insertText' && data) send({ kind: 'text', text: data })
-            e.currentTarget.value = ''
-          }}
-          onPaste={(e) => {
-            e.preventDefault()
-            const text = e.clipboardData.getData('text/plain')
-            if (text) send({ kind: 'text', text })
-          }}
-        />
+      {/* 비밀번호 칸은 휴대폰 키보드가 배우거나 추천하지 않게 비밀번호 키보드로 */}
+      {isMine && (typing.kind === 'password' ? <input type="password" {...typeProps} /> : <textarea {...typeProps} />)}
+      {isMine && IS_TOUCH && (
+        <Button type="button" size="icon" variant="secondary" aria-label={t('browserView.phone.keyboard')} className="absolute right-3 bottom-3 z-[5] size-11 rounded-full shadow-(--shadow-card)" onPointerDown={(e) => e.preventDefault()} onClick={() => setTyping({ kind: isKeyboardUp() ? null : (typing.kind ?? 'text') })}>
+          <KeyboardIcon />
+        </Button>
       )}
-      {isMine && select && <SelectList select={select} onClose={() => (setSelect(null), typeRef.current?.focus())} />}
+      {isMine && select && <SelectList select={select} area={selectArea()} onClose={() => (setSelect(null), !IS_TOUCH && typeRef.current?.focus())} />}
       {state?.dialog && <PageDialog staffId={staffId} dialog={state.dialog} isMine={isMine} />}
       {children}
     </div>
@@ -180,7 +254,7 @@ export function PageView({ staffId, state, onFrame, children }: { staffId: strin
 }
 
 /** 페이지의 고르기 목록 — 숨긴 크롬은 목록 창을 그림에 담지 않아 앱이 그린다 */
-function SelectList({ select, onClose }: { select: BrowserSelect; onClose: () => void }) {
+function SelectList({ select, area, onClose }: { select: BrowserSelect; area: { left: number; top: number; width: number; height: number; boxHeight: number }; onClose: () => void }) {
   useBackLayer(true, onClose)
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -203,7 +277,8 @@ function SelectList({ select, onClose }: { select: BrowserSelect; onClose: () =>
   }
   // 아래 자리가 모자라면 위로 연다
   const isUp = select.y + select.height > 0.6
-  const style: CSSProperties = { left: `${Math.max(0, select.x) * 100}%`, minWidth: `${select.width * 100}%`, ...(isUp ? { bottom: `${(1 - select.y) * 100}%` } : { top: `${(select.y + select.height) * 100}%` }) }
+  const top = area.top + select.y * area.height
+  const style: CSSProperties = { left: Math.max(0, area.left + select.x * area.width), minWidth: select.width * area.width, ...(isUp ? { bottom: area.boxHeight - top } : { top: top + select.height * area.height }) }
   return (
     <div ref={listRef} role="listbox" style={style} onKeyDown={handleKey} className="bg-popover text-popover-foreground absolute z-10 max-h-[40%] max-w-full overflow-y-auto rounded-(--r-in) p-1 text-sm shadow-(--shadow-dialog)">
       {select.options.map((o, i) => (

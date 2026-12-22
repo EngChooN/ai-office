@@ -95,6 +95,10 @@ export class CdpMux {
   private tabOf = new Map<string, string>()
   private isLocked = false
   private heldDialogs = new Map<string, CdpMsg>()
+  /** 직원 도구 세션마다 살아 있는 페이지 실행 자리(Runtime.executionContextCreated) */
+  private contexts = new Map<string, Map<number, CdpMsg>>()
+  /** 잠긴 동안 페이지 읽기를 거절한 세션 */
+  private refusedPages = new Set<string>()
 
   constructor(write: (msg: CdpMsg) => void, lockedMessage: () => string = () => 'locked') {
     this.write = write
@@ -139,6 +143,28 @@ export class CdpMux {
     // 대표가 열어 둔 채 돌려준 알림 창은 이제 직원 도구가 안다
     for (const msg of this.heldDialogs.values()) this.toOwner(msg)
     this.heldDialogs.clear()
+    for (const sid of this.refusedPages) this.renewContexts(sid)
+    this.refusedPages.clear()
+  }
+
+  /**
+   * Playwright는 페이지를 처음 읽다 거절되면 그 실패를 외워 돌려받은 뒤에도 계속 실패한다
+   * — 실행 자리가 새로 생긴 것처럼 다시 알려 처음부터 읽게 한다
+   */
+  private renewContexts(sessionId: string) {
+    const live = this.contexts.get(sessionId)
+    const client = this.owners.get(sessionId)
+    if (!live?.size || !client) return
+    client.deliver({ method: 'Runtime.executionContextsCleared', sessionId, params: {} })
+    for (const msg of live.values()) client.deliver(msg)
+  }
+
+  private noteContext({ method, sessionId = '', params }: CdpMsg) {
+    if (method === 'Runtime.executionContextCreated') {
+      if (!this.contexts.has(sessionId)) this.contexts.set(sessionId, new Map())
+      this.contexts.get(sessionId)!.set(params?.context.id, { method, sessionId, params })
+    } else if (method === 'Runtime.executionContextDestroyed') this.contexts.get(sessionId)?.delete(params?.executionContextId)
+    else if (method === 'Runtime.executionContextsCleared') this.contexts.delete(sessionId)
   }
 
   receive(msg: CdpMsg) {
@@ -163,17 +189,22 @@ export class CdpMux {
     this.owners.clear()
     this.tabOf.clear()
     this.heldDialogs.clear()
+    this.contexts.clear()
+    this.refusedPages.clear()
   }
 
   private forget(sessionId: string) {
     this.owners.delete(sessionId)
     this.tabOf.delete(sessionId)
     this.heldDialogs.delete(sessionId)
+    this.contexts.delete(sessionId)
+    this.refusedPages.delete(sessionId)
   }
 
   private toOwner(msg: CdpMsg) {
     const client = msg.sessionId ? this.owners.get(msg.sessionId) : undefined
     if (!client) return
+    if (client.kind === 'staff') this.noteContext(msg)
     if (client.kind === 'staff' && this.isLocked) {
       const { method } = msg
       if (method === DIALOG_OPEN) return void this.heldDialogs.set(msg.sessionId!, msg)
@@ -203,6 +234,7 @@ export class CdpMux {
   }
 
   private refuse(client: Client, call: Pick<Call, 'id' | 'sessionId'>) {
+    if (call.sessionId) this.refusedPages.add(call.sessionId)
     client.deliver({ id: call.id, ...(call.sessionId ? { sessionId: call.sessionId } : {}), error: { code: -32000, message: this.lockedMessage() } })
   }
 

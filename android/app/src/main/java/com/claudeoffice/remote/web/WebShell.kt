@@ -84,6 +84,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.claudeoffice.remote.BuildConfig
 import com.claudeoffice.remote.data.OfficeRepository
+import com.claudeoffice.remote.net.ApiError
 import com.claudeoffice.remote.net.ApiResult
 import java.io.ByteArrayInputStream
 import java.util.UUID
@@ -547,6 +548,17 @@ private class Bridge(
                 val key = UUID.nameUUIDFromBytes("$session:${r.id}".toByteArray()).toString()
                 answerInTime(r.id) {
                     when (val res = repo.v2Call(r.method, r.args, r.confirm, key, screenCapabilities)) {
+                        is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
+                        is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
+                    }
+                }
+            }
+            is BridgeRequest.Browser -> scope.launch {
+                val key = UUID.nameUUIDFromBytes("$session:${r.id}".toByteArray()).toString()
+                answerInTime(r.id) {
+                    // 앱이 내려가 있으면 그림을 묻지 않는다 — 데이터를 쓰지 않고, PC도 안 보는 것으로 친다
+                    val res = if (r.method == "watch" && !isForeground) ApiResult.Fail(ApiError.PhoneOffline) else repo.v2Browser(r.method, r.args, key)
+                    when (res) {
                         is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                     }

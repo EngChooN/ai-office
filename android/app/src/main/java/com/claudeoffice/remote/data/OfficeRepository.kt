@@ -893,6 +893,14 @@ class OfficeRepository(private val context: Context) {
         }
     }
 
+    suspend fun v2Browser(method: String, args: kotlinx.serialization.json.JsonArray, key: String): ApiResult<kotlinx.serialization.json.JsonElement> {
+        val c = client ?: return ApiResult.Fail(ApiError.Unauthorized)
+        return c.v2Browser(method, args, key).also {
+            if (client !== c) return@also
+            if (it is ApiResult.Fail) applyV2Error(it.error, it.tried) else markReachable()
+        }
+    }
+
     /** hello가 알려 준 전용 모드·내부 주소로 저장값을 갱신한다 (QR 재스캔 없이 따라간다) */
     private fun applyHello(result: kotlinx.serialization.json.JsonElement) = gate.locked { applyHelloLocked(result) }
 
