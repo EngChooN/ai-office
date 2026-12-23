@@ -8,6 +8,7 @@ import { isMyTurn, openBrowserPane, setScreenShared, tabName, useBrowserPane, wa
 // 단체방 입력칸 위: 방 브라우저에서 보고 있는 화면이 말과 함께 간다는 표시. ✕로 끄고 다시 켤 수 있다
 
 const PILL = 'lg-plate flex max-w-full min-w-0 items-center gap-1 self-start rounded-full py-1 pr-1.5 pl-3 text-xs leading-5 max-md:text-sm'
+const PILL_BUTTON = 'text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm short:min-h-0'
 
 /** 이 방 브라우저가 열려 있으면 보낼 페이지(빈 탭이면 null)와 함께 보낼지 */
 export function useRoomScreen(room: string | undefined): { id: string; page: BrowserTab | null; isOn: boolean } | null {
@@ -30,7 +31,7 @@ function WaitingPill({ id }: { id: string }) {
   return (
     <div role="status" className={PILL}>
       <span className="min-w-0 truncate">{t('browserView.room.waitingHere', { names })}</span>
-      <Button type="button" variant="ghost" className="text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm" onClick={() => void window.officeBrowser?.give(id)}>
+      <Button type="button" variant="ghost" className={PILL_BUTTON} onClick={() => void window.officeBrowser?.give(id)}>
         {t('browserView.give')}
       </Button>
     </div>
@@ -46,6 +47,15 @@ export function RoomScreenBar({ screen }: { screen: NonNullable<ReturnType<typeo
   )
 }
 
+/** 이 기기에서 접어 둔 방 브라우저를 다시 연다. 함께 보낼지와 누가 조작하는지는 건드리지 않는다 */
+function ReopenButton({ id }: { id: string }) {
+  return (
+    <Button type="button" variant="ghost" className={PILL_BUTTON} onClick={() => openBrowserPane(id)}>
+      {t('browserView.room.reopen')}
+    </Button>
+  )
+}
+
 /** 빈 탭: 보낼 화면은 없지만, 접어 둔 방 브라우저를 다시 열 수 있게 한다 */
 function BlankPill({ id }: { id: string }) {
   const isShown = useBrowserPane((s) => s.openId === id)
@@ -54,9 +64,7 @@ function BlankPill({ id }: { id: string }) {
     <div data-room-screen="blank" className={PILL}>
       <GlobeIcon aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
       <span className="text-muted-foreground min-w-0 truncate">{t('browserView.room.isOpen')}</span>
-      <Button type="button" variant="ghost" className="text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm short:min-h-0" onClick={() => openBrowserPane(id)}>
-        {t('browserView.room.reopen')}
-      </Button>
+      <ReopenButton id={id} />
     </div>
   )
 }
@@ -69,7 +77,7 @@ function SharingPill({ id, page, isOn }: { id: string; page: BrowserTab; isOn: b
       <GlobeIcon aria-hidden className={isOn ? 'text-primary size-3.5 shrink-0' : 'text-muted-foreground size-3.5 shrink-0'} />
       {/* 휴대폰은 좁아서 페이지 이름을 둘째 줄에 */}
       <div className="flex min-w-0 items-center gap-1 phone:flex-col phone:items-start phone:gap-0">
-        <span className="text-muted-foreground shrink-0 phone:shrink">{t(isOn ? (isShown ? 'browserView.room.sharing' : 'browserView.room.sharingHidden') : 'browserView.room.notSharing')}</span>
+        <span className="text-muted-foreground shrink-0 phone:max-w-full phone:shrink phone:wrap-anywhere">{t(isOn ? (isShown ? 'browserView.room.sharing' : 'browserView.room.sharingHidden') : 'browserView.room.notSharing')}</span>
         {isOn && (
           <Button type="button" variant="ghost" title={t('browserView.room.show')} onClick={() => openBrowserPane(id)} className="hit-44 relative block h-auto min-w-0 shrink truncate p-0 text-xs leading-5 font-semibold hover:bg-transparent max-md:text-sm phone:min-h-0 phone:max-w-full phone:min-w-0 phone:p-0 phone:text-sm">
             {tabName(page)}
@@ -81,9 +89,13 @@ function SharingPill({ id, page, isOn }: { id: string; page: BrowserTab; isOn: b
           <XIcon className="size-3.5" />
         </Button>
       ) : (
-        <Button type="button" variant="ghost" className="text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm" onClick={() => setScreenShared(id, true)}>
-          {t('browserView.room.share')}
-        </Button>
+        <>
+          {/* 보내는 중에는 페이지 이름이 여는 버튼이다. 안 보낼 때는 이름이 없으니 따로 둔다 */}
+          {!isShown && <ReopenButton id={id} />}
+          <Button type="button" variant="ghost" className={PILL_BUTTON} onClick={() => setScreenShared(id, true)}>
+            {t('browserView.room.share')}
+          </Button>
+        </>
       )}
     </div>
   )

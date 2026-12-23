@@ -485,3 +485,13 @@ test('방 브라우저 표시: 빈 탭이어도 다시 열 수 있고, 빈 탭 �
   assert.match(bar, /data-room-screen="blank"/)
   assert.match(source('features/ChatPage.tsx'), /const withScreen = \(screen\?\.isOn &&/)
 })
+
+test('방 브라우저 표시: 함께 보내기를 꺼 두고 접어도 다시 열 수 있고, 다시 열기는 보낼지와 조작권을 바꾸지 않는다', () => {
+  const bar = source('features/browserPane/RoomScreenBar.tsx')
+  const pill = bar.slice(bar.indexOf('function SharingPill'))
+  assert.match(pill, /\{!isShown && <ReopenButton id=\{id\} \/>\}/)
+  assert.match(bar, /function ReopenButton[\s\S]*?onClick=\{\(\) => openBrowserPane\(id\)\}/)
+  const store = source('features/browserPane/browserStore.ts')
+  const open = store.slice(store.indexOf('export function openBrowserPane'), store.indexOf('export const hideBrowserPane'))
+  assert.doesNotMatch(open, /unshared|officeBrowser/)
+})
