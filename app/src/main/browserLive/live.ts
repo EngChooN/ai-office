@@ -5,9 +5,11 @@ import { isRoomBrowser, nextZoom, ownDevice, PC_VIEWER, toWebUrl, type RoomScree
 import { findChrome, launchChrome, type Chrome } from './chrome.ts'
 import { elementScript, readElement } from './element.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
+import { GUARD_SCRIPT, readGuard, TYPING_SCRIPT, type Guard } from './focus.ts'
 import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
 import { pageInfo, readPage, roomScreenScript, type MaskBox, type PageRead } from './roomScreen.ts'
 import { RoomTurn, type Wait } from './roomTurn.ts'
+import { readTouch, watchCommands, type Touch } from './touchWatch.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
 
 // 단체방마다 하나씩 방 브라우저도 둔다: 보낸 말에 그 화면을 함께 싣고(capture), 그 말로 일하는 직원들이 차례대로 조작한다 (roomTurn.ts).
@@ -21,8 +23,10 @@ const IDLE_CLOSE_MS = 3 * 60_000
 const USER_IDLE_CLOSE_MS = 30 * 60_000
 /** 대표가 마지막으로 만진 뒤 이만큼 지나면 직원 도구가 저절로 이어진다 */
 export const USER_HOLD_MS = 5000
-/** 비밀번호 칸에 커서가 있으면 쓰다가 잠깐 멈춘 것으로 보고 여기까지 더 기다린다 */
-const PASSWORD_HOLD_MS = 60_000
+/** 빈 로그인·결제 칸에 커서가 있으면 곧 쓸 것으로 보고 여기까지 더 기다린다. 페이지가 저절로 커서를 둔 것일 수도 있어 끝없이 기다리지는 않는다 */
+const EMPTY_HOLD_MS = 60_000
+/** 페이지에 커서 자리를 묻고 기다리는 시간 */
+const GUARD_WAIT_MS = 2000
 /** 휴대폰에서 만지기 시작하면 휴대폰 너비로 다시 배치한다 — 누르던 것이 끝난 뒤에 해야 자리가 어긋나지 않는다 */
 const REFIT_MS = 300
 const JPEG_QUALITY = 72
@@ -33,13 +37,6 @@ const SWAP_MS = 200
 /** 함께 보낼 화면을 기다리는 시간 (그림 한 장·읽기 전체) */
 const SHOT_WAIT_MS = 1500
 const CAPTURE_MAX_MS = 5000
-
-/** 페이지에서 글 받는 칸에 커서가 있는지 — 겹친 틀·그림자 안까지 따라간다. 남의 틀 안은 볼 수 없어 받을 수 있다고 본다 */
-const TYPING_SCRIPT = `(() => { let a = document.activeElement
-  for (;;) { const inner = a?.shadowRoot?.activeElement ?? (a?.tagName === 'IFRAME' ? a.contentDocument?.activeElement : null); if (!inner) break; a = inner }
-  if (!a) return null
-  if (a.tagName === 'INPUT') return a.type === 'password' ? 'password' : /^(button|checkbox|color|file|image|radio|range|reset|submit)$/.test(a.type) || a.readOnly ? null : 'text'
-  return a.tagName === 'IFRAME' || a.isContentEditable || (a.tagName === 'TEXTAREA' && !a.readOnly) ? 'text' : null })()`
 
 export interface BrowserLiveHooks {
   changed(states: BrowserViewState[]): void
@@ -56,8 +53,8 @@ export interface BrowserLiveHooks {
   roomClosed(id: string): void
   /** 이 직원이 기다리는 브라우저 결재: 로그인·결제 칸 / 그 밖 / 없음 */
   askOf(staffId: string): 'secret' | 'ask' | null
-  /** 대표가 '다 했어요'를 눌렀다 (기다리던 직원 도구를 풀기 직전) */
-  given(staffId: string): void
+  /** 대표가 '다 했어요'를 눌렀다: 그때 화면에 보이던 결재 한 건만 거둔다. 이미 끝났거나 이 직원 것이 아니면 false */
+  given(staffId: string, askId: string): boolean
   pickFiles(isMultiple: boolean, viewer: string): Promise<string[]>
   /** 대표가 조작 중이라 막힌 직원 도구가 받는 말 */
   lockedMessage(): string
@@ -75,6 +72,14 @@ export interface RoomCapture {
 interface Seat {
   /** 바로 뗀다 — 소켓이 닫히기 전에 온 명령도 더는 듣지 않는다 */
   cut(): void
+}
+
+/** 직원이 화면을 보기 시작한 때. 다 볼 때까지 화면이 그대로였을 때만 본 것으로 친다 */
+export interface Glance {
+  /** 그 뒤로 화면이 바뀌지 않았고 아직 이 직원이 쓸 수 있나 */
+  isCurrent(): boolean
+  /** 보기에 성공했다 */
+  saw(): void
 }
 
 /** Input.dispatch* 의 마우스 이름 */
@@ -95,7 +100,7 @@ class StaffBrowser {
   owner: BrowserViewState['owner'] = 'staff'
   /** 마지막으로 조작한 기기. 직원에게 넘어간 뒤에도 남아 화면 크기가 오락가락하지 않는다 */
   controller: string | null = null
-  /** 시간이 지나도 저절로 넘기지 않는다 (바깥 창은 만지는지 알 수 없다) */
+  /** 시간이 지나도 저절로 넘기지 않는다 (바깥 창으로 꺼낸 뒤 '다 했어요'까지) */
   isPinned = false
   /** 대표가 마지막으로 만진 때 */
   touchedAt = 0
@@ -103,8 +108,18 @@ class StaffBrowser {
   refitTimer: NodeJS.Timeout | null = null
   /** 직원 도구보다 대표가 나중에 만졌다 */
   isUsers = false
-  /** 직원 도구가 붙어 있는 동안 대표가 페이지를 바꿨다 — 다음 도구 때 다시 보게 한다 (방 브라우저는 turn이 안다) */
+  /** 직원 도구가 붙은 적이 있다 — 옛 화면을 보고 정한 조작이 남아 있을 수 있다 */
+  isUsed = false
+  /** 대표가 페이지를 바꾼 뒤 직원이 아직 새 화면을 보지 않았다 — 볼 때까지 조작을 막는다 (방 브라우저는 turn이 안다) */
   isStale = false
+  /** 화면이 바뀔 때마다 1씩 */
+  changes = 0
+  /** 대표가 이번에 글을 썼다 */
+  isTyped = false
+  /** 내용이 있는 로그인·결제 칸에 대표의 커서가 있다 — 벗어나거나 '다 했어요'를 누를 때까지 넘기지 않는다 */
+  isGuarded = false
+  /** 바깥 창에서 만지는지 듣는 세션 → 탭 */
+  watched = new Map<string, string>()
   /** 대표가 파일을 고르는 중 */
   isPicking = false
   place: BrowserViewState['place'] = 'inside'
@@ -174,7 +189,7 @@ export class BrowserLive {
   }
 
   states(): BrowserViewState[] {
-    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, isPinned: b.isPinned, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog, zoom: b.zoom, device: b.device, isOpen: b.isOpen, turn: b.turn?.holder ?? null, waiting: b.turn?.waiting ?? (b.waiters.size ? [b.staffId] : []) }))
+    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, isPinned: b.isPinned, isGuarded: b.isGuarded, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog, zoom: b.zoom, device: b.device, isOpen: b.isOpen, turn: b.turn?.holder ?? null, waiting: b.turn?.waiting ?? (b.waiters.size ? [b.staffId] : []) }))
   }
 
   isUserControlling(staffId?: string): boolean {
@@ -249,11 +264,8 @@ export class BrowserLive {
   /** 대표가 자기 브라우저를 조작하는 동안 기다린다. waited면 그사이 화면을 바꿨을 수 있다 */
   private waitUser(staffId: string, signal: AbortSignal): Promise<Wait> {
     const b = this.browsers.get(staffId)
-    const seen = (): Wait => {
-      const r = b?.isStale ? 'waited' : 'free'
-      if (b) b.isStale = false
-      return r
-    }
+    // 기다렸다는 것만으로 새 화면을 본 것은 아니다 — 보기에 성공할 때까지 'waited' (glance)
+    const seen = (): Wait => (b?.isStale ? 'waited' : 'free')
     if (b?.owner !== 'user') return Promise.resolve(seen())
     return new Promise((resolve) => {
       const done = (r: Wait) => {
@@ -269,6 +281,31 @@ export class BrowserLive {
       signal.addEventListener('abort', cancel)
       this.changed()
     })
+  }
+
+  /** 직원이 지금 쓰는 브라우저 화면을 보기 시작했다. 브라우저가 없으면 null */
+  glance(staffId: string): Glance | null {
+    const now = () => this.roomFor(staffId)?.b ?? this.browsers.get(staffId)
+    const count = (b: StaffBrowser) => b.turn?.changes ?? b.changes
+    const b = now()
+    if (!b) return null
+    const changes = count(b)
+    const isCurrent = () => now() === b && count(b) === changes && (!b.turn || b.turn.holder === staffId)
+    return {
+      isCurrent,
+      saw: () => {
+        if (!isCurrent()) return
+        if (b.turn) b.turn.saw(staffId)
+        else b.isStale = false
+      },
+    }
+  }
+
+  /** 대표가 화면을 바꿨다 */
+  private userChanged(b: StaffBrowser) {
+    b.changes++
+    if (b.turn) b.turn.userChanged()
+    else if (b.isUsed) b.isStale = true
   }
 
   /** 대표가 직접 연다. 꺼져 있으면 켜서 대표가 먼저 쓰고, 이미 켜져 있으면 직원이 하던 일을 끊지 않는다 */
@@ -314,10 +351,7 @@ export class BrowserLive {
     b.owner = 'user'
     b.controller = viewer
     b.isUsers = true
-    if (isChange) {
-      b.isStale = !b.isRoom && b.seat !== null
-      b.turn?.userChanged()
-    }
+    if (isChange) this.userChanged(b)
     if (isMoved) {
       b.selectNode = null
       b.isPinned = false
@@ -352,12 +386,41 @@ export class BrowserLive {
     const who = this.actor(b)
     // 로그인·결제 칸을 대신 채우는 중: '다 했어요'를 누르거나 결재가 끝날 때까지. 멈춘 시간으로 짐작하지 않는다
     if (b.isPicking || (who && this.hooks.askOf(who) === 'secret')) return this.settleLater(b)
-    if (Date.now() - touchedAt < PASSWORD_HOLD_MS && !b.dialog && (await this.focusOf(b)) === 'password') return this.settleLater(b)
+    const guard = await this.guardOf(b)
     // 묻는 사이 다시 만졌으면 새로 센 쪽이 정한다
-    if (b.owner === 'user' && !b.isPinned && b.touchedAt === touchedAt) this.release(b)
+    if (b.owner !== 'user' || b.isPinned || b.touchedAt !== touchedAt) return
+    const isGuarded = guard === 'filled'
+    if (b.isGuarded !== isGuarded) {
+      b.isGuarded = isGuarded
+      this.changed()
+    }
+    if (isGuarded || (guard === 'empty' && Date.now() - touchedAt < EMPTY_HOLD_MS)) return this.settleLater(b)
+    this.release(b)
   }
 
-  /** 바깥 창에서 로그인·결제 칸을 만났다 — 만지는지 알 수 없으니 묻는 순간 멈춘다. 그 결재가 끝나면 저절로 풀린다 */
+  /** 대표가 로그인·결제 칸을 쓰는 중인가. 안을 볼 수 없으면 이번에 글을 썼을 때만 그렇다고 본다 */
+  private async guardOf(b: StaffBrowser): Promise<Guard> {
+    const unseen = b.isTyped ? 'filled' : null
+    if (b.dialog) return unseen
+    if (!b.page) return null
+    let timer: NodeJS.Timeout | undefined
+    const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), GUARD_WAIT_MS)))
+    const r = await Promise.race([this.page(b, 'Runtime.evaluate', { expression: GUARD_SCRIPT, returnByValue: true, timeout: 500 }), late]).finally(() => clearTimeout(timer))
+    const guard = r ? readGuard(r.result?.value) : 'hidden'
+    return guard === 'hidden' ? unseen : guard
+  }
+
+  /** 바깥 창의 페이지에서 누르기·글쓰기가 들렸다. 직원 도구가 한 것이 아니면 대표가 만진 것이다 */
+  private touchedOutside(b: StaffBrowser, tabId: string, touch: Touch) {
+    if (b.place !== 'window' || b.isStarting || !b.mux || (b.owner === 'staff' && b.mux.isStaffInput())) return
+    // '다 했어요'까지 기다리는 중이면 이미 막혀 있다
+    if (!b.isPinned) this.hold(b, PC_VIEWER)
+    if (touch === 'type') b.isTyped = true
+    // 커서가 어느 칸에 있는지는 만진 탭에서 본다
+    void this.show(b, tabId)
+  }
+
+  /** 바깥 창에서 로그인·결제 칸을 만났다 — 대표가 곧 만질 테니 묻는 순간 멈춘다. 그 결재가 끝나면 저절로 풀린다 */
   noteSecretAsk(staffId: string) {
     const b = this.roomFor(staffId)?.b ?? this.browsers.get(staffId)
     if (b?.place === 'window' && b.owner === 'staff') this.hold(b, PC_VIEWER, false)
@@ -381,12 +444,18 @@ export class BrowserLive {
   /** 지금 이 브라우저를 쓰는 직원 */
   private actor = (b: StaffBrowser) => (b.turn ? b.turn.holder : b.staffId)
 
-  /** '다 했어요': 직원이 바로 이어 간다. 손대지 않고 눌러도(이미 로그인돼 있음) 기다리던 결재를 거두고 다시 보게 한다 */
-  give(staffId: string) {
+  /**
+   * '다 했어요': 직원이 바로 이어 간다. askId는 누른 때 화면에 보이던 결재 — 손대지 않고 눌러도(이미 로그인돼 있음) 그 한 건만 거두고 다시 보게 한다.
+   * 이미 끝난 결재면 늦게 온 것이거나 두 번 누른 것이라 아무것도 하지 않는다. askId가 없으면(예전 휴대폰·연결 끊김) 조작만 놓고 결재는 그대로 둔다
+   */
+  give(staffId: string, askId?: string) {
     const b = this.browsers.get(staffId)
     if (!b) return
-    const who = this.actor(b)
-    if (who) this.hooks.given(who)
+    if (askId !== undefined) {
+      const who = this.actor(b)
+      if (!who || !this.hooks.given(who, askId)) return
+      this.userChanged(b)
+    }
     if (b.owner === 'user') this.release(b)
   }
 
@@ -418,6 +487,8 @@ export class BrowserLive {
   private letGo(b: StaffBrowser) {
     b.owner = 'staff'
     b.isPinned = false
+    b.isGuarded = false
+    b.isTyped = false
     if (b.holdTimer) clearTimeout(b.holdTimer)
     b.holdTimer = null
     // 대표가 누른 채 멈춘 키·단추가 남지 않게 쌓인 누르기는 버린다
@@ -559,8 +630,10 @@ export class BrowserLive {
     // 지나가는 마우스는 조작이 아니다 — 직원이나 다른 기기가 쓰는 화면을 건드리지 않는다
     const isHover = e.kind === 'mouse' && e.type === 'move' && !e.buttons
     if (isHover && (now?.owner !== 'user' || now.controller !== viewer)) return
-    const b = this.use(staffId, viewer, !isHover && e.kind !== 'wheel')
+    // 내가 쓰는 동안의 지나가는 마우스는 페이지에 전하기만 한다 — 기다리는 시간을 늘리지 않는다
+    const b = isHover ? this.usable(staffId) : this.use(staffId, viewer, e.kind !== 'wheel')
     if (!b) return
+    if (e.kind === 'text' || (e.kind === 'compose' && e.text) || (e.kind === 'key' && e.text && e.text !== '\r')) b.isTyped = true
     b.inputs = b.inputs.then(() => (b.owner === 'user' && b.controller === viewer ? this.dispatch(b, e) : undefined)).catch(() => {})
   }
 
@@ -728,6 +801,7 @@ export class BrowserLive {
       }
       const seat: Seat = { cut: () => (leave(), peer.close()) }
       b.seat = seat
+      b.isUsed = true
       void mux.attach('staff', (msg) => peer.send(JSON.stringify(msg)), () => b.activeId).then(
         (h) => {
           if (isClosed) return h.detach()
@@ -775,6 +849,7 @@ export class BrowserLive {
     mux.onStaffTab = (id) => void (b.owner === 'staff' && b.activeId !== id && this.show(b, id))
     b.view = await mux.attach('view', (msg) => this.onView(b, msg))
     await this.viewCall(b, 'Target.setDiscoverTargets', { discover: true })
+    if (b.place === 'window') await this.viewCall(b, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true })
     const first = b.tabs[0]
     if (first && !b.activeId) await this.show(b, first.id)
   }
@@ -816,8 +891,9 @@ export class BrowserLive {
     b.page = null
     b.dialog = null
     b.selectNode = null
+    b.watched.clear()
     // 대표가 쓰는 중에 꺼졌거나 옮겼으면 페이지가 새로 열린다
-    b.isStale = b.owner === 'user' && !b.isRoom
+    if (b.owner === 'user') this.userChanged(b)
     for (const done of [...b.shotWaiters]) done(null)
     for (const [id, done] of b.calls) done({ id, error: { code: -32000, message: 'browser closed' } })
     b.calls.clear()
@@ -840,10 +916,14 @@ export class BrowserLive {
 
   /** 대표가 이 기기에서 앱 안 화면을 만진다. 만질 페이지가 없으면 null */
   private use(staffId: string, viewer: string, isChange = true) {
-    const b = this.browsers.get(staffId)
-    if (!b?.page || b.place !== 'inside' || !b.isOpen) return null
-    this.hold(b, viewer, isChange)
+    const b = this.usable(staffId)
+    if (b) this.hold(b, viewer, isChange)
     return b
+  }
+
+  private usable(staffId: string) {
+    const b = this.browsers.get(staffId)
+    return b?.page && b.place === 'inside' && b.isOpen ? b : null
   }
 
   private isWatched(b: StaffBrowser) {
@@ -973,6 +1053,12 @@ export class BrowserLive {
       }
       return this.changed()
     }
+    if (method === 'Target.attachedToTarget' && b.place === 'window') return this.listenTouch(b, params, msg.sessionId)
+    if (method === 'Target.detachedFromTarget') return void b.watched.delete(params.sessionId)
+    if (method === 'Runtime.bindingCalled') {
+      const [tabId, touch] = [b.watched.get(msg.sessionId ?? ''), readTouch(params)]
+      return void (tabId && touch && this.touchedOutside(b, tabId, touch))
+    }
     if (!msg.sessionId || msg.sessionId !== b.page) return
     if (method === 'Page.screencastFrame') {
       void this.page(b, 'Page.screencastFrameAck', { sessionId: params.sessionId })
@@ -988,6 +1074,14 @@ export class BrowserLive {
       this.changed()
     } else if (method === 'Page.loadEventFired') void this.refreshTitles(b)
     else if (method === 'Page.fileChooserOpened' && b.owner === 'user') void this.pickFiles(b, params.backendNodeId, params.mode === 'selectMultiple')
+  }
+
+  /** 바깥 창에 새로 붙은 탭·틀에서 대표가 만지는지 듣는다 */
+  private listenTouch(b: StaffBrowser, { sessionId, targetInfo }: NonNullable<CdpMsg['params']>, parent = '') {
+    const tabId = targetInfo.type === 'page' ? targetInfo.targetId : targetInfo.type === 'iframe' ? b.watched.get(parent) : undefined
+    if (!tabId) return
+    b.watched.set(sessionId, tabId)
+    for (const [method, params] of watchCommands) this.viewCall(b, method, params, sessionId).catch(() => {})
   }
 
   /** 제목은 바뀌어도 소식이 늦을 때가 있어, 페이지를 다 읽으면 한 번 다시 본다 */

@@ -31,7 +31,7 @@ function setup() {
     start: async (id: string, viewer: string) => (note('start')(id, viewer), 'ok' as const),
     look: note('look'),
     take: (id: string, viewer: string) => (note('take')(id, viewer), void (id === 'room:a' ? (room.controller = viewer) : (controller = viewer))),
-    give: (id: string) => (note('give')(id), void (id === 'room:a' ? (room.controller = null) : (controller = null))),
+    give: (id: string, askId?: string) => (note('give')(id, ...(askId === undefined ? [] : [askId])), void (id === 'room:a' ? (room.controller = null) : (controller = null))),
     close: (id: string) => (note('close')(id), void (room.controller = null)),
     nav: note('nav'),
     tab: note('tab'),
@@ -130,8 +130,16 @@ test('다 했어요: 그 휴대폰이 조작 중이거나 아무도 안 만지�
   assert.equal(gives(), 1)
   // 직원이 로그인 칸 앞에서 기다리는데 이미 로그인돼 있으면 손대지 않고 누른다
   setController(null)
-  await relay.call('p1', 'give', ['s1'])
-  assert.equal(gives(), 2)
+  await relay.call('p1', 'give', ['s1', 'ask1'])
+  assert.deepEqual([gives(), calls.at(-1)], [2, ['give', 's1', 'ask1']])
+  await assert.rejects(relay.call('p1', 'give', ['s1', { id: 1 }]))
+})
+
+test('다 했어요: 휴대폰이 누른 때 보이던 결재 번호를 함께 보낸다', async () => {
+  const t = fakeBridge(() => null)
+  await t.phone.api.give('s1', 'ask1')
+  await t.phone.api.give('s1')
+  assert.deepEqual(t.asked.map((a) => a.args), [['s1', 'ask1'], ['s1']])
 })
 
 test('직접 열기·화면 크기: 그 휴대폰 이름으로 전하고 모르는 값은 거절한다', async () => {

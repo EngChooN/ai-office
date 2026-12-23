@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useOffice } from '@/store'
 import { browserOwner, OwnerBadge, OwnerIcon } from './BrowserOwner'
 import { DoneButton } from './BrowserStatus'
-import { closeRoomBrowser, isInRoomOf, isMyTurn, isTalkingWith, openBrowserPane, useBrowserPane } from './browserStore'
+import { closeRoomBrowser, isGuardedWait, isInRoomOf, isMyTurn, isTalkingWith, openBrowserPane, useBrowserPane } from './browserStore'
 
 // 브라우저 칸이 안 보일 때 본문 맨 위 한 줄: 바깥 창으로 꺼내 두었거나 로그인·결제 칸에서 기다리면 어느 화면에서나, 그냥 쓰는 중이면 그 직원과 대화할 때만.
 // 앞에 얼굴·방 표시와 '직원 브라우저'·'방 브라우저'를 붙여 어느 쪽인지 가른다. 방 브라우저는 그 방 안에서는 입력칸 위 표시(RoomScreenBar)가 대신한다
@@ -41,13 +41,14 @@ export function BrowserBand() {
     if (isRoomBrowser(b.staffId)) {
       if (b.status !== 'live' || !b.isOpen || isInRoomOf(b.staffId, { view, chatRoom })) return []
       const isSecret = askOf(staff.find((s) => s.id === b.turn)) === 'secret'
+      if (isGuardedWait(b) && !isSecret) return [{ id: b.staffId, kind: 'secret', staff: nameOf(b.waiting[0]) }]
       if (isOut(b) && !isSecret) return [b.waiting.length ? { id: b.staffId, kind: 'waiting', staff: nameOf(b.waiting[0]) } : { id: b.staffId, kind: 'window' }]
       if (!b.turn) return [{ id: b.staffId, kind: 'free' }]
       return [{ id: b.staffId, kind: isSecret ? 'secret' : 'turn', staff: nameOf(b.turn) }]
     }
     const s = staff.find((x) => x.id === b.staffId)
     if (!s || isShown(b.staffId) || b.status !== 'live') return []
-    const kind = !isInRoom(s.id) && askOf(s) === 'secret' ? 'secret' : isOut(b) ? 'window' : isInRoom(s.id) ? null : isTalkingWith(s.id) && b.tabs.length ? 'using' : null
+    const kind = (!isInRoom(s.id) && askOf(s) === 'secret') || isGuardedWait(b) ? 'secret' : isOut(b) ? 'window' : isInRoom(s.id) ? null : isTalkingWith(s.id) && b.tabs.length ? 'using' : null
     return kind ? [{ id: s.id, kind }] : []
   }).concat(waiting)
   const row = rows.find((r) => r.kind === 'secret' || r.kind === 'waiting') ?? rows.find((r) => r.kind === 'window') ?? rows[0]
@@ -60,7 +61,7 @@ export function BrowserBand() {
           <OwnerIcon owner={owner} />
           <OwnerBadge id={row.id} />
           <span className="min-w-0 flex-[1_1_150px] font-semibold break-keep [overflow-wrap:anywhere]">{t(text, { name: row.kind === 'secret' && row.staff ? row.staff : owner.name, staff: row.staff ?? '' })}</span>
-          {(row.kind === 'waiting' || (row.kind === 'window' && owner.kind === 'staff')) && <DoneButton id={row.id} />}
+          {(row.kind === 'waiting' || (row.kind === 'window' && owner.kind === 'staff')) && <DoneButton id={row.id} owner={owner} state={states.find((b) => b.staffId === row.id)} />}
           {owner.kind === 'room' && (row.kind === 'window' || row.kind === 'free') && (
             <Button size="sm" variant="secondary" onClick={() => void closeRoomBrowser(row.id)}>
               {t('browserView.room.close')}

@@ -181,7 +181,7 @@ function Pane({ id, owner, state }: { id: string; owner: BrowserOwner; state: Br
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
             <PageView staffId={id} state={state} imgRef={imgRef} hasFrame={hasFrame} isHeld={!!shot} isPicking={isPicking} onFrame={() => ((lastAtRef.current = Date.now()), setHasFrame(true))}>
-              <PageNote staffId={id} state={state} lastAt={lastAt} />
+              <PageNote staffId={id} owner={owner} state={state} lastAt={lastAt} />
               {isPicking && <PickLayer staffId={id} imgRef={imgRef} onClose={() => setPickedAt(null)} onPick={attachElement} />}
             </PageView>
             {shot && <MarkLayer shot={shot} tool={markTool} marks={marks} setMarks={setMarks} canvasRef={canvasRef} onClose={() => setShot(null)} />}
@@ -367,7 +367,7 @@ function OtherBrowsers({ id }: { id: string }) {
 }
 
 /** 페이지 자리에 그림 대신(또는 위에) 보이는 안내 */
-function PageNote({ staffId, state, lastAt }: { staffId: string; state: BrowserViewState | undefined; lastAt: number }) {
+function PageNote({ staffId, owner, state, lastAt }: { staffId: string; owner: BrowserOwner; state: BrowserViewState | undefined; lastAt: number }) {
   if (!state) return <p className="bg-popover text-popover-foreground absolute inset-x-3 bottom-3 rounded-(--r-in) px-3 py-2 text-center text-[13px] shadow-(--shadow-card)">{lastAt ? t('browserView.ended', { time: hhmm(lastAt) }) : t('browserView.empty')}</p>
   const isOutside = state.place === 'window' && state.status === 'live'
   const isUsable = canUse(state)
@@ -384,8 +384,8 @@ function PageNote({ staffId, state, lastAt }: { staffId: string; state: BrowserV
               <Button size="sm" variant="secondary" onClick={() => void moveBrowser(staffId, 'inside')}>
                 {t('browserView.bringIn')}
               </Button>
-              {/* 창에서 만지는지는 알 수 없어, 직원이 이어 갈 때를 여기서 알린다 */}
-              {state.isPinned && <DoneButton id={staffId} />}
+              {/* 창에서 볼일을 다 마쳤는지는 알 수 없어, 직원이 이어 갈 때를 여기서 알린다 */}
+              {state.isPinned && <DoneButton id={staffId} owner={owner} state={state} />}
             </div>
           )}
         </>

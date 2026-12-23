@@ -80,6 +80,11 @@ const DIALOG_OPEN = 'Page.javascriptDialogOpening'
 const DIALOG_CLOSED = 'Page.javascriptDialogClosed'
 const FILE_CHOOSER = 'Page.fileChooserOpened'
 
+/** 직원 도구의 누르기·글쓰기가 페이지에 늦게 닿을 수 있는 시간: 답이 온 뒤 / 답을 기다리는 동안의 최대 */
+const ECHO_MS = 500
+const ECHO_MAX_MS = 3000
+const isInput = (method: string) => method.startsWith('Input.')
+
 /** 요청에 실린 글(비밀번호 등)을 뺀다 — 직원 도구의 '네트워크 기록'에 대표가 넣은 값이 남지 않게 */
 export function withoutPostData(msg: CdpMsg): CdpMsg {
   const request = msg.params?.request
@@ -94,6 +99,8 @@ export class CdpMux {
   /** 직원 도구가 이 탭에서 움직였다 */
   onStaffTab: (targetId: string) => void = () => {}
   private nextId = 0
+  /** 직원 도구가 마지막으로 누르거나 쓴 때 */
+  private inputAt = 0
   private calls = new Map<number, Call>()
   private owners = new Map<string, Client>()
   private tabOf = new Map<string, string>()
@@ -130,6 +137,12 @@ export class CdpMux {
         this.call('Target.detachFromTarget', { sessionId: root }).catch(() => {})
       },
     }
+  }
+
+  /** 지금 페이지에서 들린 누르기·글쓰기가 직원 도구의 것일 수 있나 */
+  isStaffInput(now = Date.now()) {
+    const isPending = [...this.calls.values()].some((c) => c.client?.kind === 'staff' && isInput(c.method))
+    return now - this.inputAt < (isPending ? ECHO_MAX_MS : ECHO_MS)
   }
 
   /** 대표가 조작을 시작·끝낸다. 시작할 때 직원 도구가 기다리던 답은 모두 실패로 돌려준다 (늦게 온 화면 내용도 버린다) */
@@ -233,6 +246,7 @@ export class CdpMux {
     this.calls.delete(msg.id!)
     if (call.client) {
       const { sessionId: _sid, ...rest } = msg
+      if (call.client.kind === 'staff' && isInput(call.method)) this.inputAt = Date.now()
       this.tellTabs(call)
       call.client.deliver({ ...rest, id: call.id, ...(call.sessionId ? { sessionId: call.sessionId } : {}) })
     } else if (msg.error) call.reject?.(new Error(msg.error.message))
@@ -264,6 +278,7 @@ export class CdpMux {
       if (this.isLocked && !isAllowedWhileUser(method)) return this.refuse(client, { id, sessionId })
       const tab = sessionId && ACTS_ON_TAB.test(method) ? this.tabOf.get(sessionId) : undefined
       if (tab) this.onStaffTab(tab)
+      if (isInput(method)) this.inputAt = Date.now()
     }
     if (client.firstTab && method === 'Target.setAutoAttach' && !sessionId) client.tabNews ??= []
     const n = ++this.nextId

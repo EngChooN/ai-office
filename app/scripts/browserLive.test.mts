@@ -213,7 +213,7 @@ test('직원 도구 설정: 열쇠는 나만 읽는 파일에만 있고 실행 �
 })
 
 test('차례 기다리기: 조작 중이 아니면 바로, 크롬이 없는 PC면 주소를 주지 않는다', async () => {
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => null)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', given: () => true, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => null)
   assert.equal(await live.waitTurn('a', new AbortController().signal), 'free')
   assert.equal(live.endpoint('a', '/p'), null)
   assert.equal(await live.start('a'), 'noChrome')
@@ -314,7 +314,7 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 먼저 쓰고, 켜져 있
     assert.ok(ok())
   }
   let profile: string | null = null
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => exe)
   const sizes = () => sent().filter((m) => m.method === 'Emulation.setDeviceMetricsOverride').map((m) => m.params?.width)
   try {
     assert.equal(await live.start('a'), 'busy')
@@ -356,7 +356,7 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
   const ROOM = 'room:t'
   const inRoom = new Set(['a', 'b'])
   const notes: string[] = []
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), askOf: () => null, given: (id) => void notes.push(`given ${id}`), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), askOf: () => null, given: (id, askId) => (notes.push(`given ${id} ${askId}`), true), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe)
   const signal = new AbortController().signal
   const url = (id: string) => live.endpoint(id, path.join(userData, `turn-${id}`))!
   /** 직원 도구가 붙어 본다. 거절되면 null */
@@ -386,11 +386,18 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
     const first = (await join('a'))!
     assert.ok(first)
     assert.equal(await join('b'), null)
+    // 차례를 받고 도구가 붙은 것만으로는 본 것이 아니다. 다른 직원이 본 것도 내 것이 아니다
+    live.glance('b')!.saw()
+    assert.deepEqual([live.needsTurn('a'), await live.waitTurn('a', signal)], [true, 'turn'])
+    const early = live.glance('a')!
+    early.saw()
     assert.equal(live.needsTurn('a'), false)
     // 대표가 쥐면 막히고, 다 했다고 하면 이어서 한다
     live.take(ROOM)
     assert.equal(live.needsTurn('a'), true)
     live.give(ROOM)
+    // 대표가 바꾸기 전에 보기 시작한 것이 늦게 끝나도 새 화면을 본 것이 아니다
+    early.saw()
     assert.equal(await live.waitTurn('a', signal), 'turn')
     assert.ok(first.isOpen())
     // 답변이 끝나면 다음 직원에게. 앞 도구는 바로 떨어지고, 늦게 보낸 명령은 크롬에 가지 않는다
@@ -403,7 +410,8 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
     live.close(ROOM)
     assert.deepEqual([room().isOpen, live.needsTurn('b'), await live.waitTurn('b', signal), live.needsTurn('b')], [false, true, 'closed', false])
     assert.ok(await join('b'))
-    assert.deepEqual(notes, ['given a', `closed ${ROOM}`])
+    // 결재 번호 없는 넘기기는 결재를 건드리지 않는다
+    assert.deepEqual(notes, [`closed ${ROOM}`])
   } finally {
     for (const id of ['a', 'b', ROOM]) await live.remove(id)
     live.dispose()
@@ -415,7 +423,7 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
   const HOLD = 150
   const asks = new Map<string, 'secret' | 'ask'>()
   const given: string[] = []
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `auto-${id}`), roomOf: () => null, roomClosed() {}, askOf: (id) => asks.get(id) ?? null, given: (id) => void given.push(id), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe, HOLD)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `auto-${id}`), roomOf: () => null, roomClosed() {}, askOf: (id) => asks.get(id) ?? null, given: (_id, askId) => (askId === 'old' ? false : (given.push(askId), true)), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe, HOLD)
   const signal = new AbortController().signal
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
   const until = async (ok: () => unknown) => {
@@ -446,11 +454,28 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
     assert.deepEqual(state().waiting, ['a'])
     for (let i = 0; i < 4; i++) {
       await wait(HOLD * 0.6)
-      mouse('move')
+      mouse('up')
     }
     assert.equal(turn, '')
+    // 누르지 않은 마우스 움직임은 페이지에 전하되 시간을 늘리지 않는다
+    const before = moves()
+    const beat = setInterval(() => mouse('move'), HOLD * 0.2)
     assert.equal(await pending, 'waited')
-    assert.deepEqual([state().owner, state().waiting, live.needsTurn('a')], ['staff', [], false])
+    clearInterval(beat)
+    await wait(30)
+    assert.ok(moves() > before)
+    assert.deepEqual([state().owner, state().waiting], ['staff', []])
+    // 동시에 부른 도구가 여럿이어도, 새 화면을 보기 전에는 하나도 풀리지 않는다
+    assert.deepEqual(await Promise.all([1, 2, 3].map(() => live.waitTurn('a', signal))), ['waited', 'waited', 'waited'])
+    assert.equal(live.needsTurn('a'), true)
+    const early = live.glance('a')!
+    mouse('down')
+    early.saw()
+    assert.equal(early.isCurrent(), false)
+    await until(() => state().owner === 'staff')
+    assert.equal(live.needsTurn('a'), true)
+    live.glance('a')!.saw()
+    assert.equal(live.needsTurn('a'), false)
 
     // 내려 보기만 했으면 하던 일을 그대로 잇는다. 기다리지 않던 직원도 화면이 바뀐 것은 다음 도구 때 듣는다
     wheel()
@@ -459,7 +484,7 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
     await until(() => state().owner === 'staff')
     assert.equal(live.needsTurn('a'), true)
     assert.equal(await live.waitTurn('a', signal), 'waited')
-    assert.equal(live.needsTurn('a'), false)
+    live.glance('a')!.saw()
 
     // 로그인·결제 칸을 채우는 중에는 멈춰 있어도 기다린다. '다 했어요'로 풀린다
     asks.set('a', 'secret')
@@ -467,11 +492,19 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
     await wait(HOLD * 3)
     assert.equal(state().owner, 'user')
     assert.deepEqual(given, [])
+    live.give('a', 'ask1')
+    assert.deepEqual([state().owner, given], ['staff', ['ask1']])
+    // 손대지 않고 눌러도 보이던 결재를 거두고 다시 보게 한다
+    live.glance('a')!.saw()
+    live.give('a', 'ask2')
+    assert.deepEqual([given, live.needsTurn('a')], [['ask1', 'ask2'], true])
+    // 늦게 온 넘기기(이미 끝난 결재)는 새로 쓰기 시작한 것을 풀지 못한다. 결재 번호가 없으면 조작만 놓는다
+    mouse('down')
+    live.give('a', 'old')
+    assert.equal(state().owner, 'user')
     live.give('a')
-    assert.deepEqual([state().owner, given], ['staff', ['a']])
-    // 손대지 않고 눌러도 기다리던 결재를 거둔다. 결재가 다른 길로 끝나면 저절로 풀린다
-    live.give('a')
-    assert.equal(given.length, 2)
+    assert.deepEqual([state().owner, given.length], ['staff', 2])
+    // 결재가 다른 길로 끝나면 저절로 풀린다
     live.input('a', { kind: 'text', text: 'pw' })
     asks.clear()
     await until(() => state().owner === 'staff')
@@ -541,7 +574,7 @@ test('요소 지정(진짜 크롬): 배율·화면 크기·내려 본 자리에�
   await new Promise((r) => server.once('listening', r))
   let size = { width: 0, height: 0 }
   let select: { y: number; options: unknown[] } | null = null
-  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => REAL)
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), given: () => true, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => REAL)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return
@@ -591,6 +624,145 @@ test('요소 지정(진짜 크롬): 배율·화면 크기·내려 본 자리에�
   } finally {
     await live.remove('a')
     live.dispose()
+    server.close()
+  }
+})
+
+/** 진짜 크롬을 바깥 창처럼 띄우되 화면에는 나오지 않게 한다 */
+function hiddenWindowChrome() {
+  const exe = path.join(userData, 'hidden-chrome.sh')
+  fs.writeFileSync(exe, `#!/bin/sh\nexec "${REAL}" --headless=new "$@"\n`, { mode: 0o755 })
+  return exe
+}
+
+const FORM_PAGE = (frame: string) => `<!doctype html><title>칸</title><input id="q" aria-label="검색"><input id="pw" type="password" autofocus><input id="cc" autocomplete="cc-number"><input id="cvc" name="cvc"><button id="b">확인</button>
+<iframe id="pay" title="Secure payment" src="${frame}"></iframe><iframe id="ad" title="ad" src="${frame}"></iframe>`
+
+test('로그인·결제 칸(진짜 크롬): 내용이 있으면 벗어나거나 다 했어요까지, 저절로 커서만 잡힌 빈 칸은 상한까지만 기다린다. 바깥 창은 다시 만지면 다시 막힌다', { skip: (!REAL && '크롬 없음') || process.platform === 'win32', timeout: 90_000 }, async (ctx) => {
+  const server = http.createServer((q, r) => void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(q.url === '/frame' ? '<input id="n" autofocus>' : FORM_PAGE(`http://localhost:${(server.address() as { port: number }).port}/frame`))).listen(0)
+  await new Promise((r) => server.once('listening', r))
+  const HOLD = 200
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'guard'), given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', roomOf: () => null, roomClosed() {}, askOf: () => null }, hiddenWindowChrome, HOLD)
+  const until = async (ok: () => unknown) => {
+    for (let i = 0; i < 400; i++) {
+      if (await ok()) return
+      await wait(25)
+    }
+    assert.fail('기다려도 되지 않음')
+  }
+  type Inner = { browsers: Map<string, { touchedAt: number; tabs: unknown[]; page: string | null }>; page(b: unknown, method: string, params: object): Promise<{ result?: { value?: unknown } } | null> }
+  const inner = live as unknown as Inner
+  const browser = () => inner.browsers.get('a')!
+  /** 앱을 거치지 않고 크롬에 바로 — 대표가 바깥 창을 만지는 것과 같다 */
+  const raw = (method: string, params: object) => inner.page(browser(), method, params)
+  const js = async (expression: string) => (await raw('Runtime.evaluate', { expression, returnByValue: true }))?.result?.value
+  const focus = (id: string) => js(`document.getElementById('${id}').focus()`)
+  const state = () => live.states()[0]
+  const type = (text: string) => live.input('a', { kind: 'text', text })
+  const isFree = () => state().owner === 'staff'
+  const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
+  try {
+    live.watch('a', { width: 900, height: 700, scale: 1 })
+    assert.equal(await live.start('a'), 'ok')
+    await until(() => browser().page)
+    await live.nav('a', { to: 'url', url })
+    await until(() => js(`document.readyState === 'complete' && document.activeElement?.id === 'pw'`))
+    // 저절로 커서만 잡힌 빈 비밀번호 칸: 기다리지만 영원히는 아니다
+    await wait(HOLD * 4)
+    assert.deepEqual([state().owner, state().isGuarded], ['user', false])
+    browser().touchedAt -= 60_000
+    await until(isFree)
+
+    for (const id of ['pw', 'cc', 'cvc']) {
+      await focus(id)
+      type('4242')
+      await until(() => state().isGuarded)
+      browser().touchedAt -= 10 * 60_000
+      await wait(HOLD * 3)
+      assert.equal(state().owner, 'user', `${id}에 내용이 있으면 오래 지나도 넘기지 않는다`)
+      await focus('b')
+      await until(isFree)
+      assert.equal(state().isGuarded, false)
+    }
+    await focus('pw')
+    type('x')
+    await until(() => state().isGuarded)
+    live.give('a')
+    assert.deepEqual([state().owner, state().isGuarded], ['staff', false])
+
+    // 안을 볼 수 없는 결제 틀은 지키고, 그 밖의 틀은 글을 썼을 때만
+    await focus('pay')
+    live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 1, modifiers: 0 })
+    await until(() => state().isGuarded)
+    live.give('a')
+    await focus('ad')
+    live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 1, modifiers: 0 })
+    await until(isFree)
+    type('secret')
+    await until(() => state().isGuarded)
+    live.give('a')
+    // 보통 칸은 글을 써도 저절로 이어진다
+    await focus('q')
+    type('검색어')
+    await until(isFree)
+
+    // 바깥 창: '다 했어요' 뒤 다시 만지면 다시 막히고, 직원 도구가 누른 것에는 막히지 않는다
+    const ws = new WebSocket(live.endpoint('a', path.join(userData, 'guard'))!)
+    await new Promise((r) => (ws.onopen = r))
+    ws.close()
+    await until(() => !(browser() as unknown as { seat: unknown }).seat)
+    await live.move('a', 'window')
+    await until(() => js(`document.readyState === 'complete' && !!document.getElementById('pw')`))
+    await wait(300)
+    live.give('a')
+    live.glance('a')!.saw()
+    assert.deepEqual([state().place, state().owner, live.needsTurn('a')], ['window', 'staff', false])
+    const at = JSON.parse(String(await js(`JSON.stringify(['b','pw','pay'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }))`))) as [number, number][]
+    const click = async ([x, y]: [number, number], send: (method: string, params: object) => unknown) => {
+      for (const t of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type: t, x, y, button: 'left', buttons: t === 'mousePressed' ? 1 : 0, clickCount: 1 })
+    }
+    const tool = new WebSocket(live.endpoint('a', path.join(userData, 'guard'))!)
+    await new Promise((r) => (tool.onopen = r))
+    let n = 0
+    let session = ''
+    const answers = new Map<number, { result?: { sessionId?: string; targetInfos?: { targetId: string; type: string }[] }; error?: { message: string } }>()
+    tool.onmessage = (e) => {
+      const m = JSON.parse(String(e.data))
+      if (m.id) answers.set(m.id, m)
+    }
+    const ask = async (method: string, params: object = {}) => {
+      const id = ++n
+      tool.send(JSON.stringify({ id, method, params, ...(session ? { sessionId: session } : {}) }))
+      await until(() => answers.has(id))
+      return answers.get(id)!
+    }
+    const pages = (await ask('Target.getTargets')).result!.targetInfos!.filter((x) => x.type === 'page')
+    session = (await ask('Target.attachToTarget', { targetId: pages[0].targetId, flatten: true })).result!.sessionId!
+    await click(at[0], ask)
+    await ask('Input.insertText', { text: 'a' })
+    await wait(300)
+    assert.equal(state().owner, 'staff', '직원이 누른 것을 대표가 만진 것으로 알지 않는다')
+    await wait(400)
+    await click(at[1], raw)
+    await raw('Input.insertText', { text: 'secret9' })
+    await until(() => state().owner === 'user')
+    assert.deepEqual([state().isPinned, live.needsTurn('a')], [false, true])
+    assert.equal((await ask('Page.captureScreenshot')).error?.message, '대표 조작 중')
+    await until(() => state().isGuarded)
+    live.give('a')
+    assert.equal(live.needsTurn('a'), true, '다 했어요 뒤에도 새 화면을 봐야 한다')
+    // 다른 사이트의 틀 안을 만져도 안다
+    await wait(100)
+    await click(at[2], raw)
+    await until(() => state().owner === 'user')
+    await until(() => state().isGuarded)
+    ctx.diagnostic('바깥 창 다시 만짐 확인')
+    tool.close()
+  } finally {
+    await live.remove('a')
+    live.dispose()
+    server.closeAllConnections()
     server.close()
   }
 })

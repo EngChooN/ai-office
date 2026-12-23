@@ -68,6 +68,8 @@ export interface BrowserViewState {
   controller: string | null
   /** 손을 떼도 저절로 이어지지 않고 '다 했어요'를 기다린다 (바깥 창으로 꺼낸 동안) */
   isPinned: boolean
+  /** 내용이 있는 로그인·결제 칸에 대표의 커서가 있다 — 벗어나거나 '다 했어요'를 누를 때까지 직원이 기다린다 (예전 PC는 보내지 않는다) */
+  isGuarded?: boolean
   tabs: BrowserTab[]
   activeId: string | null
   dialog: BrowserDialog | null
@@ -169,8 +171,8 @@ export interface OfficeBrowserApi {
   watch(staffId: string | null, size?: PaneSize): Promise<void>
   /** 대표가 직접 열기: 꺼져 있으면 켠다. 이미 켜져 있으면 그대로 둔다. null이면 전하지 못했고 이유는 이미 알렸다 (휴대폰) */
   open(staffId: string): Promise<BrowserOpened | null>
-  /** '다 했어요': 직원이 바로 이어 간다 */
-  give(staffId: string): Promise<void>
+  /** '다 했어요': 직원이 바로 이어 간다. askId: 버튼과 함께 보이던 결재 — 그 한 건만 거둔다 */
+  give(staffId: string, askId?: string): Promise<void>
   /** 방 브라우저 닫기: 화면 전달·직원 조작이 모두 끝난다 */
   close(staffId: string): Promise<void>
   /** 바깥 창으로 꺼내기 / 앱 안으로 가져오기 */

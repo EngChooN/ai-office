@@ -15,9 +15,11 @@ function setup(holdIdleMs?: number) {
 
 test('한 번에 한 명, 온 순서대로. 넘겨받은 직원은 화면이 바뀌었을 수 있다고 듣는다', async () => {
   const { turn, released, log, ask, flush } = setup()
-  assert.equal(await ask('a'), 'free')
-  assert.equal(turn.needs('a'), false)
-  assert.equal(turn.needs('b'), true)
+  // 차례를 받은 것만으로는 화면을 본 것이 아니다 — 몇 번을 물어도 볼 때까지 막힌다
+  assert.deepEqual([await ask('a'), await ask('a'), turn.needs('a')], ['turn', 'turn', true])
+  turn.saw('a')
+  assert.deepEqual([await ask('a'), turn.needs('a'), turn.needs('b')], ['free', false, true])
+  log.length = 1
   void ask('b')
   void ask('c')
   void ask('b')
@@ -33,6 +35,7 @@ test('한 번에 한 명, 온 순서대로. 넘겨받은 직원은 화면이 바
   // 놓았다가 비어 있을 때 다시 잡아도, 그사이 남이 만졌으면 다시 보게 한다
   turn.leave('c')
   assert.equal(await ask('b'), 'turn')
+  turn.saw('b')
   turn.release('b')
   assert.equal(await ask('b'), 'free')
 })
@@ -40,13 +43,14 @@ test('한 번에 한 명, 온 순서대로. 넘겨받은 직원은 화면이 바
 test('대표가 만지면 모두 기다리고, 손을 떼면 쥐고 있던 직원부터 이어 간다', async () => {
   const { turn, log, ask, flush } = setup()
   await ask('a')
+  turn.saw('a')
   void ask('b')
   turn.pause()
   turn.userChanged()
   assert.equal(turn.needs('a'), true)
   void ask('a')
   await flush()
-  assert.deepEqual(log, ['a:free'])
+  assert.deepEqual(log, ['a:turn'])
   turn.resume()
   await flush()
   assert.deepEqual([turn.holder, turn.waiting, log.at(-1)], ['a', ['b'], 'a:turn'])
@@ -56,6 +60,8 @@ test('대표가 만지면 모두 기다리고, 손을 떼면 쥐고 있던 직�
   turn.resume()
   assert.equal(turn.needs('a'), true)
   assert.equal(await ask('a'), 'turn')
+  assert.equal(turn.needs('a'), true)
+  turn.saw('a')
   assert.equal(turn.needs('a'), false)
   // 내려 보기만 했으면 다시 보게 하지 않는다
   turn.pause()
@@ -109,7 +115,7 @@ test('닫으면 모두 풀리고, 기다리지 않던 직원은 나중에 알릴
   assert.deepEqual(turn.close(), ['a'])
   await flush()
   assert.deepEqual([turn.holder, turn.waiting, released, log.at(-1)], [null, [], ['a'], 'b:closed'])
-  assert.equal(await ask('c'), 'free')
+  assert.equal(await ask('c'), 'turn')
 })
 
 test('쥔 채 오래 안 쓰면 기다리는 직원에게 넘긴다. 결재를 기다리는 중이면 넘기지 않는다', async () => {

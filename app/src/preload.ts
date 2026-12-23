@@ -125,7 +125,7 @@ const browser: OfficeBrowserApi = {
   onSelect: listen('browserView:onSelect'),
   watch: (staffId, size) => ipcRenderer.invoke('browserView:watch', staffId, size),
   open: (staffId) => ipcRenderer.invoke('browserView:open', staffId),
-  give: (staffId) => ipcRenderer.invoke('browserView:give', staffId),
+  give: (staffId, askId) => ipcRenderer.invoke('browserView:give', staffId, askId),
   close: (staffId) => ipcRenderer.invoke('browserView:close', staffId),
   move: (staffId, place) => ipcRenderer.invoke('browserView:move', staffId, place),
   nav: (staffId, nav) => ipcRenderer.invoke('browserView:nav', staffId, nav),

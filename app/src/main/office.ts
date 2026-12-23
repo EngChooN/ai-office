@@ -615,6 +615,7 @@ export class Office extends EventEmitter<{
         this.showBrowserWait(id)
         return this.browserLive?.waitTurn(id, signal) ?? Promise.resolve('free')
       },
+      browserGlance: (id) => this.browserLive?.glance(id) ?? null,
       isBrowserHeld: (id) => (id ? this.browserLive?.needsTurn(id) ?? false : this.isBrowserHeld()),
       equippedMcp: (id) => {
         const s = this.hired.get(id)
@@ -4113,10 +4114,11 @@ export class Office extends EventEmitter<{
     fs.mkdirSync(profile, { recursive: true })
     return profile
   }
-  /** '다 했어요': 기다리던 브라우저 결재는 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다 */
-  noteBrowserGiven(id: string) {
+  /** '다 했어요': 그때 보이던 브라우저 결재 한 건만 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다. 이미 끝난 결재면 false */
+  noteBrowserGiven(id: string, askId: string): boolean {
+    if (!this.hired.get(id)?.approvals.some((a) => a.id === askId && a.toolName.startsWith(BROWSER_TOOL_PREFIX))) return false
     this.log(id, 'approval', tk('browserView.log.given'))
-    for (const a of [...(this.hired.get(id)?.approvals ?? [])]) if (a.toolName.startsWith(BROWSER_TOOL_PREFIX)) this.decide(a.id, false, '', t('browserView.staff.handedBack'))
+    return this.decide(askId, false, '', t('browserView.staff.handedBack'))
   }
 
   /** 방 브라우저가 닫혔다 — 직원들은 자기 브라우저로 돌아가고, 공용 로그인을 쓰고 있었으면 놓는다 */

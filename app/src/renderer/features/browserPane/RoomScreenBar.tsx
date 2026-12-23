@@ -18,11 +18,11 @@ export function useRoomScreen(room: string | undefined): { id: string; tab: Brow
   return { id, tab, isOn: !isOff }
 }
 
-/** 바깥 창으로 꺼내 둔 채 대화하는 동안 직원이 기다리면 여기서 바로 풀어 준다 (앱 안에서는 저절로 풀린다) */
+/** 바깥 창으로 꺼내 두거나 로그인·결제 칸에 커서를 둔 채 대화하는 동안 직원이 기다리면 여기서 바로 풀어 준다 (그 밖에는 저절로 풀린다) */
 function WaitingPill({ id }: { id: string }) {
   const state = useBrowserPane((s) => (s.openId === id ? undefined : s.states.find((b) => b.staffId === id)))
   const staff = useOffice((s) => s.staff)
-  const names = state?.isPinned && isMyTurn(state) ? waitingNames(state, staff) : ''
+  const names = state && isMyTurn(state) && (state.isPinned || state.isGuarded) ? waitingNames(state, staff) : ''
   if (!names) return null
   return (
     <div role="status" className="lg-plate flex max-w-full min-w-0 items-center gap-1 self-start rounded-full py-1 pr-1.5 pl-3 text-xs leading-5 max-md:text-sm">

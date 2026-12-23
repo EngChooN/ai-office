@@ -85,6 +85,9 @@ export function isTalkingWith(staffId: string): boolean {
 /** 이 화면(PC 창 또는 이 휴대폰)에서 방금까지 만졌나 — 손을 떼면 잠시 뒤 저절로 풀린다. 만져도 되는지는 canUse */
 export const isMyTurn = (b: BrowserViewState | undefined) => b?.owner === 'user' && b.controller === window.officeBrowser?.me()
 
+/** 내가 로그인·결제 칸을 쓰는 중이라 직원이 기다리나 */
+export const isGuardedWait = (b: BrowserViewState) => b.isGuarded === true && b.waiting.length > 0 && isMyTurn(b)
+
 /** 대표가 만질 수 있는 화면인가 — 직원이 쓰는 중이어도 언제든 된다 */
 export const canUse = (b: BrowserViewState | undefined) => b?.status === 'live' && b.place === 'inside'
 

@@ -42,8 +42,10 @@ class FakeClaude extends ClaudeRuntime {
   }
   /** 세션을 열 때 받은 도구 이름 */
   mcp: string[] = []
+  opts!: Parameters<ClaudeRuntime['start']>[0]
   override start(o: Parameters<ClaudeRuntime['start']>[0]) {
     this.mcp = Object.keys(o.mcpServers ?? {})
+    this.opts = o
     this.open = true
   }
   override send(text: string, attachments: Parameters<ClaudeRuntime['send']>[1]) {
@@ -149,7 +151,7 @@ async function team() {
 function fakeLive(open: string[] = []) {
   const calls: string[] = []
   const note = (name: string) => (id: string) => void calls.push(`${name} ${id}`)
-  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, isInUse: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null }
+  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, isInUse: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), noteSecretAsk: note('secret'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null }
   return { live, calls }
 }
 
@@ -350,4 +352,77 @@ test('공용 로그인을 방 브라우저가 쥐고 있어도, 그 방 일을 �
   say('@최팀원 이어서 해 줘', tm.id)
   await flush()
   assert.ok(rt(b).mcp.includes('office-browser'))
+})
+
+/** 엔진이 도구 하나를 부르는 순서 그대로: 실행 전 확인 → (막혔으면) 허락 → 끝난 결과. callId가 없는 허락 요청은 GPT 모양 */
+let callSeq = 0
+function toolCall(id: string, tool: string, input: Record<string, unknown> = {}, isGpt = false) {
+  const { opts } = rt(id)
+  const callId = `call${++callSeq}`
+  const name = `mcp__office-browser__${tool}`
+  opts.onToolUse(name, input, false, callId)
+  return { allowed: opts.canUseTool(name, input, new AbortController().signal, isGpt ? undefined : callId).then((r) => r.behavior === 'allow'), done: (error: string | null = null) => opts.onBrowserToolDone(callId, error) }
+}
+
+test('대표가 화면을 바꾼 뒤: 화면 보기에 성공할 때까지 동시에 부른 조작도 모두 막히고, 기록 조회·실패한 보기로는 풀리지 않는다', async () => {
+  const { a } = await team()
+  let changes = 1
+  let seen = 0
+  const { live } = fakeLive()
+  const glance = () => {
+    const at = changes
+    return { isCurrent: () => at === changes, saw: () => void (at === changes && (seen = at)) }
+  }
+  office.browserLive = Object.assign(live, { needsTurn: () => seen !== changes, waitTurn: async () => (seen === changes ? 'free' : 'waited'), glance }) as never
+  office.setEquipment(a, { ...snap().staff.find((s) => s.id === a)!.equipment, mcpServers: ['office-browser'], allowedTools: ['office-browser'] })
+  office.instruct(a, '해 줘')
+  await settle()
+  const click = () => toolCall(a, 'browser_click', { target: 'e1' }).allowed
+  for (const isGpt of [false, true]) {
+    // 기록 조회가 먼저 와도, 화면 보기와 누르기를 한꺼번에 불러도
+    const log = toolCall(a, 'browser_console_messages', {}, isGpt)
+    const look = toolCall(a, 'browser_snapshot', {}, isGpt)
+    assert.deepEqual(await Promise.all([log.allowed, look.allowed, click(), click()]), [true, true, false, false])
+    log.done()
+    assert.equal(await click(), false)
+    look.done('Target closed')
+    assert.equal(await click(), false)
+    // 보는 사이 대표가 또 바꿨으면 본 것이 아니다
+    const late = toolCall(a, 'browser_take_screenshot', {}, isGpt)
+    await late.allowed
+    changes++
+    late.done()
+    assert.equal(await click(), false)
+    const good = toolCall(a, 'browser_snapshot', {}, isGpt)
+    await good.allowed
+    good.done()
+    assert.equal(await click(), true)
+    changes++
+  }
+  // 알림 창이 떠 있어 볼 수 없으면 그 창에 답하는 것만 풀어 준다 (안 그러면 영원히 멈춘다)
+  assert.equal(await toolCall(a, 'browser_handle_dialog', { accept: true }).allowed, false)
+  const blocked = toolCall(a, 'browser_snapshot')
+  await blocked.allowed
+  blocked.done('### Error\nError: Tool "browser_snapshot" does not handle the modal state.')
+  assert.deepEqual([await toolCall(a, 'browser_handle_dialog', { accept: true }).allowed, await toolCall(a, 'browser_file_upload').allowed, await toolCall(a, 'browser_file_upload', { paths: ['/x'] }).allowed, await click()], [true, true, false, false])
+  changes++
+  assert.equal(await toolCall(a, 'browser_handle_dialog', { accept: true }).allowed, false)
+})
+
+test('다 했어요: 누른 때 보이던 결재 한 건만 거둔다. 두 번 눌러도, 남의 번호나 다른 결재 번호로도 더 거두지 않는다', async () => {
+  const { a, b } = await team()
+  office.browserLive = fakeLive().live as never
+  office.instruct(a, '해 줘')
+  await settle()
+  const asks = () => snap().staff.find((s) => s.id === a)!.approvals
+  const [first, second] = [toolCall(a, 'browser_type', { element: '비밀번호', text: 'x' }), toolCall(a, 'browser_click', { target: 'e1' })]
+  void rt(a).opts.canUseTool('Bash', { command: 'npm publish' }, new AbortController().signal)
+  await settle()
+  assert.equal(asks().length, 3)
+  const [one, two, shell] = asks()
+  assert.deepEqual([office.noteBrowserGiven(b, one.id), office.noteBrowserGiven(a, shell.id), office.noteBrowserGiven(a, one.id), office.noteBrowserGiven(a, one.id)], [false, false, true, false])
+  assert.deepEqual(asks().map((x) => x.id), [two.id, shell.id])
+  assert.equal(await first.allowed, false)
+  office.decide(two.id, true)
+  assert.equal(await second.allowed, true)
 })

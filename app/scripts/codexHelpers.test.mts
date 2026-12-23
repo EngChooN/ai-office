@@ -71,3 +71,20 @@ test('도우미 대화에서 부른 도구는 도우미 것으로 판정한다 (
   self.onMessage(call(MAIN, 'i2'), self.generation)
   assert.deepEqual(seen, [['mcp__office__report', true], ['mcp__office__report', false]])
 })
+
+test('브라우저 도구가 끝나면 성공·실패를 알린다 (실패 표시 없이 글로만 온 실패도), 다른 도구는 알리지 않는다', () => {
+  const done: [string, boolean][] = []
+  const rt = new CodexRuntime(() => {})
+  const self = rt as unknown as { onMessage(m: unknown, gen: number): void; generation: number; threadId: string; turnActive: boolean; opts: unknown }
+  self.threadId = MAIN
+  self.turnActive = true
+  self.opts = { onBrowserToolDone: (id: string, error: string | null) => void done.push([id, error === null]) }
+  const end = (id: string, item: object, threadId = MAIN) => self.onMessage({ method: 'item/completed', params: { threadId, item: { type: 'mcpToolCall', id, server: 'office-browser', tool: 'browser_snapshot', arguments: {}, error: null, ...item } } }, self.generation)
+  const text = (s: string) => ({ content: [{ type: 'text', text: s }], structuredContent: null })
+  end('ok', { status: 'completed', result: text('### Page\nhello') })
+  end('helper', { status: 'completed', result: text('### Page') }, 'child-1')
+  end('text', { status: 'completed', result: text('### Error\nlocked') })
+  end('failed', { status: 'failed', result: null, error: { message: 'x' } })
+  end('other', { status: 'completed', server: 'office', result: text('') })
+  assert.deepEqual(done, [['ok', true], ['helper', true], ['text', false], ['failed', false]])
+})

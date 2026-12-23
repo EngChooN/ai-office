@@ -134,7 +134,8 @@ export class PhoneRelay {
       case 'give':
         // '다 했어요'. PC(바깥 창 포함)나 다른 휴대폰이 조작 중이면 풀지 못한다
         if (this.live.states().some((b) => b.staffId === staffId && b.owner === 'user' && (b.controller !== viewer || b.place !== 'inside'))) return
-        return this.live.give(staffId)
+        // 예전 휴대폰은 결재 번호를 보내지 않는다 — 조작만 놓는다
+        return this.live.give(staffId, args[1] == null ? undefined : str(args[1]))
       case 'close':
         // 다른 기기가 조작 중인 방 브라우저는 닫지 못한다
         if (this.live.states().some((b) => b.staffId === staffId && b.owner === 'user' && b.controller !== viewer)) return
