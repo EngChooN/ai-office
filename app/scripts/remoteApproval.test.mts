@@ -316,7 +316,7 @@ test('autoFixPort: 자동 점검(checkNetwork·refreshTailscale)과 겹쳐도 �
 test('연결 코드(휴대폰): 틀리면 lastConnectFail wrong_code(남은 기회), 맞히면 토큰을 받지만 PC 승인 전엔 approval_pending · via code·휴대폰 이름', { timeout: 20_000 }, async () => {
   const port = await freePort()
   const { svc } = makeService(port, {
-    v2: { call: () => undefined, attachment: () => null, saveUpload: () => ({ id: 'x', name: 'x', path: '/x', mime: '', size: 0 }) },
+    v2: { call: () => undefined, attachment: () => null, attachmentsRoot: () => '/x', saveUpload: () => ({ id: 'x', name: 'x', path: '/x', mime: '', size: 0 }) },
     peer: { ownName: () => 'B컴' },
   })
   try {

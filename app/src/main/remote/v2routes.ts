@@ -8,6 +8,7 @@ import type { OfficeMethod } from '../../shared/officeApiShape'
 import { isInvalidArgs } from '../../shared/errors.ts'
 import { ARTIFACT_MAX_BYTES } from '../../shared/artifact.ts'
 import type { Attachment } from '../../shared/types'
+import { realPathInside } from '../docPreview.ts'
 import { bearerToken, hashToken, type AuthGuard } from './auth.ts'
 import { acceptHello, CAPABILITIES_HEADER, CLAIM_TOKEN_METHOD, helloRequestsView, HELLO_METHOD, NO_CAPABILITIES, parseCapabilities, shapeFor } from './capabilities.ts'
 import type { EventHub } from './events.ts'
@@ -40,6 +41,8 @@ export interface V2Office {
   restrict?(method: OfficeMethod, args: unknown[]): unknown[]
   /** 첨부 저장소에서 id로 찾기 (PC 화면이 올린 것과 같은 곳) */
   attachment: AttachmentLookup
+  /** 첨부 저장소 폴더 — 받기는 실제 위치가 이 안인 파일만 내준다 */
+  attachmentsRoot(): string
   /** 첨부 저장소에 새 파일 넣기 (이름·mime은 PC 화면과 같은 규칙으로 고친다) */
   saveUpload(name: string, mime: string, data: Buffer): Attachment
   /** 결과물 저장소에서 id·버전(생략=최신)의 파일 찾기 — 저장소 밖·링크·5MB 초과는 null. 없으면 이 경로는 404 */
@@ -181,8 +184,11 @@ export class V2Routes {
     if (!UUID.test(id)) return reply(v2Fail('invalid_request'))
     const found = this.ctx.office.attachment(id)
     if (!found?.path) return reply(v2Fail('file_not_found'))
+    // 저장소 밖을 가리키는 링크는 거부한다 — 윈도우에는 O_NOFOLLOW가 없어 streamFile만으로는 못 막는다
+    const real = realPathInside(found.path, [this.ctx.office.attachmentsRoot()])
+    if (!real) return reply(v2Fail('file_not_found'))
     const isInline = INLINE_MIME.test(found.mime)
-    this.streamFile(found.path, {
+    this.streamFile(real, {
       'Content-Type': isInline || /^(text\/(markdown|csv)|application\/json)$/.test(found.mime) ? found.mime : 'application/octet-stream',
       'Content-Disposition': isInline ? 'inline' : `attachment; filename*=UTF-8''${encodeURIComponent(found.name)}`,
       'Cache-Control': CACHE_LONG,

@@ -320,7 +320,7 @@ async function serve(over: { browser?: (id: string, method: string, args: unknow
     changed: () => {},
     upnp: null,
     listenHost: '127.0.0.1',
-    v2: { call: () => null, attachment: () => null, saveUpload: () => { throw new Error('없음') }, ...over },
+    v2: { call: () => null, attachment: () => null, attachmentsRoot: () => '/x', saveUpload: () => { throw new Error('없음') }, ...over },
   })
   await svc.enable(port)
   const ask = (body: unknown, opts: { token?: string | null; key?: string; method?: string } = {}) =>

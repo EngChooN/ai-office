@@ -35,11 +35,12 @@ export interface OpenPdf {
 }
 export type OpenPdfResult = ({ ok: true } & OpenPdf) | { ok: false; reason: DocFailReason }
 
-/** 첨부 PDF를 연다. 다 봤으면 close()로 작업 창구까지 정리한다 */
+/** 첨부 PDF를 연다. 다 봤으면 close()로 작업 창구까지 정리한다 (여러 번 불러도 된다). 여는 도중 signal이 끊기면 스스로 정리하고 던진다 */
 export async function openPdf(a: Attachment, signal: AbortSignal): Promise<OpenPdfResult> {
   const res = await fetch(attachmentUrl(a), { signal })
-  if (!res.ok) return { ok: false, reason: 'not-found' }
+  if (!res.ok) return { ok: false, reason: res.status === 413 ? 'too-large' : 'not-found' }
   const data = new Uint8Array(await res.arrayBuffer())
+  signal.throwIfAborted()
   const port = new PdfWorker()
   const worker = PDFWorker.create({ port })
   const task = getDocument({
@@ -54,11 +55,30 @@ export async function openPdf(a: Attachment, signal: AbortSignal): Promise<OpenP
     isEvalSupported: false,
     enableXfa: false,
   })
-  const close = () => void task.destroy().finally(() => (worker.destroy(), port.terminate()))
+  const stopWorker = () => (worker.destroy(), port.terminate())
+  let isClosed = false
+  const close = () => {
+    if (isClosed) return
+    isClosed = true
+    void task.destroy().catch(() => {}).finally(stopWorker)
+  }
+  let onAbort = () => {}
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => {
+      close()
+      // 읽느라 바쁜 창구는 정리 답이 늦다 — 아직 화면에 쓴 것이 없으니 기다리지 않고 바로 끈다
+      stopWorker()
+      reject(signal.reason)
+    }
+  })
+  signal.addEventListener('abort', onAbort, { once: true })
   try {
-    return { ok: true, doc: await task.promise, close }
+    return { ok: true, doc: await Promise.race([task.promise, aborted]), close }
   } catch (e) {
     close()
+    signal.throwIfAborted()
     return { ok: false, reason: e instanceof Error && e.name === 'PasswordException' ? 'encrypted' : 'broken' }
+  } finally {
+    signal.removeEventListener('abort', onAbort)
   }
 }

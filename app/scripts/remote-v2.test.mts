@@ -319,6 +319,7 @@ function makeV2Service(port: number, saved: Partial<RemoteConfig> = {}, over: Pa
       return { called: method }
     },
     attachment: (id) => store.get(id) ?? null,
+    attachmentsRoot: () => dir,
     saveUpload: (name, mime, data) => {
       const id = crypto.randomUUID()
       const file = path.join(dir, `${id}__${name.replace(/[/\\]/g, '_')}`)
@@ -670,6 +671,35 @@ test('L1: 파일 받기 — 폴더·지워진 파일·읽을 수 없는 파일�
     assert.equal((await v2call(port, t.token, { method: 'snapshot' })).status, 200)
   } finally {
     await t.cleanup()
+  }
+})
+
+test('첨부 받기: 실제 위치가 첨부 폴더 밖이면(링크·폴더 링크·바깥 경로) 404 — O_NOFOLLOW가 없는 윈도우에서도', async () => {
+  const port = await freePort()
+  const t = makeV2Service(port)
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'office-v2-out-'))
+  try {
+    await t.svc.enable(port)
+    const secret = path.join(outside, 'secret.txt')
+    fs.writeFileSync(secret, 'secret')
+    fs.symlinkSync(secret, path.join(t.dir, 'link.txt'))
+    // 폴더 링크는 O_NOFOLLOW(마지막 조각만 봄)로 못 막는다 — 실제 위치 검사가 막는지 맥에서도 드러난다
+    fs.symlinkSync(outside, path.join(t.dir, 'dirlink'), 'junction')
+    fs.writeFileSync(path.join(t.dir, 'ok.txt'), 'ok')
+    const get = (file: string) => {
+      const id = crypto.randomUUID()
+      t.store.set(id, { id, name: 'a.txt', path: file, mime: 'text/plain', size: 1 })
+      return req(port, { path: `/v2/files/${id}`, token: t.token })
+    }
+    for (const file of [path.join(t.dir, 'link.txt'), path.join(t.dir, 'dirlink', 'secret.txt'), secret]) {
+      const r = await get(file)
+      assert.deepEqual([r.status, r.body?.error], [404, 'file_not_found'], file)
+    }
+    const ok = await get(path.join(t.dir, 'ok.txt'))
+    assert.deepEqual([ok.status, ok.text], [200, 'ok'])
+  } finally {
+    await t.cleanup()
+    fs.rmSync(outside, { recursive: true, force: true })
   }
 })
 

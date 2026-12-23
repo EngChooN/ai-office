@@ -101,6 +101,8 @@ function requestJson(e: PeerEndpoint, token: string | null, method: string, path
 }
 
 const BYTES_TIMEOUT_MS = 120_000
+/** getBytes가 limit을 넘어 끊었을 때의 오류 code (연결 실패와 가른다) */
+export const TOO_LARGE_CODE = 'TOO_LARGE'
 
 /** Content-Disposition의 filename*=UTF-8''… (없거나 못 읽으면 undefined) */
 export function fileNameOf(header: unknown): string | undefined {
@@ -123,7 +125,7 @@ function requestBytes(e: PeerEndpoint, token: string, method: 'PUT' | 'POST' | '
       let size = 0
       res.on('data', (c: Buffer) => {
         size += c.length
-        if (size > limit) return void req.destroy(new Error('response too large'))
+        if (size > limit) return void req.destroy(Object.assign(new Error('response too large'), { code: TOO_LARGE_CODE }))
         chunks.push(c)
       })
       res.on('end', () => {

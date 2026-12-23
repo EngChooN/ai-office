@@ -18,8 +18,8 @@ export interface WorkspaceLinks {
   pending(workspaceId: string): number
   /** 원격 창 요청을 저쪽 PC로 보낸다 (call·upload·download·read) */
   request(workspaceId: string, req: RemoteRequest): Promise<unknown>
-  /** 첨부 한 개의 바이트를 저쪽 PC에서 받는다 (그림 미리보기용 office-file 주소 응답). 없거나 실패면 null */
-  readFile?(workspaceId: string, fileId: string): Promise<{ data: Buffer; mime: string } | null>
+  /** 첨부 한 개의 바이트를 저쪽 PC에서 받는다 (그림·PDF 미리보기용 office-file 주소 응답). 상한을 넘으면 'too-large', 없거나 실패면 null */
+  readFile?(workspaceId: string, fileId: string): Promise<{ data: Buffer; mime: string } | 'too-large' | null>
   /** 워크스페이스가 생기고 없어질 때 (기록을 만들고 지운다) */
   sync(ids: string[]): void
   listen(l: LinkListener): void

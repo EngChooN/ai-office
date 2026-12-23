@@ -3,10 +3,11 @@
 // 상태는 statusOf 한 곳에서만 정한다. 기다리는 단계마다 끝나는 시각이 있어 '연결하는 중'에 머물지 않는다 (scripts/workspace.test.mts)
 // 설계: docs/design-refresh/connect-workspace/links-design-decision.md
 
+import { PDF_PREVIEW_MAX } from '../../shared/docKinds.ts'
 import { PEER_LIMITS, type PeerLinkState } from '../../shared/peerProtocol.ts'
 import { statusOf, WORKSPACE_OFFLINE_GRACE_MS, type WorkspaceHello, type WorkspaceLinkState, type WorkspaceStatus } from '../../shared/workspace.ts'
 import type { PeerLinkEvent } from '../peer/peerManager.ts'
-import type { PeerHttp } from '../peer/peerTransport.ts'
+import { TOO_LARGE_CODE, type PeerHttp } from '../peer/peerTransport.ts'
 import { failureOf, helloFromResult, isOldPeerReply, OLD_PEER_HELLO, pendingFromSnapshot } from './linkModel.ts'
 import type { LinkListener, RemoteRequest, WorkspaceLinks } from './workspaceService.ts'
 
@@ -35,6 +36,7 @@ const UPLOAD_MAX = 20 * 1024 * 1024
 const DOWNLOAD_MAX = 200 * 1024 * 1024
 /** 결과물 받기 상한 (저쪽 PC 저장 한도 5MB와 같다 — 넘으면 저쪽이 413으로 막는다) */
 const ARTIFACT_MAX = 5 * 1024 * 1024
+/** 앱 안에서 보는 첨부 상한 — PDF는 PDF_PREVIEW_MAX까지, 그림 등 나머지는 이만큼 */
 const IMAGE_MAX = 20 * 1024 * 1024
 const ID_SHAPE = /^[0-9a-f-]{36}$/i
 const artifactPath = (id: string, version?: number) => `/v2/artifacts/${id}${version ? `/${version}` : ''}`
@@ -308,8 +310,12 @@ export function createWorkspaceLinks(deps: LinksDeps): WorkspaceLinks & { dispos
       const r = recs.get(id)
       const http = r ? deps.peers.http(r.peerId) : null
       if (!r || !http?.getBytes || !ID_SHAPE.test(fileId)) return null
-      const res = await limited(r, () => http.getBytes!(`/v2/files/${fileId}`, IMAGE_MAX)).catch(() => null)
-      return res?.status === 200 && res.data ? { data: res.data, mime: sniffMime(res.data) } : null
+      // 종류는 받아 봐야 안다 — 큰 쪽(PDF) 상한까지 받고, PDF가 아니면 그림 상한으로 다시 잰다
+      const res = await limited(r, () => http.getBytes!(`/v2/files/${fileId}`, PDF_PREVIEW_MAX)).catch((e: { code?: string } | null) => (e?.code === TOO_LARGE_CODE ? 'too-large' : null))
+      if (res === 'too-large') return res
+      if (res?.status !== 200 || !res.data) return null
+      const mime = sniffMime(res.data)
+      return mime !== 'application/pdf' && res.data.length > IMAGE_MAX ? 'too-large' : { data: res.data, mime }
     },
     request: (id, req) => {
       const r = recs.get(id)

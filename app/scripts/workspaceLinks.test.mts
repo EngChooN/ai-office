@@ -2,6 +2,8 @@
 // 핵심 보장: 어떤 실패에서도 '연결하는 중'에 머물지 않는다 (hello 시간 초과·8초 유예 뒤 사유 있는 상태)
 // 설계: docs/design-refresh/connect-workspace/links-design-decision.md
 
+import https from 'node:https'
+import type { AddressInfo } from 'node:net'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { mock, test } from 'node:test'
@@ -11,7 +13,9 @@ import type { PeerLinkEvent } from '../src/main/peer/peerManager.ts'
 import type { PeerHttp, PeerHttpResponse } from '../src/main/peer/peerTransport.ts'
 import { failureOf, freeFileName, helloFromResult, pendingFromSnapshot } from '../src/main/workspace/linkModel.ts'
 import { createWorkspaceLinks, sniffMime } from '../src/main/workspace/workspaceLinks.ts'
-import { fileNameOf } from '../src/main/peer/peerTransport.ts'
+import { createPairTransport, createPeerHttp, fileNameOf } from '../src/main/peer/peerTransport.ts'
+import { createSelfSignedCert } from '../src/main/remote/cert.ts'
+import { PDF_PREVIEW_MAX } from '../src/shared/docKinds.ts'
 
 const flush = async () => {
   for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r))
@@ -30,6 +34,7 @@ function setup(opts: { link?: PeerLinkState; hello?: (body: unknown) => Promise<
   const uploads: { path: string; size: number; headers?: Record<string, string> }[] = []
   const saved: string[] = []
   const gets: string[] = []
+  const limits: number[] = []
   let getReply: (p: string) => Awaited<ReturnType<NonNullable<PeerHttp['getBytes']>>> = () => ({ status: 200, data: Buffer.from('hi'), fileName: '보고서.pdf' })
   const http: PeerHttp = {
     call: async (_m, _p, body) => {
@@ -42,7 +47,7 @@ function setup(opts: { link?: PeerLinkState; hello?: (body: unknown) => Promise<
       return callReply(body)
     },
     postBytes: async (path, data, headers) => (uploads.push({ path, size: data.length, headers }), { status: 201, body: { attachment: { id: 'a1', name: 'x.png' } } }),
-    getBytes: async (p) => (gets.push(p), getReply(p)),
+    getBytes: async (p, limit) => (gets.push(p), limits.push(limit), getReply(p)),
   }
   const changes: number[] = []
   const messages: [string, Record<string, unknown>][] = []
@@ -78,6 +83,7 @@ function setup(opts: { link?: PeerLinkState; hello?: (body: unknown) => Promise<
     uploads,
     saved,
     gets,
+    limits,
     setGetReply: (f: typeof getReply) => void (getReply = f),
     changes,
     messages,
@@ -326,7 +332,8 @@ test('첨부 그림: 그 PC에서 받아 종류를 알아본다 — 모르는 id
   const id = '123e4567-e89b-12d3-a456-426614174000'
   t.setGetReply(() => ({ status: 200, data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]) }))
   const got = await t.links.readFile!('w1', id)
-  assert.equal(got?.mime, 'image/png')
+  assert.ok(got && got !== 'too-large')
+  assert.equal(got.mime, 'image/png')
   assert.deepEqual(t.gets, [`/v2/files/${id}`])
   assert.equal(await t.links.readFile!('w1', '../x'), null)
   assert.equal(await t.links.readFile!('nope', id), null)
@@ -334,6 +341,59 @@ test('첨부 그림: 그 PC에서 받아 종류를 알아본다 — 모르는 id
   assert.equal(await t.links.readFile!('w1', id), null)
   assert.equal(sniffMime(Buffer.from('%PDF-1.4')), 'application/pdf')
   assert.equal(sniffMime(Buffer.from('<svg onload=x>')), 'application/octet-stream', 'svg·html은 그림으로 내주지 않는다')
+})
+
+test('첨부 읽기 상한: PDF는 50MB까지, 그림 등 나머지는 20MB까지 — 넘으면 too-large, 연결 실패·404는 null', async () => {
+  const t = setup({ link: 'online' })
+  t.links.sync(['w1'])
+  await flush()
+  const id = '123e4567-e89b-12d3-a456-426614174000'
+  const MB = 1024 * 1024
+  const file = (head: string | number[], size: number) => {
+    const data = Buffer.alloc(size)
+    Buffer.from(head as string).copy(data)
+    return { status: 200, data }
+  }
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+  const read = (reply: () => { status: number; data: Buffer | null }) => (t.setGetReply(reply), t.links.readFile!('w1', id))
+
+  const pdf = await read(() => file('%PDF-1.7', 21 * MB))
+  assert.ok(pdf && pdf !== 'too-large')
+  assert.deepEqual([pdf.mime, pdf.data.length], ['application/pdf', 21 * MB])
+  assert.deepEqual(t.limits, [PDF_PREVIEW_MAX], '받는 쪽 상한은 PDF 상한')
+  assert.notEqual(await read(() => file(png, 20 * MB)), 'too-large')
+  assert.equal(await read(() => file(png, 20 * MB + 1)), 'too-large')
+  assert.equal(await read(() => file('PK', 20 * MB + 1)), 'too-large')
+  assert.equal(
+    await read(() => {
+      throw Object.assign(new Error('response too large'), { code: 'TOO_LARGE' })
+    }),
+    'too-large',
+  )
+  assert.equal(
+    await read(() => {
+      throw Object.assign(new Error('x'), { code: 'ECONNRESET' })
+    }),
+    null,
+  )
+  assert.equal(await read(() => ({ status: 404, data: null })), null)
+})
+
+test('getBytes: 상한까지는 받고, 넘으면 끊으며 연결 실패와 구분되는 TOO_LARGE로 던진다 (진짜 TLS)', async () => {
+  const cert = createSelfSignedCert()
+  const server = https.createServer({ key: cert.keyPem, cert: cert.certPem }, (_req, res) => res.end(Buffer.alloc(300_000)))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  try {
+    const { port } = server.address() as AddressInfo
+    const pair = createPairTransport('127.0.0.1', port)
+    await pair.post('/', {}).catch(() => {})
+    const http = createPeerHttp({ host: '127.0.0.1', port, spki: pair.seenSpki()! }, 'token')
+    assert.equal((await http.getBytes!('/f', 300_000)).data?.length, 300_000)
+    await assert.rejects(http.getBytes!('/f', 299_999), { code: 'TOO_LARGE' })
+  } finally {
+    server.closeAllConnections()
+    await new Promise((r) => server.close(r))
+  }
 })
 
 test('요청: 한 PC에 동시에 5개까지, 나머지는 차례를 기다린다', async () => {

@@ -40,7 +40,7 @@ function httpsGet(port: number, path: string, token?: string): Promise<{ status:
 }
 
 const v2Deps: Partial<RemoteDeps> = {
-  v2: { call: () => undefined, attachment: () => null, saveUpload: () => ({ id: 'x', name: 'x', path: '/x', mime: '', size: 0 }) },
+  v2: { call: () => undefined, attachment: () => null, attachmentsRoot: () => '/x', saveUpload: () => ({ id: 'x', name: 'x', path: '/x', mime: '', size: 0 }) },
   peer: { ownName: () => 'B컴' },
 }
 

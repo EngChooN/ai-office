@@ -10,7 +10,7 @@ import { artifactFileFor, serveArtifacts } from './artifacts'
 import { migrateCustomMcpSecrets } from './equipment'
 import { sweepImportTmp } from './skillImport'
 import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRemoteConfig } from './db'
-import { attachmentById, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
+import { attachmentById, attachmentsRoot, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
 import { registerBrowserView } from './browserView'
 import type { PhoneRelay } from './browserLive/phoneRelay'
@@ -118,6 +118,7 @@ function createRemote() {
       call: (method, args) => runAsRemote(() => (handlers![method] as (...a: unknown[]) => unknown)(...args)),
       restrict: (method, args) => restrictRemoteArgs(method, args, { defaultCwd: office.snapshot().settings.defaultCwd ?? '' }),
       attachment: attachmentById,
+      attachmentsRoot,
       saveUpload,
       artifactFile: artifactFileFor,
       browser: (phoneId, method, args) => runAsRemote(() => phoneBrowser?.call(phoneId, method, args)),
