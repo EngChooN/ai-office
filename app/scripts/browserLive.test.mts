@@ -864,3 +864,52 @@ test('로그인·결제 칸(진짜 크롬): 내용이 있으면 벗어나거나 
     server.close()
   }
 })
+
+test('화면이 낮아졌다 돌아와도(진짜 크롬): 쓰던 값이 남고, 쓰던 칸은 계속 보이며, 다른 곳을 내려 보던 중이면 스크롤이 튀지 않는다', { skip: (!REAL && '크롬 없음') || process.platform === 'win32', timeout: 60_000 }, async () => {
+  const PHONE = 'phone:me'
+  const server = http.createServer((_, r) => void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;height:3000px"><input id="pw" type="password" style="position:absolute;top:600px;left:10px;height:30px">')).listen(0)
+  await new Promise((r) => server.once('listening', r))
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'fit'), given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', roomOf: () => null, roomClosed() {}, askOf: () => null }, hiddenWindowChrome)
+  type Inner = { browsers: Map<string, { page: string | null }>; page(b: unknown, method: string, params: object): Promise<{ result?: { value?: unknown } } | null> }
+  const inner = live as unknown as Inner
+  const js = async (expression: string) => (await inner.page(inner.browsers.get('a'), 'Runtime.evaluate', { expression, returnByValue: true }))?.result?.value
+  const until = async (expression: string) => {
+    for (let i = 0; i < 400; i++) {
+      if ((await js(expression)) === true) return
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    assert.fail(`기다려도 되지 않음: ${expression} (${await js('[scrollY, innerHeight].join()')})`)
+  }
+  const fit = async (height: number) => {
+    live.watch('a', { width: 360, height, scale: 2 }, PHONE)
+    await until(`innerHeight === ${height}`)
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  try {
+    live.watch('a', { width: 360, height: 640, scale: 2 }, PHONE)
+    assert.equal(await live.start('a', PHONE), 'ok')
+    for (let i = 0; i < 400 && !inner.browsers.get('a')?.page; i++) await new Promise((r) => setTimeout(r, 25))
+    await live.nav('a', { to: 'url', url: `http://127.0.0.1:${(server.address() as { port: number }).port}/` }, PHONE)
+    await until(`!!document.getElementById('pw') && document.readyState === 'complete' && innerHeight === 640`)
+    await js(`document.getElementById('pw').focus({ preventScroll: true })`)
+    live.input('a', { kind: 'text', text: 'secret9' }, PHONE)
+    await until(`document.getElementById('pw').value === 'secret9'`)
+    await js('scrollTo(0, 0)')
+    // 맨 아래에 걸친 칸: 58px 낮아지면 가려지므로 보이게 올린다
+    await fit(582)
+    const seen = `(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.id === 'pw' && document.activeElement.value === 'secret9' && r.top >= 0 && r.bottom <= innerHeight })()`
+    assert.equal(await js(seen), true)
+    await fit(640)
+    assert.equal(await js(seen), true)
+    // 칸을 벗어나 아래를 읽는 중
+    await js('scrollTo(0, 1500)')
+    await fit(582)
+    await fit(640)
+    assert.deepEqual([await js('scrollY'), await js(`document.getElementById('pw').value`)], [1500, 'secret9'])
+  } finally {
+    await live.remove('a')
+    live.dispose()
+    server.closeAllConnections()
+    server.close()
+  }
+})

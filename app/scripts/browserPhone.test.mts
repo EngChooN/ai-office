@@ -467,13 +467,21 @@ test('폰 배치(하단 주소칸): 폰 틀에서만 쓰고, 위 도구 줄·탭
   assert.match(source('layout/PhoneShell.tsx'), /<BrowserPane isPhone \/>/)
   assert.doesNotMatch(source('App.tsx'), /<BrowserPane isPhone/)
   const bars = source('features/browserPane/PhoneBars.tsx')
-  for (const key of ['back', 'forward', 'reload', 'copyUrl', 'phone.copy', 'closeTab', 'newTab', 'room.stopSharing', 'phone.share', 'room.toChat', 'room.fold', 'phone.fold']) assert.ok(bars.includes(`'browserView.${key}'`), key)
-  for (const part of ['<Address ', '<LookItems ', '<TabHistory ', '<OtherBrowserItems ', '<DoneButton ']) assert.ok(bars.includes(part), part)
+  for (const key of ['back', 'forward', 'reload', 'copyUrl', 'phone.copy', 'closeTab', 'newTab', 'room.stopSharing', 'phone.share', 'room.toChat', 'phone.fold']) assert.ok(bars.includes(`'browserView.${key}'`), key)
+  for (const part of ['<Address ', '<LookItems ', '<TabHistory ', '<OtherBrowserItems ', '<DoneButton ', 'closeRoomLabel(']) assert.ok(bars.includes(part), part)
 })
 
-test('폰 상태 줄은 로그인·결제 안내가 떠도 높이가 그대로고(페이지가 다시 배치되지 않게), 알림 섬에 [다 했어요]가 가리지 않는다', () => {
+test('폰 상태 줄: 로그인·결제 안내가 떠도 높이는 그대로고, [다 했어요]가 알림 섬에 가리면 섬 높이만큼 자리를 내준다 (페이지 위로 겹치지 않는다)', () => {
   const bars = source('features/browserPane/PhoneBars.tsx')
   assert.match(bars, /const BAR = 'glass glass-lg flex h-\[52px\]/)
-  assert.match(bars, /const UNDER_ISLAND = '[^']*:has\(\.isl-line\.isl-ph\)[^']*translate-y/)
-  assert.match(bars, /secretName && UNDER_ISLAND/)
+  assert.match(bars, /const UNDER_ISLAND = '[^']*:has\(\.isl-line\.isl-ph\)_&\]:mt-\[calc\(var\(--isl-line-ph\)/)
+  assert.doesNotMatch(bars, /translate-y/)
+  assert.match(source('index.css'), /\.isl-line\.isl-ph \{[^}]*height: var\(--isl-line-ph\)/)
+})
+
+test('방 브라우저 표시: 빈 탭이어도 다시 열 수 있고, 빈 탭 화면은 말과 함께 보내지 않는다', () => {
+  const bar = source('features/browserPane/RoomScreenBar.tsx')
+  assert.match(bar, /isOn: page !== null && !isOff/)
+  assert.match(bar, /data-room-screen="blank"/)
+  assert.match(source('features/ChatPage.tsx'), /const withScreen = \(screen\?\.isOn &&/)
 })

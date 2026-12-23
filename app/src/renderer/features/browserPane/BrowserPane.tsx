@@ -19,7 +19,7 @@ import { useThread } from '../roomWork/thread'
 import { Address } from './Address'
 import { browserOwner, OwnerRow, ownerTitle, type BrowserOwner } from './BrowserOwner'
 import { DoneButton, SecretNotice, StatusLine } from './BrowserStatus'
-import { activeUrl, canUse, foldBrowserPane, hideBrowserPane, isInRoomOf, receiveStates, tabName, useBrowserPane } from './browserStore'
+import { activeUrl, canUse, closeRoomLabel, foldBrowserPane, hideBrowserPane, isInRoomOf, receiveStates, tabName, useBrowserPane } from './browserStore'
 import { isMac, zoomKey } from './keys'
 import { LookMenu } from './LookMenu'
 import { markTarget, type Mark, type MarkTool } from './mark'
@@ -249,7 +249,7 @@ function ToolRow({ staffId, state, width, canExpand, isFull }: { staffId: string
   const nav = (to: 'back' | 'forward' | 'reload') => void window.officeBrowser?.nav(staffId, { to })
   // 창으로 꺼내기는 PC 앞에서만
   const canPop = state?.place === 'inside' && !IS_REMOTE_SCREEN
-  const foldLabel = t(isRoomBrowser(staffId) ? 'browserView.room.fold' : 'browserView.fold')
+  const foldLabel = isRoomBrowser(staffId) ? closeRoomLabel(state) : t('browserView.fold')
   const toggleFull = () => useBrowserPane.setState({ isFull: !isFull })
   const fullLabel = t(isFull ? 'browserView.half' : 'browserView.full')
   const tool = (label: string, icon: ReactNode, onClick: () => void, isDisabled = false) => (

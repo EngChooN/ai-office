@@ -1073,8 +1073,12 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-timer { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); overflow: hidden; }
 .isl-timer::after, .isl-bar::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: isl-shrink var(--t, 4s) linear forwards; }
 @keyframes isl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.isl-line.isl-ph { width: 100%; height: 52px; border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
-.isl-ph .isl-tt { font-size: 15px; line-height: 52px; }
+/* 폰 한 줄 알림의 높이 — 섬 아래로 비키는 막대(browserPane/PhoneBars)도 이 값을 쓴다 */
+:root { --isl-line-ph: 52px; }
+.isl-line.isl-ph { width: 100%; height: var(--isl-line-ph); border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
+.isl-ph .isl-tt { font-size: 15px; line-height: var(--isl-line-ph); }
+/* 가로 폰에서 브라우저의 [다 했어요]가 떠 있으면 오른쪽 반만 쓴다 — 페이지 높이를 줄이지 않게 */
+[data-layout='phone'][data-short]:has([data-browser-secret='mine']) .isl-line.isl-ph { width: calc(50% - 2px); margin-left: auto; }
 .isl-ph .isl-lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px; }
 .isl-ph .isl-xb { width: 44px; height: 44px; }
 /* 펼친 카드 */

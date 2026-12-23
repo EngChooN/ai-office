@@ -8,9 +8,9 @@ import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { Address } from './Address'
-import { OwnerIcon, ownerTitle, type BrowserOwner } from './BrowserOwner'
+import { OwnerIcon, type BrowserOwner } from './BrowserOwner'
 import { canFinishSecret, DoneButton, StatusDot, useSecretName, useStatusText } from './BrowserStatus'
-import { activeUrl, foldBrowserPane, setScreenShared, tabName } from './browserStore'
+import { activeUrl, closeRoomLabel, foldBrowserPane, isElsewhere, setScreenShared, tabName } from './browserStore'
 import { LookItems } from './LookMenu'
 import { OtherBrowserItems, useOtherBrowsers } from './OtherBrowsers'
 import { useRoomScreen } from './RoomScreenBar'
@@ -18,14 +18,15 @@ import { TabHistory } from './TabHistory'
 
 // 폰 브라우저의 위·아래 막대 (시안 docs/design-refresh/mobile-browser-2026-12 'B' 하단 주소칸, 12-23 대표).
 // 위는 상태 한 줄, 아래는 주소 줄(그 밑 도구 모음은 PageTools). 탭과 가끔 쓰는 것은 눌러 여는 판(PopMenu)에 있다.
-// 높이가 바뀌면 페이지가 다시 배치되므로 로그인·결제 안내가 떠도 막대 높이는 그대로다
+// 높이가 바뀌면 페이지가 다시 배치되므로 로그인·결제 안내가 떠도 막대 높이는 그대로다 (알림 섬까지 떠 있을 때만 아래 UNDER_ISLAND)
 
 const BAR = 'glass glass-lg flex h-[52px] min-w-0 items-center rounded-full px-(--tabbar-inset)'
 /** 막대 안 버튼: 폭 320에서도 한 줄에 들어오게 최소 폭(48)을 푼다 */
 const BAR_BUTTON = 'size-10 disabled:bg-transparent phone:min-h-11 phone:min-w-10'
 const ITEM = 'min-h-11'
-/** 알림 섬은 닫을 때까지 맨 위를 덮는다. 로그인·결제를 기다릴 때만 막대가 섬 바로 아래로 비켜 [다 했어요]를 누를 수 있게 한다 (페이지 크기는 그대로) */
-const UNDER_ISLAND = 'bg-wait-bg! z-10 transition-transform [:root:has(.isl-line.isl-ph)_&]:translate-y-[58px]'
+/** 알림 섬은 닫을 때까지 맨 위를 덮는다. [다 했어요]가 있을 때만 막대가 섬 높이만큼 자리를 내주고, 페이지도 그만큼 줄어 가려지는 칸이 없다.
+ *  가로 화면은 낮아서 아래로 비키지 않고 섬과 반씩 나란히 (index.css .isl-line.isl-ph) */
+const UNDER_ISLAND = 'portrait:[:root:has(.isl-line.isl-ph)_&]:mt-[calc(var(--isl-line-ph)+6px)] short:[:root:has(.isl-line.isl-ph)_&]:w-[calc(50%-14px)]'
 const LINE = 'mt-1 border-t border-(--line) pt-1'
 
 const Group = ({ children }: { children: ReactNode }) => <div className={cn('flex flex-col', LINE)}>{children}</div>
@@ -36,11 +37,14 @@ export function PhoneStatusBar({ id, owner, state, isHeld, onChat }: { id: strin
   const { now, waiting, isAlert } = useStatusText(owner, state)
   const screen = useRoomScreen(roomOfBrowser(id) ?? undefined)
   const isRoom = owner.kind === 'room'
-  const idle = !isRoom ? t('browserView.owner.staff') : !screen ? t('browserView.owner.room') : t(screen.isOn ? 'browserView.phone.shared' : 'browserView.room.notSharing')
-  const main = secretName ? t('browserView.phone.secret', { name: secretName }) : now || waiting
-  const sub = secretName ? t('browserView.phone.secretHint') : now && waiting
+  const idle = !isRoom ? t('browserView.owner.staff') : !screen?.page ? t('browserView.owner.room') : t(screen.isOn ? 'browserView.phone.shared' : 'browserView.room.notSharing')
+  // 다른 기기에서 조작 중이면 [다 했어요]가 없다 — 그 기기에서 마치라고 알린다
+  const isTheirs = isElsewhere(state) && (!!secretName || (!!state?.isGuarded && !!waiting))
+  const main = secretName && !isTheirs ? t('browserView.phone.secret', { name: secretName }) : now || waiting
+  const sub = isTheirs ? t('browserView.phone.secretElsewhere') : secretName ? t('browserView.phone.secretHint') : now && waiting
+  const canFinish = !!secretName && !!state && canFinishSecret(state)
   return (
-    <div data-browser-owner={owner.kind} data-browser-secret={secretName ? '' : undefined} className={cn(BAR, 'mx-2.5 shrink-0 gap-1 pl-3', secretName && UNDER_ISLAND)}>
+    <div data-browser-owner={owner.kind} data-browser-secret={canFinish ? 'mine' : secretName || isTheirs ? 'theirs' : undefined} className={cn(BAR, 'mx-2.5 shrink-0 gap-1 pl-3', (secretName || isTheirs) && 'bg-wait-bg!', canFinish && UNDER_ISLAND)}>
       <OwnerIcon owner={owner} />
       <div role="status" data-browser-status={state?.owner} title={[owner.name, main || idle, sub].filter(Boolean).join(' · ')} className="ml-1 min-w-0 flex-1 text-[13px] leading-[18px]">
         {main ? (
@@ -58,7 +62,7 @@ export function PhoneStatusBar({ id, owner, state, isHeld, onChat }: { id: strin
           </p>
         )}
       </div>
-      {secretName && state ? canFinishSecret(state) && <DoneButton id={id} owner={owner} state={state} className="h-10 px-4 text-sm phone:min-h-10 phone:text-sm" /> : isRoom && <RoomMenu id={id} screen={screen} isHeld={isHeld} onChat={onChat} />}
+      {canFinish ? <DoneButton id={id} owner={owner} state={state} className="h-10 px-4 text-sm phone:min-h-10 phone:text-sm" /> : !secretName && !isTheirs && isRoom && <RoomMenu id={id} screen={screen} isHeld={isHeld} onChat={onChat} />}
     </div>
   )
 }
@@ -88,7 +92,7 @@ function RoomItems({ id, screen, onChat, onDone }: { id: string; screen: ReturnT
   const others = useOtherBrowsers(id)
   return (
     <>
-      {screen && (
+      {screen?.page && (
         <PopMenuItem icon={screen.isOn ? <ScreenShareOffIcon /> : <ScreenShareIcon />} className={ITEM} onClick={() => (setScreenShared(id, !screen.isOn), onDone())}>
           {t(screen.isOn ? 'browserView.room.stopSharing' : 'browserView.phone.share')}
         </PopMenuItem>
@@ -191,7 +195,7 @@ function MoreMenu({ id, state, isUsable, onChat }: { id: string; state: BrowserV
             <RoomItems id={id} screen={screen} onChat={onChat} onDone={close} />
             {isRoom && (
               <PopMenuItem icon={<PowerIcon />} className={ITEM} onClick={() => (close(), void foldBrowserPane())}>
-                {t('browserView.room.fold')}
+                {closeRoomLabel(state)}
               </PopMenuItem>
             )}
           </Group>

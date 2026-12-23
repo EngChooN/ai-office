@@ -38,20 +38,26 @@ export function openBrowserPane(staffId: string) {
 /** 닫지 않고 숨기기만 한다 (방 브라우저가 대화를 덮을 때 대화로 돌아가기) */
 export const hideBrowserPane = () => useBrowserPane.setState({ openId: null, isFull: false })
 
+/** 다른 기기에서 조작 중인가 */
+export const isElsewhere = (b: BrowserViewState | undefined) => b?.owner === 'user' && !isMyTurn(b)
+
+/** 방 브라우저의 닫기 이름 — 다른 기기에서 조작 중이면 이 기기에서 접기만 한다 (foldBrowserPane) */
+export const closeRoomLabel = (b: BrowserViewState | undefined) => t(isElsewhere(b) ? 'browserView.room.foldHere' : 'browserView.room.fold')
+
 /** 방 브라우저를 닫는다: 화면이 더는 함께 가지 않고 직원도 자기 브라우저로 돌아간다. 직원이 쓰는 중이면 묻는다. 닫지 않기로 했으면 false */
 export async function closeRoomBrowser(id: string): Promise<boolean> {
   const state = useBrowserPane.getState().states.find((b) => b.staffId === id)
-  // 다른 기기에서 조작 중이면 이 화면에서만 접는다
-  if (!state?.isOpen || (state.owner === 'user' && !isMyTurn(state))) return true
+  if (!state?.isOpen || isElsewhere(state)) return true
   const isBusy = state.turn !== null || state.waiting.length > 0
   if (isBusy && !(await askConfirm({ title: t('browserView.room.closeBusy.title'), desc: t('browserView.room.closeBusy.desc'), confirmLabel: t('browserView.room.close') }))) return false
   void window.officeBrowser?.close(id)
   return true
 }
 
-/** 칸 닫기 (방 브라우저는 브라우저도 닫는다) */
+/** 칸 닫기 (방 브라우저는 브라우저도 닫는다. 다른 기기에서 조작 중이면 접기만 하고 대화에 다시 열기 표시를 남긴다) */
 export async function foldBrowserPane() {
-  const { openId } = useBrowserPane.getState()
+  const { openId, states } = useBrowserPane.getState()
+  if (openId && isRoomBrowser(openId) && isElsewhere(states.find((b) => b.staffId === openId))) return hideBrowserPane()
   if (openId && isRoomBrowser(openId) && !(await closeRoomBrowser(openId))) return
   useBrowserPane.setState((s) => ({ openId: null, isFull: false, folded: s.openId ? [...s.folded, s.openId] : s.folded }))
 }

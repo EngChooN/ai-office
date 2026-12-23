@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import type { BrowserOwner } from './BrowserOwner'
-import { isGuardedWait, isMyTurn, waitingNames } from './browserStore'
+import { isElsewhere, isGuardedWait, isMyTurn, waitingNames } from './browserStore'
 
 // 지금 누가 쓰나. 대표가 만지면 직원은 저절로 기다렸다가 잇는다 — 알아야 할 때만 작게 보이고, 누를 것은 로그인·결제 칸의 [다 했어요]뿐이다
 
@@ -62,7 +62,7 @@ export function SecretNotice({ id, owner, state }: { id: string; owner: BrowserO
     <div role="status" data-browser-secret className="bg-wait-bg flex shrink-0 items-center gap-2 py-2 pr-2.5 pl-4 text-[13px]">
       <div className="min-w-0 flex-1 leading-[1.35] break-keep">
         <p className="font-semibold">{t('browserView.secret', { name })}</p>
-        <p className="text-muted-foreground text-xs">{t('browserView.secret.hint')}</p>
+        <p className="text-muted-foreground text-xs">{t(isElsewhere(state) ? 'browserView.secret.elsewhere' : 'browserView.secret.hint')}</p>
       </div>
       {canFinishSecret(state) && <DoneButton id={id} owner={owner} state={state} />}
     </div>

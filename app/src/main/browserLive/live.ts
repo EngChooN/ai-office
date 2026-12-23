@@ -37,6 +37,8 @@ const SWAP_MS = 200
 /** 함께 보낼 화면을 기다리는 시간 (그림 한 장·읽기 전체) */
 const SHOT_WAIT_MS = 1500
 const CAPTURE_MAX_MS = 5000
+/** 커서가 있는 칸이 지금 화면 안에 보이나 */
+const FIELD_SEEN = `(() => { const el = document.activeElement; const r = el && el !== document.body && el.getBoundingClientRect(); return !!r && r.bottom > 0 && r.top < innerHeight })()`
 
 export interface BrowserLiveHooks {
   changed(states: BrowserViewState[]): void
@@ -1026,13 +1028,15 @@ export class BrowserLive {
     const isTouching = isPhone && lead.viewer === b.controller
     const { metrics, castWidth, castHeight } = pageFit(lead.size, b, isPhone, isTouching)
     void this.page(b, 'Page.bringToFront')
+    const session = b.page
+    const wasSeen = isTouching && this.page(b, 'Runtime.evaluate', { expression: FIELD_SEEN, returnByValue: true })
     void this.page(b, 'Emulation.setDeviceMetricsOverride', metrics)
     // 그림을 따로 찍지(captureScreenshot) 않는다 — 찍는 동안 크롬이 페이지 배율을 바꿔 그 사이 누른 자리가 어긋난다
     // 이미 중계 중이고 페이지가 가만히 있으면 다시 켜도 새 그림이 오지 않는다 — 껐다 켠다
     void this.page(b, 'Page.stopScreencast')
     const started = this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: castWidth, maxHeight: castHeight })
-    // 키보드가 올라와 화면이 낮아져도 쓰던 칸이 보이게
-    if (isTouching) void this.page(b, 'Runtime.evaluate', { expression: 'document.activeElement !== document.body && document.activeElement?.scrollIntoViewIfNeeded?.()' })
+    // 키보드·알림으로 화면이 낮아져도 쓰던 칸이 보이게. 다른 곳을 내려 보던 중이면 그 자리에 둔다
+    if (wasSeen) void wasSeen.then((r) => r?.result?.value === true && b.page === session && this.page(b, 'Runtime.evaluate', { expression: 'document.activeElement?.scrollIntoViewIfNeeded?.()' }))
     return started
   }
 

@@ -9,7 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useOffice } from '@/store'
 import { browserOwner, OwnerBadge, OwnerIcon } from './BrowserOwner'
 import { DoneButton } from './BrowserStatus'
-import { closeRoomBrowser, isGuardedWait, isInRoomOf, isMyTurn, isTalkingWith, openBrowserPane, useBrowserPane } from './browserStore'
+import { closeRoomBrowser, isElsewhere, isGuardedWait, isInRoomOf, isMyTurn, isTalkingWith, openBrowserPane, useBrowserPane } from './browserStore'
 
 // 브라우저 칸이 안 보일 때 본문 맨 위 한 줄: 바깥 창으로 꺼내 두었거나 로그인·결제 칸에서 기다리면 어느 화면에서나, 그냥 쓰는 중이면 그 직원과 대화할 때만.
 // 앞에 얼굴·방 표시와 '직원 브라우저'·'방 브라우저'를 붙여 어느 쪽인지 가른다. 방 브라우저는 그 방 안에서는 입력칸 위 표시(RoomScreenBar)가 대신한다
@@ -62,7 +62,8 @@ export function BrowserBand() {
           <OwnerBadge id={row.id} />
           <span className="min-w-0 flex-[1_1_150px] font-semibold break-keep [overflow-wrap:anywhere]">{t(text, { name: row.kind === 'secret' && row.staff ? row.staff : owner.name, staff: row.staff ?? '' })}</span>
           {(row.kind === 'waiting' || (row.kind === 'window' && owner.kind === 'staff')) && <DoneButton id={row.id} owner={owner} state={states.find((b) => b.staffId === row.id)} />}
-          {owner.kind === 'room' && (row.kind === 'window' || row.kind === 'free') && (
+          {/* 다른 기기에서 조작 중이면 여기서 닫을 수 없다 */}
+          {owner.kind === 'room' && (row.kind === 'window' || row.kind === 'free') && !isElsewhere(states.find((b) => b.staffId === row.id)) && (
             <Button size="sm" variant="secondary" onClick={() => void closeRoomBrowser(row.id)}>
               {t('browserView.room.close')}
             </Button>
