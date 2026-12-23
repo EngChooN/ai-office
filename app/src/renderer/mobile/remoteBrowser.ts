@@ -1,7 +1,7 @@
 // 휴대폰의 window.officeBrowser: PC 창과 같은 모양을 셸의 browser 메시지(POST /v2/browser)로 만든다.
 // 그림은 한 장을 다 받은 뒤 다음 장을 묻고(가장 새 것만 온다), 누르기·밀기는 묶어서 한 번에 하나씩 보낸다.
 // DOM·React를 쓰지 않는다 — 안내·복사는 handlers로 받는다 (scripts/browserPhone.test.mts)
-import type { BrowserFrame, BrowserInput, BrowserOpened, BrowserSelect, BrowserTyping, BrowserViewState, OfficeBrowserApi, PaneSize, PhoneBrowserView } from '../../shared/browserView.ts'
+import type { BrowserElement, BrowserFrame, BrowserInput, BrowserOpened, BrowserSelect, BrowserTyping, BrowserViewState, OfficeBrowserApi, PaneSize, PhoneBrowserView } from '../../shared/browserView.ts'
 import { t } from '../../shared/i18n/index.ts'
 import type { Bridge, BridgeError } from './bridge.ts'
 
@@ -198,6 +198,8 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
       history: async (staffId) => ((await press('history', staffId)) as Awaited<ReturnType<OfficeBrowserApi['history']>>) ?? [],
       dialog: async (staffId, isAccepted, text) => void (await press('dialog', staffId, isAccepted, ...(text === undefined ? [] : [text]))),
       choose: async (staffId, index) => void (await press('choose', staffId, index)),
+      // 가리키는 동안 여러 번 묻는다 — 못 읽어도 매번 알리지 않는다
+      element: async (staffId, at) => (await call('element', staffId, at).catch(() => null)) as BrowserElement | null,
       async copy(staffId) {
         const text = await press('copy', staffId)
         if (typeof text !== 'string') return

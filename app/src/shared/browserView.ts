@@ -100,6 +100,19 @@ export interface BrowserSelect {
   height: number
 }
 
+/** 가리킨 요소. 입력칸에 적힌 내용은 담지 않는다 */
+export interface BrowserElement {
+  /** 테두리 자리 (그림 안 비율, 화면 밖은 잘라 냄) */
+  box: { x: number; y: number; width: number; height: number }
+  /** 실제 크기 (CSS px) */
+  size: { width: number; height: number }
+  /** 태그와 이름표 (예 button#save.primary) */
+  name: string
+  selector: string
+  /** 보이는 글. 입력칸이면 칸 이름 */
+  text: string
+}
+
 export type BrowserNav = { to: 'back' | 'forward' | 'reload' } | { to: 'url'; url: string } | { to: 'entry'; id: number }
 export type BrowserTabAction = { do: 'new' } | { do: 'show' | 'close'; id: string }
 
@@ -137,6 +150,8 @@ export interface OfficeBrowserApi {
   history(staffId: string): Promise<BrowserPageEntry[]>
   dialog(staffId: string, isAccepted: boolean, text?: string): Promise<void>
   choose(staffId: string, index: number): Promise<void>
+  /** 요소 지정: 가리킨 자리(그림 안 비율)의 요소. 페이지를 누르지 않는다. 없거나 못 읽으면 null */
+  element(staffId: string, at: { x: number; y: number }): Promise<BrowserElement | null>
   /** 휴대폰에만: 누른 뒤 글을 받을 칸이 있는지 */
   onTyping?(cb: (typing: BrowserTyping) => void): () => void
   /** 페이지에서 고른 글을 이 기기의 클립보드로 */

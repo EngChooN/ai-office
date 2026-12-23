@@ -36,6 +36,7 @@ function setup() {
     history: async () => [],
     answerDialog: note('dialog'),
     choose: note('choose'),
+    element: async (...args: unknown[]) => (note('element')(...args), null),
     selectedText: async () => '고른 글',
     input: (_id: string, e: BrowserInput) => void inputs.push(e),
     typing: async () => 'password' as const,
@@ -134,6 +135,13 @@ test('직접 열기·화면 크기: 그 휴대폰 이름으로 전하고 모르�
   await relay.call('p1', 'look', ['s1', { set: 'zoom', to: 'in' }])
   assert.deepEqual(calls, [['start', 's1', 'phone:p1'], ['look', 's1', { set: 'device', to: 'tablet' }, 'phone:p1'], ['look', 's1', { set: 'zoom', to: 'in' }, 'phone:p1']])
   for (const bad of [{ set: 'zoom', to: 'mobile' }, { set: 'device', to: 'tv' }, { set: 'x', to: 'in' }, null]) await assert.rejects(relay.call('p1', 'look', ['s1', bad]))
+})
+
+test('요소 지정: 그 휴대폰 이름으로 묻고 자리는 그림 안으로 맞춘다', async () => {
+  const { relay, calls } = setup()
+  assert.equal(await relay.call('p1', 'element', ['s1', { x: 0.5, y: 7, z: 1 }]), null)
+  assert.deepEqual(calls, [['element', 's1', { x: 0.5, y: 1 }, 'phone:p1']])
+  for (const bad of [null, { x: '1', y: 0 }, { x: 1 }]) await assert.rejects(relay.call('p1', 'element', ['s1', bad]))
 })
 
 test('파일 고르기는 휴대폰에 안내만, 고르기 목록은 조작 중인 휴대폰에만', async () => {

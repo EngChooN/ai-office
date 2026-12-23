@@ -9,7 +9,7 @@ import { LayerProvider } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { keepNewer, useDraft } from '@/lib/drafts'
+import { appendText, keepNewer, useDraft } from '@/lib/drafts'
 import { handleComposerKey } from '@/lib/composerKeys'
 import { BrowserBand } from './browserPane/BrowserBand'
 import { ComposerHintLine, keyHintProps, ReplyBarLine, useFitPlaceholder } from './talkKit'
@@ -158,6 +158,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   /** 직원이 지금 쓰고 있는 답 글 (글자가 나오는 대로) */
   const writingText = useOffice((s) => (s.selectedId ? s.drafts[s.selectedId] : undefined))
   const setStaffDraft = useOffice((s) => s.setStaffDraft)
+  /** 입력칸으로 가라는 부탁을 받았다 — 막 연 패널은 기록을 읽는 동안 칸이 잠겨 있어, 풀리면 다시 간다 */
+  const wantsComposer = useRef(false)
   const focusComposer = useCallback(
     () =>
       requestAnimationFrame(() => {
@@ -170,9 +172,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   useEffect(() => {
     if (!staffDraft || staffDraft.staffId !== staff.id) return
     const text = staffDraft.text
-    if (text) setDraft((prev) => (!prev.trim() ? text : prev.includes(text) ? prev : `${prev.trimEnd()}\n${text}`))
+    if (text) setDraft((prev) => appendText(prev, text))
     setTab('work')
     setStaffDraft(null)
+    wantsComposer.current = true
     focusComposer()
   }, [staffDraft, staff.id, setStaffDraft])
 
@@ -189,6 +192,11 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const logScrollRef = useRef<HTMLDivElement>(null)
   const history = useStaffRecord(staff.id, isHired, staff.costUsd, logScrollRef)
   const isFirstLoading = history.logs === undefined && !history.isFirstFailed
+  useEffect(() => {
+    if (isFirstLoading || !wantsComposer.current) return
+    wantsComposer.current = false
+    focusComposer()
+  }, [isFirstLoading, staffDraft, focusComposer])
   // 칸이 좁으면(폰에서 '끝나면 보내기 ▾'가 같이 있을 때·긴 이름·게임 테마) 키 안내 → 이름 → '지시하기' 순으로 줄인다
   const composerPhFull = t('v2staff.composer.ph', { name: staff.name })
   const composerPh = useFitPlaceholder(composerEl, [...new Set([keyHintProps(composerPhFull).placeholder, composerPhFull, t('v2staff.composer.phShort')])])

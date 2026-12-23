@@ -350,3 +350,71 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 
     live.dispose()
   }
 })
+
+const PICK_PAGE = `<!doctype html><title>고르기</title><style>body{margin:0;height:3000px}button,input,iframe,x-box,textarea{position:absolute;margin:0;border:0;padding:0}</style>
+<button id="save" class="primary big wide" style="left:40px;top:60px;width:120px;height:36px" onclick="document.title='눌림'"> 저장  <b>하기</b></button>
+<input id="pw" type="password" aria-label="비밀번호" value="secret9" style="left:40px;top:120px;width:200px;height:30px">
+<div id="form" style="position:absolute;left:20px;top:160px;width:300px;height:80px">메모<textarea style="left:60px;top:10px;width:100px;height:30px">secret9</textarea><p contenteditable>secret9</p><script>1</script></div>
+<iframe srcdoc="<style>body{margin:0}</style><a class=in style='position:absolute;left:10px;top:10px;width:80px;height:20px'>안쪽</a>" style="left:40px;top:260px;width:200px;height:60px"></iframe>
+<x-box style="left:40px;top:340px;width:100px;height:30px"></x-box><script>document.querySelector('x-box').attachShadow({mode:'open'}).innerHTML='<i style="display:block;height:30px">그림자</i>'</script>
+<ul style="position:absolute;top:1500px;margin:0;left:0"><li>하나<li>둘</ul><select style="position:absolute;top:1600px;left:0;width:200px;height:40px"><option>가<option>나</select>`
+
+const REAL = findChrome()
+test('요소 지정(진짜 크롬): 배율·화면 크기·내려 본 자리에서도 테두리가 맞고, 누르지 않으며, 입력칸에 적힌 글은 담지 않는다', { skip: !REAL && '크롬 없음', timeout: 60_000 }, async () => {
+  const server = http.createServer((_q, r) => void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PICK_PAGE)).listen(0, '127.0.0.1')
+  await new Promise((r) => server.once('listening', r))
+  let size = { width: 0, height: 0 }
+  let select: { y: number; options: unknown[] } | null = null
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => REAL)
+  const until = async (ok: () => unknown) => {
+    for (let i = 0; i < 400; i++) {
+      if (await ok()) return
+      await new Promise((r) => setTimeout(r, 25))
+    }
+    assert.fail('기다려도 되지 않음')
+  }
+  const at = (x: number, y: number) => live.element('a', { x: x / size.width, y: y / size.height })
+  try {
+    live.watch('a', { width: 1000, height: 800, scale: 1 })
+    assert.equal(await live.start('a'), 'ok')
+    await until(() => size.width === 1000) // 탭에 붙은 뒤에 옮긴다
+    await live.nav('a', { to: 'url', url: `http://127.0.0.1:${(server.address() as { port: number }).port}/` })
+    await until(async () => (await at(50, 70))?.name === 'button#save.primary.big')
+    const looks = [
+      [1000, () => {}],
+      [667, () => ['in', 'in', 'in'].forEach(() => live.look('a', { set: 'zoom', to: 'in' }))],
+      [390 / 1.5, () => live.look('a', { set: 'device', to: 'mobile' })],
+      [390, () => live.look('a', { set: 'zoom', to: 'reset' })],
+      [820, () => live.look('a', { set: 'device', to: 'tablet' })],
+    ] as const
+    for (const [width, change] of looks) {
+      change()
+      await until(() => Math.abs(size.width - width) <= 1)
+      // 새 크기로 배치가 끝날 때까지
+      let el = await at(50, 70)
+      await until(async () => ((el = await at(50, 70)), el && Math.abs(el.box.x * size.width - 40) < 0.01))
+      assert.deepEqual([Math.round(el!.box.y * size.height), Math.round(el!.box.width * size.width), Math.round(el!.box.height * size.height)], [60, 120, 36], `폭 ${width}`)
+      assert.deepEqual([el!.size, el!.selector, el!.text], [{ width: 120, height: 36 }, '#save', '저장 하기'])
+    }
+    assert.deepEqual([(await at(50, 130))?.text, (await at(25, 230))?.text], ['비밀번호', '메모'])
+    const inner = await at(60, 275)
+    assert.deepEqual([inner?.text, Math.round(inner!.box.x * size.width), Math.round(inner!.box.y * size.height)], ['안쪽', 50, 270])
+    assert.equal((await at(50, 350))?.name, 'i')
+    live.input('a', { kind: 'wheel', x: 0.9, y: 0.5, dx: 0, dy: 1400, modifiers: 0 })
+    await until(async () => (await at(60, 105))?.name === 'li')
+    assert.match((await at(60, 105))!.selector, /li:nth-of-type\(1\)$/)
+    // 내려 본 자리의 고르기 칸도 열린다
+    live.input('a', { kind: 'mouse', type: 'down', x: 60 / size.width, y: 220 / size.height, button: 'left', buttons: 1, clicks: 1, modifiers: 0 })
+    await until(() => select)
+    assert.deepEqual([select!.options.length, Math.round(select!.y * size.height)], [2, 200])
+    // 가리키고 골라도 페이지는 눌리지 않는다. 안 보는 곳에는 답하지 않는다
+    assert.notEqual(live.states()[0].tabs[0].title, '눌림')
+    assert.equal(await live.element('a', { x: 0.5, y: 0.5 }, 'phone:1'), null)
+    live.give('a')
+    assert.ok(await at(60, 105))
+  } finally {
+    await live.remove('a')
+    live.dispose()
+    server.close()
+  }
+})

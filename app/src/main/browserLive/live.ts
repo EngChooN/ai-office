@@ -1,8 +1,9 @@
 import crypto from 'node:crypto'
 import { keepCookieCopy } from './cookieCopy.ts'
-import type { BrowserDevice, BrowserDialog, BrowserFrame, BrowserInput, BrowserLook, BrowserNav, BrowserOpened, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
+import type { BrowserDevice, BrowserDialog, BrowserElement, BrowserFrame, BrowserInput, BrowserLook, BrowserNav, BrowserOpened, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
 import { nextZoom, ownDevice, PC_VIEWER, toWebUrl } from '../../shared/browserView.ts'
 import { findChrome, launchChrome, type Chrome } from './chrome.ts'
+import { elementScript, readElement } from './element.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
 import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
@@ -295,6 +296,15 @@ export class BrowserLive {
       arguments: [{ value: Math.trunc(index) }],
       userGesture: true,
     })
+  }
+
+  /** 요소 지정. 읽기만 하므로 직원 차례에도 되지만, 이 화면을 보고 있는 곳에만 답한다 */
+  async element(staffId: string, at: { x: number; y: number }, viewer = PC_VIEWER): Promise<BrowserElement | null> {
+    const b = this.browsers.get(staffId)
+    if (!b || b.place !== 'inside' || b.dialog || this.viewers.get(viewer)?.staffId !== staffId) return null
+    const { width, height } = b.frameSize
+    const r = await this.page(b, 'Runtime.evaluate', { expression: elementScript(at.x * width, at.y * height), returnByValue: true, timeout: 500 })
+    return readElement(r?.result?.value, { width, height })
   }
 
   async selectedText(staffId: string, viewer = PC_VIEWER): Promise<string> {
@@ -671,7 +681,9 @@ export class BrowserLive {
 
   /** 누른 자리가 고르기 칸이면 목록을 앱 화면에 넘기고 true */
   private async openSelect(b: StaffBrowser, x: number, y: number): Promise<boolean> {
-    const at = await this.page(b, 'DOM.getNodeForLocation', { x: Math.round(x), y: Math.round(y), includeUserAgentShadowDOM: false })
+    // 이 명령만 화면이 아니라 문서 맨 위에서 잰 자리를 받는다 — 내려 본 만큼 더한다
+    const view = (await this.page(b, 'Page.getLayoutMetrics'))?.cssVisualViewport
+    const at = await this.page(b, 'DOM.getNodeForLocation', { x: Math.round(x + (view?.pageX ?? 0)), y: Math.round(y + (view?.pageY ?? 0)), includeUserAgentShadowDOM: false })
     if (!at?.backendNodeId) return false
     const node = await this.page(b, 'DOM.resolveNode', { backendNodeId: at.backendNodeId })
     const objectId = node?.object?.objectId

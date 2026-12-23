@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, ExternalLinkIcon, GlobeIcon, LockIcon, Maximize2Icon, Minimize2Icon, PencilLineIcon, RotateCwIcon, XIcon } from 'lucide-react'
-import { toWebUrl, type BrowserPageEntry, type BrowserViewState } from '@shared/browserView'
+import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, ExternalLinkIcon, GlobeIcon, LockIcon, Maximize2Icon, Minimize2Icon, PencilLineIcon, RotateCwIcon, SquareMousePointerIcon, XIcon } from 'lucide-react'
+import { toWebUrl, type BrowserElement, type BrowserPageEntry, type BrowserViewState } from '@shared/browserView'
 import { t } from '@shared/i18n'
 import type { Staff } from '@shared/types'
 import { addDraftFiles } from '@/components/attachments'
@@ -8,6 +8,7 @@ import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { copyText } from '@/lib/copyText'
+import { appendText, readDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
@@ -22,6 +23,8 @@ import { markTarget } from './mark'
 import { MarkLayer, type Shot } from './MarkLayer'
 import { PageView, pictureBox } from './PageView'
 import { PaneHandle, paneWidth, readRatio, usePaneFit } from './paneFit'
+import { elementNote } from './pick'
+import { PickLayer } from './PickLayer'
 import { TabBar } from './TabBar'
 
 /** 판이 이보다 좁으면 창으로 꺼내기·크게·표시해서 보내기를, 더 좁으면 앞으로까지 더보기로 옮긴다 */
@@ -54,6 +57,13 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
   const [hasFrame, setHasFrame] = useState(false)
   /** 표시하려고 멈춘 그림 (표시하는 동안만) */
   const [shot, setShot] = useState<Shot | null>(null)
+  /** 요소를 고르기 시작했을 때의 탭·주소·차례. 하나라도 바뀌면 고르기를 끝낸다 */
+  const [pickedAt, setPickedAt] = useState<string | null>(null)
+  const pageKey = state?.status === 'live' && state.place === 'inside' && !state.dialog ? [state.activeId, activeUrl(state), state.owner, state.controller].join(' ') : null
+  const isPicking = pickedAt !== null && pickedAt === pageKey && !shot
+  useEffect(() => {
+    if (!isPicking) setPickedAt(null)
+  }, [isPicking])
   const isCover = !!fit && (isFull || !fit.canSplit)
   // 휴대폰 뒤로 가기와 같은 규칙: 덮은 화면은 하나씩 접힌다
   useBackLayer(isCover, foldBrowserPane, 'panel')
@@ -88,16 +98,26 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
       showToast({ kind: 'err', title: t('browserView.mark.failed') })
     }
   }
+  const togglePick = () => setPickedAt(isPicking ? null : pageKey)
   const attachMark = (file: File) => {
+    addDraftFiles(markTarget(staff.id, useOffice.getState()).key, [file])
+    setShot(null)
+    goToInput('')
+  }
+  const attachElement = (el: BrowserElement) => {
+    const tab = state?.tabs.find((x) => x.id === state.activeId)
+    setPickedAt(null)
+    if (tab) goToInput(elementNote(el, tab))
+  }
+  /** 이 직원의 대화 입력칸으로 간다. 글이 있으면 쓰던 글 뒤에 붙인다 */
+  const goToInput = (text: string) => {
     const office = useOffice.getState()
     const target = markTarget(staff.id, office)
-    addDraftFiles(target.key, [file])
-    setShot(null)
     if (target.place === 'panel') {
       office.select(staff.id)
-      // 빈 글: 쓰던 글은 그대로 두고 대화 탭으로 옮겨 입력칸에 커서를 둔다
-      office.setStaffDraft({ staffId: staff.id, text: '' })
-    }
+      // 빈 글이면 쓰던 글은 그대로 두고 대화 탭으로 옮겨 입력칸에 커서를 둔다
+      office.setStaffDraft({ staffId: staff.id, text })
+    } else if (text) office.setChatDraft(appendText(readDraft(`chat:${office.chatRoom}:draft`, ''), text))
     // 입력칸을 덮고 있으면 비켜 준다 (PC에서 직원 패널은 덮이지 않는다)
     if (!isCover || (target.place === 'panel' && !isPhoneNow())) return
     if (fit.canSplit) useBrowserPane.setState({ isFull: false })
@@ -124,12 +144,13 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
       >
         <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-in) phone:rounded-none phone:pt-[env(safe-area-inset-top)] phone:pb-[env(safe-area-inset-bottom)]">
           <div inert={!!shot} className={cn('shrink-0', shot && 'opacity-50')}>
-            <ToolRow staff={staff} state={state} width={innerWidth} canExpand={fit.canSplit} isFull={isFull} onMark={canMark ? startMark : undefined} />
+            <ToolRow staff={staff} state={state} width={innerWidth} canExpand={fit.canSplit} isFull={isFull} onMark={canMark ? startMark : undefined} onPick={canMark && pageKey ? togglePick : undefined} isPicking={isPicking} />
             {state && <TabBar staffId={staff.id} state={state} isMine={isMine} />}
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <PageView staffId={staff.id} state={state} imgRef={imgRef} hasFrame={hasFrame} isHeld={!!shot} onFrame={() => ((lastAtRef.current = Date.now()), setHasFrame(true))}>
+            <PageView staffId={staff.id} state={state} imgRef={imgRef} hasFrame={hasFrame} isHeld={!!shot} isPicking={isPicking} onFrame={() => ((lastAtRef.current = Date.now()), setHasFrame(true))}>
               <PageNote staffId={staff.id} state={state} lastAt={lastAt} />
+              {isPicking && <PickLayer staffId={staff.id} imgRef={imgRef} canScroll={isMine} onClose={() => setPickedAt(null)} onPick={attachElement} />}
             </PageView>
             {/* 표시하는 동안에도 자리는 지킨다 — 페이지 칸 크기가 바뀌면 페이지가 다시 배치된다 */}
             <div className={cn('shrink-0', shot && 'invisible')}>
@@ -150,8 +171,8 @@ async function moveBrowser(staffId: string, place: BrowserViewState['place']) {
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : '') || url
 
-/** onMark가 없으면 지금은 표시할 그림이 없는 것 */
-function ToolRow({ staff, state, width, canExpand, isFull, onMark }: { staff: Staff; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean; onMark: (() => void) | undefined }) {
+/** onMark·onPick이 없으면 지금은 표시하거나 고를 화면이 없는 것 */
+function ToolRow({ staff, state, width, canExpand, isFull, onMark, onPick, isPicking }: { staff: Staff; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean; onMark: (() => void) | undefined; onPick: (() => void) | undefined; isPicking: boolean }) {
   const staffId = staff.id
   const isMine = isMyTurn(state) && state?.place === 'inside'
   const tab = state?.tabs.find((x) => x.id === state.activeId)
@@ -174,6 +195,11 @@ function ToolRow({ staff, state, width, canExpand, isFull, onMark }: { staff: St
       {tool(t('browserView.reload'), <RotateCwIcon />, () => nav('reload'), !isMine)}
       <Address key={state?.activeId} staffId={staffId} state={state} isMine={isMine} hasIcon={!isNarrow} />
       <LookMenu staffId={staffId} state={state} isMine={isMine} />
+      {!isTiny && (
+        <Button type="button" size="icon" variant={isPicking ? 'secondary' : 'ghost'} className="size-8 disabled:bg-transparent" disabled={!onPick} aria-pressed={isPicking} aria-label={t('browserView.pick')} title={t('browserView.pick')} onClick={onPick}>
+          <SquareMousePointerIcon className={isPicking ? 'text-primary' : undefined} />
+        </Button>
+      )}
       {!isNarrow && canPop && tool(t('browserView.popOut'), <ExternalLinkIcon />, () => void moveBrowser(staffId, 'window'))}
       {!isNarrow && canExpand && tool(fullLabel, isFull ? <Minimize2Icon /> : <Maximize2Icon />, toggleFull)}
       <PopMenu icon={<EllipsisIcon />} label={t('browserView.more')} opens="down" menuWidth={280} buttonClassName="size-8" isDisabled={!state}>
@@ -187,6 +213,11 @@ function ToolRow({ staff, state, width, canExpand, isFull, onMark }: { staff: St
             {IS_TOUCH && isMine && (
               <PopMenuItem icon={<CopyIcon />} onClick={() => (void window.officeBrowser?.copy(staffId), close())}>
                 {t('browserView.phone.copy')}
+              </PopMenuItem>
+            )}
+            {isTiny && onPick && (
+              <PopMenuItem icon={<SquareMousePointerIcon />} onClick={() => (close(), onPick())}>
+                {t('browserView.pick')}
               </PopMenuItem>
             )}
             {isNarrow && onMark && (

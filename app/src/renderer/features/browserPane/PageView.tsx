@@ -67,10 +67,11 @@ function useWatch(staffId: string, isOn: boolean, isHeld: boolean) {
   return ref
 }
 
-/** isHeld: 멈춘 그림에 표시하는 동안 — 페이지에 아무것도 보내지 않고 크기도 바꾸지 않는다 */
-export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; imgRef: RefObject<HTMLImageElement | null>; hasFrame: boolean; isHeld: boolean; onFrame: () => void; children?: ReactNode }) {
+/** isPicking: 요소를 고르는 동안 — 페이지에 누르기·글자를 보내지 않는다 (크기는 그대로 맞춘다).
+ *  isHeld: 멈춘 그림에 표시하는 동안 — 페이지에 아무것도 보내지 않고 크기도 바꾸지 않는다 */
+export function PageView({ staffId, state, imgRef, hasFrame, isHeld, isPicking, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; imgRef: RefObject<HTMLImageElement | null>; hasFrame: boolean; isHeld: boolean; isPicking: boolean; onFrame: () => void; children?: ReactNode }) {
   const isInside = state?.place === 'inside'
-  const isMine = isInside && isMyTurn(state) && !isHeld
+  const isMine = isInside && isMyTurn(state) && !isHeld && !isPicking
   /** 태블릿·모바일 크기는 칸과 모양이 달라 옆이 남는다 — 페이지 끝이 보이게 바탕을 달리한다 */
   const isFixed = Boolean(state?.device && state.device !== 'desktop')
   const boxRef = useWatch(staffId, Boolean(isInside && state.status === 'live'), isHeld)
@@ -252,7 +253,7 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
         </Button>
       )}
       {isMine && select && <SelectList select={select} area={selectArea()} onClose={() => (setSelect(null), !IS_TOUCH && typeRef.current?.focus())} />}
-      {state?.dialog && <PageDialog staffId={staffId} dialog={state.dialog} isMine={isMine} />}
+      {state?.dialog && <PageDialog staffId={staffId} dialog={state.dialog} isMine={isInside && isMyTurn(state) && !isHeld} />}
       {children}
     </div>
   )

@@ -134,6 +134,7 @@ const browser: OfficeBrowserApi = {
   history: (staffId) => ipcRenderer.invoke('browserView:history', staffId),
   dialog: (staffId, isAccepted, text) => ipcRenderer.invoke('browserView:dialog', staffId, isAccepted, text),
   choose: (staffId, index) => ipcRenderer.invoke('browserView:choose', staffId, index),
+  element: (staffId, at) => ipcRenderer.invoke('browserView:element', staffId, at),
   copy: (staffId) => ipcRenderer.invoke('browserView:copy', staffId),
   input: (staffId, input) => ipcRenderer.send('browserView:input', staffId, input),
 }

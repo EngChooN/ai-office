@@ -59,6 +59,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
   handle('history', (staffId: string) => live.history(staffId))
   handle('dialog', (staffId: string, isAccepted: boolean, text?: string) => live.answerDialog(staffId, isAccepted === true, text))
   handle('choose', (staffId: string, index: number) => live.choose(staffId, index))
+  handle('element', (staffId: string, at: { x: number; y: number }) => (Number.isFinite(at?.x) && Number.isFinite(at.y) ? live.element(staffId, at) : null))
   handle('copy', async (staffId: string) => {
     const text = await live.selectedText(staffId)
     if (text) clipboard.writeText(text)

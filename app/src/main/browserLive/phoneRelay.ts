@@ -34,7 +34,7 @@ interface Phone {
   poll: number
 }
 
-type Live = Pick<BrowserLive, 'states' | 'watch' | 'start' | 'look' | 'take' | 'give' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'selectedText' | 'input' | 'typing'>
+type Live = Pick<BrowserLive, 'states' | 'watch' | 'start' | 'look' | 'take' | 'give' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'element' | 'selectedText' | 'input' | 'typing'>
 
 const wrong = () => new InvalidArgsError('브라우저 요청의 값이 맞지 않아요')
 const obj = (v: unknown) => {
@@ -142,6 +142,10 @@ export class PhoneRelay {
         return this.live.answerDialog(staffId, args[1] === true, args[2] == null ? undefined : str(args[2], 20_000), viewer)
       case 'choose':
         return this.live.choose(staffId, num(args[1], -1, 500), viewer)
+      case 'element': {
+        const at = obj(args[1])
+        return this.live.element(staffId, { x: num(at.x, 0, 1), y: num(at.y, 0, 1) }, viewer)
+      }
       case 'copy':
         return this.live.selectedText(staffId, viewer)
       case 'input':
