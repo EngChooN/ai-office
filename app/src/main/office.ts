@@ -103,7 +103,7 @@ import { canReopen, isShownInThread, threadTaskIdOf, unreadByTask } from '../sha
 import { recordBashWrite, recordWrite, WrittenStore, writtenWaitReason } from '../shared/writtenFiles'
 import { buildStaffActivity } from '../shared/staffActivity'
 import { bubbleText, canMerge, finishPlan, stripPosted, type MidBubble } from '../shared/midReply'
-import { doneCount, isSameSent, parseSteps, type CancelSentResult, type SentItem, type SentRef, type WorkStep, type WorkSteps } from '../shared/workSteps.ts'
+import { doneCount, isSameSent, parseSteps, type CancelSentResult, type LiveSteps, type SentItem, type SentRef, type WorkStep, type WorkSteps } from '../shared/workSteps.ts'
 import { clampRecordLimit, pageLogs, RECORD_PAGE, RECORD_RECENT } from '../shared/recordLogs'
 import { answersText } from '../shared/chatApproval'
 import { claudeModelLabel, codexModelName } from '../shared/modelNames.ts'
@@ -313,6 +313,19 @@ interface CancelJob {
   run: Promise<CancelSentResult>
   isConfirmed: boolean
 }
+/** 진행 중인 단계 카드 한 장 */
+interface StepCard {
+  chatId: number
+  room: string
+  logId: number
+  items: WorkStep[]
+  /** 목록이 마지막으로 바뀐 시각 */
+  at: number
+  workId: string
+  taskId?: string
+}
+/** 단계 카드 뒤로 글이 이만큼 쌓이면 새로 올린다 (화면이 처음 불러오는 양보다 적게) */
+const STEPS_BURIED = 100
 /** 지시 하나가 하는 업무 카드 */
 const cardIdOf = (o: Origin) => (o.kind === 'task' ? o.taskId : o.kind === 'delegate' ? o.parentCardId : o.cardId)
 
@@ -941,7 +954,7 @@ export class Office extends EventEmitter<{
     const statusSince = seen && seen.status === s.status ? seen.since : Date.now()
     if (seen?.since !== statusSince) this.statusSeen.set(s.id, { status: s.status, since: statusSince })
     const todayDone = db.resultCountBetween(s.id, startOfDay(new Date()), Date.now() + 1)
-    return Object.assign(s, { stats: this.statsOf(s.id), meetingId: meeting?.id ?? null, labIds, statusSince, todayDone, progress: this.progressOf(s), sent: this.sentOf(s.id), queuedTaskIds: this.queuedTaskIdsOf(s.id), praise: this.praise[s.id], unreadReports: unreadOf(this.unreadReports, s.id), isAutonomous: this.isAutonomous(s.id), awaitingTeam: this.isAwaitingTeamOf(s) }) as Staff
+    return Object.assign(s, { stats: this.statsOf(s.id), meetingId: meeting?.id ?? null, labIds, statusSince, todayDone, progress: this.progressOf(s), sent: this.sentOf(s.id), liveSteps: this.liveStepsOf(s.id), queuedTaskIds: this.queuedTaskIdsOf(s.id), praise: this.praise[s.id], unreadReports: unreadOf(this.unreadReports, s.id), isAutonomous: this.isAutonomous(s.id), awaitingTeam: this.isAwaitingTeamOf(s) }) as Staff
   }
 
   /** 차례를 기다리는 업무 카드 (대기열 + 인터넷 대기로 보관한 대기열) — 진행 중 칸이지만 아직 하지 않는 카드 */
@@ -1911,10 +1924,12 @@ export class Office extends EventEmitter<{
       text = this.withLeadNotes(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
       const withdrew = this.withdrawApprovals(staffId) && !parseSlash(text)
-      // 끊긴 턴은 완료 처리를 거치지 않는다 — 하던 일의 단계 카드를 여기서 닫고, 새 단계는 끼어든 지시의 방에 새 카드로
-      this.endSteps(staffId)
-      const follow = this.origins.get(staffId)?.find((o) => o.sendId === sendId)
+      // 끊긴 턴은 완료 처리를 거치지 않는다 — 다른 일·다른 방에서 끼어들었으면 하던 일의 단계 카드를 여기서 닫고, 같은 일에 더한 지시면 그 카드를 이어 쓴다.
+      // 같은 리더가 또 끼어든 지시는 앞 지시 하나로 합쳐 뒀으니 그 지시를 따른다
+      const mine = this.origins.get(staffId) ?? []
+      const follow = mine.find((o) => o.sendId === sendId) ?? (origin?.kind === 'delegate' ? mine.find((o) => o.kind === 'delegate' && o.leadId === origin.leadId) : undefined)
       if (follow?.room !== undefined) this.stepsOrigin.set(staffId, follow)
+      this.turnSteps(staffId)
       await this.manager.interrupt(staffId, { text: withdrew ? `${t('staff.msg.withdrawn')}\n\n${text}` : text, attachments, id: sendId })
       return
     }
@@ -1995,7 +2010,9 @@ export class Office extends EventEmitter<{
     this.closeCanceledWork(staffId, origin)
     this.markCanceled(staffId, origin, isStarted)
     if (how !== 'queued') {
-      this.endSteps(staffId) // 끊긴 턴의 단계 카드 — 남은 일은 새 카드로
+      if (this.stepsOrigin.get(staffId) === origin) this.stepsOrigin.delete(staffId)
+      if (rest.length) this.turnSteps(staffId) // 남은 일이 단계 카드의 그 일이면 이어 쓰고, 아니면 닫는다
+      else this.endSteps(staffId)
       // 줄 선 말은 엔진이 이어서 답한다. 끊기는 턴에 함께 있던 일만 안내를 보내 이어 가게 한다
       const behind = this.manager.backlog(staffId)
       const cut = isStarted ? rest.filter((o) => current.includes(o)) : rest.slice(0, Math.max(0, rest.length - behind))
@@ -2057,7 +2074,7 @@ export class Office extends EventEmitter<{
   // ── 단계 카드 ─────────────────────────────────────────
 
   /** 지금 일의 단계 카드 (직원마다 한 장) — 목록이 바뀌면 같은 글·기록을 고친다 */
-  private stepCards = new Map<string, { chatId: number; logId: number; items: WorkStep[] }>()
+  private stepCards = new Map<string, StepCard>()
 
   /** 끼어든 지시 — 받은 일 맨 앞(원래 일)의 방이 아니라 이 지시의 방에 단계 카드를 올린다 */
   private stepsOrigin = new Map<string, Origin>()
@@ -2068,26 +2085,55 @@ export class Office extends EventEmitter<{
     this.cardForChatWork(staffId)
     const doing = items.find((x) => x.state === 'doing')
     if (doing) this.patch(staffId, { activity: doing.text })
+    const at = Date.now()
     const cur = this.stepCards.get(staffId)
-    if (cur && this.saveSteps(staffId, { ...cur, items }, true)) return
-    const steps: WorkSteps = { items, isLive: true }
-    // 대화로 시킨 일이면 그 방에도 보이고, 보드·기획에서 맡은 일이면 중간 글처럼 업무 대화방에만
+    // 카드를 올린 뒤 글이 많이 쌓였으면 새로 올린다 — 옛 글에 묻혀 있으면 화면이 불러오지 않은 채라 끝난 뒤 카드가 안 보인다
+    if (cur && (db.logCountAfter(staffId, cur.logId) > STEPS_BURIED || db.chatCountAfter(cur.room, cur.chatId) > STEPS_BURIED)) this.closeSteps(staffId, cur)
+    else if (cur && this.saveSteps(staffId, { ...cur, items, at }, true)) return
+    const { taskId, workId, room, isAsked } = this.stepsPlaceOf(staffId)
+    const steps: WorkSteps = { items, isLive: true, workId, at }
+    const m = this.postChat(staffId, this.stepsText(items), undefined, undefined, room, false, { steps, ...(taskId ? { taskId, ...(isAsked ? {} : { threadOnly: true as const }) } : {}) })
+    const entry = this.log(staffId, 'tool', this.stepsLogText(items), undefined, undefined, { steps })
+    this.stepCards.set(staffId, { chatId: m.id, room, logId: entry.id, items, at, workId, taskId })
+  }
+
+  /** 지금 하는 일의 단계 카드를 올릴 방과 이어진 업무 */
+  private stepsPlaceOf(staffId: string) {
     const current = this.currentOrigins(staffId)
     const picked = this.stepsOrigin.get(staffId)
     const follow = picked && current.includes(picked) ? picked : undefined
     const followCard = follow && (cardIdOf(follow) ?? (follow.chatId ? db.getChat(follow.chatId)?.linkedTask?.taskId : undefined))
-    const taskId = follow ? this.threadMetaOf(followCard).taskId : this.threadTaskOf(staffId)
-    const isAsked = (follow ? [follow] : current).some((o) => o.kind === 'chat')
-    const m = this.postChat(staffId, this.stepsText(items), undefined, undefined, follow ? this.roomForOrigins(staffId, [follow]) : this.roomOf(staffId), false, { steps, ...(taskId ? { taskId, ...(isAsked ? {} : { threadOnly: true as const }) } : {}) })
-    const entry = this.log(staffId, 'tool', this.stepsLogText(items), undefined, undefined, { steps })
-    this.stepCards.set(staffId, { chatId: m.id, logId: entry.id, items })
+    // 리더가 끼어든 지시는 하던 업무에 더한 것 — 리더 쪽 카드가 따로 생겼어도 단계는 하던 업무의 것이다
+    const taskId = follow && follow.kind !== 'delegate' ? this.threadMetaOf(followCard).taskId : this.threadTaskOf(staffId)
+    const said = follow ?? current[0]
+    return {
+      taskId,
+      workId: taskId ?? `say:${said?.chatId ?? ''}:${said?.logId ?? said?.sendId ?? ''}`,
+      room: follow ? this.roomForOrigins(staffId, [follow]) : this.roomOf(staffId),
+      // 대화로 시킨 일이 아니면(보드·기획·리더 지시) 중간 글처럼 업무 대화방 글로 센다 — 단체방은 단계 카드만 골라 함께 보인다
+      isAsked: (follow ? [follow] : current).some((o) => o.kind === 'chat'),
+    }
+  }
+
+  /** 화면이 맨 아래에 그릴 진행 중 단계 카드 */
+  private liveStepsOf(staffId: string): LiveSteps | undefined {
+    const c = this.stepCards.get(staffId)
+    return c && { chatId: c.chatId, room: c.room, logId: c.logId, taskId: c.taskId, steps: { items: c.items, isLive: true, workId: c.workId, at: c.at } }
+  }
+
+  /** 턴이 끼어든 지시로 바뀐다 — 같은 방의 같은 일이면 단계 카드를 이어 쓰고, 다른 일·다른 방이면 닫는다 */
+  private turnSteps(staffId: string) {
+    const cur = this.stepCards.get(staffId)
+    if (!cur) return
+    const place = this.stepsPlaceOf(staffId)
+    if (place.workId !== cur.workId || place.room !== cur.room) this.closeSteps(staffId, cur)
   }
 
   private stepsLogText = (items: readonly WorkStep[]) => tk('steps.log', { done: doneCount(items), total: items.length })
   private stepsText = (items: readonly WorkStep[]) => tr('steps.log', { done: doneCount(items), total: items.length })
 
-  private saveSteps(staffId: string, card: { chatId: number; logId: number; items: WorkStep[] }, isLive: boolean) {
-    const steps: WorkSteps = { items: card.items, isLive }
+  private saveSteps(staffId: string, card: StepCard, isLive: boolean) {
+    const steps: WorkSteps = { items: card.items, isLive, workId: card.workId, at: card.at }
     const text = this.stepsText(card.items)
     if (!db.updateChatText(card.chatId, text)) return false
     const m = db.updateChatMeta(card.chatId, (meta) => ({ ...meta, steps }))
@@ -2095,6 +2141,7 @@ export class Office extends EventEmitter<{
     const entry = db.updateLog(staffId, card.logId, { steps, text, textI18n: this.stepsLogText(card.items) })
     if (entry) this.emit('log', entry)
     this.stepCards.set(staffId, card)
+    this.scheduleEmit()
     return true
   }
 
@@ -2102,9 +2149,13 @@ export class Office extends EventEmitter<{
   private endSteps(staffId: string) {
     this.stepsOrigin.delete(staffId)
     const cur = this.stepCards.get(staffId)
-    if (!cur) return
-    this.saveSteps(staffId, cur, false)
+    if (cur) this.closeSteps(staffId, cur)
+  }
+
+  private closeSteps(staffId: string, card: StepCard) {
+    this.saveSteps(staffId, card, false)
     this.stepCards.delete(staffId)
+    this.scheduleEmit()
   }
 
   /** 중단된 직원의 업무 카드는 할 일로 되돌리고, 기획 하위 업무였으면 기획도 멈춰 둔다 (다음 단계가 저절로 시작되지 않게) */

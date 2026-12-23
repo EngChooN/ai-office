@@ -1084,10 +1084,12 @@ if (params.get('group') === '1') {
 // steps=1: 단계 카드 · 보낸 말 취소 · 중지 버튼 (개발팀 방 room=t1)
 if (params.get('steps') === '1') {
   const items = [{ text: '화면 고칠 곳 찾기', state: 'done' as const }, { text: '버튼과 카드 고치기', state: 'doing' as const }, { text: '확인하고 보고하기', state: 'todo' as const }]
+  const steps = { items, isLive: true, workId: 'say:9801:', at: now - min }
   chat.push({ id: 9801, ts: now - 2 * min, from: 'me', text: '@정리드 @최가독 로그인 화면을 고쳐 주세요', room: 't1', deliveries: [{ staffId: 's1', state: 'received' }, { staffId: 's3', state: 'canceled', isStarted: true }] })
-  chat.push({ id: 9802, ts: now - min, from: 's1', text: '업무 단계', room: 't1', steps: { items, isLive: true } })
+  chat.push({ id: 9802, ts: now - min, from: 's1', text: '업무 단계', room: 't1', steps })
   const s1 = staff[0]
   s1.sent = [{ chatId: 9801, isStarted: true }]
+  s1.liveSteps = { chatId: 9802, room: 't1', logId: 9802, steps }
   s1.progress = { state: 'working', text: '로그인 화면을 고쳐 주세요', room: 't1', chatId: 9801, queued: 0 } as unknown as NonNullable<Staff['progress']>
   // 둘째 직원: 긴 작업 글 + 줄 선 일 — [중지]가 밀리지 않는지
   const s2 = staff.find((x) => x.name === '임안드')

@@ -499,6 +499,12 @@ export function updateLog(staffId: string, id: number, patch: EntryExtra & { tex
   return next
 }
 
+/** 이 기록 뒤에 쌓인 그 직원의 기록 수 */
+export const logCountAfter = (staffId: string, id: number) => get<{ n: number }>('SELECT COUNT(*) n FROM log WHERE staff_id = ? AND id > ?', staffId, id)?.n ?? 0
+
+/** 이 글 뒤에 같은 방에 쌓인 글 수 */
+export const chatCountAfter = (room: string, id: number) => get<{ n: number }>("SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ? AND id > ?", room, id)?.n ?? 0
+
 /** 시작 전에 회수한 지시의 기록을 지운다 — 지운 기록 */
 export function takeLog(staffId: string, id: number): LogEntry | undefined {
   const cur = logOfStaff(staffId, id)

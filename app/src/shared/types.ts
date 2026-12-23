@@ -11,7 +11,7 @@ import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
 import type { AutoApproveConfig, AutoKind } from './autoApprove'
 import type { StaffCommand } from './slashCommands'
-import type { CancelSentResult, SentItem, SentRef, WorkSteps } from './workSteps'
+import type { CancelSentResult, LiveSteps, SentItem, SentRef, WorkSteps } from './workSteps'
 import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
 import type { PlanHoldState } from './planHold'
@@ -279,6 +279,8 @@ export interface Staff {
   progress?: StaffProgress | null
   /** 지금 취소할 수 있는 보낸 말 (대표가 보낸 것만, 없으면 생략) — main이 채운다 */
   sent?: SentItem[]
+  /** 지금 진행 중인 일의 단계 카드 (없으면 생략) — 대화방·직원 패널 맨 아래에 보인다. main이 채운다 */
+  liveSteps?: LiveSteps
   /** 진행 중 칸에 있지만 앞 업무가 끝나길 기다리는 업무 카드 id (대기열·인터넷 대기 보관 포함) — 화면 표시용, main이 채운다 (shared/todayQueue.ts currentTaskOf) */
   queuedTaskIds?: string[]
   /** 지금 자율 진행(묻지 않고 끝까지) 중인지 — 자율 업무를 하는 중이거나 '완전 자율'이 켜져 있으면 true (화면 표시용, main이 채운다) */

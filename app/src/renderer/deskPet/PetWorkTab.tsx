@@ -75,7 +75,7 @@ export function PetWorkTab({
   // 최근 대화: 고른 직원의 오늘 기록 또는 대화방 글. 결재·질문은 결재 탭 더미에 모아 두어 여기 섞지 않는다
   const feed = useMemo<PetFeedItem[]>(() => {
     if (current.kind === "staff")
-      return staffFeed(logs, currentStaff?.name ?? "", RECENT_MAX * 2);
+      return staffFeed(logs, currentStaff?.name ?? "", RECENT_MAX * 2, currentStaff);
     if (current.kind === "room")
       return roomFeed(
         chat,
@@ -83,9 +83,10 @@ export function PetWorkTab({
         (id) =>
           staff.find((s) => s.id === id)?.name ?? t("common.formerStaff"),
         RECENT_MAX * 2,
+        staff,
       );
     return [];
-  }, [current, currentStaff?.name, logs, chat, staff]);
+  }, [current, currentStaff, logs, chat, staff]);
 
   const scroll = useStickToBottom(
     feed,

@@ -14,6 +14,7 @@ import { handleComposerKey } from '@/lib/composerKeys'
 import { BrowserBand } from './browserPane/BrowserBand'
 import { ComposerHintLine, keyHintProps, ReplyBarLine, useFitPlaceholder } from './talkKit'
 import { useOffice } from '@/store'
+import { logSteps } from '@shared/stepsView'
 import { isImageAttachment, type Attachment, type LogEntry, type LogReplyTo, type LogType, type Staff } from '@shared/types'
 import { Avatar } from './StaffCard'
 import { WaitingCards } from './ProgressLine'
@@ -249,8 +250,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }, [])
   // 직원을 바꾸면 패널째 새로 그려져(key) 바닥에서 시작한다
   const logScroll = useStickToBottom(shownLogs, logKey, `${tab}:${isConversationOnly}`)
-  const dayStartIds = useMemo(() => dayStarts(shownLogs), [shownLogs])
-  const continued = useMemo(() => continuedKeys(shownLogs, dayStartIds), [shownLogs, dayStartIds])
+  // 단계 카드는 일마다 최신 하나만, 진행 중이면 맨 아래 (단체방과 같은 규칙)
+  const { rows, live: liveSteps } = useMemo(() => logSteps(shownLogs, staff), [shownLogs, staff])
+  const dayStartIds = useMemo(() => dayStarts(rows), [rows])
+  const continued = useMemo(() => continuedKeys(rows, dayStartIds), [rows, dayStartIds])
   const stickRef = logScroll.ref
   const setLogScrollEl = useCallback(
     (el: HTMLDivElement | null) => {
@@ -646,11 +649,11 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         </div>
                       </div>
                     ) : (
-                      shownLogs.length === 0 && !failed && <p className="text-muted-foreground text-sm">{t('staffPanel.log.empty')}</p>
+                      shownLogs.length === 0 && !liveSteps && !failed && <p className="text-muted-foreground text-sm">{t('staffPanel.log.empty')}</p>
                     )}
                     {history.logs !== undefined && logs.length > 0 && <OlderLogsTop hasMore={history.hasMore} state={history.older} onLoad={() => void history.loadOlder()} />}
                     <ViewerListContext.Provider value={logPhotos}>
-                      {shownLogs.map((l) => (
+                      {rows.map((l) => (
                         <Fragment key={logKey(l)}>
                           {dayStartIds.has(l.id) && <DayDivider ts={l.ts} />}
                           <LogItem entry={l} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} isContinued={continued.has(logKey(l))} onReply={isHired ? handleReply : undefined} onJump={handleJump} />
@@ -681,6 +684,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         </FailBox>
                       </div>
                     )}
+                    {liveSteps && <LogItem entry={liveSteps} name={staff.name} avatar={staff.avatar} teamId={staff.teamId} />}
                     {/* 쓰고 있는 답: 깜빡이지 않는 한 줄 — 다 쓰면 위 말풍선으로 올라온다 */}
                     {isBusy && writingText && (
                       <div aria-live="off" className="text-muted-foreground flex items-center gap-2 self-center text-[13px] phone:text-base">

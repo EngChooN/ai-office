@@ -70,6 +70,7 @@ import { typingNames } from '@shared/midReply'
 import { TypingDots } from '@/components/typing-dots'
 import { ErrorDetail } from './ErrorDetail'
 import { StepsCard } from './StepsCard'
+import { chatSteps } from '@shared/stepsView'
 import { isStoppable } from './StopControls'
 
 // 대화(단체방) — 시안 docs/design-refresh/renewal/report/a/chat.js.
@@ -526,7 +527,20 @@ export function MessageList({
   const select = useOffice((s) => s.select)
   const setChatRoom = useOffice((s) => s.setChatRoom)
   const failed = useChatView((s) => s.failed)
-  const lines = useMemo<ChatLine[]>(() => (threadId ? threadMessages.map((message) => ({ kind: 'message', message })) : chatLines(chat.filter(isShownInRoom), room)), [threadId, threadMessages, chat, room])
+  // 단계 카드는 업무 대화방 글이어도 단체방에 함께 보인다 — 직원 패널과 같은 카드가 보이게
+  const allLines = useMemo<ChatLine[]>(() => (threadId ? threadMessages.map((message) => ({ kind: 'message', message })) : chatLines(chat.filter((m) => isShownInRoom(m) || (m.steps && roomKey(m.room) === roomKey(room))), room)), [threadId, threadMessages, chat, room])
+  const { rows: lines, live: liveSteps } = useMemo(
+    () =>
+      chatSteps(
+        allLines,
+        staff,
+        threadId ? { threadId, topOf } : { room: roomKey(room) },
+        (l) => (l.kind === 'message' ? l.message : null),
+        (l, ts) => (l.kind === 'message' ? { ...l, message: { ...l.message, ts } } : l),
+        (l) => (l.kind === 'message' ? l.message.ts : l.ts),
+      ),
+    [allLines, staff, threadId, topOf, room],
+  )
   // 방을 연 뒤에 도착한 글만 아래에서 올라오며 나타난다 (29절 10번) — 열 때 있던 글·위로 불러온 옛 글은 그대로
   const [opened, setOpened] = useState(() => ({ room, at: Date.now() }))
   if (opened.room !== room) setOpened({ room, at: Date.now() })
@@ -537,7 +551,7 @@ export function MessageList({
   const mentions = useMemo(() => mentionTargets(hired, teams.filter((x) => !x.isPractice), labs.filter((x) => !x.isPractice)), [hired, teams, labs])
   // 아직 기다리는 결재·질문 — 카드에서 바로 처리한다
   const pendingById = useMemo(() => new Map(staff.flatMap((s) => s.approvals.map((a) => [a.id, a]))), [staff])
-  const scroll = useStickToBottom(lines, lineKey, threadId ? `task:${threadId}` : `chat:${room ?? ''}`)
+  const scroll = useStickToBottom(allLines, lineKey, threadId ? `task:${threadId}` : `chat:${room ?? ''}`)
   const roomPending = useMemo(() => pending.filter((p) => isSentHere(p.taskTarget, threadId) && (threadId || roomKey(p.room) === roomKey(room))), [pending, room, threadId])
   const roomFailed = useMemo(() => failed.filter((f) => isSentHere(f.taskTarget, threadId) && (threadId || f.room === roomKey(room))), [failed, room, threadId])
   const prevPendingCount = useRef(0)
@@ -548,7 +562,7 @@ export function MessageList({
     prevPendingCount.current = n
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 개수가 바뀔 때만 (scroll은 매번 새 객체라 넣으면 그릴 때마다 돈다)
   }, [roomPending.length, roomFailed.length])
-  const lastLine = lines.at(-1)
+  const lastLine = allLines.at(-1)
   const last = lastLine?.kind === 'message' ? lastLine.message : undefined
   // 내가 보낸 말은 위를 읽던 중이어도 바로 보이게
   useEffect(() => {
@@ -569,7 +583,10 @@ export function MessageList({
     if (chatSeen) setEntered({ room: placeKey, divider: firstUnread(chat, room, seenOf(chatSeen, room)) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 방·업무 대화방에 들어올 때 한 번
   }, [chatSeen, placeKey, entered?.room, isThreadReady])
-  const divider = entered && entered.room === placeKey ? entered.divider : null
+  const unreadFrom = entered && entered.room === placeKey ? entered.divider : null
+  // 안 읽은 첫 글이 정리돼 빠진 단계 카드면 그다음 글 위에 줄을 긋는다
+  const dividerLine = unreadFrom && lines.find((l) => l.kind === 'message' && !l.message.steps && l.message.id >= unreadFrom.id)
+  const divider = unreadFrom && dividerLine?.kind === 'message' ? { id: dividerLine.message.id, count: unreadFrom.count } : null
   const lastInRoom = useMemo(() => (threadId ? (threadMessages.at(-1)?.id ?? 0) : chat.reduce((max, m) => (roomKey(m.room) === roomKey(room) ? Math.max(max, m.id) : max), 0)), [threadId, threadMessages, chat, room])
   useEffect(() => {
     if (!lastInRoom || isHidden) return
@@ -623,7 +640,7 @@ export function MessageList({
     olderLoad.maybeLoadOlder()
   }
 
-  const isEmpty = lines.length === 0 && roomPending.length === 0 && roomFailed.length === 0
+  const isEmpty = lines.length === 0 && liveSteps.length === 0 && roomPending.length === 0 && roomFailed.length === 0
   // 불러온 글이 모두 업무 대화방 글이면 인사말 대신 앞 글을 불러오는 중
   const isFillingUp = isEmpty && firstId !== undefined && older.hasMore !== false && olderLoad.state !== 'error'
   // 새 메시지: 줄을 차지하지 않고 목록 맨 아래 가운데에 떠 있는 버튼 (시안 chat-new)
@@ -694,6 +711,17 @@ export function MessageList({
           {roomFailed.map((f) => (
             <FailedBubble key={f.id} failed={f} />
           ))}
+          {/* 진행 중인 단계 카드: 새 글이 와도 늘 맨 아래에 모인다 */}
+          {liveSteps.map((m) => {
+            const sender = staff.find((s) => s.id === m.from)
+            const taskId = threadTaskIdOf(m, topOf)
+            const tag = !threadId && !isQuick && taskId ? taskTitles.get(taskId) : undefined
+            return (
+              <div key={`live:${m.from}`} data-chat-id={m.id} data-live-steps className={cn('rounded-2xl', flashId === m.id && 'mo-flash')}>
+                <Bubble message={m} senderId={sender?.id} senderName={sender?.name ?? t('common.formerStaff')} senderAvatar={sender?.avatar ?? 0} senderTeamId={sender?.teamId ?? null} isLead={!isQuick && Boolean(leadId) && m.from === leadId} isQuickStaff={Boolean(sender?.isQuick)} pendingApproval={undefined} mentions={mentions} onSelect={select} canReply={false} taskId={tag ? taskId : undefined} taskTitle={tag} isContinued={false} />
+              </div>
+            )
+          })}
           <ProgressLines room={room} taskId={threadId} />
           <FootSpacer />
         </div>

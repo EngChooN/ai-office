@@ -27,6 +27,7 @@ const { Secretary } = await import('../src/main/secretary.ts')
 const { aiBackend } = await import('../src/main/ai/index.ts')
 const { stallTiming } = await import('../src/main/hired.ts')
 const { FallbackBackend } = await import('../src/main/ai/fallback.ts')
+const { chatSteps, logSteps } = await import('../src/shared/stepsView.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 
 await startLocalMcp()
@@ -398,6 +399,117 @@ test('세션이 바뀐 뒤 새 세션이 이미 그 말을 처리 중이면 회�
   assert.equal(rt(a).interrupts, 1)
   assert.equal(await canceled, 'canceled')
   assert.equal(instructionOf(a, '줄 선 말')?.isCanceled, true, '지우지 않고 취소됨으로 남긴다')
+})
+
+/** 단체방·직원 패널이 실제로 그리는 순서: 글, 그다음 맨 아래 진행 중 카드 */
+const roomView = (room: string) => {
+  const { rows, live } = chatSteps(chat().filter((m) => (m.room ?? '') === room && (!m.threadOnly || m.steps)), office.snapshot().staff, { room }, (m) => m, (m, ts) => ({ ...m, ts }), (m) => m.ts)
+  return [...rows, ...live]
+}
+const panelView = (id: string) => {
+  const { rows, live } = logSteps(logs(id), staff(id))
+  return live ? [...rows, live] : [...rows]
+}
+const stepsIn = (list: readonly { steps?: { items: { text: string; state: string }[]; isLive: boolean } }[]) => list.flatMap((x) => (x.steps ? [x.steps] : []))
+/** 두 화면에 카드가 하나씩, 같은 내용으로, (진행 중이면) 맨 아래에 있는지 */
+function assertSameCard(id: string, room: string, states: string[], isLive: boolean) {
+  for (const [where, list] of [['단체방', roomView(room)], ['직원 패널', panelView(id)]] as const) {
+    const cards = stepsIn(list)
+    assert.equal(cards.length, 1, `${where}: 카드는 하나`)
+    assert.deepEqual([cards[0].items.map((x) => x.state), cards[0].isLive], [states, isLive], where)
+    if (isLive) assert.ok(list.at(-1)!.steps, `${where}: 진행 중이면 맨 아래`)
+  }
+}
+const steer = async (lead: string, name: string, id: string, text: string) => {
+  ;(office as unknown as { delegateFrom(a: string, b: string, c: string, d: string): string }).delegateFrom(lead, name, text, 'continue')
+  await flush()
+  rt(id).interrupted()
+  await settle()
+  init(id)
+}
+
+test('단계 카드: 리더가 같은 일에 두 번 끼어들어도 단체방과 직원 패널에 같은 최신 카드 하나가 맨 아래에 있다', async () => {
+  const { a, b, team } = await setup()
+  const card = office.createTask({ title: '브라우저 속도', detail: '', teamId: team })
+  office.assignTask(card.id, b)
+  init(b)
+  steps(b, 'in_progress', 'pending')
+  assertSameCard(b, team, ['doing', 'todo'], true)
+  await steer(a, '최팀원', b, '탭바도 넣어 주세요')
+  assertSameCard(b, team, ['doing', 'todo'], true) // 새 목록이 오기 전에도 멈춤으로 보이지 않는다
+  steps(b, 'completed', 'in_progress', 'pending')
+  assertSameCard(b, team, ['done', 'doing', 'todo'], true)
+  await steer(a, '최팀원', b, '닫기 버튼도 넣어 주세요')
+  steps(b, 'completed', 'completed', 'in_progress', 'pending')
+  await office.sendChat('@정리드 잘 되고 있나요', undefined, team, 'wait')
+  await settle()
+  assertSameCard(b, team, ['done', 'done', 'doing', 'todo'], true)
+  rt(b).result('다 고쳤습니다')
+  await settle()
+  assertSameCard(b, team, ['done', 'done', 'doing', 'todo'], false)
+})
+
+test('단계 카드: 대표 말로 리더에게 새 업무 카드가 생긴 뒤 끼어들어도 팀원의 카드는 하던 업무 하나로 이어진다', async () => {
+  const { a, b, team } = await setup()
+  const card = office.createTask({ title: '브라우저 속도', detail: '', teamId: team })
+  office.assignTask(card.id, b)
+  init(b)
+  steps(b, 'in_progress', 'pending')
+  await office.sendChat('@정리드 탭바도 넣어 줘', undefined, team, 'wait')
+  await settle()
+  init(a)
+  ;(office as unknown as { cardForChatWork(id: string): void }).cardForChatWork(a)
+  assert.ok(office.snapshot().tasks.some((x) => x.assigneeId === a), '리더 카드가 따로 생긴 상황')
+  await steer(a, '최팀원', b, '탭바도 넣어 주세요')
+  steps(b, 'completed', 'in_progress', 'pending')
+  assert.equal(chat().filter((m) => m.steps).length, 1)
+  assertSameCard(b, team, ['done', 'doing', 'todo'], true)
+})
+
+test('단계 카드: 중지한 뒤 같은 업무를 다시 시키면 저장된 두 장 중 새 카드만 보인다', async () => {
+  const { b, team } = await setup()
+  const card = office.createTask({ title: '로그인 화면', detail: '', teamId: team })
+  office.assignTask(card.id, b)
+  init(b)
+  steps(b, 'in_progress', 'pending')
+  void office.interrupt(b)
+  await flush()
+  rt(b).interrupted()
+  await settle()
+  assertSameCard(b, team, ['doing', 'todo'], false)
+  office.assignTask(card.id, b)
+  init(b)
+  steps(b, 'completed', 'in_progress')
+  assert.equal(chat().filter((m) => m.steps).length, 2, '기록은 지우지 않는다')
+  assertSameCard(b, team, ['done', 'doing'], true)
+})
+
+test('단계 카드: 여러 직원이 하는 중이면 단체방 맨 아래에 모두 모인다', async () => {
+  const { a, b, team } = await setup()
+  await office.sendChat('@정리드 @최팀원 둘 다 확인', undefined, team, 'wait')
+  await settle()
+  init(a)
+  init(b)
+  steps(a, 'in_progress')
+  steps(b, 'in_progress', 'pending')
+  rt(a).sdk({ type: 'assistant', message: { content: [{ type: 'text', text: '보고 있습니다' }] } })
+  await settle()
+  assert.deepEqual(roomView(team).slice(-2).map((m) => [m.from, Boolean(m.steps)]), [[a, true], [b, true]])
+  assert.equal(stepsIn(roomView(team)).length, 2)
+})
+
+test('단계 카드: 카드 뒤로 글이 많이 쌓이면 새로 올려, 최근 기록만 불러와도 끝난 카드가 보인다', async () => {
+  const { b, team } = await setup()
+  const card = office.createTask({ title: '긴 일', detail: '', teamId: team })
+  office.assignTask(card.id, b)
+  init(b)
+  steps(b, 'in_progress', 'pending')
+  const first = chat().find((m) => m.steps)!.id
+  for (let i = 0; i < 101; i++) db.insertLog(b, 'tool', `도구 ${i}`)
+  steps(b, 'completed', 'in_progress')
+  const cards = chat().filter((m) => m.steps)
+  assert.deepEqual(cards.map((m) => [m.id === first, m.steps!.isLive]), [[true, false], [false, true]])
+  assertSameCard(b, team, ['done', 'doing'], true)
 })
 
 test('단계 카드: 다른 방에서 끼어들면 앞 카드는 닫히고 새 지시의 방에 새 카드가 생긴다', async () => {

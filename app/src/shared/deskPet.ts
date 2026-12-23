@@ -2,6 +2,7 @@
 // 디자인: docs/design/desktop-secretary/README.md · 테스트: scripts/deskPet.test.mts
 
 import type { WorkSteps } from "./workSteps.ts";
+import { chatSteps, logSteps } from "./stepsView.ts";
 import type {
   Approval,
   AutoHandled,
@@ -1092,10 +1093,13 @@ export function staffFeed(
   logs: LogEntry[],
   staffName: string,
   max: number,
+  staff?: Pick<Staff, "id" | "liveSteps">,
 ): PetFeedItem[] {
   const out: PetFeedItem[] = [];
   let lastReply = "";
-  for (const l of logs) {
+  // 단계 카드는 앱의 직원 패널과 같은 규칙으로 (일마다 최신 하나, 진행 중이면 맨 아래)
+  const { rows, live } = staff ? logSteps(logs, staff) : { rows: logs, live: null };
+  for (const l of live ? [...rows, live] : rows) {
     if (l.steps)
       out.push({ kind: "message", key: `log:${l.id}`, at: l.ts, isMine: false, text: l.text, isMarkdown: false, steps: l.steps });
     else if (l.type === "instruction")
@@ -1139,9 +1143,17 @@ export function roomFeed(
   room: string,
   nameOf: (id: string) => string,
   max: number,
+  staff: readonly Pick<Staff, "id" | "liveSteps">[] = [],
 ): PetFeedItem[] {
-  return chat
-    .filter((m) => (m.room ?? "") === room && !m.approval)
+  const { rows, live } = chatSteps(
+    chat.filter((m) => (m.room ?? "") === room && !m.approval),
+    staff,
+    { room },
+    (m) => m,
+    (m, ts) => ({ ...m, ts }),
+    (m) => m.ts,
+  );
+  return [...rows, ...live]
     .slice(-max)
     .map((m) => ({
       kind: "message",
