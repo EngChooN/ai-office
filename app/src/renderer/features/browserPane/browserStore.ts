@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import type { BrowserViewState } from '@shared/browserView'
+import type { BrowserTab, BrowserViewState } from '@shared/browserView'
 import { chatRoomMembers, findRoom } from '@shared/chatRooms'
+import { t } from '@shared/i18n'
 import { quickStaffIdOf } from '@shared/quickChat'
 import type { Staff } from '@shared/types'
 import { IS_REMOTE_SCREEN } from '@/shell'
@@ -14,7 +15,7 @@ interface BrowserPaneStore {
   /** 칸을 연 화면(메뉴) — 다른 메뉴로 가면 숨고, 돌아오면 다시 보인다 */
   openView: string | null
   isFull: boolean
-  /** 대표가 접은 직원 — 그 브라우저가 꺼질 때까지 저절로 다시 열지 않는다 */
+  /** 대표가 칸을 닫은 직원 — 그 브라우저가 꺼질 때까지 저절로 다시 열지 않는다 */
   folded: string[]
 }
 
@@ -42,6 +43,10 @@ export function isTalkingWith(staffId: string): boolean {
 
 /** 이 화면(PC 창 또는 이 휴대폰)이 조작 중인가 */
 export const isMyTurn = (b: BrowserViewState | undefined) => b?.owner === 'user' && b.controller === window.officeBrowser?.me()
+
+export const isBlank = (url: string) => url === 'about:blank'
+/** 탭 이름: 제목이 없으면 주소 */
+export const tabName = (tab: BrowserTab) => (isBlank(tab.url) ? t('browserView.newTab') : tab.title || tab.url)
 
 const hasPage = (b: BrowserViewState) => b.status === 'live' && b.tabs.some((t) => /^https?:/.test(t.url))
 

@@ -98,7 +98,10 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
       group.toggleAttribute('data-fade-end', isOver && group.scrollLeft + group.clientWidth < group.scrollWidth - 1)
     }
     const check = () => {
-      group.toggleAttribute('data-overflow', group.scrollWidth > group.clientWidth + 1)
+      // scrollWidth로 재면 줄어든 칸으로 미끄러지는 중인 알약까지 들어가 안 넘쳐도 넘친 것으로 남는다 — 칸의 끝으로 잰다
+      const first = refs.current[0]
+      const last = refs.current[options.length - 1]
+      group.toggleAttribute('data-overflow', !!first && !!last && last.offsetLeft + last.offsetWidth + first.offsetLeft > group.clientWidth + 1)
       // 폭이 나중에 정해져도(오른쪽 깔때기·돋보기가 늦게 붙는 등) 고른 칸이 가려지지 않게 다시 맞춘다
       revealOn(group, refs.current[onIndexRef.current])
       fade()

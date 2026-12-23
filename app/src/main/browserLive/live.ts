@@ -550,14 +550,16 @@ export class BrowserLive {
       return this.changed()
     }
     if (method === 'Target.targetDestroyed') {
-      if (!b.tabs.some((t) => t.id === params.targetId)) return
+      const at = b.tabs.findIndex((t) => t.id === params.targetId)
+      if (at < 0) return
       b.tabs = b.tabs.filter((t) => t.id !== params.targetId)
       if (b.activeId === params.targetId) {
         b.activeId = null
         b.page = null
         b.dialog = null
-        const last = b.tabs.at(-1)
-        if (last) void this.show(b, last.id)
+        // 닫은 자리의 오른쪽 탭, 없으면 왼쪽 탭으로
+        const next = b.tabs[at] ?? b.tabs.at(-1)
+        if (next) void this.show(b, next.id)
         // 맥은 바깥 창을 다 닫아도 크롬이 남는다 — 다 본 것으로 치고 끈다
         else if (b.place === 'window' && !b.isStarting) void this.queue(b, () => this.shut(b)).then(() => this.gone(b))
       }

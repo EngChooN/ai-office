@@ -4,7 +4,7 @@ import type { Entry } from './index.ts'
 export default {
   'browserView.title': { ko: '{name} 님의 브라우저', en: '{name}’s browser', ja: '{name}さんのブラウザ', zh: '{name}的浏览器' },
   'browserView.open': { ko: '브라우저 열기', en: 'Open browser', ja: 'ブラウザを開く', zh: '打开浏览器' },
-  'browserView.fold': { ko: '접기', en: 'Hide', ja: 'たたむ', zh: '收起' },
+  'browserView.fold': { ko: '브라우저 닫기 (탭은 그대로 있어요)', en: 'Close browser (tabs stay open)', ja: 'ブラウザを閉じる（タブはそのまま）', zh: '关闭浏览器（标签页会保留）' },
   'browserView.full': { ko: '크게', en: 'Expand', ja: '大きく', zh: '放大' },
   'browserView.half': { ko: '나란히', en: 'Side by side', ja: '並べる', zh: '并排' },
   'browserView.resize': { ko: '브라우저 칸 너비 조절 (두 번 누르면 처음 너비)', en: 'Resize the browser pane (double-click to reset)', ja: 'ブラウザ欄の幅を調整（ダブルクリックで元の幅）', zh: '调整浏览器栏宽度（双击恢复）' },
