@@ -52,6 +52,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     askOf: (id) => office.browserAskOf(id),
     given: (id, askId) => office.noteBrowserGiven(id, askId),
     lockedMessage: () => t('browserView.staff.locked'),
+    changedMessage: () => t('browserView.staff.handedBack'),
     pickFiles: async (isMultiple, viewer) => {
       if (viewer !== PC_VIEWER) {
         phone.blockFiles(viewer)

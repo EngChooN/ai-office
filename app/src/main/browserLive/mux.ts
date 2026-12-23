@@ -35,6 +35,8 @@ interface Call {
   sessionId?: string
   resolve?: (result: any) => void
   reject?: (e: Error) => void
+  /** 답이 왔거나 더 기다리지 않는다 */
+  done?: (isFailed: boolean) => void
 }
 
 /** 대표가 조작하는 동안에도 직원 도구에 허용하는 것 — 새로 열린 탭을 붙이는 뒷정리뿐이다. 모르는 명령은 막는다 */
@@ -84,6 +86,8 @@ const FILE_CHOOSER = 'Page.fileChooserOpened'
 const ECHO_MS = 500
 const ECHO_MAX_MS = 3000
 const isInput = (method: string) => method.startsWith('Input.')
+/** 화면을 바꾸는 명령 — 대표가 바꾼 새 화면을 보기 전에는 막는다. 보는 데 쓰는 명령은 그대로 둔다 */
+const CHANGES_PAGE = /^(Input\.|Page\.(navigate|reload|navigateToHistoryEntry|close)$|Target\.closeTarget$)/
 
 /** 요청에 실린 글(비밀번호 등)을 뺀다 — 직원 도구의 '네트워크 기록'에 대표가 넣은 값이 남지 않게 */
 export function withoutPostData(msg: CdpMsg): CdpMsg {
@@ -98,9 +102,14 @@ export class CdpMux {
   private readonly lockedMessage: () => string
   /** 직원 도구가 이 탭에서 움직였다 */
   onStaffTab: (targetId: string) => void = () => {}
+  /** 직원 도구가 명령을 보냈다. 돌려준 함수는 답이 오면 부른다 */
+  onStaffCall: (method: string, targetId: string | undefined, params?: Record<string, any>) => ((isFailed: boolean) => void) | undefined = () => undefined
+  /** 직원이 아직 새 화면을 보지 않았으면 그 까닭 — 이미 허락받아 도는 도구의 조작도 막는다 */
+  staleMessage: string | null = null
   private nextId = 0
   /** 직원 도구가 마지막으로 누르거나 쓴 때 */
   private inputAt = 0
+  private inputTab: string | undefined
   private calls = new Map<number, Call>()
   private owners = new Map<string, Client>()
   private tabOf = new Map<string, string>()
@@ -133,14 +142,15 @@ export class CdpMux {
       send: (msg) => this.fromClient(client, msg),
       detach: () => {
         for (const [sid, c] of this.owners) if (c === client) this.forget(sid)
-        for (const [id, call] of this.calls) if (call.client === client) this.calls.delete(id)
+        for (const [id, call] of this.calls) if (call.client === client && this.calls.delete(id)) call.done?.(false)
         this.call('Target.detachFromTarget', { sessionId: root }).catch(() => {})
       },
     }
   }
 
   /** 지금 페이지에서 들린 누르기·글쓰기가 직원 도구의 것일 수 있나 */
-  isStaffInput(now = Date.now()) {
+  isStaffInput(tabId?: string, now = Date.now()) {
+    if (tabId && this.inputTab !== tabId) return false
     const isPending = [...this.calls.values()].some((c) => c.client?.kind === 'staff' && isInput(c.method))
     return now - this.inputAt < (isPending ? ECHO_MAX_MS : ECHO_MS)
   }
@@ -153,6 +163,7 @@ export class CdpMux {
       for (const [id, call] of this.calls) {
         if (call.client?.kind !== 'staff' || isAllowedWhileUser(call.method)) continue
         this.calls.delete(id)
+        call.done?.(false)
         this.refuse(call.client, call)
       }
       return
@@ -244,6 +255,7 @@ export class CdpMux {
     const call = this.calls.get(msg.id!)
     if (!call) return
     this.calls.delete(msg.id!)
+    call.done?.(!!msg.error)
     if (call.client) {
       const { sessionId: _sid, ...rest } = msg
       if (call.client.kind === 'staff' && isInput(call.method)) this.inputAt = Date.now()
@@ -276,13 +288,17 @@ export class CdpMux {
       // 크롬을 끄는 것은 앱만 한다 (직원 도구가 끊을 때 대표가 보던 화면까지 사라지지 않게)
       if (method === 'Browser.close') return client.deliver({ id, result: {} })
       if (this.isLocked && !isAllowedWhileUser(method)) return this.refuse(client, { id, sessionId })
+      if (this.staleMessage !== null && CHANGES_PAGE.test(method)) return client.deliver({ id, ...(sessionId ? { sessionId } : {}), error: { code: -32000, message: this.staleMessage } })
       const tab = sessionId && ACTS_ON_TAB.test(method) ? this.tabOf.get(sessionId) : undefined
       if (tab) this.onStaffTab(tab)
-      if (isInput(method)) this.inputAt = Date.now()
+      if (isInput(method)) {
+        this.inputAt = Date.now()
+        this.inputTab = sessionId && this.tabOf.get(sessionId)
+      }
     }
     if (client.firstTab && method === 'Target.setAutoAttach' && !sessionId) client.tabNews ??= []
     const n = ++this.nextId
-    this.calls.set(n, { client, id, method, sessionId })
+    this.calls.set(n, { client, id, method, sessionId, done: client.kind === 'staff' ? this.onStaffCall(method, sessionId && this.tabOf.get(sessionId), params) : undefined })
     this.write({ id: n, method, ...(params ? { params } : {}), sessionId: sessionId ?? client.root })
   }
 }

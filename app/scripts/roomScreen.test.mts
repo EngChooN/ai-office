@@ -55,7 +55,7 @@ test('화면 읽기(진짜 크롬): 보이는 글만, 입력칸 글은 빼고 �
   let boxes: MaskBox[] = []
   let size = { width: 0, height: 0 }
   const id = roomBrowserId('group:1')
-  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select() {}, mask: (jpeg, b) => ((boxes = b), jpeg), claimProfile: () => path.join(dir, 'p'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => REAL)
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select() {}, mask: (jpeg, b) => ((boxes = b), jpeg), claimProfile: () => path.join(dir, 'p'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '새 화면을 먼저 보세요', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => REAL)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return

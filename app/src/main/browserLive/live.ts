@@ -6,6 +6,7 @@ import { findChrome, launchChrome, type Chrome } from './chrome.ts'
 import { elementScript, readElement } from './element.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
 import { GUARD_SCRIPT, readGuard, TYPING_SCRIPT, type Guard } from './focus.ts'
+import { OutsideWatch } from './outsideWatch.ts'
 import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
 import { pageInfo, readPage, roomScreenScript, type MaskBox, type PageRead } from './roomScreen.ts'
 import { RoomTurn, type Wait } from './roomTurn.ts'
@@ -60,6 +61,8 @@ export interface BrowserLiveHooks {
   pickFiles(isMultiple: boolean, viewer: string): Promise<string[]>
   /** 대표가 조작 중이라 막힌 직원 도구가 받는 말 */
   lockedMessage(): string
+  /** 대표가 바꾼 새 화면을 아직 보지 않아 막힌 직원 도구가 받는 말 */
+  changedMessage(): string
 }
 
 /** 방 브라우저가 지금 보여 주는 것 */
@@ -126,8 +129,10 @@ class StaffBrowser {
   isTyped = false
   /** 내용이 있는 로그인·결제 칸에 대표의 커서가 있다 — 벗어나거나 '다 했어요'를 누를 때까지 넘기지 않는다 */
   isGuarded = false
-  /** 바깥 창에서 만지는지 듣는 세션 → 탭, 듣기 준비가 끝났는지 */
-  watched = new Map<string, { tabId: string; isReady: boolean }>()
+  /** 바깥 창에서 만지는지 듣는 세션 → 탭, 틀이면 그 틀이 든 페이지의 세션(페이지면 자기), 듣기 준비가 끝났는지 */
+  watched = new Map<string, { tabId: string; root: string; isReady: boolean }>()
+  /** 바깥 창의 주소·탭을 누가 바꿨는지. 앱 안 화면이면 null */
+  outside: OutsideWatch | null = null
   /** 대표가 파일을 고르는 중 */
   isPicking = false
   place: BrowserViewState['place'] = 'inside'
@@ -305,6 +310,7 @@ export class BrowserLive {
         if (!isCurrent()) return
         if (b.turn) b.turn.saw(staffId)
         else b.isStale = false
+        if (b.mux) b.mux.staleMessage = null
       },
     }
   }
@@ -433,7 +439,7 @@ export class BrowserLive {
   }
 
   /** 바깥 창의 페이지에서 누르기·글쓰기가 들렸다. 직원 도구가 한 것이 아니면 대표가 만진 것이다 */
-  private touchedOutside(b: StaffBrowser, tabId: string, touch: Touch) {
+  private touchedOutside(b: StaffBrowser, tabId: string, touch: Exclude<Touch, 'shown'>) {
     if (b.place !== 'window' || b.isStarting || !b.mux || (b.owner === 'staff' && b.mux.isStaffInput())) return
     // '다 했어요'까지 기다리는 중이면 이미 막혀 있다
     if (!b.isPinned) this.hold(b, PC_VIEWER)
@@ -441,6 +447,14 @@ export class BrowserLive {
     if (touch === 'type') b.isTyped = true
     // 커서가 어느 칸에 있는지는 만진 탭에서 본다
     void this.show(b, tabId)
+  }
+
+  /** 바깥 창의 주소·탭이 바뀌었는데 직원이 한 것이 아니다 — 멈춰 세우지는 않고, 새 화면을 본 뒤에 이어 가게만 한다 */
+  private changedOutside(b: StaffBrowser) {
+    // 켜고 끄고 옮기는 동안의 탭 소식은 앱이 만든 것이다
+    if (b.isStarting || !b.mux) return
+    this.userChanged(b)
+    if (b.isUsed) b.mux.staleMessage = this.hooks.changedMessage()
   }
 
   /** 바깥 창의 모든 탭·틀에서 만지는 것을 들을 수 있나. 하나라도 준비가 안 됐거나 실패했으면 false */
@@ -882,6 +896,8 @@ export class BrowserLive {
     b.chrome = chrome
     b.mux = mux
     mux.setLocked(b.owner === 'user')
+    b.outside = b.place === 'window' ? new OutsideWatch({ isStaffInput: (tabId) => b.owner === 'staff' && mux.isStaffInput(tabId), changed: () => this.changedOutside(b) }) : null
+    mux.onStaffCall = (method, tabId, params) => b.outside?.staffCall(method, tabId, params)
     mux.onStaffTab = (id) => void (b.owner === 'staff' && b.activeId !== id && this.show(b, id))
     b.view = await mux.attach('view', (msg) => this.onView(b, msg))
     await this.viewCall(b, 'Target.setDiscoverTargets', { discover: true })
@@ -928,6 +944,7 @@ export class BrowserLive {
     b.dialog = null
     b.selectNode = null
     b.watched.clear()
+    b.outside = null
     // 대표가 쓰는 중에 꺼졌거나 옮겼으면 페이지가 새로 열린다
     if (b.owner === 'user') this.userChanged(b)
     for (const done of [...b.shotWaiters]) done(null)
@@ -1066,11 +1083,12 @@ export class BrowserLive {
     }
     const { method, params = {} } = msg
     if (method === 'Target.targetCreated' || method === 'Target.targetInfoChanged') {
-      const { targetId: id, type, title, url } = params.targetInfo
+      const { targetId: id, type, title, url, openerId } = params.targetInfo
       if (type !== 'page') return
       const tab = { id, title, url }
       const isNew = !b.tabs.some((t) => t.id === id)
       b.tabs = isNew ? [...b.tabs, tab] : b.tabs.map((t) => (t.id === id ? tab : t))
+      if (isNew && !b.isStarting) b.outside?.created(id, openerId)
       // 새로 열린 탭(링크·팝업)을 따라간다
       if (isNew && b.view) void this.show(b, id)
       return this.changed()
@@ -1079,6 +1097,7 @@ export class BrowserLive {
       const at = b.tabs.findIndex((t) => t.id === params.targetId)
       if (at < 0) return
       b.tabs = b.tabs.filter((t) => t.id !== params.targetId)
+      b.outside?.closed(params.targetId)
       if (b.activeId === params.targetId) {
         b.activeId = null
         b.page = null
@@ -1095,8 +1114,14 @@ export class BrowserLive {
     if (method === 'Target.detachedFromTarget') return void b.watched.delete(params.sessionId)
     if (method === 'Runtime.bindingCalled') {
       const [tabId, touch] = [b.watched.get(msg.sessionId ?? '')?.tabId, readTouch(params)]
-      return void (tabId && touch && this.touchedOutside(b, tabId, touch))
+      if (!tabId || !touch) return
+      if (touch !== 'shown') return this.touchedOutside(b, tabId, touch)
+      // 대표가 고른 탭을 따라간다
+      return void (b.outside?.shown(tabId) && !b.isStarting && this.show(b, tabId))
     }
+    const heard = b.outside && method && b.watched.get(msg.sessionId ?? '')
+    // 보고 있는 탭에는 세션이 둘 붙어 같은 소식이 두 번 온다 — 먼저 붙은 쪽만 듣는다
+    if (heard && [...b.watched.values()].find((w) => w.tabId === heard.tabId)?.root === heard.root) b.outside?.page(heard.tabId, method, params)
     if (!msg.sessionId || msg.sessionId !== b.page) return
     if (method === 'Page.screencastFrame') {
       void this.page(b, 'Page.screencastFrameAck', { sessionId: params.sessionId })
@@ -1119,9 +1144,10 @@ export class BrowserLive {
 
   /** 바깥 창에 새로 붙은 탭·틀에서 대표가 만지는지 듣는다 */
   private listenTouch(b: StaffBrowser, { sessionId, targetInfo }: NonNullable<CdpMsg['params']>, parent = '') {
-    const tabId = targetInfo.type === 'page' ? targetInfo.targetId : targetInfo.type === 'iframe' ? b.watched.get(parent)?.tabId : undefined
+    const up = targetInfo.type === 'iframe' ? b.watched.get(parent) : undefined
+    const tabId = targetInfo.type === 'page' ? targetInfo.targetId : up?.tabId
     if (!tabId) return
-    const watch = { tabId, isReady: false }
+    const watch = { tabId, root: up?.root ?? sessionId, isReady: false }
     b.watched.set(sessionId, watch)
     void Promise.all(watchCommands.map(([method, params]) => this.viewCall(b, method, params, sessionId))).then(
       () => (watch.isReady = true),

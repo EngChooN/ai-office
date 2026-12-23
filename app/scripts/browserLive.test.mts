@@ -213,7 +213,7 @@ test('직원 도구 설정: 열쇠는 나만 읽는 파일에만 있고 실행 �
 })
 
 test('차례 기다리기: 조작 중이 아니면 바로, 크롬이 없는 PC면 주소를 주지 않는다', async () => {
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', given: () => true, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => null)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '새 화면을 먼저 보세요', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => null)
   assert.equal(await live.waitTurn('a', new AbortController().signal), 'free')
   assert.equal(live.endpoint('a', '/p'), null)
   assert.equal(await live.start('a'), 'noChrome')
@@ -314,7 +314,7 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 먼저 쓰고, 켜져 있
     assert.ok(ok())
   }
   let profile: string | null = null
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '새 화면을 먼저 보세요', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => exe)
   const sizes = () => sent().filter((m) => m.method === 'Emulation.setDeviceMetricsOverride').map((m) => m.params?.width)
   try {
     assert.equal(await live.start('a'), 'busy')
@@ -356,7 +356,7 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
   const ROOM = 'room:t'
   const inRoom = new Set(['a', 'b'])
   const notes: string[] = []
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), askOf: () => null, given: (id, askId) => (notes.push(`given ${id} ${askId}`), true), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), askOf: () => null, given: (id, askId) => (notes.push(`given ${id} ${askId}`), true), pickFiles: async () => [], lockedMessage: () => '대표 조작 중', changedMessage: () => '새 화면을 먼저 보세요' }, () => exe)
   const signal = new AbortController().signal
   const url = (id: string) => live.endpoint(id, path.join(userData, `turn-${id}`))!
   /** 직원 도구가 붙어 본다. 거절되면 null */
@@ -423,7 +423,7 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
   const HOLD = 150
   const asks = new Map<string, 'secret' | 'ask'>()
   const given: string[] = []
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `auto-${id}`), roomOf: () => null, roomClosed() {}, askOf: (id) => asks.get(id) ?? null, given: (_id, askId) => (askId === 'old' ? false : (given.push(askId), true)), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe, HOLD)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `auto-${id}`), roomOf: () => null, roomClosed() {}, askOf: (id) => asks.get(id) ?? null, given: (_id, askId) => (askId === 'old' ? false : (given.push(askId), true)), pickFiles: async () => [], lockedMessage: () => '대표 조작 중', changedMessage: () => '새 화면을 먼저 보세요' }, () => exe, HOLD)
   const signal = new AbortController().signal
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
   const until = async (ok: () => unknown) => {
@@ -565,7 +565,7 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
 test('로그인·결제 칸 확인이 늦거나 실패하면: 쓰던 것은 계속 지키고, 누르기만 했으면 확인될 때까지, 내려 보기만 했으면 바로 잇는다', { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
   const { exe } = fakeChrome()
   const HOLD = 60
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'unsure'), roomOf: () => null, roomClosed() {}, askOf: () => null, given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe, HOLD)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'unsure'), roomOf: () => null, roomClosed() {}, askOf: () => null, given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', changedMessage: () => '새 화면을 먼저 보세요' }, () => exe, HOLD)
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400 && !ok(); i++) await wait(10)
@@ -650,7 +650,7 @@ test('요소 지정(진짜 크롬): 배율·화면 크기·내려 본 자리에�
   await new Promise((r) => server.once('listening', r))
   let size = { width: 0, height: 0 }
   let select: { y: number; options: unknown[] } | null = null
-  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), given: () => true, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => REAL)
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '새 화면을 먼저 보세요', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => REAL)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return
@@ -719,7 +719,7 @@ test('로그인·결제 칸(진짜 크롬): 내용이 있으면 벗어나거나 
   await new Promise((r) => server.once('listening', r))
   const HOLD = 200
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'guard'), given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', roomOf: () => null, roomClosed() {}, askOf: () => null }, hiddenWindowChrome, HOLD)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'guard'), given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', changedMessage: () => '새 화면을 먼저 보세요', roomOf: () => null, roomClosed() {}, askOf: () => null }, hiddenWindowChrome, HOLD)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return
@@ -869,7 +869,7 @@ test('화면이 낮아졌다 돌아와도(진짜 크롬): 쓰던 값이 남고, 
   const PHONE = 'phone:me'
   const server = http.createServer((_, r) => void r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;height:3000px"><input id="pw" type="password" style="position:absolute;top:600px;left:10px;height:30px">')).listen(0)
   await new Promise((r) => server.once('listening', r))
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'fit'), given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', roomOf: () => null, roomClosed() {}, askOf: () => null }, hiddenWindowChrome)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'fit'), given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중', changedMessage: () => '새 화면을 먼저 보세요', roomOf: () => null, roomClosed() {}, askOf: () => null }, hiddenWindowChrome)
   type Inner = { browsers: Map<string, { page: string | null }>; page(b: unknown, method: string, params: object): Promise<{ result?: { value?: unknown } } | null> }
   const inner = live as unknown as Inner
   const js = async (expression: string) => (await inner.page(inner.browsers.get('a'), 'Runtime.evaluate', { expression, returnByValue: true }))?.result?.value
