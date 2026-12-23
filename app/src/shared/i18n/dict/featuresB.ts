@@ -1246,6 +1246,10 @@ export default {
   'question.answer': { ko: '답하기', en: 'Answer', ja: '回答する', zh: '回答' },
   'question.answerExternal': { ko: '원래 창에서 답하기', en: 'Answer in the original window', ja: '元のウィンドウで回答する', zh: '在原窗口回答' },
   'question.skip': { ko: '넘기기 (알아서 판단)', en: 'Skip (let them decide)', ja: 'スキップ（判断を任せる）', zh: '跳过（让其自行判断）' },
+  // 대화 안 질문 카드 (QuestionCard)
+  'question.recommended': { ko: '추천', en: 'Recommended', ja: 'おすすめ', zh: '推荐' },
+  'question.customShort': { ko: '직접 적어 답하기', en: 'Write your own answer', ja: '自分で書いて回答', zh: '自己写回答' },
+  'question.gone': { ko: '이미 끝난 질문이에요. 다른 곳에서 먼저 답했을 수 있어요.', en: 'This question is already closed. It may have been answered somewhere else.', ja: 'この質問はすでに終わっています。別の画面で先に回答した可能性があります。', zh: '该问题已结束，可能已在其他地方回答。' },
   // 참고 문서 (RefDocsEditor)
   'refDocs.title': { ko: '참고 문서', en: 'Reference docs', ja: '参考資料', zh: '参考文档' },
   'refDocs.emptyValue': { ko: '(빈 값)', en: '(empty)', ja: '（空欄）', zh: '（空值）' },

@@ -1,3 +1,4 @@
+import { isInstantQuestion } from '@shared/questionAnswer'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
@@ -618,7 +619,7 @@ function QuestionBox({ a, staff, pager, onGo }: { a: Approval; staff: Staff; pag
   const [isFailed, setFailed] = useState(false)
   const q = a.questions?.[0]
   if (!q) return null
-  const isQuick = a.questions!.length === 1 && !q.multiSelect && q.options.length >= 2 && q.options.length <= 4
+  const isQuick = isInstantQuestion(a.questions)
   const toChat = onGo(() => useOffice.getState().select(staff.id))
   const answer = async (label: string) => {
     setBusy(label)

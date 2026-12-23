@@ -46,6 +46,8 @@ import { withLiveLogs } from '@shared/recordLogs'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
 import { ExternalActions } from './staffPanel/ExternalActions'
 import { FaultCard } from './fault/FaultCard'
+import { QuestionCard } from './QuestionCard'
+import { questionLead } from '@shared/questionAnswer'
 
 // 직원 패널 (시안 report/a/staff-panel.js, ux10 10번 통일안 → 12-10 3안 feedback-1210/staff-panel-chat): 떠 있는 머리 판 하나에 [얼굴·이름·직무·상태·＋ ⋯ ✕] · 탭 3개(대화·결재·정보) · 상태 줄(결재·보류·진행·고장) → 내용 → 입력 알약.
 // 직원 종류(고용·외부·빠른 대화)·패널 폭·기기와 상관없이 같은 순서·모양. 자리는 본문 오른쪽에 붙는 칸(끌어서 폭 조절), 자리가 모자라면 본문 위에 겹친다
@@ -54,6 +56,10 @@ import { FaultCard } from './fault/FaultCard'
 const CONVERSATION_TYPES = new Set<LogType>(['instruction', 'reply', 'result'])
 /** '대화 보기'로 갈 말을 찾느라 이전 기록을 더 불러오는 최대 묶음 수 (그래도 없으면 바닥에서 연다) */
 const FOCUS_MAX_PAGES = 5
+/** 질문 도구를 부른 원문 기록 — 질문은 카드로, 답은 결재 기록 줄로 보이니 뺀다 */
+const isAskLog = (l: LogEntry) => l.type === 'tool' && l.text.startsWith('AskUserQuestion')
+/** 설명 글과 질문 카드 사이에 도구 기록이 이만큼까지면 이어 읽힌다 */
+const LEAD_GAP_MAX = 2
 /** 고용 직후 빈 패널에 띄우는 예시 지시 (시안: 칩 2개) */
 const EXAMPLE_ORDERS: TKey[] = ['guideHint.panel.ex1', 'guideHint.panel.ex2']
 const CONVERSATION_ONLY_KEY = 'office:logConversationOnly'
@@ -213,7 +219,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     return withLiveLogs(base, liveLogs.filter((l) => l.staffId === staff.id))
   }, [history.logs, liveLogs, staff.id, isHired])
   const [isConversationOnly, setIsConversationOnly] = useState(readConversationOnly)
-  const shownLogs = useMemo(() => (isConversationOnly ? logs.filter((l) => l.steps || CONVERSATION_TYPES.has(l.type)) : logs), [logs, isConversationOnly])
+  const shownLogs = useMemo(() => (isConversationOnly ? logs.filter((l) => l.steps || CONVERSATION_TYPES.has(l.type)) : logs.filter((l) => !isAskLog(l))), [logs, isConversationOnly])
   // 이 직원과의 대화에 올라온 사진: 하나를 크게 보면 대화 속 다른 사진으로 이전·다음 (12-06 4·5단계), 원래 메시지로 가기는 그 썸네일로
   const logPhotos = useMemo<ViewerList>(
     () => ({
@@ -472,6 +478,10 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const tone = held ? 'wait' : staffTone(staff)
   const reviewTask = isHired && !isQuick ? reviewTaskOf(staff.id, tasks) : undefined
   const isChat = tab === 'work'
+  // 기다리는 질문: 대화 맨 아래 카드에서 바로 답한다. 설명 글이 바로 위에 없으면(도구 기록·단계 카드가 끼면) 카드 안에 함께
+  const questions = staff.approvals.filter((a) => a.questions)
+  const lead = questions.length ? questionLead(rows, rows.length, (l) => (l.type === 'instruction' ? false : (l.type === 'reply' || l.type === 'result') && !l.steps ? l.text : null)) : null
+  const shownLead = lead && (liveSteps || lead.gap > LEAD_GAP_MAX) ? lead.text : undefined
   /** 탭 줄 오른쪽 끝 톱니·⋯ (12-16 3차에 머리에서 옮김, 5차에 둘 다 오른쪽으로) — 크기·누르는 범위는 머리 버튼 그대로(38·폰 40, 누르는 범위 48), 뒤에 띠 없이 판 위에.
    *  톱니: 직원 설정 창 — 기본 · 일하는 방식 (쓸 칸이 없는 빠른 대화 임시 직원·외부 직원은 흐리게 + 이유) */
   const settingsBlocked = firstStaffInfoSection(staff) ? null : staffInfoBlocked('basic', staff)
@@ -563,7 +573,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
               {/* 상태 줄: 판 안 탭 아래 — 결재(결재 탭에선 숨김)·보류·진행·고장. 어느 탭에서나 같은 자리. 줄마다 위 선, 바탕은 판(index.css [data-plate-rows]).
                   도우미 펼치기·고장 카드로 길어지면 판(화면 75%까지) 안에서 스크롤 */}
               <div data-plate-rows className="min-h-0 overflow-y-auto empty:hidden">
-                {tab !== 'approvals' && <ApprovalBand staff={staff} onView={() => setTab('approvals')} />}
+                {/* 질문은 대화 탭에선 대화 끝 카드로 바로 답하니 띠에서 뺀다 */}
+                {tab !== 'approvals' && <ApprovalBand approvals={isChat ? staff.approvals.filter((a) => !a.questions) : staff.approvals} onView={() => setTab('approvals')} />}
                 {/* 한도 보류 줄 (feedback-1210 hold-A): 머리는 '한도로 보류'만, 줄은 보류된 일 이름 · 시작 시각 + [바로 시작]. 사무실 주황 말풍선을 눌러 열어도 여기서 바로 시작할 수 있다. 결재가 남으면 shownHold가 null이라 결재 줄만 보인다 */}
                 {held && (
                   <div data-band className="flex items-center gap-2 text-[13px] leading-5 text-(--wait) phone:text-base phone:leading-6">
@@ -700,6 +711,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                         {t('v2staff.writing', { name: staff.name })}
                       </div>
                     )}
+                    {questions.map((a, i) => (
+                      <QuestionCard key={a.id} approval={a} lead={i === 0 ? shownLead : undefined} hideStop={isHired} />
+                    ))}
                     <FootSpacer />
                   </div>
                 </section>

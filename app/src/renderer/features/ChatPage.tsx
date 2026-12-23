@@ -28,7 +28,8 @@ import { FirstHint } from './FirstHint'
 import { Markdown } from '@/components/markdown'
 import { MentionText, MentionTextarea, remarkMentions } from '@/components/mention-text'
 import { useStickToBottom } from '@/components/stick-to-bottom'
-import { QuestionBox } from './QuestionBox'
+import { QuestionCard } from './QuestionCard'
+import { questionLead } from '@shared/questionAnswer'
 import { useDecide } from './useDecide'
 import { usePendingSends, type SendInput } from './usePendingSends'
 import { focusInputEnd, useChatDraftFill } from './useChatDraftFill'
@@ -411,6 +412,15 @@ function RoomWaiting({ room, taskId }: { room: string | undefined; taskId?: stri
 }
 
 const lineKey = (l: ChatLine) => (l.kind === 'message' ? String(l.message.id) : `room:${l.room}:${l.lastId}`)
+/** 질문 앞 설명 글 고르기: 물은 직원의 보통 글만, 대표가 새로 한 말을 만나면 그만 찾는다 (questionLead) */
+const leadTextOf = (m: ChatMessage, asked: ChatMessage, topOf: (id: string) => string) => {
+  if (roomKey(m.room) !== roomKey(asked.room)) return null
+  if (m.from === 'me') return false
+  // 질문 글에는 업무 표시가 없을 수 있다 — 둘 다 있고 서로 다를 때만 다른 업무의 글로 본다
+  const [task, askedTask] = [threadTaskIdOf(m, topOf), threadTaskIdOf(asked, topOf)]
+  const isOtherTask = Boolean(task && askedTask && task !== askedTask)
+  return m.from === asked.from && !isOtherTask && !m.approval && !m.steps && !m.plan ? m.text : null
+}
 const dayOf = (ts: number) => new Date(ts).toDateString()
 
 /** 날짜 구분 글: '오늘 12월 3일' · '어제 12월 2일' · '12월 1일 (월)' */
@@ -679,6 +689,11 @@ export function MessageList({
             const isSameTask = threadId !== undefined || m.from === 'me' || !prevMsg || taskId === threadTaskIdOf(prevMsg, topOf)
             // 예약으로 보낸 글·연습 글은 머리줄에 표시가 있어 새 묶음으로
             const isContinued = !isNewDay && divider?.id !== m.id && m.from !== OFFICE_SENDER && !m.scheduled && isSameTask && continuesRun(prevMsg, m) && Boolean(prevMsg?.isPractice) === Boolean(m.isPractice)
+            // 설명 글이 바로 위 말풍선이면 그대로 이어 읽히니 카드에 또 적지 않는다. 업무 대화방에만 올라간 글(threadOnly)은 단체방에 안 보여 카드에 적는다
+            const pendingApproval = m.approval && pendingById.get(m.approval.id)
+            const all = threadId ? threadMessages : chat
+            const lead = pendingApproval?.questions ? questionLead(all, all.indexOf(m), (x) => leadTextOf(x, m, topOf)) : null
+            const leadText = lead && lead.item.id !== prevMsg?.id ? lead.text : undefined
             prevMsg = m.from === OFFICE_SENDER ? null : m
             return (
               // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 14px - 10px)
@@ -695,7 +710,8 @@ export function MessageList({
                   senderTeamId={sender?.teamId ?? null}
                   isLead={!isQuick && Boolean(leadId) && m.from === leadId}
                   isQuickStaff={Boolean(sender?.isQuick)}
-                  pendingApproval={m.approval && pendingById.get(m.approval.id)}
+                  pendingApproval={pendingApproval}
+                  lead={leadText}
                   mentions={mentions}
                   onSelect={select}
                   canReply={!isQuick && !thread?.isReadOnly}
@@ -919,6 +935,7 @@ const Bubble = memo(function Bubble({
   isContinued,
   taskId,
   taskTitle,
+  lead,
 }: {
   message: ChatMessage
   senderId: string | undefined
@@ -937,6 +954,8 @@ const Bubble = memo(function Bubble({
   /** 단체방의 직원 글: 이어진 업무 — 이름을 누르면 그 업무 대화방 */
   taskId?: string
   taskTitle?: string
+  /** 기다리는 질문: 다른 글이 끼어 떨어진 설명 글 — 카드 안에 함께 보인다 */
+  lead?: string
 }) {
   const isMe = m.from === 'me'
   // 받은 직원 모두에게서 취소한 말은 흐리게 남긴다
@@ -977,7 +996,7 @@ const Bubble = memo(function Bubble({
   ) : m.plan ? (
     <PlanNotice plan={m.plan} />
   ) : m.approval ? (
-    <ApprovalCard link={m.approval} pending={pendingApproval} text={m.text} staffName={senderName} isQuick={isQuickStaff} />
+    <ApprovalCard link={m.approval} pending={pendingApproval} text={m.text} staffName={senderName} isQuick={isQuickStaff} lead={lead} />
   ) : reportKind === 'final' ? (
     <ReportCard message={m}>
       <div className="selectable [overflow-wrap:anywhere]">{text}</div>
@@ -1047,24 +1066,20 @@ const Bubble = memo(function Bubble({
 })
 
 /** 결재·질문 카드: 기다리면 '이번만 허용 / 반려'(질문은 답하기), 처리했으면 결과 한 줄로 접는다 (원문은 '내용 펼치기') */
-function ApprovalCard({ link, pending, text, staffName, isQuick }: { link: ChatApproval; pending: Approval | undefined; text: string; staffName: string; isQuick: boolean }) {
+function ApprovalCard({ link, pending, text, staffName, isQuick, lead }: { /** 질문과 떨어져 있는 설명 글 */ lead?: string; link: ChatApproval; pending: Approval | undefined; text: string; staffName: string; isQuick: boolean }) {
   const view = chatApprovalView(link, pending)
   if (view.kind === 'done') {
     // 허용은 시안대로 '대표 허용' (앞 ✅는 카드의 ✓와 겹친다). 처리 시각은 ChatApproval에 없어 붙이지 않는다
     const label = view.result === 'approved' ? t('talk.card.permitOk') : view.result ? t(RESULT_LABEL[view.result], { answer: view.answer ?? '' }) : t('chat.approval.done')
+    const isQuestion = view.result === 'answered' || view.result === 'skipped'
     return (
-      <RoomCard icon={<ShieldCheckIcon />} title={t('talk.card.permit')} done={<IconText text={label} size={13} />} isErr={view.result === 'rejected'}>
+      <RoomCard icon={isQuestion ? <MessageCircleQuestionIcon /> : <ShieldCheckIcon />} title={t(isQuestion ? 'talk.card.question' : 'talk.card.permit')} done={<IconText text={label} size={13} />} isErr={view.result === 'rejected'}>
         <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</p>
       </RoomCard>
     )
   }
   const a = view.approval
-  if (a.questions)
-    return (
-      <RoomCard icon={<MessageCircleQuestionIcon />} title={t('talk.card.question')} badge={<Badge variant="wait">{t('talk.card.waitAnswer')}</Badge>} >
-        <QuestionBox approval={a} />
-      </RoomCard>
-    )
+  if (a.questions) return <QuestionCard key={a.id} approval={a} lead={lead} />
   return <PermitCard approval={a} staffName={staffName} isQuick={isQuick} />
 }
 
