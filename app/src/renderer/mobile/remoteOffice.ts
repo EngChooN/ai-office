@@ -39,6 +39,8 @@ export interface RemoteHandlers {
   notice(message: string): void
   /** 연결이 끊기는 설정 변경 확인 (셸이 window.confirm을 네이티브 창으로 보여 준다) */
   confirm(message: string): boolean | Promise<boolean>
+  /** 휴대폰에 맞춘 안내를 바꿔 쓸 화면(다른 PC 창)만 — 없는 것은 휴대폰 문구 그대로 */
+  pcOnlyText?: Partial<Record<keyof typeof PC_ONLY_TEXT, TKey>>
   /** PC 알림 클릭(focus)을 화면에 넘길지 — 폰 배치에서는 화면이 갑자기 바뀌지 않게 넘기지 않는다 */
   shouldDeliverFocus?(): boolean
   /** PC가 아이소 사무실을 아는지 판정됐을 때 (hello 응답·칸 배치 404) — true면 hello 전에 줄어 온 스냅샷을 다시 읽는다 */
@@ -122,6 +124,7 @@ export interface RemoteSession {
 }
 
 export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSession {
+  const pcOnly = (key: keyof typeof PC_ONLY_TEXT) => t(h.pcOnlyText?.[key] ?? PC_ONLY_TEXT[key])
   const call = async (method: OfficeMethod | 'hello', args: unknown[], confirm = false): Promise<unknown> => {
     try {
       return await bridge.request({ type: 'call', method, args: normalizeArgs(args), ...(confirm ? { confirm: true } : {}) })
@@ -132,7 +135,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
         throw new RemoteCallError(method, { status: 0, code: 'confirm_cancelled', message: t('mobile.cancelled') })
       }
       // PC만 할 수 있는 기능을 서버가 막았으면(어댑터가 모르는 새 기능 포함) 안내를 띄운다
-      if (e.code === 'pc_only') h.notice(t(PC_ONLY_TEXT.generic))
+      if (e.code === 'pc_only') h.notice(pcOnly('generic'))
       throw new RemoteCallError(method, e)
     }
   }
@@ -259,7 +262,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
       if (!isOldPcArtifact(e)) h.notice(downloadFailText(e))
       throw artifactError('artifactOpenExternal', e)
     })
-    h.notice(t(PC_ONLY_TEXT.saved))
+    h.notice(pcOnly('saved'))
   }
 
   // PC 전용 동작은 서버에 보내지 않고 같은 모양의 값을 돌려준다 (서버도 같은 것을 422 pc_only로 막는다)
@@ -280,7 +283,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
         h.notice(downloadFailText(e))
         throw new RemoteCallError('openAttachment', e)
       })
-      h.notice(t(PC_ONLY_TEXT.saved))
+      h.notice(pcOnly('saved'))
     },
     // 원격 화면의 '밖에서 열기'·'폴더에서 보기'는 의미가 없어 내려받기로 바꾼다 (화면은 같은 메서드를 부른다)
     artifactOpen: openArtifact,

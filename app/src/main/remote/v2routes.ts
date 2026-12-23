@@ -190,7 +190,8 @@ export class V2Routes {
     const isInline = INLINE_MIME.test(found.mime)
     this.streamFile(real, {
       'Content-Type': isInline || /^(text\/(markdown|csv)|application\/json)$/.test(found.mime) ? found.mime : 'application/octet-stream',
-      'Content-Disposition': isInline ? 'inline' : `attachment; filename*=UTF-8''${encodeURIComponent(found.name)}`,
+      // 화면에 바로 그리는 종류도 이름은 싣는다 — 받는 쪽(다른 PC·휴대폰)이 이 이름으로 저장한다
+      'Content-Disposition': `${isInline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(found.name)}`,
       'Cache-Control': CACHE_LONG,
     }, res, reply, access)
   }

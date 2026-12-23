@@ -31,6 +31,7 @@ import { useStickToBottom } from '@/components/stick-to-bottom'
 import { QuestionBox } from './QuestionBox'
 import { useDecide } from './useDecide'
 import { usePendingSends, type SendInput } from './usePendingSends'
+import { focusInputEnd, useChatDraftFill } from './useChatDraftFill'
 import { useQuickRoomStaff } from './QuickChat'
 import { QuickChatPage } from './QuickChatPage'
 import type { PendingSend } from '@shared/pendingSend'
@@ -1185,23 +1186,18 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   const setReply = useOffice((s) => s.setChatReply)
   const replied = useChatMessage(reply?.id)
   const replyStaff = replied && (!parsed || parsed.matched.length === 0) ? staffById.get(replied.from) : undefined
-  // 다른 화면이 넣어 달라는 글(예약 고치기·다시 보내기·수정 요청·빈 방 예시)
-  const chatDraft = useOffice((s) => s.chatDraft)
   // 받는 업무: 단체방은 앱이 고른 값(바꿀 수 있음), 업무 대화방은 그 업무로 고정. 화면에 보인 값을 그대로 보낸다
   const hasDraft = Boolean(draft.trim()) || draftFiles.files.length > 0
   const target = useChatTarget({ room: room?.room, text: draft, replyTo: reply?.id, hasDraft, isOff: Boolean(thread) || isDisabled })
   const isSlash = (text: string) => parseMentions(text, targets).body.startsWith('/')
   const targetFor = (text: string): ChatTaskTarget | undefined => (taskId ? { kind: 'task', taskId, inThread: true } : isSlash(text) ? undefined : target.value)
   const shownTarget = taskId ? null : isSlash(draft) ? null : target.value ? target : null
-  useEffect(() => {
-    if (!chatDraft) return
-    setDraft(chatDraft.text)
-    if (chatDraft.target && !taskId) target.pick(chatDraft.target)
+  // 다른 화면이 넣어 달라는 글(예약 고치기·다시 보내기·수정 요청·빈 방 예시)
+  useChatDraftFill((filled) => {
+    setDraft(filled.text)
+    if (filled.target && !taskId) target.pick(filled.target)
     focusEnd()
-    // 넣었으면 비운다 — 남겨 두면 대화방에 다시 들어올 때마다 옛 글이 또 채워진다
-    useOffice.setState({ chatDraft: null })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 새로 넣으라고 할 때만
-  }, [chatDraft?.nonce])
+  })
   useEffect(() => {
     if (reply) focusEnd()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 답장 대상이 바뀔 때만 (focusEnd는 그릴 때마다 새 함수)
@@ -1261,14 +1257,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
     setDraft((d) => d.replace(/@(\S*)$/, `${mentionToken(tg, targets)} `))
     focusEnd()
   }
-  const focusEnd = () => {
-    requestAnimationFrame(() => {
-      const el = document.getElementById(inputId)
-      if (!(el instanceof HTMLTextAreaElement)) return
-      el.focus()
-      el.setSelectionRange(el.value.length, el.value.length)
-    })
-  }
+  const focusEnd = () => focusInputEnd(inputId)
   // @ 후보도 슬래시 메뉴와 같은 키(↑↓·Enter·Tab). Esc로 닫으면 글이 바뀔 때까지만 닫아 둔다 (onChange에서 푼다)
   const [closedDraft, setClosedDraft] = useState<string | null>(null)
   const isMentionOpen = suggestions.length > 0 && closedDraft !== draft

@@ -1360,6 +1360,7 @@ export class Office extends EventEmitter<{
     const parked = this.netParked.cancel(staffId)
     if (parked) for (const id of [...parked.origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : [])), ...parked.queued.map((q) => q.taskId)]) this.returnToTodo(id, undefined, staffId)
     this.manager.remove(staffId)
+    this.dropOfficeTools(staffId)
     void this.browserLive?.remove(staffId)
     this.releaseBrowserFor(staffId)
     this.hired.delete(staffId)
@@ -2108,8 +2109,8 @@ export class Office extends EventEmitter<{
 
   /** 중단된 직원의 업무 카드는 할 일로 되돌리고, 기획 하위 업무였으면 기획도 멈춰 둔다 (다음 단계가 저절로 시작되지 않게) */
   private onStopped(staffId: string) {
-    this.officeMcp.get(staffId)?.dispose()
-    this.officeMcp.delete(staffId)
+    // 멈춰도 세션은 대개 열린 채 남아 다음 지시를 받는다 — 그 세션이 쥔 사무실 도구 토큰을 살려 둬야 다시 시켰을 때 파일 붙이기·보고가 된다
+    if (!this.manager.isSessionOpen(staffId)) this.dropOfficeTools(staffId)
     void this.persistWork(staffId) // 마지막 수정까지 반영한 폴더 상태로 다시 저장
     // 대화 지시로 만든 카드는 이어 가지 않는다 (예전처럼 멈춘 대화 지시는 다시 시켜야 시작)
     const chatCards = new Set((this.origins.get(staffId) ?? []).flatMap((o) => (o.kind !== 'task' && o.cardId ? [o.cardId] : [])))
@@ -3942,6 +3943,12 @@ export class Office extends EventEmitter<{
 
   /** 직원별 사무실 MCP 등록 (해고·종료 때 토큰을 폐기한다) */
   private officeMcp = new Map<string, LocalMcpHandle>()
+
+  /** 세션이 닫혔거나 떠난 직원의 사무실 도구 토큰을 폐기한다 */
+  private dropOfficeTools(staffId: string) {
+    this.officeMcp.get(staffId)?.dispose()
+    this.officeMcp.delete(staffId)
+  }
 
   /** 직원 세션에 붙는 사무실 MCP 서버 (로컬 HTTP, 직원별 토큰) */
   private officeTools(staffId: string) {
@@ -6266,6 +6273,7 @@ export class Office extends EventEmitter<{
     this.meetings = this.meetings.filter((m) => !m.isPractice)
     for (const id of staffIds) {
       this.manager.remove(id)
+      this.dropOfficeTools(id)
       this.releaseBrowserFor(id)
       this.hired.delete(id)
       this.counters.delete(id)

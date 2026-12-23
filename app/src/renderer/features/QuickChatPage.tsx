@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, ClipboardPlusIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, SparklesIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import { friendlyError } from '@shared/ipcError'
 import { roomKey } from '@shared/chatUnread'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { MessageList } from './ChatPage'
+import { focusInputEnd, useChatDraftFill } from './useChatDraftFill'
 import { usePendingSends } from './usePendingSends'
 import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usageLevel, useQuickChats, type QuickState } from './QuickChat'
 import { ErrorDetail } from './ErrorDetail'
@@ -623,6 +624,12 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
   const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')
   const files = useDraftAttachments(`chat:${room}:files`)
   const addFailed = useChatView((st) => st.addFailed)
+  const inputId = useId()
+  // 이 방 말풍선의 '다시 보내기'
+  useChatDraftFill((filled) => {
+    setDraft(filled.text)
+    focusInputEnd(inputId)
+  })
   const send = async () => {
     const text = draft.trim()
     if (!text && files.files.length === 0) return
@@ -653,6 +660,7 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
         </AttachButton>
         <div className="flex min-w-0 flex-1 items-end">
           <MentionTextarea
+            id={inputId}
             value={draft}
             targets={[]}
             onChange={(e) => setDraft(e.target.value)}

@@ -1,6 +1,7 @@
 // 원격 프로토콜 v2 (docs/specs/remote-protocol-v2.md): /v2/call · /v2/events(SSE) · /v2/attachments · /v2/files/{id}
 // 실제 HTTPS 서버(127.0.0.1)와 가짜 사무실로 돌린다. v1 회귀는 remote.test.mts가 그대로 지킨다
 
+import { fileNameOf } from '../src/main/peer/peerTransport.ts'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -542,6 +543,25 @@ test('첨부 올리기·받기: 201로 id를 주고(경로 없음), id로만 받
     }
     assert.equal((await req(port, { path: `/v2/files/${crypto.randomUUID()}`, token: t.token })).body.error, 'file_not_found')
     assert.equal((await req(port, { path: `/v2/files/${a.id}` })).status, 401)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('첨부 받기: 화면에 바로 그리는 종류(PDF·그림·글)도 파일 이름을 싣는다 — 받는 쪽이 그 이름으로 저장한다', async () => {
+  const port = await freePort()
+  const t = makeV2Service(port)
+  try {
+    await t.svc.enable(port)
+    for (const [name, mime, how] of [['분기 보고서 (최종).pdf', 'application/pdf', 'inline'], ['화면.png', 'image/png', 'inline'], ['메모.txt', 'text/plain', 'inline'], ['표.xlsx', 'application/octet-stream', 'attachment']]) {
+      const file = path.join(t.dir, `f-${crypto.randomUUID()}`)
+      fs.writeFileSync(file, 'x')
+      const id = crypto.randomUUID()
+      t.store.set(id, { id, name, path: file, mime, size: 1 })
+      const r = await req(port, { path: `/v2/files/${id}`, token: t.token })
+      const header = String(r.headers['content-disposition'])
+      assert.deepEqual([r.status, header.split(';')[0], fileNameOf(header)], [200, how, name])
+    }
   } finally {
     await t.cleanup()
   }

@@ -38,6 +38,8 @@ const session = createRemoteOffice(bridge, {
     return null
   },
   notice: (text) => showToast(text),
+  // 이 창은 휴대폰이 아니라 PC라 안내도 PC 말로
+  pcOnlyText: { saved: 'workspace.remote.saved', generic: 'remote.pcOnly.generic' },
   confirm: (message) => window.confirm(message),
   pcChecked: (isoOffice) => {
     useRemoteUi.setState({ isPcOutdated: !isoOffice })
