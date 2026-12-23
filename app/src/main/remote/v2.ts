@@ -284,7 +284,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   // 세 번째 room(팀 id 또는 'lab:<랩 id>')은 선택 — 없으면 전체 방 (예전 앱 호환). 네 번째 mode(wait·now)도 선택 — 없으면 예전처럼 바로 보낸다
   // 다섯째 replyTo(답장할 메시지 id)도 선택
   // 여섯째 taskTarget(받는 업무: kind·taskId·inThread)도 선택 — 옛 폰 화면은 안 보내고, 그러면 예전처럼 앱이 짐작한다
-  sendChat: R('s a? s? s? n? o?', [1]),
+  // 일곱째 withScreen(방 브라우저 화면 함께 보내기)도 선택
+  sendChat: R('s a? s? s? n? o? b?', [1]),
   previewChatTarget: R('s ~s o?'),
   taskThread: R('s o?'),
   taskThreadUnread: R('x n'),

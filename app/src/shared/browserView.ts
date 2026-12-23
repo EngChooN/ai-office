@@ -4,6 +4,25 @@
 /** 보는 곳 이름: 이 PC 창. 휴대폰은 PhoneRelay가 'phone:…'을 붙인다 */
 export const PC_VIEWER = 'pc'
 
+/**
+ * 방 브라우저: 단체방마다 하나, 대표가 조작한다. 직원 브라우저와 같은 통로를 쓰고 staffId 자리에 'room:<방 값>'이 온다
+ * (전체 방은 'room:'). 자리 이름을 바꾸지 않는 까닭: 이미 나간 휴대폰 앱도 같은 통로를 쓴다
+ */
+const ROOM_PREFIX = 'room:'
+export const roomBrowserId = (room: string | null | undefined) => `${ROOM_PREFIX}${room ?? ''}`
+export const isRoomBrowser = (id: string) => id.startsWith(ROOM_PREFIX)
+/** 방 브라우저 id → 방 값 (전체 방 ''). 직원 브라우저면 null */
+export const roomOfBrowser = (id: string): string | null => (isRoomBrowser(id) ? id.slice(ROOM_PREFIX.length) : null)
+
+/** 함께 보낸 화면의 주소(물음표 뒤는 뺌)와 제목 */
+export interface RoomScreenPage {
+  url: string
+  title: string
+}
+
+/** 주소의 물음표 뒤에는 로그인 표시·찾은 말이 섞여 있을 수 있어 대화에는 앞부분만 넣는다 */
+export const plainUrl = (url: string) => (/^https?:/i.test(url) && URL.canParse(url) ? new URL(url).origin + new URL(url).pathname : '')
+
 export interface BrowserTab {
   id: string
   title: string
@@ -37,6 +56,7 @@ export const ownDevice = (viewer: string | null): BrowserDevice => (viewer?.star
 export type BrowserOpened = 'ok' | 'busy' | 'noChrome' | 'failed'
 
 export interface BrowserViewState {
+  /** 직원 id, 방 브라우저면 roomBrowserId */
   staffId: string
   /** starting: 켜는·옮기는 중 · live: 켜져 있음 */
   status: 'starting' | 'live'
@@ -129,13 +149,15 @@ export interface PhoneBrowserView {
 }
 
 export interface OfficeBrowserApi {
+  /** 다른 PC 창: 방 브라우저만 있고 직원 브라우저는 없다 */
+  isRoomsOnly?: boolean
   /** 이 화면의 보는 곳 이름 */
   me(): string
   state(): Promise<BrowserViewState[]>
   onState(cb: (states: BrowserViewState[]) => void): () => void
   onFrame(cb: (frame: BrowserFrame) => void): () => void
   onSelect(cb: (select: BrowserSelect) => void): () => void
-  /** 보고 있는 직원 (하나만 중계한다). null이면 중계를 멈춘다 */
+  /** 보고 있는 직원·방 (하나만 중계한다). null이면 중계를 멈춘다 */
   watch(staffId: string | null, size?: PaneSize): Promise<void>
   /** 대표가 직접 열기: 꺼져 있으면 켜고 대표가 조작한다. 이미 켜져 있으면 그대로 둔다. null이면 전하지 못했고 이유는 이미 알렸다 (휴대폰) */
   open(staffId: string): Promise<BrowserOpened | null>

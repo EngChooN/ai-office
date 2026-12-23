@@ -271,8 +271,8 @@ export function createWorkspaceLinks(deps: LinksDeps): WorkspaceLinks & { dispos
     })
 
   const send = async (http: PeerHttp, req: RemoteRequest): Promise<unknown> => {
-    if (req.type === 'call') {
-      const res = await http.call('POST', '/v2/call', { method: req.method, args: req.args, ...(req.confirm ? { confirm: true } : {}) }).catch(() => {
+    if (req.type === 'call' || req.type === 'browser') {
+      const res = await http.call('POST', req.type === 'browser' ? '/v2/browser' : '/v2/call', { method: req.method, args: req.args, ...(req.type === 'call' && req.confirm ? { confirm: true } : {}) }).catch(() => {
         throw fail(0, 'unreachable')
       })
       if (res.status === 200 && res.body.ok === true) return res.body.result ?? null
@@ -321,7 +321,8 @@ export function createWorkspaceLinks(deps: LinksDeps): WorkspaceLinks & { dispos
       const r = recs.get(id)
       const http = r ? deps.peers.http(r.peerId) : null
       if (!r || !http) return Promise.reject(fail(0, 'workspace_not_ready'))
-      return limited(r, () => send(http, req))
+      // 새 그림을 기다리는 물음은 오래 걸린다 — 다른 요청의 차례를 막지 않게 따로 보낸다 (한 번에 하나씩만 묻는다)
+      return req.type === 'browser' ? send(http, req) : limited(r, () => send(http, req))
     },
     sync: (ids) => {
       for (const id of [...recs.keys()]) if (!ids.includes(id)) drop(id)

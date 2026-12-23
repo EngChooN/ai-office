@@ -27,8 +27,8 @@ test('글자는 오른쪽 끝에서 왼쪽으로 당기고, 그림보다 길면 
 })
 
 test('붙일 입력칸: 직원 패널 → 그 직원과의 1:1 방 → 그 밖에는 직원 패널', () => {
-  const panel = { place: 'panel', key: 'staff:s1:files' }
-  const room = { place: 'room', key: 'chat:quick:s1:files' }
+  const panel = { place: 'panel', key: 'staff:s1' }
+  const room = { place: 'room', key: 'chat:quick:s1' }
   assert.deepEqual(markTarget('s1', { selectedId: 's1', view: 'chat', chatRoom: 'quick:s1' }), panel)
   assert.deepEqual(markTarget('s1', { selectedId: null, view: 'chat', chatRoom: 'quick:s1' }), room)
   assert.deepEqual(markTarget('s1', { selectedId: 's2', view: 'chat', chatRoom: 'quick:s1' }), room)
@@ -37,4 +37,11 @@ test('붙일 입력칸: 직원 패널 → 그 직원과의 1:1 방 → 그 밖�
   assert.deepEqual(markTarget('s1', { selectedId: null, view: 'chat', chatRoom: null }), panel)
   assert.deepEqual(markTarget('s1', { selectedId: null, view: 'chat', chatRoom: 'quick:s2' }), panel)
   assert.deepEqual(markTarget('s1', { selectedId: 's2', view: 'today', chatRoom: 'quick:s1' }), panel)
+})
+
+test('방 브라우저: 직원 패널이 열려 있어도 그 방 입력칸으로, 업무 대화방이 열려 있으면 그 업무로', () => {
+  const now = { selectedId: 's1', view: 'chat', chatRoom: 'team-a' }
+  assert.deepEqual(markTarget('room:team-a', now), { place: 'room', key: 'chat:team-a' })
+  assert.deepEqual(markTarget('room:', { ...now, chatRoom: null }), { place: 'room', key: 'chat:all' })
+  assert.deepEqual(markTarget('room:team-a', now, 't1'), { place: 'room', key: 'chat:task:t1' })
 })

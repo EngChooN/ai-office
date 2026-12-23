@@ -1,8 +1,8 @@
-import { macCommands, type BrowserFrame, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserSelect, type BrowserTabAction, type PaneSize, type PhoneBrowserView } from '../../shared/browserView.ts'
+import { isRoomBrowser, macCommands, type BrowserFrame, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserSelect, type BrowserTabAction, type PaneSize, type PhoneBrowserView } from '../../shared/browserView.ts'
 import { InvalidArgsError } from '../../shared/errors.ts'
 import type { BrowserLive } from './live.ts'
 
-// 휴대폰에서 브라우저 보기·조작. 휴대폰이 "이것 다음 그림"을 물으면 가장 새 한 장만 준다 —
+// 휴대폰(과 화면 보기를 허락한 다른 PC — 방 브라우저만)에서 브라우저 보기·조작. 아래의 '휴대폰'은 둘 다를 뜻한다. 휴대폰이 "이것 다음 그림"을 물으면 가장 새 한 장만 준다 —
 // 앞의 그림을 다 받아야 다음을 묻기 때문에 느린 망에서도 밀려 쌓이지 않는다.
 // 그림은 보는 휴대폰이 있는 동안 직원마다 마지막 한 장만 메모리에 두고, 입력한 글과 함께 어디에도 적지 않는다
 
@@ -16,6 +16,8 @@ export const PHONE_RELAY = {
   goneMs: 15_000,
   /** 조작하던 휴대폰이 이만큼 돌아오지 않으면 직원에게 돌려준다 */
   leaseMs: 5 * 60_000,
+  /** 방 브라우저는 숨겨 두고 그 화면으로 대화하는 동안에도 쥐고 있다 */
+  roomLeaseMs: 30 * 60_000,
   sweepMs: 5_000,
   /** 한 번에 받는 입력 수 */
   inputsMax: 200,
@@ -110,13 +112,14 @@ export class PhoneRelay {
   }
 
   /** 휴대폰의 부름 하나 (/v2/browser). phoneId는 열쇠에서 정한다 — 휴대폰이 말하지 않는다 */
-  async call(phoneId: string, method: string, args: unknown[]): Promise<unknown> {
-    const viewer = `phone:${phoneId}`
+  async call(phoneId: string, method: string, args: unknown[], isPeer = false): Promise<unknown> {
+    const viewer = `${isPeer ? 'peer' : 'phone'}:${phoneId}`
     const known = this.phones.get(viewer)
     if (known) known.lastAt = this.now()
-    if (method === 'state') return { me: viewer, states: this.live.states() }
+    if (method === 'state') return { me: viewer, states: this.live.states().filter((b) => !isPeer || isRoomBrowser(b.staffId)) }
     if (method === 'leave') return this.leave(viewer)
     const staffId = str(args[0])
+    if (isPeer && !isRoomBrowser(staffId)) throw wrong()
     switch (method) {
       case 'watch':
         return this.view(viewer, staffId, readSize(args[1]), num(args[2], 0, Number.MAX_SAFE_INTEGER))
@@ -186,8 +189,9 @@ export class PhoneRelay {
       const idle = this.now() - p.lastAt
       if (p.staffId && idle > PHONE_RELAY.goneMs && !p.wake) this.leave(viewer)
       const held = this.live.states().filter((b) => b.controller === viewer)
-      if (idle > PHONE_RELAY.leaseMs) for (const b of held) this.live.give(b.staffId)
-      if (!p.staffId && (!held.length || idle > PHONE_RELAY.leaseMs)) this.phones.delete(viewer)
+      const over = held.filter((b) => idle > (isRoomBrowser(b.staffId) ? PHONE_RELAY.roomLeaseMs : PHONE_RELAY.leaseMs))
+      for (const b of over) this.live.give(b.staffId)
+      if (!p.staffId && held.length === over.length) this.phones.delete(viewer)
     }
     if (this.phones.size || !this.timer) return
     clearInterval(this.timer)

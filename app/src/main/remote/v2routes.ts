@@ -47,8 +47,8 @@ export interface V2Office {
   saveUpload(name: string, mime: string, data: Buffer): Attachment
   /** 결과물 저장소에서 id·버전(생략=최신)의 파일 찾기 — 저장소 밖·링크·5MB 초과는 null. 없으면 이 경로는 404 */
   artifactFile?(id: string, version?: number): { file: string; name: string; size: number } | null
-  /** 직원 브라우저 보기·조작 (browserLive/phoneRelay.ts). phoneId는 열쇠로 정한 이 휴대폰의 이름. 없으면 이 경로는 404 */
-  browser?(phoneId: string, method: string, args: unknown[]): unknown
+  /** 브라우저 보기·조작 (browserLive/phoneRelay.ts). deviceId는 열쇠로 정한 이 기기의 이름, isPeer면 다른 PC라 방 브라우저만. 없으면 이 경로는 404 */
+  browser?(deviceId: string, method: string, args: unknown[], isPeer: boolean): unknown
 }
 
 /** hello 답에 넣는 전용 모드 필드 (lan은 모를 때 생략) */
@@ -303,10 +303,12 @@ export class V2Routes {
     const { method, args = [] } = body ?? {}
     if (typeof method !== 'string' || !Array.isArray(args)) return v2Fail('invalid_request')
     const tokenHash = tokenHashOf(req.authorization)
+    const peer = this.ctx.guard.peerSlotOf(tokenHash)
+    if (peer && !peer.view) return v2Fail('scope_denied', { method })
     const key = method === 'input' && req.idempotencyKey ? `${tokenHash}:${req.idempotencyKey.slice(0, 100)}` : null
     if (key && this.browserKeys.begin(key, '', this.ctx.now()) !== 'new') return v2Fail('duplicate_call', { method })
     try {
-      const result = await this.ctx.office.browser!(tokenHash.slice(0, 12), method, args)
+      const result = await this.ctx.office.browser!(tokenHash.slice(0, 12), method, args, Boolean(peer))
       // 새 그림을 기다리는 사이 이 휴대폰을 끊었으면 주지 않는다
       if (!this.ctx.guard.isValidHash(tokenHash)) return fail('token_revoked')
       return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: result ?? null }, isQuiet: true }

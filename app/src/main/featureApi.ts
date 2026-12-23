@@ -17,6 +17,7 @@ import { releaseBrowserLockOf, type BrowserLock } from './browser'
 import { fileRegistry, projectRoots } from './fileScope'
 import { checkOpen } from './fileFinder'
 import { attachmentsRoot } from './attachments'
+import { isRoomBrowser } from '../shared/browserView'
 import { previewDocument, realPathInside, type PreviewResult } from './docPreview'
 import { listBuiltinSkills } from './builtinSkills'
 import { approveSkillImport, grantSkillImport, cancelSkillImport, listImportedSkills, prepareSkillImport, removeImportedSkill } from './skillImport'
@@ -68,7 +69,8 @@ export function faultCheck(ctx: FeatureCtx, staffId: string): Promise<CheckStep[
     },
     lockHolder: () => {
       const id = ctx.browserLock.holder()
-      if (!id) return null
+      // 대표가 방 브라우저로 쓰는 중이면 고장이 아니다
+      if (!id || isRoomBrowser(id)) return null
       const h = ctx.staff(id)
       return { staffId: id, name: h?.name ?? id, idle: !ctx.isWorking(id) }
     },

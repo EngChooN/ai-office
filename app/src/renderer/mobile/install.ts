@@ -41,7 +41,7 @@ const session = createRemoteOffice(bridge, {
 })
 window.office = session.office
 setPreviewArtifact(session.previewArtifact)
-// 직원 브라우저 보기·조작 (다른 PC 화면을 보는 원격 창에는 없다 — remote/install.ts)
+// 직원·방 브라우저 보기·조작
 const browser = createRemoteBrowser(bridge, { notice: (text) => useMobileUi.getState().showNotice(text), copyText })
 window.officeBrowser = browser.api
 document.addEventListener('visibilitychange', () => browser.setShown(!document.hidden))

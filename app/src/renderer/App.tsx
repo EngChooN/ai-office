@@ -200,7 +200,7 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
             </PageTabsProvider>
           </div>
         </main>
-        {/* 직원 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 이 PC 앱 창과 내 휴대폰 앱에만 */}
+        {/* 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 다른 PC 창에는 방 브라우저만 */}
         {window.officeBrowser && <BrowserPane />}
         <StaffPanel />
       </div>

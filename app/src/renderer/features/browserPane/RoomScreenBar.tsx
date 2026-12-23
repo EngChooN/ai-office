@@ -1,0 +1,47 @@
+import { GlobeIcon, XIcon } from 'lucide-react'
+import { roomBrowserId, type BrowserTab } from '@shared/browserView'
+import { t } from '@shared/i18n'
+import { Button } from '@/components/ui/button'
+import { openBrowserPane, setScreenShared, tabName, useBrowserPane } from './browserStore'
+
+// 단체방 입력칸 위: 방 브라우저에서 보고 있는 화면이 말과 함께 간다는 표시. ✕로 끄고 다시 켤 수 있다
+
+/** 이 방 브라우저가 열려 있고 보낼 페이지가 있으면 그 탭과 함께 보낼지 */
+export function useRoomScreen(room: string | undefined): { id: string; tab: BrowserTab; isOn: boolean } | null {
+  const id = roomBrowserId(room)
+  const state = useBrowserPane((s) => s.states.find((b) => b.staffId === id))
+  const isOpenHere = useBrowserPane((s) => s.openId === id)
+  const isFolded = useBrowserPane((s) => s.folded.includes(id))
+  const isOff = useBrowserPane((s) => s.unshared.includes(id))
+  const tab = state?.tabs.find((x) => x.id === state.activeId)
+  if (!state || state.status !== 'live' || isFolded || !tab || !/^https?:/.test(tab.url)) return null
+  return state.owner === 'user' || isOpenHere ? { id, tab, isOn: !isOff } : null
+}
+
+export function RoomScreenBar({ screen: { id, tab, isOn } }: { screen: NonNullable<ReturnType<typeof useRoomScreen>> }) {
+  // 다른 브라우저를 보고 있거나 칸을 숨겼으면 '보는 화면'이 무엇인지 헷갈리지 않게 방 브라우저라고 밝힌다
+  const isShown = useBrowserPane((s) => s.openId === id)
+  return (
+    <div data-room-screen={isOn ? 'on' : 'off'} className="lg-plate flex max-w-full min-w-0 items-center gap-1 self-start rounded-full py-1 pr-1.5 pl-3 text-xs leading-5 max-md:text-sm">
+      <GlobeIcon aria-hidden className={isOn ? 'text-primary size-3.5 shrink-0' : 'text-muted-foreground size-3.5 shrink-0'} />
+      {/* 휴대폰은 좁아서 페이지 이름을 둘째 줄에 */}
+      <div className="flex min-w-0 items-center gap-1 phone:flex-col phone:items-start phone:gap-0">
+        <span className="text-muted-foreground shrink-0 phone:shrink">{t(isOn ? (isShown ? 'browserView.room.sharing' : 'browserView.room.sharingHidden') : 'browserView.room.notSharing')}</span>
+        {isOn && (
+          <Button type="button" variant="ghost" title={t('browserView.room.show')} onClick={() => openBrowserPane(id)} className="hit-44 relative block h-auto min-w-0 shrink truncate p-0 text-xs leading-5 font-semibold hover:bg-transparent max-md:text-sm phone:min-h-0 phone:max-w-full phone:min-w-0 phone:p-0 phone:text-sm">
+            {tabName(tab)}
+          </Button>
+        )}
+      </div>
+      {isOn ? (
+        <Button type="button" size="icon" variant="ghost" className="hit-44 relative size-5 shrink-0 rounded-full" aria-label={t('browserView.room.stopSharing')} title={t('browserView.room.stopSharing')} onClick={() => setScreenShared(id, false)}>
+          <XIcon className="size-3.5" />
+        </Button>
+      ) : (
+        <Button type="button" variant="ghost" className="text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm" onClick={() => setScreenShared(id, true)}>
+          {t('browserView.room.share')}
+        </Button>
+      )}
+    </div>
+  )
+}

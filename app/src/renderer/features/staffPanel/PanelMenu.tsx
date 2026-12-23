@@ -79,8 +79,8 @@ export function PanelMenu({
       <MenuItem icon={<PlusIcon />} disabled={Boolean(assignBlocked)} desc={assignBlocked ? t(assignBlocked) : undefined} onClick={() => (close(), openNewTask({ assigneeId: staff.id }))}>
         {t('v2staff.assign')}
       </MenuItem>
-      {/* 다른 PC 창에는 브라우저 통로가 없다 */}
-      {window.officeBrowser && staff.kind === 'hired' && (
+      {/* 다른 PC 창에는 방 브라우저만 있다 */}
+      {window.officeBrowser && !window.officeBrowser.isRoomsOnly && staff.kind === 'hired' && (
         <MenuItem icon={<GlobeIcon />} onClick={() => (close(), void startBrowser(staff.id))}>
           {t('browserView.open')}
         </MenuItem>

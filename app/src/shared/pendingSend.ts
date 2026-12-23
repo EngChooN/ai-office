@@ -13,6 +13,8 @@ export interface PendingSend {
   replyTo: number | undefined
   /** '받는 업무'에 보인 값 (없으면 앱이 짐작) */
   taskTarget?: ChatTaskTarget
+  /** 방 브라우저에서 보는 화면 함께 보내기 */
+  withScreen?: boolean
   /** 보낼 때 이 방 대화의 마지막 id — 이보다 뒤에 온 글만 내 글로 본다 */
   afterId: number
   status: 'sending' | 'failed'

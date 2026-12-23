@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { BrowserTab, BrowserViewState } from '@shared/browserView'
+import { isRoomBrowser, roomBrowserId, roomOfBrowser, type BrowserTab, type BrowserViewState } from '@shared/browserView'
 import { chatRoomMembers, findRoom } from '@shared/chatRooms'
 import { t } from '@shared/i18n'
 import { quickStaffIdOf } from '@shared/quickChat'
@@ -8,7 +8,7 @@ import { showToast } from '@/lib/toast'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 
-// 오른쪽 브라우저 칸의 상태. 어느 직원 화면을 열었는지는 이번 실행에서만 기억한다
+// 오른쪽 브라우저 칸의 상태. 어느 직원·방(roomBrowserId) 화면을 열었는지는 이번 실행에서만 기억한다
 
 interface BrowserPaneStore {
   states: BrowserViewState[]
@@ -16,25 +16,42 @@ interface BrowserPaneStore {
   /** 칸을 연 화면(메뉴) — 다른 메뉴로 가면 숨고, 돌아오면 다시 보인다 */
   openView: string | null
   isFull: boolean
-  /** 대표가 칸을 닫은 직원 — 그 브라우저가 꺼질 때까지 저절로 다시 열지 않는다 */
+  /** 대표가 칸을 닫은 직원·방 — 그 브라우저가 꺼질 때까지 저절로 다시 열지 않는다 */
   folded: string[]
+  /** 보는 화면을 함께 보내지 않기로 한 방 (다시 열면 풀린다) */
+  unshared: string[]
 }
 
-export const useBrowserPane = create<BrowserPaneStore>(() => ({ states: [], openId: null, openView: null, isFull: false, folded: [] }))
+export const useBrowserPane = create<BrowserPaneStore>(() => ({ states: [], openId: null, openView: null, isFull: false, folded: [], unshared: [] }))
+
+/** 이 방 브라우저가 보일 자리(그 방의 대화 화면)에 있나 */
+export const isInRoomOf = (id: string, s: { view: string; chatRoom: string | null }) => s.view === 'chat' && roomBrowserId(s.chatRoom) === id
 
 export function openBrowserPane(staffId: string) {
+  const office = useOffice.getState()
+  // 방 브라우저는 그 방 대화 옆에서만 보인다
+  if (isRoomBrowser(staffId) && !isInRoomOf(staffId, office)) office.openChatRoom(roomOfBrowser(staffId) || null)
   useBrowserPane.setState((s) => ({ openId: staffId, openView: useOffice.getState().view, folded: s.folded.filter((id) => id !== staffId) }))
 }
 
+/** 닫지 않고 숨기기만 한다 (방 브라우저가 대화를 덮을 때 대화로 돌아가기) */
+export const hideBrowserPane = () => useBrowserPane.setState({ openId: null, isFull: false })
+
+/** 칸 닫기. 방 브라우저는 볼 사람이 대표뿐이라 조작도 놓는다 — 화면이 더는 함께 가지 않고, 잠시 뒤 꺼진다 */
 export function foldBrowserPane() {
+  const { openId, states } = useBrowserPane.getState()
+  if (openId && isRoomBrowser(openId) && isMyTurn(states.find((b) => b.staffId === openId))) void window.officeBrowser?.give(openId)
   useBrowserPane.setState((s) => ({ openId: null, isFull: false, folded: s.openId ? [...s.folded, s.openId] : s.folded }))
 }
+
+export const setScreenShared = (id: string, isShared: boolean) => useBrowserPane.setState((s) => ({ unshared: [...s.unshared.filter((x) => x !== id), ...(isShared ? [] : [id])] }))
 
 const OPEN_FAILED = { busy: 'browserView.open.busy', noChrome: 'browserView.open.noChrome', failed: 'browserView.open.failed' } as const
 
 /** 대표가 직접 연다: 칸을 열고, 꺼져 있으면 켜서 바로 조작한다 */
 export async function startBrowser(staffId: string) {
   openBrowserPane(staffId)
+  setScreenShared(staffId, true)
   const opened = (await window.officeBrowser?.open(staffId).catch(() => 'failed' as const)) ?? null
   if (opened === 'ok') return
   if (useBrowserPane.getState().openId === staffId) foldBrowserPane()
@@ -66,11 +83,11 @@ const hasPage = (b: BrowserViewState) => b.status === 'live' && b.tabs.some((t) 
 export function receiveStates(states: BrowserViewState[]) {
   const before = useBrowserPane.getState()
   const isAlive = (id: string) => states.some((b) => b.staffId === id)
-  useBrowserPane.setState({ states, folded: before.folded.filter(isAlive) })
-  const isShowingLive = before.openId !== null && isAlive(before.openId)
+  useBrowserPane.setState({ states, folded: before.folded.filter(isAlive), unshared: before.unshared.filter(isAlive) })
+  const isShowingLive = before.openId !== null && isAlive(before.openId) && (!isRoomBrowser(before.openId) || isInRoomOf(before.openId, useOffice.getState()))
   // 휴대폰에서는 화면 전체를 덮으므로 저절로 열지 않는다 — 띠의 [브라우저 열기]로 연다
   if (isShowingLive || IS_REMOTE_SCREEN) return
-  const started = states.find((b) => hasPage(b) && !before.states.some((p) => p.staffId === b.staffId && hasPage(p)) && !before.folded.includes(b.staffId) && isTalkingWith(b.staffId))
+  const started = states.find((b) => !isRoomBrowser(b.staffId) && hasPage(b) && !before.states.some((p) => p.staffId === b.staffId && hasPage(p)) && !before.folded.includes(b.staffId) && isTalkingWith(b.staffId))
   if (started) openBrowserPane(started.staffId)
 }
 

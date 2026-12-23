@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, MessageCircleWarningIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
+import { GlobeIcon, BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, MessageCircleWarningIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { COMPOSER_FOOT, COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button } from '@/components/ui/button'
@@ -58,6 +58,7 @@ import { ChatRoomAside, RoomSummaryLine } from './ChatRoomAside'
 import { RoomMediaPanel, useRoomPhotos } from './RoomMedia'
 import { ViewerListContext } from '@/components/image-viewer'
 import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
+import { RoomScreenBar, useRoomScreen } from './browserPane/RoomScreenBar'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
 import { SendModeMenu } from '@/components/send-mode-menu'
@@ -772,7 +773,7 @@ function FailedBubble({ failed: f }: { failed: FailedSend }) {
     setIsBusy(true)
     try {
       const uploaded = withFiles && f.files.length ? await uploadFiles(f.files) : []
-      const ok = await window.office.sendChat(f.text, [...(withFiles ? (f.attachments ?? []) : []), ...uploaded], f.room || undefined, f.mode, f.replyTo, f.taskTarget)
+      const ok = await window.office.sendChat(f.text, [...(withFiles ? (f.attachments ?? []) : []), ...uploaded], f.room || undefined, f.mode, f.replyTo, f.taskTarget, f.withScreen)
       if ((ok as unknown) === false) throw new Error('send failed')
       removeFailed(f.id)
     } catch {
@@ -960,6 +961,12 @@ const Bubble = memo(function Bubble({
       {m.replyTo && <ReplyQuote reply={m.replyTo} isMe={false} />}
       {text}
       <ErrorDetail raw={m.errorDetail} className="mt-1" />
+      {m.screen && (
+        <p className="text-muted-foreground m-0 mt-1 flex min-w-0 items-center gap-1 text-xs leading-5 max-md:text-sm" title={m.screen.url}>
+          <GlobeIcon aria-hidden className="size-3.5 shrink-0" />
+          <span className="truncate">{t('browserView.room.sent', { title: m.screen.title || m.screen.url })}</span>
+        </p>
+      )}
       {files}
     </div>
   )
@@ -1247,15 +1254,18 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
     slashRest.current = ''
     const replyTo = reply?.id
     const taskTarget = targetFor(text)
+    const withScreen = (screen?.isOn && !isSlash(text)) || undefined
     setReply(null)
     setMenu(null)
     try {
       const attachments = await draftFiles.upload(files)
-      if (!(await onSend({ text, attachments, room: room?.room, mode: sendMode, replyTo, taskTarget }))) throw new Error('send failed')
+      if (!(await onSend({ text, attachments, room: room?.room, mode: sendMode, replyTo, taskTarget, withScreen }))) throw new Error('send failed')
     } catch {
-      addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(taskTarget ? { taskTarget } : {}), ...(skipped.length ? { skipped } : {}) })
+      addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(taskTarget ? { taskTarget } : {}), ...(withScreen ? { withScreen } : {}), ...(skipped.length ? { skipped } : {}) })
     }
   }
+  // 방 브라우저에서 보고 있는 화면 (예약·반복에는 붙이지 않는다 — 보낼 때는 다른 화면일 수 있다)
+  const screen = useRoomScreen(room?.room)
   // 예약 보내기·반복 지시 (＋ 메뉴 맨 아래 '예약 보내기')
   const [reserveNote, setReserveNote] = useState('')
   const handleReserve = async (pick: Parameters<typeof reservationInput>[0]) => {
@@ -1484,6 +1494,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
       ) : (
         shownTarget && <TargetBar title={shownTarget.title} isPicked={shownTarget.isPicked} note={shownTarget.isFromReply ? t('thread.target.reply') : undefined} isOpen={menu === 'target'} onChange={() => setMenu((v) => (v === 'target' ? null : 'target'))} />
       )}
+      {screen && <RoomScreenBar screen={screen} />}
       <ComposerField>
         <Button
           type="button"

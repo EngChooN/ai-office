@@ -69,6 +69,9 @@ export function browserProfilePath(userData: string, staffId: string, isShared: 
   return path.join(userData, 'browser', isShared ? '_shared' : staffId, 'profile')
 }
 
+/** 방 브라우저의 폴더 이름. 방 값의 ':'는 윈도우 폴더 이름에 쓸 수 없다 */
+export const roomBrowserFolder = (room: string) => `_room-${room.replace(/[^\w-]/g, '_') || 'all'}`
+
 /**
  * 공용 프로필 사용 중 표시 (메모리에만). 크롬은 같은 프로필을 동시에 못 열어서 한 번에 한 직원만 붙인다.
  * 사용 중 직원의 세션이 닫혀 있으면(isAlive=false) 놓은 것으로 보고 다음 직원이 넘겨받는다

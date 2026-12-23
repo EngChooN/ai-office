@@ -1,4 +1,4 @@
-// 휴대폰의 window.officeBrowser: PC 창과 같은 모양을 셸의 browser 메시지(POST /v2/browser)로 만든다.
+// 휴대폰·다른 PC 창의 window.officeBrowser: PC 창과 같은 모양을 셸의 browser 메시지(POST /v2/browser)로 만든다.
 // 그림은 한 장을 다 받은 뒤 다음 장을 묻고(가장 새 것만 온다), 누르기·밀기는 묶어서 한 번에 하나씩 보낸다.
 // DOM·React를 쓰지 않는다 — 안내·복사는 handlers로 받는다 (scripts/browserPhone.test.mts)
 import type { BrowserElement, BrowserFrame, BrowserInput, BrowserOpened, BrowserSelect, BrowserTyping, BrowserViewState, OfficeBrowserApi, PaneSize, PhoneBrowserView } from '../../shared/browserView.ts'
@@ -8,7 +8,12 @@ import type { Bridge, BridgeError } from './bridge.ts'
 export interface RemoteBrowserHandlers {
   notice(text: string): void
   copyText(text: string): Promise<boolean>
+  /** 다른 PC를 보는 창 (방 브라우저만) */
+  isRoomsOnly?: boolean
 }
+
+/** 이 통로를 모르는 예전 PC: 휴대폰에는 404, 다른 PC에는 403으로 답한다 */
+const isUnknown = (e: unknown) => ['not_found', 'scope_denied'].includes((e as BridgeError).code)
 
 const RETRY_MS = 1000
 /** 긴 붙여넣기는 이만큼씩 나눠 보낸다 (글자 수) */
@@ -87,8 +92,7 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
     try {
       return await call(method, ...args)
     } catch (raw) {
-      const { code } = raw as BridgeError
-      if (code !== 'duplicate_call') h.notice(t(code === 'not_found' ? 'shell.pcUpdateFeature' : 'browserView.phone.failed'))
+      if ((raw as BridgeError).code !== 'duplicate_call') h.notice(t(isUnknown(raw) ? 'shell.pcUpdateFeature' : 'browserView.phone.failed'))
       return null
     }
   }
@@ -122,7 +126,7 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
         if (v.isFileBlocked) h.notice(t('browserView.phone.noFiles'))
       } catch (raw) {
         if (mine !== round) return
-        if ((raw as BridgeError).code === 'not_found') isOldPc = true
+        if (isUnknown(raw)) isOldPc = true
         await pause(RETRY_MS)
       }
     }
@@ -157,7 +161,7 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
     // 연결될 때마다 다시 읽는다. 예전 PC는 이 통로를 모른다(404) — 그때는 누를 때 업데이트 안내가 나온다
     if ((msg.type === 'connection' && msg.state === 'open') || msg.type === 'resync') {
       readStates().catch((e: BridgeError) => {
-        if (e.code === 'not_found') isOldPc = true
+        if (isUnknown(e)) isOldPc = true
       })
     }
   })
@@ -168,6 +172,7 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
       wake?.()
     },
     api: {
+      isRoomsOnly: h.isRoomsOnly,
       me: () => me,
       state: readStates,
       onState: states.on,
@@ -204,7 +209,7 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
         const text = await press('copy', staffId)
         if (typeof text !== 'string') return
         const isCopied = text !== '' && (await h.copyText(text))
-        h.notice(t(isCopied ? 'browserView.phone.copied' : 'browserView.phone.nothingToCopy'))
+        h.notice(t(isCopied ? (h.isRoomsOnly ? 'browserView.copiedText' : 'browserView.phone.copied') : 'browserView.phone.nothingToCopy'))
       },
       input(staffId, input) {
         if (target?.staffId !== staffId) return

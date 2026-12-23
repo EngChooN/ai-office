@@ -689,6 +689,8 @@ export interface Task {
   isAutonomous?: boolean
   /** 대화방 지시로 직원이 일을 시작하며 저절로 만든 카드 — 어느 방의 어느 메시지인지 */
   fromChat?: { room: string | null; chatId: number }
+  /** 이 일이 시작된 말에 방 브라우저 화면이 함께 왔으면 그 말 — 맡은 직원도 같은 화면을 받는다 (fromChat이 없는 카드) */
+  screenChatId?: number
   /** 직원이 일하다 만든 카드(add_task·기획안)면 그 일이 온 방 ('' = 전체 방) — 보고가 소속 방으로 새지 않게 */
   room?: string
   /** 담당 직원이 오류·실행 횟수 초과 등으로 못 끝내 할 일로 돌아온 카드 — 다시 진행·옮기면 지운다 (직접 중단·인터넷 대기는 실패가 아니다) */
@@ -1120,6 +1122,8 @@ export interface ChatMessage {
   movedRequestIds?: string[]
   /** 업무 단계 카드 — 직원이 목록을 고치면 같은 글이 바뀐다 */
   steps?: WorkSteps
+  /** 함께 보낸 방 브라우저 화면. 보이던 글(textId)과 입력칸을 가린 그림(shotId)은 첨부 저장소에 있다 */
+  screen?: { url: string; title: string; textId: string; shotId?: string }
   /** 시작 전에 회수해 지운 말 — 화면에서 뺀다 (저장소에는 남지 않는다) */
   isRetracted?: true
 }
@@ -2061,7 +2065,8 @@ export interface OfficeApi {
   /** mode: 앱 대화방에서 보낼 때 — wait = 일하는 직원에게는 대기 메시지로, now = 하던 일을 멈추고 바로 (없으면 예전처럼 바로) */
   /** replyTo: 답장할 메시지 id — 멘션이 없으면 그 메시지를 보낸 직원이 받는다 */
   /** taskTarget: '받는 업무'에 보인 값(특정 업무·새 일·기록 안 함) — 주면 앱의 짐작 규칙보다 우선. 없으면 예전처럼 짐작 (맨 뒤 선택 값 — 옛 휴대폰 화면 호환) */
-  sendChat(text: string, attachments?: Attachment[], room?: string, mode?: ChatSendMode, replyTo?: number, taskTarget?: ChatTaskTarget): Promise<void>
+  /** withScreen: 그 방 브라우저에서 보고 있는 화면을 함께 보낸다 (화면은 앱 뒤쪽이 보내는 순간에 읽는다) */
+  sendChat(text: string, attachments?: Attachment[], room?: string, mode?: ChatSendMode, replyTo?: number, taskTarget?: ChatTaskTarget, withScreen?: boolean): Promise<void>
   /** 보내기 전에 '받는 업무'를 묻는다 — 실제 보낼 때와 같은 규칙. 받을 직원·앱이 고른 업무·고를 수 있는 업무 목록 */
   previewChatTarget(text: string, room: string | null, opts?: { replyTo?: number }): Promise<ChatTargetPreview>
   /** 업무 대화방: 그 업무에 확실히 이어진 글(하위 업무 포함)을 저장소에서 찾아 최근부터 limit개 (기본 100, 최대 500) — 단체방 300개 한도와 무관 */

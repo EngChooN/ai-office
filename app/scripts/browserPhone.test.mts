@@ -22,15 +22,16 @@ function setup() {
   const inputs: BrowserInput[] = []
   const clock = { now: 1_000_000 }
   let controller: string | null = null
+  const room = { controller: null as string | null }
   const screen = { place: 'inside' }
   const note = (name: string) => (...args: unknown[]) => void calls.push([name, ...args])
   const live = {
-    states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller, place: screen.place }] as BrowserViewState[],
+    states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller, place: screen.place }, ...(room.controller ? [{ staffId: 'room:a', owner: 'user', controller: room.controller, place: 'inside' }] : [])] as BrowserViewState[],
     watch: note('watch'),
     start: async (id: string, viewer: string) => (note('start')(id, viewer), 'ok' as const),
     look: note('look'),
-    take: (id: string, viewer: string) => (note('take')(id, viewer), void (controller = viewer)),
-    give: (id: string) => (note('give')(id), void (controller = null)),
+    take: (id: string, viewer: string) => (note('take')(id, viewer), void (id === 'room:a' ? (room.controller = viewer) : (controller = viewer))),
+    give: (id: string) => (note('give')(id), void (id === 'room:a' ? (room.controller = null) : (controller = null))),
     nav: note('nav'),
     tab: note('tab'),
     history: async () => [],
@@ -356,14 +357,37 @@ async function serve(over: { browser?: (id: string, method: string, args: unknow
   return { svc, port, token, ask, config: () => config }
 }
 
-test('/v2/browser: 연결된 휴대폰만, 암호화된 연결로만 — 다른 PC 열쇠는 화면 보기를 허락했어도 막는다', async () => {
-  const peerToken = newToken()
+test('다른 PC: 방 브라우저만 보이고 조작된다 — 직원 브라우저는 목록에도 없고 불러도 거절', async () => {
+  const { relay, calls } = setup()
+  assert.deepEqual(await relay.call('pc1', 'state', [], true), { me: 'peer:pc1', states: [] })
+  for (const method of ['open', 'take', 'watch', 'history', 'element', 'input']) await assert.rejects(relay.call('pc1', method, ['s1', SIZE, 0], true), { name: 'InvalidArgsError' })
+  assert.equal(calls.length, 0)
+  await relay.call('pc1', 'open', ['room:a'], true)
+  await relay.call('pc1', 'take', ['room:a'], true)
+  assert.deepEqual(calls, [['start', 'room:a', 'peer:pc1'], ['take', 'room:a', 'peer:pc1']])
+  const { states } = (await relay.call('pc1', 'state', [], true)) as { states: BrowserViewState[] }
+  assert.deepEqual(states.map((b) => b.staffId), ['room:a'])
+})
+
+test('방 브라우저를 숨기고 대화하는 동안에는 5분이 지나도 쥐고 있고, 30분 소식이 없으면 놓는다', async () => {
+  const { relay, calls, clock } = setup()
+  await relay.call('p1', 'take', ['room:a'])
+  clock.now += PHONE_RELAY.leaseMs + 1000
+  relay.sweep()
+  assert.equal(calls.some(([n]) => n === 'give'), false)
+  clock.now += PHONE_RELAY.roomLeaseMs
+  relay.sweep()
+  assert.deepEqual(calls.at(-1), ['give', 'room:a'])
+})
+
+test('/v2/browser: 연결된 기기만, 암호화된 연결로만 — 다른 PC 열쇠는 화면 보기를 허락했을 때만, 다른 PC라고 알린다', async () => {
+  const [peerToken, plainPeer] = [newToken(), newToken()]
   const got: unknown[] = []
-  const t = await serve({ browser: (id, method, args) => (got.push([id, method, args]), { seq: 1 }) }, { peers: [{ id: 'pc-a', label: 'A', tokenHash: hashToken(peerToken), createdAt: 1, seenAt: null, view: true } as never] })
+  const t = await serve({ browser: (id, method, args, isPeer) => (got.push([id, method, args, isPeer]), { seq: 1 }) }, { peers: [{ id: 'pc-a', label: 'A', tokenHash: hashToken(peerToken), createdAt: 1, seenAt: null, view: true } as never, { id: 'pc-b', label: 'B', tokenHash: hashToken(plainPeer), createdAt: 1, seenAt: null } as never] })
   try {
     assert.equal((await t.ask({ method: 'state' }, { token: null })).status, 401)
     assert.equal((await t.ask({ method: 'state' }, { token: newToken() })).status, 401)
-    const peer = await t.ask({ method: 'state' }, { token: peerToken })
+    const peer = await t.ask({ method: 'state' }, { token: plainPeer })
     assert.deepEqual([peer.status, peer.body.error], [403, 'scope_denied'])
     assert.equal(got.length, 0)
     const plain = await new Promise((resolve) => {
@@ -375,7 +399,8 @@ test('/v2/browser: 연결된 휴대폰만, 암호화된 연결로만 — 다른 
     assert.equal(got.length, 0)
     const ok = await t.ask({ method: 'state', args: [] })
     assert.deepEqual([ok.status, ok.body.result], [200, { seq: 1 }])
-    assert.deepEqual(got, [[hashToken(t.token).slice(0, 12), 'state', []]])
+    assert.equal((await t.ask({ method: 'state', args: [] }, { token: peerToken })).status, 200)
+    assert.deepEqual(got, [[hashToken(t.token).slice(0, 12), 'state', [], false], [hashToken(peerToken).slice(0, 12), 'state', [], true]])
   } finally {
     await t.svc.disable()
   }

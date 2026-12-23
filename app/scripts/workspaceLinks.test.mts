@@ -305,6 +305,22 @@ test('요청: call 결과·실패(대체 동작 포함)·올리기 20MB·내려�
   await assert.rejects(t.links.request('w1', { type: 'download', fileId: '../x', name: '' }), { code: 'invalid_request' })
 })
 
+test('방 브라우저 요청: 오래 기다리는 물음이 다른 요청의 차례를 막지 않는다', async () => {
+  const t = setup({ link: 'online' })
+  t.links.sync(['w1'])
+  await flush()
+  const waits: (() => void)[] = []
+  t.setCallReply((body) => new Promise((r) => {
+    const { method } = body as { method: string }
+    const done = () => r({ status: 200, body: { ok: true, result: method } })
+    method === 'watch' ? waits.push(done) : done()
+  }))
+  const held = Array.from({ length: 6 }, () => t.links.request('w1', { type: 'browser', method: 'watch', args: ['room:'] }))
+  assert.equal(await t.links.request('w1', { type: 'call', method: 'snapshot', args: [] }), 'snapshot')
+  for (const go of waits) go()
+  assert.deepEqual([...new Set(await Promise.all(held))], ['watch'])
+})
+
 test('결과물: 내려받기·미리보기는 결과물 길로만 받고, 5MB 넘음·없음을 나눠 알린다', async () => {
   const t = setup({ link: 'online' })
   t.links.sync(['w1'])

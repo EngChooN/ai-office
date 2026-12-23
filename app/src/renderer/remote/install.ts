@@ -4,10 +4,12 @@
 
 import { loadChatHistory, useOffice } from '@/store'
 import { setPreviewArtifact } from '@/lib/artifactPreview'
+import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
 import { createBridge, type BridgePort } from '../mobile/bridge'
+import { createRemoteBrowser } from '../mobile/remoteBrowser'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from '../mobile/remoteOffice'
 import { useRemoteUi } from './ui'
 
@@ -49,6 +51,10 @@ const session = createRemoteOffice(bridge, {
 // 화면 틀(신호등·창 버튼 자리)은 이 PC의 OS를 따른다
 window.office = { ...session.office, platform: window.officeRemoteShell?.platform ?? 'darwin' }
 setPreviewArtifact(session.previewArtifact)
+// 그 PC의 방 브라우저만 — 직원 브라우저는 그 PC와 내 휴대폰에서만 보인다
+const browser = createRemoteBrowser(bridge, { notice: (text) => showToast(text), copyText, isRoomsOnly: true })
+window.officeBrowser = browser.api
+document.addEventListener('visibilitychange', () => browser.setShown(!document.hidden))
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다 (휴대폰과 같은 순서)
 session.onResync(() => {

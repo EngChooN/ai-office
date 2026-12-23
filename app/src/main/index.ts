@@ -121,7 +121,7 @@ function createRemote() {
       attachmentsRoot,
       saveUpload,
       artifactFile: artifactFileFor,
-      browser: (phoneId, method, args) => runAsRemote(() => phoneBrowser?.call(phoneId, method, args)),
+      browser: (deviceId, method, args, isPeer) => runAsRemote(() => phoneBrowser?.call(deviceId, method, args, isPeer)),
     },
   })
 }

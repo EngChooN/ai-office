@@ -452,6 +452,8 @@ test('parseRemotePost: 모양이 틀리면 버린다', () => {
   assert.equal(parseRemotePost(JSON.stringify({ type: 'call', id: 'a', method: 'x', args: 'no' })), null)
   assert.equal(parseRemotePost(JSON.stringify({ type: 'call', id: 'a'.repeat(65), method: 'x', args: [] })), null)
   assert.equal(parseRemotePost(JSON.stringify({ type: 'wipe', id: 'a' })), null)
+  assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'browser', id: 'b', method: 'watch', args: ['room:'] })), { type: 'browser', id: 'b', method: 'watch', args: ['room:'] })
+  assert.equal(parseRemotePost(JSON.stringify({ type: 'browser', id: 'b', method: 'watch' })), null)
   assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'ready', features: ['iso-office', 3] })), { type: 'ready', features: ['iso-office'] })
   assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'download', id: 'd', fileId: 'f', name: 'n' })), { type: 'download', id: 'd', fileId: 'f', name: 'n' })
   assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'download', id: 'd', fileId: 'f', name: '', kind: 'artifact', version: 3 })), { type: 'download', id: 'd', fileId: 'f', name: '', kind: 'artifact', version: 3 })

@@ -1315,3 +1315,22 @@ test('0단계 5: 재연결 때 같은 요청 id(Idempotency-Key)로 다시 보�
     await t.cleanup()
   }
 })
+
+test('브라우저 상태 소식: 휴대폰에는 모두, 화면 보기를 허락한 다른 PC에는 방 브라우저만', async () => {
+  const port = await freePort()
+  const k = ks()
+  const t = makeV2Service(port, { peers: [k.viewA.slot] })
+  try {
+    await t.svc.enable(port)
+    const peer = openSse(port, k.viewA.token)
+    const phone = openSse(port, t.token)
+    for (const s of [peer, phone]) await s.until(() => snapEvents(s, 'snapshot').length >= 1)
+    t.svc.publish('browserState', [{ staffId: 's1' }, { staffId: 'room:a' }])
+    for (const s of [peer, phone]) await s.until(() => snapEvents(s, 'browserState').length >= 1)
+    const ids = (s: typeof peer) => snapEvents(s, 'browserState').at(-1)!.data.map((b: { staffId: string }) => b.staffId)
+    assert.deepEqual([ids(phone), ids(peer)], [['s1', 'room:a'], ['room:a']])
+    for (const s of [peer, phone]) s.close()
+  } finally {
+    await t.cleanup()
+  }
+})

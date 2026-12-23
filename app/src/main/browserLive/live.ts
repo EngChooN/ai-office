@@ -1,13 +1,15 @@
 import crypto from 'node:crypto'
 import { keepCookieCopy } from './cookieCopy.ts'
 import type { BrowserDevice, BrowserDialog, BrowserElement, BrowserFrame, BrowserInput, BrowserLook, BrowserNav, BrowserOpened, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
-import { nextZoom, ownDevice, PC_VIEWER, toWebUrl } from '../../shared/browserView.ts'
+import { isRoomBrowser, nextZoom, ownDevice, PC_VIEWER, toWebUrl, type RoomScreenPage } from '../../shared/browserView.ts'
 import { findChrome, launchChrome, type Chrome } from './chrome.ts'
 import { elementScript, readElement } from './element.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
 import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
+import { pageInfo, readPage, roomScreenScript, type MaskBox, type PageRead } from './roomScreen.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
 
+// 단체방마다 하나씩 방 브라우저도 둔다: 대표만 조작하고, 보낸 말에 그 화면을 함께 싣는다 (capture).
 // 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다.
 // 중계 그림은 받는 대로 화면에 넘기고 파일·기록에 남기지 않는다. 보는 곳(이 PC 창·휴대폰)은 여럿일 수 있고, 조작은 한 곳에서만 한다
 
@@ -16,6 +18,9 @@ const IDLE_CLOSE_MS = 3 * 60_000
 const JPEG_QUALITY = 72
 /** 누른 결과(칸에 커서가 들어감)가 페이지에 반영될 시간 */
 const SETTLE_MS = 120
+/** 함께 보낼 화면을 기다리는 시간 (그림 한 장·읽기 전체) */
+const SHOT_WAIT_MS = 1500
+const CAPTURE_MAX_MS = 5000
 
 /** 페이지에서 글 받는 칸에 커서가 있는지 — 겹친 틀·그림자 안까지 따라간다. 남의 틀 안은 볼 수 없어 받을 수 있다고 본다 */
 const TYPING_SCRIPT = `(() => { let a = document.activeElement
@@ -29,6 +34,8 @@ export interface BrowserLiveHooks {
   frame(frame: BrowserFrame): void
   /** viewer: 지금 조작하는 기기 */
   select(select: BrowserSelect, viewer: string): void
+  /** 그림에서 입력칸 자리를 가리고 직원에게 보낼 크기로 만든다. 못 하면 null */
+  mask(jpeg: Buffer, boxes: MaskBox[]): Buffer | null
   /** 대표가 직접 열 때 쓸 로그인 폴더. 지금 다른 직원이 쓰는 중이면 null */
   claimProfile(staffId: string): string | null
   /** 대표가 조작을 시작·끝냈다 (끝낼 때는 기다리던 직원 도구를 풀기 직전) */
@@ -37,6 +44,14 @@ export interface BrowserLiveHooks {
   pickFiles(isMultiple: boolean, viewer: string): Promise<string[]>
   /** 대표가 조작 중이라 막힌 직원 도구가 받는 말 */
   lockedMessage(): string
+}
+
+/** 방 브라우저가 지금 보여 주는 것 */
+export interface RoomCapture {
+  page: RoomScreenPage
+  text: string
+  /** 입력칸을 가린 JPEG. 그림을 못 받았으면 null */
+  shot: Buffer | null
 }
 
 type Wait = 'free' | 'waited' | 'cancelled'
@@ -74,9 +89,17 @@ class StaffBrowser {
   /** 앱 화면이 보내고 답을 기다리는 명령 */
   calls = new Map<number, (msg: CdpMsg) => void>()
   idleTimer: NodeJS.Timeout | null = null
+  /** 함께 보낼 그림을 기다리는 곳 */
+  shotWaiters = new Set<(jpeg: string | null) => void>()
+  /** 화면 읽기는 보낸 순서대로 */
+  captures: Promise<unknown> = Promise.resolve()
 
   constructor(staffId: string) {
     this.staffId = staffId
+  }
+
+  get isRoom() {
+    return isRoomBrowser(this.staffId)
   }
 }
 
@@ -141,7 +164,11 @@ export class BrowserLive {
       this.browsers.set(staffId, b)
       // 켜지거나 꺼지는 중이면 끝난 뒤에 본다
       await b.work
-      if (b.chrome) return 'ok'
+      if (b.chrome) {
+        // 방 브라우저는 닫아 두면 임자가 없다 — 다시 연 대표가 조작한다
+        if (b.isRoom && b.owner === 'staff') this.take(staffId, viewer)
+        return 'ok'
+      }
       const profile = this.hooks.claimProfile(staffId)
       if (!profile || this.isProfileHeld(b, profile)) return 'busy'
       b.profile = profile
@@ -332,7 +359,59 @@ export class BrowserLive {
     return kind === 'text' || kind === 'password' ? kind : null
   }
 
-  /** 직원이 나갔거나 앱을 끈다 */
+  /** 방 브라우저의 지금 화면을 읽는다. 켜져 있지 않거나 읽지 못하면 null */
+  capture(id: string): Promise<RoomCapture | null> {
+    const b = this.browsers.get(id)
+    if (!b?.isRoom) return Promise.resolve(null)
+    const next = b.captures.then(() => {
+      let timer: NodeJS.Timeout | undefined
+      const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), CAPTURE_MAX_MS)))
+      return Promise.race([this.read(b).catch(() => null), late]).finally(() => clearTimeout(timer))
+    })
+    b.captures = next
+    return next
+  }
+
+  private async read(b: StaffBrowser): Promise<RoomCapture | null> {
+    const tab = b.tabs.find((x) => x.id === b.activeId)
+    if (!tab || !/^https?:/.test(tab.url) || b.dialog) return null
+    const readNow = async (): Promise<PageRead | null> => {
+      const r = await this.page(b, 'Runtime.evaluate', { expression: roomScreenScript, returnByValue: true, timeout: 1500 })
+      return readPage(r?.result?.value, b.frameSize)
+    }
+    // 그림을 받는 사이 화면이 움직이면 가릴 자리가 어긋난다 — 앞뒤가 같을 때의 그림만 쓴다
+    for (let i = 0; i < 3; i++) {
+      const jpeg = await this.nextShot(b)
+      const before = await readNow()
+      if (!before) return null
+      const settled = jpeg && before.boxes && (await this.nextShot(b))
+      const after = settled ? await readNow() : null
+      const now = b.tabs.find((x) => x.id === tab.id) ?? tab
+      if (settled && before.boxes && after?.boxes && before.at === after.at) return { page: pageInfo(now), text: after.text, shot: this.hooks.mask(Buffer.from(settled, 'base64'), [...before.boxes, ...after.boxes]) }
+      if (!settled || i === 2) return { page: pageInfo(now), text: before.text, shot: null }
+    }
+    return null
+  }
+
+  /** 지금 화면의 새 그림 한 장. 따로 찍지 않고 중계를 껐다 켜서 받는다 (startCast 참고) */
+  private nextShot(b: StaffBrowser): Promise<string | null> {
+    return new Promise((resolve) => {
+      const done = (jpeg: string | null) => {
+        clearTimeout(timer)
+        b.shotWaiters.delete(done)
+        resolve(jpeg)
+      }
+      const timer = setTimeout(() => done(null), SHOT_WAIT_MS)
+      // 다시 켰다는 답이 온 뒤의 그림만 — 끄기 전에 떠난 그림은 지금 화면이 아닐 수 있다
+      const listen = () => void b.shotWaiters.add(done)
+      if (this.isWatched(b) && b.place === 'inside') return void this.startCast(b)?.then(listen)
+      // 아무도 안 보는 중(휴대폰에서 대화로 돌아온 사이·바깥 창)에는 한 장만 받고 끈다
+      void this.page(b, 'Page.stopScreencast')
+      void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY }).then(listen)
+    })
+  }
+
+  /** 직원이 나갔거나 방을 지웠거나 앱을 끈다 */
   async remove(staffId: string) {
     const b = this.browsers.get(staffId)
     if (!b) return
@@ -479,6 +558,7 @@ export class BrowserLive {
     b.page = null
     b.dialog = null
     b.selectNode = null
+    for (const done of [...b.shotWaiters]) done(null)
     for (const [id, done] of b.calls) done({ id, error: { code: -32000, message: 'browser closed' } })
     b.calls.clear()
   }
@@ -555,11 +635,12 @@ export class BrowserLive {
     this.changed()
   }
 
-  private startCast(b: StaffBrowser) {
+  /** 중계를 (다시) 켠다. 켰다는 답을 기다릴 수 있다 */
+  private startCast(b: StaffBrowser): Promise<unknown> | undefined {
     if (b.place !== 'inside' || !b.page) return
     const lead = this.lead(b)
-    if (!lead) return this.keepDevice(b)
-    const isPhone = lead.viewer !== PC_VIEWER
+    if (!lead) return void this.keepDevice(b)
+    const isPhone = lead.viewer.startsWith('phone:')
     const isTouching = isPhone && lead.viewer === b.controller
     const { metrics, castWidth, castHeight } = pageFit(lead.size, b, isPhone, isTouching)
     void this.page(b, 'Page.bringToFront')
@@ -567,9 +648,10 @@ export class BrowserLive {
     // 그림을 따로 찍지(captureScreenshot) 않는다 — 찍는 동안 크롬이 페이지 배율을 바꿔 그 사이 누른 자리가 어긋난다
     // 이미 중계 중이고 페이지가 가만히 있으면 다시 켜도 새 그림이 오지 않는다 — 껐다 켠다
     void this.page(b, 'Page.stopScreencast')
-    void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: castWidth, maxHeight: castHeight })
+    const started = this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: castWidth, maxHeight: castHeight })
     // 키보드가 올라와 화면이 낮아져도 쓰던 칸이 보이게
     if (isTouching) void this.page(b, 'Runtime.evaluate', { expression: 'document.activeElement !== document.body && document.activeElement?.scrollIntoViewIfNeeded?.()' })
+    return started
   }
 
   private stopCast(b: StaffBrowser) {
@@ -579,6 +661,8 @@ export class BrowserLive {
 
   /** 아무도 안 볼 때의 페이지 크기: 대표가 고른 태블릿·모바일은 칸을 닫아도 그대로, 아니면 크롬 창 크기로 */
   private keepDevice(b: StaffBrowser) {
+    // 방 브라우저는 칸을 접고 말을 보내도 보던 모양 그대로 함께 간다
+    if (b.isRoom && b.owner === 'user') return
     const size = fixedSize(b.device)
     if (size) void this.page(b, 'Emulation.setDeviceMetricsOverride', pageMetrics(size, b.zoom))
     else void this.page(b, 'Emulation.clearDeviceMetricsOverride')
@@ -625,7 +709,9 @@ export class BrowserLive {
     if (method === 'Page.screencastFrame') {
       void this.page(b, 'Page.screencastFrameAck', { sessionId: params.sessionId })
       b.frameSize = { width: params.metadata.deviceWidth, height: params.metadata.deviceHeight }
-      if (this.isWatched(b)) this.hooks.frame({ staffId: b.staffId, data: params.data, ...b.frameSize })
+      for (const done of [...b.shotWaiters]) done(params.data)
+      if (!this.isWatched(b)) void this.page(b, 'Page.stopScreencast')
+      else if (b.place === 'inside') this.hooks.frame({ staffId: b.staffId, data: params.data, ...b.frameSize })
     } else if (method === 'Page.javascriptDialogOpening') {
       b.dialog = { type: params.type, message: params.message, value: params.defaultPrompt ?? '' }
       this.changed()
