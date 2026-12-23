@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, nativeTheme, webContents } from 'electron'
+import { PDF_HEADERS } from '../attachments'
 import { openLinksInBrowser } from '../externalLinks'
 import { WORKSPACE_COLOR_HEX } from '../../shared/workspace.ts'
 import { MAC_TRAFFIC_LIGHTS } from '../../shared/uiTheme.ts'
@@ -99,7 +100,7 @@ export function createWorkspaces(deps: WorkspacesDeps) {
       // 같은 저장 영역(persist:ws-<id>)의 창을 다시 만들어도 한 번만 등록한다
       handleOnce(w.webContents.session, w.webContents.session.protocol, 'office-file', async (req) => {
         const found = await links.readFile?.(workspaceId, new URL(req.url).pathname.replace(/^\//, ''))
-        return found ? new Response(new Uint8Array(found.data), { headers: { 'content-type': found.mime, 'x-content-type-options': 'nosniff' } }) : new Response('not found', { status: 404 })
+        return found ? new Response(new Uint8Array(found.data), { headers: found.mime === PDF_HEADERS['content-type'] ? PDF_HEADERS : { 'content-type': found.mime, 'x-content-type-options': 'nosniff' } }) : new Response('not found', { status: 404 })
       })
       // 결과물 미리보기 주소(office-artifact://view/<토큰>)는 이 창이 맡긴 문서만 — 이 PC의 결과물 저장소는 열지 않는다
       const ses = w.webContents.session

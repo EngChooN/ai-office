@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { WorkSteps } from '../shared/workSteps.ts'
+import { quickEquipment } from '../shared/quickChat'
 import { isThreadOnlyReport } from '../shared/taskThread'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
@@ -290,6 +291,7 @@ export type StoredStaff = Omit<Staff, 'stats' | 'meetingId' | 'labIds' | 'status
 export function loadHiredStaff(): StoredStaff[] {
   return all<StaffRow>('SELECT * FROM staff ORDER BY hired_at').map((r) => {
     const total = usageSince(r.id, 0)
+    const equipment: Equipment = r.equipment ? { ...DEFAULT_EQUIPMENT, ...(JSON.parse(r.equipment) as Partial<Equipment>) } : DEFAULT_EQUIPMENT
     return {
       id: r.id,
       kind: 'hired',
@@ -307,7 +309,8 @@ export function loadHiredStaff(): StoredStaff[] {
       ...((EFFORT_LEVELS as readonly (string | null)[]).includes(r.effort) ? { effort: r.effort as EffortLevel } : {}),
       ...(r.fast ? { fast: true } : {}),
       teamId: r.team_id,
-      equipment: r.equipment ? { ...DEFAULT_EQUIPMENT, ...(JSON.parse(r.equipment) as Partial<Equipment>) } : DEFAULT_EQUIPMENT,
+      // 브라우저를 갖추기 전에 만든 빠른 대화도 여기서 받는다
+      equipment: r.is_quick ? quickEquipment(equipment) : equipment,
       refDocs: parseList(r.ref_docs),
       pid: null,
       status: 'idle',

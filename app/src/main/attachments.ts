@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import type { Attachment, UploadFile } from '../shared/types'
 import { ARTIFACT_SCHEME_PRIVILEGES } from './artifacts.ts'
+import { realPathInside } from './docPreview.ts'
 
 // 첨부 저장소: 지시·보고에 붙는 파일을 앱 데이터 폴더에 복사해 두고, 화면에는 office-file:// 로 내어 준다
 
@@ -25,6 +26,10 @@ const MIME_BY_EXT: Record<string, string> = {
   '.apk': 'application/vnd.android.package-archive',
 }
 
+const PDF_MIME = 'application/pdf'
+/** 화면(파일 주소로 열린 앱 창)이 PDF 내용을 읽을 수 있게 하는 응답 머리글 — 원격 창(main/workspace)도 같이 쓴다 */
+export const PDF_HEADERS = { 'content-type': PDF_MIME, 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' }
+
 const dir = () => {
   const d = path.join(app.getPath('userData'), 'attachments')
   fs.mkdirSync(d, { recursive: true })
@@ -39,14 +44,19 @@ export const mimeOf = (file: string) => MIME_BY_EXT[path.extname(file).toLowerCa
 
 /** app ready 전에 불러야 한다 */
 export function registerAttachmentScheme() {
-  protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }, ARTIFACT_SCHEME_PRIVILEGES])
+  protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }, ARTIFACT_SCHEME_PRIVILEGES])
 }
 
 export function serveAttachments() {
-  protocol.handle(SCHEME, (req) => {
+  protocol.handle(SCHEME, async (req) => {
     const id = new URL(req.url).pathname.replace(/^\//, '')
     const file = findById(id)
-    return file ? net.fetch(pathToFileURL(file).toString()) : new Response('not found', { status: 404 })
+    if (!file) return new Response('not found', { status: 404 })
+    if (mimeOf(file) !== PDF_MIME) return net.fetch(pathToFileURL(file).toString())
+    // PDF 미리보기는 화면이 파일 내용을 읽어 그린다 — 문서 미리보기처럼 저장소 밖을 가리키는 링크는 거부하고, PDF만 읽기를 허락한다
+    const real = realPathInside(file, [dir()])
+    if (!real) return new Response('not found', { status: 404 })
+    return new Response((await net.fetch(pathToFileURL(real).toString())).body, { headers: PDF_HEADERS })
   })
 }
 
@@ -73,6 +83,9 @@ export function findById(id: string) {
   const next = buildIndex(d).files.get(id)
   return next ?? null
 }
+
+/** 저장소 파일 경로 → 원래 파일 이름 (앞에 붙인 'id__'를 뗀다) */
+export const attachmentFileName = (file: string) => path.basename(file).replace(/^[a-f0-9-]{36}__/, '')
 
 /** id로 저장소의 첨부 정보를 다시 만든다 (원격 v2: 폰이 보낸 id만 믿고 나머지는 여기서 채운다) */
 export function attachmentById(id: string): Attachment | null {

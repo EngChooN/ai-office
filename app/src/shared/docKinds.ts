@@ -10,7 +10,7 @@ export const DOC_MIME: Record<DocKind, string> = {
 }
 
 /** 화면 라벨 사전 키 (src/shared/i18n/dict/doc.ts) */
-export const DOC_LABEL_KEY: Record<DocKind, string> = { docx: 'doc.kind.docx', xlsx: 'doc.kind.xlsx', pptx: 'doc.kind.pptx' }
+export const DOC_LABEL_KEY: Record<PreviewKind, string> = { docx: 'doc.kind.docx', xlsx: 'doc.kind.xlsx', pptx: 'doc.kind.pptx', pdf: 'doc.kind.pdf' }
 
 /** 미리보기를 못 하는 까닭 → 문구 키 */
 export type DocFailReason = 'encrypted' | 'too-large' | 'broken' | 'not-found' | 'unsupported'
@@ -36,6 +36,13 @@ export function docKindOf(fileName: string): DocKind | null {
   const ext = fileName.slice(i + 1).trim().toLowerCase()
   return (DOC_KINDS as readonly string[]).includes(ext) ? (ext as DocKind) : null
 }
+
+/** 앱 안에서 미리 볼 수 있는 파일 종류 — 문서 결과물(DocKind)에 PDF를 더한 것. PDF는 업무의 '문서 결과물'로 모으지 않는다 */
+export type PreviewKind = DocKind | 'pdf'
+export const previewKindOf = (fileName: string): PreviewKind | null => docKindOf(fileName) ?? (/\.pdf\s*$/i.test(fileName) ? 'pdf' : null)
+
+/** PDF 미리보기 크기 상한 — 화면이 파일을 통째로 받아 그린다 */
+export const PDF_PREVIEW_MAX = 50 * 1024 * 1024
 
 export const mimeOfDoc = (fileName: string): string | null => {
   const k = docKindOf(fileName)

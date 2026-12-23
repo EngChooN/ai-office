@@ -17,6 +17,7 @@ import { itemsOf, resultBadge, stepItem, viewerItems, type ResultItem } from '@s
 import { fmtNumber, t } from '@shared/i18n'
 import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { attachmentUrl, type Attachment } from '@shared/types'
+import { previewKindOf } from '@shared/docKinds'
 import { DocPreviewBody, downloadFile, openFile, type DocFile } from '../doc/DocFiles'
 import { itemKindText } from './ResultCards'
 import { Face, ResultBadge, whenText } from './parts'
@@ -172,8 +173,9 @@ function Stage({ item }: { item: ResultItem }) {
   const s = item.source
   if (s.type === 'artifact') return <ArtifactViewerBody isBare artifact={{ ...s.artifact, staffId: item.entry.staffId, staffName: item.entry.staffName, taskId: item.entry.id }} />
   if (s.type === 'image') return <ImageStage image={s.image} title={item.title} />
-  // 워드·엑셀·PPT가 아닌 결과 문서는 미리보기가 없어 열기·내려받기만
-  return <DocStage file={s.docKind ? { ...s.doc, docKind: s.docKind } : null} doc={s.doc} />
+  // 워드·엑셀·PPT·PDF가 아닌 결과 문서는 미리보기가 없어 열기·내려받기만
+  const docKind = previewKindOf(s.doc.name)
+  return <DocStage file={docKind ? { ...s.doc, docKind } : null} doc={s.doc} />
 }
 
 function StageTools({ children }: { children: ReactNode }) {

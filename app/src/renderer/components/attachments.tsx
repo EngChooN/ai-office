@@ -3,6 +3,7 @@ import { FileIcon, PaperclipIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArtifactCards } from '@/components/artifact-card'
 import { openImageViewer, ViewerListContext } from '@/components/image-viewer'
+import { previewAttachment } from '@/features/doc/docViewer'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft, writeDraft } from '@/lib/drafts'
 import { attachmentUrl, isImageAttachment, type Attachment } from '@shared/types'
@@ -127,7 +128,7 @@ export function DraftAttachments({ files, onRemove }: { files: File[]; onRemove:
   )
 }
 
-/** 보낸·받은 첨부 보기: 이미지는 썸네일(누르면 크게), 파일은 누르면 기본 앱으로 연다, 아티팩트는 카드(누르면 크게 보기) */
+/** 보낸·받은 첨부 보기: 이미지는 썸네일(누르면 크게), 문서(워드·엑셀·PPT·PDF)는 누르면 앱 안 미리보기, 그 밖의 파일은 기본 앱으로 연다, 아티팩트는 카드(누르면 크게 보기) */
 const THUMB_CLASS = { sm: 'size-12', md: 'max-h-40 max-w-56', lg: 'max-h-80 max-w-full' } as const
 
 export function AttachmentView({ attachments, size = 'md' }: { attachments?: Attachment[]; size?: keyof typeof THUMB_CLASS }) {
@@ -151,7 +152,7 @@ export function AttachmentView({ attachments, size = 'md' }: { attachments?: Att
             <img src={attachmentUrl(a)} alt={a.name} className={cn('object-cover', THUMB_CLASS[size])} />
           </button>
         ) : (
-          <button key={a.id} type="button" onClick={() => window.office.openAttachment(a.id).catch(() => {})} className="bg-muted flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs">
+          <button key={a.id} type="button" onClick={() => previewAttachment(a, files) || window.office.openAttachment(a.id).catch(() => {})} className="bg-muted flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs">
             <FileIcon className="size-3.5" />
             <span className="max-w-40 truncate">{a.name}</span>
           </button>

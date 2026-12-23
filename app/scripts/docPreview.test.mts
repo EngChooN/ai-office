@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import zlib from 'node:zlib'
-import { collectDocArtifacts, docKindOf, DOC_MIME } from '../src/shared/docKinds.ts'
+import { collectDocArtifacts, docKindOf, previewKindOf, DOC_MIME } from '../src/shared/docKinds.ts'
 import { previewDocument } from '../src/main/docPreview.ts'
 import { isSafeZipName } from '../src/main/ooxmlZip.ts'
 import { openDocForRemote, prepareDocForRemote, resolveAllowedDoc } from '../src/main/docDelivery.ts'
@@ -248,4 +248,10 @@ test('4언어 문구가 모두 있다', () => {
   const keys = Object.keys(DICT).filter((k) => k.startsWith('doc.'))
   assert.ok(keys.length >= 8)
   for (const k of keys) for (const l of ['ko', 'en', 'ja', 'zh'] as const) assert.ok((DICT as Record<string, Record<string, string>>)[k][l], `${k}.${l}`)
+})
+
+test('previewKindOf: 대화 첨부는 PDF까지 미리 본다 — 업무의 문서 결과물(docKindOf)은 그대로', () => {
+  assert.deepEqual(['a.docx', 'b.XLSX', 'c.pptx', '보고서.PDF'].map(previewKindOf), ['docx', 'xlsx', 'pptx', 'pdf'])
+  for (const n of ['a.zip', 'a.hwp', 'a.doc', 'pdf', 'a.pdf.exe', 'a.csv']) assert.equal(previewKindOf(n), null, n)
+  assert.equal(docKindOf('a.pdf'), null)
 })

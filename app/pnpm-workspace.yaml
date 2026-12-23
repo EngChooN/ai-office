@@ -9,3 +9,6 @@ onlyBuiltDependencies:
 supportedArchitectures:
   os: [current, win32]
   cpu: [current, x64]
+# PDF 미리보기(pdfjs-dist)는 화면에서만 쓴다 — Node용 그림 부품(운영체제별 수십 MB)은 받지 않는다
+ignoredOptionalDependencies:
+  - '@napi-rs/canvas'

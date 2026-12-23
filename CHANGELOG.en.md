@@ -24,10 +24,10 @@ Please update the PC and phone apps together. A new phone must be approved on th
 
 ### New features
 - The "Today" home and "Office alerts" show progress at a glance. "Jobs in this room" lets you talk job by job, and GPT staff now show "Steps" cards too.
-- Watch the page a staff member opened inside the app, take over, then hand it back. You can also mark up the screen and attach it to the chat. It works on the phone too, but popping out to a window and picking files are PC only.
+- Watch the page a staff member opened inside the app, take over, then hand it back. You can also mark up the screen and attach it to the chat. It works in quick chats and on the phone too, but popping out to a window and picking files are PC only.
 - Write notes in "Memo" and assign selected text or a to-do line right away. On the phone you can read, check off items and assign work, but not write yet.
 - Ask the secretary to change settings, open panels, or shop and decorate. The daily summary is new, and the example boxes suggest things based on your own history.
-- Get results as Excel, PowerPoint and Word files. There is now an "Errand assistant" that never pays by itself and a "Watch a page" task, and on the PC you can add new skills to staff.
+- Get results as Excel, PowerPoint and Word files, and tap a document or PDF in a chat to view it inside the app. There is now an "Errand assistant" that never pays by itself and a "Watch a page" task, and on the PC you can add new skills to staff.
 
 ### Improvements
 - The menu is down to 6 items, with a new Light or Dark design and new art. Files a staff member changed are in the Changes tab of their window.

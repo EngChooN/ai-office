@@ -126,7 +126,7 @@ import { mentionTargets, OFFICE_SENDER, parseMentions } from '../shared/mention'
 import { deleteSessionFile, sessionFileSize } from './quickSession'
 import { LEGACY_AVATARS } from '../shared/look'
 import { delegateFailNotices, failReasonOf } from '../shared/delegateFail'
-import { countsAsStaff, QUICK_ROOM_PREFIX, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
+import { countsAsStaff, QUICK_ROOM_PREFIX, quickEquipment, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
 import { chatLogMarkdown } from '../shared/chatLogExport'
 import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
 import type { RoomMediaKind } from '../shared/roomMedia'
@@ -1295,7 +1295,7 @@ export class Office extends EventEmitter<{
       deskIndex,
       hiredAt,
       // 새 직원은 교육받은 매뉴얼만 쓴다 (매뉴얼실에서 교육)
-      equipment: { ...DEFAULT_EQUIPMENT, skills: [] },
+      equipment: isQuick ? quickEquipment({ ...DEFAULT_EQUIPMENT, skills: [] }) : { ...DEFAULT_EQUIPMENT, skills: [] },
       pid: null,
       ...(isPractice ? { isPractice: true } : {}),
       ...(isQuick ? { isQuick: true, quickClosedAt: null, quickTitle: '' } : {}),

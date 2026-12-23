@@ -36,6 +36,7 @@
     "clsx": "^2.1.1",
     "gifenc": "1.0.3",
     "lucide-react": "^1.60.0",
+    "pdfjs-dist": "5.4.530",
     "phaser": "^4.2.1",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
