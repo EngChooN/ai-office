@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { UsersIcon } from 'lucide-react'
 import { isRoomBrowser, roomOfBrowser } from '@shared/browserView'
 import { findRoom } from '@shared/chatRooms'
@@ -44,8 +45,8 @@ export function OwnerBadge({ id }: { id: string }) {
   )
 }
 
-/** 브라우저 칸 맨 위 한 줄. 방은 색을 깔아 직원 것과 바로 구분된다 */
-export function OwnerRow({ id, owner }: { id: string; owner: BrowserOwner }) {
+/** 브라우저 칸 맨 위 한 줄. 방은 색을 깔아 직원 것과 바로 구분된다. children: 오른쪽의 작은 상태 글 */
+export function OwnerRow({ id, owner, children }: { id: string; owner: BrowserOwner; children?: ReactNode }) {
   return (
     <div data-browser-owner={owner.kind} className={cn('flex min-w-0 items-center gap-2 border-b border-(--line) px-3 py-1.5 text-[13px] leading-5', owner.kind === 'room' && 'bg-(--sel)')}>
       <OwnerIcon owner={owner} />
@@ -53,6 +54,7 @@ export function OwnerRow({ id, owner }: { id: string; owner: BrowserOwner }) {
         {owner.name}
       </b>
       <OwnerBadge id={id} />
+      {children}
     </div>
   )
 }

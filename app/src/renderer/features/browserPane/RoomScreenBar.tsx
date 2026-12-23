@@ -18,17 +18,17 @@ export function useRoomScreen(room: string | undefined): { id: string; tab: Brow
   return { id, tab, isOn: !isOff }
 }
 
-/** 칸을 숨기고 대화하는 동안 직원이 차례를 기다리면 여기서 바로 넘긴다 */
+/** 바깥 창으로 꺼내 둔 채 대화하는 동안 직원이 기다리면 여기서 바로 풀어 준다 (앱 안에서는 저절로 풀린다) */
 function WaitingPill({ id }: { id: string }) {
   const state = useBrowserPane((s) => (s.openId === id ? undefined : s.states.find((b) => b.staffId === id)))
   const staff = useOffice((s) => s.staff)
-  const names = state && isMyTurn(state) ? waitingNames(state, staff) : ''
+  const names = state?.isPinned && isMyTurn(state) ? waitingNames(state, staff) : ''
   if (!names) return null
   return (
     <div role="status" className="lg-plate flex max-w-full min-w-0 items-center gap-1 self-start rounded-full py-1 pr-1.5 pl-3 text-xs leading-5 max-md:text-sm">
       <span className="min-w-0 truncate">{t('browserView.room.waitingHere', { names })}</span>
       <Button type="button" variant="ghost" className="text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm" onClick={() => void window.officeBrowser?.give(id)}>
-        {t('browserView.room.handOver')}
+        {t('browserView.give')}
       </Button>
     </div>
   )

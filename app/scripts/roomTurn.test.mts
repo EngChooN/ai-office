@@ -1,4 +1,4 @@
-// 방 브라우저 차례: 한 번에 한 명·온 순서·대표 가져가기/돌려주기·맡김·멈춤·닫기, 서로 기다리다 멈추지 않기
+// 방 브라우저 차례: 한 번에 한 명·온 순서·대표가 만지는 동안·맡김·멈춤·닫기, 서로 기다리다 멈추지 않기
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { RoomTurn, type Wait } from '../src/main/browserLive/roomTurn.ts'
@@ -37,11 +37,12 @@ test('한 번에 한 명, 온 순서대로. 넘겨받은 직원은 화면이 바
   assert.equal(await ask('b'), 'free')
 })
 
-test('대표가 가져가면 모두 기다리고, 돌려주면 쥐고 있던 직원부터 이어 간다', async () => {
+test('대표가 만지면 모두 기다리고, 손을 떼면 쥐고 있던 직원부터 이어 간다', async () => {
   const { turn, log, ask, flush } = setup()
   await ask('a')
   void ask('b')
   turn.pause()
+  turn.userChanged()
   assert.equal(turn.needs('a'), true)
   void ask('a')
   await flush()
@@ -51,10 +52,16 @@ test('대표가 가져가면 모두 기다리고, 돌려주면 쥐고 있던 직
   assert.deepEqual([turn.holder, turn.waiting, log.at(-1)], ['a', ['b'], 'a:turn'])
   // 돌려받을 때 기다리고 있지 않았어도 다음에 부르면 다시 보게 한다
   turn.pause()
+  turn.userChanged()
   turn.resume()
   assert.equal(turn.needs('a'), true)
   assert.equal(await ask('a'), 'turn')
   assert.equal(turn.needs('a'), false)
+  // 내려 보기만 했으면 다시 보게 하지 않는다
+  turn.pause()
+  const same = ask('a')
+  turn.resume()
+  assert.equal(await same, 'free')
   // 대표가 조작하는 사이 끝난 직원의 차례는 돌려준 뒤 다음 직원에게
   turn.pause()
   turn.leave('a')
@@ -68,6 +75,7 @@ test('대표가 가져가면 모두 기다리고, 돌려주면 쥐고 있던 직
 test('처음부터 대표가 조작 중이면 기다렸다가 돌려받은 순서대로', async () => {
   const { turn, log, ask, flush } = setup()
   turn.pause()
+  turn.userChanged()
   void ask('b')
   void ask('a')
   await flush()

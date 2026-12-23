@@ -194,7 +194,6 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
       },
       open: async (staffId) => (await press('open', staffId)) as BrowserOpened | null,
       look: async (staffId, look) => void (await press('look', staffId, look)),
-      take: async (staffId) => void (await press('take', staffId)),
       give: async (staffId) => void (await press('give', staffId)),
       close: async (staffId) => void (await press('close', staffId)),
       // 바깥 창으로 꺼내기는 PC에서만 (화면에도 버튼이 없다)

@@ -60,7 +60,7 @@ export const setScreenShared = (id: string, isShared: boolean) => useBrowserPane
 
 const OPEN_FAILED = { busy: 'browserView.open.busy', noChrome: 'browserView.open.noChrome', failed: 'browserView.open.failed' } as const
 
-/** 대표가 직접 연다: 칸을 열고, 꺼져 있으면 켜서 바로 조작한다 */
+/** 대표가 직접 연다: 칸을 열고, 꺼져 있으면 켠다 */
 export async function startBrowser(staffId: string) {
   openBrowserPane(staffId)
   setScreenShared(staffId, true)
@@ -82,10 +82,18 @@ export function isTalkingWith(staffId: string): boolean {
   return room ? chatRoomMembers(room, s.staff).some((m) => m.id === staffId) : true
 }
 
-/** 이 화면(PC 창 또는 이 휴대폰)이 조작 중인가 */
+/** 이 화면(PC 창 또는 이 휴대폰)에서 방금까지 만졌나 — 손을 떼면 잠시 뒤 저절로 풀린다. 만져도 되는지는 canUse */
 export const isMyTurn = (b: BrowserViewState | undefined) => b?.owner === 'user' && b.controller === window.officeBrowser?.me()
 
+/** 대표가 만질 수 있는 화면인가 — 직원이 쓰는 중이어도 언제든 된다 */
+export const canUse = (b: BrowserViewState | undefined) => b?.status === 'live' && b.place === 'inside'
+
 export const isBlank = (url: string) => url === 'about:blank'
+/** 지금 보는 탭의 주소. 빈 탭이면 '' */
+export const activeUrl = (b: BrowserViewState | undefined) => {
+  const url = b?.tabs.find((x) => x.id === b.activeId)?.url ?? ''
+  return isBlank(url) ? '' : url
+}
 /** 탭 이름: 제목이 없으면 주소 */
 export const tabName = (tab: BrowserTab) => (isBlank(tab.url) ? t('browserView.newTab') : tab.title || tab.url)
 
@@ -106,11 +114,5 @@ export function receiveStates(states: BrowserViewState[]) {
   if (started) openBrowserPane(started.staffId)
 }
 
-/** 방 브라우저를 기다리는 직원 이름들 */
+/** 대표의 조작이나 차례를 기다리는 직원 이름들 */
 export const waitingNames = (b: BrowserViewState, staff: Staff[]) => b.waiting.flatMap((id) => staff.find((s) => s.id === id)?.name ?? []).join(', ')
-
-/** 이 직원이 브라우저 앞에서 기다리는 결재: 로그인·결제 칸 / 그 밖 / 없음 */
-export function browserAsk(staff: Staff | undefined): 'secret' | 'ask' | null {
-  const asks = staff?.approvals.filter((a) => a.toolName.startsWith('mcp__office-browser__')) ?? []
-  return asks.some((a) => a.isSecretField) ? 'secret' : asks.length ? 'ask' : null
-}

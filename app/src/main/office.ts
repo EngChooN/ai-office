@@ -191,7 +191,7 @@ import { roomBrowserId, roomOfBrowser } from '../shared/browserView'
 import type { BrowserLive } from './browserLive/live'
 import { computerMcpConfig } from './computer'
 import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools.ts'
-import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX } from '../shared/browserTools.ts'
+import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAskOf } from '../shared/browserTools.ts'
 import { CLAUDE_MODEL_CHOICES, EFFORT_CHOICES, parseEffortArg, parseCodexModelArg, parseFastArg, parseModelArg, parseSlash, parseTranslations, pendingDescriptions, slashAction, toStaffCommands, translationPrompt, type RawCommand, type StaffCommand } from '../shared/slashCommands.ts'
 import { listManuals, removeManual, saveManual } from './manuals'
 import * as feature from './featureApi'
@@ -631,11 +631,11 @@ export class Office extends EventEmitter<{
               const isInRoom = this.roomBrowserOf(id) !== null
               // 쥔 직원은 일이 끝나도 세션(=크롬)을 열어 둔 채 락을 들고 있다. 쉬는 중이면 지금 닫고 바로 넘겨받는다 (#22)
               const holder = isShared && !isInRoom ? this.browserLock.holder() : null
-              if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserHeld(holder)) this.manager.restart(holder)
+              if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserInUse(holder)) this.manager.restart(holder)
               if (isShared && !isInRoom && !this.browserLock.claim(id)) {
                 this.browserBlocked.add(id)
                 // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다). 대표가 직접 조작 중이면 건드리지 않는다
-                if (holder && !this.isBrowserHeld(holder)) this.manager.restart(holder)
+                if (holder && !this.isBrowserInUse(holder)) this.manager.restart(holder)
                 return []
               }
               const config = browserMcpConfig(s.id, isShared, (profile) => this.browserLive?.endpoint(s.id, profile) ?? null)
@@ -1929,8 +1929,8 @@ export class Office extends EventEmitter<{
     if (this.hired.get(staffId)?.activity !== activity) this.patch(staffId, { activity })
   }
 
-  isAskingBrowser(staffId: string) {
-    return this.hired.get(staffId)?.approvals.some((a) => a.toolName.startsWith(BROWSER_TOOL_PREFIX)) ?? false
+  browserAskOf(staffId: string) {
+    return browserAskOf(this.hired.get(staffId)?.approvals ?? [])
   }
 
   /** 브라우저 도구가 방 브라우저에 붙는다고 알린다 (장비로 브라우저를 가진 직원에게만) */
@@ -3199,6 +3199,7 @@ export class Office extends EventEmitter<{
     }
     s.approvals = [...s.approvals, a]
     this.persistApproval(a)
+    if (a.isSecretField) this.browserLive?.noteSecretAsk(s.id)
     // 카드 앞의 중간 글은 이미 방에 올라가 있다 — 카드 뒤의 글이 그 말풍선에 붙거나 최종 보고로 바뀌어 카드 위로 올라가지 않게 끊는다
     this.midBubble.delete(s.id)
     if (a.questions) {
@@ -4087,12 +4088,16 @@ export class Office extends EventEmitter<{
   }
 
   /** 공용 브라우저 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
-  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserHeld(id) || (this.browserLive?.isRoomOpen(id) ?? false))
+  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserInUse(id) || (this.browserLive?.isRoomOpen(id) ?? false))
   private browserBlocked = new Set<string>()
   /** 앱 안 브라우저 (index.ts가 붙인다. 없으면 직원 도구가 예전처럼 바깥 창을 띄운다) */
   browserLive: BrowserLive | null = null
   private isBrowserHeld(id?: string) {
     return this.browserLive?.isUserControlling(id) ?? false
+  }
+  /** 대표가 쓰거나 보고 있어 공용 로그인을 넘기려고 끄면 안 되는 브라우저인가 */
+  private isBrowserInUse(id: string) {
+    return this.browserLive?.isInUse(id) ?? false
   }
   /** 대표가 직원·방 브라우저를 직접 열 때 쓸 로그인 폴더. 공용 로그인을 다른 직원이 쓰는 중이면 null (쉬는 직원 것은 넘겨받는다) */
   claimBrowserProfile(id: string): string | null {
@@ -4101,18 +4106,14 @@ export class Office extends EventEmitter<{
     const isShared = this.settings.sharedBrowserLogin === true
     if (isShared) {
       const holder = this.browserLock.holder()
-      if (holder && holder !== id && !this.isBrowserHeld(holder) && !this.manager.isWorking(holder)) this.manager.restart(holder)
+      if (holder && holder !== id && !this.isBrowserInUse(holder) && !this.manager.isWorking(holder)) this.manager.restart(holder)
       if (!this.browserLock.claim(id)) return null
     }
     const profile = browserProfilePath(app.getPath('userData'), room === null ? id : roomBrowserFolder(room), isShared)
     fs.mkdirSync(profile, { recursive: true })
     return profile
   }
-  /** 대표가 직원 브라우저를 직접 조작하기 시작함 */
-  noteBrowserTaken(id: string) {
-    this.log(id, 'approval', tk('browserView.log.taken'))
-  }
-  /** 돌려줌: 기다리던 브라우저 결재는 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다 */
+  /** '다 했어요': 기다리던 브라우저 결재는 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다 */
   noteBrowserGiven(id: string) {
     this.log(id, 'approval', tk('browserView.log.given'))
     for (const a of [...(this.hired.get(id)?.approvals ?? [])]) if (a.toolName.startsWith(BROWSER_TOOL_PREFIX)) this.decide(a.id, false, '', t('browserView.staff.handedBack'))

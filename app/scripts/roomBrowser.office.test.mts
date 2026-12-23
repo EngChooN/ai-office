@@ -149,7 +149,7 @@ async function team() {
 function fakeLive(open: string[] = []) {
   const calls: string[] = []
   const note = (name: string) => (id: string) => void calls.push(`${name} ${id}`)
-  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null }
+  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, isInUse: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null }
   return { live, calls }
 }
 
@@ -253,7 +253,7 @@ test('방 브라우저 로그인 폴더: 방 전용 칸, 공용 로그인이면 
   const removed: string[] = []
   let held = ''
   const fake = fakeLive()
-  office.browserLive = Object.assign(fake.live, { isUserControlling: (id?: string) => (id ? id === held : held !== ''), isRoomOpen: () => false, remove: async (id: string) => void removed.push(id) }) as never
+  office.browserLive = Object.assign(fake.live, { isUserControlling: (id?: string) => (id ? id === held : held !== ''), isInUse: (id?: string) => (id ? id === held : held !== ''), isRoomOpen: () => false, remove: async (id: string) => void removed.push(id) }) as never
   assert.equal(office.claimBrowserProfile('room:'), path.join(userData, 'browser', '_room-all', 'profile'))
   assert.equal(office.claimBrowserProfile(`room:${tm.id}`), path.join(userData, 'browser', `_room-${tm.id}`, 'profile'))
   assert.equal(roomBrowserFolder('lab:a-1'), '_room-lab_a-1') // ':'는 윈도우 폴더 이름에 못 쓴다

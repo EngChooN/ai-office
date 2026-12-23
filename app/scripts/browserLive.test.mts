@@ -213,7 +213,7 @@ test('직원 도구 설정: 열쇠는 나만 읽는 파일에만 있고 실행 �
 })
 
 test('차례 기다리기: 조작 중이 아니면 바로, 크롬이 없는 PC면 주소를 주지 않는다', async () => {
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => null)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => null)
   assert.equal(await live.waitTurn('a', new AbortController().signal), 'free')
   assert.equal(live.endpoint('a', '/p'), null)
   assert.equal(await live.start('a'), 'noChrome')
@@ -298,7 +298,7 @@ fs.createReadStream('', { fd: 3 }).on('data', (d) => {
     if (m.method === 'Target.attachToTarget') send({ method: 'Target.attachedToTarget', sessionId: m.sessionId, params: { sessionId: 's' + n, targetInfo: { type: 'page', targetId: 'T1' } } })
     if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId: m.sessionId, params: { targetInfo: { targetId: 'T1', type: 'page', title: '', url: 'about:blank' } } })
     // 진짜 크롬처럼 소식을 먼저, 답을 나중에
-    send({ id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n } })
+    send({ id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n, cookies: [] } })
   }
 })
 `,
@@ -307,15 +307,14 @@ fs.createReadStream('', { fd: 3 }).on('data', (d) => {
   return { exe, sent: () => fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Msg) }
 }
 
-test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 차례를 뺏지 않고, 공용 로그인을 쓰는 중이면 알린다', { skip: process.platform === 'win32' }, async () => {
+test('직접 열기: 꺼져 있으면 켜서 대표가 먼저 쓰고, 켜져 있으면 직원이 하던 일을 끊지 않고, 공용 로그인을 쓰는 중이면 알린다', { skip: process.platform === 'win32' }, async () => {
   const { exe, sent } = fakeChrome()
   const until = async (ok: () => boolean) => {
     for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 20))
     assert.ok(ok())
   }
-  const taken: string[] = []
   let profile: string | null = null
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, taken: (id) => void taken.push(id), given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => exe)
   const sizes = () => sent().filter((m) => m.method === 'Emulation.setDeviceMetricsOverride').map((m) => m.params?.width)
   try {
     assert.equal(await live.start('a'), 'busy')
@@ -325,13 +324,12 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 
     assert.deepEqual(await Promise.all([live.start('a'), live.start('a')]), ['ok', 'ok'])
     await until(() => sizes().at(-1) === 1000)
     const [state] = live.states()
-    assert.deepEqual([state.owner, state.controller, state.status, state.tabs.length, taken.length], ['user', 'pc', 'live', 1, 1])
+    assert.deepEqual([state.owner, state.controller, state.status, state.tabs.length], ['user', 'pc', 'live', 1])
     // 같은 로그인 폴더를 대표가 쓰는 중이면 다른 직원 것은 못 연다
     assert.equal(await live.start('b'), 'busy')
 
     live.look('a', { set: 'zoom', to: 'in' })
     live.look('a', { set: 'device', to: 'mobile' })
-    live.look('a', { set: 'device', to: 'tablet' }, 'phone:1') // 조작하지 않는 기기는 못 바꾼다
     assert.deepEqual([live.states()[0].zoom, live.states()[0].device], [1.1, 'mobile'])
     // 칸을 닫아도 탭·차례·고른 크기는 그대로
     live.watch(null)
@@ -340,8 +338,6 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 
     assert.deepEqual([...new Set(sizes())], [1000, 909, 355])
 
     live.give('a')
-    live.look('a', { set: 'zoom', to: 'in' })
-    assert.equal(live.states()[0].zoom, 1.1)
     // 켜져 있으면 직원 차례 그대로
     assert.equal(await live.start('a'), 'ok')
     assert.equal(live.states()[0].owner, 'staff')
@@ -360,7 +356,7 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
   const ROOM = 'room:t'
   const inRoom = new Set(['a', 'b'])
   const notes: string[] = []
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), isAsking: () => false, taken: (id) => void notes.push(`taken ${id}`), given: (id) => void notes.push(`given ${id}`), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), askOf: () => null, given: (id) => void notes.push(`given ${id}`), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe)
   const signal = new AbortController().signal
   const url = (id: string) => live.endpoint(id, path.join(userData, `turn-${id}`))!
   /** 직원 도구가 붙어 본다. 거절되면 null */
@@ -391,7 +387,7 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
     assert.ok(first)
     assert.equal(await join('b'), null)
     assert.equal(live.needsTurn('a'), false)
-    // 대표가 가져가면 막히고, 돌려주면 이어서 한다
+    // 대표가 쥐면 막히고, 다 했다고 하면 이어서 한다
     live.take(ROOM)
     assert.equal(live.needsTurn('a'), true)
     live.give(ROOM)
@@ -407,9 +403,112 @@ test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘�
     live.close(ROOM)
     assert.deepEqual([room().isOpen, live.needsTurn('b'), await live.waitTurn('b', signal), live.needsTurn('b')], [false, true, 'closed', false])
     assert.ok(await join('b'))
-    assert.deepEqual(notes, ['taken a', 'given a', `closed ${ROOM}`])
+    assert.deepEqual(notes, ['given a', `closed ${ROOM}`])
   } finally {
     for (const id of ['a', 'b', ROOM]) await live.remove(id)
+    live.dispose()
+  }
+})
+
+test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, 손을 떼면 이어진다. 지나가는 마우스는 끼어들지 않는다', { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
+  const { exe, sent } = fakeChrome()
+  const HOLD = 150
+  const asks = new Map<string, 'secret' | 'ask'>()
+  const given: string[] = []
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `auto-${id}`), roomOf: () => null, roomClosed() {}, askOf: (id) => asks.get(id) ?? null, given: (id) => void given.push(id), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe, HOLD)
+  const signal = new AbortController().signal
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const until = async (ok: () => unknown) => {
+    for (let i = 0; i < 200 && !ok(); i++) await wait(10)
+    assert.ok(ok())
+  }
+  const state = () => live.states()[0]
+  const mouse = (type: 'move' | 'down' | 'up', viewer?: string) => live.input('a', { kind: 'mouse', type, x: 0.5, y: 0.5, button: 'left', buttons: type === 'down' ? 1 : 0, clicks: 1, modifiers: 0 }, viewer)
+  const wheel = () => live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 10, modifiers: 0 })
+  try {
+    assert.equal(await live.start('a'), 'ok')
+    // 새로 연 뒤 가만히 두면 저절로 풀린다. 직원 도구가 붙은 적이 없으면 다시 보라고 하지 않는다
+    await until(() => state().owner === 'staff')
+    assert.equal(live.needsTurn('a'), false)
+    const ws = new WebSocket(live.endpoint('a', path.join(userData, 'auto-a'))!)
+    await new Promise((r) => (ws.onopen = r))
+    const moves = () => sent().filter((m) => m.method === 'Input.dispatchMouseEvent').length
+
+    mouse('move')
+    await wait(30)
+    assert.deepEqual([state().owner, moves()], ['staff', 0])
+    // 누르면 바로 내 것. 직원은 기다리고, 만지는 동안은 계속 기다린다
+    mouse('down')
+    mouse('up')
+    assert.deepEqual([state().owner, state().controller, live.needsTurn('a')], ['user', 'pc', true])
+    let turn = ''
+    const pending = live.waitTurn('a', signal).then((r) => (turn = r))
+    assert.deepEqual(state().waiting, ['a'])
+    for (let i = 0; i < 4; i++) {
+      await wait(HOLD * 0.6)
+      mouse('move')
+    }
+    assert.equal(turn, '')
+    assert.equal(await pending, 'waited')
+    assert.deepEqual([state().owner, state().waiting, live.needsTurn('a')], ['staff', [], false])
+
+    // 내려 보기만 했으면 하던 일을 그대로 잇는다. 기다리지 않던 직원도 화면이 바뀐 것은 다음 도구 때 듣는다
+    wheel()
+    assert.equal(await live.waitTurn('a', signal), 'free')
+    await live.nav('a', { to: 'reload' })
+    await until(() => state().owner === 'staff')
+    assert.equal(live.needsTurn('a'), true)
+    assert.equal(await live.waitTurn('a', signal), 'waited')
+    assert.equal(live.needsTurn('a'), false)
+
+    // 로그인·결제 칸을 채우는 중에는 멈춰 있어도 기다린다. '다 했어요'로 풀린다
+    asks.set('a', 'secret')
+    live.input('a', { kind: 'text', text: 'pw' })
+    await wait(HOLD * 3)
+    assert.equal(state().owner, 'user')
+    assert.deepEqual(given, [])
+    live.give('a')
+    assert.deepEqual([state().owner, given], ['staff', ['a']])
+    // 손대지 않고 눌러도 기다리던 결재를 거둔다. 결재가 다른 길로 끝나면 저절로 풀린다
+    live.give('a')
+    assert.equal(given.length, 2)
+    live.input('a', { kind: 'text', text: 'pw' })
+    asks.clear()
+    await until(() => state().owner === 'staff')
+    assert.equal(given.length, 2)
+
+    // 다른 기기에서 만지면 그 기기가 이어받는다. 손을 떼도 화면 크기는 마지막에 만진 기기에 맞춘다
+    live.watch('a', { width: 380, height: 600, scale: 2 }, 'phone:1')
+    mouse('down')
+    mouse('down', 'phone:1')
+    assert.equal(state().controller, 'phone:1')
+    mouse('move')
+    assert.equal(state().controller, 'phone:1')
+    await until(() => state().owner === 'staff')
+    assert.equal(state().controller, 'phone:1')
+    // 보고 있는 동안에는 공용 로그인을 넘기려고 끄지 않는다
+    assert.equal(live.isInUse('a'), true)
+    live.watch(null, undefined, 'phone:1')
+    assert.deepEqual([state().controller, live.isInUse('a')], [null, false])
+
+    // 바깥 창은 만지는지 알 수 없어 '다 했어요'까지 기다리고, 앱 안으로 가져오면 다시 저절로
+    await live.move('a', 'window')
+    await wait(HOLD * 3)
+    assert.deepEqual([state().owner, state().isPinned, state().place], ['user', true, 'window'])
+    live.give('a')
+    assert.deepEqual([state().owner, state().isPinned], ['staff', false])
+    // 창에서 로그인 칸을 만나면 묻는 순간 멈추고, 결재가 끝나면 풀린다
+    asks.set('a', 'secret')
+    live.noteSecretAsk('a')
+    await wait(HOLD * 3)
+    assert.equal(state().owner, 'user')
+    asks.clear()
+    await until(() => state().owner === 'staff')
+    await live.move('a', 'inside')
+    assert.deepEqual([state().place, state().owner], ['inside', 'staff'])
+    ws.close()
+  } finally {
+    await live.remove('a')
     live.dispose()
   }
 })
@@ -442,7 +541,7 @@ test('요소 지정(진짜 크롬): 배율·화면 크기·내려 본 자리에�
   await new Promise((r) => server.once('listening', r))
   let size = { width: 0, height: 0 }
   let select: { y: number; options: unknown[] } | null = null
-  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => REAL)
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => REAL)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return

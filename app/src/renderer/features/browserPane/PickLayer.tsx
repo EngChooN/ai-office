@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import { XIcon } from 'lucide-react'
 import type { BrowserElement } from '@shared/browserView'
 import { t } from '@shared/i18n'
-import { Button } from '@/components/ui/button'
 import { showToast } from '@/lib/toast'
 import { useBackLayer } from '@/mobile/backStack'
 import { IS_TOUCH } from '@/shell'
@@ -13,7 +11,7 @@ import { pictureBox } from './PageView'
 // 요소 지정: 중계 화면을 덮어 누르기가 페이지로 가지 않는다. 마우스는 가리키면 테두리·누르면 고르기,
 // 손가락은 댄 채 옮기며 맞추고 떼면 고르기. 페이지는 계속 살아 있어, 새 그림이 올 때마다 테두리도 다시 맞춘다
 
-export function PickLayer({ staffId, imgRef, canScroll, onClose, onPick }: { staffId: string; imgRef: RefObject<HTMLImageElement | null>; canScroll: boolean; onClose: () => void; onPick: (el: BrowserElement) => void }) {
+export function PickLayer({ staffId, imgRef, onClose, onPick }: { staffId: string; imgRef: RefObject<HTMLImageElement | null>; onClose: () => void; onPick: (el: BrowserElement) => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [found, setFound] = useState<BrowserElement | null>(null)
   const point = useRef<MarkPoint | null>(null)
@@ -106,7 +104,7 @@ export function PickLayer({ staffId, imgRef, canScroll, onClose, onPick }: { sta
       onPointerUp={(e) => void pick(e)}
       onPointerLeave={() => ((point.current = null), setFound(null))}
       onContextMenu={(e) => e.preventDefault()}
-      onWheel={(e) => canScroll && window.officeBrowser?.input(staffId, { kind: 'wheel', ...at(e), dx: e.deltaX, dy: e.deltaY, modifiers: modifiersOf(e) })}
+      onWheel={(e) => window.officeBrowser?.input(staffId, { kind: 'wheel', ...at(e), dx: e.deltaX, dy: e.deltaY, modifiers: modifiersOf(e) })}
     >
       {shown && found && (
         <>
@@ -119,14 +117,9 @@ export function PickLayer({ staffId, imgRef, canScroll, onClose, onPick }: { sta
         </>
       )}
       <div className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center">
-        <div className="bg-popover text-popover-foreground pointer-events-auto flex max-w-full cursor-default items-center gap-1 rounded-full py-1 pr-1 pl-3.5 text-[13px] shadow-(--shadow-card)" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onPointerMove={(e) => (e.stopPropagation(), (point.current = null), setFound(null))}>
-          <span role="status" className="break-keep">
-            {t(IS_TOUCH ? 'browserView.pick.hintTouch' : 'browserView.pick.hint')}
-          </span>
-          <Button type="button" size="icon" variant="ghost" className="size-7 rounded-full phone:size-11" aria-label={t('browserView.pick.close')} title={t('browserView.pick.close')} onClick={onClose}>
-            <XIcon />
-          </Button>
-        </div>
+        <p role="status" className="bg-popover text-popover-foreground max-w-full rounded-full px-3.5 py-1.5 text-[13px] break-keep shadow-(--shadow-card)">
+          {t(IS_TOUCH ? 'browserView.pick.hintTouch' : 'browserView.pick.hint')}
+        </p>
       </div>
     </div>
   )

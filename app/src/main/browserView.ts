@@ -49,8 +49,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     claimProfile: (id) => office.claimBrowserProfile(id),
     roomOf: (id) => office.roomBrowserOf(id),
     roomClosed: (id) => office.roomBrowserClosed(id),
-    isAsking: (id) => office.isAskingBrowser(id),
-    taken: (id) => office.noteBrowserTaken(id),
+    askOf: (id) => office.browserAskOf(id),
     given: (id) => office.noteBrowserGiven(id),
     lockedMessage: () => t('browserView.staff.locked'),
     pickFiles: async (isMultiple, viewer) => {
@@ -78,7 +77,6 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     live.watch(staffId, isOk ? size : undefined)
   })
   handle('open', (staffId: string) => live.start(staffId))
-  handle('take', (staffId: string) => live.take(staffId))
   handle('give', (staffId: string) => live.give(staffId))
   handle('close', (staffId: string) => live.close(staffId))
   handle('move', (staffId: string, place: string) => live.move(staffId, place === 'window' ? 'window' : 'inside'))

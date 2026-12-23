@@ -26,7 +26,7 @@ function setup() {
   const screen = { place: 'inside' }
   const note = (name: string) => (...args: unknown[]) => void calls.push([name, ...args])
   const live = {
-    states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller, place: screen.place }, ...(room.controller ? [{ staffId: 'room:a', owner: 'user', controller: room.controller, place: 'inside' }] : [])] as BrowserViewState[],
+    states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller, place: screen.place }, ...(room.controller ? [{ staffId: 'room:a', owner: 'user', controller: room.controller, place: 'inside', turn: null, waiting: [] }] : [])] as BrowserViewState[],
     watch: note('watch'),
     start: async (id: string, viewer: string) => (note('start')(id, viewer), 'ok' as const),
     look: note('look'),
@@ -114,10 +114,10 @@ test('5분 안에 다시 붙으면 조작이 이어진다', async () => {
   assert.ok(!calls.some((c) => c[0] === 'give'))
 })
 
-test('돌려주기: 그 휴대폰이 조작 중인 앱 안 화면만 — PC·다른 휴대폰·바깥 창의 조작은 풀지 못한다', async () => {
+test('다 했어요: 그 휴대폰이 조작 중이거나 아무도 안 만지는 화면만 — PC·다른 휴대폰·바깥 창의 조작은 풀지 못한다', async () => {
   const { relay, calls, screen, setController } = setup()
   const gives = () => calls.filter((c) => c[0] === 'give').length
-  for (const holder of ['pc', 'phone:p2', null]) {
+  for (const holder of ['pc', 'phone:p2']) {
     setController(holder)
     await relay.call('p1', 'give', ['s1'])
   }
@@ -128,6 +128,10 @@ test('돌려주기: 그 휴대폰이 조작 중인 앱 안 화면만 — PC·다
   screen.place = 'inside'
   await relay.call('p1', 'give', ['s1'])
   assert.equal(gives(), 1)
+  // 직원이 로그인 칸 앞에서 기다리는데 이미 로그인돼 있으면 손대지 않고 누른다
+  setController(null)
+  await relay.call('p1', 'give', ['s1'])
+  assert.equal(gives(), 2)
 })
 
 test('직접 열기·화면 크기: 그 휴대폰 이름으로 전하고 모르는 값은 거절한다', async () => {
@@ -285,7 +289,7 @@ test('휴대폰: 이 기능을 모르는 예전 PC면 누를 때 업데이트 �
   await t.phone.api.watch('s1', SIZE)
   await wait(20)
   assert.ok(!t.asked.some((a) => a.method === 'watch'))
-  await t.phone.api.take('s1')
+  await t.phone.api.give('s1')
   assert.equal(t.notices.length, 1)
   assert.match(t.notices[0], /업데이트/)
   await t.phone.api.watch(null)

@@ -89,6 +89,12 @@ export function isSecretBrowserInput(name: string, input: Record<string, unknown
   return false
 }
 
+/** 직원이 브라우저 앞에서 기다리는 결재: 로그인·결제 칸 / 그 밖 / 없음 */
+export function browserAskOf(approvals: { toolName: string; isSecretField?: boolean }[]): 'secret' | 'ask' | null {
+  const asks = approvals.filter((a) => a.toolName.startsWith(BROWSER_TOOL_PREFIX))
+  return asks.some((a) => a.isSecretField) ? 'secret' : asks.length ? 'ask' : null
+}
+
 /**
  * 브라우저 자동 허용을 켠 직원에게 이 조작을 결재 없이 넘겨도 되는가: 'allow' | 'wait', 브라우저 도구가 아니면 null.
  * 조회는 원래 허용, 위 목록의 조작은 로그인·결제 칸 입력만 빼고 허용, 나머지(모르는 새 도구 포함)는 기다린다

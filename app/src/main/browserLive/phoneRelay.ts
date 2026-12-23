@@ -132,12 +132,12 @@ export class PhoneRelay {
         this.phone(viewer)
         return this.live.take(staffId, viewer)
       case 'give':
-        // 자기가 조작 중인 앱 안 화면만 돌려준다 — PC(바깥 창 포함)나 다른 휴대폰의 조작은 풀지 못한다
-        if (!this.live.states().some((b) => b.staffId === staffId && b.controller === viewer && b.place === 'inside')) return
+        // '다 했어요'. PC(바깥 창 포함)나 다른 휴대폰이 조작 중이면 풀지 못한다
+        if (this.live.states().some((b) => b.staffId === staffId && b.owner === 'user' && (b.controller !== viewer || b.place !== 'inside'))) return
         return this.live.give(staffId)
       case 'close':
         // 다른 기기가 조작 중인 방 브라우저는 닫지 못한다
-        if (this.live.states().some((b) => b.staffId === staffId && b.controller && b.controller !== viewer)) return
+        if (this.live.states().some((b) => b.staffId === staffId && b.owner === 'user' && b.controller !== viewer)) return
         return this.live.close(staffId)
       case 'nav':
         return this.live.nav(staffId, readNav(args[1]), viewer)
@@ -192,7 +192,8 @@ export class PhoneRelay {
     for (const [viewer, p] of this.phones) {
       const idle = this.now() - p.lastAt
       if (p.staffId && idle > PHONE_RELAY.goneMs && !p.wake) this.leave(viewer)
-      const held = this.live.states().filter((b) => b.controller === viewer)
+      // 방 브라우저는 손을 뗀 뒤에도 연 휴대폰 것이다. 직원이 쓰고 있으면 두고 본다
+      const held = this.live.states().filter((b) => b.controller === viewer && (b.owner === 'user' || (isRoomBrowser(b.staffId) && !b.turn && !b.waiting.length)))
       const over = held.filter((b) => idle > (isRoomBrowser(b.staffId) ? PHONE_RELAY.roomLeaseMs : PHONE_RELAY.leaseMs))
       for (const b of over) isRoomBrowser(b.staffId) ? this.live.close(b.staffId) : this.live.give(b.staffId)
       if (!p.staffId && held.length === over.length) this.phones.delete(viewer)

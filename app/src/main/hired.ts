@@ -716,7 +716,7 @@ class Worker {
       questions,
       // 결재 카드의 "앞으로 항상 승인" — 위험 명령·질문이면 붙지 않는다
       alwaysRule: questions ? undefined : (ruleDraftFor(toolName, input) ?? undefined),
-      // 로그인·결제 칸 앞에서 기다린다 — 브라우저 칸이 [내가 조작]을 바로 띄운다
+      // 로그인·결제 칸 앞에서 기다린다 — 브라우저 칸이 [다 했어요]를 띄운다
       ...(!questions && toolName.startsWith(BROWSER_TOOL_PREFIX) && isSecretBrowserInput(toolName.slice(BROWSER_TOOL_PREFIX.length), input) ? { isSecretField: true } : {}),
       // 브라우저 결재 카드의 "이 직원 브라우저 자동 허용" — 자동 허용으로 넘길 수 있는 조작이고 아직 꺼져 있을 때만
       ...(!questions && this.staff.equipment.browserAuto !== true && browserVerdict(toolName, input) === 'wait' && browserAutoVerdict(toolName, input) === 'allow' ? { browserAutoOffer: true } : {}),

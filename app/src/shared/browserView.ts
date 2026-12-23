@@ -62,10 +62,12 @@ export interface BrowserViewState {
   status: 'starting' | 'live'
   /** inside: 앱 안 칸 · window: 바깥 크롬 창으로 꺼냄 */
   place: 'inside' | 'window'
-  /** 지금 누가 조작하나 — 한 번에 한쪽만 */
+  /** 지금 누가 조작하나 — 한 번에 한쪽만. 대표가 만지면 user, 손을 떼고 잠시 지나면 저절로 staff */
   owner: 'staff' | 'user'
-  /** 대표 차례일 때 조작하는 기기 (보는 곳 이름) */
+  /** 마지막으로 조작한 기기 (보는 곳 이름). owner가 user면 지금 조작 중이다 */
   controller: string | null
+  /** 손을 떼도 저절로 이어지지 않고 '다 했어요'를 기다린다 (바깥 창으로 꺼낸 동안) */
+  isPinned: boolean
   tabs: BrowserTab[]
   activeId: string | null
   dialog: BrowserDialog | null
@@ -77,7 +79,7 @@ export interface BrowserViewState {
   isOpen: boolean
   /** 방 브라우저에서 차례인 직원. 대표가 가져간 동안에도 돌려받을 직원으로 남는다 */
   turn: string | null
-  /** 방 브라우저 차례를 기다리는 직원 (온 순서) */
+  /** 차례나 대표의 조작이 끝나기를 기다리는 직원 (온 순서) */
   waiting: string[]
 }
 
@@ -165,9 +167,9 @@ export interface OfficeBrowserApi {
   onSelect(cb: (select: BrowserSelect) => void): () => void
   /** 보고 있는 직원·방 (하나만 중계한다). null이면 중계를 멈춘다 */
   watch(staffId: string | null, size?: PaneSize): Promise<void>
-  /** 대표가 직접 열기: 꺼져 있으면 켜고 대표가 조작한다. 이미 켜져 있으면 그대로 둔다. null이면 전하지 못했고 이유는 이미 알렸다 (휴대폰) */
+  /** 대표가 직접 열기: 꺼져 있으면 켠다. 이미 켜져 있으면 그대로 둔다. null이면 전하지 못했고 이유는 이미 알렸다 (휴대폰) */
   open(staffId: string): Promise<BrowserOpened | null>
-  take(staffId: string): Promise<void>
+  /** '다 했어요': 직원이 바로 이어 간다 */
   give(staffId: string): Promise<void>
   /** 방 브라우저 닫기: 화면 전달·직원 조작이 모두 끝난다 */
   close(staffId: string): Promise<void>

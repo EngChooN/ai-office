@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 
 const DEVICES = { desktop: MonitorIcon, tablet: TabletIcon, mobile: SmartphoneIcon } as const
 
-/** 화면 크기(데스크톱·태블릿·모바일)와 배율. 페이지가 다시 배치되므로 대표 차례에만 바꾼다 */
-export function LookMenu({ staffId, state, isMine }: { staffId: string; state: BrowserViewState | undefined; isMine: boolean }) {
+/** 화면 크기(데스크톱·태블릿·모바일)와 배율. 페이지가 다시 배치된다 */
+export function LookMenu({ staffId, state, isUsable }: { staffId: string; state: BrowserViewState | undefined; isUsable: boolean }) {
   const zoom = state?.zoom ?? 1
   const device = state?.device ?? ownDevice(state?.controller ?? null)
   const percent = `${Math.round(zoom * 100)}%`
@@ -22,11 +22,11 @@ export function LookMenu({ staffId, state, isMine }: { staffId: string; state: B
     <>
       {/* 배율이 100%가 아니면 보여 주고, 누르면 처음으로 */}
       {zoom !== 1 && (
-        <Button type="button" size="sm" variant="ghost" className="h-8 px-1.5 text-[13px] disabled:bg-transparent" disabled={!isMine} aria-label={`${t('browserView.zoom.reset')} (${percent})`} title={t('browserView.zoom.reset')} onClick={() => look({ set: 'zoom', to: 'reset' })}>
+        <Button type="button" size="sm" variant="ghost" className="h-8 px-1.5 text-[13px] disabled:bg-transparent" disabled={!isUsable} aria-label={`${t('browserView.zoom.reset')} (${percent})`} title={t('browserView.zoom.reset')} onClick={() => look({ set: 'zoom', to: 'reset' })}>
           {percent}
         </Button>
       )}
-      <PopMenu icon={<Icon />} label={t('browserView.look')} opens="down" menuWidth={240} buttonClassName="size-8 disabled:bg-transparent" isDisabled={!isMine}>
+      <PopMenu icon={<Icon />} label={t('browserView.look')} opens="down" menuWidth={240} buttonClassName="size-8 disabled:bg-transparent" isDisabled={!isUsable}>
         {(close) => (
           <>
             {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((d) => {

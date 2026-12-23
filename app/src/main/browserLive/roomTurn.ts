@@ -1,8 +1,8 @@
 // 방 브라우저의 차례: 한 번에 직원 한 명만 조작하고 나머지는 온 순서대로 기다린다. 크롬 없이 시험할 수 있는 순수 로직.
-// 대표가 조작하는 동안(pause)에는 아무도 못 쓰지만, 쥐고 있던 직원의 차례는 그대로라 돌려받으면 이어서 한다
+// 대표가 만지는 동안(pause)에는 아무도 못 쓰지만, 쥐고 있던 직원의 차례는 그대로라 대표가 손을 떼면 이어서 한다
 
 /**
- * free: 바로 써도 된다 · waited: 대표가 쓰고 돌려줬다 · turn: 방 브라우저 차례가 왔다(화면이 바뀌었을 수 있다)
+ * free: 바로 써도 된다 · waited: 대표가 화면을 바꿨다 · turn: 방 브라우저 차례가 왔다(화면이 바뀌었을 수 있다)
  * closed: 방 브라우저가 닫혀 이제 자기 브라우저를 쓴다 · cancelled: 기다리다 멈췄다
  */
 export type Wait = 'free' | 'waited' | 'turn' | 'closed' | 'cancelled'
@@ -54,11 +54,7 @@ export class RoomTurn {
   wait(staffId: string, signal: AbortSignal): Promise<Wait> {
     if (signal.aborted) return Promise.resolve('cancelled')
     const canGo = !this.isPaused && (this.holder === staffId || (!this.holder && !this.queue.length))
-    if (canGo) {
-      const isStale = this.lastActor !== null && this.lastActor !== staffId
-      this.grant(staffId)
-      return Promise.resolve(isStale ? 'turn' : 'free')
-    }
+    if (canGo) return Promise.resolve(this.grant(staffId))
     return new Promise((resolve) => {
       const waiter: Waiter = {
         staffId,
@@ -102,13 +98,17 @@ export class RoomTurn {
     else if (left.length) this.hooks.changed()
   }
 
-  /** 대표가 조작을 가져갔다 */
+  /** 대표가 만지기 시작했다 */
   pause() {
     this.isPaused = true
+  }
+
+  /** 대표가 화면을 바꿨다 (내려 보기만 한 것은 아니다) */
+  userChanged() {
     this.lastActor = 'user'
   }
 
-  /** 대표가 돌려줬다: 쥐고 있던 직원, 없으면 맨 앞에서 기다리던 직원부터 */
+  /** 대표가 손을 뗐다: 쥐고 있던 직원, 없으면 맨 앞에서 기다리던 직원부터 */
   resume() {
     this.isPaused = false
     this.touch()
@@ -131,16 +131,18 @@ export class RoomTurn {
     return untold
   }
 
-  private grant(staffId: string) {
+  private grant(staffId: string): Wait {
     const isNew = this.holder !== staffId
+    const r = this.lastActor !== null && this.lastActor !== staffId ? 'turn' : 'free'
     this.holder = staffId
     this.lastActor = staffId
     this.users.add(staffId)
     this.touch()
     // 도구 여러 개를 한꺼번에 부른 직원은 모두 풀어 준다
-    for (const w of this.queue.filter((x) => x.staffId === staffId)) w.done('turn')
+    for (const w of this.queue.filter((x) => x.staffId === staffId)) w.done(r)
     this.watchHold()
     if (isNew) this.hooks.changed()
+    return r
   }
 
   private next() {
