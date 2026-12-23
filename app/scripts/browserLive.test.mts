@@ -298,7 +298,7 @@ fs.createReadStream('', { fd: 3 }).on('data', (d) => {
     if (m.method === 'Target.attachToTarget') send({ method: 'Target.attachedToTarget', sessionId: m.sessionId, params: { sessionId: 's' + n, targetInfo: { type: 'page', targetId: 'T1' } } })
     if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId: m.sessionId, params: { targetInfo: { targetId: 'T1', type: 'page', title: '', url: 'about:blank' } } })
     // 진짜 크롬처럼 소식을 먼저, 답을 나중에
-    send({ id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n, cookies: [] } })
+    send({ id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n, cookies: [], result: { value: null } } })
   }
 })
 `,
@@ -524,11 +524,27 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
     live.watch(null, undefined, 'phone:1')
     assert.deepEqual([state().controller, live.isInUse('a')], [null, false])
 
-    // 바깥 창은 만지는지 알 수 없어 '다 했어요'까지 기다리고, 앱 안으로 가져오면 다시 저절로
+    // 바깥 창으로 꺼내기만 했으면 저절로 이어지고, 만지는지 들을 수 없는 탭이 있으면 들리거나 '다 했어요'까지 기다린다
+    const inner = live as unknown as { browsers: Map<string, { watched: Map<string, { isReady: boolean }> }> }
+    const deafen = (isReady: boolean) => inner.browsers.get('a')!.watched.forEach((w) => (w.isReady = isReady))
     await live.move('a', 'window')
-    await wait(HOLD * 3)
-    assert.deepEqual([state().owner, state().isPinned, state().place], ['user', true, 'window'])
-    live.give('a')
+    assert.deepEqual([state().owner, state().isPinned, state().place], ['user', false, 'window'])
+    await until(() => state().owner === 'staff')
+    assert.equal(live.needsTurn('a'), true)
+    for (const isHeardLater of [true, false]) {
+      await live.move('a', 'inside')
+      await live.move('a', 'window')
+      // 듣기 준비가 끝난 뒤에 끊는다
+      await until(() => [...inner.browsers.get('a')!.watched.values()].every((w) => w.isReady))
+      deafen(false)
+      await until(() => state().isPinned)
+      await wait(HOLD * 3)
+      assert.equal(state().owner, 'user')
+      if (isHeardLater) deafen(true)
+      else live.give('a')
+      await until(() => state().owner === 'staff')
+      deafen(true)
+    }
     assert.deepEqual([state().owner, state().isPinned], ['staff', false])
     // 창에서 로그인 칸을 만나면 묻는 순간 멈추고, 결재가 끝나면 풀린다
     asks.set('a', 'secret')
@@ -540,6 +556,66 @@ test('버튼 없이 이어 쓰기: 만지면 직원이 저절로 기다리고, �
     await live.move('a', 'inside')
     assert.deepEqual([state().place, state().owner], ['inside', 'staff'])
     ws.close()
+  } finally {
+    await live.remove('a')
+    live.dispose()
+  }
+})
+
+test('로그인·결제 칸 확인이 늦거나 실패하면: 쓰던 것은 계속 지키고, 누르기만 했으면 확인될 때까지, 내려 보기만 했으면 바로 잇는다', { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
+  const { exe } = fakeChrome()
+  const HOLD = 60
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => path.join(userData, 'unsure'), roomOf: () => null, roomClosed() {}, askOf: () => null, given: () => true, pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe, HOLD)
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const until = async (ok: () => unknown) => {
+    for (let i = 0; i < 400 && !ok(); i++) await wait(10)
+    assert.ok(ok())
+  }
+  const state = () => live.states()[0]
+  const isFree = () => state().owner === 'staff'
+  type Inner = { browsers: Map<string, { touchedAt: number }>; settleLater(b: unknown): void; page(b: unknown, method: string, params?: object): Promise<unknown> }
+  const inner = live as unknown as Inner
+  const real = inner.page.bind(live)
+  let answer: () => Promise<unknown> = async () => ({ result: { value: null } })
+  inner.page = (b, method, params) => (method === 'Runtime.evaluate' ? answer() : real(b, method, params))
+  const down = () => live.input('a', { kind: 'mouse', type: 'down', x: 0.5, y: 0.5, button: 'left', buttons: 1, clicks: 1, modifiers: 0 })
+  const say = (value: unknown) => async () => ({ result: { value } })
+  const bad: [string, () => Promise<unknown>][] = [
+    ['실패', async () => null],
+    ['페이지 오류', async () => ({ result: { type: 'object' }, exceptionDetails: {} })],
+    ['늦음', () => new Promise(() => {})],
+  ]
+  try {
+    assert.equal(await live.start('a'), 'ok')
+    await until(isFree)
+    for (const [name, fail] of bad) {
+      // 지키던 칸
+      answer = say('filled')
+      down()
+      await until(() => state().isGuarded)
+      answer = fail
+      await wait(name === '늦음' ? 2300 : HOLD * 4)
+      assert.deepEqual([state().owner, state().isGuarded], ['user', true], `${name}: 지키던 칸`)
+      answer = say(null)
+      await until(isFree)
+      // 아직 확인한 적 없는 칸: 상한을 넘겨도 넘기지 않고, 그때는 '다 했어요'를 보인다
+      answer = fail
+      down()
+      await wait(name === '늦음' ? 2300 : HOLD * 4)
+      assert.deepEqual([state().owner, state().isGuarded], ['user', false], `${name}: 누르기만`)
+      const b = inner.browsers.get('a')!
+      b.touchedAt -= 60_000
+      // 묻는 중에 시각을 바꿨으면 그 답은 버려진다 — 다시 센다
+      inner.settleLater(b)
+      await until(() => state().isGuarded)
+      assert.equal(state().owner, 'user')
+      live.give('a')
+      assert.ok(isFree())
+      // 내려 보기만
+      live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 10, modifiers: 0 })
+      assert.equal(state().owner, 'user')
+      await until(isFree)
+    }
   } finally {
     await live.remove('a')
     live.dispose()
@@ -660,6 +736,7 @@ test('로그인·결제 칸(진짜 크롬): 내용이 있으면 벗어나거나 
   const focus = (id: string) => js(`document.getElementById('${id}').focus()`)
   const state = () => live.states()[0]
   const type = (text: string) => live.input('a', { kind: 'text', text })
+  const press = () => live.input('a', { kind: 'key', type: 'down', key: 'Shift', code: 'ShiftLeft', keyCode: 16, text: '', modifiers: 0, commands: [] })
   const isFree = () => state().owner === 'staff'
   const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
   try {
@@ -693,15 +770,34 @@ test('로그인·결제 칸(진짜 크롬): 내용이 있으면 벗어나거나 
 
     // 안을 볼 수 없는 결제 틀은 지키고, 그 밖의 틀은 글을 썼을 때만
     await focus('pay')
-    live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 1, modifiers: 0 })
+    press()
     await until(() => state().isGuarded)
     live.give('a')
     await focus('ad')
-    live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 1, modifiers: 0 })
+    press()
     await until(isFree)
     type('secret')
     await until(() => state().isGuarded)
     live.give('a')
+    // 저절로 채워진 비밀번호 칸: 내려 보기만 했으면 바로 이어지고, 손을 댔으면 지킨다
+    await focus('pw')
+    await js(`document.getElementById('pw').value = 'saved'`)
+    live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 1, modifiers: 0 })
+    assert.equal(state().owner, 'user')
+    await wait(HOLD * 4)
+    assert.deepEqual([state().owner, state().isGuarded], ['staff', false])
+    press()
+    await until(() => state().isGuarded)
+    // 페이지를 새로 열면 다시 손대지 않은 것이다 — 채워진 칸이 있어도 상한까지만
+    await live.nav('a', { to: 'reload' })
+    await until(() => !(browser() as unknown as { isActed: boolean }).isActed)
+    await until(() => js(`document.readyState === 'complete' && document.activeElement?.id === 'pw'`))
+    await js(`document.getElementById('pw').value = 'saved'`)
+    live.input('a', { kind: 'wheel', x: 0.5, y: 0.5, dx: 0, dy: 1, modifiers: 0 })
+    await wait(HOLD * 4)
+    assert.deepEqual([state().owner, state().isGuarded], ['user', false])
+    browser().touchedAt -= 60_000
+    await until(isFree)
     // 보통 칸은 글을 써도 저절로 이어진다
     await focus('q')
     type('검색어')
@@ -714,8 +810,10 @@ test('로그인·결제 칸(진짜 크롬): 내용이 있으면 벗어나거나 
     await until(() => !(browser() as unknown as { seat: unknown }).seat)
     await live.move('a', 'window')
     await until(() => js(`document.readyState === 'complete' && !!document.getElementById('pw')`))
-    await wait(300)
-    live.give('a')
+    // 꺼내기만 했으면 '다 했어요' 없이 풀린다 (저절로 커서만 잡힌 빈 비밀번호 칸은 상한까지)
+    await until(() => !(browser() as unknown as { isStarting: boolean }).isStarting)
+    browser().touchedAt -= 60_000
+    await until(isFree)
     live.glance('a')!.saw()
     assert.deepEqual([state().place, state().owner, live.needsTurn('a')], ['window', 'staff', false])
     const at = JSON.parse(String(await js(`JSON.stringify(['b','pw','pay'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }))`))) as [number, number][]

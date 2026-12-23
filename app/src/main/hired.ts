@@ -16,7 +16,7 @@ import os from 'node:os'
 import { insertUsage, saveSessionId } from './db'
 import { findCodexRollout, readCodexTail } from './ai/codexSession'
 import { findSessionFile, handoffText, readSessionTail, rotateLimits } from './sessionRotate'
-import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAutoVerdict, browserVerdict, clearsBrowserModal, isBrowserLook, isModalBlock, isSecretBrowserInput } from '../shared/browserTools.ts'
+import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAutoVerdict, browserVerdict, clearsBrowserModal, isBrowserLook, isModalBlock, isSecretBrowserInput, needsFreshLook } from '../shared/browserTools.ts'
 import { COMPUTER_EQUIPMENT, COMPUTER_TOOL_PREFIX, computerSummary, computerSummaryI18n, computerVerdict, toolDisplayName } from '../shared/computerTools.ts'
 import { parseSlash, type RawCommand } from '../shared/slashCommands.ts'
 import { browserOutputDir } from './browser'
@@ -39,6 +39,8 @@ const SAVED_CALLS_PER_TURN = 5
 /** 시스템 프롬프트에 덧붙이는 글 전체·직원 지침 길이 상한 (글자) */
 const PROMPT_MAX = 8000
 const PERSONA_MAX = 4000
+/** 같은 화면 보기 요청인지 가리는 글: 도구 이름 + 넣은 값 (칸 순서는 상관없이) */
+const lookKey = (tool: string, input: unknown) => `${tool} ${JSON.stringify(Object.entries((input ?? {}) as object).sort(([a], [b]) => (a < b ? -1 : 1)))}`
 const capPrompt = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}\n…` : text)
 
 /** 간단한 업무로 보는 업무 카드: 짧고, 분류·요약·정리 말이 있고, 만들기·고치기 말이 없다 */
@@ -633,14 +635,14 @@ class Worker {
       disallowedTools: s.equipment.disallowedTools.filter((t) => !isBashPolicyMark(t)),
       canUseTool: (toolName, input, signal, callId) => (toolName.startsWith(BROWSER_TOOL_PREFIX) ? this.inBrowserTurn(toolName, input, signal, callId, () => decideTool(toolName, input, signal)) : decideTool(toolName, input, signal)),
       onBrowserToolDone: (callId, error) => {
-        const glance = this.glances.get(callId)
-        this.glances.delete(callId)
+        const glance = this.looks.get(callId)?.glance
+        this.looks.delete(callId)
         if (!glance) return
         if (error === null) glance.saw()
         else if (isModalBlock(error)) this.modalGlance = glance
       },
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
-        this.noteGlance(toolName, callId)
+        this.lookStarted(toolName, toolInput, callId)
         // 도우미 쓰기가 켜진 직원의 도우미는 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
         if (fromHelper && isHelpersOn(s) && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
           this.hooks.log(s.id, 'tool', `막힘 (도우미): ${toolName}`.slice(0, ACTIVITY_MAX))
@@ -692,17 +694,29 @@ class Worker {
   }
 
   /** 화면 보기 도구가 끝나기를 기다리는 것 (도구 호출 번호 → 보기 시작한 때) */
-  private glances = new Map<string, Glance>()
+  private looks = new Map<string, { key: string; glance: Glance; isAllowed: boolean }>()
   /** 알림 창·파일 고르기에 막혀 화면을 못 봤다 — 그것에 답하는 것만 먼저 풀어 준다 */
   private modalGlance: Glance | null = null
 
-  /** 화면 보기 도구가 시작한다. 허락을 기다렸으면 허락된 때부터 다시 센다 */
-  private noteGlance(toolName: string, callId: string | undefined) {
+  /** 화면 보기 도구를 불렀다 */
+  private lookStarted(toolName: string, input: unknown, callId: string | undefined) {
+    if (!callId || !isBrowserLook(toolName)) return
+    const glance = this.hooks.browserGlance?.(this.staff.id)
+    if (glance) this.looks.set(callId, { key: lookKey(toolName, input), glance, isAllowed: false })
+  }
+
+  /**
+   * 화면 보기가 허락됐다: 기다렸을 수 있으니 지금부터 다시 센다.
+   * GPT 승인 요청에는 호출 번호가 없어 도구와 넣은 값으로 찾는다. 똑같은 요청이 여럿이면 어느 것의 허락인지 모르므로 모두 첫 허락 때부터 센다
+   * — 실제 시작보다 늦게 잡는 일이 없어, 옛 화면을 새 화면으로 잘못 치지 않는다
+   */
+  private lookAllowed(toolName: string, input: Record<string, unknown>, callId: string | undefined) {
     if (!isBrowserLook(toolName)) return
-    // GPT 승인 요청에 호출 번호가 없으면 하나뿐일 때만 그것으로 본다
-    const id = callId ?? (this.glances.size === 1 ? [...this.glances.keys()][0] : undefined)
-    const glance = id && this.hooks.browserGlance?.(this.staff.id)
-    if (id && glance) this.glances.set(id, glance)
+    const glance = this.hooks.browserGlance?.(this.staff.id)
+    if (!glance) return
+    const key = lookKey(toolName, input)
+    if (callId) return void this.looks.set(callId, { key, glance, isAllowed: true })
+    for (const look of this.looks.values()) if (look.key === key && !look.isAllowed) Object.assign(look, { glance, isAllowed: true })
   }
 
   /** 브라우저 도구는 대표가 직접 조작하거나 방 브라우저가 다른 직원 차례인 동안 기다린다 — 결재를 받는 사이 바뀌었으면 한 번 더 */
@@ -715,14 +729,14 @@ class Worker {
       // 기다리는 동안 화면이 바뀌었을 수 있다 — 옛 화면을 보고 정한 누르기는 돌려보내고 다시 보게 한다 (보기만 하는 도구는 그대로)
       if (turn === 'closed') return { behavior: 'deny', message: t('browserView.staff.roomClosed') }
       if (clearsBrowserModal(toolName, input) && this.modalGlance?.isCurrent()) return null
-      return turn !== 'free' && browserVerdict(toolName, input) !== 'allow' ? { behavior: 'deny', message: t(turn === 'turn' ? 'browserView.staff.yourTurn' : 'browserView.staff.handedBack') } : null
+      return turn !== 'free' && needsFreshLook(toolName, input) ? { behavior: 'deny', message: t(turn === 'turn' ? 'browserView.staff.yourTurn' : 'browserView.staff.handedBack') } : null
     }
     const before = isHeld() ? await blocked() : null
     if (before) return before
     const decision = await decide()
     const after = decision.behavior === 'allow' && isHeld() ? await blocked() : null
     if (after) return after
-    if (decision.behavior === 'allow') this.noteGlance(toolName, callId)
+    if (decision.behavior === 'allow') this.lookAllowed(toolName, input, callId)
     return decision
   }
 
@@ -778,7 +792,7 @@ class Worker {
     if (m.type === 'error' || m.type === 'result') {
       this.clearDraft()
       this.abortAsks()
-      this.glances.clear()
+      this.looks.clear()
     }
     if (m.type === 'error') {
       this.isRunning = false

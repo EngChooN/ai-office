@@ -378,6 +378,8 @@ test('대표가 화면을 바꾼 뒤: 화면 보기에 성공할 때까지 동�
   office.instruct(a, '해 줘')
   await settle()
   const click = () => toolCall(a, 'browser_click', { target: 'e1' }).allowed
+  /** 결재는 필요 없지만 화면을 바꾸는 것 */
+  const alter = () => Promise.all([toolCall(a, 'browser_resize', { width: 800, height: 600 }).allowed, toolCall(a, 'browser_close').allowed])
   for (const isGpt of [false, true]) {
     // 기록 조회가 먼저 와도, 화면 보기와 누르기를 한꺼번에 불러도
     const log = toolCall(a, 'browser_console_messages', {}, isGpt)
@@ -385,6 +387,7 @@ test('대표가 화면을 바꾼 뒤: 화면 보기에 성공할 때까지 동�
     assert.deepEqual(await Promise.all([log.allowed, look.allowed, click(), click()]), [true, true, false, false])
     log.done()
     assert.equal(await click(), false)
+    assert.deepEqual(await alter(), [false, false])
     look.done('Target closed')
     assert.equal(await click(), false)
     // 보는 사이 대표가 또 바꿨으면 본 것이 아니다
@@ -397,6 +400,7 @@ test('대표가 화면을 바꾼 뒤: 화면 보기에 성공할 때까지 동�
     await good.allowed
     good.done()
     assert.equal(await click(), true)
+    assert.deepEqual(await alter(), [true, true])
     changes++
   }
   // 알림 창이 떠 있어 볼 수 없으면 그 창에 답하는 것만 풀어 준다 (안 그러면 영원히 멈춘다)
@@ -407,6 +411,50 @@ test('대표가 화면을 바꾼 뒤: 화면 보기에 성공할 때까지 동�
   assert.deepEqual([await toolCall(a, 'browser_handle_dialog', { accept: true }).allowed, await toolCall(a, 'browser_file_upload').allowed, await toolCall(a, 'browser_file_upload', { paths: ['/x'] }).allowed, await click()], [true, true, false, false])
   changes++
   assert.equal(await toolCall(a, 'browser_handle_dialog', { accept: true }).allowed, false)
+})
+
+test('GPT가 화면 보기를 한꺼번에 여럿 불러도 허락과 각각 이어진다. 똑같은 요청끼리는 옛 화면을 새 화면으로 치지 않는다', async () => {
+  const { a } = await team()
+  let changes = 1
+  let seen = 0
+  let free: () => void = () => {}
+  let held = Promise.resolve()
+  const { live } = fakeLive()
+  const glance = () => {
+    const at = changes
+    return { isCurrent: () => at === changes, saw: () => void (at === changes && (seen = at)) }
+  }
+  office.browserLive = Object.assign(live, { needsTurn: () => seen !== changes, waitTurn: async () => (await held, seen === changes ? 'free' : 'waited'), glance }) as never
+  office.setEquipment(a, { ...snap().staff.find((s) => s.id === a)!.equipment, mcpServers: ['office-browser'], allowedTools: ['office-browser'] })
+  office.instruct(a, '해 줘')
+  await settle()
+  const looks = [
+    ['browser_snapshot', {}],
+    ['browser_take_screenshot', { type: 'png' }],
+    ['browser_take_screenshot', { type: 'jpeg' }],
+    ['browser_snapshot', {}],
+  ] as const
+  // 허락을 기다리는 사이 대표가 화면을 바꿨다 — 어느 보기가 먼저 끝나도 새 화면을 본 것이다
+  for (let i = 0; i < looks.length; i++) {
+    held = new Promise((r) => (free = r))
+    const calls = looks.map(([tool, input]) => toolCall(a, tool, { ...input }, true))
+    changes++
+    free()
+    assert.deepEqual(await Promise.all(calls.map((c) => c.allowed)), [true, true, true, true])
+    assert.equal(await toolCall(a, 'browser_click').allowed, false)
+    calls[i].done()
+    assert.equal(await toolCall(a, 'browser_click').allowed, true, `${i}번째 보기`)
+    changes++
+  }
+  // 똑같은 요청 둘 중 하나만 허락된 뒤 화면이 바뀌고 나머지가 허락되면, 먼저 시작한 것이 끝나도 새 화면을 본 것이 아니다
+  const { opts } = rt(a)
+  const snapshot = 'mcp__office-browser__browser_snapshot'
+  for (const id of ['x1', 'x2']) opts.onToolUse(snapshot, {}, false, id)
+  await opts.canUseTool(snapshot, {}, new AbortController().signal)
+  changes++
+  await opts.canUseTool(snapshot, {}, new AbortController().signal)
+  for (const id of ['x1', 'x2']) opts.onBrowserToolDone(id, null)
+  assert.equal(await toolCall(a, 'browser_click').allowed, false)
 })
 
 test('다 했어요: 누른 때 보이던 결재 한 건만 거둔다. 두 번 눌러도, 남의 번호나 다른 결재 번호로도 더 거두지 않는다', async () => {

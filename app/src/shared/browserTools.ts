@@ -32,6 +32,15 @@ export function browserVerdict(tool: string, input: Record<string, unknown>): 'a
   return 'wait'
 }
 
+/** 결재는 필요 없지만 대표가 보던 화면을 바꾸는 것 — 새 화면을 보기 전에는 이것도 막는다 */
+const CHANGES_VIEW = new Set(['browser_resize', 'browser_close'])
+
+/** 대표가 화면을 바꾼 뒤, 새 화면을 보고 나서야 해도 되는 도구인가. 결재가 필요한지(browserVerdict)와는 따로 본다 */
+export function needsFreshLook(tool: string, input: Record<string, unknown>): boolean {
+  const verdict = browserVerdict(tool, input)
+  return verdict === 'wait' || (verdict === 'allow' && CHANGES_VIEW.has(tool.slice(BROWSER_TOOL_PREFIX.length)))
+}
+
 /**
  * 브라우저 자동 허용(장비 설정 browserAuto)을 켠 직원이 자동결재·자율 진행 중 결재 없이 하는 조작.
  * 대표 결정(2026-11-09): 이동·클릭·입력·게시·전송·파일 올리기까지 허용. 페이지 코드 실행·쿠키·저장소·네트워크 가로채기·파일로 남기기는 계속 기다린다

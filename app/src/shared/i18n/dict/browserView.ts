@@ -60,7 +60,7 @@ export default {
   'browserView.popOut.ok': { ko: '꺼내기', en: 'Open', ja: '開く', zh: '打开' },
   'browserView.bringIn': { ko: '앱 안으로 가져오기', en: 'Bring back into the app', ja: 'アプリ内に戻す', zh: '移回应用内' },
   'browserView.outside.title': { ko: '바깥 크롬 창에서 열려 있어요', en: 'Open in a Chrome window', ja: 'Chromeのウィンドウで開いています', zh: '已在 Chrome 窗口中打开' },
-  'browserView.outside.desc': { ko: '지문 로그인이나 내려받기처럼 여기서 안 되는 일을 그 창에서 하세요. ‘다 했어요’를 누르거나 앱 안으로 가져오면 직원이 이어서 해요.', en: 'Use that window for things that don’t work here, like passkeys or downloads. Staff continue once you press “I’m done” or bring it back into the app.', ja: '指紋ログインやダウンロードなど、ここでできないことはそのウィンドウで行ってください。「終わりました」を押すかアプリ内に戻すと、スタッフが続きを行います。', zh: '指纹登录、下载等无法在此完成的操作，请在该窗口进行。点击“我完成了”或移回应用内后，员工会继续。' },
+  'browserView.outside.desc': { ko: '지문 로그인이나 내려받기처럼 여기서 안 되는 일을 그 창에서 하세요. 창을 만지는 동안에는 직원이 기다리고, 손을 떼면 이어서 해요.', en: 'Use that window for things that don’t work here, like passkeys or downloads. Staff wait while you’re using that window and continue once you stop.', ja: '指紋ログインやダウンロードなど、ここでできないことはそのウィンドウで行ってください。ウィンドウを操作している間はスタッフが待ち、手を離すと続きを行います。', zh: '指纹登录、下载等无法在此完成的操作，请在该窗口进行。您操作该窗口时员工会等待，停手后会继续。' },
   'browserView.more': { ko: '더보기', en: 'More', ja: 'その他', zh: '更多' },
   'browserView.copyUrl': { ko: '주소 복사', en: 'Copy address', ja: 'アドレスをコピー', zh: '复制地址' },
   'browserView.copied': { ko: '주소를 복사했어요', en: 'Address copied', ja: 'アドレスをコピーしました', zh: '已复制地址' },
