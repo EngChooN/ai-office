@@ -354,6 +354,6 @@ test('T12 창 판 안 세그먼트(막대·손잡이·떨어진 알약)는 유�
 })
 
 test('T12 브라우저 칸 판은 굴절 유리에서 뺀다 — 걸면 중계 그림이 바뀔 때마다 앱 화면 전체가 초당 30장으로 느려진다 (12-23 측정)', () => {
-  assert.match(read('lib/liquidGlass.ts'), /^ {2}'\.glass:not\([^']*\[data-browser-pane\] > \*\)',$/m)
+  assert.match(read('lib/liquidGlass.ts'), /^ {2}'\.glass:not\([^']*\[data-browser-pane\] \*\)',$/m)
   assert.match(read('features/browserPane/BrowserPane.tsx'), /data-browser-pane[\s\S]{0,400}?>\s*<div className="glass /)
 })

@@ -1,5 +1,6 @@
 // 휴대폰에서 브라우저 보기·조작: 중계(가장 새 그림만·보는 동안만·5분 뒤 돌려주기) · 원격 통로(/v2/browser)의 문 · 휴대폰 쪽 묶어 보내기 · 손가락
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
@@ -458,4 +459,21 @@ test('/v2/browser: 기다리는 사이 휴대폰을 끊으면 그림을 주지 �
   } finally {
     await old.svc.disable()
   }
+})
+
+const source = (path: string) => fs.readFileSync(new URL(`../src/renderer/${path}`, import.meta.url), 'utf8')
+
+test('폰 배치(하단 주소칸): 폰 틀에서만 쓰고, 위 도구 줄·탭 줄에 있던 기능이 아래 막대와 판에 모두 있다', () => {
+  assert.match(source('layout/PhoneShell.tsx'), /<BrowserPane isPhone \/>/)
+  assert.doesNotMatch(source('App.tsx'), /<BrowserPane isPhone/)
+  const bars = source('features/browserPane/PhoneBars.tsx')
+  for (const key of ['back', 'forward', 'reload', 'copyUrl', 'phone.copy', 'closeTab', 'newTab', 'room.stopSharing', 'phone.share', 'room.toChat', 'room.fold', 'phone.fold']) assert.ok(bars.includes(`'browserView.${key}'`), key)
+  for (const part of ['<Address ', '<LookItems ', '<TabHistory ', '<OtherBrowserItems ', '<DoneButton ']) assert.ok(bars.includes(part), part)
+})
+
+test('폰 상태 줄은 로그인·결제 안내가 떠도 높이가 그대로고(페이지가 다시 배치되지 않게), 알림 섬에 [다 했어요]가 가리지 않는다', () => {
+  const bars = source('features/browserPane/PhoneBars.tsx')
+  assert.match(bars, /const BAR = 'glass glass-lg flex h-\[52px\]/)
+  assert.match(bars, /const UNDER_ISLAND = '[^']*:has\(\.isl-line\.isl-ph\)[^']*translate-y/)
+  assert.match(bars, /secretName && UNDER_ISLAND/)
 })

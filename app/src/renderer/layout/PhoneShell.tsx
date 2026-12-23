@@ -122,7 +122,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
       </div>
       <NoticeBar />
       <StaffPanel />
-      <BrowserPane />
+      <BrowserPane isPhone />
       <MoreSheet onHelp={() => setIsHelpOpen(true)} />
       <HelpDrawer isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       <PathInputSheet />
