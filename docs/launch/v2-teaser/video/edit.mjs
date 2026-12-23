@@ -33,7 +33,20 @@ const Z = { x: 48, w: 984, r: 44 }
 // 표의 자리와 '오늘 할 일' 목록의 자리 (아래 메뉴는 뺀다)
 const TABLE = { x: 28, y: 208, w: 304, h: 306 }
 const LIST = { x: 16, y: 222, w: 328, h: 290 }
-// 장면: 녹화의 [from, to]초. hold = 첫 장면을 멈춰 두는 초. zoom = 확대판 {자리, top, from(나타나는 때, 장면 안의 초)}. caps = [시작, 끝, 글] (장면 안의 초)
+// 업무 대화의 보고 카드 자리: 머리 막대(뒤에 지나간 글자가 비친다)와 아래 입력칸을 뺀다
+const THREAD = { x: 0, y: 96, w: 360, h: 365 }
+// 확대판 위 끝에 걸린 머리 막대 밑선과 반쯤 잘린 줄을 가린다. [시작, 끝(장면 안의 초), 색, x, y, w, h] (녹화 픽셀, 확대판 왼쪽 위 기준)
+// 녹화를 다시 하면 보고가 올라오며 화면이 바뀌는 때(4.533·6.433초)와 자리를 다시 잰다
+const THREAD_COVERS = [
+  [0, 4.533, 'white', 0, 0, 1080, 78], // 대표 이름 줄, '나회계 받음'
+  [4.533, 6.433, 'white', 0, 0, 1080, 78], // 착수 보고 카드의 잘린 줄 — 카드 옆선은 위 끝까지 잇는다
+  [4.533, 6.433, '0xe4e4e7', 186, 0, 3, 78],
+  [4.533, 6.433, '0xe4e4e7', 950, 0, 3, 78],
+  [6.433, 99, 'white', 0, 0, 1080, 30], // 완료 보고 카드는 위 끝 선부터 다 보인다
+  [6.433, 99, 'white', 0, 30, 183, 14], // 카드 양옆에 남은 막대 그림자
+  [6.433, 99, 'white', 957, 30, 123, 14],
+]
+// 장면: 녹화의 [from, to]초. hold = 첫 장면을 멈춰 두는 초. zoom = 확대판 {자리, top, from(나타나는 때, 장면 안의 초), covers(가릴 곳)}. caps = [시작, 끝, 글] (장면 안의 초)
 const FIRST = u.sendDone + 0.06 + 7.8 // 착수 보고가 올라오는 때 (record.mjs의 storyfirst)
 const GAP = 1.9
 const MEMO = u.assign - 1.5 // 메모 글 장면이 시작하는 때 (불러오는 빈 화면은 잘라 낸다)
@@ -45,7 +58,7 @@ const SCENES = [
   { id: 'menu', raw: 'use', from: u.memo - 0.8, to: u.memoDone + 0.4, taps: [u.memo], caps: [[0, 9, '메뉴에서 메모를 열어요']] },
   { id: 'notes', raw: 'use', from: u.note - 0.9, to: u.noteDone + 0.1, taps: [u.note], caps: [[0, 9, '메모에 적어 둔 한 줄']] },
   { id: 'memo', raw: 'use', from: MEMO, to: u.sendDone + 1.65, taps: [u.assign, u.staff, u.send], caps: [[0, u.assign - 0.35 - (MEMO), '메모에 적어 둔 한 줄'], [u.assign - 0.35 - (MEMO), u.send + 0.25 - (MEMO), '[시키기] 누르고 직원만 골라요'], [u.send + 0.25 - (MEMO), 99, '바로 일을 시작해요']] },
-  { id: 'thread', raw: 'use', from: FIRST - 0.55, to: reports[3] + 1.4, badge: '예시 · 빨리 감기', pops: reports.slice(0, 3), dings: [reports[3]], caps: [[0, reports[3] - FIRST + 0.55, '어디까지 했는지 알려 줘요'], [reports[3] - FIRST + 0.55, 99, '다 되면 완료 보고까지']] },
+  { id: 'thread', raw: 'use', from: FIRST - 0.55, to: reports[3] + 1.4, badge: '예시 · 빨리 감기', zoom: { ...THREAD, top: 459, from: 0, covers: THREAD_COVERS }, pops: reports.slice(0, 3), dings: [reports[3]], caps: [[0, reports[3] - FIRST + 0.55, '어디까지 했는지 알려 줘요'], [reports[3] - FIRST + 0.55, 99, '다 되면 완료 보고까지']] },
   { id: 'excel', raw: 'excel', from: 0.35, to: ev.excel.openDone + 3.3, zoom: { ...TABLE, top: 640, from: ev.excel.openDone + 0.9 - 0.35 }, taps: [ev.excel.open], caps: [[0, 99, '결과는 엑셀 파일로']] },
   { id: 'examples', raw: 'examples', from: 0.5, to: ev.examples.typed + 1, taps: [ev.examples.card, ev.examples.blank], caps: [[0, 99, '예시 고르고 빈칸만 채워요']] },
   { id: 'ending', image: join(HERE, 'ending.png'), dur: 2.6 },
@@ -120,8 +133,10 @@ await Promise.all(SCENES.map(async (s, i) => {
   ]
   if (z) {
     const fade = z.from ? `fade=t=in:st=${z.from.toFixed(3)}:d=0.2:alpha=1` : 'null'
+    // 반 프레임 앞당겨 바뀌는 프레임부터 정확히 가린다
+    const covers = (z.covers ?? []).map(([a, b, color, x, y, w, h]) => `drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=${color}:t=fill:enable='gte(t,${(a - 0.5 / FPS).toFixed(4)})*lt(t,${(b - 0.5 / FPS).toFixed(4)})',`).join('')
     fc.push(
-      `[z0]crop=${z.w * 3}:${z.h * 3}:${z.x * 3}:${z.y * 3},scale=${Z.w}:${z.outH}:flags=lanczos,setsar=1,pad=1080:1920:${Z.x}:${z.top},format=gbrp[z1]`,
+      `[z0]crop=${z.w * 3}:${z.h * 3}:${z.x * 3}:${z.y * 3},${covers && `format=gbrp,${covers}`}scale=${Z.w}:${z.outH}:flags=lanczos,setsar=1,pad=1080:1920:${Z.x}:${z.top},format=gbrp[z1]`,
       '[4:v]format=gray[zm]',
       `[z1][zm]alphamerge,format=gbrap,${fade}[z2]`,
       `[3:v]format=gbrap,${fade}[z3]`,
