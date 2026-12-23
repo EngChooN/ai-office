@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { Page } from '@/components/ui/page'
-import { MOD_KEY } from '@/lib/platform'
+import { modKey } from '@/lib/platform'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
@@ -230,7 +230,7 @@ export function SecretaryPage() {
           </section>
           {!hasMessages && !isLoading && (
             <p className="bg-(--surface-2) text-muted-foreground rounded-(--r-in) px-3 py-2.5 text-[13px] leading-5 phone:hidden">
-              {t('v2sec.hintK', { key: `${MOD_KEY}K` })}
+              {t('v2sec.hintK', { key: `${modKey()}K` })}
             </p>
           )}
         </div>

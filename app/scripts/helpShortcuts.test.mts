@@ -16,7 +16,7 @@ test('SHORTCUTS는 실제로 처리하는 두 줄만: ⌘K 찾기·비서, ⌘F 
     ['F', 'helpMenu.shortcut.chatSearch'],
   ])
   // 키 글자는 맥 ⌘ / 윈도우 Ctrl
-  assert.match(help, /import \{[^}]*\bMOD_KEY\b[^}]*\} from '@\/lib\/platform'/)
+  assert.match(help, /import \{[^}]*\bmodKey\b[^}]*\} from '@\/lib\/platform'/)
 })
 
 test('단축키 처리 코드가 실제로 있다 (App ⌘K, ChatExtras ⌘F를 대화방·비서 화면이 쓴다)', () => {

@@ -32,7 +32,7 @@ import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { HAS_DESK_PET, IS_WINDOWS, trayPlace } from '@/lib/platform'
+import { hasDeskPet, isWindows, trayPlace } from '@/lib/platform'
 import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
@@ -401,7 +401,7 @@ function TrayRow() {
 function DeskPetFold() {
   const settings = useOffice((s) => s.settings)
   const save = useSaveSetting()
-  if (!HAS_DESK_PET) return null
+  if (!hasDeskPet()) return null
   return (
     <FoldRow id={SECTION_ID.deskPet} icon={ic(UserRoundIcon, PURPLE)} label={t('v3set.pet.label')} desc={t('v3set.e.pet.desc')} value={settings.isDeskPetOn ? t('v3set.e.on') : t('v3set.e.off')}>
       <SwitchRow
@@ -452,7 +452,7 @@ function OutsideStaffRows() {
       <p>{t('settingsPage.hooks.desc')}</p>
       <p>{t('settingsPage.hooks.detail')}</p>
       <p>{t('settingsPage.askHook.detail')}</p>
-      {IS_WINDOWS && <p>{t('settingsPage.notOnWindows')}</p>}
+      {isWindows() && <p>{t('settingsPage.notOnWindows')}</p>}
     </More>
   )
   const notifyIcon = ic(TerminalIcon, DARK)

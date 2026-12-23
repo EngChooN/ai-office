@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SendIcon, UserMinusIcon } from 'lucide-react'
 import { NativeSelect } from '@/components/ui/select'
-import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, DraftAttachments, TooBigNote, useDraftAttachments } from '@/components/attachments'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { keepNewer, useDraft } from '@/lib/drafts'
@@ -85,6 +85,7 @@ export function ExternalActions({ staff }: { staff: Staff }) {
   const bringBody = (
     <div className="flex min-w-0 flex-col gap-2 text-xs phone:text-sm">
       <DraftAttachments files={orderFiles.files} onRemove={orderFiles.remove} />
+      <TooBigNote draft={orderFiles} />
       <Textarea value={order} onChange={(e) => setOrder(e.target.value)} {...orderFiles.bind} placeholder={t('staffPanel.external.placeholder', { name: staff.name })} className="max-h-32 min-h-14 resize-none" />
       <div className="flex items-center gap-2">
         <AttachButton onPick={orderFiles.add} />

@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { COMPOSER_FOOT, COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { AttachButton, AttachmentView, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, AttachmentView, DraftAttachments, TooBigNote, tooBigText, useDraftAttachments } from '@/components/attachments'
 import { cn } from '@/lib/utils'
 import { clearDraft, keepNewer, readDraft, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
@@ -734,7 +734,6 @@ function PendingBubble({ pending: p, onRetry }: { pending: PendingSend; onRetry:
   )
 }
 
-const sizeText = (n: number) => `${Math.max(1, Math.round(n / 1024 / 1024))}MB`
 
 /** PC 창에서 보내지 못한 글: 적은 글·첨부는 그대로 두고 '다시 보내기 / 첨부 빼고 보내기' */
 function FailedBubble({ failed: f }: { failed: FailedSend }) {
@@ -794,7 +793,7 @@ function FailedBubble({ failed: f }: { failed: FailedSend }) {
       >
         {t('talk.fail.body')}
         {f.skipped?.map((x) => (
-          <span key={x.name}> {t('talk.attach.tooBig', { name: x.name, size: sizeText(x.size) })}</span>
+          <span key={x.name}> {tooBigText([x])}</span>
         ))}
       </FailBox>
     </div>
@@ -1179,9 +1178,8 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   }
   const slashKeys = useSlashKeys(slashCommands.length, slashQuery, handleSlashPick)
 
-  // 20MB를 넘어 빠진 첨부 — 입력칸 위에 알리고, 보내지 못하면 실패 상자에도 적는다
-  const [tooBig, setTooBig] = useState<File[]>([])
-  const draftFiles = useDraftAttachments(`${draftKey}:files`, (big) => setTooBig((prev) => [...prev, ...big]))
+  // 20MB를 넘어 빠진 첨부(tooBig) — 입력칸 위에 알리고, 보내지 못하면 실패 상자에도 적는다
+  const draftFiles = useDraftAttachments(`${draftKey}:files`)
   // 답장: 입력칸 위 인용 줄. 멘션 없이 직원 말에 답하면 그 직원이 받는다
   const reply = useOffice((s) => s.chatReply)
   const setReply = useOffice((s) => s.setChatReply)
@@ -1219,10 +1217,9 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
     if (!text && draftFiles.files.length === 0) return
     // 보낼 글·첨부를 떼어 두고 먼저 비운다 — 연타로 두 번 가지 않고, 그새 붙인 새 파일은 지우지 않는다. 못 보내면 '보내지 못했어요' 상자로
     const files = draftFiles.files
-    const skipped = tooBig.map((f) => ({ name: f.name, size: f.size }))
+    const skipped = draftFiles.tooBig.map((f) => ({ name: f.name, size: f.size }))
     setDraft('')
     draftFiles.clear()
-    setTooBig([])
     slashRest.current = ''
     const replyTo = reply?.id
     const taskTarget = targetFor(text)
@@ -1445,19 +1442,12 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
       {room4netWait.length > 0 && <NetWaitBanner people={room4netWait} />}
       <ReservationCards room={room?.room} taskId={taskId} />
       <RoomWaiting room={room?.room} taskId={taskId} />
-      {(reply || draftFiles.files.length > 0 || tooBig.length > 0 || parsed || isBusySend) && (
+      {(reply || draftFiles.files.length > 0 || draftFiles.tooBig.length > 0 || parsed || isBusySend) && (
         // 쓰는 중인 글의 정보(답장·첨부·받는 사람·안내)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게
         <div className="lg-plate flex flex-col gap-1 rounded-2xl px-3 py-2 empty:hidden">
           {reply && <ReplyBar reply={reply} onCancel={() => setReply(null)} />}
           <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
-          {tooBig.length > 0 && (
-            <p className="text-wait m-0 flex items-start gap-1.5 text-xs max-md:text-sm">
-              <span className="flex-1">{tooBig.map((f) => t('talk.attach.tooBig', { name: f.name, size: sizeText(f.size) })).join(' ')}</span>
-              <button type="button" onClick={() => setTooBig([])} aria-label={t('common.close')} className="shrink-0">
-                <XIcon className="size-3.5" />
-              </button>
-            </p>
-          )}
+          <TooBigNote draft={draftFiles} />
           {parsed && (parsed.matched.length > 0 || !hasDefaultRecipient) && <Recipients parsed={parsed} staffOf={(id) => staffById.get(id)} hasStaff={hired.length > 0} noneLabel={noneLabel} />}
           {isBusySend && (
             <p className="text-muted-foreground m-0 flex items-center gap-1.5 text-xs max-md:text-sm">

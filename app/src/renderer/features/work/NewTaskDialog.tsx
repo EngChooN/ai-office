@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { SwitchTrack } from '@/components/ui/switch'
-import { AttachButton, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, TooBigNote, useDraftAttachments } from '@/components/attachments'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { keepNewer, useDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
@@ -313,6 +313,7 @@ export function NewTaskDialog() {
             {t('wk.new.attachBtn')}
           </AttachButton>
         </div>
+        <TooBigNote draft={files} />
         <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.attachHelp')}</span>
         {hasBigFile && <span className="text-sm leading-5 font-semibold text-(--wait) phone:text-base">{t('filePlan.big')}</span>}
       </div>

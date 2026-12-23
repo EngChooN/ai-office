@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { CheckIcon, FolderIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, XIcon } from 'lucide-react'
-import { AttachButton, DraftAttachments, uploadFiles, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, DraftAttachments, TooBigNote, uploadFiles, useDraftAttachments } from '@/components/attachments'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -257,6 +257,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
         {/* 첫 질문에 파일 붙이기 (클립 버튼·붙여넣기·끌어다 놓기) — 칸 밖에 둬서 label 누르기와 겹치지 않게 */}
         <div className="-mt-2 flex min-w-0 flex-col gap-2">
           <DraftAttachments files={files.files} onRemove={files.remove} />
+          <TooBigNote draft={files} />
           <AttachButton onPick={files.add} className="text-muted-foreground hover:text-foreground inline-flex min-h-8 w-fit items-center gap-1.5 rounded-full text-xs font-semibold max-md:min-h-11 max-md:text-sm">
             <PaperclipIcon aria-hidden className="size-4" />
             {t('attach.attach')}

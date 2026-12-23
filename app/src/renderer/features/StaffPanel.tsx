@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { BookOpenIcon, BotIcon, ChevronLeftIcon, HourglassIcon, PaperclipIcon, SettingsIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
-import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, DraftAttachments, TooBigNote, useDraftAttachments } from '@/components/attachments'
 import { flashAttachment, ViewerListContext, type ViewerList } from '@/components/image-viewer'
 import { COMPOSER_FOOT, COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button, PhoneHit } from '@/components/ui/button'
@@ -698,12 +698,13 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   // 작은 창에서 매뉴얼·명령 메뉴가 길어지면 기록 칸 높이 안에서 스크롤된다
                   <footer ref={foot.footRef} className={cn(COMPOSER_FOOT, 'max-h-full overflow-y-auto')}>
                     {staff.progress?.waiting && <WaitingCards items={staff.progress.waiting.map((w) => ({ ...w, staffId: staff.id }))} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />}
-                    {(shownReply || reviewTask || draftFiles.files.length > 0 || pickedManual || isAutonomous) && (
+                    {(shownReply || reviewTask || draftFiles.files.length > 0 || draftFiles.tooBig.length > 0 || pickedManual || isAutonomous) && (
                       // 쓰는 중 정보(답장·검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
                       <div className="lg-plate flex flex-col gap-2 rounded-2xl px-3 py-2 empty:hidden">
                         {shownReply && <ReplyBarLine title={t('chat.reply.to', { name: shownReply.from === 'me' ? t('chat.reply.me') : staff.name })} text={shownReply.text} onCancel={() => setReply(null)} />}
                         {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
                         <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
+                        <TooBigNote draft={draftFiles} />
                         {pickedManual && <PickedManual manual={pickedManual} onRemove={() => setPickedManual(null)} />}
                         {/* '중간 확인 없이 끝까지'가 켜져 있으면 입력줄 위에 알리고 바로 끌 수 있게 */}
                         {isAutonomous && (

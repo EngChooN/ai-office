@@ -14,7 +14,7 @@ import { hasDoneFirstTask } from '@/lib/firstTaskDone'
 import { useTallSheet } from '@/components/use-tall-sheet'
 import type { TutorialScenario } from '@shared/tutorial'
 import { t, type TKey } from '@shared/i18n'
-import { IS_WINDOWS, MOD_KEY } from '@/lib/platform'
+import { isWindows, modKey } from '@/lib/platform'
 import { DuoIcon, IconText } from '@/components/duo-icon'
 import { moreTourCount, screenHelp } from './CoachTour'
 import { menuTitle } from './nav'
@@ -31,7 +31,7 @@ import { openWays } from './waysStore'
 const NO_COMPLETED: TutorialScenario[] = []
 
 /** 맥 ⌘K · 윈도우 Ctrl+K */
-const withMod = (key: string) => (IS_WINDOWS ? `${MOD_KEY}+${key}` : `${MOD_KEY}${key}`)
+const withMod = (key: string) => (isWindows() ? `${modKey()}+${key}` : `${modKey()}${key}`)
 /** 도움말 '단축키'에 펼치는 목록 — 실제로 처리하는 키만 둔다 (⌘K: App.tsx, ⌘F: ChatExtras useFindShortcut, scripts/helpShortcuts.test.mts가 확인) */
 export const SHORTCUTS: readonly { keys: string; labelKey: TKey }[] = [
   { keys: withMod('K'), labelKey: 'helpMenu.shortcut.quickSecretary' },

@@ -15,7 +15,7 @@ import { createTouch } from './touch'
 // 중계 화면: 그림을 그리고, 대표 차례일 때만 누르기·글자를 크롬에 보낸다. 그림은 이 화면에만 있고 저장하지 않는다
 
 const BUTTONS = ['left', 'middle', 'right'] as const
-const IS_MAC = window.office?.platform === 'darwin'
+const isMac = () => window.office?.platform === 'darwin'
 /** 휴대폰 키보드는 빈 칸에서 지우기를 알려 주지 않아, 안 보이는 글자를 하나 넣어 두고 지워지는지 본다 */
 const EMPTY = IS_TOUCH ? '\u200b' : ''
 
@@ -181,16 +181,16 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
     if (e.nativeEvent.isComposing || e.keyCode === 229) return
     const type = e.type === 'keyup' ? 'up' : 'down'
     const key = e.key.toLowerCase()
-    if (IS_MAC ? e.metaKey : e.ctrlKey) {
+    if (isMac() ? e.metaKey : e.ctrlKey) {
       if (key === 'v') return // 아래 onPaste가 받는다
       if (type === 'down' && (key === 'c' || key === 'x')) void window.officeBrowser?.copy(staffId)
       if (key === 'c') return e.preventDefault()
     }
     e.preventDefault()
-    send(keyInput(e.nativeEvent, type, IS_MAC))
+    send(keyInput(e.nativeEvent, type, isMac()))
   }
   const press = (key: string, keyCode: number) => {
-    for (const type of ['down', 'up'] as const) send(keyInput({ key, code: key, keyCode, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, type, IS_MAC))
+    for (const type of ['down', 'up'] as const) send(keyInput({ key, code: key, keyCode, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, type, isMac()))
   }
   const typeProps = {
     ref: typeRef,
