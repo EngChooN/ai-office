@@ -1,10 +1,11 @@
 // 소개 사이트 스크린샷용 '지출 정리' 이야기 (demo=ko|en|ja|zh와 함께) — 메모 · 업무 대화(착수→단계 보고) · 보고·결과물(엑셀 미리보기)
 // 대표가 "이번 달 지출을 엑셀로 정리해 줘" → 나회계(d5)가 3단계로 진행. 직원 이름은 demoData.ts의 DEMO_STAFF(id 기준)
 // 결과물 화면(view=gallery)이거나 story=done이면 업무가 끝난 뒤(완료 보고·엑셀 파일), 아니면 2/3 단계까지 진행 중
+// story=live: 아직 안 시킨 메모에서 시작해, 화면에서 [시키기]를 누르면 착수→1단계→2단계→완료 보고가 차례로 올라온다 (사용 영상 녹화용 · 첫 보고까지 storyfirst, 그다음 간격 storygap — 밀리초)
 // 앱(dist-mobile)에는 들어가지 않는다 — fakeShell.ts만 쓴다
 import type { Lang } from '@shared/i18n'
 import type { GalleryEntry } from '@shared/gallery'
-import { memoCountsOf, memoStateOf, type MemoClaimInput, type MemoLine, type MemoLinkView, type MemoNote, type MemoNoteDetail, type MemoNoteSummary, type MemoSaveInput } from '@shared/memo'
+import { memoCountsOf, memoStateOf, type MemoAssignInput, type MemoAssignResult, type MemoClaimInput, type MemoLine, type MemoLinkView, type MemoNote, type MemoNoteDetail, type MemoNoteSummary, type MemoSaveInput } from '@shared/memo'
 import { normalizeRequests } from '@shared/taskRequests'
 import type { Attachment, ChatMessage, OfficeSnapshot, Task } from '@shared/types'
 import { DEMO_LAB, DEMO_STAFF } from './demoData'
@@ -154,10 +155,12 @@ export const isStoryDone = (q: URLSearchParams) => q.get('story') === 'done' || 
  * 이야기 데이터를 스냅샷·단체방 글에 더하고, 메모·문서 미리보기·결과물 통로를 돌려준다 (fakeShell의 impl에 덮어 쓴다).
  * 업무 대화(taskThread)·방 글(chatPage)은 기존 가짜 통로가 snapshot·chat에서 그대로 읽는다
  */
-export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: OfficeSnapshot; chat: ChatMessage[] }): Record<string, (...args: never[]) => unknown> {
+export function installDemoStory(lang: Lang, { snapshot, chat, push }: { snapshot: OfficeSnapshot; chat: ChatMessage[]; /** 화면에 알림을 보낸다 (story=live) */ push: (name: 'snapshot' | 'chat' | 'memoChanged' | 'galleryChanged', data?: unknown) => void }): Record<string, (...args: never[]) => unknown> {
   const s = STORY[lang]
   const now = Date.now()
-  const isDone = isStoryDone(new URLSearchParams(location.search))
+  const query = new URLSearchParams(location.search)
+  const isLive = query.get('story') === 'live'
+  const isDone = !isLive && isStoryDone(query)
   const nameOf = (id: string) => DEMO_STAFF.find((x) => x.id === id)?.name[lang] ?? ''
   const teamOf = (id: string) => DEMO_STAFF.find((x) => x.id === id)?.teamId ?? 'dt1'
   // 회계 담당의 팀 방에서 지시하고 보고받는다
@@ -175,10 +178,16 @@ export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: Off
   // 어제 끝난 다른 가게 일 (방에 완료 보고만)
   const repliesAsk = say(26 * 60, 'me', `@${nameOf('d6')} ${s.tasks.replies[2]}`)
   say(25 * 60, 'd6', s.tasks.replies[1], { isReport: true, reportKind: 'final', taskId: 'ds3' })
-  const askId = say(40, 'me', s.ask, { linkedTask: { taskId: TASK, requestId: `${TASK}:initial`, kind: 'initial' }, deliveries: [{ staffId: 'd5', state: 'received' }] })
-  report(38, 'start', s.start)
-  report(25, 'step', s.step1, { reportStep: { index: 1, total: 3 } })
-  report(10, 'step', s.step2, { reportStep: { index: 2, total: 3 } })
+  // story=live는 메모 줄 그대로 시킨다
+  const ask = isLive ? s.memo.lines[0] : s.ask
+  const title = isLive ? s.memo.lines[0] : s.title
+  const sayAsk = (agoMin: number) => say(agoMin, 'me', ask, { linkedTask: { taskId: TASK, requestId: `${TASK}:initial`, kind: 'initial' }, deliveries: [{ staffId: 'd5', state: 'received' }] })
+  const askId = isLive ? 0 : sayAsk(40)
+  if (!isLive) {
+    report(38, 'start', s.start)
+    report(25, 'step', s.step1, { reportStep: { index: 1, total: 3 } })
+    report(10, 'step', s.step2, { reportStep: { index: 2, total: 3 } })
+  }
 
   // ── 업무 카드 ──
   const file: Attachment = { id: FILE_ID, name: s.file, path: `/Users/me/Documents/shop/${s.file}`, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: 18 * 1024 }
@@ -190,7 +199,7 @@ export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: Off
   const finishedAt = now - 2 * MIN
   if (isDone) report(2, 'final', s.result, { attachments: [file] })
   const tasks: Task[] = [
-    card({
+    ...(isLive ? [] : [card({
       id: TASK,
       title: s.title,
       detail: s.ask,
@@ -201,7 +210,7 @@ export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: Off
       fromChat: { room, chatId: askId },
       history: [{ state: 'working', at: now - 39 * MIN }, ...(isDone ? [{ state: 'done' as const, at: finishedAt }] : [])],
       ...(isDone ? { result: s.result, resultFiles: [file] } : {}),
-    }),
+    })]),
     card({ id: 'ds4', title: s.tasks.boxes, status: 'doing', assigneeId: 'd8', createdAt: now - 3 * HOUR, updatedAt: now - 30 * MIN }),
     card({ id: 'ds3', title: s.tasks.replies[0], status: 'done', assigneeId: 'd6', result: s.tasks.replies[1], createdAt: now - 26 * HOUR, updatedAt: now - 25 * HOUR, fromChat: { room, chatId: repliesAsk }, history: [{ state: 'done', at: now - 25 * HOUR }] }),
     // 메모에서 시킨 연말 행사 문자 — 행사 랩 방의 일
@@ -237,7 +246,7 @@ export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: Off
       canSendEdit: task.status !== 'done',
     }
   }
-  const linksOf = (noteId: string) => (noteId === 'dm1' ? [linkView(1, 'l1', TASK, 40), linkView(2, 'l2', 'ds2', 5 * 60)] : [])
+  const linksOf = (noteId: string) => (noteId === 'dm1' ? [...(taskOf(TASK) ? [linkView(1, 'l1', TASK, isLive ? 0 : 40)] : []), linkView(2, 'l2', 'ds2', 5 * 60)] : [])
   const summary = (n: MemoNote): MemoNoteSummary => ({
     id: n.id,
     title: n.title,
@@ -258,6 +267,43 @@ export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: Off
     if (!t || t.status !== 'done') return null
     return { id: t.id, title: t.title, staffId: t.assigneeId ?? '', staffName: nameOf(t.assigneeId ?? ''), teamId: t.teamId, labId: t.labId, summary: t.result, body: t.result, links: [], images: [], docs: t.resultFiles ?? [], files: [], finishedAt: t.updatedAt, startedAt: t.createdAt, ...(t.fromChat ? { fromChat: t.fromChat } : {}), ...(t.room !== undefined ? { room: t.room } : {}), origin: 'owner' }
   }
+  // ── story=live: [시키기]를 누른 뒤의 진행 ──
+  const gap = Number(query.get('storygap')) || 1500
+  const first = Number(query.get('storyfirst')) || gap
+  const d5 = snapshot.staff.find((x) => x.id === 'd5')
+  // 이 이야기의 담당은 쉬는 중에서 시작한다 (다른 질문을 기다리는 모습과 섞이지 않게)
+  if (isLive && d5) Object.assign(d5, { status: 'idle', activity: '', approvals: [] })
+  const patchTask = (x: Partial<Task>) => {
+    snapshot.tasks = snapshot.tasks.map((t) => (t.id === TASK ? { ...t, ...x, updatedAt: Date.now() } : t))
+  }
+  const sync = () => {
+    push('snapshot')
+    push('chat', chat.at(-1))
+    push('memoChanged', { noteId: 'dm1', version: null, kind: 'links' })
+  }
+  const liveAgo = () => (now - Date.now()) / MIN
+  const startLive = () => {
+    if (taskOf(TASK)) return
+    const chatId = sayAsk(liveAgo())
+    const at = Date.now()
+    snapshot.tasks = [card({ id: TASK, title, detail: ask, status: 'doing', assigneeId: 'd5', createdAt: at, updatedAt: at, fromChat: { room, chatId }, history: [{ state: 'working', at }] }), ...snapshot.tasks]
+    if (d5) Object.assign(d5, { status: 'working', activity: title, statusSince: at })
+    sync()
+    const steps = [
+      () => report(liveAgo(), 'start', s.start),
+      () => report(liveAgo(), 'step', s.step1, { reportStep: { index: 1, total: 3 } }),
+      () => report(liveAgo(), 'step', s.step2, { reportStep: { index: 2, total: 3 } }),
+      () => {
+        const t = Date.now()
+        patchTask({ status: 'done', result: s.result, resultFiles: [file], history: [{ state: 'working', at }, { state: 'done', at: t }], requests: taskOf(TASK)?.requests?.map((x) => ({ ...x, state: 'done' as const })) })
+        if (d5) Object.assign(d5, { status: 'idle', activity: '' })
+        report(liveAgo(), 'final', s.result, { attachments: [file] })
+        push('galleryChanged')
+      },
+    ]
+    steps.forEach((run, i) => setTimeout(() => (run(), sync()), first + gap * i))
+  }
+
   const cell = (c: string) => c.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
   return {
@@ -270,6 +316,17 @@ export function installDemoStory(lang: Lang, { snapshot, chat }: { snapshot: Off
       const note = noteOf(input.noteId)
       return note ? { ok: true, claim: { noteId: note.id, deviceId: input.deviceId, deviceKind: input.deviceKind, seenAt: Date.now(), expiresAt: Date.now() + 30_000 }, note } : { ok: false, reason: 'gone' }
     },
+    ...(isLive
+      ? {
+          memoAssign: (input: MemoAssignInput): MemoAssignResult => {
+            const note = noteOf(input.noteId)
+            if (!note) return { ok: false, reason: 'noNote' }
+            startLive()
+            const roomName = snapshot.teams.find((x) => x.id === room)?.name ?? null
+            return { ok: true, created: [{ linkId: 'dml1', taskId: TASK, title, lineIds: ['l1'] }], failed: [], rejected: [], total: 1, note, to: { staffId: 'd5', staffName: nameOf('d5'), room, roomName } }
+          },
+        }
+      : {}),
     memoRelease: () => {},
     memoSave: (input: MemoSaveInput) => {
       const note = noteOf(input.id)

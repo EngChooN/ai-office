@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>AI Office 2.0 릴스 표지 (1080×1920) — ?img=file:///…png</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: #F2F2F7; color: #1C1C1E; text-align: center;
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #bg:not([src]) { display: none; }
+  /* 글 뒤만 앱 바탕색으로 밝게 덮어, 어떤 화면이 와도 글자가 읽힌다. 아래쪽 화면은 그대로 보인다 */
+  .veil {
+    position: absolute; inset: 0 0 auto; height: 1080px;
+    background: linear-gradient(#F2F2F7 0 72%, rgba(242,242,247,0));
+  }
+  /* 프로필 칸에서 3:4로 잘려도 남는 구간은 y 240~1680 */
+  main { position: absolute; left: 90px; right: 90px; top: 360px; }
+  h1 { font-size: 142px; line-height: 1.2; font-weight: 800; letter-spacing: -.045em; white-space: nowrap; }
+  p { margin-top: 36px; font-size: 54px; line-height: 1.3; font-weight: 700; letter-spacing: -.02em; color: #0A64D6; }
+</style>
+<img id="bg" alt="">
+<div class="veil"></div>
+<main>
+  <h1>메모 한 줄이<br>엑셀이 됐어요</h1>
+  <p>AI Office 2.0 곧 출시</p>
+</main>
+<script>
+  const src = new URLSearchParams(location.search).get('img')
+  if (src) document.getElementById('bg').src = src
+</script>
+</html>

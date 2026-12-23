@@ -1788,7 +1788,7 @@ Object.assign(
   }),
 )
 // demo일 때 메모·업무 대화·보고·결과물(엑셀 미리보기)은 '지출 정리' 이야기로 (demoStory.ts)
-if (demo && LANGS.includes(demo)) Object.assign(impl, installDemoStory(demo, { snapshot, chat }))
+if (demo && LANGS.includes(demo)) Object.assign(impl, installDemoStory(demo, { snapshot, chat, push: (name, data) => (name === 'snapshot' ? pushSnapshot() : void setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name, data }) }), 60)) }))
 
 // PC 서버(v2 분류표)와 같은 응답
 const PC_ONLY: Record<string, string> = { pickFolder: 'enter_path', pickFiles: 'enter_path', openAttachment: 'download_file', openFoundFile: 'open_on_pc', openKnowledgeDoc: 'open_on_pc', resumeInTerminal: 'open_on_pc', openClaudeLogin: 'open_on_pc', openCodexLogin: 'open_on_pc', remoteQr: 'open_on_pc', setRemoteFullAccess: 'open_on_pc', setHooksInstalled: 'open_on_pc', setAskHookInstalled: 'open_on_pc', revertWork: 'open_on_pc', setRemoteMode: 'open_on_pc', refreshRemoteTailscale: 'open_on_pc', dismissRemoteTsNotice: 'open_on_pc', openTailscaleApp: 'open_on_pc' }
