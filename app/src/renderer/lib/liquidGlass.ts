@@ -17,7 +17,8 @@ export const REFRACT_SELECTOR = [
   '.lg-plate',
   "[data-slot='chip']:not(:is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *)",
   ":is(.page-actions, .pc-header, [data-layer-root='float']) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.glass *)",
-  '.glass:not(.glass-btn, .glass-strong)',
+  // 브라우저 칸은 큰 판인 데다 안의 그림이 초당 60번 바뀐다 — 굴절을 걸면 앱 화면 전체가 초당 30번으로 느려진다 (12-23 측정)
+  '.glass:not(.glass-btn, .glass-strong, [data-browser-pane] > *)',
   // 메뉴는 확인 창(바텀시트) 규칙 — 같은 굴절 (12-11 대표 결정)
   '.glass-menu:not(.lg-dark)',
   // 큰 판(.glass-panel — 큰 작업 창·시트·서랍)은 굴절 제외: 변위 지도를 굽고 크기 변화마다 다시 굽는 비용이 커서 흐림만 쓴다
