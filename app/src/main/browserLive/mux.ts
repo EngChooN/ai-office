@@ -36,7 +36,7 @@ interface Call {
   resolve?: (result: any) => void
   reject?: (e: Error) => void
   /** 답이 왔거나 더 기다리지 않는다 */
-  done?: (isFailed: boolean) => void
+  done?: (isFailed: boolean, result?: Record<string, any>) => void
 }
 
 /** 대표가 조작하는 동안에도 직원 도구에 허용하는 것 — 새로 열린 탭을 붙이는 뒷정리뿐이다. 모르는 명령은 막는다 */
@@ -103,7 +103,7 @@ export class CdpMux {
   /** 직원 도구가 이 탭에서 움직였다 */
   onStaffTab: (targetId: string) => void = () => {}
   /** 직원 도구가 명령을 보냈다. 돌려준 함수는 답이 오면 부른다 */
-  onStaffCall: (method: string, targetId: string | undefined, params?: Record<string, any>) => ((isFailed: boolean) => void) | undefined = () => undefined
+  onStaffCall: (method: string, targetId: string | undefined, params?: Record<string, any>) => ((isFailed: boolean, result?: Record<string, any>) => void) | undefined = () => undefined
   /** 직원이 아직 새 화면을 보지 않았으면 그 까닭 — 이미 허락받아 도는 도구의 조작도 막는다 */
   staleMessage: string | null = null
   private nextId = 0
@@ -255,7 +255,7 @@ export class CdpMux {
     const call = this.calls.get(msg.id!)
     if (!call) return
     this.calls.delete(msg.id!)
-    call.done?.(!!msg.error)
+    call.done?.(!!msg.error, msg.result)
     if (call.client) {
       const { sessionId: _sid, ...rest } = msg
       if (call.client.kind === 'staff' && isInput(call.method)) this.inputAt = Date.now()
