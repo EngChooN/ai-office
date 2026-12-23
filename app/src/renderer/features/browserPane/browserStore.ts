@@ -7,6 +7,7 @@ import type { Staff } from '@shared/types'
 import { showToast } from '@/lib/toast'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
+import { askConfirm } from '../settingsKit'
 
 // 오른쪽 브라우저 칸의 상태. 어느 직원·방(roomBrowserId) 화면을 열었는지는 이번 실행에서만 기억한다
 
@@ -37,10 +38,21 @@ export function openBrowserPane(staffId: string) {
 /** 닫지 않고 숨기기만 한다 (방 브라우저가 대화를 덮을 때 대화로 돌아가기) */
 export const hideBrowserPane = () => useBrowserPane.setState({ openId: null, isFull: false })
 
-/** 칸 닫기. 방 브라우저는 볼 사람이 대표뿐이라 조작도 놓는다 — 화면이 더는 함께 가지 않고, 잠시 뒤 꺼진다 */
-export function foldBrowserPane() {
-  const { openId, states } = useBrowserPane.getState()
-  if (openId && isRoomBrowser(openId) && isMyTurn(states.find((b) => b.staffId === openId))) void window.officeBrowser?.give(openId)
+/** 방 브라우저를 닫는다: 화면이 더는 함께 가지 않고 직원도 자기 브라우저로 돌아간다. 직원이 쓰는 중이면 묻는다. 닫지 않기로 했으면 false */
+export async function closeRoomBrowser(id: string): Promise<boolean> {
+  const state = useBrowserPane.getState().states.find((b) => b.staffId === id)
+  // 다른 기기에서 조작 중이면 이 화면에서만 접는다
+  if (!state?.isOpen || (state.owner === 'user' && !isMyTurn(state))) return true
+  const isBusy = state.turn !== null || state.waiting.length > 0
+  if (isBusy && !(await askConfirm({ title: t('browserView.room.closeBusy.title'), desc: t('browserView.room.closeBusy.desc'), confirmLabel: t('browserView.room.close') }))) return false
+  void window.officeBrowser?.close(id)
+  return true
+}
+
+/** 칸 닫기 (방 브라우저는 브라우저도 닫는다) */
+export async function foldBrowserPane() {
+  const { openId } = useBrowserPane.getState()
+  if (openId && isRoomBrowser(openId) && !(await closeRoomBrowser(openId))) return
   useBrowserPane.setState((s) => ({ openId: null, isFull: false, folded: s.openId ? [...s.folded, s.openId] : s.folded }))
 }
 
@@ -54,7 +66,7 @@ export async function startBrowser(staffId: string) {
   setScreenShared(staffId, true)
   const opened = (await window.officeBrowser?.open(staffId).catch(() => 'failed' as const)) ?? null
   if (opened === 'ok') return
-  if (useBrowserPane.getState().openId === staffId) foldBrowserPane()
+  if (useBrowserPane.getState().openId === staffId) void foldBrowserPane()
   if (opened) showToast({ kind: 'err', title: t(OPEN_FAILED[opened]) })
 }
 
@@ -83,6 +95,9 @@ const hasPage = (b: BrowserViewState) => b.status === 'live' && b.tabs.some((t) 
 export function receiveStates(states: BrowserViewState[]) {
   const before = useBrowserPane.getState()
   const isAlive = (id: string) => states.some((b) => b.staffId === id)
+  // 다른 기기에서 방 브라우저를 닫았으면 여기 칸도 접는다
+  const isClosed = (id: string | null) => before.states.some((b) => b.staffId === id && b.isOpen) && states.some((b) => b.staffId === id && !b.isOpen)
+  if (isClosed(before.openId)) hideBrowserPane()
   useBrowserPane.setState({ states, folded: before.folded.filter(isAlive), unshared: before.unshared.filter(isAlive) })
   const isShowingLive = before.openId !== null && isAlive(before.openId) && (!isRoomBrowser(before.openId) || isInRoomOf(before.openId, useOffice.getState()))
   // 휴대폰에서는 화면 전체를 덮으므로 저절로 열지 않는다 — 띠의 [브라우저 열기]로 연다
@@ -90,6 +105,9 @@ export function receiveStates(states: BrowserViewState[]) {
   const started = states.find((b) => !isRoomBrowser(b.staffId) && hasPage(b) && !before.states.some((p) => p.staffId === b.staffId && hasPage(p)) && !before.folded.includes(b.staffId) && isTalkingWith(b.staffId))
   if (started) openBrowserPane(started.staffId)
 }
+
+/** 방 브라우저를 기다리는 직원 이름들 */
+export const waitingNames = (b: BrowserViewState, staff: Staff[]) => b.waiting.flatMap((id) => staff.find((s) => s.id === id)?.name ?? []).join(', ')
 
 /** 이 직원이 브라우저 앞에서 기다리는 결재: 로그인·결제 칸 / 그 밖 / 없음 */
 export function browserAsk(staff: Staff | undefined): 'secret' | 'ask' | null {

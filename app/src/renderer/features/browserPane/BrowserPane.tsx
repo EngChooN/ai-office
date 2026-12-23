@@ -16,10 +16,11 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { useOffice } from '@/store'
 import { askConfirm } from '../settingsKit'
+import { Avatar } from '../StaffCard'
 import { hhmm, isPhoneNow } from '../talkKit'
 import { useThread } from '../roomWork/thread'
 import { browserOwner, OwnerIcon, OwnerRow, ownerTitle, type BrowserOwner } from './BrowserOwner'
-import { browserAsk, foldBrowserPane, hideBrowserPane, isBlank, isInRoomOf, isMyTurn, openBrowserPane, receiveStates, tabName, useBrowserPane } from './browserStore'
+import { browserAsk, foldBrowserPane, hideBrowserPane, isBlank, isInRoomOf, isMyTurn, openBrowserPane, receiveStates, tabName, useBrowserPane, waitingNames } from './browserStore'
 import { isMac, zoomKey } from './keys'
 import { LookMenu } from './LookMenu'
 import { markTarget } from './mark'
@@ -36,7 +37,7 @@ const TINY = 440
 
 // 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 한 판 안에 위 도구 줄 → 탭 줄 → 페이지(폭 전부) → 아래 조작 줄.
 // 좁으면 일부 도구는 더보기로 간다. 맨 오른쪽 ✕는 칸만 닫는다 — 탭과 직원이 하던 일은 그대로 (12-23 대표).
-// 맨 위 한 줄은 누구 브라우저인지(방·직원, BrowserOwner). 방 브라우저는 그 방 대화 옆에만 보이고 직원과 주고받기가 없다
+// 맨 위 한 줄은 누구 브라우저인지(방·직원, BrowserOwner). 방 브라우저는 그 방 대화 옆에만 보이고, 대표와 그 방 직원들이 차례대로 쓴다
 // 직원이 쓰는 진짜 크롬을 실시간으로 보여 준다. 조작은 한 번에 한쪽만. PC·태블릿은 앱 틀(App.tsx)의 본문과 직원 패널 사이에, 폰은 폰 틀(PhoneShell)에 화면 전체로
 
 export function BrowserPane() {
@@ -265,7 +266,7 @@ function ToolRow({ staffId, state, width, canExpand, isFull, onMark, onPick, isP
           </>
         )}
       </PopMenu>
-      <Button type="button" size="icon" variant="secondary" className="text-foreground ml-1 size-8" aria-label={foldLabel} title={foldLabel} onClick={foldBrowserPane}>
+      <Button type="button" size="icon" variant="secondary" className="text-foreground ml-1 size-8" aria-label={foldLabel} title={foldLabel} onClick={() => void foldBrowserPane()}>
         <XIcon />
       </Button>
     </div>
@@ -393,24 +394,33 @@ function MarkButton({ onMark }: { onMark: (() => void) | undefined }) {
   )
 }
 
-/** 방 브라우저의 조작 줄: 직원과 주고받지 않는다. 대화를 덮고 있으면 켜 둔 채 대화로 돌아가는 버튼 */
+/** 방 브라우저의 조작 줄: 지금 누구 차례인지·누가 기다리는지, [내가 조작]·[직원에게 넘기기]. 대화를 덮고 있으면 켜 둔 채 대화로 돌아가는 버튼 */
 function RoomTurnRow({ id, state, onMark, hasMark, isCover }: { id: string; state: BrowserViewState | undefined; onMark: (() => void) | undefined; hasMark: boolean; isCover: boolean }) {
+  const staff = useOffice((s) => s.staff)
   const isMine = isMyTurn(state)
+  const holder = state?.owner === 'staff' ? staff.find((s) => s.id === state.turn) : undefined
+  const ask = browserAsk(holder)
+  const names = state ? waitingNames(state, staff) : ''
+  const key = isMine ? 'browserView.room.mine' : state?.owner === 'user' ? 'browserView.room.other' : ask === 'secret' ? 'browserView.secret' : ask ? 'browserView.asking' : holder ? 'browserView.room.turn' : 'browserView.room.free'
+  // 지금 눌러야 일이 풀리는 버튼만 진하게
+  const isUrgent = isMine ? names !== '' : ask === 'secret'
   return (
-    <div className="flex min-h-12 shrink-0 items-center gap-2 py-2 pr-2.5 pl-4 text-[13px]">
-      <span aria-hidden className={cn('size-2 shrink-0 rounded-full', isMine ? 'bg-primary' : 'bg-(--status-working)')} />
-      <p role="status" className={cn('min-w-0 flex-1 leading-[1.35] font-semibold break-keep', isMine && 'text-primary')}>
-        {state && t(isMine ? 'browserView.room.mine' : state.owner === 'user' ? 'browserView.room.other' : 'browserView.room.free')}
-      </p>
+    <div data-room-turn={isMine ? 'mine' : (holder?.id ?? state?.owner)} className={cn('flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 py-2 pr-2.5 pl-4 text-[13px]', ask && 'bg-wait-bg')}>
+      {holder ? <Avatar avatar={holder.avatar} name={holder.name} teamId={holder.teamId} className="size-6 shrink-0 rounded-lg" /> : <span aria-hidden className={cn('size-2 shrink-0 rounded-full', isMine ? 'bg-primary' : 'bg-(--status-working)')} />}
+      <div role="status" className="min-w-0 flex-[1_1_120px] leading-[1.35] break-keep">
+        <p className={cn('font-semibold', isMine && 'text-primary')}>{state && t(key, { name: holder?.name ?? '' })}</p>
+        {ask === 'secret' && <p className="text-muted-foreground text-xs">{t('browserView.secret.hint')}</p>}
+        {names && <p className="text-muted-foreground text-xs">{t('browserView.room.waiting', { names })}</p>}
+      </div>
       <OtherBrowsers id={id} />
       {state && hasMark && <MarkButton onMark={onMark} />}
-      {state && !isMine && (
-        <Button size="sm" variant="outline" className="bg-surface shadow-[0_0_0_1px_var(--line)]" disabled={state.status !== 'live' || (IS_REMOTE_SCREEN && state.place === 'window')} onClick={() => void window.officeBrowser?.take(id)}>
-          {t('browserView.take')}
+      {state && (
+        <Button size="sm" variant={isUrgent ? 'default' : 'outline'} className={cn(!isUrgent && 'bg-surface shadow-[0_0_0_1px_var(--line)]')} disabled={state.status !== 'live' || (IS_REMOTE_SCREEN && state.place === 'window')} onClick={() => void (isMine ? window.officeBrowser?.give(id) : window.officeBrowser?.take(id))}>
+          {t(isMine ? 'browserView.room.handOver' : 'browserView.take')}
         </Button>
       )}
       {isCover && (
-        <Button size="sm" onClick={hideBrowserPane}>
+        <Button size="sm" variant={isUrgent ? 'outline' : 'default'} onClick={hideBrowserPane}>
           {t('browserView.room.toChat')}
         </Button>
       )}

@@ -20,6 +20,7 @@ import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAutoV
 import { COMPUTER_EQUIPMENT, COMPUTER_TOOL_PREFIX, computerSummary, computerSummaryI18n, computerVerdict, toolDisplayName } from '../shared/computerTools.ts'
 import { parseSlash, type RawCommand } from '../shared/slashCommands.ts'
 import { browserOutputDir } from './browser'
+import type { Wait } from './browserLive/roomTurn.ts'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
@@ -100,9 +101,9 @@ export interface HiredHooks {
   browserBlockedNote?(staffId: string): string | null
   /** 한가해졌을 때 공용 브라우저 락을 쥐었거나 막혀 있던 직원이면 놓고 true — 세션을 닫아 크롬을 끝내고 다음 지시 때 다시 연다 */
   releaseBrowser?(staffId: string): boolean
-  /** 대표가 이 직원의 브라우저를 직접 조작하는 동안 기다린다. waited = 기다리다 돌려받음(화면이 바뀌었을 수 있다) */
-  waitBrowserTurn?(staffId: string, signal: AbortSignal): Promise<'free' | 'waited' | 'cancelled'>
-  /** 대표가 직원 브라우저를 직접 조작하는 중인가 (staffId가 없으면 누구 것이든) */
+  /** 대표가 조작하는 동안, 또는 방 브라우저에서 다른 직원 차례인 동안 기다린다 */
+  waitBrowserTurn?(staffId: string, signal: AbortSignal): Promise<Wait>
+  /** 이 직원의 브라우저 도구가 waitBrowserTurn을 거쳐야 하나. staffId가 없으면 대표가 어느 브라우저든 직접 조작하는 중인가 */
   isBrowserHeld?(staffId?: string): boolean
   /** 직원이 쓰고 있는 답 글 (글자가 나오는 대로, 몰아서). 빈 글 = 다 썼거나 멈춤 */
   draft?(staffId: string, text: string): void
@@ -608,7 +609,7 @@ class Worker {
           this.hooks.log(s.id, 'tool', `막힘 (서비스 범위): ${toolName}`.slice(0, ACTIVITY_MAX))
           return { deny: t('service.deny.scope') }
         }
-        // 대표가 직접 조작 중인 브라우저: 허용 규칙이 있는 도구도 위 차례 기다리기를 거치게 한다
+        // 대표가 직접 조작 중이거나 아직 내 차례가 아닌 브라우저: 허용 규칙이 있는 도구도 위 차례 기다리기를 거치게 한다
         if (toolName.startsWith(BROWSER_TOOL_PREFIX) && this.hooks.isBrowserHeld?.(s.id)) return { ask: true }
         // '항상 물어보기' 서비스 도구는 settings.json 허용 규칙·장비 허용보다 앞서 묻는다 (실행 전 훅이 ask를 내면 허용 규칙이 있어도 승인 절차로 간다)
         if (this.hooks.mustAskTool?.(s.id, toolName) === true) return { ask: true }
@@ -647,7 +648,7 @@ class Worker {
     })
   }
 
-  /** 브라우저 도구는 대표가 직접 조작하는 동안 기다린다 — 결재를 받는 사이 조작이 시작됐으면 한 번 더 */
+  /** 브라우저 도구는 대표가 직접 조작하거나 방 브라우저가 다른 직원 차례인 동안 기다린다 — 결재를 받는 사이 바뀌었으면 한 번 더 */
   private async inBrowserTurn(toolName: string, input: Record<string, unknown>, signal: AbortSignal, decide: () => Promise<ToolDecision>): Promise<ToolDecision> {
     // 조작 중이 아니면 기다림 없이 지난다 (결재가 예전처럼 바로 올라간다)
     const isHeld = () => this.hooks.isBrowserHeld?.(this.staff.id) === true
@@ -655,7 +656,8 @@ class Worker {
       const turn = (await this.hooks.waitBrowserTurn?.(this.staff.id, signal)) ?? 'free'
       if (turn === 'cancelled') return { behavior: 'deny', message: t('staff.deny.cancelled') }
       // 기다리는 동안 화면이 바뀌었을 수 있다 — 옛 화면을 보고 정한 누르기는 돌려보내고 다시 보게 한다 (보기만 하는 도구는 그대로)
-      return turn === 'waited' && browserVerdict(toolName, input) !== 'allow' ? { behavior: 'deny', message: t('browserView.staff.handedBack') } : null
+      if (turn === 'closed') return { behavior: 'deny', message: t('browserView.staff.roomClosed') }
+      return turn !== 'free' && browserVerdict(toolName, input) !== 'allow' ? { behavior: 'deny', message: t(turn === 'turn' ? 'browserView.staff.yourTurn' : 'browserView.staff.handedBack') } : null
     }
     const before = isHeld() ? await blocked() : null
     if (before) return before

@@ -5,7 +5,7 @@
 export const PC_VIEWER = 'pc'
 
 /**
- * 방 브라우저: 단체방마다 하나, 대표가 조작한다. 직원 브라우저와 같은 통로를 쓰고 staffId 자리에 'room:<방 값>'이 온다
+ * 방 브라우저: 단체방마다 하나, 대표와 그 방에서 일하는 직원들이 차례대로 조작한다. 직원 브라우저와 같은 통로를 쓰고 staffId 자리에 'room:<방 값>'이 온다
  * (전체 방은 'room:'). 자리 이름을 바꾸지 않는 까닭: 이미 나간 휴대폰 앱도 같은 통로를 쓴다
  */
 const ROOM_PREFIX = 'room:'
@@ -73,6 +73,12 @@ export interface BrowserViewState {
   zoom: number
   /** 대표가 고른 화면 크기. null이면 보는 곳에 맞춘다 (ownDevice) */
   device: BrowserDevice | null
+  /** 방 브라우저를 열어 둔 동안 true. 닫은 뒤에도 크롬은 잠시 남는다 (직원 브라우저는 늘 true) */
+  isOpen: boolean
+  /** 방 브라우저에서 차례인 직원. 대표가 가져간 동안에도 돌려받을 직원으로 남는다 */
+  turn: string | null
+  /** 방 브라우저 차례를 기다리는 직원 (온 순서) */
+  waiting: string[]
 }
 
 /** 중계 그림 한 장 (JPEG base64). 화면에만 그리고 어디에도 저장하지 않는다 */
@@ -163,6 +169,8 @@ export interface OfficeBrowserApi {
   open(staffId: string): Promise<BrowserOpened | null>
   take(staffId: string): Promise<void>
   give(staffId: string): Promise<void>
+  /** 방 브라우저 닫기: 화면 전달·직원 조작이 모두 끝난다 */
+  close(staffId: string): Promise<void>
   /** 바깥 창으로 꺼내기 / 앱 안으로 가져오기 */
   move(staffId: string, place: BrowserViewState['place']): Promise<void>
   nav(staffId: string, nav: BrowserNav): Promise<void>

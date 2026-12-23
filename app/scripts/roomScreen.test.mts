@@ -55,7 +55,7 @@ test('화면 읽기(진짜 크롬): 보이는 글만, 입력칸 글은 빼고 �
   let boxes: MaskBox[] = []
   let size = { width: 0, height: 0 }
   const id = roomBrowserId('group:1')
-  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select() {}, mask: (jpeg, b) => ((boxes = b), jpeg), claimProfile: () => path.join(dir, 'p'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => REAL)
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select() {}, mask: (jpeg, b) => ((boxes = b), jpeg), claimProfile: () => path.join(dir, 'p'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => REAL)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return
@@ -85,8 +85,15 @@ test('화면 읽기(진짜 크롬): 보이는 글만, 입력칸 글은 빼고 �
     live.watch(null)
     assert.match((await live.capture(id))!.text, /^아래 글$/)
     assert.ok((await live.capture(id))!.shot)
-    // 닫으면 임자가 없고, 다시 열면 내가 조작한다. 다른 기기가 쥐고 있으면 뺏지 않는다
+    // 직원에게 넘겨도 열려 있다. 닫으면 화면을 주지 않고, 다시 열면 연 곳이 조작한다. 다른 기기가 쥐고 있으면 뺏지 않는다
     live.give(id)
+    assert.deepEqual([live.states()[0].owner, live.states()[0].isOpen], ['staff', true])
+    await live.start(id)
+    assert.equal(live.states()[0].owner, 'staff')
+    live.close(id)
+    assert.equal(live.states()[0].isOpen, false)
+    assert.equal(await live.capture(id), null)
+    live.take(id)
     assert.equal(live.states()[0].owner, 'staff')
     await live.start(id, 'phone:1')
     await live.start(id)

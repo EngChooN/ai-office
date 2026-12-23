@@ -213,7 +213,7 @@ test('직원 도구 설정: 열쇠는 나만 읽는 파일에만 있고 실행 �
 })
 
 test('차례 기다리기: 조작 중이 아니면 바로, 크롬이 없는 PC면 주소를 주지 않는다', async () => {
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => null)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => null)
   assert.equal(await live.waitTurn('a', new AbortController().signal), 'free')
   assert.equal(live.endpoint('a', '/p'), null)
   assert.equal(await live.start('a'), 'noChrome')
@@ -315,7 +315,7 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 
   }
   const taken: string[] = []
   let profile: string | null = null
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, taken: (id) => void taken.push(id), given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => exe)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, taken: (id) => void taken.push(id), given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => exe)
   const sizes = () => sent().filter((m) => m.method === 'Emulation.setDeviceMetricsOverride').map((m) => m.params?.width)
   try {
     assert.equal(await live.start('a'), 'busy')
@@ -351,6 +351,83 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 
   }
 })
 
+test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘기면 앞 도구는 떨어지며, 닫으면 자기 브라우저로 돌아간다', { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
+  const { exe, sent } = fakeChrome()
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 10))
+    assert.ok(ok())
+  }
+  const ROOM = 'room:t'
+  const inRoom = new Set(['a', 'b'])
+  const notes: string[] = []
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: (id) => path.join(userData, `turn-${id.replace(':', '_')}`), roomOf: (id) => (inRoom.has(id) ? ROOM : null), roomClosed: (id) => void notes.push(`closed ${id}`), isAsking: () => false, taken: (id) => void notes.push(`taken ${id}`), given: (id) => void notes.push(`given ${id}`), pickFiles: async () => [], lockedMessage: () => '대표 조작 중' }, () => exe)
+  const signal = new AbortController().signal
+  const url = (id: string) => live.endpoint(id, path.join(userData, `turn-${id}`))!
+  /** 직원 도구가 붙어 본다. 거절되면 null */
+  const join = (id: string) =>
+    new Promise<{ ws: WebSocket; isOpen: () => boolean } | null>((resolve) => {
+      const ws = new WebSocket(url(id))
+      ws.onerror = () => resolve(null)
+      ws.onopen = () => resolve({ ws, isOpen: () => ws.readyState === WebSocket.OPEN })
+    })
+  const room = () => live.states().find((s) => s.staffId === ROOM)!
+  try {
+    await until(() => live.endpoint('a', '/x') !== null)
+    // 방 브라우저가 열려 있지 않으면 자기 브라우저
+    assert.equal(live.needsTurn('a'), false)
+    const own = (await join('a'))!
+    assert.ok(own)
+    assert.equal(await live.start(ROOM), 'ok')
+    assert.deepEqual([room().owner, room().isOpen, live.needsTurn('a'), live.blockedBy('a')], ['user', true, true, 'user'])
+    const [a, b] = [live.waitTurn('a', signal), live.waitTurn('b', signal)]
+    assert.deepEqual(room().waiting, ['a', 'b'])
+    assert.equal(await join('b'), null)
+    live.give(ROOM)
+    assert.equal(await a, 'turn')
+    // 자기 브라우저에 붙어 있던 도구는 떼어 방으로 다시 오게 한다
+    await until(() => !own.isOpen())
+    assert.deepEqual([room().turn, room().waiting, live.blockedBy('b')], ['a', ['b'], { staffId: 'a' }])
+    const first = (await join('a'))!
+    assert.ok(first)
+    assert.equal(await join('b'), null)
+    assert.equal(live.needsTurn('a'), false)
+    // 대표가 가져가면 막히고, 돌려주면 이어서 한다
+    live.take(ROOM)
+    assert.equal(live.needsTurn('a'), true)
+    live.give(ROOM)
+    assert.equal(await live.waitTurn('a', signal), 'turn')
+    assert.ok(first.isOpen())
+    // 답변이 끝나면 다음 직원에게. 앞 도구는 바로 떨어지고, 늦게 보낸 명령은 크롬에 가지 않는다
+    live.leaveRooms('a')
+    first.ws.send(JSON.stringify({ id: 1, method: 'Page.늦은명령' }))
+    assert.equal(await b, 'turn')
+    assert.ok(await join('b'))
+    await until(() => !first.isOpen())
+    assert.equal(sent().some((m) => m.method === 'Page.늦은명령'), false)
+    live.close(ROOM)
+    assert.deepEqual([room().isOpen, live.needsTurn('b'), await live.waitTurn('b', signal), live.needsTurn('b')], [false, true, 'closed', false])
+    assert.ok(await join('b'))
+    assert.deepEqual(notes, ['taken a', 'given a', `closed ${ROOM}`])
+  } finally {
+    for (const id of ['a', 'b', ROOM]) await live.remove(id)
+    live.dispose()
+  }
+})
+
+test('나누기: 붙는 동안 온 탭 소식은 지금 보는 탭부터 전한다 (직원 도구는 맨 처음 들은 탭을 쓴다)', async () => {
+  const { mux, sent } = await setup()
+  const got: Msg[] = []
+  const late = await mux.attach('staff', (m) => got.push(m), () => 'T2')
+  const tab = (id: string) => mux.receive({ method: 'Target.attachedToTarget', sessionId: 'root3', params: { sessionId: `s${id}`, targetInfo: { type: 'page', targetId: id } } })
+  late.send({ id: 5, method: 'Target.setAutoAttach', params: {} })
+  for (const id of ['T1', 'T2', 'T3']) tab(id)
+  assert.equal(got.length, 0)
+  mux.receive({ id: sent.at(-1)!.id, sessionId: 'root3', result: {} })
+  assert.deepEqual(got.map((m) => m.params?.sessionId ?? m.id), ['sT2', 'sT1', 'sT3', 5])
+  tab('T4')
+  assert.equal(got.at(-1)?.params?.sessionId, 'sT4')
+})
+
 const PICK_PAGE = `<!doctype html><title>고르기</title><style>body{margin:0;height:3000px}button,input,iframe,x-box,textarea{position:absolute;margin:0;border:0;padding:0}</style>
 <button id="save" class="primary big wide" style="left:40px;top:60px;width:120px;height:36px" onclick="document.title='눌림'"> 저장  <b>하기</b></button>
 <input id="pw" type="password" aria-label="비밀번호" value="secret9" style="left:40px;top:120px;width:200px;height:30px">
@@ -365,7 +442,7 @@ test('요소 지정(진짜 크롬): 배율·화면 크기·내려 본 자리에�
   await new Promise((r) => server.once('listening', r))
   let size = { width: 0, height: 0 }
   let select: { y: number; options: unknown[] } | null = null
-  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => REAL)
+  const live = new BrowserLive({ changed() {}, frame: (f) => void (size = f), select: (s) => void (select = s), claimProfile: () => path.join(userData, 'real'), taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '', roomOf: () => null, roomClosed() {}, isAsking: () => false }, () => REAL)
   const until = async (ok: () => unknown) => {
     for (let i = 0; i < 400; i++) {
       if (await ok()) return

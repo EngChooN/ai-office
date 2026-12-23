@@ -7,9 +7,11 @@ import { elementScript, readElement } from './element.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
 import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
 import { pageInfo, readPage, roomScreenScript, type MaskBox, type PageRead } from './roomScreen.ts'
+import { RoomTurn, type Wait } from './roomTurn.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
 
-// 단체방마다 하나씩 방 브라우저도 둔다: 대표만 조작하고, 보낸 말에 그 화면을 함께 싣는다 (capture).
+// 단체방마다 하나씩 방 브라우저도 둔다: 보낸 말에 그 화면을 함께 싣고(capture), 그 말로 일하는 직원들이 차례대로 조작한다 (roomTurn.ts).
+// 직원 도구는 늘 자기 열쇠로 들어오고, 방 브라우저를 쓰는 일이면 문(open)에서 방 크롬에 붙인다. 차례를 쥔 한 명만 붙는다
 // 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다.
 // 중계 그림은 받는 대로 화면에 넘기고 파일·기록에 남기지 않는다. 보는 곳(이 PC 창·휴대폰)은 여럿일 수 있고, 조작은 한 곳에서만 한다
 
@@ -18,6 +20,8 @@ const IDLE_CLOSE_MS = 3 * 60_000
 const JPEG_QUALITY = 72
 /** 누른 결과(칸에 커서가 들어감)가 페이지에 반영될 시간 */
 const SETTLE_MS = 120
+/** 다른 브라우저로 옮길 직원 도구가 끊긴 것을 알아차릴 시간 */
+const SWAP_MS = 200
 /** 함께 보낼 화면을 기다리는 시간 (그림 한 장·읽기 전체) */
 const SHOT_WAIT_MS = 1500
 const CAPTURE_MAX_MS = 5000
@@ -38,7 +42,13 @@ export interface BrowserLiveHooks {
   mask(jpeg: Buffer, boxes: MaskBox[]): Buffer | null
   /** 대표가 직접 열 때 쓸 로그인 폴더. 지금 다른 직원이 쓰는 중이면 null */
   claimProfile(staffId: string): string | null
-  /** 대표가 조작을 시작·끝냈다 (끝낼 때는 기다리던 직원 도구를 풀기 직전) */
+  /** 이 직원이 지금 하는 일이 쓰는 방 브라우저. 없으면 null */
+  roomOf(staffId: string): string | null
+  /** 방 브라우저가 닫혔다 */
+  roomClosed(id: string): void
+  /** 이 직원이 브라우저 결재를 기다리는 중인가 */
+  isAsking(staffId: string): boolean
+  /** 대표가 이 직원 차례에 조작을 시작·끝냈다 (끝낼 때는 기다리던 직원 도구를 풀기 직전) */
   taken(staffId: string): void
   given(staffId: string): void
   pickFiles(isMultiple: boolean, viewer: string): Promise<string[]>
@@ -54,7 +64,11 @@ export interface RoomCapture {
   shot: Buffer | null
 }
 
-type Wait = 'free' | 'waited' | 'cancelled'
+/** 앱이 붙여 둔 직원 도구 */
+interface Seat {
+  /** 바로 뗀다 — 소켓이 닫히기 전에 온 명령도 더는 듣지 않는다 */
+  cut(): void
+}
 
 /** Input.dispatch* 의 마우스 이름 */
 const MOUSE_TYPE = { move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' } as const
@@ -65,7 +79,11 @@ class StaffBrowser {
   profile = ''
   chrome: Chrome | null = null
   mux: CdpMux | null = null
-  staffPeer: WsPeer | null = null
+  seat: Seat | null = null
+  /** 방 브라우저의 차례. 직원 브라우저면 null */
+  turn: RoomTurn | null = null
+  /** 방 브라우저를 대표가 열어 둔 동안. 닫으면 직원이 못 쓰고 화면도 함께 가지 않는다 (직원 브라우저는 늘 true) */
+  isOpen: boolean
   view: MuxHandle | null = null
   owner: BrowserViewState['owner'] = 'staff'
   controller: string | null = null
@@ -96,6 +114,7 @@ class StaffBrowser {
 
   constructor(staffId: string) {
     this.staffId = staffId
+    this.isOpen = !isRoomBrowser(staffId)
   }
 
   get isRoom() {
@@ -110,6 +129,8 @@ export class BrowserLive {
   private browsers = new Map<string, StaffBrowser>()
   /** 보는 곳마다 지금 보는 직원과 칸 크기 */
   private viewers = new Map<string, { staffId: string; size: PaneSize }>()
+  /** 쓰던 방 브라우저가 닫힌 것을 아직 모르는 직원 */
+  private evicted = new Set<string>()
 
   constructor(hooks: BrowserLiveHooks, exe: () => string | null = () => findChrome()) {
     this.hooks = hooks
@@ -120,10 +141,9 @@ export class BrowserLive {
   /** 직원 도구가 붙을 주소. 크롬이 없거나 문이 안 열렸으면 null (예전처럼 도구가 바깥 창을 띄운다). 크롬은 처음 붙을 때 켠다 */
   endpoint(staffId: string, profile: string): string | null {
     if (!this.exe()) return null
-    const b = this.browsers.get(staffId) ?? new StaffBrowser(staffId)
+    const b = this.browsers.get(staffId) ?? this.create(staffId)
     const url = this.gate.url(b.token)
     if (!url) return null
-    this.browsers.set(staffId, b)
     // 공용 로그인을 켜고 끄면 폴더가 바뀐다 — 켜져 있던 크롬은 옛 폴더를 쓰므로 끈다
     if (b.profile && b.profile !== profile) void this.stop(b)
     b.profile = profile
@@ -131,15 +151,72 @@ export class BrowserLive {
   }
 
   states(): BrowserViewState[] {
-    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog, zoom: b.zoom, device: b.device }))
+    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog, zoom: b.zoom, device: b.device, isOpen: b.isOpen, turn: b.turn?.holder ?? null, waiting: b.turn?.waiting ?? [] }))
   }
 
   isUserControlling(staffId?: string): boolean {
     return staffId ? this.browsers.get(staffId)?.owner === 'user' : [...this.browsers.values()].some((b) => b.owner === 'user')
   }
 
-  /** 직원 차례가 올 때까지 기다린다. waited면 그사이 대표가 화면을 바꿨을 수 있다 */
-  waitTurn(staffId: string, signal: AbortSignal): Promise<Wait> {
+  isRoomOpen(id: string): boolean {
+    const b = this.browsers.get(id)
+    return !!b?.isRoom && b.isOpen
+  }
+
+  /** 이 직원의 지금 일이 쓰는, 열려 있는 방 브라우저 */
+  private roomFor(staffId: string) {
+    const b = this.browsers.get(this.hooks.roomOf(staffId) ?? '')
+    return b?.turn && b.isOpen ? { b, turn: b.turn } : null
+  }
+
+  /** 이 직원의 브라우저 도구가 waitTurn을 거쳐야 하나 */
+  needsTurn(staffId: string): boolean {
+    if (this.evicted.has(staffId)) return true
+    const room = this.roomFor(staffId)
+    if (!room) return this.isUserControlling(staffId)
+    return room.turn.needs(staffId) || !!this.browsers.get(staffId)?.seat
+  }
+
+  /** 이 직원이 지금 누구를 기다리게 되나 */
+  blockedBy(staffId: string): 'user' | { staffId: string } | null {
+    const room = this.roomFor(staffId)
+    if (room ? room.b.owner === 'user' : this.isUserControlling(staffId)) return 'user'
+    const holder = room?.turn.holder ?? room?.turn.waiting[0]
+    return holder && holder !== staffId ? { staffId: holder } : null
+  }
+
+  /** 직원 차례가 올 때까지 기다린다 */
+  async waitTurn(staffId: string, signal: AbortSignal): Promise<Wait> {
+    const swapped = () => new Promise((done) => setTimeout(done, SWAP_MS))
+    if (this.evicted.delete(staffId)) {
+      await swapped()
+      return 'closed'
+    }
+    const room = this.roomFor(staffId)
+    if (!room) return this.waitUser(staffId, signal)
+    const r = await room.turn.wait(staffId, signal)
+    const own = this.browsers.get(staffId)
+    if ((r === 'free' || r === 'turn') && own?.seat) {
+      // 자기 브라우저에 붙어 있던 도구를 떼면 다음 호출 때 문에서 방 브라우저로 붙는다
+      this.unseat(own)
+      await swapped()
+    }
+    return r
+  }
+
+  /** 방 브라우저 차례만 놓는다 (다른 직원에게 맡기고 기다릴 때) */
+  yieldTurn(staffId: string) {
+    for (const b of this.browsers.values()) b.turn?.release(staffId)
+  }
+
+  /** 답변이 끝났거나 멈췄다 */
+  leaveRooms(staffId: string) {
+    this.evicted.delete(staffId)
+    for (const b of this.browsers.values()) b.turn?.leave(staffId)
+  }
+
+  /** 대표가 자기 브라우저를 조작하는 동안 기다린다. waited면 그사이 화면을 바꿨을 수 있다 */
+  private waitUser(staffId: string, signal: AbortSignal): Promise<Wait> {
     const b = this.browsers.get(staffId)
     if (b?.owner !== 'user') return Promise.resolve('free')
     return new Promise((resolve) => {
@@ -160,19 +237,17 @@ export class BrowserLive {
   async start(staffId: string, viewer = PC_VIEWER): Promise<BrowserOpened> {
     if (!this.exe()) return 'noChrome'
     try {
-      const b = this.browsers.get(staffId) ?? new StaffBrowser(staffId)
-      this.browsers.set(staffId, b)
+      const b = this.browsers.get(staffId) ?? this.create(staffId)
       // 켜지거나 꺼지는 중이면 끝난 뒤에 본다
       await b.work
-      if (b.chrome) {
-        // 방 브라우저는 닫아 두면 임자가 없다 — 다시 연 대표가 조작한다
-        if (b.isRoom && b.owner === 'staff') this.take(staffId, viewer)
-        return 'ok'
-      }
+      // 열려 있는 방 브라우저를 다른 화면에서 다시 열어도 직원의 차례를 끊지 않는다
+      if (b.chrome && b.isOpen) return 'ok'
       const profile = this.hooks.claimProfile(staffId)
       if (!profile || this.isProfileHeld(b, profile)) return 'busy'
+      if (b.chrome && b.profile !== profile) await this.queue(b, () => this.stop(b))
       b.profile = profile
       await this.ensure(b)
+      if (b.chrome) b.isOpen = true
       this.take(staffId, viewer)
       return b.chrome ? 'ok' : 'failed'
     } catch {
@@ -193,7 +268,7 @@ export class BrowserLive {
   /** 조작을 가져온다. 다른 기기가 조작 중이면 그 기기에서 넘겨받는다 (직원은 그대로 기다린다) */
   take(staffId: string, viewer = PC_VIEWER) {
     const b = this.browsers.get(staffId)
-    if (!b?.chrome || b.controller === viewer) return
+    if (!b?.chrome || !b.isOpen || b.controller === viewer) return
     // 바깥 창은 PC 앞에서만 만질 수 있다
     if (viewer !== PC_VIEWER && b.place !== 'inside') return
     const isFromStaff = b.owner === 'staff'
@@ -202,16 +277,48 @@ export class BrowserLive {
     b.selectNode = null
     if (isFromStaff) {
       b.mux?.setLocked(true)
+      b.turn?.pause()
       this.interceptFiles(b)
-      this.hooks.taken(staffId)
+      const who = this.actor(b)
+      if (who) this.hooks.taken(who)
     }
     this.refit(b)
     this.changed()
   }
 
+  /** 지금 이 브라우저를 쓰는 직원 */
+  private actor = (b: StaffBrowser) => (b.turn ? b.turn.holder : b.staffId)
+
   give(staffId: string) {
     const b = this.browsers.get(staffId)
     if (!b || b.owner !== 'user') return
+    this.letGo(b)
+    b.mux?.setLocked(false)
+    const who = this.actor(b)
+    if (who) this.hooks.given(who)
+    for (const free of [...b.waiters]) free()
+    b.turn?.resume()
+    this.scheduleIdle(b)
+    this.changed()
+  }
+
+  /** 방 브라우저 닫기: 화면 전달·직원 조작이 모두 끝난다. 크롬은 잠시 두었다가 끈다 (다시 열면 그대로) */
+  close(id: string) {
+    const b = this.browsers.get(id)
+    if (!b?.turn || !b.isOpen) return
+    b.isOpen = false
+    // 쓰던 직원은 다음에 도구를 부를 때 알려 준다
+    for (const staffId of b.turn.close()) this.evicted.add(staffId)
+    if (b.owner === 'user') this.letGo(b)
+    b.mux?.setLocked(false)
+    this.hooks.roomClosed(id)
+    if (b.place === 'window') void this.queue(b, () => this.stop(b))
+    else this.scheduleIdle(b)
+    this.changed()
+  }
+
+  /** 대표가 조작을 놓는다 */
+  private letGo(b: StaffBrowser) {
     b.owner = 'staff'
     b.controller = null
     b.selectNode = null
@@ -219,11 +326,6 @@ export class BrowserLive {
     b.inputs = Promise.resolve()
     this.interceptFiles(b)
     this.refit(b)
-    b.mux?.setLocked(false)
-    this.hooks.given(staffId)
-    for (const free of [...b.waiters]) free()
-    this.scheduleIdle(b)
-    this.changed()
   }
 
   /** 이 보는 곳이 볼 화면을 정한다. 아무도 안 보는 화면은 중계를 멈춘다 */
@@ -362,7 +464,7 @@ export class BrowserLive {
   /** 방 브라우저의 지금 화면을 읽는다. 켜져 있지 않거나 읽지 못하면 null */
   capture(id: string): Promise<RoomCapture | null> {
     const b = this.browsers.get(id)
-    if (!b?.isRoom) return Promise.resolve(null)
+    if (!b?.isRoom || !b.isOpen) return Promise.resolve(null)
     const next = b.captures.then(() => {
       let timer: NodeJS.Timeout | undefined
       const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), CAPTURE_MAX_MS)))
@@ -413,9 +515,11 @@ export class BrowserLive {
 
   /** 직원이 나갔거나 방을 지웠거나 앱을 끈다 */
   async remove(staffId: string) {
+    this.leaveRooms(staffId)
     const b = this.browsers.get(staffId)
     if (!b) return
-    this.give(staffId)
+    if (b.isRoom) this.close(staffId)
+    else this.give(staffId)
     this.browsers.delete(staffId)
     await this.stop(b)
   }
@@ -427,15 +531,30 @@ export class BrowserLive {
 
   // ── 켜고 끄기 ────────────────────────────────
 
+  private create(id: string) {
+    const b = new StaffBrowser(id)
+    if (b.isRoom) b.turn = new RoomTurn({ released: () => this.unseat(b), changed: () => this.changed(), isAsking: this.hooks.isAsking })
+    this.browsers.set(id, b)
+    return b
+  }
+
+  /** 직원 도구를 뗀다. 다음에 부르면 다시 붙으러 온다 */
+  private unseat(b: StaffBrowser) {
+    const { seat } = b
+    b.seat = null
+    seat?.cut()
+    this.scheduleIdle(b)
+  }
+
   private queue<T>(b: StaffBrowser, run: () => Promise<T>): Promise<T> {
     const next = b.work.then(run, run)
     b.work = next.catch(() => {})
     return next
   }
 
-  /** 같은 로그인 폴더(공용 로그인)를 대표가 다른 직원 화면에서 쓰는 중인가 */
+  /** 같은 로그인 폴더(공용 로그인)를 대표가 다른 화면에서 쓰거나 방 브라우저로 열어 두었나 */
   private isProfileHeld(b: StaffBrowser, profile: string) {
-    return [...this.browsers.values()].some((x) => x !== b && x.profile === profile && x.chrome && x.owner === 'user')
+    return [...this.browsers.values()].some((x) => x !== b && x.profile === profile && x.chrome && (x.owner === 'user' || (x.isRoom && x.isOpen)))
   }
 
   /** 꺼져 있으면 켠다 */
@@ -461,19 +580,36 @@ export class BrowserLive {
 
   /** 직원 도구가 열쇠를 들고 왔다 */
   private async open(token: string) {
-    const b = [...this.browsers.values()].find((x) => x.token === token)
-    if (!b || b.staffPeer) return null
-    await this.ensure(b)
+    const own = [...this.browsers.values()].find((x) => x.token === token && !x.isRoom)
+    if (!own) return null
+    const { staffId } = own
+    const room = this.roomFor(staffId)
+    const b = room?.b ?? own
+    // 방 브라우저는 차례를 쥔 직원만. 옮기는 중이면 끝난 뒤에 본다
+    const canSit = () => !b.seat && (!room || (b.isOpen && room.turn.holder === staffId))
+    if (!canSit()) return null
+    if (room) await b.work
+    else {
+      // 방 브라우저로 일하던 세션은 공용 로그인을 잡지 않은 채 열렸을 수 있다
+      if (!this.hooks.claimProfile(staffId)) return null
+      await this.ensure(b)
+    }
     const mux = b.mux
-    if (!mux || b.staffPeer) return null
+    if (!mux || !canSit()) return null
     if (b.idleTimer) clearTimeout(b.idleTimer)
     return (peer: WsPeer) => {
-      b.staffPeer = peer
       // 손님 자리가 만들어질 때까지 온 명령은 모아 둔다
       const early: CdpMsg[] = []
       let handle: MuxHandle | null = null
       let isClosed = false
-      void mux.attach('staff', (msg) => peer.send(JSON.stringify(msg))).then(
+      const leave = () => {
+        isClosed = true
+        handle?.detach()
+        handle = null
+      }
+      const seat: Seat = { cut: () => (leave(), peer.close()) }
+      b.seat = seat
+      void mux.attach('staff', (msg) => peer.send(JSON.stringify(msg)), () => b.activeId).then(
         (h) => {
           if (isClosed) return h.detach()
           handle = h
@@ -483,14 +619,15 @@ export class BrowserLive {
       )
       return {
         onText: (text: string) => {
+          if (isClosed) return
+          b.turn?.touch()
           const msg = JSON.parse(text) as CdpMsg
           if (handle) handle.send(msg)
           else early.push(msg)
         },
         onClose: () => {
-          isClosed = true
-          handle?.detach()
-          if (b.staffPeer === peer) b.staffPeer = null
+          leave()
+          if (b.seat === seat) b.seat = null
           this.scheduleIdle(b)
         },
       }
@@ -524,10 +661,10 @@ export class BrowserLive {
 
   /** 앱이 끄는 것 (옮기기 포함) */
   private async shut(b: StaffBrowser) {
-    const { chrome, staffPeer } = b
+    const { chrome } = b
     if (!chrome) return
+    this.unseat(b)
     b.mux = null
-    staffPeer?.close()
     await chrome.close()
     this.clear(b)
   }
@@ -538,13 +675,14 @@ export class BrowserLive {
     this.changed()
   }
 
-  /** 크롬이 스스로 꺼졌다 (바깥 창을 닫음·멈춤) — 대표 차례였으면 직원에게 돌려준다 */
+  /** 크롬이 스스로 꺼졌다 (바깥 창을 닫음·멈춤) — 대표 차례였으면 직원에게 돌려주고, 방 브라우저는 닫은 것으로 친다 */
   private gone(b: StaffBrowser) {
-    b.staffPeer?.close()
+    this.unseat(b)
     b.mux = null
     this.clear(b)
     b.place = 'inside'
-    this.give(b.staffId)
+    if (b.isRoom) this.close(b.staffId)
+    else this.give(b.staffId)
     this.changed()
   }
 
@@ -566,7 +704,7 @@ export class BrowserLive {
   private scheduleIdle(b: StaffBrowser) {
     if (b.idleTimer) clearTimeout(b.idleTimer)
     b.idleTimer = null
-    const isIdle = () => b.chrome && !b.staffPeer && b.owner === 'staff' && !this.isWatched(b)
+    const isIdle = () => b.chrome && !b.seat && b.owner === 'staff' && !(b.isRoom && b.isOpen) && !this.isWatched(b)
     if (!isIdle()) return
     b.idleTimer = setTimeout(() => void (isIdle() && this.queue(b, () => (isIdle() ? this.stop(b) : Promise.resolve()))), IDLE_CLOSE_MS)
     b.idleTimer.unref()
@@ -662,7 +800,7 @@ export class BrowserLive {
   /** 아무도 안 볼 때의 페이지 크기: 대표가 고른 태블릿·모바일은 칸을 닫아도 그대로, 아니면 크롬 창 크기로 */
   private keepDevice(b: StaffBrowser) {
     // 방 브라우저는 칸을 접고 말을 보내도 보던 모양 그대로 함께 간다
-    if (b.isRoom && b.owner === 'user') return
+    if (b.isRoom && b.isOpen) return
     const size = fixedSize(b.device)
     if (size) void this.page(b, 'Emulation.setDeviceMetricsOverride', pageMetrics(size, b.zoom))
     else void this.page(b, 'Emulation.clearDeviceMetricsOverride')

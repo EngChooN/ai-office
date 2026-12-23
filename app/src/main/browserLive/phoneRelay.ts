@@ -14,7 +14,7 @@ export const PHONE_RELAY = {
   viewGapMs: 200,
   /** 이만큼 묻지 않으면 안 보는 것으로 친다 */
   goneMs: 15_000,
-  /** 조작하던 휴대폰이 이만큼 돌아오지 않으면 직원에게 돌려준다 */
+  /** 조작하던 휴대폰이 이만큼 돌아오지 않으면 직원에게 돌려준다 (방 브라우저는 닫는다) */
   leaseMs: 5 * 60_000,
   /** 방 브라우저는 숨겨 두고 그 화면으로 대화하는 동안에도 쥐고 있다 */
   roomLeaseMs: 30 * 60_000,
@@ -36,7 +36,7 @@ interface Phone {
   poll: number
 }
 
-type Live = Pick<BrowserLive, 'states' | 'watch' | 'start' | 'look' | 'take' | 'give' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'element' | 'selectedText' | 'input' | 'typing'>
+type Live = Pick<BrowserLive, 'states' | 'watch' | 'start' | 'look' | 'take' | 'give' | 'close' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'element' | 'selectedText' | 'input' | 'typing'>
 
 const wrong = () => new InvalidArgsError('브라우저 요청의 값이 맞지 않아요')
 const obj = (v: unknown) => {
@@ -135,6 +135,10 @@ export class PhoneRelay {
         // 자기가 조작 중인 앱 안 화면만 돌려준다 — PC(바깥 창 포함)나 다른 휴대폰의 조작은 풀지 못한다
         if (!this.live.states().some((b) => b.staffId === staffId && b.controller === viewer && b.place === 'inside')) return
         return this.live.give(staffId)
+      case 'close':
+        // 다른 기기가 조작 중인 방 브라우저는 닫지 못한다
+        if (this.live.states().some((b) => b.staffId === staffId && b.controller && b.controller !== viewer)) return
+        return this.live.close(staffId)
       case 'nav':
         return this.live.nav(staffId, readNav(args[1]), viewer)
       case 'tab':
@@ -190,7 +194,7 @@ export class PhoneRelay {
       if (p.staffId && idle > PHONE_RELAY.goneMs && !p.wake) this.leave(viewer)
       const held = this.live.states().filter((b) => b.controller === viewer)
       const over = held.filter((b) => idle > (isRoomBrowser(b.staffId) ? PHONE_RELAY.roomLeaseMs : PHONE_RELAY.leaseMs))
-      for (const b of over) this.live.give(b.staffId)
+      for (const b of over) isRoomBrowser(b.staffId) ? this.live.close(b.staffId) : this.live.give(b.staffId)
       if (!p.staffId && held.length === over.length) this.phones.delete(viewer)
     }
     if (this.phones.size || !this.timer) return

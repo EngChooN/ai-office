@@ -21,7 +21,7 @@ register('./officeLoaderHooks.mjs', import.meta.url)
 const { Office } = await import('../src/main/office.ts')
 const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const { t } = await import('../src/shared/i18n/index.ts')
-const { roomBrowserFolder } = await import('../src/main/browser.ts')
+const { findNpx, roomBrowserFolder } = await import('../src/main/browser.ts')
 const db = await import('../src/main/db.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 type Task = import('../src/shared/types.ts').Task
@@ -40,7 +40,10 @@ class FakeClaude extends ClaudeRuntime {
   override get isOpen() {
     return this.open
   }
-  override start() {
+  /** 세션을 열 때 받은 도구 이름 */
+  mcp: string[] = []
+  override start(o: Parameters<ClaudeRuntime['start']>[0]) {
+    this.mcp = Object.keys(o.mcpServers ?? {})
     this.open = true
   }
   override send(text: string, attachments: Parameters<ClaudeRuntime['send']>[1]) {
@@ -142,6 +145,14 @@ async function team() {
 }
 
 
+/** 가짜 앱 안 브라우저: 열려 있는 방과 차례에 관한 부름만 적어 둔다 */
+function fakeLive(open: string[] = []) {
+  const calls: string[] = []
+  const note = (name: string) => (id: string) => void calls.push(`${name} ${id}`)
+  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null }
+  return { live, calls }
+}
+
 const CAPTURE = { page: { url: 'https://shop.com/cart', title: '장바구니' }, text: '합계 12,000원', shot: Buffer.from('jpg') }
 /** 이 직원이 마지막으로 받은 글에 화면이 왔나 */
 const gotScreen = (id: string) => {
@@ -241,7 +252,8 @@ test('방 브라우저 로그인 폴더: 방 전용 칸, 공용 로그인이면 
   const { tm, a } = await team()
   const removed: string[] = []
   let held = ''
-  office.browserLive = { isUserControlling: (id?: string) => (id ? id === held : held !== ''), remove: async (id: string) => void removed.push(id), capture: async () => null } as never
+  const fake = fakeLive()
+  office.browserLive = Object.assign(fake.live, { isUserControlling: (id?: string) => (id ? id === held : held !== ''), isRoomOpen: () => false, remove: async (id: string) => void removed.push(id) }) as never
   assert.equal(office.claimBrowserProfile('room:'), path.join(userData, 'browser', '_room-all', 'profile'))
   assert.equal(office.claimBrowserProfile(`room:${tm.id}`), path.join(userData, 'browser', `_room-${tm.id}`, 'profile'))
   assert.equal(roomBrowserFolder('lab:a-1'), '_room-lab_a-1') // ':'는 윈도우 폴더 이름에 못 쓴다
@@ -252,8 +264,90 @@ test('방 브라우저 로그인 폴더: 방 전용 칸, 공용 로그인이면 
   held = `room:${tm.id}`
   assert.equal(office.claimBrowserProfile(a), null) // 대표가 방에서 쓰는 중
   held = ''
-  office.releaseRoomBrowser(`room:${tm.id}`)
+  office.roomBrowserClosed(`room:${tm.id}`)
   assert.equal(office.claimBrowserProfile(a), shared)
   office.deleteTeam(tm.id)
   assert.deepEqual(removed, [`room:${tm.id}`])
+})
+
+test('방 브라우저를 열어 둔 채 보낸 말: 부른 직원과 나눠 맡은 직원의 도구가 방에 붙고, 화면만 꺼도 그대로다. 닫거나 일이 끝나면 풀린다', async () => {
+  const { tm, a, b, c } = await team()
+  const roomId = `room:${tm.id}`
+  const open = [roomId]
+  const { live, calls } = fakeLive(open)
+  office.browserLive = live as never
+  for (const id of [a, b]) office.setEquipment(id, { ...snap().staff.find((s) => s.id === id)!.equipment, mcpServers: ['office-browser'] })
+  await settle()
+  const note = () => t('browserView.staff.roomTools', { room: tm.name }).slice(0, 30)
+  // 화면 전달은 껐다 (capture 없음)
+  say('이 화면에서 신청해 줘', tm.id)
+  await flush()
+  assert.deepEqual([office.roomBrowserOf(a), office.roomBrowserOf(b)], [roomId, null])
+  assert.ok(rt(a).sent.at(-1)!.includes(note()))
+  calls.length = 0
+  priv().delegateFrom(a, '최팀원', '신청 누르기')
+  await flush()
+  assert.equal(office.roomBrowserOf(b), roomId)
+  assert.ok(rt(b).sent.at(-1)!.includes(note()))
+  assert.ok(calls.includes(`yield ${a}`), '맡기면 차례를 놓는다')
+  await priv().requestHelpFrom(b, '박팀원', '색 골라 줘')
+  await flush()
+  // 브라우저 장비가 없는 직원에게는 도구 안내를 붙이지 않는다
+  assert.equal(office.roomBrowserOf(c), roomId)
+  assert.ok(!rt(c).sent.at(-1)!.includes(note()))
+  assert.ok(calls.includes(`yield ${b}`))
+  // 답변이 끝나면 차례를 놓고 방과의 연결도 끝난다
+  calls.length = 0
+  rt(c).result('파랑')
+  await settle()
+  assert.ok(calls.includes(`leave ${c}`))
+  assert.equal(office.roomBrowserOf(c), null)
+  // 리더가 만든 카드의 하위 업무도 (화면은 안 갔어도)
+  priv().cardForChatWork(a)
+  const top = snap().tasks.find((x) => x.fromChat?.chatId === chatIdOf('이 화면에서 신청해 줘'))!
+  const child = office.createTask({ title: '하위', detail: '', teamId: tm.id, parentId: top.id })
+  office.assignTask(child.id, c)
+  await flush()
+  assert.equal(office.roomBrowserOf(c), roomId)
+  // 멈추면 놓는다
+  calls.length = 0
+  await office.interrupt(b)
+  assert.ok(calls.includes(`leave ${b}`))
+  // 닫으면 모두 자기 브라우저로
+  office.roomBrowserClosed(roomId)
+  assert.deepEqual([a, b, c].map((id) => office.roomBrowserOf(id)), [null, null, null])
+})
+
+test('방 브라우저와 상관없는 일은 그대로: 열기 전에 시작한 일, 직원 패널, 다른 방', async () => {
+  const { tm, a, b, c } = await team()
+  const open: string[] = []
+  office.browserLive = fakeLive(open).live as never
+  say('@정리드 먼저 하던 일', tm.id)
+  await flush()
+  open.push(`room:${tm.id}`)
+  office.instruct(b, '패널에서 시킨 일')
+  say('@박팀원 전체 방에서', undefined as never)
+  await flush()
+  assert.deepEqual([a, b, c].map((id) => office.roomBrowserOf(id)), [null, null, null])
+})
+
+test('공용 로그인을 방 브라우저가 쥐고 있어도, 그 방 일을 받은 직원에게는 브라우저 도구가 붙는다', { skip: !findNpx() && 'npx 없음' }, async () => {
+  const { tm, a, b } = await team()
+  const roomId = `room:${tm.id}`
+  office.browserLive = Object.assign(fakeLive([roomId]).live, { endpoint: () => 'ws://127.0.0.1:1/key' }) as never
+  office.updateSettings({ sharedBrowserLogin: true })
+  assert.ok(office.claimBrowserProfile(roomId))
+  for (const id of [a, b]) office.setEquipment(id, { ...snap().staff.find((s) => s.id === id)!.equipment, mcpServers: ['office-browser'] })
+  await settle()
+  // 방과 상관없는 일이면 예전처럼 못 쓴다
+  office.instruct(b, '패널에서 시킨 일')
+  say('@정리드 신청해 줘', tm.id)
+  await flush()
+  assert.deepEqual([rt(a).mcp.includes('office-browser'), rt(b).mcp.includes('office-browser')], [true, false])
+  // 도구 없이 연 세션도 그 방 일을 받으면 다시 열어 붙인다
+  rt(b).result('끝')
+  await settle()
+  say('@최팀원 이어서 해 줘', tm.id)
+  await flush()
+  assert.ok(rt(b).mcp.includes('office-browser'))
 })

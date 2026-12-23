@@ -1,5 +1,5 @@
 import { clipboard, dialog, ipcMain, nativeImage, type BrowserWindow } from 'electron'
-import { isRoomBrowser, PC_VIEWER, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserTabAction, type BrowserViewState, type PaneSize } from '../shared/browserView.ts'
+import { PC_VIEWER, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserTabAction, type BrowserViewState, type PaneSize } from '../shared/browserView.ts'
 import { t } from '../shared/i18n/index.ts'
 import { BrowserLive } from './browserLive/live'
 import type { MaskBox } from './browserLive/roomScreen'
@@ -38,6 +38,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     changed: (states) => {
       send('browserView:onState', states)
       tellPhones(states)
+      for (const id of states.flatMap((b) => b.waiting)) office.showBrowserWait(id)
     },
     frame: (frame) => {
       send('browserView:onFrame', frame)
@@ -46,9 +47,11 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     select: (select, viewer) => (viewer === PC_VIEWER ? send('browserView:onSelect', select) : phone.select(select, viewer)),
     mask: maskShot,
     claimProfile: (id) => office.claimBrowserProfile(id),
-    // 방 브라우저는 주고받을 직원이 없어 기록하지 않는다
-    taken: (id) => void (isRoomBrowser(id) || office.noteBrowserTaken(id)),
-    given: (id) => (isRoomBrowser(id) ? office.releaseRoomBrowser(id) : office.noteBrowserGiven(id)),
+    roomOf: (id) => office.roomBrowserOf(id),
+    roomClosed: (id) => office.roomBrowserClosed(id),
+    isAsking: (id) => office.isAskingBrowser(id),
+    taken: (id) => office.noteBrowserTaken(id),
+    given: (id) => office.noteBrowserGiven(id),
     lockedMessage: () => t('browserView.staff.locked'),
     pickFiles: async (isMultiple, viewer) => {
       if (viewer !== PC_VIEWER) {
@@ -77,6 +80,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
   handle('open', (staffId: string) => live.start(staffId))
   handle('take', (staffId: string) => live.take(staffId))
   handle('give', (staffId: string) => live.give(staffId))
+  handle('close', (staffId: string) => live.close(staffId))
   handle('move', (staffId: string, place: string) => live.move(staffId, place === 'window' ? 'window' : 'inside'))
   handle('nav', (staffId: string, nav: BrowserNav) => live.nav(staffId, nav))
   handle('tab', (staffId: string, action: BrowserTabAction) => live.tab(staffId, action))

@@ -32,6 +32,7 @@ function setup() {
     look: note('look'),
     take: (id: string, viewer: string) => (note('take')(id, viewer), void (id === 'room:a' ? (room.controller = viewer) : (controller = viewer))),
     give: (id: string) => (note('give')(id), void (id === 'room:a' ? (room.controller = null) : (controller = null))),
+    close: (id: string) => (note('close')(id), void (room.controller = null)),
     nav: note('nav'),
     tab: note('tab'),
     history: async () => [],
@@ -369,15 +370,20 @@ test('다른 PC: 방 브라우저만 보이고 조작된다 — 직원 브라우
   assert.deepEqual(states.map((b) => b.staffId), ['room:a'])
 })
 
-test('방 브라우저를 숨기고 대화하는 동안에는 5분이 지나도 쥐고 있고, 30분 소식이 없으면 놓는다', async () => {
+test('방 브라우저를 숨기고 대화하는 동안에는 5분이 지나도 쥐고 있고, 30분 소식이 없으면 닫는다', async () => {
   const { relay, calls, clock } = setup()
   await relay.call('p1', 'take', ['room:a'])
   clock.now += PHONE_RELAY.leaseMs + 1000
   relay.sweep()
-  assert.equal(calls.some(([n]) => n === 'give'), false)
+  assert.equal(calls.some(([n]) => n === 'give' || n === 'close'), false)
+  // 다른 기기가 조작 중인 방 브라우저는 닫지 못한다
+  await relay.call('p2', 'close', ['room:a'])
+  assert.equal(calls.some(([n]) => n === 'close'), false)
   clock.now += PHONE_RELAY.roomLeaseMs
   relay.sweep()
-  assert.deepEqual(calls.at(-1), ['give', 'room:a'])
+  assert.deepEqual(calls.at(-1), ['close', 'room:a'])
+  await relay.call('p2', 'close', ['room:a'])
+  assert.equal(calls.filter(([n]) => n === 'close').length, 2)
 })
 
 test('/v2/browser: 연결된 기기만, 암호화된 연결로만 — 다른 PC 열쇠는 화면 보기를 허락했을 때만, 다른 PC라고 알린다', async () => {

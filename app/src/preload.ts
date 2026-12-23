@@ -127,6 +127,7 @@ const browser: OfficeBrowserApi = {
   open: (staffId) => ipcRenderer.invoke('browserView:open', staffId),
   take: (staffId) => ipcRenderer.invoke('browserView:take', staffId),
   give: (staffId) => ipcRenderer.invoke('browserView:give', staffId),
+  close: (staffId) => ipcRenderer.invoke('browserView:close', staffId),
   move: (staffId, place) => ipcRenderer.invoke('browserView:move', staffId, place),
   nav: (staffId, nav) => ipcRenderer.invoke('browserView:nav', staffId, nav),
   tab: (staffId, action) => ipcRenderer.invoke('browserView:tab', staffId, action),

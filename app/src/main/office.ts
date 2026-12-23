@@ -310,7 +310,7 @@ const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
   o.kind === 'delegate' && o.parentCardId ? { cardId: o.parentCardId, ...(o.parentChatId ? { chatId: o.parentChatId } : {}) } : {}
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
-type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 함께 전할 방 브라우저 화면이 온 말 (ChatMessage.screen) */ screenChatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
+type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 함께 전할 방 브라우저 화면이 온 말 (ChatMessage.screen) */ screenChatId?: number; /** 방 브라우저를 열어 둔 채 보낸 말 — 이 일의 브라우저 도구는 그 방 브라우저에 붙는다 (roomBrowserChats) */ browserChatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
 /** 취소 한 번. isConfirmed = 회수됐는지·처리 중인지 엔진 답을 받았다 */
 interface CancelJob {
   run: Promise<CancelSentResult>
@@ -561,10 +561,20 @@ export class Office extends EventEmitter<{
       isFullAutonomy: () => isFullAutonomy(this.auto.config),
       cancelApproval: (id) => this.dropApproval(id, '취소됨'),
       rateLimit: (info, provider) => (provider === 'codex' ? this.onCodexRateLimit(info) : this.onRateLimit(info)),
-      finished: (id, summary, backgroundTasks, pending, isError) => this.onFinished(id, summary, backgroundTasks, pending, isError),
+      finished: (id, summary, backgroundTasks, pending, isError) => {
+        this.browserLive?.leaveRooms(id)
+        this.onFinished(id, summary, backgroundTasks, pending, isError)
+      },
       steps: (id, input) => this.onSteps(id, input),
-      stopped: (id, isCanceled) => (isCanceled ? this.onTurnCanceled(id) : this.onStopped(id)),
-      failed: (id, error, pending) => this.onFailed(id, error, pending),
+      stopped: (id, isCanceled) => {
+        this.browserLive?.leaveRooms(id)
+        if (isCanceled) this.onTurnCanceled(id)
+        else this.onStopped(id)
+      },
+      failed: (id, error, pending) => {
+        this.browserLive?.leaveRooms(id)
+        this.onFailed(id, error, pending)
+      },
       officeTools: (id) => this.officeTools(id),
       context: (id) => this.teamContext(id),
       companyContext: () => companyPrompt(this.settings.company),
@@ -602,10 +612,10 @@ export class Office extends EventEmitter<{
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
       waitBrowserTurn: (id, signal) => {
-        if (this.isBrowserHeld(id)) this.patch(id, { activity: t('browserView.staff.waiting') })
+        this.showBrowserWait(id)
         return this.browserLive?.waitTurn(id, signal) ?? Promise.resolve('free')
       },
-      isBrowserHeld: (id) => this.isBrowserHeld(id),
+      isBrowserHeld: (id) => (id ? this.browserLive?.needsTurn(id) ?? false : this.isBrowserHeld()),
       equippedMcp: (id) => {
         const s = this.hired.get(id)
         if (!s) return {}
@@ -617,10 +627,12 @@ export class Office extends EventEmitter<{
               const isShared = this.settings.sharedBrowserLogin === true
               // 공용 로그인: 한 번에 한 직원만 (같은 프로필을 크롬 둘이 열 수 없다)
               this.browserBlocked.delete(id)
+              // 방 브라우저로 하는 일이면 로그인 폴더를 잡지 않는다 — 폴더는 방이 쥐고, 도구는 차례가 오면 그 크롬에 붙는다
+              const isInRoom = this.roomBrowserOf(id) !== null
               // 쥔 직원은 일이 끝나도 세션(=크롬)을 열어 둔 채 락을 들고 있다. 쉬는 중이면 지금 닫고 바로 넘겨받는다 (#22)
-              const holder = isShared ? this.browserLock.holder() : null
+              const holder = isShared && !isInRoom ? this.browserLock.holder() : null
               if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserHeld(holder)) this.manager.restart(holder)
-              if (isShared && !this.browserLock.claim(id)) {
+              if (isShared && !isInRoom && !this.browserLock.claim(id)) {
                 this.browserBlocked.add(id)
                 // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다). 대표가 직접 조작 중이면 건드리지 않는다
                 if (holder && !this.isBrowserHeld(holder)) this.manager.restart(holder)
@@ -1608,7 +1620,7 @@ export class Office extends EventEmitter<{
     if (!isSameTask && origin.kind === 'task') this.clearWritten(staffId)
     const sendId = crypto.randomUUID()
     if (!isSameTask) {
-      const o: Origin = { ...origin, text: origin.text || summarizeInstruction(text), logId: logged.id, sendId, ...(isDirect ? { fromOwner: true } : {}) }
+      const o: Origin = { ...origin, ...this.browserChatOf(origin), text: origin.text || summarizeInstruction(text), logId: logged.id, sendId, ...(isDirect ? { fromOwner: true } : {}) }
       this.origins.set(staffId, [...origins, o])
       this.rememberSent(staffId, o, text, attachments, reply)
       // 대기하던 말이 새 업무로 바뀌어 담당만 정해 둔 카드는 일을 시작할 때 진행 중이 된다
@@ -1624,6 +1636,9 @@ export class Office extends EventEmitter<{
     if (reply) text = this.withReplyContext(text, reply)
     text = this.withLeadNotes(staffId, text)
     ;({ text, attachments } = this.withRoomScreen(text, attachments, origin.screenChatId ?? (origin.kind === 'task' && isNewCard ? this.taskScreenChat(origin.taskId) : undefined)))
+    text = this.withRoomTools(staffId, text)
+    // 공용 로그인을 방이 써서 브라우저 도구 없이 연 세션이면, 방 브라우저를 쓸 수 있게 다시 연다
+    if (this.browserBlocked.has(staffId) && this.roomBrowserOf(staffId) && !this.manager.isWorking(staffId)) this.manager.restart(staffId)
     if (isDirect && this.withdrawApprovals(staffId)) {
       // 결재를 기다리며 멈춘 턴은 대기열 지시를 받지 못한다 — 끼어들기처럼 끊고 바로 전한다 (/명령은 앞에 글을 붙이면 깨진다)
       void this.manager.interrupt(staffId, { text: parseSlash(text) ? text : `${t('staff.msg.withdrawn')}\n\n${text}`, attachments, id: sendId })
@@ -1884,12 +1899,53 @@ export class Office extends EventEmitter<{
     return { text: `${text}\n\n${note}`, attachments: shot && !attachments.some((a) => a.id === shot.id) ? [...attachments, shot] : attachments }
   }
 
+  /** 방 브라우저를 열어 둔 채 보낸 말 → 그 방 브라우저. 닫으면 지운다 (앱을 끄면 브라우저도 꺼지므로 저장하지 않는다) */
+  private roomBrowserChats = new Map<number, string>()
+
+  /** 일을 시작할 때 그 일이 쓸 방 브라우저를 정해 둔다 — 하던 중에 방 브라우저를 열어도 쓰던 브라우저가 바뀌지 않게 */
+  private browserChatOf(o: Origin): { browserChatId?: number } {
+    const isOpen = (id: number) => this.roomBrowserChats.has(id)
+    const cardId = cardIdOf(o)
+    const id = [o.browserChatId, o.chatId, o.kind === 'delegate' ? o.parentChatId : undefined].find((x) => x && isOpen(x)) ?? (cardId ? this.taskScreenChat(cardId, isOpen) : undefined)
+    return id ? { browserChatId: id } : {}
+  }
+
+  /** 지금 하는 일을 시킨, 방 브라우저를 열어 둔 채 보낸 말 — 이 일을 나눠 맡길 때 이어 준다 */
+  private workBrowserChat(staffId: string): { browserChatId?: number } {
+    const o = this.currentOrigins(staffId).findLast((x) => x.browserChatId && this.roomBrowserChats.has(x.browserChatId))
+    return o ? { browserChatId: o.browserChatId } : {}
+  }
+
+  /** 이 직원이 지금 하는 일이 쓰는 방 브라우저 */
+  roomBrowserOf(staffId: string): string | null {
+    return this.roomBrowserChats.get(this.workBrowserChat(staffId).browserChatId ?? 0) ?? null
+  }
+
+  /** 브라우저를 기다리는 직원의 활동 글: 지금 누구를 기다리나 (쥔 쪽이 바뀌면 다시 부른다) */
+  showBrowserWait(staffId: string) {
+    const by = this.browserLive?.blockedBy(staffId)
+    if (!by) return
+    const activity = by === 'user' ? t('browserView.staff.waiting') : t('browserView.staff.waitingTurn', { name: this.hired.get(by.staffId)?.name ?? t('staff.browser.someone') })
+    if (this.hired.get(staffId)?.activity !== activity) this.patch(staffId, { activity })
+  }
+
+  isAskingBrowser(staffId: string) {
+    return this.hired.get(staffId)?.approvals.some((a) => a.toolName.startsWith(BROWSER_TOOL_PREFIX)) ?? false
+  }
+
+  /** 브라우저 도구가 방 브라우저에 붙는다고 알린다 (장비로 브라우저를 가진 직원에게만) */
+  private withRoomTools(staffId: string, text: string) {
+    const room = roomOfBrowser(this.roomBrowserOf(staffId) ?? '')
+    if (room === null || parseSlash(text) || !this.hired.get(staffId)?.equipment.mcpServers.includes(BROWSER_EQUIPMENT)) return text
+    return `${text}\n\n[${t('browserView.staff.roomTools', { room: this.roomLabel(room) })}]`
+  }
+
   /** 이 업무(하위 업무면 맨 위 업무)에 화면을 함께 보낸 가장 최근 말 */
-  private taskScreenChat(taskId: string): number | undefined {
+  private taskScreenChat(taskId: string, isWanted = (id: number) => Boolean(db.getChat(id)?.screen)): number | undefined {
     const top = this.tasks.get(topTaskId(taskId, (id) => this.tasks.get(id)))
     const own = this.tasks.get(taskId)
     const asked = [...(top?.requests ?? [])].sort((a, b) => b.at - a.at).map((r) => r.chatId)
-    return [...asked, top?.fromChat?.chatId, own?.screenChatId, top?.screenChatId].find((id) => id && db.getChat(id)?.screen)
+    return [...asked, top?.fromChat?.chatId, own?.screenChatId, top?.screenChatId].find((id) => id && isWanted(id))
   }
 
   /** 지금 하는 일을 시킨 말에 함께 온 화면 — 이 일을 나눠 맡기거나 부탁할 때 이어 준다 */
@@ -1901,6 +1957,12 @@ export class Office extends EventEmitter<{
       if (id) return { screenChatId: id }
     }
     return {}
+  }
+
+  /** 새로 만드는 카드에 남길 말: 화면이 온 말, 화면은 껐어도 방 브라우저를 열어 둔 말 */
+  private cardScreenChat(staffId: string): { screenChatId?: number } {
+    const id = this.workScreenChat(staffId).screenChatId ?? this.workBrowserChat(staffId).browserChatId
+    return id ? { screenChatId: id } : {}
   }
 
   /** 대기 메시지 '지금 보내기'(하던 일을 멈추고 바로 전한다 — 끼어들기)·'취소' */
@@ -1946,6 +2008,8 @@ export class Office extends EventEmitter<{
   async interrupt(staffId: string, text?: string, attachments: Attachment[] = [], origin?: Origin, reply?: StaffReply) {
     const s = this.hired.get(staffId)
     if (!s) return
+    // 멈추면 방 브라우저 차례도 놓는다 (끼어든 일이 쓰면 다시 줄을 선다)
+    this.browserLive?.leaveRooms(staffId)
     // 인터넷 연결을 기다리던 일은 돌고 있는 턴이 없다 — 보관을 풀어 정리하고, 지시가 있으면 새로 보낸다
     if (this.netParked.has(staffId)) {
       this.hardStops.delete(staffId)
@@ -1966,12 +2030,13 @@ export class Office extends EventEmitter<{
       if (origin) {
         // 끊긴 턴은 보고로 치지 않으므로(hired.ts stopping='resume') 받은 일 맨 뒤 = 이어 보낸 지시 몫이다. 같은 리더의 출처가 이미 있으면 보고가 두 번 가지 않게 하나만
         const origins = this.origins.get(staffId) ?? []
-        if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, text: summarizeInstruction(text), ...mark }])
+        if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, ...this.browserChatOf(origin), text: summarizeInstruction(text), ...mark }])
         if (this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
       }
       if (reply) text = this.withReplyContext(text, reply)
       text = this.withLeadNotes(staffId, text)
       ;({ text, attachments } = this.withRoomScreen(text, attachments, origin?.screenChatId))
+      if (origin) text = this.withRoomTools(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
       const withdrew = this.withdrawApprovals(staffId) && !parseSlash(text)
       // 끊긴 턴은 완료 처리를 거치지 않는다 — 다른 일·다른 방에서 끼어들었으면 하던 일의 단계 카드를 여기서 닫고, 같은 일에 더한 지시면 그 카드를 이어 쓴다.
@@ -3724,7 +3789,9 @@ export class Office extends EventEmitter<{
     const isAuto = this.hasAutonomousOrigin(this.origins.get(staffId) ?? [])
     // 리더가 하던 카드를 위임에 잇는다 — 팀원이 끝내기 전에 리더 턴이 끝나도 그 카드는 완료가 아니다 (대표 지적 12-06)
     const parent = this.delegateParentOf(staffId)
-    const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}), ...parent, ...this.workScreenChat(staffId) }
+    const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}), ...parent, ...this.workScreenChat(staffId), ...this.workBrowserChat(staffId) }
+    // 맡긴 직원이 이어서 쓸 수 있게 방 브라우저 차례를 놓는다
+    this.browserLive?.yieldTurn(staffId)
     // 완료 기준·확인 방법이 있으면 지시 끝에 항상 붙인다 (없으면 글자 하나도 안 달라진다)
     const briefText = briefBlock(brief)
     const msg = t('staff.msg.delegated', { lead: lead.name, instruction: briefText ? `${instruction}\n\n${briefText}` : instruction })
@@ -3968,7 +4035,8 @@ export class Office extends EventEmitter<{
       this.log(staffId, 'status', tk('log.sameFolderWarn', { from: from.name, name: target.name, cwd: shared }))
       this.postChat(staffId, t('log.sameFolderWarn', { from: from.name, name: target.name, cwd: shared }).slice(0, CHAT_TEXT_MAX))
     }
-    this.instruct(target.id, t('staff.msg.helpRequest', { from: from.name, text: request }) + (isLeaderToLeader ? `\n${t('staff.msg.helpLeaderOptions')}` : '') + (shared ? `\n${t('staff.msg.sameFolder', { from: from.name, cwd: shared })}` : ''), { kind: 'help', fromId: staffId, reqId: opened.reqId, help: opened.help, room: this.roomOf(staffId), ...this.workScreenChat(staffId), ...(isAuto ? { isAutonomous: true } : {}) })
+    this.instruct(target.id, t('staff.msg.helpRequest', { from: from.name, text: request }) + (isLeaderToLeader ? `\n${t('staff.msg.helpLeaderOptions')}` : '') + (shared ? `\n${t('staff.msg.sameFolder', { from: from.name, cwd: shared })}` : ''), { kind: 'help', fromId: staffId, reqId: opened.reqId, help: opened.help, room: this.roomOf(staffId), ...this.workScreenChat(staffId), ...this.workBrowserChat(staffId), ...(isAuto ? { isAutonomous: true } : {}) })
+    this.browserLive?.yieldTurn(staffId)
     return t('staff.tool.help.done', { name: target.name }) + (shared ? ` ${t('staff.tool.help.sameFolder', { name: target.name, cwd: shared })}` : '')
   }
 
@@ -4018,7 +4086,7 @@ export class Office extends EventEmitter<{
   }
 
   /** 공용 브라우저 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
-  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserHeld(id))
+  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserHeld(id) || (this.browserLive?.isRoomOpen(id) ?? false))
   private browserBlocked = new Set<string>()
   /** 앱 안 브라우저 (index.ts가 붙인다. 없으면 직원 도구가 예전처럼 바깥 창을 띄운다) */
   browserLive: BrowserLive | null = null
@@ -4049,9 +4117,10 @@ export class Office extends EventEmitter<{
     for (const a of [...(this.hired.get(id)?.approvals ?? [])]) if (a.toolName.startsWith(BROWSER_TOOL_PREFIX)) this.decide(a.id, false, '', t('browserView.staff.handedBack'))
   }
 
-  /** 대표가 방 브라우저를 닫았다 — 공용 로그인을 쓰고 있었으면 직원이 쓸 수 있게 놓는다 */
-  releaseRoomBrowser(id: string) {
+  /** 방 브라우저가 닫혔다 — 직원들은 자기 브라우저로 돌아가고, 공용 로그인을 쓰고 있었으면 놓는다 */
+  roomBrowserClosed(id: string) {
     this.browserLock.release(id)
+    for (const [chatId, browserId] of this.roomBrowserChats) if (browserId === id) this.roomBrowserChats.delete(chatId)
   }
   private dropRoomBrowser(room: string) {
     void this.browserLive?.remove(roomBrowserId(room))
@@ -4318,7 +4387,7 @@ export class Office extends EventEmitter<{
                   isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []),
                   // 하위 업무·취합 보고가 기획을 시킨 방으로 가게 (하위 카드는 cardRoom이 이 방을 물려받는다)
                   room: this.workRoomOf(staffId),
-                  ...this.workScreenChat(staffId),
+                  ...this.cardScreenChat(staffId),
                 }),
                 assigneeId: staffId,
                 status: 'doing',
@@ -4425,7 +4494,7 @@ export class Office extends EventEmitter<{
             const lab = this.labsOf(staffId).find((l) => l.leadId === staffId) ?? null
             // 자율 업무를 하다 올린 카드는 자율을 물려받는다
             // 일하던 방을 카드에 실어 둔다 — 이 카드의 보고·질문이 담당자 소속 방이 아니라 그 일이 온 방으로 간다
-            const card = this.createTask({ title, detail: detail ?? '', doneWhen, checkHow, teamId: this.teamOf(staffId)?.id ?? null, labId: lab?.id ?? null, isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []), room: this.workRoomOf(staffId), ...this.workScreenChat(staffId) })
+            const card = this.createTask({ title, detail: detail ?? '', doneWhen, checkHow, teamId: this.teamOf(staffId)?.id ?? null, labId: lab?.id ?? null, isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []), room: this.workRoomOf(staffId), ...this.cardScreenChat(staffId) })
             // 담당자 이름은 나·내 시키기 대상만 인정한다 — 프로젝트·팀 밖 사람에게 카드로 일을 배정하는 우회를 막는다 (밖의 사람은 리더 간 협업 요청으로)
             const assignable = [this.hired.get(staffId), ...this.delegatesOf(staffId)]
             const named = assignee?.trim() ? assignable.find((s) => s?.name === assignee.trim()) : undefined
@@ -7600,6 +7669,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const kept = capture && !route.body.startsWith('/') ? this.keepScreen(capture) : undefined
     if (kept?.image) attachments = [...attachments, kept.image]
     const mine = this.postChat('me', text, attachments, undefined, room, false, { ...(kept ? { screen: kept.screen } : {}), ...(replyTo ? { replyTo } : {}), ...(scheduled ? { scheduled } : {}), ...(taskRoute ? { taskRoute } : {}), ...(pick?.inThread ? { threadOnly: true as const } : {}) })
+    if (!scheduled && this.browserLive?.isRoomOpen(roomBrowserId(room))) this.roomBrowserChats.set(mine.id, roomBrowserId(room))
     // 앱이 직접 처리하는 단체방 명령: /데모데이
     if (!room && /^\/(데모데이|demoday)$/i.test(text.trim())) return this.runDemoDayNow()
     // 튜토리얼 연습 직원·팀·랩은 단체방 대상에서 뺀다 (AI 호출 없음). 빠른 대화 임시 직원은 자기 방에서만 받는다

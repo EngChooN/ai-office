@@ -22,6 +22,10 @@ interface Client {
   /** 이 손님의 브라우저 세션 (손님은 이 번호를 모른다) */
   root: string
   deliver: (msg: CdpMsg) => void
+  /** 먼저 알려 줄 탭 — 직원 도구는 맨 처음 들은 탭을 지금 탭으로 삼는다 */
+  firstTab?: () => string | null
+  /** 붙는 동안(Target.setAutoAttach의 답이 올 때까지) 모아 둔 탭 소식 */
+  tabNews?: CdpMsg[]
 }
 
 interface Call {
@@ -114,9 +118,9 @@ export class CdpMux {
     })
   }
 
-  async attach(kind: Client['kind'], deliver: (msg: CdpMsg) => void): Promise<MuxHandle> {
+  async attach(kind: Client['kind'], deliver: (msg: CdpMsg) => void, firstTab?: () => string | null): Promise<MuxHandle> {
     const { sessionId: root } = (await this.call('Target.attachToBrowserTarget')) as { sessionId: string }
-    const client: Client = { kind, root, deliver }
+    const client: Client = { kind, root, deliver, firstTab }
     this.owners.set(root, client)
     return {
       send: (msg) => this.fromClient(client, msg),
@@ -177,6 +181,7 @@ export class CdpMux {
       this.owners.set(params.sessionId, parent)
       const tab = params.targetInfo?.type === 'page' ? params.targetInfo.targetId : this.tabOf.get(msg.sessionId!)
       if (tab) this.tabOf.set(params.sessionId, tab)
+      if (parent.tabNews && msg.sessionId === parent.root) return void parent.tabNews.push(msg)
     }
     this.toOwner(msg)
     if (method === 'Target.detachedFromTarget') this.forget(params.sessionId)
@@ -228,9 +233,20 @@ export class CdpMux {
     this.calls.delete(msg.id!)
     if (call.client) {
       const { sessionId: _sid, ...rest } = msg
+      this.tellTabs(call)
       call.client.deliver({ ...rest, id: call.id, ...(call.sessionId ? { sessionId: call.sessionId } : {}) })
     } else if (msg.error) call.reject?.(new Error(msg.error.message))
     else call.resolve?.(msg.result)
+  }
+
+  /** 모아 둔 탭 소식을 지금 보고 있는 탭부터 전한다 */
+  private tellTabs({ client, method, sessionId }: Call) {
+    if (method !== 'Target.setAutoAttach' || sessionId || !client?.tabNews) return
+    const first = client.firstTab?.()
+    const news = client.tabNews
+    client.tabNews = undefined
+    const isFirst = (m: CdpMsg) => Number(m.params?.targetInfo?.targetId === first)
+    for (const m of news.sort((a, b) => isFirst(b) - isFirst(a))) this.toOwner(m)
   }
 
   private refuse(client: Client, call: Pick<Call, 'id' | 'sessionId'>) {
@@ -249,6 +265,7 @@ export class CdpMux {
       const tab = sessionId && ACTS_ON_TAB.test(method) ? this.tabOf.get(sessionId) : undefined
       if (tab) this.onStaffTab(tab)
     }
+    if (client.firstTab && method === 'Target.setAutoAttach' && !sessionId) client.tabNews ??= []
     const n = ++this.nextId
     this.calls.set(n, { client, id, method, sessionId })
     this.write({ id: n, method, ...(params ? { params } : {}), sessionId: sessionId ?? client.root })

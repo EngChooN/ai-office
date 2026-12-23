@@ -2,7 +2,8 @@ import { GlobeIcon, XIcon } from 'lucide-react'
 import { roomBrowserId, type BrowserTab } from '@shared/browserView'
 import { t } from '@shared/i18n'
 import { Button } from '@/components/ui/button'
-import { openBrowserPane, setScreenShared, tabName, useBrowserPane } from './browserStore'
+import { useOffice } from '@/store'
+import { isMyTurn, openBrowserPane, setScreenShared, tabName, useBrowserPane, waitingNames } from './browserStore'
 
 // 단체방 입력칸 위: 방 브라우저에서 보고 있는 화면이 말과 함께 간다는 표시. ✕로 끄고 다시 켤 수 있다
 
@@ -10,15 +11,39 @@ import { openBrowserPane, setScreenShared, tabName, useBrowserPane } from './bro
 export function useRoomScreen(room: string | undefined): { id: string; tab: BrowserTab; isOn: boolean } | null {
   const id = roomBrowserId(room)
   const state = useBrowserPane((s) => s.states.find((b) => b.staffId === id))
-  const isOpenHere = useBrowserPane((s) => s.openId === id)
   const isFolded = useBrowserPane((s) => s.folded.includes(id))
   const isOff = useBrowserPane((s) => s.unshared.includes(id))
   const tab = state?.tabs.find((x) => x.id === state.activeId)
-  if (!state || state.status !== 'live' || isFolded || !tab || !/^https?:/.test(tab.url)) return null
-  return state.owner === 'user' || isOpenHere ? { id, tab, isOn: !isOff } : null
+  if (!state?.isOpen || state.status !== 'live' || isFolded || !tab || !/^https?:/.test(tab.url)) return null
+  return { id, tab, isOn: !isOff }
 }
 
-export function RoomScreenBar({ screen: { id, tab, isOn } }: { screen: NonNullable<ReturnType<typeof useRoomScreen>> }) {
+/** 칸을 숨기고 대화하는 동안 직원이 차례를 기다리면 여기서 바로 넘긴다 */
+function WaitingPill({ id }: { id: string }) {
+  const state = useBrowserPane((s) => (s.openId === id ? undefined : s.states.find((b) => b.staffId === id)))
+  const staff = useOffice((s) => s.staff)
+  const names = state && isMyTurn(state) ? waitingNames(state, staff) : ''
+  if (!names) return null
+  return (
+    <div role="status" className="lg-plate flex max-w-full min-w-0 items-center gap-1 self-start rounded-full py-1 pr-1.5 pl-3 text-xs leading-5 max-md:text-sm">
+      <span className="min-w-0 truncate">{t('browserView.room.waitingHere', { names })}</span>
+      <Button type="button" variant="ghost" className="text-primary hit-44 relative h-auto shrink-0 px-1 py-0 text-xs leading-5 hover:bg-transparent max-md:text-sm" onClick={() => void window.officeBrowser?.give(id)}>
+        {t('browserView.room.handOver')}
+      </Button>
+    </div>
+  )
+}
+
+export function RoomScreenBar({ screen }: { screen: NonNullable<ReturnType<typeof useRoomScreen>> }) {
+  return (
+    <>
+      <WaitingPill id={screen.id} />
+      <SharingPill screen={screen} />
+    </>
+  )
+}
+
+function SharingPill({ screen: { id, tab, isOn } }: { screen: NonNullable<ReturnType<typeof useRoomScreen>> }) {
   // 다른 브라우저를 보고 있거나 칸을 숨겼으면 '보는 화면'이 무엇인지 헷갈리지 않게 방 브라우저라고 밝힌다
   const isShown = useBrowserPane((s) => s.openId === id)
   return (

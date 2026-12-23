@@ -1,0 +1,163 @@
+// 방 브라우저의 차례: 한 번에 직원 한 명만 조작하고 나머지는 온 순서대로 기다린다. 크롬 없이 시험할 수 있는 순수 로직.
+// 대표가 조작하는 동안(pause)에는 아무도 못 쓰지만, 쥐고 있던 직원의 차례는 그대로라 돌려받으면 이어서 한다
+
+/**
+ * free: 바로 써도 된다 · waited: 대표가 쓰고 돌려줬다 · turn: 방 브라우저 차례가 왔다(화면이 바뀌었을 수 있다)
+ * closed: 방 브라우저가 닫혀 이제 자기 브라우저를 쓴다 · cancelled: 기다리다 멈췄다
+ */
+export type Wait = 'free' | 'waited' | 'turn' | 'closed' | 'cancelled'
+
+/** 다른 직원이 기다리는데 이만큼 브라우저를 안 쓰면 넘긴다 — 서로를 기다리다 영원히 멈추지 않게 하는 마지막 장치 */
+export const HOLD_IDLE_MS = 3 * 60_000
+
+interface Waiter {
+  staffId: string
+  done: (r: Wait) => void
+}
+
+interface RoomTurnHooks {
+  /** 쥔 직원이 바뀌었다 (놓은 순간 직원 도구를 뗀다) */
+  released(staffId: string): void
+  changed(): void
+  /** 쥔 직원이 브라우저 결재를 기다리는 중인가 — 대표를 기다리는 것이라 넘기지 않는다 */
+  isAsking(staffId: string): boolean
+}
+
+export class RoomTurn {
+  private readonly hooks: RoomTurnHooks
+  private readonly holdIdleMs: number
+  holder: string | null = null
+  private isPaused = false
+  /** 마지막으로 화면을 만진 쪽 ('user' = 대표). 내가 아니면 화면이 바뀌었을 수 있다 */
+  private lastActor: string | null = null
+  private queue: Waiter[] = []
+  /** 지금 답변에서 이 방 브라우저를 쓴 직원들 */
+  private users = new Set<string>()
+  private usedAt = 0
+  private timer: NodeJS.Timeout | null = null
+
+  constructor(hooks: RoomTurnHooks, holdIdleMs = HOLD_IDLE_MS) {
+    this.hooks = hooks
+    this.holdIdleMs = holdIdleMs
+  }
+
+  /** 기다리는 직원 (온 순서) */
+  get waiting(): string[] {
+    return [...new Set(this.queue.map((w) => w.staffId))]
+  }
+
+  /** 도구를 쓰기 전에 wait를 거쳐야 하나 */
+  needs(staffId: string) {
+    return this.isPaused || this.holder !== staffId || this.lastActor !== staffId
+  }
+
+  wait(staffId: string, signal: AbortSignal): Promise<Wait> {
+    if (signal.aborted) return Promise.resolve('cancelled')
+    const canGo = !this.isPaused && (this.holder === staffId || (!this.holder && !this.queue.length))
+    if (canGo) {
+      const isStale = this.lastActor !== null && this.lastActor !== staffId
+      this.grant(staffId)
+      return Promise.resolve(isStale ? 'turn' : 'free')
+    }
+    return new Promise((resolve) => {
+      const waiter: Waiter = {
+        staffId,
+        done: (r) => {
+          this.queue = this.queue.filter((w) => w !== waiter)
+          signal.removeEventListener('abort', cancel)
+          resolve(r)
+        },
+      }
+      const cancel = () => {
+        waiter.done('cancelled')
+        this.hooks.changed()
+      }
+      signal.addEventListener('abort', cancel)
+      this.queue.push(waiter)
+      this.watchHold()
+      this.hooks.changed()
+    })
+  }
+
+  /** 쥔 직원의 도구가 움직였다 */
+  touch() {
+    this.usedAt = Date.now()
+  }
+
+  /** 차례를 놓는다 (맡기고 기다림·답변 끝·멈춤) */
+  release(staffId: string) {
+    if (this.holder !== staffId) return
+    this.holder = null
+    this.hooks.released(staffId)
+    this.next()
+    this.hooks.changed()
+  }
+
+  /** 답변이 끝났거나 떠났다 — 남은 기다림도 거둔다 */
+  leave(staffId: string) {
+    this.users.delete(staffId)
+    const left = this.queue.filter((w) => w.staffId === staffId)
+    for (const w of left) w.done('cancelled')
+    if (this.holder === staffId) this.release(staffId)
+    else if (left.length) this.hooks.changed()
+  }
+
+  /** 대표가 조작을 가져갔다 */
+  pause() {
+    this.isPaused = true
+    this.lastActor = 'user'
+  }
+
+  /** 대표가 돌려줬다: 쥐고 있던 직원, 없으면 맨 앞에서 기다리던 직원부터 */
+  resume() {
+    this.isPaused = false
+    this.touch()
+    this.next()
+    this.watchHold()
+  }
+
+  /** 방 브라우저를 닫았다. 닫힌 것을 아직 모르는 직원(쓰던 중이지만 기다리지는 않던)을 돌려준다 */
+  close(): string[] {
+    const { holder } = this
+    const told = new Set(this.waiting)
+    const untold = [...this.users].filter((id) => !told.has(id))
+    this.holder = null
+    this.isPaused = false
+    this.lastActor = null
+    this.users.clear()
+    if (holder) this.hooks.released(holder)
+    for (const w of [...this.queue]) w.done('closed')
+    this.watchHold()
+    return untold
+  }
+
+  private grant(staffId: string) {
+    const isNew = this.holder !== staffId
+    this.holder = staffId
+    this.lastActor = staffId
+    this.users.add(staffId)
+    this.touch()
+    // 도구 여러 개를 한꺼번에 부른 직원은 모두 풀어 준다
+    for (const w of this.queue.filter((x) => x.staffId === staffId)) w.done('turn')
+    this.watchHold()
+    if (isNew) this.hooks.changed()
+  }
+
+  private next() {
+    if (this.isPaused || !this.queue.length) return
+    const first = this.holder ?? this.queue[0].staffId
+    if (this.queue.some((w) => w.staffId === first)) this.grant(first)
+  }
+
+  private watchHold() {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    if (this.isPaused || !this.holder || !this.queue.length) return
+    this.timer = setTimeout(() => {
+      const { holder } = this
+      if (holder && !this.isPaused && this.queue.length && Date.now() - this.usedAt >= this.holdIdleMs && !this.hooks.isAsking(holder)) return this.release(holder)
+      this.watchHold()
+    }, Math.max(this.holdIdleMs - (Date.now() - this.usedAt), Math.min(this.holdIdleMs, 5000)))
+    this.timer.unref()
+  }
+}
