@@ -141,6 +141,12 @@ export const shellNetworkArgs = (on: boolean | undefined): string[] => (on ? ['-
 export const PLAN_TOOL_ARGS = ['-c', 'tools.update_plan={enabled=true}']
 
 /**
+ * Codex 자체 질문 도구(request_user_input_async)를 끈다 — 부르면 곧바로 돌아오고 선택지는 글로만 와서, 직원이 답을 못 받은 채 턴을 끝내거나 1분씩 자며 기다린다.
+ * 멈춰 기다리는 request_user_input은 기본 모드에서 개발 중 기능이라 쓰지 않는다. 대신 사무실 도구 ask_user로 묻게 한다 (실제 Codex 0.178로 확인)
+ */
+export const NATIVE_ASK_OFF_ARGS = ['-c', 'tools.experimental_request_user_input={enabled=false}']
+
+/**
  * model/list 결과에서 모델을 고른다: 요청한 모델이 목록에 있으면 그것, 아니면 기본(isDefault), 그것도 없으면 첫 번째.
  * 골라 둔 GPT 모델이 목록에서 빠졌으면(예: gpt-5.6-terra) 같은 계열의 지금 세대로, 계열을 모르면(gpt-5.5) 속 작업과 같은 규칙으로 — 말없이 가장 비싼 기본(Astra)으로 넘어가지 않게
  */

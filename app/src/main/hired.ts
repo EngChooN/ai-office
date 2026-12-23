@@ -136,6 +136,10 @@ export const tuningOf = (s: Pick<Staff, 'effort' | 'fast'>): RuntimeTuning => ({
 
 const OFFICE_TOOL_PREFIX = 'mcp__office__'
 const QUESTION_TOOL = 'AskUserQuestion'
+/** GPT 직원이 묻는 사무실 도구 (Claude의 AskUserQuestion 자리) — 결재·기록은 AskUserQuestion과 같게 남긴다 */
+export const ASK_USER_TOOL = 'ask_user'
+/** 직원에게 알려 줄 묻기 도구 이름 */
+export const askToolOf = (provider: Staff['provider'] | undefined) => (provider === 'codex' ? `${OFFICE_TOOL_PREFIX}${ASK_USER_TOOL}` : QUESTION_TOOL)
 
 /** 끊고 이어 보낼 지시. id가 있으면 그 번호로 나중에 회수할 수 있다 */
 type FollowUp = { text: string; attachments: Attachment[]; id?: string }
@@ -502,6 +506,7 @@ class Worker {
   /** 다음 지시 때 새 설정으로 다시 열리도록 세션을 닫는다 (결재 대기는 취소) */
   private closeSession() {
     this.modelNow = this.staff.model
+    this.abortAsks()
     for (const id of this.pending.keys()) this.hooks.cancelApproval(id)
     for (const resolve of this.pending.values()) resolve({ behavior: 'deny', message: t('staff.deny.equip'), interrupt: true })
     this.pending.clear()
@@ -516,6 +521,30 @@ class Worker {
     return this.rt.isOpen
   }
 
+  private decideTool: ((toolName: string, input: Record<string, unknown>, signal: AbortSignal) => Promise<ToolDecision>) | null = null
+  /** 사무실 묻기 도구로 답을 기다리는 질문 — 턴이 끝나거나 세션을 닫으면 거둔다 */
+  private asks = new Set<AbortController>()
+
+  /** 사무실 묻기 도구(ask_user): AskUserQuestion과 같은 길(지난 답·중복·대신 답하기·결재함)로 묻고 답을 글로 돌려준다 */
+  async ask(input: Record<string, unknown>): Promise<string> {
+    if (!this.isRunning || this.stopping || !this.decideTool) return t('staff.deny.cancelled')
+    const ac = new AbortController()
+    this.asks.add(ac)
+    try {
+      const r = await this.decideTool(QUESTION_TOOL, input, ac.signal)
+      if (r.behavior === 'deny') return r.message
+      const answers = Object.entries((r.updatedInput?.answers ?? {}) as Record<string, string>)
+      return answers.length ? answers.map(([q, a]) => `${q} → ${a}`).join('\n') : t('staff.deny.skipped')
+    } finally {
+      this.asks.delete(ac)
+    }
+  }
+
+  private abortAsks() {
+    for (const ac of this.asks) ac.abort()
+    this.asks.clear()
+  }
+
   /** 지시를 받아 일하는 중 (세션이 열려 있어도 결과를 낸 뒤면 쉬는 중) */
   get isWorking() {
     return this.isRunning
@@ -525,6 +554,7 @@ class Worker {
     this.clearFirstResponseTimer()
     for (const resolve of this.pending.values()) resolve({ behavior: 'deny', message: t('staff.deny.fired'), interrupt: true })
     this.pending.clear()
+    this.abortAsks()
     this.rt.dispose()
     this.clearDraft()
   }
@@ -584,6 +614,7 @@ class Worker {
         () => this.askApproval(toolName, input, signal, questions),
       )
     }
+    this.decideTool = decideTool
     this.rt.start({
       cwd: s.cwd,
       modelId: this.modelId(this.modelNow),
@@ -591,7 +622,7 @@ class Worker {
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
       systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
-      turnNote: s.provider === 'codex' ? t('staff.stepsTurn.codex') : undefined,
+      turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,
@@ -640,7 +671,8 @@ class Worker {
           if (!fromHelper && !this.stopping) this.hooks.steps?.(s.id, toolInput)
           return null
         }
-        const text = `${toolDisplayName(toolName)} ${summarizeInput(toolInput, toolName)}`.slice(0, ACTIVITY_MAX)
+        const shownTool = toolName === askToolOf('codex') ? QUESTION_TOOL : toolName
+        const text = `${toolDisplayName(shownTool)} ${summarizeInput(toolInput, shownTool)}`.slice(0, ACTIVITY_MAX)
         this.hooks.update(s.id, { activity: text })
         this.hooks.log(s.id, 'tool', text)
         return null
@@ -689,6 +721,8 @@ class Worker {
       // 브라우저 결재 카드의 "이 직원 브라우저 자동 허용" — 자동 허용으로 넘길 수 있는 조작이고 아직 꺼져 있을 때만
       ...(!questions && this.staff.equipment.browserAuto !== true && browserVerdict(toolName, input) === 'wait' && browserAutoVerdict(toolName, input) === 'allow' ? { browserAutoOffer: true } : {}),
     }
+    // 대신 답하기를 기다리는 사이 턴이 끝났으면 카드를 올리지 않는다 (답을 받을 곳이 없다)
+    if (signal.aborted) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('staff.deny.cancelled') })
     return new Promise<ToolDecision>((resolve) => {
       this.pending.set(approval.id, resolve)
       if (questions) this.questionInputs.set(approval.id, input)
@@ -712,7 +746,10 @@ class Worker {
     // 다음 턴이 실제로 움직이기 시작했으면 이후 예외는 그 턴의 것이다
     if (m.type === 'text' || m.type === 'textDelta' || m.type === 'fileTouched' || m.type === 'autoTurn') this.isErrorEchoExpected = false
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
-    if (m.type === 'error' || m.type === 'result') this.clearDraft()
+    if (m.type === 'error' || m.type === 'result') {
+      this.clearDraft()
+      this.abortAsks()
+    }
     if (m.type === 'error') {
       this.isRunning = false
       // 받은 일은 office가 모두 정리한다 — 남은 입력이 출처 없이 다시 실행되지 않게 같이 버린다 (버린 수는 시작 전 몫이라 실패로 치지 않게 넘긴다)
@@ -918,6 +955,11 @@ export class HiredStaffManager {
 
   isSessionOpen(staffId: string) {
     return this.workers.get(staffId)?.isSessionOpen ?? false
+  }
+
+  /** 직원이 사무실 묻기 도구로 물은 질문 → 답 글 */
+  ask(staffId: string, input: Record<string, unknown>): Promise<string> {
+    return this.workers.get(staffId)?.ask(input) ?? Promise.resolve(t('staff.deny.cancelled'))
   }
 
   isWorking(staffId: string) {

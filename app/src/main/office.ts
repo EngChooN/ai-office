@@ -224,7 +224,7 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { HiredStaffManager, stallTiming } from './hired'
+import { ASK_USER_TOOL, askToolOf, HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
 import { parseLegacyApproval } from './approvalLegacy'
@@ -4077,11 +4077,12 @@ export class Office extends EventEmitter<{
         }),
       )
     if (!this.hired.get(staffId)?.ownCwd) lines.push(t('staff.ctx.noCwd'))
-    lines.push(this.hasDelegates(staffId) ? t('staff.ctx.leaderGuide') : t('staff.ctx.memberGuide'))
+    const askTool = askToolOf(this.hired.get(staffId)?.provider)
+    lines.push(this.hasDelegates(staffId) ? t('staff.ctx.leaderGuide', { tool: askTool }) : t('staff.ctx.memberGuide'))
     // 업무 요청 목록: 일하는 중 붙은 추가·수정 요청을 완료 보고 전에 모두 체크 (49절)
     lines.push(t('staff.ctx.requestGuide'))
     // 자율 진행으로 여는 세션은 "물어보라" 대신 "묻지 말고 끝까지" (앞 안내의 묻기 부분도 이 줄이 덮는다)
-    lines.push(this.isAutonomous(staffId) ? t(isFullAutonomy(this.auto.config) ? 'staff.ctx.fullAutonomyGuide' : 'staff.ctx.autonomyGuide') : t('staff.ctx.askGuide'))
+    lines.push(this.isAutonomous(staffId) ? t(isFullAutonomy(this.auto.config) ? 'staff.ctx.fullAutonomyGuide' : 'staff.ctx.autonomyGuide', { tool: askTool }) : t('staff.ctx.askGuide', { tool: askTool }))
     return lines.join('\n')
   }
 
@@ -4320,6 +4321,30 @@ export class Office extends EventEmitter<{
             return text(t('staff.tool.screen.done'))
           },
         ),
+        // Claude 직원은 엔진의 AskUserQuestion을 쓴다 — 같은 도구를 두 개 주지 않는다
+        ...(this.hired.get(staffId)?.provider === 'codex'
+          ? [
+              defineTool(
+                ASK_USER_TOOL,
+                t('staff.tool.ask.desc'),
+                {
+                  questions: z
+                    .array(
+                      z.object({
+                        question: z.string().min(1).describe(t('staff.tool.ask.question')),
+                        header: z.string().optional().describe(t('staff.tool.ask.header')),
+                        options: z.array(z.object({ label: z.string().min(1).describe(t('staff.tool.ask.label')), description: z.string().optional().describe(t('staff.tool.ask.description')) })).describe(t('staff.tool.ask.options')),
+                        multiSelect: z.boolean().optional().describe(t('staff.tool.ask.multi')),
+                      }),
+                    )
+                    .min(1)
+                    .max(4)
+                    .describe(t('staff.tool.ask.questions')),
+                },
+                async (input) => text(await this.manager.ask(staffId, input)),
+              ),
+            ]
+          : []),
         defineTool(
           'propose_plan',
           t('staff.tool.plan.desc'),
