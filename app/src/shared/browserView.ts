@@ -17,6 +17,25 @@ export interface BrowserDialog {
   value: string
 }
 
+/** 대표가 고르는 화면 크기 */
+export type BrowserDevice = 'desktop' | 'tablet' | 'mobile'
+/** 크기가 정해진 화면 (CSS px). 데스크톱은 보는 칸에 맞춘다 */
+export const DEVICE_SIZE = { tablet: { width: 820, height: 1180 }, mobile: { width: 390, height: 844 } } as const
+
+/** 화면 배율 단계 — 크롬과 같다 */
+const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+export type ZoomStep = 'in' | 'out' | 'reset'
+export function nextZoom(zoom: number, step: ZoomStep): number {
+  if (step === 'reset') return 1
+  return (step === 'in' ? ZOOM_STEPS.find((z) => z > zoom) : ZOOM_STEPS.findLast((z) => z < zoom)) ?? zoom
+}
+export type BrowserLook = { set: 'zoom'; to: ZoomStep } | { set: 'device'; to: BrowserDevice }
+/** 고르지 않았을 때의 화면 크기: 휴대폰에서 직접 조작하면 휴대폰 너비로 그린다 */
+export const ownDevice = (viewer: string | null): BrowserDevice => (viewer?.startsWith('phone:') ? 'mobile' : 'desktop')
+
+/** 대표가 직접 열기의 결과. busy: 공용 로그인을 다른 직원이 쓰는 중 */
+export type BrowserOpened = 'ok' | 'busy' | 'noChrome' | 'failed'
+
 export interface BrowserViewState {
   staffId: string
   /** starting: 켜는·옮기는 중 · live: 켜져 있음 */
@@ -30,6 +49,10 @@ export interface BrowserViewState {
   tabs: BrowserTab[]
   activeId: string | null
   dialog: BrowserDialog | null
+  /** 화면 배율 (1 = 100%) */
+  zoom: number
+  /** 대표가 고른 화면 크기. null이면 보는 곳에 맞춘다 (ownDevice) */
+  device: BrowserDevice | null
 }
 
 /** 중계 그림 한 장 (JPEG base64). 화면에만 그리고 어디에도 저장하지 않는다 */
@@ -101,12 +124,16 @@ export interface OfficeBrowserApi {
   onSelect(cb: (select: BrowserSelect) => void): () => void
   /** 보고 있는 직원 (하나만 중계한다). null이면 중계를 멈춘다 */
   watch(staffId: string | null, size?: PaneSize): Promise<void>
+  /** 대표가 직접 열기: 꺼져 있으면 켜고 대표가 조작한다. 이미 켜져 있으면 그대로 둔다. null이면 전하지 못했고 이유는 이미 알렸다 (휴대폰) */
+  open(staffId: string): Promise<BrowserOpened | null>
   take(staffId: string): Promise<void>
   give(staffId: string): Promise<void>
   /** 바깥 창으로 꺼내기 / 앱 안으로 가져오기 */
   move(staffId: string, place: BrowserViewState['place']): Promise<void>
   nav(staffId: string, nav: BrowserNav): Promise<void>
   tab(staffId: string, action: BrowserTabAction): Promise<void>
+  /** 화면 배율·크기 바꾸기 */
+  look(staffId: string, look: BrowserLook): Promise<void>
   history(staffId: string): Promise<BrowserPageEntry[]>
   dialog(staffId: string, isAccepted: boolean, text?: string): Promise<void>
   choose(staffId: string, index: number): Promise<void>

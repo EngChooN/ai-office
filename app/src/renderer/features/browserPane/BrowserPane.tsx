@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, EllipsisIcon, ExternalLinkIcon, GlobeIcon, LockIcon, Maximize2Icon, Minimize2Icon, PencilLineIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { toWebUrl, type BrowserPageEntry, type BrowserViewState } from '@shared/browserView'
 import { t } from '@shared/i18n'
@@ -16,6 +16,8 @@ import { useOffice } from '@/store'
 import { askConfirm } from '../settingsKit'
 import { hhmm, isPhoneNow } from '../talkKit'
 import { browserAsk, foldBrowserPane, isBlank, isMyTurn, openBrowserPane, receiveStates, tabName, useBrowserPane } from './browserStore'
+import { isMac, zoomKey } from './keys'
+import { LookMenu } from './LookMenu'
 import { markTarget } from './mark'
 import { MarkLayer, type Shot } from './MarkLayer'
 import { PageView, pictureBox } from './PageView'
@@ -23,8 +25,8 @@ import { PaneHandle, paneWidth, readRatio, usePaneFit } from './paneFit'
 import { TabBar } from './TabBar'
 
 /** 판이 이보다 좁으면 창으로 꺼내기·크게·표시해서 보내기를, 더 좁으면 앞으로까지 더보기로 옮긴다 */
-const NARROW = 570
-const TINY = 405
+const NARROW = 605
+const TINY = 440
 
 // 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 한 판 안에 위 도구 줄 → 탭 줄 → 페이지(폭 전부) → 아래 조작 줄.
 // 좁으면 일부 도구는 더보기로 간다. 맨 오른쪽 ✕는 칸만 닫는다 — 탭과 직원이 하던 일은 그대로 (12-23 대표).
@@ -101,10 +103,20 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
     if (fit.canSplit) useBrowserPane.setState({ isFull: false })
     else foldBrowserPane()
   }
+  const isMine = isMyTurn(state) && state?.place === 'inside'
+  /** 화면 배율 키는 페이지·주소칸 어디에 커서가 있어도 이 칸이 먼저 받는다 (앱 전체 배율로 가지 않게) */
+  const handleZoomKey = (e: KeyboardEvent) => {
+    const to = isMine && !shot ? zoomKey(e.nativeEvent, isMac()) : null
+    if (!to) return
+    e.preventDefault()
+    e.stopPropagation()
+    void window.officeBrowser?.look(staff.id, { set: 'zoom', to })
+  }
   return (
     <>
       {!isCover && <PaneHandle room={fit.room} ratio={ratio} onRatio={setRatio} />}
       <section
+        onKeyDownCapture={handleZoomKey}
         data-browser-pane
         aria-label={t('browserView.title', { name: staff.name })}
         style={isCover ? { left: fit.left, width } : { width }}
@@ -113,7 +125,7 @@ function Pane({ staff, state }: { staff: Staff; state: BrowserViewState | undefi
         <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-in) phone:rounded-none phone:pt-[env(safe-area-inset-top)] phone:pb-[env(safe-area-inset-bottom)]">
           <div inert={!!shot} className={cn('shrink-0', shot && 'opacity-50')}>
             <ToolRow staff={staff} state={state} width={innerWidth} canExpand={fit.canSplit} isFull={isFull} onMark={canMark ? startMark : undefined} />
-            {state && <TabBar staffId={staff.id} state={state} isMine={isMyTurn(state) && state.place === 'inside'} />}
+            {state && <TabBar staffId={staff.id} state={state} isMine={isMine} />}
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
             <PageView staffId={staff.id} state={state} imgRef={imgRef} hasFrame={hasFrame} isHeld={!!shot} onFrame={() => ((lastAtRef.current = Date.now()), setHasFrame(true))}>
@@ -161,6 +173,7 @@ function ToolRow({ staff, state, width, canExpand, isFull, onMark }: { staff: St
       {!isTiny && tool(t('browserView.forward'), <ChevronRightIcon />, () => nav('forward'), !isMine)}
       {tool(t('browserView.reload'), <RotateCwIcon />, () => nav('reload'), !isMine)}
       <Address key={state?.activeId} staffId={staffId} state={state} isMine={isMine} hasIcon={!isNarrow} />
+      <LookMenu staffId={staffId} state={state} isMine={isMine} />
       {!isNarrow && canPop && tool(t('browserView.popOut'), <ExternalLinkIcon />, () => void moveBrowser(staffId, 'window'))}
       {!isNarrow && canExpand && tool(fullLabel, isFull ? <Minimize2Icon /> : <Maximize2Icon />, toggleFull)}
       <PopMenu icon={<EllipsisIcon />} label={t('browserView.more')} opens="down" menuWidth={280} buttonClassName="size-8" isDisabled={!state}>
@@ -225,6 +238,9 @@ const activeUrl = (state: BrowserViewState | undefined) => {
 function Address({ staffId, state, isMine, hasIcon }: { staffId: string; state: BrowserViewState | undefined; isMine: boolean; hasIcon: boolean }) {
   const url = activeUrl(state)
   const [typed, setTyped] = useState<string | null>(null)
+  // 대표가 새로 연 빈 탭이면 바로 주소를 치게 한다
+  const isBlankTab = state?.tabs.some((x) => x.id === state.activeId && isBlank(x.url)) ?? false
+  useEffect(() => setTyped((v) => (isMine && isBlankTab ? '' : v === '' ? null : v)), [isMine, isBlankTab])
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (typed === null || !isMine || !toWebUrl(typed)) return
@@ -242,7 +258,7 @@ function Address({ staffId, state, isMine, hasIcon }: { staffId: string; state: 
   }
   return (
     <form onSubmit={handleSubmit} className="mx-1 min-w-0 flex-1">
-      <Input autoFocus aria-label={t('browserView.address')} className="h-8 text-[13px]" readOnly={!isMine} value={typed} onFocus={(e) => e.currentTarget.select()} onBlur={() => setTyped(null)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setTyped(null))} onChange={(e) => setTyped(e.target.value)} />
+      <Input autoFocus aria-label={t('browserView.address')} placeholder={t('browserView.address.hint')} className="h-8 text-[13px]" readOnly={!isMine} value={typed} onFocus={(e) => e.currentTarget.select()} onBlur={() => setTyped(null)} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setTyped(null))} onChange={(e) => setTyped(e.target.value)} />
     </form>
   )
 }
@@ -329,7 +345,7 @@ function PageNote({ staffId, state, lastAt }: { staffId: string; state: BrowserV
   if (!isOutside && state.status === 'live' && activeUrl(state)) return null
   return (
     <div className="bg-surface absolute inset-0 grid place-content-center justify-items-center gap-3 p-6 text-center">
-      <p className="font-semibold">{t(state.status === 'starting' ? 'browserView.starting' : isOutside ? 'browserView.outside.title' : 'browserView.empty')}</p>
+      <p className="font-semibold">{t(state.status === 'starting' ? 'browserView.starting' : isOutside ? 'browserView.outside.title' : isMyTurn(state) ? 'browserView.startHere' : 'browserView.empty')}</p>
       {isOutside && (
         <>
           <p className="text-muted-foreground max-w-[360px] text-sm break-keep">{t(IS_REMOTE_SCREEN ? 'browserView.phone.outside' : 'browserView.outside.desc')}</p>

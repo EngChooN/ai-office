@@ -1,4 +1,4 @@
-import { macCommands, type BrowserFrame, type BrowserInput, type BrowserNav, type BrowserSelect, type BrowserTabAction, type PaneSize, type PhoneBrowserView } from '../../shared/browserView.ts'
+import { macCommands, type BrowserFrame, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserSelect, type BrowserTabAction, type PaneSize, type PhoneBrowserView } from '../../shared/browserView.ts'
 import { InvalidArgsError } from '../../shared/errors.ts'
 import type { BrowserLive } from './live.ts'
 
@@ -34,7 +34,7 @@ interface Phone {
   poll: number
 }
 
-type Live = Pick<BrowserLive, 'states' | 'watch' | 'take' | 'give' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'selectedText' | 'input' | 'typing'>
+type Live = Pick<BrowserLive, 'states' | 'watch' | 'start' | 'look' | 'take' | 'give' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'selectedText' | 'input' | 'typing'>
 
 const wrong = () => new InvalidArgsError('브라우저 요청의 값이 맞지 않아요')
 const obj = (v: unknown) => {
@@ -69,6 +69,12 @@ function readTab(v: unknown): BrowserTabAction {
   const a = obj(v)
   const kind = oneOf(a.do, ['new', 'show', 'close'])
   return kind === 'new' ? { do: kind } : { do: kind, id: str(a.id) }
+}
+
+function readLook(v: unknown): BrowserLook {
+  const l = obj(v)
+  const set = oneOf(l.set, ['zoom', 'device'])
+  return set === 'zoom' ? { set, to: oneOf(l.to, ['in', 'out', 'reset']) } : { set, to: oneOf(l.to, ['desktop', 'tablet', 'mobile']) }
 }
 
 /** 휴대폰이 보낸 입력. 아는 모양만 골라 새로 만들고, 편집 명령은 이 PC에 맞게 여기서 붙인다 */
@@ -114,6 +120,11 @@ export class PhoneRelay {
     switch (method) {
       case 'watch':
         return this.view(viewer, staffId, readSize(args[1]), num(args[2], 0, Number.MAX_SAFE_INTEGER))
+      case 'open':
+        this.phone(viewer)
+        return this.live.start(staffId, viewer)
+      case 'look':
+        return this.live.look(staffId, readLook(args[1]), viewer)
       case 'take':
         this.phone(viewer)
         return this.live.take(staffId, viewer)

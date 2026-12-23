@@ -27,6 +27,8 @@ function setup() {
   const live = {
     states: () => [{ staffId: 's1', owner: controller ? 'user' : 'staff', controller, place: screen.place }] as BrowserViewState[],
     watch: note('watch'),
+    start: async (id: string, viewer: string) => (note('start')(id, viewer), 'ok' as const),
+    look: note('look'),
     take: (id: string, viewer: string) => (note('take')(id, viewer), void (controller = viewer)),
     give: (id: string) => (note('give')(id), void (controller = null)),
     nav: note('nav'),
@@ -123,6 +125,15 @@ test('돌려주기: 그 휴대폰이 조작 중인 앱 안 화면만 — PC·다
   screen.place = 'inside'
   await relay.call('p1', 'give', ['s1'])
   assert.equal(gives(), 1)
+})
+
+test('직접 열기·화면 크기: 그 휴대폰 이름으로 전하고 모르는 값은 거절한다', async () => {
+  const { relay, calls } = setup()
+  assert.equal(await relay.call('p1', 'open', ['s1']), 'ok')
+  await relay.call('p1', 'look', ['s1', { set: 'device', to: 'tablet' }])
+  await relay.call('p1', 'look', ['s1', { set: 'zoom', to: 'in' }])
+  assert.deepEqual(calls, [['start', 's1', 'phone:p1'], ['look', 's1', { set: 'device', to: 'tablet' }, 'phone:p1'], ['look', 's1', { set: 'zoom', to: 'in' }, 'phone:p1']])
+  for (const bad of [{ set: 'zoom', to: 'mobile' }, { set: 'device', to: 'tv' }, { set: 'x', to: 'in' }, null]) await assert.rejects(relay.call('p1', 'look', ['s1', bad]))
 })
 
 test('파일 고르기는 휴대폰에 안내만, 고르기 목록은 조작 중인 휴대폰에만', async () => {

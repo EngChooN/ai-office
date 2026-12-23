@@ -8,14 +8,13 @@ import { cn } from '@/lib/utils'
 import { useBackLayer } from '@/mobile/backStack'
 import { IS_TOUCH } from '@/shell'
 import { isMyTurn } from './browserStore'
-import { keyInput, modifiersOf } from './keys'
+import { isMac, keyInput, modifiersOf } from './keys'
 import { ratioIn } from './mark'
 import { createTouch } from './touch'
 
 // 중계 화면: 그림을 그리고, 대표 차례일 때만 누르기·글자를 크롬에 보낸다. 그림은 이 화면에만 있고 저장하지 않는다
 
 const BUTTONS = ['left', 'middle', 'right'] as const
-const isMac = () => window.office?.platform === 'darwin'
 /** 휴대폰 키보드는 빈 칸에서 지우기를 알려 주지 않아, 안 보이는 글자를 하나 넣어 두고 지워지는지 본다 */
 const EMPTY = IS_TOUCH ? '\u200b' : ''
 
@@ -72,6 +71,8 @@ function useWatch(staffId: string, isOn: boolean, isHeld: boolean) {
 export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; imgRef: RefObject<HTMLImageElement | null>; hasFrame: boolean; isHeld: boolean; onFrame: () => void; children?: ReactNode }) {
   const isInside = state?.place === 'inside'
   const isMine = isInside && isMyTurn(state) && !isHeld
+  /** 태블릿·모바일 크기는 칸과 모양이 달라 옆이 남는다 — 페이지 끝이 보이게 바탕을 달리한다 */
+  const isFixed = Boolean(state?.device && state.device !== 'desktop')
   const boxRef = useWatch(staffId, Boolean(isInside && state.status === 'live'), isHeld)
   const typeRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null)
   const pageWidth = useRef(0)
@@ -231,7 +232,7 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
   }
 
   return (
-    <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden bg-white" data-browser-page>
+    <div ref={boxRef} className={cn('relative min-h-0 flex-1 overflow-hidden', isFixed ? 'bg-(--surface-2)' : 'bg-white')} data-browser-page>
       <div
         className={cn('absolute inset-0 touch-none select-none', !isMine && 'cursor-default')}
         onPointerDown={handleDown}

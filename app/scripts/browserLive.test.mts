@@ -15,11 +15,12 @@ const { CdpMux, isAllowedWhileUser } = await import('../src/main/browserLive/mux
 const { createWsGate } = await import('../src/main/browserLive/wsGate.ts')
 const { chromeArgs, findChrome } = await import('../src/main/browserLive/chrome.ts')
 const { keepCookieCopy } = await import('../src/main/browserLive/cookieCopy.ts')
+const { pageFit } = await import('../src/main/browserLive/pageFit.ts')
 const { BrowserLive } = await import('../src/main/browserLive/live.ts')
 const { browserMcpConfig, findNpx } = await import('../src/main/browser.ts')
 const { codexMcpConfig } = await import('../src/main/ai/codexMcp.ts')
-const { toWebUrl } = await import('../src/shared/browserView.ts')
-const { keyInput } = await import('../src/renderer/features/browserPane/keys.ts')
+const { nextZoom, toWebUrl } = await import('../src/shared/browserView.ts')
+const { keyInput, zoomKey } = await import('../src/renderer/features/browserPane/keys.ts')
 type Msg = import('../src/main/browserLive/mux.ts').CdpMsg
 
 /** 가짜 크롬: 브라우저 세션 붙이기에만 답하고 나머지는 적어 둔다 */
@@ -212,9 +213,10 @@ test('직원 도구 설정: 열쇠는 나만 읽는 파일에만 있고 실행 �
 })
 
 test('차례 기다리기: 조작 중이 아니면 바로, 크롬이 없는 PC면 주소를 주지 않는다', async () => {
-  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => null)
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => '/p', taken() {}, given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => null)
   assert.equal(await live.waitTurn('a', new AbortController().signal), 'free')
   assert.equal(live.endpoint('a', '/p'), null)
+  assert.equal(await live.start('a'), 'noChrome')
   assert.equal(live.isUserControlling(), false)
   live.dispose()
 })
@@ -244,4 +246,107 @@ test('키: 글자는 글로, 단축키는 글 없이, 맥은 편집 명령을 �
   assert.deepEqual(down({ key: 'ArrowLeft', shiftKey: true }).commands, ['moveLeftAndModifySelection'])
   assert.deepEqual(down({ key: 'Z', metaKey: true, shiftKey: true }).commands, ['redo'])
   assert.deepEqual(down({ key: 'Backspace' }, false).commands, [])
+})
+
+test('화면 크기·배율: 기본은 예전 크기 그대로, 배율을 키우면 좁게 배치하고 그림 크기는 그대로', () => {
+  const pane = { width: 600, height: 500, scale: 2 }
+  const auto = { device: null, zoom: 1 }
+  // 앞서 빨라진 화면 갱신이 느려지지 않게: 아무것도 안 고르면 전과 같은 값
+  assert.deepEqual(pageFit(pane, auto, false, false), { metrics: { width: 960, height: 800, deviceScaleFactor: 0, mobile: false }, castWidth: 1920, castHeight: 1600 })
+  const big = pageFit(pane, { device: null, zoom: 1.5 }, false, false)
+  assert.deepEqual([big.metrics.width, big.metrics.height, big.metrics.deviceScaleFactor, big.castWidth, big.castHeight], [640, 533, 3, 1920, 1600])
+  const mobile = pageFit(pane, { device: 'mobile', zoom: 1 }, false, false)
+  assert.deepEqual([mobile.metrics.width, mobile.metrics.height, mobile.castHeight], [390, 844, 1000])
+  const tablet = pageFit(pane, { device: 'tablet', zoom: 1 }, false, false)
+  assert.deepEqual([tablet.metrics.width, tablet.metrics.height], [820, 1180])
+  // 휴대폰: 보기만 하면 넓게, 직접 조작하면 휴대폰 너비, 데스크톱을 고르면 조작해도 넓게
+  const phone = { width: 380, height: 600, scale: 3 }
+  assert.equal(pageFit(phone, auto, true, false).metrics.width, 960)
+  assert.deepEqual([pageFit(phone, auto, true, true).metrics.width, pageFit(phone, auto, true, true).castWidth], [380, 760])
+  assert.equal(pageFit(phone, { device: 'desktop', zoom: 1 }, true, true).metrics.width, 960)
+})
+
+test('배율 키: 맥 ⌘·윈도우 Ctrl과 + − 0, 끝에서는 멈춘다', () => {
+  const key = (k: string, o: object = {}) => ({ key: k, altKey: false, ctrlKey: false, metaKey: false, ...o })
+  assert.deepEqual(['+', '=', '-', '0', 'a'].map((k) => zoomKey(key(k, { metaKey: true }), true)), ['in', 'in', 'out', 'reset', null])
+  assert.equal(zoomKey(key('='), true), null)
+  assert.equal(zoomKey(key('=', { ctrlKey: true }), true), null)
+  assert.equal(zoomKey(key('=', { ctrlKey: true }), false), 'in')
+  assert.deepEqual([nextZoom(1, 'in'), nextZoom(1, 'out'), nextZoom(1.75, 'reset'), nextZoom(3, 'in'), nextZoom(0.25, 'out')], [1.1, 0.9, 1, 3, 0.25])
+})
+
+/** 가짜 크롬 프로그램: 탭 하나가 있는 것처럼 답하고 받은 명령을 파일에 적는다 */
+function fakeChrome() {
+  const exe = path.join(userData, 'fake-chrome.mjs')
+  const log = path.join(userData, 'fake-chrome.log')
+  fs.writeFileSync(log, '')
+  fs.writeFileSync(
+    exe,
+    `#!${process.execPath}
+import fs from 'node:fs'
+const out = fs.createWriteStream('', { fd: 4 })
+const send = (m) => out.write(JSON.stringify(m) + '\\0')
+let n = 0, rest = ''
+fs.createReadStream('', { fd: 3 }).on('data', (d) => {
+  const parts = (rest + d).split('\\0')
+  rest = parts.pop()
+  for (const p of parts) {
+    const m = JSON.parse(p)
+    fs.appendFileSync(${JSON.stringify(log)}, p + '\\n')
+    if (m.method === 'Browser.close') process.exit(0)
+    if (/^Target.attach/.test(m.method)) n++
+    if (m.method === 'Target.attachToTarget') send({ method: 'Target.attachedToTarget', sessionId: m.sessionId, params: { sessionId: 's' + n, targetInfo: { type: 'page', targetId: 'T1' } } })
+    if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId: m.sessionId, params: { targetInfo: { targetId: 'T1', type: 'page', title: '', url: 'about:blank' } } })
+    // 진짜 크롬처럼 소식을 먼저, 답을 나중에
+    send({ id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n } })
+  }
+})
+`,
+    { mode: 0o755 },
+  )
+  return { exe, sent: () => fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Msg) }
+}
+
+test('직접 열기: 꺼져 있으면 켜서 대표가 조작, 켜져 있으면 차례를 뺏지 않고, 공용 로그인을 쓰는 중이면 알린다', { skip: process.platform === 'win32' }, async () => {
+  const { exe, sent } = fakeChrome()
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 20))
+    assert.ok(ok())
+  }
+  const taken: string[] = []
+  let profile: string | null = null
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, taken: (id) => void taken.push(id), given() {}, pickFiles: async () => [], lockedMessage: () => '' }, () => exe)
+  const sizes = () => sent().filter((m) => m.method === 'Emulation.setDeviceMetricsOverride').map((m) => m.params?.width)
+  try {
+    assert.equal(await live.start('a'), 'busy')
+    profile = path.join(userData, 'shared')
+    live.watch('a', { width: 1000, height: 800, scale: 1 })
+    // 두 번 눌러도 하나만 켠다
+    assert.deepEqual(await Promise.all([live.start('a'), live.start('a')]), ['ok', 'ok'])
+    await until(() => sizes().at(-1) === 1000)
+    const [state] = live.states()
+    assert.deepEqual([state.owner, state.controller, state.status, state.tabs.length, taken.length], ['user', 'pc', 'live', 1, 1])
+    // 같은 로그인 폴더를 대표가 쓰는 중이면 다른 직원 것은 못 연다
+    assert.equal(await live.start('b'), 'busy')
+
+    live.look('a', { set: 'zoom', to: 'in' })
+    live.look('a', { set: 'device', to: 'mobile' })
+    live.look('a', { set: 'device', to: 'tablet' }, 'phone:1') // 조작하지 않는 기기는 못 바꾼다
+    assert.deepEqual([live.states()[0].zoom, live.states()[0].device], [1.1, 'mobile'])
+    // 칸을 닫아도 탭·차례·고른 크기는 그대로
+    live.watch(null)
+    assert.deepEqual([live.states()[0].tabs.length, live.states()[0].owner, live.states()[0].device], [1, 'user', 'mobile'])
+    await until(() => sizes().at(-1) === 355)
+    assert.deepEqual([...new Set(sizes())], [1000, 909, 355])
+
+    live.give('a')
+    live.look('a', { set: 'zoom', to: 'in' })
+    assert.equal(live.states()[0].zoom, 1.1)
+    // 켜져 있으면 직원 차례 그대로
+    assert.equal(await live.start('a'), 'ok')
+    assert.equal(live.states()[0].owner, 'staff')
+  } finally {
+    await live.remove('a')
+    live.dispose()
+  }
 })

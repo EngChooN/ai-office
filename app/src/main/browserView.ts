@@ -1,5 +1,5 @@
 import { clipboard, dialog, ipcMain, type BrowserWindow } from 'electron'
-import { PC_VIEWER, type BrowserInput, type BrowserNav, type BrowserTabAction, type BrowserViewState, type PaneSize } from '../shared/browserView.ts'
+import { PC_VIEWER, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserTabAction, type BrowserViewState, type PaneSize } from '../shared/browserView.ts'
 import { t } from '../shared/i18n/index.ts'
 import { BrowserLive } from './browserLive/live'
 import { PhoneRelay } from './browserLive/phoneRelay'
@@ -21,6 +21,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
       phone.frame(frame)
     },
     select: (select, viewer) => (viewer === PC_VIEWER ? send('browserView:onSelect', select) : phone.select(select, viewer)),
+    claimProfile: (id) => office.claimBrowserProfile(id),
     taken: (id) => office.noteBrowserTaken(id),
     given: (id) => office.noteBrowserGiven(id),
     lockedMessage: () => t('browserView.staff.locked'),
@@ -48,11 +49,13 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     const isOk = size && [size.width, size.height, size.scale].every((n) => Number.isFinite(n) && n > 0 && n < 10_000)
     live.watch(staffId, isOk ? size : undefined)
   })
+  handle('open', (staffId: string) => live.start(staffId))
   handle('take', (staffId: string) => live.take(staffId))
   handle('give', (staffId: string) => live.give(staffId))
   handle('move', (staffId: string, place: string) => live.move(staffId, place === 'window' ? 'window' : 'inside'))
   handle('nav', (staffId: string, nav: BrowserNav) => live.nav(staffId, nav))
   handle('tab', (staffId: string, action: BrowserTabAction) => live.tab(staffId, action))
+  handle('look', (staffId: string, look: BrowserLook) => live.look(staffId, look))
   handle('history', (staffId: string) => live.history(staffId))
   handle('dialog', (staffId: string, isAccepted: boolean, text?: string) => live.answerDialog(staffId, isAccepted === true, text))
   handle('choose', (staffId: string, index: number) => live.choose(staffId, index))

@@ -184,7 +184,7 @@ import { loadDemoLive } from './demoLive'
 import { customMcpList, equipmentCatalog, importedMcpNames, mcpConfigs, saveCustomMcpList, setMcpProbe } from './equipment'
 import { SecretVaultError } from './mcpSecret'
 import { parseCustomMcp, removeCustomMcp, upsertCustomMcp, type CustomMcp, type CustomMcpInput } from '../shared/customMcp.ts'
-import { browserMcpConfig, createBrowserLock } from './browser'
+import { browserMcpConfig, browserProfilePath, createBrowserLock } from './browser'
 import type { BrowserLive } from './browserLive/live'
 import { computerMcpConfig } from './computer'
 import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools.ts'
@@ -3973,6 +3973,19 @@ export class Office extends EventEmitter<{
   browserLive: BrowserLive | null = null
   private isBrowserHeld(id?: string) {
     return this.browserLive?.isUserControlling(id) ?? false
+  }
+  /** 대표가 직원 브라우저를 직접 열 때 쓸 로그인 폴더. 공용 로그인을 다른 직원이 쓰는 중이면 null (쉬는 직원 것은 넘겨받는다) */
+  claimBrowserProfile(id: string): string | null {
+    if (!this.hired.has(id)) throw new Error('unknown staff')
+    const isShared = this.settings.sharedBrowserLogin === true
+    if (isShared) {
+      const holder = this.browserLock.holder()
+      if (holder && holder !== id && !this.isBrowserHeld(holder) && !this.manager.isWorking(holder)) this.manager.restart(holder)
+      if (!this.browserLock.claim(id)) return null
+    }
+    const profile = browserProfilePath(app.getPath('userData'), id, isShared)
+    fs.mkdirSync(profile, { recursive: true })
+    return profile
   }
   /** 대표가 직원 브라우저를 직접 조작하기 시작함 */
   noteBrowserTaken(id: string) {

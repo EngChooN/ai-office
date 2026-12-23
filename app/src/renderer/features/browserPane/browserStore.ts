@@ -4,6 +4,7 @@ import { chatRoomMembers, findRoom } from '@shared/chatRooms'
 import { t } from '@shared/i18n'
 import { quickStaffIdOf } from '@shared/quickChat'
 import type { Staff } from '@shared/types'
+import { showToast } from '@/lib/toast'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 
@@ -27,6 +28,17 @@ export function openBrowserPane(staffId: string) {
 
 export function foldBrowserPane() {
   useBrowserPane.setState((s) => ({ openId: null, isFull: false, folded: s.openId ? [...s.folded, s.openId] : s.folded }))
+}
+
+const OPEN_FAILED = { busy: 'browserView.open.busy', noChrome: 'browserView.open.noChrome', failed: 'browserView.open.failed' } as const
+
+/** 대표가 직접 연다: 칸을 열고, 꺼져 있으면 켜서 바로 조작한다 */
+export async function startBrowser(staffId: string) {
+  openBrowserPane(staffId)
+  const opened = (await window.officeBrowser?.open(staffId).catch(() => 'failed' as const)) ?? null
+  if (opened === 'ok') return
+  if (useBrowserPane.getState().openId === staffId) foldBrowserPane()
+  if (opened) showToast({ kind: 'err', title: t(OPEN_FAILED[opened]) })
 }
 
 /** 지금 이 직원과 대화하는 화면인가 (직원 패널·빠른 대화·이 직원이 있는 방) */

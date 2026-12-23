@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { CheckIcon, DownloadIcon, EllipsisIcon, EyeIcon, GlobeIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -13,10 +13,11 @@ import { t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { AvatarLookDialog } from '../AvatarEditor'
 import { Avatar } from '../StaffCard'
+import { startBrowser } from '../browserPane/browserStore'
 
 /**
  * 직원 패널 ⋯ '더 할 일' (시안 staff-panel menu·menu-work): PC·태블릿은 ⋯ 아래 떠 있는 264 메뉴, 폰은 아래에서 올라오는 시트.
- * 일 시키기 · 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
+ * 일 시키기 · 브라우저 열기 · 지시·보고만 보기 · 대화 기록 저장하기 · 생김새 바꾸기 ─ 퇴사시키기…(확인 창).
  * 일 시키기(12-16 3차, 예전 머리 ＋)는 이 직원이 담당인 새 업무 창 — 빠른 대화·외부 직원은 흐리게 두고 이유를 아래에.
  * 업무 모드면 생김새 바꾸기를 숨기고 아래에 이유 한 줄. 빠른 대화 임시 직원·외부 직원은 퇴사·생김새를 두지 않는다.
  * '터미널에서 이어 하기'·'직원 설정 파일 내보내기'는 '직원 설정' 창 › 일하는 방식(staffPanel/WorkStyle ResumeCard)으로 옮겼다.
@@ -78,6 +79,12 @@ export function PanelMenu({
       <MenuItem icon={<PlusIcon />} disabled={Boolean(assignBlocked)} desc={assignBlocked ? t(assignBlocked) : undefined} onClick={() => (close(), openNewTask({ assigneeId: staff.id }))}>
         {t('v2staff.assign')}
       </MenuItem>
+      {/* 다른 PC 창에는 브라우저 통로가 없다 */}
+      {window.officeBrowser && staff.kind === 'hired' && (
+        <MenuItem icon={<GlobeIcon />} onClick={() => (close(), void startBrowser(staff.id))}>
+          {t('browserView.open')}
+        </MenuItem>
+      )}
       <MenuItem
         role="menuitemcheckbox"
         checked={isConversationOnly}

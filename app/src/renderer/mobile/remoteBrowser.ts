@@ -1,7 +1,7 @@
 // 휴대폰의 window.officeBrowser: PC 창과 같은 모양을 셸의 browser 메시지(POST /v2/browser)로 만든다.
 // 그림은 한 장을 다 받은 뒤 다음 장을 묻고(가장 새 것만 온다), 누르기·밀기는 묶어서 한 번에 하나씩 보낸다.
 // DOM·React를 쓰지 않는다 — 안내·복사는 handlers로 받는다 (scripts/browserPhone.test.mts)
-import type { BrowserFrame, BrowserInput, BrowserSelect, BrowserTyping, BrowserViewState, OfficeBrowserApi, PaneSize, PhoneBrowserView } from '../../shared/browserView.ts'
+import type { BrowserFrame, BrowserInput, BrowserOpened, BrowserSelect, BrowserTyping, BrowserViewState, OfficeBrowserApi, PaneSize, PhoneBrowserView } from '../../shared/browserView.ts'
 import { t } from '../../shared/i18n/index.ts'
 import type { Bridge, BridgeError } from './bridge.ts'
 
@@ -187,6 +187,8 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
         if (target) void follow(mine)
         else if (wasWatching && isConnected && !isOldPc) await call('leave').catch(() => {})
       },
+      open: async (staffId) => (await press('open', staffId)) as BrowserOpened | null,
+      look: async (staffId, look) => void (await press('look', staffId, look)),
       take: async (staffId) => void (await press('take', staffId)),
       give: async (staffId) => void (await press('give', staffId)),
       // 바깥 창으로 꺼내기는 PC에서만 (화면에도 버튼이 없다)

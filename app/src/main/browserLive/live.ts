@@ -1,21 +1,18 @@
 import crypto from 'node:crypto'
 import { keepCookieCopy } from './cookieCopy.ts'
-import type { BrowserDialog, BrowserFrame, BrowserInput, BrowserNav, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
-import { PC_VIEWER, toWebUrl } from '../../shared/browserView.ts'
+import type { BrowserDevice, BrowserDialog, BrowserFrame, BrowserInput, BrowserLook, BrowserNav, BrowserOpened, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
+import { nextZoom, ownDevice, PC_VIEWER, toWebUrl } from '../../shared/browserView.ts'
 import { findChrome, launchChrome, type Chrome } from './chrome.ts'
 import { CdpMux, type CdpMsg, type MuxHandle } from './mux.ts'
+import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
 
 // 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다.
 // 중계 그림은 받는 대로 화면에 넘기고 파일·기록에 남기지 않는다. 보는 곳(이 PC 창·휴대폰)은 여럿일 수 있고, 조작은 한 곳에서만 한다
 
-/** 페이지가 이보다 좁게 그려지면 휴대폰 모양으로 바뀌는 사이트가 많아, 좁은 칸에서는 줄여서 보여 준다 */
-const MIN_PAGE_WIDTH = 960
 /** 직원 도구가 떨어지고 아무도 안 보면 이만큼 뒤에 크롬을 끈다 */
 const IDLE_CLOSE_MS = 3 * 60_000
 const JPEG_QUALITY = 72
-/** 휴대폰에는 이 배율까지만 또렷하게 (데이터 아끼기) */
-const PHONE_MAX_SCALE = 2
 /** 누른 결과(칸에 커서가 들어감)가 페이지에 반영될 시간 */
 const SETTLE_MS = 120
 
@@ -31,6 +28,8 @@ export interface BrowserLiveHooks {
   frame(frame: BrowserFrame): void
   /** viewer: 지금 조작하는 기기 */
   select(select: BrowserSelect, viewer: string): void
+  /** 대표가 직접 열 때 쓸 로그인 폴더. 지금 다른 직원이 쓰는 중이면 null */
+  claimProfile(staffId: string): string | null
   /** 대표가 조작을 시작·끝냈다 (끝낼 때는 기다리던 직원 도구를 풀기 직전) */
   taken(staffId: string): void
   given(staffId: string): void
@@ -58,6 +57,9 @@ class StaffBrowser {
   tabs: BrowserTab[] = []
   activeId: string | null = null
   dialog: BrowserDialog | null = null
+  /** 대표가 고른 화면 배율·크기 (크롬을 새로 켜면 처음으로) */
+  zoom = 1
+  device: BrowserDevice | null = null
   /** 중계하는 탭의 세션 */
   page: string | null = null
   frameSize = { width: 0, height: 0 }
@@ -105,7 +107,7 @@ export class BrowserLive {
   }
 
   states(): BrowserViewState[] {
-    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog }))
+    return [...this.browsers.values()].filter((b) => b.chrome || b.isStarting).map((b) => ({ staffId: b.staffId, status: b.isStarting ? 'starting' : 'live', place: b.place, owner: b.owner, controller: b.controller, tabs: b.tabs, activeId: b.activeId, dialog: b.dialog, zoom: b.zoom, device: b.device }))
   }
 
   isUserControlling(staffId?: string): boolean {
@@ -128,6 +130,36 @@ export class BrowserLive {
       b.waiters.add(free)
       signal.addEventListener('abort', cancel)
     })
+  }
+
+  /** 대표가 직접 연다. 꺼져 있으면 켜서 바로 대표가 조작하고, 이미 켜져 있으면 직원이 하던 일을 끊지 않는다 */
+  async start(staffId: string, viewer = PC_VIEWER): Promise<BrowserOpened> {
+    if (!this.exe()) return 'noChrome'
+    try {
+      const b = this.browsers.get(staffId) ?? new StaffBrowser(staffId)
+      this.browsers.set(staffId, b)
+      // 켜지거나 꺼지는 중이면 끝난 뒤에 본다
+      await b.work
+      if (b.chrome) return 'ok'
+      const profile = this.hooks.claimProfile(staffId)
+      if (!profile || this.isProfileHeld(b, profile)) return 'busy'
+      b.profile = profile
+      await this.ensure(b)
+      this.take(staffId, viewer)
+      return b.chrome ? 'ok' : 'failed'
+    } catch {
+      return 'failed'
+    }
+  }
+
+  /** 화면 배율·크기. 페이지가 다시 배치되므로 조작 중인 곳에서만 바꾼다 */
+  look(staffId: string, look: BrowserLook, viewer = PC_VIEWER) {
+    const b = this.controlled(staffId, viewer)
+    if (!b || b.place !== 'inside') return
+    if (look.set === 'zoom') b.zoom = nextZoom(b.zoom, look.to)
+    else b.device = look.to === ownDevice(viewer) ? null : look.to
+    this.startCast(b)
+    this.changed()
   }
 
   /** 조작을 가져온다. 다른 기기가 조작 중이면 그 기기에서 넘겨받는다 (직원은 그대로 기다린다) */
@@ -312,20 +344,22 @@ export class BrowserLive {
     return next
   }
 
-  /** 직원 도구가 열쇠를 들고 왔다 */
-  private async open(token: string) {
-    const b = [...this.browsers.values()].find((x) => x.token === token)
-    if (!b || b.staffPeer) return null
-    await this.queue(b, async () => {
+  /** 같은 로그인 폴더(공용 로그인)를 대표가 다른 직원 화면에서 쓰는 중인가 */
+  private isProfileHeld(b: StaffBrowser, profile: string) {
+    return [...this.browsers.values()].some((x) => x !== b && x.profile === profile && x.chrome && x.owner === 'user')
+  }
+
+  /** 꺼져 있으면 켠다 */
+  private ensure(b: StaffBrowser) {
+    return this.queue(b, async () => {
       if (b.chrome) return
       // 공용 로그인: 같은 폴더를 크롬 둘이 열 수 없다. 대표가 조작 중인 크롬은 빼앗지 않는다
-      for (const other of this.browsers.values()) {
-        if (other === b || other.profile !== b.profile || !other.chrome) continue
-        if (other.owner === 'user') throw new Error('profile in use')
-        await this.stop(other)
-      }
+      if (this.isProfileHeld(b, b.profile)) throw new Error('profile in use')
+      for (const other of this.browsers.values()) if (other !== b && other.profile === b.profile && other.chrome) await this.stop(other)
       b.isStarting = true
       b.place = 'inside'
+      b.zoom = 1
+      b.device = null
       this.changed()
       try {
         await this.launch(b)
@@ -334,6 +368,13 @@ export class BrowserLive {
         this.changed()
       }
     })
+  }
+
+  /** 직원 도구가 열쇠를 들고 왔다 */
+  private async open(token: string) {
+    const b = [...this.browsers.values()].find((x) => x.token === token)
+    if (!b || b.staffPeer) return null
+    await this.ensure(b)
     const mux = b.mux
     if (!mux || b.staffPeer) return null
     if (b.idleTimer) clearTimeout(b.idleTimer)
@@ -505,27 +546,32 @@ export class BrowserLive {
   }
 
   private startCast(b: StaffBrowser) {
+    if (b.place !== 'inside' || !b.page) return
     const lead = this.lead(b)
-    if (!lead || b.place !== 'inside' || !b.page) return
-    const { width, height, scale } = lead.size
+    if (!lead) return this.keepDevice(b)
     const isPhone = lead.viewer !== PC_VIEWER
-    // 휴대폰에서 직접 조작할 때는 글자가 읽히게 휴대폰 너비로 그린다. 보기만 할 때는 직원이 보던 넓은 모양 그대로
-    const pageWidth = Math.round(isPhone && lead.viewer === b.controller ? width : Math.max(width, MIN_PAGE_WIDTH))
-    const pageHeight = Math.round((height * pageWidth) / width)
-    const zoom = isPhone ? (width / pageWidth) * Math.min(scale, PHONE_MAX_SCALE) : scale
+    const isTouching = isPhone && lead.viewer === b.controller
+    const { metrics, castWidth, castHeight } = pageFit(lead.size, b, isPhone, isTouching)
     void this.page(b, 'Page.bringToFront')
-    void this.page(b, 'Emulation.setDeviceMetricsOverride', { width: pageWidth, height: pageHeight, deviceScaleFactor: 0, mobile: false })
+    void this.page(b, 'Emulation.setDeviceMetricsOverride', metrics)
     // 그림을 따로 찍지(captureScreenshot) 않는다 — 찍는 동안 크롬이 페이지 배율을 바꿔 그 사이 누른 자리가 어긋난다
     // 이미 중계 중이고 페이지가 가만히 있으면 다시 켜도 새 그림이 오지 않는다 — 껐다 켠다
     void this.page(b, 'Page.stopScreencast')
-    void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: Math.round(pageWidth * zoom), maxHeight: Math.round(pageHeight * zoom) })
+    void this.page(b, 'Page.startScreencast', { format: 'jpeg', quality: JPEG_QUALITY, maxWidth: castWidth, maxHeight: castHeight })
     // 키보드가 올라와 화면이 낮아져도 쓰던 칸이 보이게
-    if (isPhone && lead.viewer === b.controller) void this.page(b, 'Runtime.evaluate', { expression: 'document.activeElement !== document.body && document.activeElement?.scrollIntoViewIfNeeded?.()' })
+    if (isTouching) void this.page(b, 'Runtime.evaluate', { expression: 'document.activeElement !== document.body && document.activeElement?.scrollIntoViewIfNeeded?.()' })
   }
 
   private stopCast(b: StaffBrowser) {
     void this.page(b, 'Page.stopScreencast')
-    void this.page(b, 'Emulation.clearDeviceMetricsOverride')
+    this.keepDevice(b)
+  }
+
+  /** 아무도 안 볼 때의 페이지 크기: 대표가 고른 태블릿·모바일은 칸을 닫아도 그대로, 아니면 크롬 창 크기로 */
+  private keepDevice(b: StaffBrowser) {
+    const size = fixedSize(b.device)
+    if (size) void this.page(b, 'Emulation.setDeviceMetricsOverride', pageMetrics(size, b.zoom))
+    else void this.page(b, 'Emulation.clearDeviceMetricsOverride')
   }
 
   private interceptFiles(b: StaffBrowser) {
