@@ -2,7 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 import type { WorkSteps } from '../shared/workSteps.ts'
 import { quickEquipment } from '../shared/quickChat'
 import { isThreadOnlyReport } from '../shared/taskThread'
-import { OLD_NOTICE_GLOBS } from '../shared/chatNotice'
+import { isOldNotice, OLD_NOTICE_MARKS } from '../shared/chatNotice'
+import { readOfficeNotices, type OfficeNotice } from '../shared/officeNotice'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
 import type { PendingApproval } from './pendingApprovals.ts'
@@ -85,6 +86,7 @@ export function closeDb() {
 
 export function openDb() {
   db = new DatabaseSync(path.join(app.getPath('userData'), 'office.db'))
+  db.function('is_old_notice', { deterministic: true }, (text) => (isOldNotice(String(text)) ? 1 : 0))
   db.exec(`
     CREATE TABLE IF NOT EXISTS staff (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, avatar INTEGER NOT NULL,
@@ -1271,7 +1273,7 @@ export function lastChatId(room: string): number | undefined {
 const CHAT_SEARCH_MAX = 100
 
 /** 예전 버전이 전체 방에 쌓아 둔 앱 안내는 지우지 않고 읽을 때만 뺀다 (chatNotice.ts). 사람이 쓴 말에는 meta(전달 상태)가 있다 */
-const SHOWN_SQL = `NOT (sender = 'me' AND COALESCE(room, '') = '' AND attachments IS NULL AND meta IS NULL AND (${OLD_NOTICE_GLOBS.map((g) => `text GLOB '${g}'`).join(' OR ')}))`
+const SHOWN_SQL = `NOT (sender = 'me' AND COALESCE(room, '') = '' AND attachments IS NULL AND meta IS NULL AND substr(text, 1, 1) IN (${OLD_NOTICE_MARKS.map((c) => `'${c}'`).join(', ')}) AND is_old_notice(text))`
 
 /** 대화 찾기: 글에 query가 들어간 메시지를 최근 것부터. room이 undefined면 모든 방, null이면 전체 방 (앱 안내 글은 뺀다) */
 export function searchChat(query: string, room: string | null | undefined, officeSender: string): ChatMessage[] {
@@ -1601,6 +1603,20 @@ export function loadBudgetAlerts(): string[] {
 
 export function saveBudgetAlerts(keys: string[]) {
   run("INSERT INTO setting (key, value) VALUES ('budgetAlerts', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(keys))
+}
+
+/** 대표에게 알린 앱 안내의 최근 기록 (사용량·한도 보류/재개·완전 자율 마침) — 휴대폰을 나중에 열어도 보이게 */
+export function loadOfficeNotices(): OfficeNotice[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'officeNotices'")
+  try {
+    return row ? readOfficeNotices(JSON.parse(row.value)) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveOfficeNotices(list: readonly OfficeNotice[]) {
+  run("INSERT INTO setting (key, value) VALUES ('officeNotices', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(list))
 }
 
 /** 자동결재 상태 (기간 설정·이번에 대신 처리한 수·처리 목록) — 앱을 다시 켜도 이어서 세고 끝날 때 요약한다 */

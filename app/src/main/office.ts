@@ -163,7 +163,8 @@ import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequ
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
-import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, planAlertScope, pruneAlertKeys } from '../shared/budget'
+import { addOfficeNotice, type OfficeNotice, type OfficeNoticeKind } from '../shared/officeNotice'
+import { BUDGET_PERIODS, budgetTokens, linkPlanReset, nextBudgetAlert, periodStart, planAlertScope, pruneAlertKeys, stampPlanKey } from '../shared/budget'
 import { findById, importFile, importFileAsync, removeAttachment, mimeOf, attachmentById, saveUpload } from './attachments'
 import { checkReportContent, checkReportPath, REPORT_FILE_MAX, type ReportFileFail } from './reportFile.ts'
 import { DOC_MIME, collectDocArtifacts, docKindOf } from '../shared/docKinds.ts'
@@ -487,6 +488,8 @@ export class Office extends EventEmitter<{
   /** 데모데이 회의별 진행 중인 AI 호출 — 끝내기 때 바로 끊는다 */
   private demoAborts = new Map<string, Set<AbortController>>()
   private budgetWarned = new Set<string>()
+  /** 대표에게 알린 앱 안내의 최근 기록 — 스냅샷으로 휴대폰에도 간다 */
+  private notices: OfficeNotice[] = []
   private manager: HiredStaffManager
   /** 첫 업무 튜토리얼 (모의 진행 — 연습 직원은 세션 없이 대본대로) */
   readonly tutorial: Tutorial
@@ -755,6 +758,7 @@ export class Office extends EventEmitter<{
     this.applyLanguage()
     // 재시작해도 이번 기간에 이미 보낸 예산 알림은 다시 보내지 않는다
     this.budgetWarned = new Set(pruneAlertKeys(db.loadBudgetAlerts(), new Date()))
+    this.notices = db.loadOfficeNotices()
     for (const t of db.loadTeams()) this.teams.set(t.id, t)
     for (const l of db.loadLabs()) (l.endedAt ? this.archivedLabs : this.labs).set(l.id, l)
     for (const g of db.loadChatGroups()) this.chatGroups.set(g.id, g)
@@ -924,6 +928,7 @@ export class Office extends EventEmitter<{
       ...(this.codexUsage.length ? { codexUsage: this.codexUsage } : {}),
       ...(this.codexUsageNote ? { codexUsageNote: this.codexUsageNote } : {}),
       planHold: this.planHoldState(),
+      ...(this.notices.length ? { notices: this.notices } : {}),
       funds: this.funds(),
       claimable: this.claimableCount(),
       shop: this.shop,
@@ -1040,6 +1045,7 @@ export class Office extends EventEmitter<{
     if (this.parkForNetwork(staffId, error)) return
     const origins = this.origins.get(staffId) ?? []
     const queued = this.taskQueue.get(staffId) ?? []
+    this.keepLastRoom(staffId)
     this.origins.set(staffId, [])
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
@@ -1123,6 +1129,7 @@ export class Office extends EventEmitter<{
     if (!this.hired.has(staffId)) return false
     const origins = this.origins.get(staffId) ?? []
     if (!this.netParked.park(staffId, error, origins, this.taskQueue.get(staffId) ?? [])) return false
+    this.keepLastRoom(staffId)
     this.origins.set(staffId, [])
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
@@ -2121,6 +2128,7 @@ export class Office extends EventEmitter<{
     const isStarted = how === 'running'
     const current = isStarted ? this.currentOrigins(staffId) : []
     const rest = before.filter((o) => o !== origin)
+    if (how !== 'queued') this.keepLastRoom(staffId, [origin])
     this.origins.set(staffId, rest)
     this.closeCanceledWork(staffId, origin)
     this.markCanceled(staffId, origin, isStarted)
@@ -2299,6 +2307,7 @@ export class Office extends EventEmitter<{
     const origins = this.origins.get(staffId) ?? []
     const queued = this.taskQueue.get(staffId) ?? []
     this.endSteps(staffId)
+    this.keepLastRoom(staffId)
     this.origins.set(staffId, [])
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
@@ -3296,7 +3305,7 @@ export class Office extends EventEmitter<{
     const c = this.auto.counts
     // "기다리는 것 N건" = 자동결재 기간에 대기로 넘긴 건수 (반려 여부와 무관, QA)
     const text = autoSummaryText({ ...c, waiting: c.waited })
-    this.emit('notify', { title: t('notify.autoSummary'), body: text, staffId: '' })
+    this.notifyOwner('autoDone', t('notify.autoSummary'), text)
     this.auto = { ...this.auto, wasActive: false }
     this.saveAuto()
   }
@@ -4977,7 +4986,7 @@ export class Office extends EventEmitter<{
       if (want === has) continue
       const next = want ? [...new Set([...list, manualName])] : list.filter((n) => n !== manualName)
       this.setEquipment(s.id, { ...s.equipment, skills: next })
-      if (want) this.postChat(s.id, t('officeMsg.manualReady', { name: this.manualLabel(manualName) }))
+      if (want) this.postChat(s.id, t('officeMsg.manualReady', { name: this.manualLabel(manualName) }), undefined, undefined, this.homeOrGlobal(s.id))
     }
   }
 
@@ -7352,8 +7361,9 @@ export class Office extends EventEmitter<{
     const task = this.createTask({ title: built.title, detail: '', teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null })
     const plan: TaskPlan = { spec: built.spec, subtasks: built.subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now(), absorbedIds: [] }
     this.saveTask({ ...task, assigneeId: chair.id, meetingId: m.id, plan, status: 'doing', updatedAt: Date.now() })
-    const roomId = (lab ? labRoomId(lab.id) : this.teamOf(chair.id)?.id) ?? this.roomOf(chair.id)
-    const room = findRoom(roomId, [...this.teams.values()], [...this.labs.values()])?.room
+    // 회의의 프로젝트 방, 없으면 진행자의 소속 방 → 전체 방 (진행자가 하던 일의 방은 이 회의와 상관없다)
+    const labRoom = lab && findRoom(labRoomId(lab.id), [...this.teams.values()], [...this.labs.values()])?.room
+    const room = labRoom ?? this.homeOrGlobal(chair.id)
     this.postChat(chair.id, t('staff.tool.plan.posted', { title: task.title, n: plan.subtasks.length }), undefined, undefined, room, false, { plan: { taskId: task.id, proposedAt: plan.proposedAt } })
     this.emit('notify', { title: t('notify.planConfirm', { name: chair.name }), body: task.title, staffId: chair.id })
     return task.id
@@ -7541,7 +7551,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     this.log(job.staffId, 'status', tk('log.planHeld', { label: job.label }))
     if (isFirst) {
       const body = t('notify.planHeldBody', { percent: Math.round(hold.percent ?? 100), when: fmtDate(hold.resumeAt ?? 0, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
-      this.emit('notify', { title: t('notify.planHeld'), body, staffId: '' })
+      this.notifyOwner('held', t('notify.planHeld'), body)
     }
     this.scheduleEmit()
     return true
@@ -7561,7 +7571,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
         if (sc?.enabled && sc.lastRunDate !== today) this.runSchedule(sc, today)
       } else if (j.parentId) this.advancePlan(j.parentId)
     }
-    this.emit('notify', { title: t('notify.planResumedTitle'), body: t('notify.planResumed', { n: jobs.length }), staffId: '' })
+    this.notifyOwner('resumed', t('notify.planResumedTitle'), t('notify.planResumed', { n: jobs.length }))
     this.scheduleEmit()
   }
 
@@ -7945,7 +7955,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return homeRoom(s, [...this.teams.values()], [...this.labs.values()])
   }
 
-  /** 회의·프로세스처럼 하던 일과 상관없는 안내가 올라갈 방 */
+  /** 회의·프로세스·매뉴얼 교육처럼 하던 일과 상관없는 안내가 올라갈 방 */
   private homeOrGlobal(staffId: string): string {
     return this.homeRoomOf(staffId) ?? GLOBAL_ROOM
   }
@@ -7958,6 +7968,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const origins = this.currentOrigins(from)
     if (origins.length) return this.roomForOrigins(from, origins)
     return this.liveLastRoom(from) ?? this.homeRoomOf(from) ?? GLOBAL_ROOM
+  }
+
+  /** 받은 일을 비우기 전에 그 일의 방을 적어 둔다 — 취소·오류·연결 끊김 뒤 늦게 온 글이 더 앞선 일의 방으로 가지 않게 */
+  private keepLastRoom(staffId: string, origins: Origin[] = this.currentOrigins(staffId)) {
+    if (origins.length) this.lastRoom.set(staffId, this.roomForOrigins(staffId, origins))
   }
 
   private liveLastRoom(staffId: string): string | undefined {
@@ -8843,8 +8858,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     for (const p of provider === 'codex' ? this.codexUsage : this.planUsage) {
       // 이미 초기화된 기간의 남은 값으로는 알리지 않는다
       if (p.percent === null || (p.resetsAt !== null && p.resetsAt <= Date.now())) continue
+      const window = `${provider === 'codex' ? 'codex:' : ''}${p.type}`
+      if (p.resetsAt !== null) this.linkPlanReset(window, p.resetsAt)
       this.warnBudget(
-        planAlertScope(`${provider === 'codex' ? 'codex:' : ''}${p.type}`, p.resetsAt, this.budgetWarned, new Date()),
+        provider === 'codex' ? 'usageCodex' : 'usage',
+        planAlertScope(window, p.resetsAt, this.budgetWarned, new Date()),
         p.percent / 100,
         (ratio) =>
           (provider === 'codex' ? 'GPT(Codex) · ' : 'Claude · ') + t('notify.planUsageBody', { window: tx(`notify.planWindow.${p.type}`, tx(`planUsage.window.${p.type}`, PLAN_WINDOW_LABEL[p.type] ?? p.type)), percent: Math.round(ratio * 100) }) + (p.resetsAt ? t('notify.planReset', { when: fmtDate(p.resetsAt, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }) : ''),
@@ -8852,15 +8870,30 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     }
   }
 
+  /** 초기화 시각을 모른 채 알린 기록을 뒤늦게 온 진짜 시각에 잇는다 (같은 기간에 또 알리지 않게) */
+  private linkPlanReset(window: string, resetsAt: number) {
+    const linked = linkPlanReset(window, resetsAt, this.budgetWarned)
+    if (linked.length === this.budgetWarned.size && linked.every((key) => this.budgetWarned.has(key))) return
+    this.budgetWarned = new Set(linked)
+    db.saveBudgetAlerts(linked)
+  }
+
   /** 80%·100% 문턱마다 한 번씩만, 한 번에 둘 다 넘으면 높은 쪽만 알린다 */
-  private warnBudget(scope: string, used: number, message: (ratio: number) => string) {
+  private warnBudget(kind: OfficeNoticeKind, scope: string, used: number, message: (ratio: number) => string) {
     const alert = nextBudgetAlert(scope, used, this.budgetWarned)
     if (!alert) return
-    for (const key of alert.keys) this.budgetWarned.add(key)
+    for (const key of alert.keys) this.budgetWarned.add(stampPlanKey(key, new Date()))
     this.budgetWarned = new Set(pruneAlertKeys(this.budgetWarned, new Date()))
     db.saveBudgetAlerts([...this.budgetWarned])
-    const body = message(alert.ratio)
-    this.emit('notify', { title: t('notify.planUsage'), body, staffId: '' })
+    this.notifyOwner(kind, t('notify.planUsage'), message(alert.ratio))
+  }
+
+  /** 대화방에 올리지 않는 앱 안내: PC에는 앱 알림으로, 휴대폰·나중에 볼 사람에게는 스냅샷의 최근 기록으로 */
+  private notifyOwner(kind: OfficeNoticeKind, title: string, body: string) {
+    this.notices = addOfficeNotice(this.notices, { at: Date.now(), kind, title, body })
+    db.saveOfficeNotices(this.notices)
+    this.emit('notify', { title, body, staffId: '' })
+    this.scheduleEmit()
   }
 
   // ── 공통 ──────────────────────────────────────────────

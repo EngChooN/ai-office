@@ -8,6 +8,8 @@ export const DRAFT_PREFIX = 'ai-office:drafts:v1:'
 /** 저장 못 한 메모 — 데스크톱은 `<앞머리><노트>`, 안드로이드 셸은 `<PC용 앞머리><PC>:<노트>` (PcBook.kt purgeDraftScript와 같은 이름) */
 const MEMO_UNSAVED = 'office.memo.unsaved:'
 export const MEMO_UNSAVED_PC_PREFIX = 'office.memo.unsaved.pc:'
+/** 본 앱 안내 번호 (features/OfficeNoticeToast) — PC를 오가도 못 본 안내를 놓치지 않게 PC별로 */
+const NOTICE_SEEN_PREFIX = 'office:noticeSeen:'
 /** PC가 바뀌어도 남기는 기기 단위 값 — 본 업데이트 소식 버전은 폰 앱 하나에 한 번만 보이면 된다 (WhatsNew의 SEEN_KEY) */
 /** office:phoneIntro — 휴대폰 '연결 직후 한 장'도 폰 앱 하나에 한 번 (lib/phoneIntro.ts) */
 export const DEVICE_KEYS: ReadonlySet<string> = new Set(['office:lastSeenVersion', 'office:phoneIntro'])
@@ -34,6 +36,9 @@ export function memoUnsavedKey(noteId: string, pc = bootPc): string {
   return pc ? `${MEMO_UNSAVED_PC_PREFIX}${pc}:${noteId}` : MEMO_UNSAVED + noteId
 }
 
+/** 본 앱 안내 번호의 보관 키 */
+export const noticeSeenKey = (pc = bootPc) => NOTICE_SEEN_PREFIX + pc
+
 /** 주인이 바뀌었으면 글 보관 키만 남기고 지운다. 저장되지 않은 PC의 글(연결 끊긴 PC)도 지운다 */
 export function cleanForOwner(store: KeyStore, pc: string, pcs: string[]): void {
   if (!pc) return
@@ -52,6 +57,8 @@ export function cleanForOwner(store: KeyStore, pc: string, pcs: string[]): void 
       if (!keep.has(k.slice(DRAFT_PREFIX.length))) store.removeItem(k)
     } else if (k.startsWith(MEMO_UNSAVED_PC_PREFIX)) {
       if (!memoHeads.some((head) => k.startsWith(head))) store.removeItem(k)
+    } else if (k.startsWith(NOTICE_SEEN_PREFIX)) {
+      if (!keep.has(k.slice(NOTICE_SEEN_PREFIX.length))) store.removeItem(k)
     } else if (changed) store.removeItem(k)
   }
   // 이전 버전(PC 구분 없음)의 글: 새 PC 보관함에 '같은 내용'으로 옮겨진 것이 확인된 뒤에만 원본을 지운다.

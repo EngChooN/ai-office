@@ -507,3 +507,57 @@ test('중간 글: 다음 글이 앞서 올린 문단을 다시 붙여 쓰면(Cod
   const mine = since(b, from).filter((m) => !m.approval)
   assert.deepEqual(mine.map((m) => [m.text, Boolean(m.isReport)]), [[LONG_A, false], [`${LONG_B}\n\n정리: 끝`, true]])
 })
+
+test('새 회의 결재 안내·매뉴얼 교육 안내는 방금 끝낸 일의 방이 아니라 회의 프로젝트 방 → 소속 방 → 전체 방으로, 늦게 온 글은 그 업무 방에', async () => {
+  const { team, a, b } = await oneTeam()
+  const solo = hire('혼자', null)
+  const side = office.createTeam('딴팀', '#888')
+  await settle()
+  const inside = office as unknown as { lastRoom: Map<string, string>; proposeMeetingPlan(m: unknown, people: unknown[], chair: unknown): string; hired: Map<string, unknown>; labs: Map<string, { id: string; memberIds: string[] }>; postMidReply(id: string, text: string): void; listManuals(): unknown[] }
+  const propose = (chair: string, people: string[]) => {
+    const m = { id: `m-${chair}-${people.length}`, topic: '주제', participantIds: people, chairId: chair, status: 'done', summary: '결론: 진행\n할 일:\n- [할 일] 화면 고치기 (담당: 정리드)', decisions: [], turns: [], createdAt: Date.now() }
+    const id = inside.proposeMeetingPlan(m, people.map((p) => inside.hired.get(p)), inside.hired.get(chair))
+    return db.recentChat(200).findLast((x) => x.plan?.taskId === id)?.room ?? ''
+  }
+  // 딴 팀 방의 일을 끝낸 뒤 — lastRoom은 그 방
+  for (const id of [a, solo]) {
+    inst(id, side.id, '딴 방 일')
+    rt(id).init()
+    rt(id).result('끝')
+  }
+  await settle()
+  assert.deepEqual([a, solo].map((id) => inside.lastRoom.get(id)), [side.id, side.id])
+  assert.equal(propose(a, [a, b]), team.id, '소속 팀 방')
+  assert.equal(propose(solo, [solo]), '', '소속이 없으면 전체 방')
+  const lab = office.createLab({ name: '프로젝트', goal: '', memberIds: [a, solo], leadId: a } as never) as unknown as { id: string } | undefined
+  const labId = lab?.id ?? [...inside.labs.values()].at(-1)!.id
+  assert.equal(propose(a, [a, solo]), labRoomId(labId), '참석자가 모두 한 프로젝트면 그 방')
+  // 매뉴얼 교육
+  inside.listManuals = () => [{ name: 'guide', kind: 'personal' }]
+  office.setEquipment(a, { ...snap().staff.find((s) => s.id === a)!.equipment, skills: [] })
+  office.trainStaff('guide', [a])
+  assert.equal(db.recentChat(200).filter((m) => m.from === a).at(-1)!.room, team.id)
+  // 하던 일의 늦은 글은 그대로 그 방에
+  inside.postMidReply(a, '늦게 온 글')
+  assert.equal(db.recentChat(200).findLast((m) => m.text === '늦게 온 글')?.room, side.id)
+})
+
+test('딴 방 일을 끝낸 뒤 새 일을 취소하거나 오류로 끝나도, 늦게 온 글은 그 새 일의 방에', async () => {
+  for (const how of ['cancel', 'error', 'offline'] as const) {
+    const { team, b } = await oneTeam()
+    const side = office.createTeam(`딴팀-${how}`, '#888')
+    inst(b, side.id, '딴 방 일')
+    rt(b).init()
+    rt(b).result('끝')
+    await settle()
+    inst(b, team.id, '팀 방 일')
+    rt(b).init()
+    const inside = office as unknown as { cancelOrigin(id: string, o: unknown, ok: () => void): Promise<string>; origins: Map<string, unknown[]>; onFailed(id: string, error: string): void }
+    if (how === 'cancel') void inside.cancelOrigin(b, inside.origins.get(b)![0], () => {})
+    else inside.onFailed(b, how === 'error' ? 'boom' : 'getaddrinfo ENOTFOUND api.anthropic.com')
+    await flush()
+    say(b, '늦게 온 글입니다')
+    await flush()
+    assert.deepEqual(since(b, 0).filter((m) => m.text === '늦게 온 글입니다').map((m) => m.room), [team.id], how)
+  }
+})

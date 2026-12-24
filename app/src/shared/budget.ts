@@ -50,26 +50,63 @@ export function nextBudgetAlert(scope: string, usedRatio: number, warned: Readon
   return { ratio: Math.max(...fresh), keys: crossed.map((r) => `${scope}:${r}`) }
 }
 
-/** 요금제 사용량 알림 키: "plan:<창 이름>:<초기화 시각>:<문턱>" (창 이름에 'codex:'가 붙기도 한다) */
-const PLAN_KEY = /^plan:(.+):(\d+):[\d.]+$/
+/**
+ * 요금제 사용량 알림 키: "plan:<창 이름>:<초기화 시각>:<문턱>" (창 이름에 'codex:'가 붙기도 한다).
+ * 초기화 시각을 모르고 알렸으면 시각 자리에 "?<알린 시각>" — 나중에 진짜 시각이 오면 linkPlanReset이 바꿔 적는다
+ */
+const PLAN_KEY = /^plan:(.+):(\??)(\d+):([\d.]+)$/
+const DAY_MS = 86_400_000
+/** 창 하나의 길이. 이름에 분이 적힌 창('300m')은 그대로, 모르는 창(추가 사용 등)은 한 달로 넉넉히 */
+const planWindowMs = (window: string) => {
+  const type = window.replace(/^codex:/, '')
+  if (type === 'five_hour') return 5 * 3_600_000
+  if (type.startsWith('seven_day')) return 7 * DAY_MS
+  const minutes = /^(\d+)m$/.exec(type)
+  return minutes ? Number(minutes[1]) * 60_000 : 31 * DAY_MS
+}
+const isSameDay = (at: number, now: Date) => periodStart('day', new Date(at)) === periodStart('day', now)
 /** 같은 기간인데 초기화 시각이 조금씩 다르게 와도 한 기간으로 본다 (가장 짧은 창이 5시간) */
 const PLAN_RESET_SLACK_MS = 3_600_000
 
-/** 요금제 사용량 알림의 범위 키. 이번 기간에 이미 알린 키가 있으면 그 키를 이어 쓴다. 초기화 시각을 모르면 하루를 한 기간으로 */
+/** 요금제 사용량 알림의 범위 키. 이번 기간에 이미 알린 키가 있으면 그 키를 이어 쓴다.
+ *  초기화 시각을 모르면 아직 안 끝난 기간의 키, 없으면 하루를 한 기간으로 */
 export function planAlertScope(window: string, resetsAt: number | null, warned: Iterable<string>, now: Date) {
-  const reset = resetsAt ?? periodStart('day', now) + 86_400_000
-  for (const key of warned) {
+  // 뒤에 알린 것부터 — 시각을 모르는 기록이 여럿이면 마지막 것이 넘은 문턱을 모두 갖고 있다
+  for (const key of [...warned].reverse()) {
     const m = PLAN_KEY.exec(key)
-    if (m && m[1] === window && Math.abs(Number(m[2]) - reset) <= PLAN_RESET_SLACK_MS) return `plan:${window}:${m[2]}`
+    if (!m || m[1] !== window) continue
+    const at = Number(m[3])
+    const isSame = resetsAt === null ? (m[2] ? isSameDay(at, now) : at > now.getTime()) : !m[2] && Math.abs(at - resetsAt) <= PLAN_RESET_SLACK_MS
+    if (isSame) return `plan:${window}:${m[2]}${m[3]}`
   }
-  return `plan:${window}:${reset}`
+  return `plan:${window}:${resetsAt ?? `?${now.getTime()}`}`
 }
+
+/**
+ * 뒤늦게 온 진짜 초기화 시각에, 시각을 모른 채 알린 키를 잇는다 — 같은 기간에 두 번 알리지 않게.
+ * 알린 때가 그 시각에 끝나는 기간 안이면 진짜 시각의 키로 바꾸고, 앞 기간에 알린 것이면 버린다 (새 기간에는 다시 알린다)
+ */
+export function linkPlanReset(window: string, resetsAt: number, warned: Iterable<string>): string[] {
+  const linked = [...warned].flatMap((key) => {
+    const m = PLAN_KEY.exec(key)
+    if (!m || !m[2] || m[1] !== window) return [key]
+    return Number(m[3]) >= resetsAt - planWindowMs(window) ? [`plan:${window}:${resetsAt}:${m[4]}`] : []
+  })
+  return [...new Set(linked)]
+}
+
+/** 시각을 모르는 키에는 이번에 알린 때를 적는다 — 아침에 80%, 오후에 100%를 알렸으면 오후 것이 오후 기간에 이어지게 */
+export const stampPlanKey = (key: string, now: Date) => key.replace(PLAN_KEY, (all, window: string, unknown: string, _at: string, ratio: string) => (unknown ? `plan:${window}:?${now.getTime()}:${ratio}` : all))
 
 /** 지난 기간의 알림 키는 버린다 (저장해 둔 키가 끝없이 늘지 않게) */
 export function pruneAlertKeys(keys: Iterable<string>, now: Date) {
   return [...keys].filter((key) => {
     const plan = PLAN_KEY.exec(key)
-    if (plan) return Number(plan[2]) + PLAN_RESET_SLACK_MS > now.getTime()
+    if (plan) {
+      const at = Number(plan[3])
+      // 초기화 시각을 모르는 키는 진짜 시각이 올 수 있는 동안(창 길이) 남긴다
+      return plan[2] ? isSameDay(at, now) || at + planWindowMs(plan[1]) > now.getTime() : at + PLAN_RESET_SLACK_MS > now.getTime()
+    }
     const [period, start] = key.split(':')
     return BUDGET_PERIODS.includes(period as BudgetPeriod) && Number(start) === periodStart(period as BudgetPeriod, now)
   })

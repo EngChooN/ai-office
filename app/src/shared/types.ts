@@ -15,6 +15,7 @@ import type { CancelSentResult, LiveSteps, SentItem, SentRef, WorkSteps } from '
 import type { SecretaryAskResult } from './secretaryQueue'
 import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress'
 import type { PlanHoldState } from './planHold'
+import type { OfficeNotice } from './officeNotice'
 import type { SuggestState } from './suggest'
 import type { ChangeSummary } from './changeSummary'
 import type { ChatTargetPreview, TaskThreadPage } from './taskThread'
@@ -1372,6 +1373,8 @@ export interface OfficeSnapshot {
   codexUsageNote?: CodexUsageNote
   /** 플랜 한도가 높아 보류 중인 일 (옛 main이면 없을 수 있다) */
   planHold?: PlanHoldState
+  /** 대표에게 알린 앱 안내의 최근 기록, 오래된 것부터 (옛 main이거나 아직 없으면 없다) */
+  notices?: OfficeNotice[]
   /** 회사 자금 잔액 (원) */
   funds: number
   shop: ShopState
