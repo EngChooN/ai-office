@@ -149,6 +149,8 @@ class StaffBrowser {
   device: BrowserDevice | null = null
   /** 중계하는 탭의 세션 */
   page: string | null = null
+  /** 탭에 붙는 일 (마지막 것) */
+  showing: Promise<void> = Promise.resolve()
   frameSize = { width: 0, height: 0 }
   selectNode: string | null = null
   isStarting = false
@@ -970,8 +972,9 @@ export class BrowserLive {
     b.view = await mux.attach('view', (msg) => this.onView(b, msg))
     await this.viewCall(b, 'Target.setDiscoverTargets', { discover: true })
     if (b.place === 'window') await this.viewCall(b, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true })
-    const first = b.tabs[0]
-    if (first && !b.activeId) await this.show(b, first.id)
+    // 탭 소식을 듣고 이미 붙기 시작했어도 다 붙은 뒤에 켜진 것으로 친다 — 그 전의 주소 이동은 버려진다
+    const first = b.activeId ?? b.tabs[0]?.id
+    if (first) await this.show(b, first)
   }
 
   /** 앱이 끄는 것 (옮기기 포함) */
@@ -1091,8 +1094,14 @@ export class BrowserLive {
     return b.page ? this.viewCall(b, method, params, b.page).catch(() => null) : Promise.resolve(null)
   }
 
+  /** 이 탭을 보여 준다. 이미 붙는 중이거나 그사이 다른 탭으로 옮겼으면 그것까지 기다린다 */
   private async show(b: StaffBrowser, targetId: string) {
-    if (b.activeId === targetId || !b.tabs.some((t) => t.id === targetId)) return
+    if (b.activeId !== targetId && b.tabs.some((t) => t.id === targetId)) b.showing = this.attachTab(b, targetId)
+    let last: Promise<void> | null = null
+    while (last !== b.showing) await (last = b.showing)
+  }
+
+  private async attachTab(b: StaffBrowser, targetId: string) {
     if (b.page) {
       this.stopCast(b)
       this.viewCall(b, 'Target.detachFromTarget', { sessionId: b.page }).catch(() => {})

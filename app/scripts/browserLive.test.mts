@@ -275,8 +275,8 @@ test('배율 키: 맥 ⌘·윈도우 Ctrl과 + − 0, 끝에서는 멈춘다', (
   assert.deepEqual([nextZoom(1, 'in'), nextZoom(1, 'out'), nextZoom(1.75, 'reset'), nextZoom(3, 'in'), nextZoom(0.25, 'out')], [1.1, 0.9, 1, 3, 0.25])
 })
 
-/** 가짜 크롬 프로그램: 탭 하나가 있는 것처럼 답하고 받은 명령을 파일에 적는다 */
-function fakeChrome() {
+/** 가짜 크롬 프로그램: 탭 하나가 있는 것처럼 답하고 받은 명령을 파일에 적는다. attachMs면 탭에 붙는 답이 늦다 */
+function fakeChrome(attachMs = 0) {
   const exe = path.join(userData, 'fake-chrome.mjs')
   const log = path.join(userData, 'fake-chrome.log')
   fs.writeFileSync(log, '')
@@ -298,7 +298,9 @@ fs.createReadStream('', { fd: 3 }).on('data', (d) => {
     if (m.method === 'Target.attachToTarget') send({ method: 'Target.attachedToTarget', sessionId: m.sessionId, params: { sessionId: 's' + n, targetInfo: { type: 'page', targetId: 'T1' } } })
     if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId: m.sessionId, params: { targetInfo: { targetId: 'T1', type: 'page', title: '', url: 'about:blank' } } })
     // 진짜 크롬처럼 소식을 먼저, 답을 나중에
-    send({ id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n, cookies: [], result: { value: null } } })
+    const answer = { id: m.id, sessionId: m.sessionId, result: { sessionId: 's' + n, targetId: 'T1', cookies: [], result: { value: null } } }
+    if (${attachMs} && m.method === 'Target.attachToTarget') setTimeout(send, ${attachMs}, answer)
+    else send(answer)
   }
 })
 `,
@@ -346,6 +348,24 @@ test('직접 열기: 꺼져 있으면 켜서 대표가 먼저 쓰고, 켜져 있
     live.dispose()
   }
 })
+
+for (const [name, folder] of [['끔', 'cold-own'], ['켬', path.join('browser', '_shared', 'profile')]]) {
+  test(`켠 직후 주소 이동: 탭에 붙는 답이 늦어도 버리지 않는다 (로그인 같이 쓰기 ${name})`, { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
+    const { exe, sent } = fakeChrome(150)
+    const profile = path.join(userData, folder)
+    fs.mkdirSync(profile, { recursive: true })
+    const live = new BrowserLive({ changed() {}, frame() {}, select() {}, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }, () => exe)
+    try {
+      assert.equal(await live.start('room:a'), 'ok')
+      await live.nav('room:a', { to: 'url', url: 'https://example.com/' })
+      for (let i = 0; i < 100 && !sent().some((m) => m.method === 'Page.navigate'); i++) await new Promise((r) => setTimeout(r, 20))
+      assert.deepEqual(sent().filter((m) => m.method === 'Page.navigate').map((m) => m.params?.url), ['https://example.com/'])
+    } finally {
+      await live.remove('room:a')
+      live.dispose()
+    }
+  })
+}
 
 test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘기면 앞 도구는 떨어지며, 닫으면 자기 브라우저로 돌아간다', { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
   const { exe, sent } = fakeChrome()

@@ -409,11 +409,8 @@ test('진짜 크롬: 공용 로그인으로 방 둘과 직원이 동시에 켜�
     // 드물게 실패한 적이 있다 — 다시 나오면 그때 모습을 남긴다
     if (!(await ok())) assert.fail(`${what} ${JSON.stringify([live.states(), asked.slice(-6)])}`)
   }
-  /** 탭이 준비되면 옮긴다 (준비 전의 이동은 버려진다) */
-  const go = async (id: string, to: string, viewer?: string) => {
-    await until('탭 준비', () => (live as unknown as { browsers: Map<string, { page: string | null }> }).browsers.get(id)?.page)
-    await live.nav(id, { to: 'url', url: base + to }, viewer)
-  }
+  /** 켜기가 끝났으면 바로 옮길 수 있다 */
+  const go = (id: string, to: string, viewer?: string) => live.nav(id, { to: 'url', url: base + to }, viewer)
   const text = async (id: string) => (await live.capture(id))?.text ?? ''
   try {
     const size = { width: 900, height: 700, scale: 1 }
