@@ -343,15 +343,16 @@ export class BrowserLive {
     if (!this.exe()) return 'noChrome'
     try {
       const b = this.browsers.get(staffId) ?? this.create(staffId)
-      // 켜지거나 꺼지는 중이면 끝난 뒤에 본다
+      // 켜지거나 꺼지는 중이면 끝난 뒤에 본다. 다른 브라우저를 옮기느라 끄는 것은 이 줄(work)에 서지 않는다
       await b.work
+      await b.closing
       // 열려 있는 방 브라우저를 다른 화면에서 다시 열어도 직원의 차례를 끊지 않는다
       if (b.chrome && b.isOpen) return 'ok'
       const profile = this.hooks.claimProfile(staffId)
       if (!profile || this.isProfileHeld(b, profile)) return 'busy'
       if (b.chrome && b.profile !== profile) await this.queue(b, () => this.stop(b))
       b.profile = profile
-      await this.ensure(b)
+      await this.turnOn(b)
       if (b.chrome) b.isOpen = true
       this.hold(b, viewer)
       return b.chrome ? 'ok' : 'failed'
@@ -375,7 +376,8 @@ export class BrowserLive {
    * isChange: 화면이 바뀔 수 있는 조작인가 — 내려 보기만 했으면 직원이 하던 일을 그대로 잇는다
    */
   private hold(b: StaffBrowser, viewer: string, isChange = true) {
-    if (!b.chrome || !b.isOpen) return
+    // 꺼지는 중인 것을 쥐면 꺼진 뒤에도 직원이 막힌다 (옮기는 중이면 다시 켜진다)
+    if (!b.chrome || !b.isOpen || (b.closing && !b.isStarting)) return
     const isFromStaff = b.owner === 'staff'
     const isMoved = b.controller !== viewer
     b.owner = 'user'
@@ -866,6 +868,12 @@ export class BrowserLive {
     })
   }
 
+  /** 켜져 있는 것을 확인하고 돌아온다. 켠 직후 다른 브라우저를 옮기느라 다시 꺼지기 시작했으면 또 켠다 */
+  private async turnOn(b: StaffBrowser) {
+    do await this.ensure(b)
+    while (b.closing)
+  }
+
   /** 직원 도구가 열쇠를 들고 왔다 */
   private async open(token: string) {
     const own = [...this.browsers.values()].find((x) => x.token === token && !x.isRoom)
@@ -880,12 +888,17 @@ export class BrowserLive {
     else {
       // 공용 로그인을 앱 밖 크롬이 쓰는 중이면 붙이지 않는다
       if (!this.hooks.claimProfile(staffId)) return null
-      await this.ensure(b)
+      await this.turnOn(b)
     }
     const mux = b.mux
     if (!mux || !canSit()) return null
     if (b.idleTimer) clearTimeout(b.idleTimer)
     return (peer: WsPeer) => {
+      // 받아들이는 사이 꺼졌다 — 끊으면 도구가 다시 붙으러 온다
+      if (b.mux !== mux) {
+        peer.close()
+        return { onText() {}, onClose() {} }
+      }
       // 손님 자리가 만들어질 때까지 온 명령은 모아 둔다
       const early: CdpMsg[] = []
       let handle: MuxHandle | null = null
