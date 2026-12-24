@@ -151,7 +151,7 @@ async function team() {
 function fakeLive(open: string[] = []) {
   const calls: string[] = []
   const note = (name: string) => (id: string) => void calls.push(`${name} ${id}`)
-  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, isInUse: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), noteSecretAsk: note('secret'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null }
+  const live = { isRoomOpen: (id: string) => open.includes(id), isUserControlling: () => false, isInUse: () => false, needsTurn: () => false, blockedBy: () => null, waitTurn: async () => 'free', leaveRooms: note('leave'), noteSecretAsk: note('secret'), yieldTurn: note('yield'), remove: async () => {}, capture: async () => null, endpoint: () => null, canAttach: () => false, isSharedOpen: () => false }
   return { live, calls }
 }
 
@@ -250,8 +250,8 @@ test('add_task로 만든 카드: 화면이 온 말을 저장해 두고 맡은 �
   assert.equal(gotScreen(b), true)
 })
 
-test('방 브라우저 로그인 폴더: 방 전용 칸, 공용 로그인이면 직원과 하나를 나눠 쓰고 닫으면 놓는다 · 방을 지우면 끈다', async () => {
-  const { tm, a } = await team()
+test('방 브라우저 로그인 폴더: 방 전용 칸, 공용 로그인이면 다른 방·직원과 하나를 동시에 나눠 쓴다 · 방을 지우면 끈다', async () => {
+  const { tm, a, b } = await team()
   const removed: string[] = []
   let held = ''
   const fake = fakeLive()
@@ -264,10 +264,17 @@ test('방 브라우저 로그인 폴더: 방 전용 칸, 공용 로그인이면 
   const shared = path.join(userData, 'browser', '_shared', 'profile')
   assert.equal(office.claimBrowserProfile(`room:${tm.id}`), shared)
   held = `room:${tm.id}`
-  assert.equal(office.claimBrowserProfile(a), null) // 대표가 방에서 쓰는 중
+  // 대표가 방에서 쓰는 중이어도 다른 방과 직원이 함께 켠다
+  assert.deepEqual([office.claimBrowserProfile('room:'), office.claimBrowserProfile(a)], [shared, shared])
   held = ''
-  office.roomBrowserClosed(`room:${tm.id}`)
-  assert.equal(office.claimBrowserProfile(a), shared)
+  // 앱 밖 크롬으로 쓰는 직원이 있으면 (일하는 중) 같은 폴더를 열지 않는다
+  const lock = (office as unknown as { browserLock: { claim(id: string): boolean; release(id: string): void } }).browserLock
+  office.instruct(b, '일')
+  await flush()
+  assert.ok(lock.claim(b))
+  assert.equal(office.claimBrowserProfile(`room:${tm.id}`), null)
+  lock.release(b)
+  assert.equal(office.claimBrowserProfile(`room:${tm.id}`), shared)
   office.deleteTeam(tm.id)
   assert.deepEqual(removed, [`room:${tm.id}`])
 })
@@ -333,19 +340,28 @@ test('방 브라우저와 상관없는 일은 그대로: 열기 전에 시작한
   assert.deepEqual([a, b, c].map((id) => office.roomBrowserOf(id)), [null, null, null])
 })
 
-test('공용 로그인을 방 브라우저가 쥐고 있어도, 그 방 일을 받은 직원에게는 브라우저 도구가 붙는다', { skip: !findNpx() && 'npx 없음' }, async () => {
+test('공용 로그인으로 방 브라우저를 켜 두어도, 그 방 일을 받은 직원과 다른 일을 하는 직원 모두에게 브라우저 도구가 붙는다. 앱 밖 크롬이면 한 명만', { skip: !findNpx() && 'npx 없음' }, async () => {
   const { tm, a, b } = await team()
   const roomId = `room:${tm.id}`
-  office.browserLive = Object.assign(fakeLive([roomId]).live, { endpoint: () => 'ws://127.0.0.1:1/key' }) as never
+  let isInside = true
+  office.browserLive = Object.assign(fakeLive([roomId]).live, { endpoint: () => (isInside ? 'ws://127.0.0.1:1/key' : null), canAttach: () => isInside, isSharedOpen: () => true }) as never
   office.updateSettings({ sharedBrowserLogin: true })
   assert.ok(office.claimBrowserProfile(roomId))
   for (const id of [a, b]) office.setEquipment(id, { ...snap().staff.find((s) => s.id === id)!.equipment, mcpServers: ['office-browser'] })
   await settle()
-  // 방과 상관없는 일이면 예전처럼 못 쓴다
   office.instruct(b, '패널에서 시킨 일')
   say('@정리드 신청해 줘', tm.id)
   await flush()
-  assert.deepEqual([rt(a).mcp.includes('office-browser'), rt(b).mcp.includes('office-browser')], [true, false])
+  assert.deepEqual([rt(a).mcp.includes('office-browser'), rt(b).mcp.includes('office-browser')], [true, true])
+  // 연결 주소가 없으면 켜 둔 공용 크롬과 같은 폴더를 열지 않는다
+  rt(b).result('끝')
+  await settle()
+  isInside = false
+  ;(office as unknown as { manager: { restart(id: string): void } }).manager.restart(b)
+  office.instruct(b, '한 번 더')
+  await flush()
+  assert.equal(rt(b).mcp.includes('office-browser'), false)
+  isInside = true
   // 도구 없이 연 세션도 그 방 일을 받으면 다시 열어 붙인다
   rt(b).result('끝')
   await settle()

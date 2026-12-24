@@ -8,7 +8,7 @@
 - 현재 앱은 `--user-data-dir`로 직원 전용 프로필을 쓰고, 한 번 로그인하면 유지됩니다. README도 이 프로필이 기본으로 "persistent profile like a regular browser"라고 설명합니다. 옵션 표에는 "If not specified, a temporary directory will be created."라고도 적혀 있어 서로 어긋나므로, 앱은 경로를 직접 지정합니다.
 
 ## 위험 (문서에서 확인된 것 + 구조상 따라오는 것)
-- 문서 확인: "A persistent profile can only be used by one browser instance at a time" — 같은 프로필을 동시에 쓰면 충돌합니다. 그래서 공용 로그인 모드는 한 번에 한 직원만 브라우저를 붙입니다.
+- 문서 확인: "A persistent profile can only be used by one browser instance at a time" — 같은 프로필을 동시에 쓰면 충돌합니다. 그래서 공용 로그인 모드는 앱이 크롬을 하나만 켜고 방·직원마다 창을 나눠 줍니다(`browserLive/share.ts`). 앱 밖 크롬을 쓰는 PC(연결 주소 없음)에서는 한 번에 한 직원만 붙입니다.
 - 구조상 위험(문서 인용 아님): 내 크롬에 직접 붙으면 직원이 내 모든 로그인·쿠키·패스키로 열린 사이트(메일, 은행 등)에 접근할 수 있습니다. 현재처럼 이동·클릭·입력마다 결재를 받아도 범위가 전부 열립니다. 이것이 지금 프로필을 나눠 둔 이유입니다.
 - `--allowed-origins` 등 도메인 제한은 문서에 "does not serve as a security boundary"라고 되어 있어 안전장치로 믿을 수 없습니다.
 

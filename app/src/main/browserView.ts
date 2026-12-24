@@ -47,6 +47,7 @@ export function registerBrowserView(office: Office, win: () => BrowserWindow | n
     select: (select, viewer) => (viewer === PC_VIEWER ? send('browserView:onSelect', select) : phone.select(select, viewer)),
     mask: maskShot,
     claimProfile: (id) => office.claimBrowserProfile(id),
+    isWorking: (id) => office.isStaffWorking(id),
     roomOf: (id) => office.roomBrowserOf(id),
     roomClosed: (id) => office.roomBrowserClosed(id),
     askOf: (id) => office.browserAskOf(id),

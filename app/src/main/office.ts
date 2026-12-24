@@ -596,8 +596,6 @@ export class Office extends EventEmitter<{
       browserBlockedNote: (id) => {
         if (!this.browserBlocked.has(id)) return null
         const holder = this.browserLock.holder()
-        const room = roomOfBrowser(holder ?? '')
-        if (room !== null) return t('browserView.room.sharedBusy', { room: this.roomLabel(room) })
         return t('staff.browser.sharedBusy', { name: (holder && this.hired.get(holder)?.name) || t('staff.browser.someone') })
       },
       // 서비스 연결의 '보내기 전에 항상 물어보기' — 장비로 허용한 도구여도, 자동 결재여도 늘 대표에게 묻는다
@@ -626,14 +624,13 @@ export class Office extends EventEmitter<{
             // 기본 장비 '브라우저': 직원별 프로필로 Playwright MCP를 붙인다 (실행 환경이 없으면 빼고 연다)
             if (name === BROWSER_EQUIPMENT) {
               const isShared = this.settings.sharedBrowserLogin === true
-              // 공용 로그인: 한 번에 한 직원만 (같은 프로필을 크롬 둘이 열 수 없다)
               this.browserBlocked.delete(id)
-              // 방 브라우저로 하는 일이면 로그인 폴더를 잡지 않는다 — 폴더는 방이 쥐고, 도구는 차례가 오면 그 크롬에 붙는다
+              // 방 브라우저로 하는 일이면 도구는 차례가 오면 그 크롬에 붙는다
               const isInRoom = this.roomBrowserOf(id) !== null
               // 쥔 직원은 일이 끝나도 세션(=크롬)을 열어 둔 채 락을 들고 있다. 쉬는 중이면 지금 닫고 바로 넘겨받는다 (#22)
               const holder = isShared && !isInRoom ? this.browserLock.holder() : null
               if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserInUse(holder)) this.manager.restart(holder)
-              if (isShared && !isInRoom && !this.browserLock.claim(id)) {
+              if (isShared && !isInRoom && !this.takeSharedLogin(id)) {
                 this.browserBlocked.add(id)
                 // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다). 대표가 직접 조작 중이면 건드리지 않는다
                 if (holder && !this.isBrowserInUse(holder)) this.manager.restart(holder)
@@ -4088,11 +4085,15 @@ export class Office extends EventEmitter<{
     return lines.join('\n')
   }
 
-  /** 공용 브라우저 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
-  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserInUse(id) || (this.browserLive?.isRoomOpen(id) ?? false))
+  /** 앱 밖 크롬의 공용 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
+  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserInUse(id))
   private browserBlocked = new Set<string>()
   /** 앱 안 브라우저 (index.ts가 붙인다. 없으면 직원 도구가 예전처럼 바깥 창을 띄운다) */
   browserLive: BrowserLive | null = null
+  /** 직원이 지금 일하는 중인가 */
+  isStaffWorking(id: string) {
+    return this.manager.isWorking(id)
+  }
   private isBrowserHeld(id?: string) {
     return this.browserLive?.isUserControlling(id) ?? false
   }
@@ -4100,7 +4101,18 @@ export class Office extends EventEmitter<{
   private isBrowserInUse(id: string) {
     return this.browserLive?.isInUse(id) ?? false
   }
-  /** 대표가 직원·방 브라우저를 직접 열 때 쓸 로그인 폴더. 공용 로그인을 다른 직원이 쓰는 중이면 null (쉬는 직원 것은 넘겨받는다) */
+  /**
+   * 이 직원의 도구가 공용 로그인을 써도 되나. 앱이 띄우는 크롬은 여럿이 창을 나눠 쓰므로 앱 밖 크롬만 없으면 되고,
+   * 앱 밖 크롬을 쓸 때만(연결 주소 없음) 폴더를 혼자 잡는다 — 같은 폴더를 크롬 둘이 열 수 없다
+   */
+  private takeSharedLogin(id: string): boolean {
+    const live = this.browserLive
+    if (!live?.canAttach()) return !live?.isSharedOpen() && this.browserLock.claim(id)
+    if (!this.browserLock.isFree(id)) return false
+    this.browserLock.release(id)
+    return true
+  }
+  /** 직원·방 브라우저를 앱이 켤 때 쓸 로그인 폴더. 공용 로그인을 다른 직원이 앱 밖 크롬으로 쓰는 중이면 null (쉬는 직원 것은 닫고 켠다) */
   claimBrowserProfile(id: string): string | null {
     const room = roomOfBrowser(id)
     if (room === null ? !this.hired.has(id) : !roomExists(room, [...this.teams.values()], [...this.labs.values()], [...this.chatGroups.values()])) throw new Error('unknown staff')
@@ -4108,7 +4120,7 @@ export class Office extends EventEmitter<{
     if (isShared) {
       const holder = this.browserLock.holder()
       if (holder && holder !== id && !this.isBrowserInUse(holder) && !this.manager.isWorking(holder)) this.manager.restart(holder)
-      if (!this.browserLock.claim(id)) return null
+      if (!this.browserLock.isFree(id)) return null
     }
     const profile = browserProfilePath(app.getPath('userData'), room === null ? id : roomBrowserFolder(room), isShared)
     fs.mkdirSync(profile, { recursive: true })
@@ -4121,9 +4133,8 @@ export class Office extends EventEmitter<{
     return this.decide(askId, false, '', t('browserView.staff.handedBack'))
   }
 
-  /** 방 브라우저가 닫혔다 — 직원들은 자기 브라우저로 돌아가고, 공용 로그인을 쓰고 있었으면 놓는다 */
+  /** 방 브라우저가 닫혔다 — 직원들은 자기 브라우저로 돌아간다 */
   roomBrowserClosed(id: string) {
-    this.browserLock.release(id)
     for (const [chatId, browserId] of this.roomBrowserChats) if (browserId === id) this.roomBrowserChats.delete(chatId)
   }
   private dropRoomBrowser(room: string) {

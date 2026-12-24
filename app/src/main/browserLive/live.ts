@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { keepCookieCopy } from './cookieCopy.ts'
-import type { BrowserDevice, BrowserDialog, BrowserElement, BrowserFrame, BrowserInput, BrowserLook, BrowserNav, BrowserOpened, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
+import type { BrowserDevice, BrowserDialog, BrowserElement, BrowserFrame, BrowserInput, BrowserLook, BrowserMoved, BrowserNav, BrowserOpened, BrowserPageEntry, BrowserSelect, BrowserTab, BrowserTabAction, BrowserTyping, BrowserViewState, PaneSize } from '../../shared/browserView.ts'
 import { isRoomBrowser, nextZoom, ownDevice, PC_VIEWER, toWebUrl, type RoomScreenPage } from '../../shared/browserView.ts'
 import { findChrome, launchChrome, type Chrome } from './chrome.ts'
 import { elementScript, readElement } from './element.ts'
@@ -10,12 +10,13 @@ import { OutsideWatch } from './outsideWatch.ts'
 import { fixedSize, pageFit, pageMetrics } from './pageFit.ts'
 import { pageInfo, readPage, roomScreenScript, type MaskBox, type PageRead } from './roomScreen.ts'
 import { RoomTurn, type Wait } from './roomTurn.ts'
+import { isSharedProfile, SharedChromes } from './share.ts'
 import { readTouch, watchCommands, type Touch } from './touchWatch.ts'
 import { createWsGate, type WsGate, type WsPeer } from './wsGate.ts'
 
 // 단체방마다 하나씩 방 브라우저도 둔다: 보낸 말에 그 화면을 함께 싣고(capture), 그 말로 일하는 직원들이 차례대로 조작한다 (roomTurn.ts).
 // 직원 도구는 늘 자기 열쇠로 들어오고, 방 브라우저를 쓰는 일이면 문(open)에서 방 크롬에 붙인다. 차례를 쥔 한 명만 붙는다
-// 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다.
+// 직원마다 크롬 하나: 직원 도구(Playwright MCP)와 앱의 오른쪽 칸이 같은 크롬을 본다. 공용 로그인이면 크롬 하나를 창으로 나눠 쓴다 (share.ts)
 // 중계 그림은 받는 대로 화면에 넘기고 파일·기록에 남기지 않는다. 보는 곳(이 PC 창·휴대폰)은 여럿일 수 있고, 조작은 한 곳에서만 한다
 
 /** 직원 도구가 떨어지고 아무도 안 보면 이만큼 뒤에 크롬을 끈다 */
@@ -48,8 +49,10 @@ export interface BrowserLiveHooks {
   select(select: BrowserSelect, viewer: string): void
   /** 그림에서 입력칸 자리를 가리고 직원에게 보낼 크기로 만든다. 못 하면 null */
   mask(jpeg: Buffer, boxes: MaskBox[]): Buffer | null
-  /** 대표가 직접 열 때 쓸 로그인 폴더. 지금 다른 직원이 쓰는 중이면 null */
+  /** 대표가 직접 열 때 쓸 로그인 폴더. 다른 직원이 앱 밖 크롬으로 쓰는 중이면 null */
   claimProfile(staffId: string): string | null
+  /** 이 직원이 지금 일하는 중인가 (없으면 그렇다고 본다) */
+  isWorking?(staffId: string): boolean
   /** 이 직원이 지금 하는 일이 쓰는 방 브라우저. 없으면 null */
   roomOf(staffId: string): string | null
   /** 방 브라우저가 닫혔다 */
@@ -174,6 +177,7 @@ export class BrowserLive {
   private readonly hooks: BrowserLiveHooks
   private readonly exe: () => string | null
   private readonly gate: WsGate
+  private readonly shared = new SharedChromes()
   private browsers = new Map<string, StaffBrowser>()
   /** 보는 곳마다 지금 보는 직원과 칸 크기 */
   private viewers = new Map<string, { staffId: string; size: PaneSize }>()
@@ -187,6 +191,16 @@ export class BrowserLive {
     this.exe = exe
     this.holdMs = holdMs
     this.gate = createWsGate((token) => this.open(token))
+  }
+
+  /** 앱이 띄운 크롬에 직원 도구를 붙일 수 있나 (endpoint가 주소를 준다) */
+  canAttach(): boolean {
+    return this.exe() !== null && this.gate.url('') !== null
+  }
+
+  /** 공용 로그인 폴더로 켜 둔 크롬이 있나 */
+  isSharedOpen(): boolean {
+    return [...this.browsers.values()].some((b) => (b.chrome || b.isStarting) && isSharedProfile(b.profile))
   }
 
   /** 직원 도구가 붙을 주소. 크롬이 없거나 문이 안 열렸으면 null (예전처럼 도구가 바깥 창을 띄운다). 크롬은 처음 붙을 때 켠다 */
@@ -565,11 +579,15 @@ export class BrowserLive {
     if (next) this.startCast(next)
   }
 
-  async move(staffId: string, place: BrowserViewState['place']) {
+  async move(staffId: string, place: BrowserViewState['place']): Promise<BrowserMoved> {
     const b = this.browsers.get(staffId)
-    if (!b?.chrome || b.place === place) return
+    if (!b?.chrome || b.place === place) return 'ok'
+    // 공용 로그인: 옮기려면 크롬을 다시 켜야 해서 함께 쓰는 화면도 모두 꺼진다 — 쓰는 곳이 있으면 옮기지 않는다
+    const others = isSharedProfile(b.profile) ? [...this.browsers.values()].filter((x) => x !== b && x.profile === b.profile && (x.chrome || x.isStarting)) : []
+    if (others.some((x) => !this.isSpare(x))) return 'busy'
     // 옮기는 동안만 막는다. 꺼낸 창은 실제로 만질 때 다시 막힌다 (touchedOutside)
     if (place === 'window') this.hold(b, PC_VIEWER)
+    await Promise.all(others.map((x) => this.queue(x, () => this.stop(x))))
     await this.queue(b, async () => {
       if (!b.chrome || !b.mux) return
       const urls = b.tabs.map((t) => t.url).filter((u) => /^https?:/.test(u))
@@ -585,7 +603,8 @@ export class BrowserLive {
         // 페이지를 새로 열어 쓰던 내용은 남지 않는다
         b.isTyped = b.isActed = b.isGuarded = false
         await this.launch(b)
-        const mux = b.mux as CdpMux
+        const mux = b.mux as CdpMux | null
+        if (!mux) return
         if (session.length) await mux.call('Storage.setCookies', { cookies: session }).catch(() => {})
         const blank = b.tabs.map((t) => t.id)
         for (const url of urls) await mux.call('Target.createTarget', { url })
@@ -602,6 +621,14 @@ export class BrowserLive {
         this.changed()
       }
     })
+    // 다시 켜는 사이 다른 브라우저가 먼저 켰으면 그쪽 자리를 따라간다
+    return !b.chrome || b.place === place ? 'ok' : 'busy'
+  }
+
+  /** 꺼도 되는 브라우저인가: 닫아 둔 방, 쉬는 직원의 것. 대표가 보거나 쓰는 중이면 아니다 */
+  private isSpare(b: StaffBrowser) {
+    if (b.isStarting || b.owner === 'user' || (b.isRoom && b.isOpen) || this.isWatched(b)) return false
+    return !b.seat || (!b.isRoom && this.hooks.isWorking?.(b.staffId) === false)
   }
 
   async nav(staffId: string, nav: BrowserNav, viewer = PC_VIEWER) {
@@ -794,8 +821,9 @@ export class BrowserLive {
     return next
   }
 
-  /** 같은 로그인 폴더(공용 로그인)를 대표가 다른 화면에서 쓰거나 방 브라우저로 열어 두었나 */
+  /** 같은 로그인 폴더를 대표가 다른 화면에서 쓰거나 방 브라우저로 열어 두었나. 공용 로그인은 크롬 하나를 나눠 쓰므로 겹치지 않는다 */
   private isProfileHeld(b: StaffBrowser, profile: string) {
+    if (isSharedProfile(profile)) return false
     return [...this.browsers.values()].some((x) => x !== b && x.profile === profile && x.chrome && (this.isHeldByUser(x) || (x.isRoom && x.isOpen)))
   }
 
@@ -803,9 +831,9 @@ export class BrowserLive {
   private ensure(b: StaffBrowser) {
     return this.queue(b, async () => {
       if (b.chrome) return
-      // 공용 로그인: 같은 폴더를 크롬 둘이 열 수 없다. 대표가 조작 중인 크롬은 빼앗지 않는다
+      // 같은 폴더를 크롬 둘이 열 수 없다. 대표가 조작 중인 크롬은 빼앗지 않는다
       if (this.isProfileHeld(b, b.profile)) throw new Error('profile in use')
-      for (const other of this.browsers.values()) if (other !== b && other.profile === b.profile && other.chrome) await this.stop(other)
+      if (!isSharedProfile(b.profile)) for (const other of this.browsers.values()) if (other !== b && other.profile === b.profile && other.chrome) await this.stop(other)
       b.isStarting = true
       b.place = 'inside'
       b.zoom = 1
@@ -832,7 +860,7 @@ export class BrowserLive {
     if (!canSit()) return null
     if (room) await b.work
     else {
-      // 방 브라우저로 일하던 세션은 공용 로그인을 잡지 않은 채 열렸을 수 있다
+      // 공용 로그인을 앱 밖 크롬이 쓰는 중이면 붙이지 않는다
       if (!this.hooks.claimProfile(staffId)) return null
       await this.ensure(b)
     }
@@ -881,18 +909,27 @@ export class BrowserLive {
   private async launch(b: StaffBrowser) {
     const exe = this.exe()
     if (!exe) throw new Error('no chrome')
-    keepCookieCopy(b.profile)
+    const { profile } = b
     const mux: CdpMux = new CdpMux((msg) => chrome.send(msg), this.hooks.lockedMessage)
-    const chrome: Chrome = launchChrome({
-      exe,
-      profile: b.profile,
-      isHeadless: b.place === 'inside',
-      onMessage: (msg) => mux.receive(msg),
+    const isHeadless = b.place === 'inside'
+    const start = (on: { onMessage: (msg: CdpMsg) => void; onExit: () => void }) => {
+      keepCookieCopy(profile)
+      return launchChrome({ exe, profile, isHeadless, ...on })
+    }
+    const on = {
+      onMessage: (msg: CdpMsg) => mux.receive(msg),
       onExit: () => {
         mux.dispose()
         if (b.mux === mux) this.gone(b)
       },
-    })
+    }
+    let chrome: Chrome
+    if (isSharedProfile(profile)) {
+      const joined = await this.shared.join(profile, isHeadless, { launch: start, ...on })
+      // 다른 브라우저가 바깥 창으로 꺼내 둔 크롬이면 여기도 바깥 창으로 열린다
+      b.place = joined.isHeadless ? 'inside' : 'window'
+      chrome = joined
+    } else chrome = start(on)
     b.chrome = chrome
     b.mux = mux
     mux.setLocked(b.owner === 'user')
@@ -1031,6 +1068,8 @@ export class BrowserLive {
     if (!r || b.activeId !== targetId) return
     b.page = r.sessionId
     void this.page(b, 'Page.enable')
+    // 크롬 하나에 창이 여럿이면 하나만 앞이다 — 뒤의 창도 앞에 있는 것처럼 움직이게
+    if (b.place === 'inside' && isSharedProfile(b.profile)) void this.page(b, 'Emulation.setFocusEmulationEnabled', { enabled: true })
     this.interceptFiles(b)
     this.startCast(b)
     this.changed()

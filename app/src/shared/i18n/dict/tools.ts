@@ -151,10 +151,10 @@ export default {
   },
   'equip.browser.shared.label': { ko: '모든 직원이 같은 로그인 쓰기', en: 'Share one login across all staff', ja: '全スタッフで同じログインを使う', zh: '所有员工共用同一个登录' },
   'equip.browser.shared.desc': {
-    ko: '켜면 한 직원이 로그인한 사이트를 다른 직원도 이어 써요. 한 번에 한 직원만 브라우저를 쓸 수 있고, 기존 직원별 로그인은 그대로 남아요.',
-    en: 'When on, a site one staff member signed in to is also signed in for the others. Only one staff member can use the browser at a time, and existing per-staff logins are kept.',
-    ja: 'オンにすると、あるスタッフがログインしたサイトを他のスタッフも続けて使えます。ブラウザは一度に1人しか使えず、これまでのスタッフ別ログインはそのまま残ります。',
-    zh: '开启后，一名员工登录过的网站，其他员工也可直接沿用。同一时间只有一名员工能使用浏览器，原有的各员工登录会保留。',
+    ko: '켜면 한 직원이 로그인한 사이트를 다른 직원도 이어 써요. 여러 방과 직원이 브라우저를 동시에 켤 수 있고, 기존 직원별 로그인은 그대로 남아요.',
+    en: 'When on, a site one staff member signed in to is also signed in for the others. Several rooms and staff can have browsers open at the same time, and existing per-staff logins are kept.',
+    ja: 'オンにすると、あるスタッフがログインしたサイトを他のスタッフも続けて使えます。複数のルームやスタッフが同時にブラウザを開け、これまでのスタッフ別ログインはそのまま残ります。',
+    zh: '开启后，一名员工登录过的网站，其他员工也可直接沿用。多个群聊和员工可以同时打开浏览器，原有的各员工登录会保留。',
   },
   'staff.browser.guide': {
     ko: '브라우저 도구(mcp__office-browser__*)로 너만 쓰는 크롬 창을 다룰 수 있다. 페이지 이동·클릭·입력은 대표 결재를 거친다. 스크린샷은 {dir} 폴더에 저장되니, 보고에 화면을 붙일 때는 그 파일 경로로 report_image를 쓴다.',

@@ -238,7 +238,8 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
 
 async function moveBrowser(staffId: string, place: BrowserViewState['place']) {
   if (place === 'window' && !(await askConfirm({ title: t('browserView.popOut.title'), desc: t('browserView.popOut.desc'), confirmLabel: t('browserView.popOut.ok') }))) return
-  await window.officeBrowser?.move(staffId, place).catch(() => showToast({ kind: 'err', title: t('browserView.failed') }))
+  const moved = await window.officeBrowser?.move(staffId, place).catch(() => 'failed' as const)
+  if (moved === 'busy' || moved === 'failed') showToast({ kind: 'err', title: t(moved === 'busy' ? 'browserView.moveBusy' : 'browserView.failed') })
 }
 
 function ToolRow({ staffId, state, width, canExpand, isFull }: { staffId: string; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean }) {

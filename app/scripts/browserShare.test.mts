@@ -1,0 +1,274 @@
+// 공용 로그인: 크롬 하나를 방·직원마다 창으로 나눠 쓰기 — 탭이 섞이지 않고, 하나를 닫아도 나머지는 산다 (실행: npm test)
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { test } from 'node:test'
+const { ChromeShare, isSharedProfile, SharedChromes } = await import('../src/main/browserLive/share.ts')
+const { BrowserLive } = await import('../src/main/browserLive/live.ts')
+const { findChrome } = await import('../src/main/browserLive/chrome.ts')
+type Msg = import('../src/main/browserLive/mux.ts').CdpMsg
+type Hooks = ConstructorParameters<typeof BrowserLive>[0]
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-share-'))
+process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }))
+const tick = () => new Promise((r) => setTimeout(r, 5))
+
+/** 가짜 크롬: 탭과 창만 흉내 낸다 */
+async function setup() {
+  const sent: Msg[] = []
+  const windows = new Map<string, number>()
+  let n = 0
+  const event = (method: string, params: object, sessionId?: string) => share.receive({ method, params, ...(sessionId ? { sessionId } : {}) } as Msg)
+  const page = (targetId: string, more = {}) => ({ targetInfo: { targetId, type: 'page', url: `https://x/${targetId}`, title: '', ...more } })
+  const share = new ChromeShare(
+    (m) => {
+      sent.push(m)
+      const p = m.params ?? {}
+      const answer = (result: object) => queueMicrotask(() => share.receive({ id: m.id, result, ...(m.sessionId ? { sessionId: m.sessionId } : {}) }))
+      if (m.method === 'Target.setDiscoverTargets' && !m.sessionId) {
+        windows.set('first', 1)
+        event('Target.targetCreated', page('first'))
+      } else if (m.method === 'Target.createTarget') {
+        const targetId = `new${++n}`
+        windows.set(targetId, p.newWindow ? 100 + n : 1)
+        event('Target.targetCreated', page(targetId))
+        return answer({ targetId })
+      } else if (m.method === 'Target.closeTarget') queueMicrotask(() => event('Target.targetDestroyed', { targetId: p.targetId }))
+      else if (m.method === 'Target.attachToBrowserTarget') return answer({ sessionId: `root${++n}` })
+      else if (m.method === 'Target.getTargets') return answer({ targetInfos: [...windows.keys()].map((id) => page(id).targetInfo).concat([{ targetId: 'sw', type: 'service_worker', url: 'https://b/sw.js', title: '' }]) })
+      else if (m.method === 'Browser.getWindowForTarget') return answer({ windowId: windows.get(p.targetId) })
+      answer({})
+    },
+    { isHeadless: true, downloads: path.join(dir, 'in'), userDownloads: path.join(dir, 'user') },
+  )
+  const enter = async () => {
+    const got: Msg[] = []
+    const link = await share.join((m) => got.push(m))
+    await tick()
+    let id = 0
+    const ask = async (method: string, params?: object, sessionId?: string) => {
+      const mine = ++id
+      link.send({ id: mine, method, ...(params ? { params } : {}), ...(sessionId ? { sessionId } : {}) } as Msg)
+      await tick()
+      return got.find((m) => m.id === mine)!
+    }
+    const root = (await ask('Target.attachToBrowserTarget')).result.sessionId as string
+    const tabs = async () => ((await ask('Target.getTargets', {}, root)).result.targetInfos as { targetId: string }[]).map((t) => t.targetId)
+    return { got, link, ask, root, tabs }
+  }
+  return { share, sent, windows, event, page, enter }
+}
+
+test('나눠 쓰기: 목록·소식·조작 어디에도 남의 탭이 나오지 않는다', async () => {
+  const { sent, event, page, enter } = await setup()
+  const a = await enter()
+  const b = await enter()
+  assert.equal(sent.find((m) => m.method === 'Target.createTarget')?.params?.newWindow, true, '두 번째는 새 창')
+  assert.deepEqual([await a.tabs(), await b.tabs()], [['first'], ['new2']])
+  // 조작
+  for (const [method, params] of [
+    ['Target.attachToTarget', { targetId: 'new2', flatten: true }],
+    ['Target.closeTarget', { targetId: 'new2' }],
+    ['Target.activateTarget', { targetId: 'new2' }],
+    ['Target.getTargetInfo', { targetId: 'new2' }],
+    ['Target.detachFromTarget', { sessionId: b.root }],
+    ['Browser.setWindowBounds', { windowId: 101, bounds: {} }],
+    ['Browser.close', {}],
+    ['Target.createBrowserContext', {}],
+    ['Tracing.start', {}],
+    ['SystemInfo.getProcessInfo', {}],
+  ] as const) {
+    const was = sent.length
+    assert.ok((await a.ask(method, params, a.root)).error, method)
+    assert.equal(sent.length, was, `${method}는 크롬까지 가지 않는다`)
+  }
+  assert.ok((await a.ask('Target.getTargets', {}, b.root)).error, '남의 세션으로 부르기')
+  // 소식
+  const was = a.got.length
+  event('Target.targetInfoChanged', page('new2'), a.root)
+  event('Target.targetDestroyed', { targetId: 'new2' }, a.root)
+  event('Target.attachedToTarget', { sessionId: 'spy', waitingForDebugger: true, ...page('new2') }, a.root)
+  event('Target.attachedToTarget', { sessionId: 'spy2', targetInfo: { type: 'service_worker', targetId: 'sw' } }, a.root)
+  event('Page.loadEventFired', {}, 'spy')
+  assert.equal(a.got.length, was)
+  // 남의 탭에 저절로 붙은 것은 멈춘 채 두지 않고 뗀다
+  assert.ok(sent.some((m) => m.method === 'Runtime.runIfWaitingForDebugger' && m.sessionId === 'spy'))
+  assert.ok(sent.some((m) => m.method === 'Target.detachFromTarget' && m.params?.sessionId === 'spy'))
+  event('Target.targetInfoChanged', page('first'), a.root)
+  assert.equal(a.got.length, was + 1, '내 탭 소식은 온다')
+})
+
+test('새 탭의 주인: 연 탭 → 시킨 쪽 → 같은 창. 모르면 아무에게도 보이지 않는다', async () => {
+  const { windows, event, page, enter } = await setup()
+  const a = await enter()
+  const b = await enter()
+  const appear = async (id: string, windowId: number, more = {}) => {
+    windows.set(id, windowId)
+    event('Target.targetCreated', page(id, more))
+    event('Target.targetCreated', page(id, more), a.root)
+    event('Target.targetCreated', page(id, more), b.root)
+    await tick()
+    return [a, b].map((r) => r.got.some((m) => m.method === 'Target.targetCreated' && m.params?.targetInfo.targetId === id))
+  }
+  assert.deepEqual(await appear('popup', 7, { openerId: 'new2' }), [false, true])
+  assert.deepEqual(await appear('cmdT', 1), [true, false])
+  assert.deepEqual(await appear('stranger', 999), [false, false])
+  // 둘이 동시에 새 탭을 열어도
+  const made = await Promise.all([a.ask('Target.createTarget', { url: 'u' }, a.root), b.ask('Target.createTarget', { url: 'u' }, b.root)])
+  assert.deepEqual([await a.tabs(), await b.tabs()], [['first', 'cmdT', made[0].result.targetId], ['new2', 'popup', made[1].result.targetId]])
+})
+
+test('떠나기: 자기 탭만 닫고, 내려받은 파일은 주인에게만 간다', async () => {
+  const { share, sent, event, enter } = await setup()
+  const a = await enter()
+  const b = await enter()
+  const c = await enter()
+  const [aDir, bDir] = [path.join(dir, 'a'), path.join(dir, 'b')]
+  for (const [r, downloadPath] of [[a, aDir], [b, bDir]] as const) await r.ask('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath, eventsEnabled: true }, r.root)
+  assert.equal(sent.filter((m) => m.method === 'Browser.setDownloadBehavior').length, 1, '크롬에는 한 번만 정한다')
+  const download = (guid: string, frameId: string) => {
+    fs.writeFileSync(path.join(dir, 'in', guid), guid)
+    event('Browser.downloadWillBegin', { guid, frameId, url: 'u', suggestedFilename: '../표.csv' })
+    event('Browser.downloadProgress', { guid, state: 'completed', filePath: 'x' })
+  }
+  const files = (r: typeof a) => r.got.filter((m) => m.method?.startsWith('Browser.download')).map((m) => [m.sessionId, m.params?.guid, m.params?.filePath])
+  const [cTab] = await c.tabs()
+  download('g1', 'first')
+  download('g2', cTab)
+  download('g3', cTab)
+  assert.deepEqual([files(a), files(b), files(c)], [[[a.root, 'g1', undefined], [a.root, 'g1', path.join(aDir, 'g1')]], [], []])
+  // 직원 도구가 없는 브라우저의 것은 대표의 내려받기 폴더에 제 이름으로
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'user')).sort(), ['표 (1).csv', '표.csv'].sort())
+  await a.link.leave()
+  assert.deepEqual(sent.filter((m) => m.method === 'Target.closeTarget').map((m) => m.params?.targetId), ['first'])
+  assert.equal(share.size, 2)
+  assert.deepEqual(await c.tabs(), [cTab])
+})
+
+test('켜고 끄기: 크롬은 하나만 켜고, 마지막이 떠날 때 끈다. 저절로 꺼지면 모두에게 알린다', async () => {
+  const chromes = new SharedChromes()
+  let [launched, closed] = [0, 0]
+  const exits: string[] = []
+  let die = () => {}
+  const launch = ({ onMessage, onExit }: { onMessage: (m: Msg) => void; onExit: () => void }) => {
+    launched++
+    die = onExit
+    return { send: (m: Msg) => queueMicrotask(() => onMessage({ id: m.id, result: { targetId: 't' + m.id } })), drop() {}, close: async () => (closed++, onExit()) }
+  }
+  const join = (name: string, isHeadless = true) => chromes.join('/x/_shared/profile', isHeadless, { launch, onMessage() {}, onExit: () => void exits.push(name) })
+  const [a, b] = await Promise.all([join('a'), join('b', false)])
+  assert.deepEqual([launched, b.isHeadless], [1, true])
+  await a.close()
+  assert.deepEqual([closed, exits], [0, ['a']])
+  await b.close()
+  assert.deepEqual([closed, exits], [1, ['a', 'b']])
+  await Promise.all([join('c'), join('d')])
+  assert.equal(launched, 2)
+  die()
+  assert.deepEqual(exits, ['a', 'b', 'c', 'd'])
+  assert.ok(isSharedProfile(path.join('/u', 'browser', '_shared', 'profile')) && !isSharedProfile(path.join('/u', 'browser', 'a', 'profile')))
+})
+
+const REAL = findChrome()
+test('진짜 크롬: 공용 로그인으로 방 둘과 직원이 동시에 켜지고, 로그인은 같이 쓰되 탭·글·화면은 섞이지 않는다', { skip: !REAL && '크롬 없음', timeout: 90_000 }, async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/login') res.setHeader('set-cookie', 'who=boss; Max-Age=9999')
+    res.setHeader('content-type', 'text/html; charset=utf-8')
+    res.end(`<title>${req.url}</title><input autofocus><p>${req.headers.cookie ?? '로그인 전'}</p><script>addEventListener('click', () => open('/popup', '_blank', 'noopener'))</script>`)
+  })
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const profile = path.join(dir, 'browser', '_shared', 'profile')
+  fs.mkdirSync(profile, { recursive: true })
+  const frames = new Set<string>()
+  const hooks: Hooks = { changed() {}, frame: (f) => void frames.add(f.staffId), select() {}, mask: (j) => j, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }
+  const live = new BrowserLive(hooks, () => REAL, 100)
+  const [A, B] = ['room:a', 'room:b']
+  const urls = (id: string) => live.states().find((s) => s.staffId === id)?.tabs.map((x) => x.url.replace(base, ''))
+  const until = async (what: string, ok: () => unknown) => {
+    for (let i = 0; i < 200 && !(await ok()); i++) await new Promise((r) => setTimeout(r, 50))
+    assert.ok(await ok(), what)
+  }
+  /** 탭이 준비되면 옮긴다 (준비 전의 이동은 버려진다) */
+  const go = async (id: string, to: string, viewer?: string) => {
+    await until('탭 준비', () => (live as unknown as { browsers: Map<string, { page: string | null }> }).browsers.get(id)?.page)
+    await live.nav(id, { to: 'url', url: base + to }, viewer)
+  }
+  const text = async (id: string) => (await live.capture(id))?.text ?? ''
+  try {
+    const size = { width: 900, height: 700, scale: 1 }
+    live.watch(A, size)
+    live.watch(B, size, 'phone:1')
+    assert.deepEqual(await Promise.all([live.start(A), live.start(B, 'phone:1')]), ['ok', 'ok'])
+    await go(A, '/login')
+    await until('방 A 이동', () => urls(A)?.[0] === '/login')
+    await go(B, '/b', 'phone:1')
+    await until('방 B 이동', () => urls(B)?.[0] === '/b')
+    assert.deepEqual([urls(A), urls(B)], [['/login'], ['/b']])
+    await until('두 화면이 함께 중계된다', () => frames.has(A) && frames.has(B))
+    await until('로그인을 같이 쓴다', async () => (await text(B)).includes('who=boss'))
+    // 글은 각자 자기 칸에
+    live.input(A, { kind: 'text', text: '에이' })
+    live.input(B, { kind: 'text', text: '비' }, 'phone:1')
+    const value = async (id: string, viewer: string) => {
+      const b = (live as unknown as { browsers: Map<string, unknown> }).browsers.get(id)
+      const r = await (live as unknown as { page(b: unknown, m: string, p: object): Promise<{ result: { value: string } }> }).page(b, 'Runtime.evaluate', { expression: 'document.querySelector("input").value', returnByValue: true })
+      return viewer && r?.result.value
+    }
+    await until('글이 섞이지 않는다', async () => (await value(A, 'pc')) === '에이' && (await value(B, 'phone:1')) === '비')
+    // 방 B에서 열린 새 탭은 방 B에만
+    for (const type of ['down', 'up'] as const) live.input(B, { kind: 'mouse', type, x: 0.5, y: 0.8, button: 'left', buttons: type === 'down' ? 1 : 0, clicks: 1, modifiers: 0 }, 'phone:1')
+    await until('새 탭', () => urls(B)?.length === 2 && urls(B)?.includes('/popup'))
+    assert.equal(urls(A)?.length, 1)
+
+    // 직원 도구: 붙어서 볼 수 있는 탭은 자기 것뿐이다
+    await until('문', () => live.endpoint('s1', profile))
+    const ws = new WebSocket(live.endpoint('s1', profile)!)
+    await new Promise((resolve, reject) => ((ws.onopen = resolve), (ws.onerror = reject)))
+    const got: Msg[] = []
+    ws.onmessage = (e) => got.push(JSON.parse(String(e.data)) as Msg)
+    let id = 0
+    const ask = async (method: string, params = {}) => {
+      const mine = ++id
+      ws.send(JSON.stringify({ id: mine, method, params }))
+      await until(method, () => got.some((m) => m.id === mine))
+      return got.find((m) => m.id === mine)!
+    }
+    await ask('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true })
+    const seen = () => got.filter((m) => m.method === 'Target.attachedToTarget').map((m) => m.params?.targetInfo.url)
+    assert.deepEqual(seen(), ['about:blank'])
+    const bTab = live.states().find((s) => s.staffId === B)!.tabs[0].id
+    assert.ok((await ask('Target.closeTarget', { targetId: bTab })).error)
+    assert.ok((await ask('Target.attachToTarget', { targetId: bTab, flatten: true })).error)
+    assert.equal((await ask('Target.getTargets')).result.targetInfos.length, 1)
+    // 직원이 붙어 있어도 방의 새 탭이 멈추지 않는다
+    await live.tab(A, { do: 'new' })
+    await go(A, '/second')
+    await until('방 A의 새 탭', () => urls(A)?.includes('/second'))
+    assert.equal(seen().length, 1)
+
+    // 함께 쓰는 동안에는 바깥 창으로 옮기지 않는다
+    assert.equal(await live.move(A, 'window'), 'busy')
+    // 한 방을 닫아도 다른 방과 직원은 그대로
+    await live.remove(A)
+    assert.equal(urls(A), undefined)
+    assert.deepEqual(urls(B)?.length, 2)
+    assert.equal(ws.readyState, WebSocket.OPEN)
+    await go(B, '/still', 'phone:1')
+    await until('방 B는 계속 움직인다', () => urls(B)?.includes('/still'))
+    // 다시 켜도 로그인이 남아 있다
+    ws.close()
+    await live.remove(B)
+    await live.remove('s1')
+    assert.equal(await live.start(A), 'ok')
+    await go(A, '/again')
+    await until('로그인이 남아 있다', async () => (await text(A)).includes('who=boss'))
+  } finally {
+    for (const id of [A, B, 's1']) await live.remove(id)
+    live.dispose()
+    server.close()
+  }
+})

@@ -197,7 +197,7 @@ export function createRemoteBrowser(bridge: Bridge, h: RemoteBrowserHandlers): R
       give: async (staffId, askId) => void (await press('give', staffId, ...(askId === undefined ? [] : [askId]))),
       close: async (staffId) => void (await press('close', staffId)),
       // 바깥 창으로 꺼내기는 PC에서만 (화면에도 버튼이 없다)
-      move: async () => {},
+      move: async () => 'ok' as const,
       nav: async (staffId, nav) => void (await press('nav', staffId, nav)),
       tab: async (staffId, action) => void (await press('tab', staffId, action)),
       history: async (staffId) => ((await press('history', staffId)) as Awaited<ReturnType<OfficeBrowserApi['history']>>) ?? [],

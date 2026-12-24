@@ -4,6 +4,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { McpConfig } from '../shared/customMcp.ts'
 import { t } from '../shared/i18n/index.ts'
+import { SHARED_FOLDER } from './browserLive/share.ts'
 import { IS_WINDOWS, toolEnv } from './platform'
 
 // 브라우저 장비: 직원 전용 크롬 창(Playwright MCP)을 세션에 붙인다. 대표의 크롬·로그인과는 프로필을 나눈다
@@ -66,22 +67,26 @@ export function browserProfileDir(staffId: string) {
 
 /** 브라우저 프로필 폴더 — 기본은 직원별(browser/<staffId>/profile), 공용 로그인을 켜면 모두가 browser/_shared/profile 하나를 쓴다 */
 export function browserProfilePath(userData: string, staffId: string, isShared: boolean) {
-  return path.join(userData, 'browser', isShared ? '_shared' : staffId, 'profile')
+  return path.join(userData, 'browser', isShared ? SHARED_FOLDER : staffId, 'profile')
 }
 
 /** 방 브라우저의 폴더 이름. 방 값의 ':'는 윈도우 폴더 이름에 쓸 수 없다 */
 export const roomBrowserFolder = (room: string) => `_room-${room.replace(/[^\w-]/g, '_') || 'all'}`
 
 /**
- * 공용 프로필 사용 중 표시 (메모리에만). 크롬은 같은 프로필을 동시에 못 열어서 한 번에 한 직원만 붙인다.
+ * 앱 밖 크롬(직원 도구가 스스로 띄운 창)의 공용 프로필 사용 중 표시 (메모리에만). 크롬은 같은 프로필을 동시에 못 열어서 한 번에 한 직원만 붙인다.
+ * 앱이 띄우는 크롬은 하나를 창으로 나눠 쓰므로 잡지 않고, 비어 있는지만 본다 (browserLive/share.ts).
  * 사용 중 직원의 세션이 닫혀 있으면(isAlive=false) 놓은 것으로 보고 다음 직원이 넘겨받는다
  */
 export function createBrowserLock(isAlive: (staffId: string) => boolean = () => true) {
   let holder: string | null = null
+  const isFree = (staffId: string) => !holder || holder === staffId || !isAlive(holder)
   return {
+    /** 다른 직원이 쓰는 중이 아닌가 (잡지는 않는다) */
+    isFree,
     /** 잡았으면 true, 다른 직원이 쓰는 중이면 false */
     claim(staffId: string): boolean {
-      if (holder && holder !== staffId && isAlive(holder)) return false
+      if (!isFree(staffId)) return false
       holder = staffId
       return true
     },

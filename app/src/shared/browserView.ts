@@ -52,7 +52,9 @@ export type BrowserLook = { set: 'zoom'; to: ZoomStep } | { set: 'device'; to: B
 /** 고르지 않았을 때의 화면 크기: 휴대폰에서 직접 조작하면 휴대폰 너비로 그린다 */
 export const ownDevice = (viewer: string | null): BrowserDevice => (viewer?.startsWith('phone:') ? 'mobile' : 'desktop')
 
-/** 대표가 직접 열기의 결과. busy: 공용 로그인을 다른 직원이 쓰는 중 */
+/** 옮기기의 결과. busy: 같은 로그인을 쓰는 다른 브라우저가 켜져 있어 못 옮긴다 */
+export type BrowserMoved = 'ok' | 'busy'
+/** 대표가 직접 열기의 결과. busy: 공용 로그인을 다른 직원이 앱 밖 크롬으로 쓰는 중 */
 export type BrowserOpened = 'ok' | 'busy' | 'noChrome' | 'failed'
 
 export interface BrowserViewState {
@@ -176,7 +178,7 @@ export interface OfficeBrowserApi {
   /** 방 브라우저 닫기: 화면 전달·직원 조작이 모두 끝난다 */
   close(staffId: string): Promise<void>
   /** 바깥 창으로 꺼내기 / 앱 안으로 가져오기 */
-  move(staffId: string, place: BrowserViewState['place']): Promise<void>
+  move(staffId: string, place: BrowserViewState['place']): Promise<BrowserMoved>
   nav(staffId: string, nav: BrowserNav): Promise<void>
   tab(staffId: string, action: BrowserTabAction): Promise<void>
   /** 화면 배율·크기 바꾸기 */
