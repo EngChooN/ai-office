@@ -51,12 +51,8 @@ const CREATE_WAIT_MS = 3000
 const STRAY_CLOSE_MS = 10_000
 /** 내려받기를 시작한 틀의 주인을 기다리는 최대 시간 */
 const FRAME_WAIT_MS = 2000
-/** 새 창을 열 만한 누르기를 하고 그 창이 나타날 때까지 보는 최대 시간 */
+/** 새 창으로 열겠다는 소식 뒤 그 창이 나타날 때까지 보는 최대 시간 */
 const NEW_WINDOW_MS = 3000
-const SHIFT = 8
-/** Shift를 누른 채 누르기·Enter. 링크면 새 창으로 열린다 */
-const isShiftOpen = (method: string, { type, key, modifiers }: Params) =>
-  (modifiers & SHIFT) !== 0 && ((method === 'Input.dispatchMouseEvent' && type === 'mouseReleased') || (method === 'Input.dispatchKeyEvent' && key === 'Enter' && type !== 'keyUp'))
 /** 주인을 끝내 모르는 파일을 두는 곳 (browser/_shared/downloads 안) */
 const UNKNOWN_FOLDER = 'unknown'
 
@@ -69,9 +65,17 @@ interface Room {
   windows: Set<number>
   /** 내려받은 파일을 받을 곳. 정하지 않았으면 이 PC의 내려받기 폴더 */
   download: { root: string; dir: string; isNamed: boolean; hasEvents: boolean } | null
-  /** 방금 새 창으로 열겠다고 한 주소 → 때. 빈 주소는 Shift+누르기만 본 것 */
-  opening: Map<string, number>
+  /** 방금 새 창으로 열겠다고 한 주소들. 창 하나가 나타나면 하나를 쓴다 */
+  opening: Opening[]
 }
+
+interface Opening {
+  url: string
+  at: number
+  /** 같은 탭에 세션이 여럿 붙어 있으면 한 번 누른 소식이 세션마다 온다 */
+  sessionId: string
+}
+const isFresh = (o: Opening) => Date.now() - o.at < NEW_WINDOW_MS
 
 interface Call {
   room: Room | null
@@ -125,8 +129,6 @@ export class ChromeShare {
   /** 틀(iframe) → 주인. 떠난 브라우저의 것도 남겨 둔다 (늦게 온 파일을 남에게 주지 않게) */
   private frames = new Map<string, Room>()
   private hasLeft = false
-  /** 크롬이 받는 곳: 앱 폴더에 모으기(true), 평소 자리(false). null이면 아직 정하지 않았다 */
-  private isCatching: boolean | null = null
   private isGone = false
   private started: Promise<unknown> | null = null
 
@@ -140,7 +142,7 @@ export class ChromeShare {
   }
 
   async join(deliver: (msg: CdpMsg) => void): Promise<RoomLink> {
-    const room: Room = { deliver, roots: new Set(), sessions: new Set(), windows: new Set(), download: null, opening: new Map() }
+    const room: Room = { deliver, roots: new Set(), sessions: new Set(), windows: new Set(), download: null, opening: [] }
     this.rooms.add(room)
     try {
       // 처음 켤 때 열리는 빈 탭은 처음 들어온 브라우저 것이다 (ownerOf)
@@ -168,7 +170,7 @@ export class ChromeShare {
       }
     }
     // 새 창의 주인을 찾는 단서라 세워 두지 않고 바로 적는다
-    if (msg.method === 'Page.frameRequestedNavigation' && msg.params?.disposition === 'newWindow') this.roomOf.get(msg.sessionId ?? '')?.opening.set(msg.params.url, Date.now())
+    if (msg.method === 'Page.frameRequestedNavigation' && msg.params?.disposition === 'newWindow') this.noteOpening(msg.sessionId ?? '', msg.params.url)
     if (this.held) return void this.held.push(msg)
     this.route(msg)
   }
@@ -244,7 +246,6 @@ export class ChromeShare {
       this.creating++
       params = this.newTab(params ?? {})
     }
-    if (isShiftOpen(method, params ?? {})) room.opening.set('', Date.now())
     const n = ++this.nextId
     this.calls.set(n, { room, id, method })
     this.write({ ...msg, id: n, ...(params ? { params } : {}) })
@@ -277,7 +278,6 @@ export class ChromeShare {
     this.hasLeft = true
     for (const [sid, r] of this.roomOf) if (r === room) this.roomOf.delete(sid)
     for (const [id, call] of this.calls) if (call.room === room && call.method !== 'Target.createTarget') this.calls.delete(id)
-    this.catchFiles()
   }
 
   // ── 크롬에게서 ────────────────────────────────
@@ -290,6 +290,7 @@ export class ChromeShare {
       this.held = [msg]
       void this.ownerOf(info).then((owner) => {
         if (!this.owners.has(info.targetId)) this.owners.set(info.targetId, owner)
+        if (owner) this.useOpening(owner, info.url)
         const waiting = this.held ?? []
         this.held = null
         // 다시 풀다가 또 모르는 탭이 나오면 나머지는 그 뒤에 선다
@@ -360,7 +361,7 @@ export class ChromeShare {
   /**
    * 새로 나타난 탭의 주인: 연 탭의 주인 → 새 탭을 시킨 브라우저 → 같은 창에 있는 탭의 주인(바깥 창에서 대표가 ⌘T) → 방금 새 창을 연 브라우저 → 혼자 쓰는 중이면 그 브라우저.
    * 로그인 팝업은 새 창·noopener·남의 사이트 틀에서 열려도 크롬이 연 탭(openerId)을 알려 준다.
-   * Shift+누르기로 새 창에 연 링크만 알려 주지 않는다 (openedBy) */
+   * Shift+누르기로 새 창에 연 링크만 알려 주지 않아 주소로 찾는다 (openedBy). 남의 사이트 틀 안의 것은 주소도 알려 주지 않아 여럿이 쓰는 중이면 모른다고 한다 */
   private async ownerOf({ targetId, openerId, url }: Params): Promise<Room | null> {
     const opener = openerId && this.owners.get(openerId)
     if (opener) return opener
@@ -377,15 +378,28 @@ export class ChromeShare {
     return this.openedBy(url) ?? (this.rooms.size === 1 ? [...this.rooms][0] : null)
   }
 
-  /** 방금 이 주소를 새 창으로 연 브라우저. 둘 이상이면 가릴 수 없어 모른다고 한다 */
+  /** 방금 바로 이 주소를 새 창으로 연 브라우저. 둘 이상이면 가릴 수 없어 모른다고 한다 */
   private openedBy(url = ''): Room | null {
     // 대표가 바깥 창에서 연 빈 창(⌘N)은 링크로 연 것이 아니다
     if (!/^https?:/.test(url)) return null
-    const by = (key: string) => [...this.rooms].filter((r) => Date.now() - (r.opening.get(key) ?? 0) < NEW_WINDOW_MS)
-    // 남의 사이트 틀 안의 링크는 크롬이 주소를 알려 주지 않는다 — 누른 것만 보고 가린다
-    const exact = by(url)
-    const found = exact.length ? exact : by('')
+    const found = [...this.rooms].filter((r) => r.opening.some((o) => o.url === url && isFresh(o)))
     return found.length === 1 ? found[0] : null
+  }
+
+  private noteOpening(sessionId: string, url: string) {
+    const room = this.roomOf.get(sessionId)
+    if (room) room.opening = [...room.opening.filter(isFresh), { url, at: Date.now(), sessionId }]
+  }
+
+  /** 창이 나타났으니 그 주소의 근거를 하나 지운다 (세션마다 하나씩). 남겨 두면 같은 주소의 다른 창까지 붙는다 */
+  private useOpening(room: Room, url: string) {
+    const used = new Set<string>()
+    room.opening = room.opening.filter((o) => {
+      if (!isFresh(o)) return false
+      if (o.url !== url || used.has(o.sessionId)) return true
+      used.add(o.sessionId)
+      return false
+    })
   }
 
   private createsDone(): Promise<void> {
@@ -421,17 +435,12 @@ export class ChromeShare {
   private setDownload(room: Room, { behavior, downloadPath, eventsEnabled }: Params, root: string) {
     const isKept = (behavior === 'allow' || behavior === 'allowAndName') && downloadPath
     room.download = isKept ? { root, dir: downloadPath, isNamed: behavior === 'allow', hasEvents: eventsEnabled === true } : null
-    this.catchFiles()
   }
 
+  /** 받을 곳을 정한 방이 없어도 앱이 받는다 — 크롬이 평소 자리에 받으면 어디에 두었는지 알려 주지 않을 때가 있어 주인 모르는 파일을 옮기지 못한다 */
   private catchFiles() {
-    // 정한 방이 없으면 크롬이 평소 자리에 받게 두고 소식만 듣는다 — 주인 모르는 파일은 다 받은 뒤 옮긴다 (fileMoved).
-    // 받는 중인 파일이 있으면 끝날 때까지 소식을 들어야 제자리로 옮긴다
-    const isNeeded = [...this.rooms].some((r) => r.download) || (this.isCatching === true && this.files.size > 0)
-    if (isNeeded === this.isCatching) return
-    this.isCatching = isNeeded
-    if (isNeeded) fs.mkdirSync(this.o.downloads, { recursive: true })
-    this.tell('Browser.setDownloadBehavior', isNeeded ? { behavior: 'allowAndName', downloadPath: this.o.downloads, eventsEnabled: true } : { behavior: 'default', eventsEnabled: true })
+    fs.mkdirSync(this.o.downloads, { recursive: true })
+    this.tell('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath: this.o.downloads, eventsEnabled: true })
   }
 
   private fileStarted(params: Params) {
@@ -516,14 +525,12 @@ export class ChromeShare {
       const from: string | undefined = isCaught ? caught : params.filePath
       // 주인을 모르거나 받는 사이 주인이 떠난 파일은 대표의 내려받기 폴더에 섞지 않고 앱 폴더에 제 이름으로 남겨 둔다
       const dir = room ? (to?.dir ?? this.o.userDownloads) : path.join(this.o.downloads, UNKNOWN_FOLDER)
-      // 크롬이 평소 자리에 받은 산 브라우저의 파일은 그대로 둔다
+      // 앱이 받지 않은 산 브라우저의 파일은 그대로 둔다
       filePath = from && (isCaught || !room) ? moveFile(from, dir, to && !to.isNamed ? params.guid : file.name) : from
     }
     const { filePath: _from, ...rest } = params
     this.tellFile(file.room, 'Browser.downloadProgress', { ...rest, ...(filePath ? { filePath } : {}) })
-    if (params.state === 'inProgress') return
-    this.files.delete(params.guid)
-    if (!this.isGone) this.catchFiles()
+    if (params.state !== 'inProgress') this.files.delete(params.guid)
   }
 
   private tellFile(room: Room | null, method: string, params: Params) {
@@ -538,8 +545,7 @@ function moveFile(from: string, dir: string, name: string): string {
     const to = path.join(dir, i ? `${base} (${i})${ext}` : name)
     try {
       fs.mkdirSync(dir, { recursive: true })
-      // 같은 이름을 덮지 않는다. 다른 디스크로도 옮길 수 있게 복사한 뒤 지운다
-      fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL)
+      placeFile(from, to)
       fs.rmSync(from, { force: true })
       return to
     } catch (e) {
@@ -547,6 +553,16 @@ function moveFile(from: string, dir: string, name: string): string {
     }
   }
   return from
+}
+
+/** 같은 이름을 덮지 않는다. 큰 파일에 앱이 멈추지 않게 이름만 옮겨 달고, 다른 디스크면 복사한다 */
+function placeFile(from: string, to: string) {
+  try {
+    fs.linkSync(from, to)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw e
+    fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL)
+  }
 }
 
 interface Open {
