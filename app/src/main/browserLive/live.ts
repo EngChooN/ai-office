@@ -134,6 +134,8 @@ class StaffBrowser {
   isGuarded = false
   /** 바깥 창에서 만지는지 듣는 세션 → 탭, 틀이면 그 틀이 든 페이지의 세션(페이지면 자기), 듣기 준비가 끝났는지 */
   watched = new Map<string, { tabId: string; root: string; isReady: boolean }>()
+  /** 앱이 끄는 중 */
+  closing: Promise<void> | null = null
   /** 바깥 창의 주소·탭을 누가 바꿨는지. 앱 안 화면이면 null */
   outside: OutsideWatch | null = null
   /** 대표가 파일을 고르는 중 */
@@ -582,47 +584,61 @@ export class BrowserLive {
   async move(staffId: string, place: BrowserViewState['place']): Promise<BrowserMoved> {
     const b = this.browsers.get(staffId)
     if (!b?.chrome || b.place === place) return 'ok'
-    // 공용 로그인: 옮기려면 크롬을 다시 켜야 해서 함께 쓰는 화면도 모두 꺼진다 — 쓰는 곳이 있으면 옮기지 않는다
-    const others = isSharedProfile(b.profile) ? [...this.browsers.values()].filter((x) => x !== b && x.profile === b.profile && (x.chrome || x.isStarting)) : []
-    if (others.some((x) => !this.isSpare(x))) return 'busy'
+    if (this.sharers(b).some((x) => !this.isSpare(x))) return 'busy'
     // 옮기는 동안만 막는다. 꺼낸 창은 실제로 만질 때 다시 막힌다 (touchedOutside)
     if (place === 'window') this.hold(b, PC_VIEWER)
-    await Promise.all(others.map((x) => this.queue(x, () => this.stop(x))))
-    await this.queue(b, async () => {
-      if (!b.chrome || !b.mux) return
-      const urls = b.tabs.map((t) => t.url).filter((u) => /^https?:/.test(u))
-      const activeUrl = b.tabs.find((t) => t.id === b.activeId)?.url
-      // 창을 닫으면 사라지는 로그인 쿠키(만료 없는 것)만 메모리로 옮겨 싣는다. 나머지는 폴더에 남아 있다
-      const { cookies } = (await b.mux.call('Storage.getCookies')) as { cookies: Record<string, unknown>[] }
-      const session = cookies.filter((c) => c.session === true).map(({ size: _s, session: _n, expires: _e, ...c }) => c)
-      b.isStarting = true
-      this.changed()
-      try {
-        await this.shut(b)
-        b.place = place
-        // 페이지를 새로 열어 쓰던 내용은 남지 않는다
-        b.isTyped = b.isActed = b.isGuarded = false
-        await this.launch(b)
-        const mux = b.mux as CdpMux | null
-        if (!mux) return
-        if (session.length) await mux.call('Storage.setCookies', { cookies: session }).catch(() => {})
-        const blank = b.tabs.map((t) => t.id)
-        for (const url of urls) await mux.call('Target.createTarget', { url })
-        if (urls.length) for (const id of blank) await mux.call('Target.closeTarget', { targetId: id }).catch(() => {})
-        const back = b.tabs.find((t) => t.url === activeUrl)
-        if (back) await this.show(b, back.id)
-      } finally {
-        b.isStarting = false
-        // 이제 만지는지 알 수 있다 — 다시 시간으로 센다 (바깥 창에서 들을 수 없는 탭은 settle이 가린다)
-        if (b.owner === 'user') {
-          if (b.place === 'inside') b.isPinned = b.isDeaf = false
-          this.touch(b)
-        }
-        this.changed()
-      }
+    await this.queue(b, () => {
+      const { profile } = b
+      if (!isSharedProfile(profile)) return this.reopen(b, place)
+      // 다른 방 켜기와 겹칠 수 있다 — 아무도 드나들지 못하게 세운 뒤 다시 보고, 못 옮기면 아무 탭도 닫지 않는다
+      return this.shared.alone(profile, async () => {
+        const others = this.sharers(b)
+        if (others.some((x) => !this.isSpare(x))) return void (b.owner === 'user' && this.touch(b))
+        await Promise.all(others.map((x) => this.stop(x, true)))
+        await this.reopen(b, place, true)
+      })
     })
-    // 다시 켜는 사이 다른 브라우저가 먼저 켰으면 그쪽 자리를 따라간다
     return !b.chrome || b.place === place ? 'ok' : 'busy'
+  }
+
+  /** 공용 로그인 크롬을 함께 쓰는 다른 브라우저. 옮기려면 크롬을 다시 켜야 해서 이 화면들도 모두 꺼진다 */
+  private sharers(b: StaffBrowser) {
+    return isSharedProfile(b.profile) ? [...this.browsers.values()].filter((x) => x !== b && x.profile === b.profile && (x.chrome || x.isStarting)) : []
+  }
+
+  /** 크롬을 끄고 다른 자리에 다시 켜서 보던 탭을 연다 */
+  private async reopen(b: StaffBrowser, place: BrowserViewState['place'], isInLine = false) {
+    if (!b.chrome || !b.mux) return
+    const urls = b.tabs.map((t) => t.url).filter((u) => /^https?:/.test(u))
+    const activeUrl = b.tabs.find((t) => t.id === b.activeId)?.url
+    // 창을 닫으면 사라지는 로그인 쿠키(만료 없는 것)만 메모리로 옮겨 싣는다. 나머지는 폴더에 남아 있다
+    const { cookies } = (await b.mux.call('Storage.getCookies')) as { cookies: Record<string, unknown>[] }
+    const session = cookies.filter((c) => c.session === true).map(({ size: _s, session: _n, expires: _e, ...c }) => c)
+    b.isStarting = true
+    this.changed()
+    try {
+      await this.shut(b, isInLine)
+      b.place = place
+      // 페이지를 새로 열어 쓰던 내용은 남지 않는다
+      b.isTyped = b.isActed = b.isGuarded = false
+      await this.launch(b, isInLine)
+      const mux = b.mux as CdpMux | null
+      if (!mux) return
+      if (session.length) await mux.call('Storage.setCookies', { cookies: session }).catch(() => {})
+      const blank = b.tabs.map((t) => t.id)
+      for (const url of urls) await mux.call('Target.createTarget', { url })
+      if (urls.length) for (const id of blank) await mux.call('Target.closeTarget', { targetId: id }).catch(() => {})
+      const back = b.tabs.find((t) => t.url === activeUrl)
+      if (back) await this.show(b, back.id)
+    } finally {
+      b.isStarting = false
+      // 이제 만지는지 알 수 있다 — 다시 시간으로 센다 (바깥 창에서 들을 수 없는 탭은 settle이 가린다)
+      if (b.owner === 'user') {
+        if (b.place === 'inside') b.isPinned = b.isDeaf = false
+        this.touch(b)
+      }
+      this.changed()
+    }
   }
 
   /** 꺼도 되는 브라우저인가: 닫아 둔 방, 쉬는 직원의 것. 대표가 보거나 쓰는 중이면 아니다 */
@@ -830,6 +846,8 @@ export class BrowserLive {
   /** 꺼져 있으면 켠다 */
   private ensure(b: StaffBrowser) {
     return this.queue(b, async () => {
+      // 다른 브라우저를 옮기느라 꺼지는 중이면 다 꺼진 뒤에 켠다
+      await b.closing
       if (b.chrome) return
       // 같은 폴더를 크롬 둘이 열 수 없다. 대표가 조작 중인 크롬은 빼앗지 않는다
       if (this.isProfileHeld(b, b.profile)) throw new Error('profile in use')
@@ -906,7 +924,7 @@ export class BrowserLive {
     }
   }
 
-  private async launch(b: StaffBrowser) {
+  private async launch(b: StaffBrowser, isInLine = false) {
     const exe = this.exe()
     if (!exe) throw new Error('no chrome')
     const { profile } = b
@@ -925,7 +943,7 @@ export class BrowserLive {
     }
     let chrome: Chrome
     if (isSharedProfile(profile)) {
-      const joined = await this.shared.join(profile, isHeadless, { launch: start, ...on })
+      const joined = await this.shared.join(profile, isHeadless, { launch: start, ...on, isInLine })
       // 다른 브라우저가 바깥 창으로 꺼내 둔 크롬이면 여기도 바깥 창으로 열린다
       b.place = joined.isHeadless ? 'inside' : 'window'
       chrome = joined
@@ -944,17 +962,23 @@ export class BrowserLive {
   }
 
   /** 앱이 끄는 것 (옮기기 포함) */
-  private async shut(b: StaffBrowser) {
+  private async shut(b: StaffBrowser, isInLine = false) {
     const { chrome } = b
     if (!chrome) return
     this.unseat(b)
     b.mux = null
-    await chrome.close()
-    this.clear(b)
+    const closing = chrome.close(isInLine)
+    b.closing = closing
+    try {
+      await closing
+    } finally {
+      if (b.closing === closing) b.closing = null
+    }
+    if (b.chrome === chrome) this.clear(b)
   }
 
-  private async stop(b: StaffBrowser) {
-    await this.shut(b)
+  private async stop(b: StaffBrowser, isInLine = false) {
+    await this.shut(b, isInLine)
     b.place = 'inside'
     this.changed()
   }

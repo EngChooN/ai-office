@@ -17,7 +17,7 @@ process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }))
 const tick = () => new Promise((r) => setTimeout(r, 5))
 
 /** 가짜 크롬: 탭과 창만 흉내 낸다 */
-async function setup() {
+async function setup(o: { isHeadless?: boolean; strayMs?: number; answers?: (m: Msg) => object | undefined } = {}) {
   const sent: Msg[] = []
   const windows = new Map<string, number>()
   let n = 0
@@ -28,6 +28,8 @@ async function setup() {
       sent.push(m)
       const p = m.params ?? {}
       const answer = (result: object) => queueMicrotask(() => share.receive({ id: m.id, result, ...(m.sessionId ? { sessionId: m.sessionId } : {}) }))
+      const special = o.answers?.(m)
+      if (special) return answer(special)
       if (m.method === 'Target.setDiscoverTargets' && !m.sessionId) {
         windows.set('first', 1)
         event('Target.targetCreated', page('first'))
@@ -42,7 +44,7 @@ async function setup() {
       else if (m.method === 'Browser.getWindowForTarget') return answer({ windowId: windows.get(p.targetId) })
       answer({})
     },
-    { isHeadless: true, downloads: path.join(dir, 'in'), userDownloads: path.join(dir, 'user') },
+    { isHeadless: o.isHeadless ?? true, downloads: path.join(dir, 'in'), userDownloads: path.join(dir, 'user'), strayMs: o.strayMs },
   )
   const enter = async () => {
     const got: Msg[] = []
@@ -146,6 +148,119 @@ test('떠나기: 자기 탭만 닫고, 내려받은 파일은 주인에게만 �
   assert.deepEqual(sent.filter((m) => m.method === 'Target.closeTarget').map((m) => m.params?.targetId), ['first'])
   assert.equal(share.size, 2)
   assert.deepEqual(await c.tabs(), [cTab])
+})
+
+test('직원 도구는 모두의 쿠키·저장 데이터·권한을 지우거나 바꾸지 못한다. 앱이 직접 부르는 것과 평소 권한 요청은 된다', async () => {
+  const { sent, event, page, enter } = await setup()
+  const a = await enter()
+  await enter()
+  event('Target.attachedToTarget', { sessionId: 'tab', ...page('first') }, a.root)
+  const blocked: [string, object][] = [
+    ['Storage.clearCookies', {}],
+    ['Storage.clearDataForOrigin', { origin: 'https://x', storageTypes: 'all' }],
+    ['Storage.clearDataForStorageKey', {}],
+    ['Storage.deleteStorageBucket', {}],
+    ['Storage.setCookies', { cookies: [{ name: 'who', value: '', expires: 1 }] }],
+    ['Network.clearBrowserCookies', {}],
+    ['Network.clearBrowserCache', {}],
+    ['Network.deleteCookies', { name: 'who' }],
+    ['Network.setCookie', { name: 'who', value: '', expires: 0 }],
+    ['Page.setDownloadBehavior', { behavior: 'deny' }],
+    ['DOMStorage.clear', {}],
+    ['IndexedDB.deleteDatabase', {}],
+    ['CacheStorage.deleteCache', {}],
+    ['ServiceWorker.unregister', {}],
+  ]
+  const permissions = ['Browser.grantPermissions', 'Browser.resetPermissions', 'Browser.setPermission']
+  for (const session of [a.root, 'tab']) {
+    for (const [method, params] of blocked) {
+      const was = sent.length
+      assert.ok((await a.ask(method, params, session)).error, `${method} ${session}`)
+      assert.equal(sent.length, was, `${method}는 크롬까지 가지 않는다`)
+    }
+    for (const method of permissions) {
+      const was = sent.length
+      assert.deepEqual((await a.ask(method, { permissions: ['geolocation'] }, session)).result, {}, method)
+      assert.equal(sent.length, was, method)
+    }
+  }
+  // 읽기·싣기와 탭 하나짜리 명령, 앱이 직접 부르는 것(세션 없음)
+  for (const [method, params, session] of [
+    ['Storage.getCookies', {}, a.root],
+    ['Storage.setCookies', { cookies: [{ name: 'who', value: 'a', expires: -1 }, { name: 'b', value: 'b', expires: Date.now() / 1000 + 99 }] }, a.root],
+    ['Network.enable', {}, 'tab'],
+    ['Network.setCookie', { name: 'a', value: 'b' }, 'tab'],
+    ['Storage.getCookies', {}, undefined],
+    ['Storage.setCookies', { cookies: [{ name: 'who', value: 'a' }] }, undefined],
+  ] as const) {
+    assert.equal((await a.ask(method, params, session)).error, undefined, method)
+    assert.equal(sent.at(-1)?.method, method)
+  }
+})
+
+test('주인 모르는 창: 앱 안 화면이면 잠시 뒤 닫고, 바깥 창이면 대표가 연 것이니 둔다. 주인 있는 팝업은 닫지 않는다', async () => {
+  for (const isHeadless of [true, false]) {
+    const { sent, windows, event, page, enter } = await setup({ isHeadless, strayMs: 30 })
+    const a = await enter()
+    const b = await enter()
+    for (const [id, more] of [['stray', {}], ['login', { openerId: 'first' }], ['login2', { openerId: 'login' }]] as const) {
+      windows.set(id, 900 + windows.size)
+      event('Target.targetCreated', page(id, more))
+      await tick()
+    }
+    await new Promise((r) => setTimeout(r, 60))
+    assert.deepEqual(sent.filter((m) => m.method === 'Target.closeTarget').map((m) => m.params?.targetId), isHeadless ? ['stray'] : [])
+    assert.deepEqual([await a.tabs(), await b.tabs()], [['first', 'login', 'login2'], ['new2']])
+  }
+})
+
+test('내려받기: 틀보다 먼저 온 파일도 주인을 찾고, 끝내 모르면 대표의 내려받기 폴더에 넣지 않는다', async () => {
+  const { sent, event, page, enter } = await setup({
+    answers: (m) => {
+      if (m.method === 'Target.attachToTarget' && !m.sessionId) return { sessionId: `look:${m.params?.targetId}` }
+      // new2(방 B) 안에 틀 asked가 있다
+      if (m.method === 'Page.getFrameTree') return { frameTree: { frame: { id: m.sessionId!.slice(5) }, childFrames: m.sessionId === 'look:new2' ? [{ frame: { id: 'asked' } }] : [] } }
+    },
+  })
+  const a = await enter()
+  const b = await enter()
+  const c = await enter()
+  const [aDir, bDir, user] = [path.join(dir, 'a2'), path.join(dir, 'b2'), path.join(dir, 'user')]
+  for (const [r, downloadPath] of [[a, aDir], [b, bDir]] as const) await r.ask('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath, eventsEnabled: true }, r.root)
+  const download = (guid: string, frameId: string) => {
+    fs.writeFileSync(path.join(dir, 'in', guid), guid)
+    event('Browser.downloadWillBegin', { guid, frameId, url: 'u', suggestedFilename: `${guid}.csv` })
+    event('Browser.downloadProgress', { guid, state: 'completed', filePath: 'x' })
+  }
+  const news = (r: typeof a) => r.got.filter((m) => m.method?.startsWith('Browser.download')).map((m) => [m.method, m.params?.guid, m.params?.filePath])
+  // 틀이 생긴 소식이 나중에 온다
+  event('Target.attachedToTarget', { sessionId: 'tabA', ...page('first') }, a.root)
+  download('late', 'frameA')
+  assert.deepEqual(news(a), [], '주인을 알 때까지 미룬다')
+  event('Page.frameAttached', { frameId: 'frameA', parentFrameId: 'first' }, 'tabA')
+  assert.deepEqual(news(a), [['Browser.downloadWillBegin', 'late', undefined], ['Browser.downloadProgress', 'late', path.join(aDir, 'late.csv')]])
+  // 소식이 아예 없으면 크롬에 묻는다
+  download('asked', 'asked')
+  await tick()
+  assert.deepEqual(news(b), [['Browser.downloadWillBegin', 'asked', undefined], ['Browser.downloadProgress', 'asked', path.join(bDir, 'asked.csv')]])
+  assert.ok(sent.some((m) => m.method === 'Target.detachFromTarget' && m.params?.sessionId === 'look:new2'), '묻느라 붙은 것은 뗀다')
+  // 끝내 모른다
+  download('nobody', 'ghost')
+  await new Promise((r) => setTimeout(r, 2100))
+  assert.ok(!fs.existsSync(path.join(user, 'nobody.csv')))
+  assert.equal(fs.readFileSync(path.join(dir, 'in', 'unknown', 'nobody.csv'), 'utf8'), 'nobody')
+  assert.deepEqual([news(a).length, news(b).length, news(c).length], [2, 2, 0])
+  // 받을 곳을 정하지 않은 방은 전과 같다. 정한 쪽이 모두 떠나도 받던 것은 끝까지 옮긴다
+  const [cTab] = await c.tabs()
+  fs.writeFileSync(path.join(dir, 'in', 'slow'), 'slow')
+  event('Browser.downloadWillBegin', { guid: 'slow', frameId: cTab, url: 'u', suggestedFilename: 'slow.csv' })
+  await a.link.leave()
+  await b.link.leave()
+  const behaviors = () => sent.filter((m) => m.method === 'Browser.setDownloadBehavior').map((m) => m.params?.behavior)
+  assert.deepEqual(behaviors(), ['allowAndName'])
+  event('Browser.downloadProgress', { guid: 'slow', state: 'completed' })
+  assert.equal(fs.readFileSync(path.join(user, 'slow.csv'), 'utf8'), 'slow')
+  assert.deepEqual(behaviors(), ['allowAndName', 'default'])
 })
 
 test('켜고 끄기: 크롬은 하나만 켜고, 마지막이 떠날 때 끈다. 저절로 꺼지면 모두에게 알린다', async () => {
@@ -268,6 +383,85 @@ test('진짜 크롬: 공용 로그인으로 방 둘과 직원이 동시에 켜�
     await until('로그인이 남아 있다', async () => (await text(A)).includes('who=boss'))
   } finally {
     for (const id of [A, B, 's1']) await live.remove(id)
+    live.dispose()
+    server.close()
+  }
+})
+
+test('진짜 크롬: 바깥 창 이동과 다른 방 켜기가 겹쳐도, 옮기지 못하면 보던 탭을 닫지 않는다. 로그인 팝업과 틀 내려받기도 그 방에 남는다', { skip: (!REAL && '크롬 없음') || (process.platform === 'win32' && '셸 없음'), timeout: 120_000 }, async () => {
+  const server = http.createServer((req, res) => {
+    if (req.url === '/file') res.setHeader('content-disposition', 'attachment; filename=a.csv')
+    res.setHeader('content-type', 'text/html; charset=utf-8')
+    const { port } = server.address() as AddressInfo
+    res.end(req.url === '/site' ? `<iframe src="http://localhost:${port}/button"></iframe>` : `<title>${req.url}</title>`)
+  })
+  await new Promise<void>((r) => server.listen(0, () => r()))
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  // 바깥 창도 화면에 뜨지 않게 켠다
+  const exe = path.join(dir, 'chrome.sh')
+  fs.writeFileSync(exe, `#!/bin/sh\nexec "${REAL}" --headless=new "$@"\n`, { mode: 0o755 })
+  const profile = path.join(dir, 'overlap', '_shared', 'profile')
+  fs.mkdirSync(profile, { recursive: true })
+  const hooks: Hooks = { changed() {}, frame() {}, select() {}, mask: (j) => j, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '', roomOf: () => null, roomClosed() {}, askOf: () => null }
+  const live = new BrowserLive(hooks, () => exe, 100)
+  const [A, B, C] = ['room:a', 'room:b', 'room:c']
+  const state = (id: string) => live.states().find((s) => s.staffId === id)
+  const urls = (id: string) => state(id)?.tabs.map((x) => x.url.replace(base, '')).sort()
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const until = async (what: string, ok: () => unknown) => {
+    for (let i = 0; i < 200 && !ok(); i++) await wait(50)
+    assert.ok(ok(), what)
+  }
+  const inner = (id: string) => (live as unknown as { browsers: Map<string, { page: string | null; mux: { call(m: string, p?: object, s?: string): Promise<any> } }> }).browsers.get(id)! // eslint-disable-line @typescript-eslint/no-explicit-any
+  const go = async (id: string, to: string) => {
+    await until('탭 준비', () => inner(id)?.page)
+    await live.nav(id, { to: 'url', url: base + to })
+    await until(to, () => urls(id)?.includes(to))
+  }
+  try {
+    const seen = new Set<string>()
+    for (const delay of [0, 0, 1, 3, 10, 30]) {
+      for (const isMoveFirst of [true, false]) {
+        assert.equal(await live.start(A), 'ok')
+        await go(A, '/keep')
+        const tab = state(A)!.tabs[0].id
+        const opening = isMoveFirst ? null : live.start(B)
+        if (!isMoveFirst) await wait(delay)
+        const moving = live.move(A, 'window')
+        if (isMoveFirst) await wait(delay)
+        const [moved, opened] = await Promise.all([moving, opening ?? live.start(B)])
+        const what = `${isMoveFirst ? '옮기기' : '켜기'} 먼저 ${delay}ms: ${moved}`
+        seen.add(moved)
+        assert.equal(opened, 'ok', what)
+        await until(what, () => urls(A)?.includes('/keep') && urls(B)?.length === 1)
+        if (moved === 'busy') assert.equal(state(A)!.tabs[0].id, tab, `${what} — 탭을 닫지 않는다`)
+        else assert.deepEqual([state(A)!.place, state(B)!.place], ['window', 'window'], what)
+        await live.remove(A)
+        await live.remove(B)
+      }
+    }
+    assert.ok(seen.has('busy') && seen.has('ok'), '두 경우를 모두 지났다')
+
+    // 남의 사이트 틀 안의 로그인 버튼이 여는 새 창
+    for (const id of [A, B, C]) assert.equal(await live.start(id), 'ok')
+    await go(B, '/site')
+    const { mux } = inner(B)
+    const { sessionId: root } = await mux.call('Target.attachToBrowserTarget')
+    const { targetInfos } = await mux.call('Target.getTargets', {}, root)
+    const { sessionId } = await mux.call('Target.attachToTarget', { targetId: targetInfos[0].targetId, flatten: true }, root)
+    const run = (expression: string) => mux.call('Runtime.evaluate', { expression, userGesture: true }, sessionId)
+    await run(`open('/login', '_blank', 'noopener,width=300,height=300')`)
+    await until('팝업은 연 방에', () => urls(B)?.includes('/login'))
+    assert.deepEqual([urls(A)?.length, urls(C)?.length], [1, 1])
+    // 직원 도구가 로그인을 지우지 못한다
+    await assert.rejects(mux.call('Network.clearBrowserCookies', {}, sessionId))
+    // 틀에서 받은 파일
+    const to = path.join(dir, 'overlap', 'b')
+    await mux.call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: to, eventsEnabled: true }, root)
+    await run(`{ const f = document.createElement('iframe'); f.src = '/file'; document.body.append(f) }`)
+    await until('파일은 그 방의 폴더로', () => fs.existsSync(path.join(to, 'a.csv')))
+  } finally {
+    for (const id of [A, B, C]) await live.remove(id)
     live.dispose()
     server.close()
   }

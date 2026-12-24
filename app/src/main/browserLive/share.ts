@@ -33,23 +33,34 @@ const WHOLE_ALLOWED = new Set([
   'Browser.setContentsSize',
   'Browser.setDownloadBehavior',
   'Browser.cancelDownload',
-  'Browser.grantPermissions',
-  'Browser.resetPermissions',
-  'Browser.setPermission',
 ])
 const isWhole = (method: string) => /^(Target|Browser|Tracing|SystemInfo)\./.test(method)
 
+/** 탭 하나에 걸어도 로그인 폴더 전체의 쿠키·저장 데이터·내려받기 자리가 바뀌는 명령. 앱이 직접 부르는 것(세션 없음)은 막지 않는다 */
+const HITS_ALL =
+  /^(Storage\.(clear|delete|reset|override|runBounce)|Network\.(clearBrowser|delete|setCookieControls)|Page\.(deleteCookie|setDownloadBehavior)$|DOMStorage\.(clear|remove)|IndexedDB\.(clear|delete)|CacheStorage\.delete|ServiceWorker\.unregister)/
+/** 사이트 권한도 모두가 함께 쓴다. 거절하면 도구가 멈출 수 있어 크롬에는 전하지 않고 됐다고만 답한다 */
+const PERMISSIONS = new Set(['Browser.grantPermissions', 'Browser.resetPermissions', 'Browser.setPermission'])
+/** 지난 날짜로 쿠키를 싣는 것은 지우는 것이다 (Playwright가 골라 지울 때 이렇게 한다) */
+const isExpiring = (method: string, params: Params) =>
+  /^(Storage\.setCookies|Network\.setCookies?)$/.test(method) && [params, ...(params.cookies ?? [])].some((c) => typeof c.expires === 'number' && c.expires !== -1 && c.expires * 1000 <= Date.now())
+
 /** 직원·대표의 새 탭 명령에 답이 오기를 기다리는 최대 시간 */
 const CREATE_WAIT_MS = 3000
+/** 앱 안 화면에서는 주인 모르는 탭을 볼 수도 닫을 수도 없다 — 이만큼 지나도 주인이 없으면 닫는다 */
+const STRAY_CLOSE_MS = 10_000
+/** 내려받기를 시작한 틀의 주인을 기다리는 최대 시간 */
+const FRAME_WAIT_MS = 2000
+/** 주인을 끝내 모르는 파일을 두는 곳 (browser/_shared/downloads 안) */
+const UNKNOWN_FOLDER = 'unknown'
 
 interface Room {
   deliver: (msg: CdpMsg) => void
   /** 크롬 전체에 붙은 세션 */
   roots: Set<string>
   sessions: Set<string>
-  /** 이 브라우저가 알게 된 창·틀 번호 */
+  /** 이 브라우저가 알게 된 창 번호 */
   windows: Set<number>
-  frames: Set<string>
   /** 내려받은 파일을 받을 곳. 정하지 않았으면 이 PC의 내려받기 폴더 */
   download: { root: string; dir: string; isNamed: boolean; hasEvents: boolean } | null
 }
@@ -64,6 +75,14 @@ interface Call {
   reject?: (e: Error) => void
 }
 
+interface File {
+  room: Room | null
+  name: string
+  frameId: string
+  /** 주인을 찾는 동안 미뤄 둔 소식. 찾기가 끝나면 null */
+  news: [method: string, params: Params][] | null
+}
+
 /** 브라우저 하나가 크롬에 말하는 곳 */
 export interface RoomLink {
   send(msg: CdpMsg): void
@@ -71,9 +90,16 @@ export interface RoomLink {
   leave(): Promise<void>
 }
 
+interface ShareOptions {
+  isHeadless: boolean
+  downloads: string
+  userDownloads: string
+  strayMs?: number
+}
+
 export class ChromeShare {
   private readonly write: (msg: CdpMsg) => void
-  private readonly o: { isHeadless: boolean; downloads: string; userDownloads: string }
+  private readonly o: ShareOptions
   private nextId = 0
   private calls = new Map<number, Call>()
   private rooms = new Set<Room>()
@@ -86,12 +112,15 @@ export class ChromeShare {
   private created = new Set<() => void>()
   /** 새 탭의 주인을 알아내는 동안 온 소식. 순서를 지키려고 모두 세워 둔다 */
   private held: CdpMsg[] | null = null
-  private files = new Map<string, { room: Room | null; name: string }>()
+  private files = new Map<string, File>()
+  /** 틀(iframe) → 주인. 떠난 브라우저의 것도 남겨 둔다 (늦게 온 파일을 남에게 주지 않게) */
+  private frames = new Map<string, Room>()
+  private hasLeft = false
   private isCatching = false
   private isGone = false
   private started: Promise<unknown> | null = null
 
-  constructor(write: (msg: CdpMsg) => void, o: { isHeadless: boolean; downloads: string; userDownloads: string }) {
+  constructor(write: (msg: CdpMsg) => void, o: ShareOptions) {
     this.write = write
     this.o = o
   }
@@ -101,7 +130,7 @@ export class ChromeShare {
   }
 
   async join(deliver: (msg: CdpMsg) => void): Promise<RoomLink> {
-    const room: Room = { deliver, roots: new Set(), sessions: new Set(), windows: new Set(), frames: new Set(), download: null }
+    const room: Room = { deliver, roots: new Set(), sessions: new Set(), windows: new Set(), download: null }
     this.rooms.add(room)
     try {
       // 처음 켤 때 열리는 빈 탭은 처음 들어온 브라우저 것이다 (ownerOf)
@@ -133,6 +162,7 @@ export class ChromeShare {
   /** 크롬이 꺼졌다 */
   dispose() {
     this.isGone = true
+    for (const file of this.files.values()) this.settle(file, null)
     for (const call of this.calls.values()) call.reject?.(new Error('browser closed'))
     this.calls.clear()
     this.rooms.clear()
@@ -180,6 +210,7 @@ export class ChromeShare {
     const refusal = this.refusal(room, msg)
     if (refusal) return answer({ error: { code: -32000, message: refusal } })
     let params = msg.params
+    if (PERMISSIONS.has(method)) return answer({ result: {} })
     if (method === 'Browser.setDownloadBehavior') {
       this.setDownload(room, params ?? {}, sessionId ?? '')
       return answer({ result: {} })
@@ -202,6 +233,8 @@ export class ChromeShare {
   private refusal(room: Room, { method = '', params = {}, sessionId }: CdpMsg): string | null {
     if (sessionId && !room.sessions.has(sessionId)) return 'Session with given id not found.'
     const isRoot = !sessionId || room.roots.has(sessionId)
+    if (sessionId && (HITS_ALL.test(method) || isExpiring(method, params))) return `'${method}' is not allowed on a shared browser: it affects every room`
+    if (PERMISSIONS.has(method)) return null
     if (isWhole(method) ? !WHOLE_ALLOWED.has(method) : isRoot && !/^(Storage|Runtime)\./.test(method)) return `'${method}' is not allowed on a shared browser`
     if (method === 'Target.attachToBrowserTarget' && sessionId) return `'${method}' is not allowed on a shared browser`
     if (!isWhole(method)) return null
@@ -220,6 +253,7 @@ export class ChromeShare {
     await Promise.all(mine.map((targetId) => this.call('Target.closeTarget', { targetId }).catch(() => {})))
     for (const sessionId of room.roots) this.tell('Target.detachFromTarget', { sessionId })
     this.rooms.delete(room)
+    this.hasLeft = true
     for (const [sid, r] of this.roomOf) if (r === room) this.roomOf.delete(sid)
     for (const [id, call] of this.calls) if (call.room === room && call.method !== 'Target.createTarget') this.calls.delete(id)
     this.catchFiles()
@@ -256,14 +290,15 @@ export class ChromeShare {
         return this.tell('Target.detachFromTarget', { sessionId: params.sessionId }, msg.sessionId)
       }
       this.addSession(room, params.sessionId)
-      room.frames.add(info.targetId)
+      this.addFrame(room, info.targetId)
     } else if (method === 'Target.detachedFromTarget') {
       if (!room.sessions.delete(params.sessionId)) return
       this.roomOf.delete(params.sessionId)
     } else if (method.startsWith('Target.')) {
       if (info ? !this.isMine(room, info) : this.owners.get(params.targetId) !== room) return
-    } else if (method === 'Page.frameAttached') room.frames.add(params.frameId)
-    else if (method === 'Page.frameNavigated') room.frames.add(params.frame.id)
+    } else if (method === 'Page.frameAttached') this.addFrame(room, params.frameId)
+    else if (method === 'Page.frameNavigated') this.addFrame(room, params.frame.id)
+    else if (method === 'Page.downloadWillBegin') this.addFrame(room, params.frameId)
     room.deliver(msg)
   }
 
@@ -296,7 +331,14 @@ export class ChromeShare {
     this.roomOf.set(sessionId, room)
   }
 
-  /** 새로 나타난 탭의 주인: 연 탭의 주인 → 새 탭을 시킨 브라우저 → 같은 창에 있는 탭의 주인(바깥 창에서 대표가 ⌘T) → 혼자 쓰는 중이면 그 브라우저 */
+  private addFrame(room: Room, frameId: string) {
+    this.frames.set(frameId, room)
+    for (const file of this.files.values()) if (file.frameId === frameId) this.settle(file, room)
+  }
+
+  /**
+   * 새로 나타난 탭의 주인: 연 탭의 주인 → 새 탭을 시킨 브라우저 → 같은 창에 있는 탭의 주인(바깥 창에서 대표가 ⌘T) → 혼자 쓰는 중이면 그 브라우저.
+   * 로그인 팝업은 새 창·noopener·남의 사이트 틀에서 열려도 크롬이 연 탭(openerId)을 알려 준다 */
   private async ownerOf({ targetId, openerId }: Params): Promise<Room | null> {
     const opener = openerId && this.owners.get(openerId)
     if (opener) return opener
@@ -333,6 +375,8 @@ export class ChromeShare {
       this.live.add(targetId)
       const owner = this.owners.get(targetId)
       if (owner && !this.rooms.has(owner)) this.tell('Target.closeTarget', { targetId })
+      // 바깥 창이면 대표가 크롬에서 직접 연 창이다. 눈에 보이고 쓰는 중일 수 있어 닫지 않는다 (크롬이 꺼질 때 함께 닫힌다)
+      if (!owner && this.o.isHeadless) setTimeout(() => this.live.has(targetId) && !this.owners.get(targetId) && this.tell('Target.closeTarget', { targetId }), this.o.strayMs ?? STRAY_CLOSE_MS).unref()
     } else if (method === 'Target.targetDestroyed') this.live.delete(params.targetId)
     else if (method === 'Browser.downloadWillBegin') this.fileStarted(params)
     else if (method === 'Browser.downloadProgress') this.fileMoved(params)
@@ -348,7 +392,8 @@ export class ChromeShare {
   }
 
   private catchFiles() {
-    const isNeeded = [...this.rooms].some((r) => r.download)
+    // 받는 중인 파일이 있으면 끝날 때까지 소식을 들어야 제자리로 옮긴다
+    const isNeeded = [...this.rooms].some((r) => r.download) || (this.isCatching && this.files.size > 0)
     if (isNeeded === this.isCatching) return
     this.isCatching = isNeeded
     if (isNeeded) fs.mkdirSync(this.o.downloads, { recursive: true })
@@ -356,22 +401,77 @@ export class ChromeShare {
   }
 
   private fileStarted(params: Params) {
-    const room = this.owners.get(params.frameId) ?? [...this.rooms].find((r) => r.frames.has(params.frameId)) ?? null
-    this.files.set(params.guid, { room, name: path.basename(params.suggestedFilename || 'download') })
-    this.tellFile(room, 'Browser.downloadWillBegin', params)
+    const { guid, frameId } = params
+    const file: File = { room: null, name: path.basename(params.suggestedFilename || 'download'), frameId, news: [['Browser.downloadWillBegin', params]] }
+    this.files.set(guid, file)
+    const known = this.owners.get(frameId) ?? this.frames.get(frameId)
+    if (known) return this.settle(file, known)
+    // 틀이 생긴 소식보다 먼저 왔을 수 있다. 크롬에 묻고, 그래도 모르면 소식(addFrame)을 잠깐 더 기다린다
+    setTimeout(() => this.settle(file, null), FRAME_WAIT_MS).unref()
+    void this.frameOwner(frameId).then(
+      (room) => room && this.settle(file, room),
+      () => {},
+    )
+  }
+
+  /** 크롬에 물어 틀이 들어 있는 탭의 주인을 찾는다 */
+  private async frameOwner(frameId: string): Promise<Room | null> {
+    const { targetInfos = [] } = await this.call('Target.getTargets')
+    const infos = new Map<string, Params>(targetInfos.map((i: Params) => [i.targetId, i]))
+    const ownerOfTarget = (id: string): Room | null => {
+      const seen = new Set<string>()
+      for (let at: string | undefined = id; at && !seen.has(at); at = infos.get(at)?.parentId ?? infos.get(at)?.parentFrameId) {
+        seen.add(at)
+        const room = this.owners.get(at) ?? this.frames.get(at)
+        if (room) return room
+      }
+      return null
+    }
+    const direct = ownerOfTarget(frameId)
+    if (direct) return direct
+    const has = (tree: Params | undefined): boolean => !!tree && (tree.frame.id === frameId || (tree.childFrames ?? []).some(has))
+    const looks = [...infos.values()]
+      .filter((i) => i.type === 'page' || i.type === 'iframe')
+      .map(async ({ targetId }) => {
+        const { sessionId } = await this.call('Target.attachToTarget', { targetId, flatten: true })
+        const { frameTree } = await this.call('Page.getFrameTree', {}, sessionId).finally(() => this.tell('Target.detachFromTarget', { sessionId }))
+        return has(frameTree) ? { room: ownerOfTarget(targetId) } : null
+      })
+    const found = (await Promise.all(looks.map((l) => l.catch(() => null)))).find((f) => f)
+    if (found) return found.room
+    // 틀은 이미 사라졌지만 처음부터 혼자 썼다면 그 브라우저 것이다
+    const isAlone = this.rooms.size === 1 && !this.hasLeft && [...this.live].every((id) => this.owners.get(id))
+    return isAlone ? [...this.rooms][0] : null
+  }
+
+  /** 파일의 주인이 정해졌다 (null: 끝내 모른다). 미뤄 둔 소식을 이어서 처리한다 */
+  private settle(file: File, room: Room | null) {
+    const { news } = file
+    if (!news) return
+    file.room = room
+    file.news = null
+    for (const [method, params] of news) {
+      if (method === 'Browser.downloadProgress') this.fileMoved(params)
+      else this.tellFile(room, method, params)
+    }
   }
 
   private fileMoved(params: Params) {
     const file = this.files.get(params.guid)
     if (!file) return
+    if (file.news) return void file.news.push(['Browser.downloadProgress', params])
     let filePath: string | undefined
     if (params.state === 'completed') {
       const to = file.room && this.rooms.has(file.room) ? file.room.download : null
-      filePath = moveFile(path.join(this.o.downloads, params.guid), to?.dir ?? this.o.userDownloads, to && !to.isNamed ? params.guid : file.name)
+      // 주인을 모르는 파일은 대표의 내려받기 폴더에 섞지 않고 앱 폴더에 제 이름으로 남겨 둔다
+      const dir = to?.dir ?? (file.room ? this.o.userDownloads : path.join(this.o.downloads, UNKNOWN_FOLDER))
+      filePath = moveFile(path.join(this.o.downloads, params.guid), dir, to && !to.isNamed ? params.guid : file.name)
     }
-    if (params.state !== 'inProgress') this.files.delete(params.guid)
     const { filePath: _from, ...rest } = params
     this.tellFile(file.room, 'Browser.downloadProgress', { ...rest, ...(filePath ? { filePath } : {}) })
+    if (params.state === 'inProgress') return
+    this.files.delete(params.guid)
+    if (!this.isGone) this.catchFiles()
   }
 
   private tellFile(room: Room | null, method: string, params: Params) {
@@ -409,6 +509,14 @@ export interface SharedChrome extends Chrome {
   isHeadless: boolean
 }
 
+interface JoinOptions {
+  launch: (on: { onMessage: (msg: CdpMsg) => void; onExit: () => void }) => Chrome
+  onMessage: (msg: CdpMsg) => void
+  onExit: () => void
+  /** 이미 alone 안이라 줄을 서지 않는다 */
+  isInLine?: boolean
+}
+
 /** 로그인 폴더마다 크롬 하나. 처음 들어오는 브라우저가 켜고, 마지막 브라우저가 떠나면 끈다 */
 export class SharedChromes {
   private open = new Map<string, Open>()
@@ -421,8 +529,14 @@ export class SharedChromes {
     return next
   }
 
-  join(profile: string, isHeadless: boolean, o: { launch: (on: { onMessage: (msg: CdpMsg) => void; onExit: () => void }) => Chrome; onMessage: (msg: CdpMsg) => void; onExit: () => void }): Promise<SharedChrome> {
-    return this.queue(profile, async () => {
+  /** 끝날 때까지 이 폴더의 켜기·떠나기를 모두 세워 둔다. 안에서 부르는 join·close에는 isInLine을 준다 */
+  alone<T>(profile: string, run: () => Promise<T>): Promise<T> {
+    return this.queue(profile, run)
+  }
+
+  join(profile: string, isHeadless: boolean, o: JoinOptions): Promise<SharedChrome> {
+    const inTurn = <T>(run: () => Promise<T>, isInLine?: boolean) => (isInLine ? run() : this.queue(profile, run))
+    return inTurn(async () => {
       const now = this.open.get(profile) ?? this.start(profile, isHeadless, o.launch)
       let link: RoomLink
       try {
@@ -443,18 +557,18 @@ export class SharedChromes {
         isHeadless: now.isHeadless,
         send: link.send,
         drop: () => now.chrome.drop(),
-        close: () =>
-          this.queue(profile, async () => {
+        close: (isInLine) =>
+          inTurn(async () => {
             if (isLeft) return
             if (now.share.size > 1) await link.leave()
             else await now.chrome.close()
             exit()
-          }),
+          }, isInLine),
       }
-    })
+    }, o.isInLine)
   }
 
-  private start(profile: string, isHeadless: boolean, launch: Parameters<SharedChromes['join']>[2]['launch']): Open {
+  private start(profile: string, isHeadless: boolean, launch: JoinOptions['launch']): Open {
     const share: ChromeShare = new ChromeShare((msg) => chrome.send(msg), {
       isHeadless,
       downloads: path.join(path.dirname(profile), 'downloads'),

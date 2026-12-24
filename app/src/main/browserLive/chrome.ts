@@ -62,8 +62,8 @@ export function chromeArgs(profile: string, isHeadless: boolean): string[] {
 
 export interface Chrome {
   send(msg: CdpMsg): void
-  /** 창을 닫고 쿠키를 디스크에 남긴 뒤 끝낸다. 5초 안에 안 끝나면 강제로 */
-  close(): Promise<void>
+  /** 창을 닫고 쿠키를 디스크에 남긴 뒤 끝낸다. 5초 안에 안 끝나면 강제로. isInLine은 나눠 쓰는 크롬만 본다 (share.ts) */
+  close(isInLine?: boolean): Promise<void>
   /** 앱을 끌 때: 기다리지 않고 끝내라고만 한다 */
   drop(): void
 }
