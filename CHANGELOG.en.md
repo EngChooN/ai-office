@@ -11,9 +11,9 @@ Writing rules
 - Leave out: internal or development matters, re-fixes of features added in the same version, how a security hole worked (if needed, one line on the result), minor wording or spacing tweaks.
 - Couldn't do it before → new feature; easier than before → improvement; was working wrongly → bug fix.
 
-## [2.0.0] - 2026-12-20
+## [2.0.0] - 2026-12-24
 
-Please update the PC and phone apps together. A new phone must be approved on the PC to connect. For now, you can write memos only on the PC.
+Please update the PC and phone apps together. You can write memos only on the PC. While the phone app is closed, usage alerts don't arrive; you see them when you open the app.
 
 ### At a glance
 - **New** "Today" home, alerts and reports
@@ -23,22 +23,21 @@ Please update the PC and phone apps together. A new phone must be approved on th
 - **Better** New design; full text in approvals
 
 ### New features
-- The "Today" home and "Office alerts" show progress at a glance. "Jobs in this room" lets you talk job by job, and GPT staff now show "Steps" cards too.
-- Watch the page a staff member opened inside the app and click in right away. Pick an element or draw on the page to add it to the chat. They wait while you work, then carry on. Popping out to a window and picking files are PC only.
-- Open a browser with "Open browser" from a room's or a staff member's ⋯ menu, several at once, each with its own. It needs Chrome on the PC. "Share one login across all staff" is in PC settings and starts off.
-- Write notes in "Memo" and assign selected text or a to-do line right away. On the phone you can read, check off items and assign work, but not write yet.
-- Ask the secretary to change settings, open panels, or shop and decorate. The daily summary is new, and the example boxes suggest things based on your own history.
+- The "Today" home and "Office alerts" show progress at a glance. "Work in this room" lets you talk job by job, and GPT staff now show "Steps" cards too.
+- Watch the page a staff member opened inside the app, click in right away, or mark it up to add it to the chat. "Open browser" gives each room and staff member their own; it needs Chrome on the PC, and popping out to a window and picking files are PC only.
+- Write notes in "Memo" and assign selected text or a to-do line to a staff member or group room right away. On the phone you can only read, check off items and assign work.
+- Ask the secretary to change settings, open panels, or shop and decorate, and get a new daily summary and suggestions from your own history. Also new: "Polish into instructions", plus "Our company" info and saved office layouts on the PC.
 - Get results as Excel, PowerPoint and Word files, and tap a document or PDF in a chat to view it inside the app. There is now an "Errand assistant" that never pays by itself and a "Watch a page" task, and on the PC you can add new skills to staff.
 
 ### Improvements
-- The menu is down to 6 items, with a new Light or Dark design and new art. Files a staff member changed are in the Changes tab of their window.
-- Approval cards show the full text to be sent to the web, and plain-language reports are even plainer. Flip through results as large picture cards; they are kept separately so reports never push them out.
+- The menu is down to 6 items, with a new Light or Dark design and new art. Older color themes such as Christmas are gone, and files a staff member changed are in the Changes tab.
+- Approval cards show the recipients and the full text to be sent, and "Ask for changes" sends it back. Answer questions, including from GPT staff, with a button in the chat, and flip through results as large picture cards that are kept separately.
 - "Cancel" takes back a message and "Stop" halts the current work, and you can pick how to send to the secretary too. When a staff member stops, you see the cause in plain words with a button to fix it.
-- The Opus and Sonnet tiers now use the latest 5.6 models. A new phone must be approved on the PC before it connects, and you can connect up to 8.
+- The Opus and Sonnet tiers now use the latest 5.6 models. A new phone must be approved on the PC, up to 8 can connect, and you can set quiet hours on the phone and keep the PC awake while connected.
 
 ### Bug fixes
-- The phone's back button now closes only the topmost window or menu.
-- Fixed the input box getting narrow, or your text being hidden, on small phones and in portrait view.
+- The phone's back button now closes only the topmost window or menu. Also fixed the input box getting narrow, or your text being hidden, on small phones and in portrait view.
+- Fixed unread counts left over from deleted rooms, repeated usage alerts, and staff messages landing in the wrong room. Usage alerts now come as app notifications instead of chat messages.
 - Fixed coin history staying in Korean after switching languages, and wording such as "1 people".
 - Schedules saved or turned back on after their time no longer run right away. Opening a deleted result now tells you why it failed.
 

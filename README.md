@@ -48,7 +48,7 @@ It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on y
 | 📣 | **Just say it, and reports come in** | Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages. |
 | 📋 | **See it all at a glance in “Today”** | Open the app and see what you need to do, what AI is doing and what’s finished, all on one screen. “Office alerts” at the top shows who’s working, plus approvals, questions and finished work. |
 | 🌐 | **Browse the web with your staff, inside the app** | The page your staff is on appears next to the chat. Click and type right there, or mark it up and add it to the chat. *Good to know: the PC needs Chrome, and each staff member’s “Browser” equipment must be turned on. Choosing files and opening in a window work only on the PC. You can also see and use it from your phone.* |
-| 📊 | **Get results as Excel, PowerPoint and Word files** | Get your results as document files. Preview them right on the task card, then open or download them. *Good to know: on your phone you can only download.* |
+| 📊 | **Get results as Excel, PowerPoint and Word files** | Get your results as document files. Preview them right on the task card, then open or download them. *Good to know: on your phone you can preview and download.* |
 | 📝 | **Hand off work right from Memo** | While writing a note, hand the text you select or a to-do line straight to a person or a group room. *Good to know: you write memos on the PC. On your phone you can read, check off and assign.* |
 | 🛒 | **Errands and “Watch a page”** | Hand off errands like comparing flights or lowest prices, or reviewing your subscriptions. “Watch a page” checks a page you choose and sums up only what’s been updated, in 3 lines, on weekday mornings. *Good to know: staff never pay or confirm bookings themselves. “Watch a page” needs the PC app to be running.* |
 | ✨ | **A clear look, and an office where your staff work** | Use the see-through look in Light or Dark. In the office view, watch your staff working at their desks. *Good to know: the office is under “More › Office view”.* |
@@ -98,7 +98,7 @@ AI Office is free and open source. If it has helped you, please show your suppor
 
 - Turn it on under Settings › Phone connection, then connect the Android app by scanning the QR code. **Off by default.** When on, it accepts connections only over your Tailscale address by default; you can also choose same-network only or router port forwarding. Port forwarding opens this PC's port (default 47900) toward the internet, so turn it off when not in use. A new phone must be allowed on the PC before it connects, and you can connect up to 8 phones.
 - Approvals and instructions from the phone carry the same power as doing them on the PC. If you lose the phone, use "Create new QR".
-- Notifications are checked about every 15 minutes, so they can be delayed by tens of minutes. If the PC's remote key changes, create a new QR code and reconnect.
+- Notifications are checked about every 15 minutes, so they can be delayed by tens of minutes. Usage alerts don't arrive while the phone app is closed; open the app to see them at the top of the screen and under “Recent notices” on the “AI usage cost” screen. If the PC's remote key changes, create a new QR code and reconnect.
 - Update the PC and phone apps together so they stay on the same version. For the app build and signing fingerprint, see `android/README.md`.
 
 ## About this project
