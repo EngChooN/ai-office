@@ -43,6 +43,10 @@ function enPlurals(text: string, vars: Vars) {
   return text
     .replace(/\{(\w+)\} people\b/g, (m, k: string) => (isOne(vars[k]) ? `{${k}} person` : m))
     .replace(/\{(\w+)\} (project|step|team)s\b(?!\/)/g, (m, k: string, word: string) => (isOne(vars[k]) ? `{${k}} ${word}` : m))
+    // 결과 문구는 뒤따르는 동사(are)와 가리키는 말(them)까지 함께 맞춘다
+    .replace(/\{(\w+)\} results\b(?!\/)( are\b| · open them\b)?/g, (m, k: string, rest: string | undefined) =>
+      isOne(vars[k]) ? `{${k}} result${rest ? (rest === ' are' ? ' is' : ' · open it') : ''}` : m,
+    )
     .replace(/\{(\w+)\}((?: [\w/-]+){1,3})\(s\)( (?:are|need|go|come|get)\b)?/g, (m, k: string, words: string, verb: string | undefined) => {
       if (!(k in vars)) return m
       if (!isOne(vars[k])) return `{${k}}${words}s${verb ?? ''}`
