@@ -16,6 +16,8 @@ export interface NavGroupDef {
   tabs: NavTabDef[]
   /** 주 메뉴(시안 MAIN) — 사이드바에서 선 위에 둔다 */
   isMain?: boolean
+  /** 탭들이 같은 할 일을 모양만 달리 보여 준다 — 배지를 더하면 같은 건을 두 번 세므로 앞 탭(다 들어 있는 목록) 값 하나만 쓴다 */
+  isSameItems?: boolean
 }
 
 const tab = (view: View, labelKey: TKey): NavTabDef => ({ view, labelKey })
@@ -28,7 +30,7 @@ const tab = (view: View, labelKey: TKey): NavTabDef => ({ view, labelKey })
  * 12-17 대표 결정: 메모는 오늘의 업무 바로 아래, 숫자 배지 없음 (docs/specs/memo.md 3-1)
  */
 export const NAV_GROUP_DEFS: NavGroupDef[] = [
-  { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'today.view.list'), tab('board', 'today.view.board')], isMain: true },
+  { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'today.view.list'), tab('board', 'today.view.board')], isMain: true, isSameItems: true },
   { id: 'memo', labelKey: 'nav.memo', tabs: [tab('memo', 'nav.memo')], isMain: true },
   { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'navGroup.talk'), tab('meeting', 'navGroup.meeting')], isMain: true },
   { id: 'inbox', labelKey: 'nav.inbox', tabs: [tab('inbox', 'nav.inbox')], isMain: true },
@@ -61,9 +63,11 @@ export function groupOfView<G extends Pick<NavGroupDef, 'tabs'>>(groups: G[], vi
   return groups.find((g) => g.tabs.some((x) => x.view === view))
 }
 
-/** 묶음 배지 = 보이는 탭 배지의 합 */
-export function groupBadge(group: Pick<NavGroupDef, 'tabs'>, badges: Partial<Record<View, number>>, isWorkMode: boolean): number {
-  return visibleTabs(group, isWorkMode).reduce((n, x) => n + (badges[x.view] ?? 0), 0)
+/** 묶음 배지 = 보이는 탭 배지의 합. 오늘의 업무(목록·보드)는 보드의 검토 건이 목록에도 들어 있어 더하지 않는다 */
+export function groupBadge(group: Pick<NavGroupDef, 'tabs' | 'isSameItems'>, badges: Partial<Record<View, number>>, isWorkMode: boolean): number {
+  const tabs = visibleTabs(group, isWorkMode)
+  if (group.isSameItems) return tabs.map((x) => badges[x.view]).find((n) => n !== undefined) ?? 0
+  return tabs.reduce((n, x) => n + (badges[x.view] ?? 0), 0)
 }
 
 /** 묶음마다 마지막으로 본 탭을 적는다 (같은 내용이면 같은 객체) */

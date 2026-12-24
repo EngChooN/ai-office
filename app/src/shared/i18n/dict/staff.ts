@@ -678,7 +678,7 @@ export default {
   'staff.tool.plan.posted': {
     ko: '🗂️ "{title}" 기획안을 올렸어요. 하위 업무 {n}건 — 결재함에서 확인 부탁드려요.',
     en: '🗂️ I submitted the plan for "{title}". {n} subtasks — please check the Inbox.',
-    ja: '🗂️ 「{title}」の企画案を提出しました。サブタスク{n}件 — 承認箱でご確認ください。',
+    ja: '🗂️ 「{title}」の企画案を提出しました。サブタスク{n}件 — 決裁箱でご確認ください。',
     zh: '🗂️ 我提交了“{title}”的规划。共 {n} 个子任务 — 请在审批箱中确认。',
   },
   'staff.tool.plan.absorbFound': {

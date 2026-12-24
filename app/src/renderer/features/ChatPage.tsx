@@ -64,7 +64,7 @@ import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
 import { SendModeMenu } from '@/components/send-mode-menu'
 import { useChatView, type FailedSend } from './chatView'
-import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomBackButton, RoomTitlePill, Sk } from './talkKit'
+import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, useFitPlaceholder, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomBackButton, RoomTitlePill, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
 import { approvalImpact } from '@shared/todayQueue'
 import { impactShortItems } from './staffPanel/parts'
@@ -1377,6 +1377,12 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   // 멘션 없이 보내면 기본 받는 사람(답장 상대·리더)에게 가는 게 당연하니 받는 사람 줄은 @를 쓸 때·기본이 없을 때만
   const hasDefaultRecipient = Boolean(replyStaff ?? roomLead)
   const room4netWait = useRoomPeople(room).filter((s) => s.status === 'netWait')
+  // 옆에 브라우저를 열어 칸이 좁아지면 줄바꿈 키 안내 → 짧은 문구 순으로 줄인다 (키 안내는 칸 아래 줄·title에도 있다)
+  const inputText = t(thread ? (thread.reopensOnSend ? 'thread.inputAgain' : 'thread.input') : IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room')
+  const inputHint = keyHintProps(inputText)
+  const [inputEl, setInputEl] = useState<HTMLTextAreaElement | null>(null)
+  useLayoutEffect(() => setInputEl(document.getElementById(inputId) as HTMLTextAreaElement | null), [inputId, thread?.isReadOnly])
+  const fitPlaceholder = useFitPlaceholder(inputEl, [...new Set([inputHint.placeholder, inputText, t(thread ? 'thread.input' : 'talk.input.roomTouch')])])
   if (thread?.isReadOnly) {
     // 끝난 지 3일이 지난 업무: 말하기 대신 [새 일로 시키기] — 단체방 입력란으로 돌아가 '새 일'을 골라 둔다 (쓰던 글은 그대로)
     const askAsNew = () => {
@@ -1399,7 +1405,6 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
       </div>
     )
   }
-  const inputHint = keyHintProps(t(thread ? (thread.reopensOnSend ? 'thread.inputAgain' : 'thread.input') : IS_TOUCH ? 'talk.input.roomTouch' : 'talk.input.room'))
   return (
     // 메뉴를 펴면 '맨 아래로' 버튼·떠 있는 머리보다 위로 — 메뉴 줄을 가리지 않게
     <div ref={footRef} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3', menu && 'z-30!')}>
@@ -1541,7 +1546,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
             {...draftFiles.bind}
             rows={1}
             {...inputHint}
-            placeholder={isDisabled ? t('talk.loadingInput') : inputHint.placeholder}
+            placeholder={isDisabled ? t('talk.loadingInput') : fitPlaceholder}
             className={COMPOSER_TEXT}
           />
           {/* 전달 방식 = 직원 패널과 같은 부품(굵은 이름·설명·체크, 펼쳐지며 뜸) — 단체방 설명은 '일하는 직원은 …' (110절) */}

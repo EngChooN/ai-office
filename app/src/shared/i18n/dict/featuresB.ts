@@ -705,7 +705,7 @@ export default {
   // 설정 (SettingsPage.tsx)
   'settingsPage.uiMode.title': { ko: '화면 모드', en: 'Appearance', ja: '表示モード', zh: '显示模式' },
   'settingsPage.uiMode.desc': { ko: '앱 화면을 밝게 또는 어둡게 봐요. 사무실 그림은 바뀌지 않아요.', en: 'Show the app light or dark. The office scene stays the same.', ja: 'アプリ画面を明るく、または暗く表示します。オフィスの絵は変わりません。', zh: '以浅色或深色显示应用界面。办公室画面不会改变。' },
-  'settingsPage.uiMode.system': { ko: '기기 설정 따르기', en: 'Match device', ja: '端末の設定に合わせる', zh: '跟随设备' },
+  'settingsPage.uiMode.system': { ko: '기기 설정 따르기', en: 'Match device', ja: '端末に合わせる', zh: '跟随设备' },
   'settingsPage.uiMode.light': { ko: '라이트', en: 'Light', ja: 'ライト', zh: '浅色' },
   'settingsPage.uiMode.dark': { ko: '다크', en: 'Dark', ja: 'ダーク', zh: '深色' },
   'settingsPage.uiMode.sharedWithPc': { ko: '화면 모드는 연결된 PC와 같이 바뀌어요.', en: 'Display mode changes on the connected PC too.', ja: '画面モードは接続中のPCでも一緒に変わります。', zh: '显示模式会与已连接的电脑一起更改。' },

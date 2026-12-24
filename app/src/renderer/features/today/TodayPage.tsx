@@ -139,11 +139,15 @@ export function TodayPage() {
   // 예약 결과 묶음은 2건 이상 남아 있는 동안만
   const isValid = (x: Sel | null): x is Sel =>
     !!x && (x.kind === 'pending' ? (x.key === SCHEDULE_GROUP_KEY ? !!resultGroup : items.some((it) => it.key === x.key) || keepsGoneItem(seen.current.get(x.key), phases)) : x.kind === 'running' ? running.some((s) => s.id === x.staffId) : tasks.some((tk) => tk.id === x.taskId))
-  const cur = isValid(sel) ? sel : fallback
+  // 찾기·거르기로 목록에서 빠진 줄은 상세에도 남기지 않는다 (처리해서 빠진 줄의 완료 상자는 그대로)
+  const isFilteredOut = (x: Sel) =>
+    x.kind === 'pending' ? items.some((it) => it.key === x.key) && !shownItems.some((it) => it.key === x.key) : x.kind === 'running' ? !shownRunning.some((s) => s.id === x.staffId) : tab === 'done' && !shownDone.some((tk) => tk.id === x.taskId)
+  const isShownSel = (x: Sel | null): x is Sel => isValid(x) && !isFilteredOut(x)
+  const cur = isShownSel(sel) ? sel : fallback
   // PC는 맨 위 줄을 고른 것으로 붙잡아 둔다 — 처리해서 목록에서 빠져도 그 상세(완료 상자)가 남게
   const curKey = cur ? JSON.stringify(cur) : ''
   useEffect(() => {
-    if (isValid(sel)) return
+    if (isShownSel(sel)) return
     // 폰에서 열어 둔 줄이 사라졌으면 다른 줄 상세를 대신 띄우지 않고 목록으로
     if (sel) setIsPhoneDetail(false)
     if (cur) setSel(cur)
@@ -374,7 +378,7 @@ export function TodayPage() {
                 })}
               </div>
             ) : (
-              <PaneNote>{t('today.noRunning')}</PaneNote>
+              <PaneNote>{t(running.length > 0 ? 'today.noMatch' : 'today.noRunning')}</PaneNote>
             )}
           </Pane>
         )}
@@ -767,6 +771,8 @@ function TryTask({ staff, title = t('today.try.title'), isExamplesHidden, isPhon
 
 /** 비었을 때: 큰 안내 + '첫 일 맡기기' + 업무 예시 카드 6장(이런 일 시켜 보세요 — 예시는 카드로 보여 주고 입력칸의 예시 칩은 뺀다) */
 function EmptyToday({ staff }: { staff: Staff[] }) {
+  // 직원이 없으면 입력칸도 없다 — 빈 얼굴 자리를 빼고 '직원 먼저' 안내로
+  const face = staff.find((x) => x.kind === 'hired' && countsAsStaff(x))
   return (
     <SplitLayout
       list={
@@ -774,13 +780,17 @@ function EmptyToday({ staff }: { staff: Staff[] }) {
           <PhoneSyncRow />
           {/* 폰은 설명을 한 줄로 줄여 첫 화면에 예시 3개까지 보이게 (시안 7번 폰) */}
           <EmptyCard
-            face={<Face staff={staff.find((x) => x.kind === 'hired' && countsAsStaff(x))} size={48} />}
+            face={face && <Face staff={face} size={48} />}
             title={t('today.empty.title')}
             desc={
-              <>
-                <span className="phone:hidden">{t('today.empty.desc')}</span>
-                <span className="phone:inline hidden">{t('today.empty.descPhone')}</span>
-              </>
+              face ? (
+                <>
+                  <span className="phone:hidden">{t('today.empty.desc')}</span>
+                  <span className="phone:inline hidden">{t('today.empty.descPhone')}</span>
+                </>
+              ) : (
+                t('today.empty.descNoStaff')
+              )
             }
           />
           <Pane pad className="flex flex-col gap-2.5">

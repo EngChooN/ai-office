@@ -1,5 +1,5 @@
 import { isInstantQuestion } from '@shared/questionAnswer'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ExternalLinkIcon, GaugeIcon, LockIcon, MessageCircleIcon, PauseIcon, RotateCwIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,8 @@ import { approvalHeadline } from '@shared/approvalEffect'
 import { formatElapsed } from '@shared/dashboard'
 import { clampPage, isRiskyApproval, islandAlerts, lineAlert, lineMore, pillCounts, sortAlerts, topPlanUsage, usageLevelOf, type IslandAlert } from '@shared/island'
 import { currentTaskOf } from '@shared/todayQueue'
+import { isTutorialRunning } from '@shared/tutorial'
+import { summaryLine } from '@shared/deskPet'
 import type { Approval, Staff, Task } from '@shared/types'
 import { useOffice } from '@/store'
 import { EXIT_MS, useHeld } from '@/lib/motion'
@@ -44,6 +46,9 @@ export interface IslandNote {
 
 /** 저절로 닫히는 완료 한 줄 알림 시간 (지금 알림 규칙과 같음) */
 const DONE_MS = 4000
+/** 폰: 결재·질문·오류·사용량 한 줄도 이만큼 보이면 접는다 — 머리 위에 덮어 뜨므로(12-11 대표 지시) 계속 남으면 '뒤로'·설정 버튼을 막는다.
+ *  할 일은 아래 탭 숫자와 결재함·업무에 그대로 남는다. PC는 창 맨 위 줄이라 가리지 않아 닫을 때까지 남긴다 */
+const PHONE_LINE_MS = 6000
 /** 허용 직후 "허용했어요"를 보이는 시간 */
 const ALLOWED_MS = 2000
 /** 이 시각 전에 끝난 일은 한 줄로 늘어나지 않는다(앱을 켜기 전 일) */
@@ -75,14 +80,26 @@ function useIslandData() {
   const staff = useOffice((s) => s.staff)
   const tasks = useOffice((s) => s.tasks)
   const planUsage = useOffice((s) => s.planUsage)
+  // 연습 중에는 직원 줄·'n명 일하는 중'도 연습 직원만 — 오늘의 업무 '연습 업무만 보여요'와 같게. 진짜 결재·오류 알림은 놓치지 않게 그대로 둔다
+  const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
   return useMemo(() => {
     const reviews = tasks.filter((tk) => tk.status === 'review').sort((a, b) => b.updatedAt - a.updatedAt)
-    const alerts = sortAlerts(islandAlerts({ staff, planUsage, doneTasks: reviews }))
-    const people = staff.filter((s) => !s.isQuick && s.status !== 'offline').sort((a, b) => rowOrder(a) - rowOrder(b))
-    const working = staff.filter(isShownWorking).length
-    return { staff, tasks, reviews, alerts, people, working, usage: topPlanUsage(planUsage) }
-  }, [staff, tasks, planUsage])
+    const listed = isPractice ? staff.filter((s) => s.isPractice) : staff
+    // 연습 직원 알림을 앞에 — 안내가 누르라는 [허용]이 밀린 진짜 결재 뒤로 숨지 않게
+    const firstIds = isPractice ? new Set(listed.map((s) => s.id)) : undefined
+    const alerts = sortAlerts(islandAlerts({ staff, planUsage, doneTasks: reviews }), firstIds)
+    const people = listed.filter((s) => !s.isQuick && s.status !== 'offline').sort((a, b) => rowOrder(a) - rowOrder(b))
+    const working = listed.filter(isShownWorking).length
+    return { staff, tasks, reviews, alerts, firstIds, people, working, usage: topPlanUsage(planUsage) }
+  }, [staff, tasks, planUsage, isPractice])
 }
+/** 앱이 앞에 보이는 중인지 */
+const useIsPageVisible = () =>
+  useSyncExternalStore(
+    (onChange) => (document.addEventListener('visibilitychange', onChange), () => document.removeEventListener('visibilitychange', onChange)),
+    () => document.visibilityState === 'visible',
+  )
+
 type IslandData = ReturnType<typeof useIslandData>
 
 /**
@@ -94,7 +111,7 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
   const { isOpen, dismissed, stops, open, dismiss } = useIslandUi()
   const { held: isCardHeld, isOpen: isCardOpen } = useHeld(isOpen || null, EXIT_MS.island)
   const counts = pillCounts(data.alerts)
-  const line = isOpen ? null : lineAlert(data.alerts, dismissed, SHOWN_SINCE)
+  const line = isOpen ? null : lineAlert(data.alerts, dismissed, SHOWN_SINCE, data.firstIds)
   const stop = Object.values(stops)[0]
   const pillRef = useRef<HTMLButtonElement>(null)
 
@@ -106,6 +123,17 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
     const timer = setTimeout(() => dismiss(lineKey), DONE_MS)
     return () => clearTimeout(timer)
   }, [lineKey, isHover, dismiss])
+
+  // 폰: 저절로 안 닫히는 한 줄도 6초 뒤 접는다. ✕를 누른 것처럼 지금 있는 알림을 모두 본 것으로 — 하나씩 이어서 뜨지 않게. 새 알림이 오면 다시 6초.
+  // 다른 알림(note·멈춤)이 앞에 있거나 앱이 뒤에 가 있는 동안은 아직 못 본 것이라 세지 않는다. 연습은 이 줄을 눌러야 넘어가므로 남긴다
+  const isPracticing = useOffice((s) => isTutorialRunning(s.tutorial))
+  const isVisible = useIsPageVisible()
+  const foldKeys = variant === 'phone' && line && !line.isTransient && !stop && !note && !status && !isPracticing && isVisible ? data.alerts.map((a) => a.key).join('\n') : null
+  useEffect(() => {
+    if (!foldKeys || isHover) return
+    const timer = setTimeout(() => dismiss(...foldKeys.split('\n')), PHONE_LINE_MS)
+    return () => clearTimeout(timer)
+  }, [foldKeys, isHover, dismiss])
 
   // 카드를 열면 지금 있는 알림은 본 것으로 — 닫은 뒤 같은 알림이 다시 한 줄로 늘어나지 않게
   const openCard = () => {
@@ -151,7 +179,7 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
   // 폰: 알림(과 그 알림에서 연 카드)은 머리 줄 위에 덮어 뜬다 — 알림이 와도 화면을 내리지 않는다 (12-11 대표 지시). 위 여백은 늘 상태 표시줄 자리(--island-top)만
 
   return (
-    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} data-tour="island-line" className={cn('flex items-center justify-center gap-1.5', variant === 'phone' && 'w-full')}>
+    <div onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)} onPointerLeave={() => setHover(false)} data-tour="island-line" className={cn('flex items-center justify-center gap-1.5', variant === 'phone' && 'w-full')}>
       <LeadContext value={lead}>{body}</LeadContext>
       {/* 말풍선은 body로 — 아일랜드를 감싼 틀이 가운데 맞춤 transform(PC)·손가락 통과(폰)라 그 안에서는 자리도 누르기도 틀어진다 */}
       {createPortal(<FirstHint id="island" target="island-line" sides={['below']} isOn={isAlertLine} />, document.body)}
@@ -697,7 +725,7 @@ function DonePager({ tasks, data, onGo }: { tasks: Task[]; data: IslandData; onG
     setBusy(false)
     if (!ok) setFailed(true)
   }
-  const summary = task.result?.split('\n').find((l) => l.trim())
+  const summary = summaryLine(task.result ?? '')
   return (
     <div className="isl-box">
       <div className="isl-who">

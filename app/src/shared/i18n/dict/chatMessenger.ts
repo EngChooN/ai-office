@@ -137,7 +137,7 @@ export default {
   'chat.plan.closed': { ko: '닫힘', en: 'Closed', ja: '終了', zh: '已关闭' },
   'chat.plan.meta': { ko: '하위 업무 {count}건 · {names}', en: '{count} subtasks · {names}', ja: 'サブタスク {count}件 · {names}', zh: '{count} 个子任务 · {names}' },
   'chat.plan.namesMore': { ko: '{names} 외 {count}명', en: '{names} +{count}', ja: '{names} ほか{count}人', zh: '{names} 等 {count} 人' },
-  'chat.plan.open': { ko: '결재함에서 보기 →', en: 'Open in Inbox →', ja: '承認箱で見る →', zh: '在审批箱查看 →' },
+  'chat.plan.open': { ko: '결재함에서 보기 →', en: 'Open in Inbox →', ja: '決裁箱で見る →', zh: '在审批箱查看 →' },
   'chat.plan.board': { ko: '업무 보드에서 보기 →', en: 'Open the board →', ja: '業務ボードで見る →', zh: '在任务板查看 →' },
   'chat.plan.feedback': { ko: '의견: {text}', en: 'Feedback: {text}', ja: '意見: {text}', zh: '意见: {text}' },
   'approval.processing': { ko: '처리 중…', en: 'Processing…', ja: '処理中…', zh: '处理中…' },

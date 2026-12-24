@@ -9,7 +9,7 @@ import { AttachmentView } from '@/components/attachments'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import type { Approval, ApprovalRecord, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
+import type { Approval, ApprovalRecord, ArtifactRef, Meeting, MeetingDecision, ProcessRun, Staff, Task, WorkState } from '@shared/types'
 import { AlarmClockIcon } from 'lucide-react'
 import { resultTitle } from '@shared/scheduleResultUi'
 import { ScheduleResultDetail } from './ScheduleResultDetail'
@@ -40,7 +40,7 @@ import { isTurnWaiting } from '@/features/work/boardModel'
 import { workStateOf } from '@shared/workWait'
 import { openResult } from '@/features/results/useResults'
 import { doingOf } from '../chatRoomHooks'
-import { ErrorDetail } from '../ErrorDetail'
+import { ErrorDetail, FriendlyError } from '../ErrorDetail'
 import { FaultCard } from '../fault/FaultCard'
 import { failedLineKey } from '../fault/faultView'
 import { DocFileList } from '../doc/DocFiles'
@@ -1336,6 +1336,35 @@ function DecisionDetail(p: DetailProps & { meeting: Meeting; decision: MeetingDe
   )
 }
 
+/** 직원이 올린 결과물 한 줄 — [열기]가 실패하면 까닭을 그 줄 아래에 */
+function ArtifactLine({ artifact: x }: { artifact: ArtifactRef }) {
+  const [error, setError] = useState<string | null>(null)
+  const open = () => {
+    setError(null)
+    window.office.artifactOpenExternal(x.id, x.version).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <FileLine
+        name={x.title || x.name}
+        sub={x.name}
+        action={
+          !IS_REMOTE_SCREEN && (
+            <Button variant="ghost" onClick={open}>
+              {t('pending.open')}
+            </Button>
+          )
+        }
+      />
+      {error !== null && (
+        <div role="alert" className="text-destructive phone:text-base px-3 text-xs">
+          <FriendlyError error={error} fallback={t('pending.openFailed')} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** 첨부·결과물 칸: 직원이 올린 아티팩트(열기) + 지시에 붙인 파일 */
 function TaskFiles({ task }: { task: Task }) {
   const arts = task.artifacts ?? []
@@ -1348,18 +1377,7 @@ function TaskFiles({ task }: { task: Task }) {
       <div className="flex flex-col gap-2">
         <DocFileList files={docs} sub={task.title} />
         {arts.map((x) => (
-          <FileLine
-            key={x.id}
-            name={x.title || x.name}
-            sub={x.name}
-            action={
-              !IS_REMOTE_SCREEN && (
-                <Button variant="ghost" onClick={() => void window.office.artifactOpenExternal(x.id, x.version)}>
-                  {t('pending.open')}
-                </Button>
-              )
-            }
-          />
+          <ArtifactLine key={x.id} artifact={x} />
         ))}
         <AttachmentView attachments={files} size="sm" />
       </div>

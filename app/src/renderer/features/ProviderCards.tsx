@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { countsAsStaff } from '@shared/quickChat'
 import type { AiProvider, ProvidersStatus, ProviderStatus } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { isProviderStale, providerCardAction } from '@/lib/providerRecheck'
@@ -175,7 +176,7 @@ const BADGE: Record<ProviderStatus['state'], { tone: 'ok' | 'err' | 'neutral'; k
 
 /** AI 계정 한 줄: 이름 · 상태(사용 중인 직원 수 또는 할 일) · 배지 · 로그인/다시 확인 */
 function ProviderRow({ provider, status, isChecking, onRecheck }: { provider: AiProvider; status: ProviderStatus | null; isChecking: boolean; onRecheck: () => void }) {
-  const used = useOffice((s) => s.staff.filter((m) => m.provider === provider && !m.isQuick).length)
+  const used = useOffice((s) => s.staff.filter((m) => m.provider === provider && m.kind === 'hired' && countsAsStaff(m)).length)
   const state = status?.state
   const action = providerCardAction(provider, state)
   const desc = !status

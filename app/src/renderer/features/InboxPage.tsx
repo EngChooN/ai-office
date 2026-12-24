@@ -138,10 +138,13 @@ export function InboxPage() {
   // 다른 곳에서 처리돼 빠진 결재는 놓아 다음 줄(없으면 빈 상세)로 — 승인 버튼이 남지 않게 (keepsGoneItem)
   const isValid = (x: Sel | null): x is Sel =>
     !!x && (x.kind === 'pending' ? tab === 'pending' && (items.some((it) => it.key === x.key) || keepsGoneItem(seen.current.get(x.key), phases)) : tab === 'done' && records.list.some((r) => r.id === x.id))
-  const cur = isValid(sel) ? sel : fallback
+  // 찾기·거르기로 목록에서 빠진 줄은 상세(승인 버튼)에도 남기지 않는다 — 처리해서 빠진 줄의 완료 상자는 그대로
+  const isFilteredOut = (x: Sel) => (x.kind === 'pending' ? items.some((it) => it.key === x.key) && !filtered.some((it) => it.key === x.key) : !shownRecords.some((r) => r.id === x.id))
+  const isShownSel = (x: Sel | null): x is Sel => isValid(x) && !isFilteredOut(x)
+  const cur = isShownSel(sel) ? sel : fallback
   const curKey = cur ? JSON.stringify(cur) : ''
   useEffect(() => {
-    if (isValid(sel)) return
+    if (isShownSel(sel)) return
     // 폰에서 열어 둔 줄이 사라졌으면 다른 줄 상세를 대신 띄우지 않고 목록으로
     if (sel) setIsPhoneDetail(false)
     if (cur) setSel(cur)

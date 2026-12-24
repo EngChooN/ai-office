@@ -39,6 +39,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 ### Bug fixes
 - The phone's back button now closes only the topmost window or menu.
 - Fixed the input box getting narrow, or your text being hidden, on small phones and in portrait view.
+- Fixed coin history staying in Korean after switching languages, and wording such as "1 people".
 
 ## [1.10.1] - 2026-11-29
 

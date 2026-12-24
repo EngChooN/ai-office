@@ -18,6 +18,7 @@ import { DuoIcon } from '@/components/duo-icon'
 import { useBackLayer } from '@/mobile/backStack'
 import { askConfirm } from './settingsKit'
 import { WorkDialog } from './work/WorkDialog'
+import { useIslandUi } from './island/islandUi'
 
 const PAD = 5
 /** 단계별 강조 안쪽 여백 — 맡기기 묶음은 맨 위가 글자 줄('예시를 누르면…')이라 기본 5px면 글자가 테두리에 붙는다 */
@@ -185,6 +186,8 @@ export function TutorialGuide() {
     if (!step) return
     const s = useOffice.getState()
     if (step === 'x1' || step === 'x4') s.setView('today')
+    // 허락할 때 펼친 알림 카드가 눌러야 할 완료 보고 줄을 덮지 않게 접는다
+    if (step === 'x4') useIslandUi.getState().close()
     if (step === 'b2' && cast) setMeetingPreset({ topic: t('tutorial.meeting.topic'), participantIds: [cast.leadId, cast.designerId, cast.devId].filter((id): id is string => Boolean(id)) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 단계가 바뀔 때만
   }, [step])

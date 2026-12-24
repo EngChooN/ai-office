@@ -28,6 +28,6 @@ test('지도·섬 보기·업데이트 확인: 공용 판정을 쓴다 (소스 �
   assert.match(scene, /const isRestingStatus = .*!isAwaitingTeam\(s\)/)
   assert.doesNotMatch(scene, /(?:a\.staff|\bs)\.status !== 'idle'/)
   assert.match(src('features/QuickChat.tsx'), /isShownWorking\(s\)\) return 'writing'/)
-  assert.match(src('features/island/IslandView.tsx'), /staff\.filter\(isShownWorking\)/)
+  assert.match(src('features/island/IslandView.tsx'), /listed\.filter\(isShownWorking\)/)
   assert.match(src('features/AppUpdate.tsx'), /staff\.filter\(isShownWorking\)/)
 })

@@ -144,3 +144,12 @@ test('clampPage', () => {
   assert.equal(clampPage(-1, 4), 0)
   assert.equal(clampPage(1, 4), 1)
 })
+
+test('연습 중에는 연습 직원 알림이 먼저 온 진짜 결재보다 앞, 나머지 순서는 그대로', () => {
+  const at = (key: string, staffId: string, n: number): IslandAlert => ({ key, kind: 'ask', at: n, staffId, isTransient: false })
+  const list = [at('real1', 's1', 1), at('real2', 's2', 2), at('practice', 'p1', 9)]
+  const first = new Set(['p1'])
+  assert.deepEqual(sortAlerts(list, first).map((a) => a.key), ['practice', 'real1', 'real2'])
+  assert.equal(lineAlert(list, new Set(), 0, first)?.key, 'practice')
+  assert.equal(lineAlert(list, new Set(), 0)?.key, 'real1')
+})

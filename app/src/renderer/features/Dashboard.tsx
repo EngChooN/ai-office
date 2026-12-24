@@ -136,18 +136,21 @@ export function Dashboard() {
           <SplitLayout
             list={
               <Pane>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 pr-4">
+                {/* 제목 줄: 오늘 끝낸 일 · 팀 거르기 · 찾기. 거르기·찾기를 상태 막대와 한 줄에 두면 320폭 목록에서 '일하는 중'·'쉬는 중'이 조각만 남아 이 줄로 올렸다 (12-24 점검) */}
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2 pr-4 [&>div:first-child]:pt-1">
                   <SectionHead title={t('v3staff.list.title')} n={staff.length} />
-                  {/* 링크(높이 36·폰 48)가 제목 줄 아래로 삐져 줄 높이를 늘리지 않게 아래 여백을 당긴다 — 링크가 있든 없든 제목~막대 16 (12-07 대표 결정). relative = 당긴 만큼도 눌리게 */}
-                  {doneToday > 0 && <MoreLink className="relative -mb-3" onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
+                  <div className="ml-auto flex min-w-0 items-center gap-2">
+                    {doneToday > 0 && <MoreLink onClick={() => setView('report')}>{t('v3staff.list.doneToday', { n: fmtNumber(doneToday) })}</MoreLink>}
+                    {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && teamFilter()}
+                    <TabSearch query={filter.query} onChange={(query) => update({ query })} label={t('v3staff.search')} />
+                  </div>
                 </div>
-                {/* 요약 줄 = 상태 하나만 고르기라 Segmented (25절). 이 줄이 탭 줄 — 팀 거르기는 오른쪽 깔때기, 찾기는 돋보기로 같은 줄에 (애플식 한 줄 거르기).
-                    줄은 꺾지 않는다: 막대가 min-w-0으로 줄고 넘치면 막대 안에서 옆으로 민다. 제목 글줄과 막대 사이 16 = 제목 아래 4 + 위 12 (12-07 대표 결정) */}
-                <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-3">
+                {/* 상태 하나만 고르기라 Segmented (25절). 칸이 넘치면 두 줄 — 상태 이름과 수가 늘 다 보이게 (꾸미기 서랍 종류 막대와 같은 모양) */}
+                <div className="px-4 pt-2 pb-3">
                   <Segmented<StaffStatusFilter>
                     aria-label={t('v3staff.filter.status')}
                     // 칸 = 글자 + 양옆 16 (97절, 12-11 대표 결정 — 꽉 채움 대신)
-                    className="min-w-0"
+                    className="flex-wrap rounded-[24px]"
                     itemClassName="gap-1"
                     value={filter.status}
                     onValueChange={(status) => update({ status })}
@@ -165,10 +168,6 @@ export function Dashboard() {
                       })),
                     ]}
                   />
-                  <div className="flex shrink-0 items-center gap-2">
-                    {(isMany || hiredTeams.length > 1 || filter.team !== TEAM_ALL) && hiredTeams.length > 0 && teamFilter()}
-                    <TabSearch query={filter.query} onChange={(query) => update({ query })} label={t('v3staff.search')} />
-                  </div>
                 </div>
                 {filtered.length === 0 ? (
                   <div className="flex flex-col items-start gap-2 border-t border-(--line) p-4">

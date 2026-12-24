@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { useHeld } from '@/lib/motion'
 import { cn } from '@/lib/utils'
+import { isToastPress } from '@/lib/toastHost'
 import { useOffice } from '@/store'
 import { getLang, t } from '@shared/i18n'
 import { finishStep, markConnected, resumableDraft, resumeStep, startDraft, type ConnectDirection, type ConnectDraft, type ConnectTarget } from '@shared/connectGuide'
@@ -658,7 +659,7 @@ function GuideWindow({ start }: { start: GuideStart }) {
       onPointerDownOutside={(e) => {
         e.preventDefault()
         // 알림 판을 누른 것은 창을 닫으려는 것이 아니다
-        if (!(e.target as Element | null)?.closest?.('[data-toast-host]')) requestClose()
+        if (!isToastPress(e.target)) requestClose()
       }}
       onFocusOutside={(e) => e.preventDefault()}
     >

@@ -444,7 +444,7 @@ function TodayAside({ schedules, now }: { schedules: Schedule[]; now: number }) 
           <ul className="phone:text-base m-0 list-none p-0 text-[13px] leading-5">
             {plan.map(({ s, state }) => (
               <li key={s.id} className={cn('flex gap-2.5 py-1', state === 'next' && 'text-primary font-[650]', state === 'running' && 'text-primary font-[650]', state === 'fail' && 'font-[650] text-(--err)')}>
-                <time className="text-muted-foreground w-11 shrink-0 tabular-nums">{s.time}</time>
+                <time className="text-muted-foreground min-w-11 shrink-0 whitespace-nowrap tabular-nums">{s.time}</time>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   <StatusMark kind={mark[state]} className="mr-1" />
                   {s.label}

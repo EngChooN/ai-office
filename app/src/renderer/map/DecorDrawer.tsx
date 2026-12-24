@@ -177,10 +177,10 @@ function DrawerCard({ itemId, owned, left, isHeld }: { itemId: string; owned: nu
       )}
     >
       {isArtReady ? <img src={thumbOf(itemId)} alt="" className="phone:h-9 h-12 max-w-full object-contain [image-rendering:pixelated]" /> : <span aria-hidden className="phone:h-9 block h-12" />}
-      <b className={cn('w-full truncate font-semibold', isHeld && 'text-primary')}>{nameOf(itemId)}</b>
-      <span className="text-muted-foreground w-full truncate">
-        {t('drawer.cells', { w, d })} · {isAllPlaced ? t('drawer.allPlaced') : t('drawer.leftOf', { left, owned })}
-      </span>
+      <b title={nameOf(itemId)} className={cn('line-clamp-2 w-full font-semibold [overflow-wrap:anywhere]', isHeld && 'text-primary')}>{nameOf(itemId)}</b>
+      {/* 한 칸이 60px 남짓이라 크기와 남은 개수를 한 줄에 두면 개수가 늘 잘렸다 — 줄을 나누고 개수는 줄바꿈해 다 보인다 */}
+      <span className="text-muted-foreground w-full truncate">{t('drawer.cells', { w, d })}</span>
+      <span className="text-muted-foreground w-full [overflow-wrap:anywhere]">{isAllPlaced ? t('drawer.allPlaced') : t('drawer.leftOf', { left, owned })}</span>
     </button>
   )
 }

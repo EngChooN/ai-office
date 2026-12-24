@@ -87,7 +87,7 @@ const live: DemoLiveFile = {
         {
           status: l.status,
           // 앱의 '결재 대기: …'는 한국어로 고정이라, 다른 언어 캡처에 섞이지 않게 도구 이름·질문으로 (휴대폰 미리보기와 같다)
-          activity: l.activity ?? (a ? a.summary[lang] : ''),
+          activity: l.activity?.[lang] ?? (a ? a.summary[lang] : ''),
           ...(a ? { approval: { id: demoApprovalId(id), toolName: a.toolName, summary: a.summary[lang], input: a.input, questions: question, agoMin: chatAgo(id) } } : {}),
         },
       ]

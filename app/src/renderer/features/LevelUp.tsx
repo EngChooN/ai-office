@@ -15,6 +15,7 @@ import { fmtNumber, t } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
 import { coinText } from './shop/coin'
 import { useHeld } from '@/lib/motion'
+import { useIsWhatsNewOpen, useWhatsNewStore } from './whatsNewStore'
 import { isNewPhoneSession } from '@/lib/phoneIntro'
 
 const SEEN_KEY = 'office:lastSeenLevel'
@@ -58,7 +59,7 @@ function writeSeen(level: number) {
 
 /**
  * 회사 레벨이 오르면 축하 — 새로 생긴 공간과 보상 코인을 보여 준다 (앱이 꺼져 있던 사이에 오른 레벨도 처음 켤 때).
- * isBusy: 코치마크·튜토리얼 선택이 떠 있으면 닫힌 뒤로 미룬다 (튜토리얼 진행 중인지는 여기서 본다)
+ * isBusy: 코치마크·튜토리얼 선택이 떠 있으면 닫힌 뒤로 미룬다 (튜토리얼 진행 중인지는 여기서 본다). '새로워진 점' 창도 닫힌 뒤에 — 두 창이 포개지지 않게
  */
 export function LevelUp({ isBusy }: { isBusy: boolean }) {
   const level = useOffice((s) => s.company.level)
@@ -71,6 +72,7 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
   const setView = useOffice((s) => s.setView)
   const isTutorialOn = useOffice((s) => Boolean(s.tutorial?.scenario))
   const isWorkMode = useWorkMode()
+  const isWhatsNewOpen = useIsWhatsNewOpen()
   /** 이번 실행에서 첫 실행 안내를 거쳤다 — 그 레벨은 새 사무실의 출발점이라 축하·개편 안내 없이 본 것으로 친다 */
   // 새로 연결한 폰은 첫 실행처럼 지금 레벨을 본 것으로 둔다 — 연결 직후 한 장 뒤에 지난 레벨 축하가 이어 뜨지 않게 (기획 11-4)
   const isFirstRunRef = useRef(isNewPhoneSession())
@@ -93,7 +95,8 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
       if (!isBusy && !isTutorialOn) isFirstRunRef.current = false
       return
     }
-    if (isBusy || isTutorialOn) return
+    // 소식 창은 바로 앞 형제(App WhatsNew)의 effect가 같은 차례에 연다 — 그린 때의 값은 아직 false라 지금 값을 읽는다
+    if (isBusy || isTutorialOn || useWhatsNewStore.getState().isOpen) return
     // 업무 모드에선 축하 창을 띄우지 않고, 본 것으로 쳐서 모드를 끈 뒤에 몰아서 뜨지 않게 한다
     const isRevampLive = MAX_LEVEL > OLD_LEVEL_COUNT
     if (isWorkMode) {
@@ -122,7 +125,7 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
       return
     }
     if (level > seen) setFrom(seen)
-  }, [level, xp, isLoaded, isOnboarded, isWorkMode, isBusy, isTutorialOn])
+  }, [level, xp, isLoaded, isOnboarded, isWorkMode, isBusy, isTutorialOn, isWhatsNewOpen])
 
   if (from === null) return null
   const gained = COMPANY_LEVELS.map((l, i) => ({ ...l, level: i + 1 })).filter((l) => l.level > from && l.level <= level)

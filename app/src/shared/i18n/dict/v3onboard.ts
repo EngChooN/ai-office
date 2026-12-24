@@ -257,10 +257,10 @@ export default {
   'v3onb.tour.chapter.results': { ko: '결과물', en: 'Results', ja: '成果物', zh: '成果' },
   'v3onb.tour.chapter.knowledge': { ko: '매뉴얼·지식', en: 'Manuals & Knowledge', ja: 'マニュアル・ナレッジ', zh: '手册·知识' },
   'v3onb.tour.today.body': {
-    ko: '대표님이 할 일과 직원이 하는 일이 여기 모여요. 처리 대기 → 진행 중 → 완료·보관 순서로 보여요. 줄을 누르면 오른쪽에서 바로 처리해요.',
-    en: "Your to-dos and your staff's work gather here, shown as Waiting on you → In progress → Done & archived. Click a row to handle it on the right.",
-    ja: 'あなたがやることと社員がやっていることがここに集まります。対応待ち → 進行中 → 完了・保管の順に表示され、行を押すと右側ですぐ処理できます。',
-    zh: '你要处理的事和员工正在做的事都汇总在这里，按 待处理 → 进行中 → 完成·归档 的顺序显示。点一行就能在右侧直接处理。',
+    ko: '대표님이 할 일과 직원이 하는 일이 여기 모여요. 처리 대기 → 진행 중 → 완료·보관 순서로 보여요. 줄을 누르면 바로 처리할 수 있어요.',
+    en: "Your to-dos and your staff's work gather here, shown as Waiting on you → In progress → Done & archived. Select a row to handle it right away.",
+    ja: 'あなたがやることと社員がやっていることがここに集まります。対応待ち → 進行中 → 完了・保管の順に表示され、行を押すとすぐ処理できます。',
+    zh: '你要处理的事和员工正在做的事都汇总在这里，按 待处理 → 进行中 → 完成·归档 的顺序显示。点一行就能直接处理。',
   },
   'v3onb.tour.gallery.body': {
     ko: '직원이 끝낸 결과물(문서·그림·화면 등)이 여기 모여요. 눌러서 바로 열어 보고, 고칠 점이 있으면 다시 요청할 수 있어요.',
