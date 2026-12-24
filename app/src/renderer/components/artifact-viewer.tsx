@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Markdown } from '@/components/markdown'
 import type { ArtifactInfo, ArtifactRef, ArtifactView } from '@shared/types'
 import { t } from '@shared/i18n'
+import { isFileGone } from '@shared/errors'
 import { stripQuitNote } from '@shared/taskQuit'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
@@ -32,6 +33,7 @@ function loadFailure(e: { code?: string }): Load {
 export function actionFailureKey(e: unknown) {
   const code = (e as { code?: string } | null)?.code
   if (code === 'payload_too_large') return 'artifact.downloadTooBig' as const
+  if (isFileGone(e)) return 'artifact.missing' as const
   if (code === 'file_not_found') return 'artifact.gone' as const
   return isOffline(code) ? ('artifact.downloadOffline' as const) : ('artifact.actionFailed' as const)
 }

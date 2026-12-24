@@ -275,11 +275,14 @@ test('배율 키: 맥 ⌘·윈도우 Ctrl과 + − 0, 끝에서는 멈춘다', (
   assert.deepEqual([nextZoom(1, 'in'), nextZoom(1, 'out'), nextZoom(1.75, 'reset'), nextZoom(3, 'in'), nextZoom(0.25, 'out')], [1.1, 0.9, 1, 3, 0.25])
 })
 
-/** 가짜 크롬 프로그램: 탭 하나가 있는 것처럼 답하고 받은 명령을 파일에 적는다. attachMs면 탭에 붙는 답이 늦다 */
-function fakeChrome(attachMs = 0) {
+/** 가짜 크롬 프로그램: 탭 하나가 있는 것처럼 답하고 받은 명령을 파일에 적는다. attachMs면 탭에 붙는 답이 늦다.
+ * twist는 명령(m)마다 먼저 도는 코드 — nth는 몇 번째로 켠 크롬인지. continue면 평소 답을 하지 않는다 */
+function fakeChrome(attachMs = 0, twist = '') {
   const exe = path.join(userData, 'fake-chrome.mjs')
   const log = path.join(userData, 'fake-chrome.log')
+  const pidLog = path.join(userData, 'fake-chrome.pids')
   fs.writeFileSync(log, '')
+  fs.writeFileSync(pidLog, '')
   fs.writeFileSync(
     exe,
     `#!${process.execPath}
@@ -287,6 +290,8 @@ import fs from 'node:fs'
 const out = fs.createWriteStream('', { fd: 4 })
 const send = (m) => out.write(JSON.stringify(m) + '\\0')
 let n = 0, rest = ''
+fs.appendFileSync(${JSON.stringify(pidLog)}, process.pid + '\\n')
+const nth = fs.readFileSync(${JSON.stringify(pidLog)}, 'utf8').trim().split('\\n').length
 fs.createReadStream('', { fd: 3 }).on('data', (d) => {
   const parts = (rest + d).split('\\0')
   rest = parts.pop()
@@ -294,6 +299,7 @@ fs.createReadStream('', { fd: 3 }).on('data', (d) => {
     const m = JSON.parse(p)
     fs.appendFileSync(${JSON.stringify(log)}, p + '\\n')
     if (m.method === 'Browser.close') process.exit(0)
+    ${twist}
     if (/^Target.attach/.test(m.method)) n++
     if (m.method === 'Target.attachToTarget') send({ method: 'Target.attachedToTarget', sessionId: m.sessionId, params: { sessionId: 's' + n, targetInfo: { type: 'page', targetId: 'T1' } } })
     if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId: m.sessionId, params: { targetInfo: { targetId: 'T1', type: 'page', title: '', url: 'about:blank' } } })
@@ -306,7 +312,17 @@ fs.createReadStream('', { fd: 3 }).on('data', (d) => {
 `,
     { mode: 0o755 },
   )
-  return { exe, sent: () => fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Msg) }
+  const pids = () => fs.readFileSync(pidLog, 'utf8').split('\n').filter(Boolean).map(Number)
+  const isAlive = (pid: number) => {
+    try {
+      return process.kill(pid, 0)
+    } catch {
+      return false
+    }
+  }
+  /** 시험이 실패해 남은 것까지 거둔다 — 남으면 시험이 끝나지 않는다 */
+  const sweep = () => pids().filter(isAlive).forEach((pid) => process.kill(pid, 'SIGKILL'))
+  return { exe, sweep, launched: () => pids().length, alive: () => pids().filter(isAlive).length, sent: () => fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Msg) }
 }
 
 test('직접 열기: 꺼져 있으면 켜서 대표가 먼저 쓰고, 켜져 있으면 직원이 하던 일을 끊지 않고, 공용 로그인을 쓰는 중이면 알린다', { skip: process.platform === 'win32' }, async () => {
@@ -366,6 +382,169 @@ for (const [name, folder] of [['끔', 'cold-own'], ['켬', path.join('browser', 
     }
   })
 }
+
+/** 가짜 크롬으로 켜 보는 브라우저 */
+function liveOn(exe: string, profile: string) {
+  fs.mkdirSync(profile, { recursive: true })
+  const closed: string[] = []
+  const live = new BrowserLive({ changed() {}, frame() {}, select() {}, mask: () => null, claimProfile: () => profile, given: () => true, pickFiles: async () => [], lockedMessage: () => '', changedMessage: () => '', roomOf: () => null, roomClosed: (id) => void closed.push(id), askOf: () => null }, () => exe)
+  return { live, closed }
+}
+const eventually = async (ok: () => boolean, what: string) => {
+  for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 20))
+  assert.ok(ok(), what)
+}
+const FAKE = { skip: process.platform === 'win32', timeout: 20_000 }
+
+for (const [name, folder] of [['끔', 'gone-own'], ['켬', path.join('gone', '_shared', 'profile')]]) {
+  test(`켜는 중에 방을 지우면 크롬이 남지 않는다 (로그인 같이 쓰기 ${name})`, FAKE, async () => {
+    // 크롬에 들어가는 답이 늦다 — 그사이 지운다
+    const { exe, launched, alive, sweep, sent } = fakeChrome(0, "if (/^Target.(attachToBrowserTarget|setDiscoverTargets)$/.test(m.method) && !m.late) { setTimeout(() => { n++; const id = m.id, sessionId = m.sessionId; if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId, params: { targetInfo: { targetId: 'T1', type: 'page', title: '', url: 'about:blank' } } }); send({ id, sessionId, result: { sessionId: 's' + n } }) }, 150); continue }")
+    const { live } = liveOn(exe, path.join(userData, folder))
+    try {
+      const opening = live.start('room:gone')
+      await eventually(() => sent().length > 0, '켜는 중')
+      await live.remove('room:gone')
+      assert.equal(await opening, 'failed')
+      await eventually(() => alive() === 0, '크롬이 꺼진다')
+      assert.deepEqual([launched(), live.states()], [1, []])
+    } finally {
+      await live.remove('room:gone')
+      live.dispose()
+      sweep()
+    }
+  })
+}
+
+test('켜는 중에 지운 방이 크롬을 나눠 쓰던 것이면, 다른 방의 화면은 그대로다', FAKE, async () => {
+  const { exe, launched, alive, sweep, sent } = fakeChrome(0, "if (m.method === 'Target.createTarget') { setTimeout(() => { send({ method: 'Target.targetCreated', params: { targetInfo: { targetId: 'T2', type: 'page', title: '', url: 'about:blank' } } }); send({ id: m.id, sessionId: m.sessionId, result: { targetId: 'T2' } }) }, 200); continue }")
+  const { live } = liveOn(exe, path.join(userData, 'gone-two', '_shared', 'profile'))
+  try {
+    assert.equal(await live.start('room:stay'), 'ok')
+    const opening = live.start('room:gone')
+    await eventually(() => sent().some((m) => m.method === 'Target.createTarget'), '둘째 방이 들어가는 중')
+    await live.remove('room:gone')
+    assert.equal(await opening, 'failed')
+    assert.ok(sent().some((m) => m.method === 'Target.closeTarget' && m.params?.targetId === 'T2'), '지운 방의 창은 닫는다')
+    assert.equal(sent().some((m) => m.method === 'Target.closeTarget' && m.params?.targetId === 'T1'), false)
+    assert.deepEqual([launched(), alive(), live.states().map((s) => [s.staffId, s.status, s.tabs.length])], [1, 1, [['room:stay', 'live', 1]]])
+  } finally {
+    await live.remove('room:stay')
+    live.dispose()
+    sweep()
+  }
+})
+
+const REFUSE = (when: string) => `if (m.method === 'Target.attachToTarget' && (${when})) { send({ id: m.id, sessionId: m.sessionId, error: { code: -32000, message: 'no' } }); continue }`
+
+test('탭에 붙지 못하면 켜진 것으로 치지 않는다: 한 번 더 붙어 보고, 끝내 안 되면 실패로 알리고 크롬을 끈다', FAKE, async () => {
+  const once = fakeChrome(0, `globalThis.tries ??= 0; ${REFUSE('tries++ === 0')}`)
+  const a = liveOn(once.exe, path.join(userData, 'attach-once'))
+  try {
+    assert.equal(await a.live.start('room:a'), 'ok')
+    await a.live.nav('room:a', { to: 'reload' })
+    await eventually(() => once.sent().some((m) => m.method === 'Page.reload'), '조작이 된다')
+    assert.equal(once.launched(), 1)
+  } finally {
+    await a.live.remove('room:a')
+    a.live.dispose()
+  }
+  const never = fakeChrome(0, REFUSE('true'))
+  const b = liveOn(never.exe, path.join(userData, 'attach-never'))
+  try {
+    assert.equal(await b.live.start('room:b'), 'failed')
+    await eventually(() => never.alive() === 0, '크롬이 꺼진다')
+    assert.deepEqual([never.launched(), b.live.states()], [2, []])
+  } finally {
+    await b.live.remove('room:b')
+    b.live.dispose()
+  }
+})
+
+/** 탭 둘(T1·T2)이 있는 크롬. 켠 뒤 T2를 보고 있다 */
+const TWO_TABS = "if (m.method === 'Target.setDiscoverTargets') send({ method: 'Target.targetCreated', sessionId: m.sessionId, params: { targetInfo: { targetId: 'T2', type: 'page', title: '', url: 'about:blank' } } });"
+
+test('탭을 고르다 붙지 못했으면, 같은 탭을 다시 골라 붙을 수 있다', FAKE, async () => {
+  const { exe, sent } = fakeChrome(0, `${TWO_TABS} globalThis.t2 ??= 0; ${REFUSE("m.params.targetId === 'T2' && ++t2 === 2")}`)
+  const { live } = liveOn(exe, path.join(userData, 'attach-again'))
+  const tries = () => sent().filter((m) => m.method === 'Target.attachToTarget' && m.params?.targetId === 'T2').length
+  try {
+    assert.equal(await live.start('a'), 'ok')
+    await live.tab('a', { do: 'show', id: 'T1' })
+    // 처음 켤 때 T2에 붙었는지에 따라 거절되는 차례가 다르다 — 거절될 때까지 오간다
+    for (let i = 0; i < 3 && tries() < 2; i++) {
+      await live.tab('a', { do: 'show', id: 'T1' })
+      await live.tab('a', { do: 'show', id: 'T2' })
+    }
+    assert.equal(live.states()[0].activeId, null)
+    await live.tab('a', { do: 'show', id: 'T2' })
+    assert.deepEqual([tries(), live.states()[0].activeId], [3, 'T2'])
+    await live.nav('a', { to: 'reload' })
+    await eventually(() => sent().some((m) => m.method === 'Page.reload'), '조작이 된다')
+  } finally {
+    await live.remove('a')
+    live.dispose()
+  }
+})
+
+for (const [name, folder] of [['끔', 'die-own'], ['켬', path.join('die', '_shared', 'profile')]]) {
+  test(`켜다가 크롬이 스스로 꺼지면 한 번만 더 켠다 (로그인 같이 쓰기 ${name})`, FAKE, async () => {
+    for (const at of ['Target.attachToBrowserTarget', 'Target.attachToTarget']) {
+      const { exe, launched } = fakeChrome(0, `if (nth === 1 && m.method === '${at}') process.exit(1)`)
+      const { live, closed } = liveOn(exe, path.join(userData, folder))
+      try {
+        assert.equal(await live.start('room:d'), 'ok', at)
+        assert.deepEqual([launched(), live.states().map((s) => [s.status, s.owner, s.isOpen, s.tabs.length]), closed], [2, [['live', 'user', true, 1]], []], at)
+      } finally {
+        await live.remove('room:d')
+        live.dispose()
+      }
+    }
+    const { exe, launched, alive } = fakeChrome(0, 'process.exit(1)')
+    const { live } = liveOn(exe, path.join(userData, folder))
+    try {
+      assert.equal(await live.start('room:d'), 'failed')
+      assert.deepEqual([launched(), alive(), live.states()], [2, 0, []])
+    } finally {
+      await live.remove('room:d')
+      live.dispose()
+    }
+  })
+}
+
+test('탭을 막 바꾼 뒤의 주소 이동·새로고침·뒤로는 다 붙은 뒤 그 탭에서 한다. 그사이 다른 탭으로 가면 그만둔다', FAKE, async () => {
+  const { exe, sent } = fakeChrome(150, `${TWO_TABS} if (m.method === 'Page.getNavigationHistory') { send({ id: m.id, sessionId: m.sessionId, result: { currentIndex: 1, entries: [{ id: 7 }, { id: 8 }] } }); continue }`)
+  const { live } = liveOn(exe, path.join(userData, 'nav-tab'))
+  const did = (method: string) => sent().filter((m) => m.method === method)
+  try {
+    assert.equal(await live.start('a'), 'ok')
+    const go = (id: string) => void live.tab('a', { do: 'show', id })
+    const other = () => (live.states()[0].activeId === 'T1' ? 'T2' : 'T1')
+    go(other())
+    await live.nav('a', { to: 'url', url: 'https://example.com/' })
+    await eventually(() => did('Page.navigate').length === 1, '주소 이동')
+    go(other())
+    await live.nav('a', { to: 'reload' })
+    await eventually(() => did('Page.reload').length === 1, '새로고침')
+    go(other())
+    await live.nav('a', { to: 'back' })
+    await eventually(() => did('Page.navigateToHistoryEntry').length === 1, '뒤로')
+    // 바꾼 탭마다 세션이 다르다 — 앞 탭으로 가지 않았다
+    assert.equal(new Set(['Page.navigate', 'Page.reload', 'Page.navigateToHistoryEntry'].map((m) => did(m)[0].sessionId)).size, 3)
+    go(other())
+    const late = live.nav('a', { to: 'url', url: 'https://late.example/' })
+    go(other())
+    await late
+    go(other())
+    const removed = live.nav('a', { to: 'url', url: 'https://late.example/' })
+    await live.remove('a')
+    await removed
+    assert.equal(did('Page.navigate').length, 1)
+  } finally {
+    await live.remove('a')
+    live.dispose()
+  }
+})
 
 test('방 브라우저: 차례인 직원의 도구만 방 크롬에 붙고, 넘기면 앞 도구는 떨어지며, 닫으면 자기 브라우저로 돌아간다', { skip: process.platform === 'win32', timeout: 20_000 }, async () => {
   const { exe, sent } = fakeChrome()

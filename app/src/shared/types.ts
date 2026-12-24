@@ -963,6 +963,8 @@ export interface Schedule {
   instruction: string
   enabled: boolean
   lastRunDate: string | null
+  /** 이 시각(ms) 뒤의 차례부터 돈다 — 만들거나 켜거나 시각·요일을 고친 때. main이 정한다 (예전 예약은 없음 = 제한 없음) */
+  activeFrom?: number | null
   /** 가장 최근 실행 기록 (스냅숏에만 — 저장하지 않는다). result가 'running'이면 지금 실행 중 */
   lastRun?: ScheduleRun
 }
@@ -2048,7 +2050,7 @@ export interface OfficeApi {
   startTasks(taskIds: string[]): Promise<void>
 
   /** lastRun(스냅숏 전용)은 보내도 저장하지 않는다 */
-  saveSchedule(schedule: Omit<Schedule, 'lastRunDate' | 'lastRun'>): Promise<void>
+  saveSchedule(schedule: Omit<Schedule, 'lastRunDate' | 'lastRun' | 'activeFrom'>): Promise<void>
   deleteSchedule(scheduleId: string): Promise<void>
   runScheduleNow(scheduleId: string): Promise<void>
   /** 예약 업무 실행 기록 (최근 것부터, limit 기본 20·최대 SCHEDULE_RUN_KEEP) */

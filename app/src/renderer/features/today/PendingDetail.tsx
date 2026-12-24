@@ -1358,7 +1358,7 @@ function ArtifactLine({ artifact: x }: { artifact: ArtifactRef }) {
       />
       {error !== null && (
         <div role="alert" className="text-destructive phone:text-base px-3 text-xs">
-          <FriendlyError error={error} fallback={t('pending.openFailed')} />
+          <FriendlyError error={error} fallback={t('pending.openFailed')} known={[t('artifact.missing')]} />
         </div>
       )}
     </div>

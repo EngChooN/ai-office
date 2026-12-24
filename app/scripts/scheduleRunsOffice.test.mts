@@ -25,6 +25,7 @@ const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const db = await import('../src/main/db.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 const { InvalidArgsError } = await import('../src/shared/errors.ts')
+const { DICT } = await import('../src/shared/i18n/dict/index.ts')
 
 await startLocalMcp()
 after(() => {
@@ -111,6 +112,13 @@ const schedule = (staffId: string, over: Partial<Schedule> = {}) => {
   const s = { id: `sc-${Math.random().toString(36).slice(2)}`, staffId, label: '아침 브리핑', time: '09:00', weekdays: [0, 1, 2, 3, 4, 5, 6], instruction: '오늘 할 일 정리', enabled: true, ...over }
   office.saveSchedule(s)
   return s.id
+}
+/** 만든 지 오래된 예약으로 — 방금 만든 것은 이미 지난 오늘 차례를 돌지 않는다 */
+const makeOld = (id: string) => {
+  const map = (office as unknown as { schedules: Map<string, Schedule> }).schedules
+  const s = { ...map.get(id)!, activeFrom: null }
+  map.set(id, s)
+  db.upsertSchedule(s)
 }
 const lastRun = (id: string) => office.snapshot().schedules.find((s) => s.id === id)?.lastRun
 
@@ -233,6 +241,7 @@ test('일정을 지우면 기록도 지운다', () => {
 test('앱을 다시 켜면: 실행 중이던 기록은 멈춤(앱 꺼짐), 꺼져 있던 날의 차례는 놓침 — 몰아서 돌리지 않는다', async () => {
   const a = hire('김예약')
   const id = schedule(a, { time: '00:00' })
+  makeOld(id)
   office.runScheduleNow(id)
   const runId = lastRun(id)!.id
   office.stop()
@@ -252,6 +261,7 @@ test('앱을 다시 켜면: 실행 중이던 기록은 멈춤(앱 꺼짐), 꺼�
 test('한도 보류면 건너뜀(held) 한 번만, 풀려 돌면 그 기록이 실행으로 바뀐다', async () => {
   const a = hire('김예약')
   const id = schedule(a, { time: '00:00' })
+  makeOld(id)
   const o = office as unknown as { holdJob: (j: unknown) => boolean; runDueSchedules: () => void; releasePlanHold: () => void }
   const orig = o.holdJob.bind(office)
   let isHeld = true
@@ -285,4 +295,68 @@ test('기록 있는 날: 오늘 기록이 있으면 내일에서 앞으로 찾�
   assert.equal(office.nearestRecordDay(today0 - 1, 'after'), today0)
   assert.equal(office.nearestRecordDay(today0, 'after'), null)
   assert.throws(() => office.nearestRecordDay(Number.NaN), InvalidArgsError)
+})
+
+// 시각이 지난 예약은 자정(00:00) 것으로 — 언제 시험을 돌려도 오늘 차례가 지나 있다
+const due = () => (office as unknown as { runDueSchedules(): void }).runDueSchedules()
+const saved = (id: string) => office.snapshot().schedules.find((s) => s.id === id)!
+
+test('오늘 시각이 지난 뒤 만든 예약은 바로 나가지 않는다 — 앱을 다시 켜도 그대로', async () => {
+  const a = hire('김예약')
+  const id = schedule(a, { time: '00:00' })
+  due()
+  assert.equal(lastRun(id), undefined)
+  assert.equal(saved(id).lastRunDate, null, '돌지 않은 것을 돈 것으로 적지 않는다')
+  office.stop()
+  office = makeOffice()
+  office.start()
+  due()
+  assert.equal(lastRun(id), undefined)
+})
+
+test('지난 시각으로 고치거나 껐다 켜도 바로 나가지 않는다. 지시만 고친 예약은 놓친 오늘 차례가 그대로 돈다', () => {
+  const a = hire('김예약')
+  const edited = schedule(a, { time: '23:59' })
+  makeOld(edited)
+  office.saveSchedule({ ...saved(edited), time: '00:00' })
+  const toggled = schedule(a, { time: '00:00' })
+  makeOld(toggled)
+  office.saveSchedule({ ...saved(toggled), enabled: false })
+  office.saveSchedule({ ...saved(toggled), enabled: true })
+  const same = schedule(a, { time: '00:00' })
+  makeOld(same)
+  office.saveSchedule({ ...saved(same), instruction: '고친 지시', activeFrom: Date.now() } as Schedule)
+  due()
+  assert.equal(lastRun(edited), undefined)
+  assert.equal(lastRun(toggled), undefined)
+  assert.equal(lastRun(same)?.result, 'running')
+})
+
+test('한도 보류 중에 시각을 고치거나 껐다 켠 예약은 회복돼도 바로 나가지 않는다', () => {
+  const a = hire('김예약')
+  const o = office as unknown as { heldJobs: { kind: string; id: string }[]; releasePlanHold(): void }
+  const held = (over: Partial<Schedule> = {}) => {
+    const id = schedule(a, { time: '00:00', ...over })
+    makeOld(id)
+    o.heldJobs = [...o.heldJobs, { kind: 'schedule', id, label: '', staffId: a, heldAt: 1 } as never]
+    return id
+  }
+  const edited = held()
+  const kept = held()
+  office.saveSchedule({ ...saved(edited), time: '00:01' })
+  office.saveSchedule({ ...saved(kept), label: '이름만' })
+  o.releasePlanHold()
+  assert.equal(lastRun(edited), undefined)
+  assert.equal(lastRun(kept)?.result, 'running')
+})
+
+test('페이지 지켜보기: 주소 없이 켜서 저장하면 거절하고, 이미 저장된 것은 끌 수 있다', () => {
+  const instruction = DICT['schedule.preset.watchInstruction'].ko
+  const s = { id: 'watch', staffId: 'ghost', label: '지켜보기', time: '09:00', weekdays: [1], instruction, enabled: true }
+  assert.throws(() => office.saveSchedule(s), InvalidArgsError)
+  assert.equal(saved('watch'), undefined)
+  office.saveSchedule({ ...s, enabled: false })
+  assert.equal(saved('watch').enabled, false)
+  office.saveSchedule({ ...s, instruction: instruction.replace('(여기에 적어 주세요)', 'https://example.com') })
+  assert.equal(saved('watch').enabled, true)
 })

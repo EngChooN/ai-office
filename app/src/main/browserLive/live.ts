@@ -136,6 +136,10 @@ class StaffBrowser {
   watched = new Map<string, { tabId: string; root: string; isReady: boolean }>()
   /** 앱이 끄는 중 */
   closing: Promise<void> | null = null
+  /** 앱이 끈 횟수 — 켜는 도중 꺼졌을 때 크롬이 스스로 꺼진 것인지 가린다 */
+  shuts = 0
+  /** 방·직원을 지웠거나 앱을 끈다. 켜는 중이었어도 크롬을 남기지 않는다 */
+  isRemoved = false
   /** 바깥 창의 주소·탭을 누가 바꿨는지. 앱 안 화면이면 null */
   outside: OutsideWatch | null = null
   /** 대표가 파일을 고르는 중 */
@@ -625,7 +629,10 @@ export class BrowserLive {
       b.place = place
       // 페이지를 새로 열어 쓰던 내용은 남지 않는다
       b.isTyped = b.isActed = b.isGuarded = false
-      await this.launch(b, isInLine)
+      await this.launch(b, isInLine).catch((e) => {
+        // 옮기는 사이 지웠으면 다시 켜지 않은 것이 맞다
+        if (!b.isRemoved) throw e
+      })
       const mux = b.mux as CdpMux | null
       if (!mux) return
       if (session.length) await mux.call('Storage.setCookies', { cookies: session }).catch(() => {})
@@ -652,6 +659,14 @@ export class BrowserLive {
   }
 
   async nav(staffId: string, nav: BrowserNav, viewer = PC_VIEWER) {
+    const now = this.browsers.get(staffId)
+    if (now?.activeId && !now.page && now.place === 'inside' && now.isOpen) {
+      // 탭을 막 바꿔 아직 붙는 중이다 — 다 붙은 뒤에 옮긴다. 그사이 다른 탭으로 가거나 조작이 넘어갔으면 그만둔다
+      const { activeId } = now
+      this.hold(now, viewer)
+      await this.shown(now)
+      if (now.activeId !== activeId || now.owner !== 'user' || now.controller !== viewer) return
+    }
     const b = this.use(staffId, viewer)
     if (!b) return
     if (nav.to === 'reload') return void this.page(b, 'Page.reload')
@@ -810,12 +825,20 @@ export class BrowserLive {
     if (b.isRoom) this.close(staffId)
     else if (b.owner === 'user') this.give(staffId)
     this.browsers.delete(staffId)
+    b.isRemoved = true
     await this.stop(b)
+    // 켜는 중이었으면 그 일이 끝나며 크롬을 스스로 거둔다 (launch·ensure)
+    await b.work
+    await this.shut(b)
   }
 
   dispose() {
     this.gate.close()
-    for (const b of this.browsers.values()) b.chrome?.drop()
+    for (const b of this.browsers.values()) {
+      // 켜는 중이던 것을 다시 켜지 않게
+      b.isRemoved = true
+      b.chrome?.drop()
+    }
   }
 
   // ── 켜고 끄기 ────────────────────────────────
@@ -857,17 +880,34 @@ export class BrowserLive {
       if (this.isProfileHeld(b, b.profile)) throw new Error('profile in use')
       if (!isSharedProfile(b.profile)) for (const other of this.browsers.values()) if (other !== b && other.profile === b.profile && other.chrome) await this.stop(other)
       b.isStarting = true
-      b.place = 'inside'
       b.zoom = 1
       b.device = null
-      this.changed()
       try {
-        await this.launch(b)
+        await this.launchTwice(b)
       } finally {
         b.isStarting = false
         this.changed()
       }
     })
+  }
+
+  /** 켜다가 크롬이 스스로 꺼지거나 탭에 붙지 못하면 한 번만 더 켠다. 끝내 안 되면 크롬을 남기지 않고 실패로 끝낸다 */
+  private async launchTwice(b: StaffBrowser) {
+    for (let isLast = false; ; isLast = true) {
+      const { shuts } = b
+      b.place = 'inside'
+      this.changed()
+      try {
+        await this.launch(b)
+        if (!b.chrome || (b.tabs.length && !b.page)) throw new Error('browser not ready')
+        return
+      } catch (e) {
+        // 앱이 일부러 끈 것이면 다시 켜지 않는다
+        const isShut = b.shuts !== shuts
+        await this.shut(b)
+        if (isLast || isShut || b.isRemoved || !this.exe()) throw e
+      }
+    }
   }
 
   /** 켜져 있는 것을 확인하고 돌아온다. 켠 직후 다른 브라우저를 옮기느라 다시 꺼지기 시작했으면 또 켠다 */
@@ -942,6 +982,7 @@ export class BrowserLive {
   private async launch(b: StaffBrowser, isInLine = false) {
     const exe = this.exe()
     if (!exe) throw new Error('no chrome')
+    if (b.isRemoved) throw new Error('browser removed')
     const { profile } = b
     const mux: CdpMux = new CdpMux((msg) => chrome.send(msg), this.hooks.lockedMessage)
     const isHeadless = b.place === 'inside'
@@ -959,6 +1000,11 @@ export class BrowserLive {
     let chrome: Chrome
     if (isSharedProfile(profile)) {
       const joined = await this.shared.join(profile, isHeadless, { launch: start, ...on, isInLine })
+      if (b.isRemoved) {
+        // 들어가는 사이 지웠다 — 내 창만 닫고, 함께 쓰는 다른 브라우저는 그대로 둔다
+        await joined.close(isInLine)
+        throw new Error('browser removed')
+      }
       // 다른 브라우저가 바깥 창으로 꺼내 둔 크롬이면 여기도 바깥 창으로 열린다
       b.place = joined.isHeadless ? 'inside' : 'window'
       chrome = joined
@@ -973,14 +1019,18 @@ export class BrowserLive {
     await this.viewCall(b, 'Target.setDiscoverTargets', { discover: true })
     if (b.place === 'window') await this.viewCall(b, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true })
     // 탭 소식을 듣고 이미 붙기 시작했어도 다 붙은 뒤에 켜진 것으로 친다 — 그 전의 주소 이동은 버려진다
-    const first = b.activeId ?? b.tabs[0]?.id
-    if (first) await this.show(b, first)
+    // 한 번 못 붙으면 다시 해 본다
+    for (let i = 0; i < 2 && !b.page && b.mux === mux; i++) {
+      const first = b.activeId ?? b.tabs[0]?.id
+      if (first) await this.show(b, first)
+    }
   }
 
   /** 앱이 끄는 것 (옮기기 포함) */
   private async shut(b: StaffBrowser, isInLine = false) {
     const { chrome } = b
     if (!chrome) return
+    b.shuts++
     this.unseat(b)
     b.mux = null
     const closing = chrome.close(isInLine)
@@ -1097,6 +1147,11 @@ export class BrowserLive {
   /** 이 탭을 보여 준다. 이미 붙는 중이거나 그사이 다른 탭으로 옮겼으면 그것까지 기다린다 */
   private async show(b: StaffBrowser, targetId: string) {
     if (b.activeId !== targetId && b.tabs.some((t) => t.id === targetId)) b.showing = this.attachTab(b, targetId)
+    await this.shown(b)
+  }
+
+  /** 탭에 붙는 일이 다 끝날 때까지 */
+  private async shown(b: StaffBrowser) {
     let last: Promise<void> | null = null
     while (last !== b.showing) await (last = b.showing)
   }
@@ -1111,7 +1166,12 @@ export class BrowserLive {
     b.dialog = null
     const r = await this.viewCall(b, 'Target.attachToTarget', { targetId, flatten: true }).catch(() => null)
     // 붙는 사이 다른 탭으로 옮겼으면 그쪽에 맡긴다
-    if (!r || b.activeId !== targetId) return
+    if (b.activeId !== targetId) return
+    if (!r) {
+      // 못 붙었다 — 고른 탭으로 남겨 두면 다시 골라도 붙지 않는다
+      b.activeId = null
+      return this.changed()
+    }
     b.page = r.sessionId
     void this.page(b, 'Page.enable')
     // 크롬 하나에 창이 여럿이면 하나만 앞이다 — 뒤의 창도 앞에 있는 것처럼 움직이게
@@ -1183,7 +1243,8 @@ export class BrowserLive {
       if (at < 0) return
       b.tabs = b.tabs.filter((t) => t.id !== params.targetId)
       b.outside?.closed(params.targetId)
-      if (b.activeId === params.targetId) {
+      // 붙다가 닫힌 탭은 실패 답이 먼저 와서 보는 탭이 비어 있을 수 있다
+      if (b.activeId === params.targetId || !b.activeId) {
         b.activeId = null
         b.page = null
         b.dialog = null

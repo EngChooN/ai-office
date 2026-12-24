@@ -117,7 +117,8 @@ import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meet
 import { shouldNudgeBackground, shouldNudgeLead, shouldSilenceCheckReply } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
 import { summarizeChanges } from '../shared/changeSummary'
-import { isScheduleDue } from '../shared/schedule'
+import { isScheduleDue, scheduleActiveFrom } from '../shared/schedule'
+import { isWatchAddressMissing } from '../shared/watchSchedule'
 import { clampScheduleRunLimit, missedScheduleSlots, SCHEDULE_RUN_DETAIL_MAX } from '../shared/scheduleRuns'
 import { demoDayPreview } from '../shared/demoPreview'
 import { nearestRecordDayOf } from '../shared/recordDayNearest'
@@ -7392,10 +7393,14 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   // ── 예약 업무 ─────────────────────────────────────────
 
   saveSchedule(input: Omit<Schedule, 'lastRunDate'>) {
+    // 켜진 채로만 막는다 — 이미 저장돼 있던 것을 끄는 길은 열어 둔다
+    if (input.enabled && isWatchAddressMissing(input.instruction)) throw new InvalidArgsError(t('v3sched.watchNoAddress'))
     const prev = this.schedules.get(input.id)
     // 스냅숏에서 받은 lastRun을 그대로 돌려보내도 일정에 붙여 두지 않는다 (실행 기록은 따로 저장)
     const { lastRun: _lastRun, ...rest } = input as Omit<Schedule, 'lastRunDate'> & Pick<Schedule, 'lastRun'>
-    const s: Schedule = { ...rest, lastRunDate: prev?.lastRunDate ?? null }
+    const s: Schedule = { ...rest, lastRunDate: prev?.lastRunDate ?? null, activeFrom: scheduleActiveFrom(prev, rest, Date.now()) }
+    // 한도 때문에 보류해 둔 차례는 옛 시각의 것 — 시각을 고치거나 다시 켰으면 회복돼도 보내지 않는다
+    if (prev && s.activeFrom !== (prev.activeFrom ?? null)) this.heldJobs = this.heldJobs.filter((j) => j.kind !== 'schedule' || j.id !== s.id)
     db.upsertSchedule(s)
     this.schedules.set(s.id, s)
     this.scheduleEmit()

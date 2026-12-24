@@ -248,6 +248,9 @@ export function openDb() {
   if (!secretaryCols.includes('attachments')) db.exec('ALTER TABLE secretary_message ADD COLUMN attachments TEXT')
   // 단계 카드·취소 표시(JSON)
   if (!secretaryCols.includes('extra')) db.exec('ALTER TABLE secretary_message ADD COLUMN extra TEXT')
+  // 만들거나 켜거나 시각·요일을 고친 때 — 그 앞의 차례는 돌지 않는다 (예전 예약은 NULL = 제한 없음)
+  const scheduleCols = db.prepare('PRAGMA table_info(schedule)').all().map((c) => (c as { name: string }).name)
+  if (!scheduleCols.includes('active_from')) db.exec('ALTER TABLE schedule ADD COLUMN active_from INTEGER')
   db.exec('CREATE TABLE IF NOT EXISTS chat_reservation (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS chat_group (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   // 예전 생김새 번호를 PixelLab 꾸미기 번호로 옮기고(보이는 모습 그대로), 옷차림이 겹치는 직원은 뒤에 온 직원만 새 생김새로 (2026-12-08 대표)
@@ -1110,7 +1113,7 @@ export function deletePracticeChats() {
 // ── 예약 업무 ───────────────────────────────────────────
 
 export function loadSchedules(): Schedule[] {
-  return all<{ id: string; staff_id: string; label: string; time: string; weekdays: string; instruction: string; enabled: number; last_run_date: string | null }>(
+  return all<{ id: string; staff_id: string; label: string; time: string; weekdays: string; instruction: string; enabled: number; last_run_date: string | null; active_from: number | null }>(
     'SELECT * FROM schedule ORDER BY time',
   ).map((r) => ({
     id: r.id,
@@ -1121,15 +1124,16 @@ export function loadSchedules(): Schedule[] {
     instruction: r.instruction,
     enabled: r.enabled === 1,
     lastRunDate: r.last_run_date,
+    activeFrom: r.active_from,
   }))
 }
 
 export function upsertSchedule(s: Schedule) {
   run(
-    `INSERT INTO schedule (id, staff_id, label, time, weekdays, instruction, enabled, last_run_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO schedule (id, staff_id, label, time, weekdays, instruction, enabled, last_run_date, active_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET staff_id = excluded.staff_id, label = excluded.label, time = excluded.time, weekdays = excluded.weekdays,
-       instruction = excluded.instruction, enabled = excluded.enabled, last_run_date = excluded.last_run_date`,
-    s.id, s.staffId, s.label, s.time, JSON.stringify(s.weekdays), s.instruction, s.enabled ? 1 : 0, s.lastRunDate,
+       instruction = excluded.instruction, enabled = excluded.enabled, last_run_date = excluded.last_run_date, active_from = excluded.active_from`,
+    s.id, s.staffId, s.label, s.time, JSON.stringify(s.weekdays), s.instruction, s.enabled ? 1 : 0, s.lastRunDate, s.activeFrom ?? null,
   )
 }
 

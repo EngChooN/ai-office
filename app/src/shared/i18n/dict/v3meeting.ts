@@ -220,6 +220,12 @@ export default {
   'v3sched.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },
   'v3sched.save': { ko: '저장', en: 'Save', ja: '保存', zh: '保存' },
   'v3sched.saveFailed': { ko: '예약을 저장하지 못했어요', en: "Couldn't save the schedule", ja: '予約を保存できませんでした', zh: '未能保存预约' },
+  'v3sched.watchNoAddress': {
+    ko: '지켜볼 페이지의 주소가 없어요. 지시 끝의 ‘주소:’ 뒤에 주소를 적어 주세요.',
+    en: 'There is no page address yet. Enter it after “Address:” at the end of the instruction.',
+    ja: '見守るページのアドレスがありません。指示の最後の「アドレス:」の後に入力してください。',
+    zh: '还没有要关注的页面地址。请在指示末尾的“地址：”后面填写。',
+  },
   'v3sched.unsaved': { ko: '고친 내용은 [저장]을 눌러야 적용돼요.', en: 'Changes apply after you press Save.', ja: '直した内容は［保存］を押すと反映されます。', zh: '修改内容需按“保存”后才生效。' },
   'v3sched.ranNow': { ko: '지금 실행했어요', en: 'Started now', ja: 'いま実行しました', zh: '已立即执行' },
   'v3sched.ranNowDesc': { ko: '{label} · {name}에게 지시를 보냈어요', en: '{label} · sent to {name}', ja: '{label} · {name}に指示を送りました', zh: '{label} · 已向 {name} 发送指示' },

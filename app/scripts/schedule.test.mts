@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
-import { isScheduleDue, nextScheduleRun } from '../src/shared/schedule.ts'
+import { isScheduleDue, nextScheduleRun, scheduleActiveFrom } from '../src/shared/schedule.ts'
+import { missedScheduleSlots } from '../src/shared/scheduleRuns.ts'
+import { isWatchAddressMissing } from '../src/shared/watchSchedule.ts'
 import { keyName } from '../src/renderer/lib/keyName.ts'
 import { matchCommands } from '../src/shared/slashCommands.ts'
 import type { StaffCommand } from '../src/shared/types.ts'
@@ -84,4 +86,40 @@ test("예약 '곧 실행': 시각이 지나 바로 도는 차례는 지금 시�
 test('일정 화면 날짜는 컴퓨터 언어가 아니라 앱 언어를 따른다', () => {
   for (const f of ['SchedulePage.tsx', 'schedule/ScheduleDetail.tsx', 'schedule/scheduleView.ts'])
     assert.doesNotMatch(readFileSync(new URL(`../src/renderer/features/${f}`, import.meta.url), 'utf8'), /toLocale(?:Date|Time)?String\(\s*(?:\)|undefined|\[\])/, f)
+})
+
+test('예약 저장: 새로 만들기·켜기·시각이나 요일 고치기는 지금부터, 그 밖에는 그대로', () => {
+  const now = at(9, 10).getTime()
+  const old = { ...base, activeFrom: 5 }
+  assert.equal(scheduleActiveFrom(null, base, now), now)
+  assert.equal(scheduleActiveFrom({ ...old, enabled: false }, base, now), now)
+  assert.equal(scheduleActiveFrom(old, { ...base, time: '08:00' }, now), now)
+  assert.equal(scheduleActiveFrom(old, { ...base, weekdays: [1] }, now), now)
+  assert.equal(scheduleActiveFrom(old, { ...base, weekdays: [5, 4, 3, 2, 1] }, now), 5)
+  assert.equal(scheduleActiveFrom(old, { ...base, enabled: false }, now), 5)
+  assert.equal(scheduleActiveFrom(base, base, now), null, '예전 예약은 제한 없음 그대로')
+})
+
+test('예약 다음 실행: 지난 시각으로 저장하면 내일, 오늘 뒤 시각으로 다시 고치면 오늘 — 저장 전 차례는 놓침도 아니다', () => {
+  const now = at(9, 10)
+  const s = { ...base, activeFrom: now.getTime() }
+  assert.equal(isScheduleDue(s, now), false)
+  assert.equal(nextScheduleRun(s, now), at(10, 9).getTime())
+  assert.equal(isScheduleDue(s, at(10, 9)), true)
+  assert.equal(nextScheduleRun({ ...s, time: '11:00' }, now), at(9, 11).getTime())
+  assert.equal(isScheduleDue({ ...s, time: '11:00' }, at(9, 11)), true)
+  assert.deepEqual(missedScheduleSlots(s, at(8, 0).getTime(), at(11, 8)).map((x) => x.date), ['2026-11-10'])
+})
+
+test('페이지 지켜보기 주소: 안내문 그대로·지움·말만 적음은 막고, 주소가 있거나 다른 지시면 통과', () => {
+  for (const [lang, body] of Object.entries(DICT['schedule.preset.watchInstruction'])) {
+    const empty = body.replace(/\s*[(（][^()（）]*[)）]$/, '')
+    assert.equal(isWatchAddressMissing(body), true, lang)
+    assert.equal(isWatchAddressMissing(empty), true, lang)
+    assert.equal(isWatchAddressMissing(`${empty} 뉴스`), true, lang)
+    for (const ok of ['https://example.com/a.md', 'example.com', 'http://localhost:3000']) assert.equal(isWatchAddressMissing(`${empty} ${ok}`), false, `${lang} ${ok}`)
+    assert.equal(isWatchAddressMissing(`${body} https://example.com`), false, lang)
+  }
+  assert.equal(isWatchAddressMissing('어제 한 일을 정리해 줘'), false)
+  assert.equal(isWatchAddressMissing(''), false)
 })

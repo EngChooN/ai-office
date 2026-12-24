@@ -40,6 +40,7 @@ Please update the PC and phone apps together. A new phone must be approved on th
 - The phone's back button now closes only the topmost window or menu.
 - Fixed the input box getting narrow, or your text being hidden, on small phones and in portrait view.
 - Fixed coin history staying in Korean after switching languages, and wording such as "1 people".
+- Schedules saved or turned back on after their time no longer run right away. Opening a deleted result now tells you why it failed.
 
 ## [1.10.1] - 2026-11-29
 
