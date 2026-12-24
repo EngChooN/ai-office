@@ -441,7 +441,7 @@ test('/v2/events: hello → snapshot → remoteStatus, PC 이벤트를 그대로
   }
 })
 
-test('/v2/events: 인증 실패는 401, QR을 다시 만들면 bye(token_revoked)', async () => {
+test('/v2/events: 인증 실패는 401, QR을 다시 만들어도 연결된 휴대폰은 다시 붙고, 그 휴대폰을 끊으면 bye(token_revoked)', async () => {
   const port = await freePort()
   const t = makeV2Service(port)
   try {
@@ -455,8 +455,14 @@ test('/v2/events: 인증 실패는 401, QR을 다시 만들면 bye(token_revoked
     const s = openSse(port, t.token)
     await s.until(() => s.events.length >= 3)
     await t.svc.regenerate()
+    // 서버가 다시 열리며 연결은 끊기지만 열쇠는 그대로다 — 다시 붙는다
     await s.until(() => s.isClosed())
-    assert.equal(s.events.at(-1)!.data.reason, 'token_revoked')
+    assert.equal(snapEvents(s, 'bye').some((e) => e.data.reason === 'token_revoked'), false)
+    const again = openSse(port, t.token)
+    await again.until(() => again.events.length >= 3)
+    t.svc.revokePhoneSlot(t.svc.status().phones[0].id)
+    await again.until(() => again.isClosed())
+    assert.equal(again.events.at(-1)!.data.reason, 'token_revoked')
     // 옛 토큰으로는 다시 못 붙는다
     assert.equal((await v2call(port, t.token, { method: 'snapshot' })).body.error, 'token_revoked')
   } finally {
@@ -1100,7 +1106,7 @@ test('0단계 1·2: 열쇠를 기기마다 따로 끊는다 — 끊으면 그 �
   }
 })
 
-test('0단계 1: 휴대폰 열쇠를 새로 받으면(QR 다시 만들기) 기기 열쇠에는 token_revoked bye가 가지 않는다 (서버가 다시 열리며 연결이 끊기는 것은 예전 그대로)', async () => {
+test('0단계 1: 휴대폰을 끊으면 그 휴대폰에만 token_revoked bye가 가고 기기 열쇠에는 가지 않는다', async () => {
   const port = await freePort()
   const k = ks()
   const t = makeV2Service(port, { peers: [k.viewA.slot] })
@@ -1110,7 +1116,7 @@ test('0단계 1: 휴대폰 열쇠를 새로 받으면(QR 다시 만들기) 기�
     const phone = openSse(port, t.token)
     await a.until(() => snapEvents(a, 'snapshot').length >= 1)
     await phone.until(() => snapEvents(phone, 'snapshot').length >= 1)
-    await t.svc.regenerate()
+    t.svc.revokePhoneSlot(t.svc.status().phones[0].id)
     await phone.until(() => phone.isClosed())
     assert.equal(snapEvents(a, 'bye').some((e) => e.data.reason === 'token_revoked'), false)
     assert.equal(snapEvents(phone, 'bye')[0].data.reason, 'token_revoked')

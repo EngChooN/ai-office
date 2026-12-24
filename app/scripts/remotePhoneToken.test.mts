@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import https from 'node:https'
 import net from 'node:net'
 import { test } from 'node:test'
-import { APPROVAL_TIMEOUT_MS, AuthGuard, CLAIM_RETRY_MS, hashToken, newToken, QR_TTL_MS, type PhoneGateEvent } from '../src/main/remote/auth.ts'
+import { adoptConnectedPhone, APPROVAL_TIMEOUT_MS, AuthGuard, CLAIM_RETRY_MS, hashToken, newToken, QR_TTL_MS, type PhoneGateEvent } from '../src/main/remote/auth.ts'
 import type { RemoteOfficePort } from '../src/main/remote/handler.ts'
 import { DEFAULT_REMOTE_CONFIG, RemoteService, type RemoteConfig, type RemoteDeps } from '../src/main/remote/service.ts'
 import { pairWithHost } from '../src/main/peer/pairing.ts'
@@ -44,8 +44,9 @@ const v2Deps: Partial<RemoteDeps> = {
   peer: { ownName: () => 'B컴' },
 }
 
-function makeService(port: number, extra: Partial<RemoteDeps> = {}, saved: Partial<RemoteConfig> = {}) {
-  let config: RemoteConfig = { ...DEFAULT_REMOTE_CONFIG, port, mode: 'router', ...saved }
+function makeService(port: number, extra: Partial<RemoteDeps> = {}, saved: Partial<RemoteConfig> = {}, isRaw = false) {
+  // isRaw: 저장값을 기본값으로 채우지 않고 그대로 읽힌다 (1.x 저장값에는 phones 칸이 없다)
+  let config = (isRaw ? saved : { ...DEFAULT_REMOTE_CONFIG, port, mode: 'router', ...saved }) as RemoteConfig
   let keys: { keyPem: string; certPem: string } | null = null
   const alerts: string[] = []
   const svc = new RemoteService({
@@ -187,10 +188,10 @@ test('예전에 연결된 폰: 저장된 isTokenUsed:true + tokenHash로 init하
     const r = await httpsGet(port, '/v1/status', T)
     assert.equal(r.status, 200, `바로 통과해야 한다 (got ${r.status} ${r.body.error})`)
     assert.equal(svc.status().deviceRequest, null)
-    assert.equal(config().tokenHash, hashToken(T), '토큰이 바뀌지 않음')
-    assert.deepEqual(guard().check(T, '10.0.0.99', Date.now()), { ok: true, slot: 'phone' }, '예전 폰은 주소에 묶이지 않음')
+    assert.deepEqual(config().phones!.map((p) => p.tokenHash), [hashToken(T)], '토큰이 바뀌지 않음 (휴대폰 슬롯으로 옮겨짐)')
+    assert.deepEqual(guard().check(T, '10.0.0.99', Date.now()), { ok: true, slot: 'phone', phoneId: config().phones![0].id }, '예전 폰은 주소에 묶이지 않음')
     assert.equal((await httpsGet(port, '/v1/status', T)).status, 200)
-    assert.equal(config().tokenHash, hashToken(T))
+    assert.deepEqual(config().phones!.map((p) => p.tokenHash), [hashToken(T)])
   } finally {
     await svc.shutdown(10)
   }
@@ -203,12 +204,12 @@ test('예전에 연결된 폰: 꺼 둔 상태에서 enable로 켜도 토큰 그�
   const { svc, config, guard } = makeService(port, {}, saved)
   try {
     await svc.enable(port)
-    assert.equal(config().tokenHash, hashToken(T), '켜도 새 토큰을 내지 않음')
+    assert.deepEqual([config().tokenHash, config().phones!.map((p) => p.tokenHash)], [null, [hashToken(T)]], '켜도 새 토큰을 내지 않음')
     const r = await httpsGet(port, '/v1/status', T)
     assert.equal(r.status, 200, `바로 통과해야 한다 (got ${r.status} ${r.body.error})`)
     assert.equal(svc.status().deviceRequest, null)
-    assert.deepEqual(guard().check(T, '172.16.5.5', Date.now()), { ok: true, slot: 'phone' })
-    assert.equal(config().tokenHash, hashToken(T))
+    assert.deepEqual(guard().check(T, '172.16.5.5', Date.now()), { ok: true, slot: 'phone', phoneId: config().phones![0].id })
+    assert.deepEqual(config().phones!.map((p) => p.tokenHash), [hashToken(T)])
   } finally {
     await svc.shutdown(10)
   }
@@ -547,4 +548,112 @@ test('휴대폰은 8대까지 — 가득 차면 새 휴대폰은 기기 토큰�
   g.check(token, IP, NOW)
   g.decidePhone(g.phoneRequest!.id, true, NOW + 10)
   assert.equal(g.claimPhoneToken(token, IP, NOW + 20), null)
+})
+
+// ── 1.x에서 연결한 휴대폰 옮기기 (2.0.0으로 올린 뒤 새 QR을 내도 끊기지 않게) ─────────
+
+/** 1.10.1이 저장한 모양 그대로 (git show v1.10.1:app/src/main/remote/service.ts의 save) — phones·isDeviceToken 칸이 없다 */
+const saved1x = (port: number, tokenHash: string | null, isTokenUsed: boolean) =>
+  ({ isEnabled: true, port, host: '', tokenHash, revoked: [], peers: [], isTokenUsed, lanOnly: false, isLanNoticeSeen: true, isTsNoticeSeen: true, mode: 'router' }) as Partial<RemoteConfig>
+
+for (const [name, extra] of [['1.10.1 저장값', {}], ['2.0.0-beta.1이 한 번 저장한 1.x 저장값', { phones: [] }]] as const) {
+  test(`${name}: 연결된 휴대폰은 새 QR을 거듭 내고 앱을 다시 켜도 같은 열쇠로 통과한다`, { timeout: 20_000 }, async () => {
+    const port = await freePort()
+    const T = newToken()
+    const first = makeService(port, v2Deps, { ...saved1x(port, hashToken(T), true), ...extra }, true)
+    let saved!: RemoteConfig
+    let slotId = ''
+    try {
+      assert.equal(first.config().tokenHash, null, '켜자마자 옮긴 값이 저장된다')
+      assert.equal(first.config().phones!.length, 1)
+      slotId = first.config().phones![0].id
+      await first.svc.init()
+      assert.equal((await httpsGet(port, '/v1/status', T)).status, 200)
+      await first.svc.regenerate()
+      await first.svc.regenerate()
+      assert.equal((await httpsGet(port, '/v1/status', T)).status, 200, '새 QR을 내도 끊기지 않는다')
+      assert.ok(first.token() && first.token() !== T)
+      assert.equal((await httpsGet(port, '/v1/status', first.token())).body.error, 'approval_pending', '새 QR은 승인부터')
+      saved = first.config()
+    } finally {
+      await first.svc.shutdown(10)
+    }
+    const again = makeService(port, v2Deps, saved, true)
+    try {
+      await again.svc.init()
+      assert.equal((await httpsGet(port, '/v1/status', T)).status, 200, '다시 켜도 통과')
+      assert.deepEqual(again.svc.status().phones.map((p) => p.id), [slotId], '휴대폰은 한 대 그대로 (승인 전 QR 열쇠가 더해지지 않는다)')
+      again.svc.revokePhoneSlot(slotId)
+      assert.equal((await httpsGet(port, '/v1/status', T)).body.error, 'token_revoked', '기기 목록에서 끊을 수 있다')
+    } finally {
+      await again.svc.shutdown(10)
+    }
+  })
+}
+
+for (const isAsked of [false, true]) {
+  test(`2.0.0의 승인 전 QR 열쇠(${isAsked ? '승인 요청까지 함' : 'QR만 만듦'})는 앱을 다시 켜도 휴대폰으로 옮겨지지 않고, 승인 없이는 통과하지 못한다`, { timeout: 20_000 }, async () => {
+    const port = await freePort()
+    const first = makeService(port, v2Deps)
+    let qr = ''
+    try {
+      await first.svc.enable(port)
+      qr = first.token()
+      if (isAsked) assert.equal((await httpsGet(port, '/v1/status', qr)).body.error, 'approval_pending')
+      first.svc.setHost('') // 승인 전 상태로 저장이 한 번 더 일어나도
+    } finally {
+      await first.svc.shutdown(10)
+    }
+    const saved = first.config()
+    assert.deepEqual([saved.tokenHash, saved.isTokenUsed, saved.phones], [hashToken(qr), false, []])
+    const again = makeService(port, v2Deps, saved, true)
+    try {
+      await again.svc.init()
+      assert.deepEqual(again.svc.status().phones, [])
+      assert.equal((await httpsGet(port, '/v1/status', qr)).body.error, 'qr_expired')
+      await again.svc.regenerate()
+      assert.equal((await httpsGet(port, '/v1/status', qr)).body.error, 'token_revoked')
+      assert.deepEqual(again.svc.status().phones, [])
+    } finally {
+      await again.svc.shutdown(10)
+    }
+  })
+}
+
+test('연결된 휴대폰이 있는 채로 낸 승인 전 QR 열쇠도 다시 켤 때 옮겨지지 않는다', { timeout: 20_000 }, async () => {
+  const { saved, device } = await claimedConfig()
+  assert.equal(saved.isTokenUsed, true, '붙은 적 있음이 저장된 상태에서 새 QR을 낸다')
+  const port = await freePort()
+  const first = makeService(port, v2Deps, { ...saved, port }, true)
+  await first.svc.regenerate()
+  const qr = first.token()
+  assert.equal(first.guard().check(device, IP, Date.now()).ok, true)
+  first.svc.setHost('')
+  const again = makeService(port, v2Deps, first.config(), true)
+  assert.equal(again.guard().current.phones!.length, 1)
+  const r = again.guard().check(qr, IP, Date.now())
+  assert.equal(r.ok ? 'ok' : r.code, 'qr_expired')
+  assert.equal(again.guard().check(device, IP, Date.now()).ok, true)
+})
+
+test('1.x에서 QR만 만들고 연결하지 않은 열쇠는 옮기지 않는다 — 2.0.0에서는 만료로 답하고 새 QR이 필요하다', { timeout: 20_000 }, async () => {
+  const port = await freePort()
+  const T = newToken()
+  const { svc } = makeService(port, v2Deps, saved1x(port, hashToken(T), false), true)
+  try {
+    await svc.init()
+    assert.deepEqual(svc.status().phones, [])
+    assert.equal((await httpsGet(port, '/v1/status', T)).body.error, 'qr_expired')
+  } finally {
+    await svc.shutdown(10)
+  }
+})
+
+test('adoptConnectedPhone: 열쇠가 없거나 붙은 적이 없거나 8대가 가득 차면 그대로 둔다', () => {
+  const full = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, label: '', tokenHash: hashToken(newToken()), createdAt: 0, lastSeenAt: null }))
+  const T = hashToken(newToken())
+  for (const [state, isUsed] of [[{ tokenHash: null, revoked: [] }, true], [{ tokenHash: T, revoked: [] }, false], [{ tokenHash: T, revoked: [], phones: full }, true]] as const) {
+    const s = state as Parameters<typeof adoptConnectedPhone>[0]
+    assert.equal(adoptConnectedPhone(s, isUsed), s)
+  }
 })

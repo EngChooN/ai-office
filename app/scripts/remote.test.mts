@@ -804,7 +804,7 @@ test('QA: 원격을 다시 켜면 QR이 준비된다 — 붙은 휴대폰이 없
   const used = makeService(port, { tokenHash: old, isTokenUsed: true }, createSelfSignedCert())
   try {
     await used.svc.enable(port)
-    assert.equal(used.config().tokenHash, old)
+    assert.deepEqual([used.config().tokenHash, used.config().phones!.map((p) => p.tokenHash)], [null, [old]], '붙은 휴대폰의 열쇠는 휴대폰 슬롯에 그대로')
     assert.deepEqual([used.svc.status().isQrReady, used.svc.status().isTokenUsed], [false, true])
   } finally {
     await used.svc.disable()

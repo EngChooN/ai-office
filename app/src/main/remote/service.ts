@@ -4,7 +4,7 @@
 import net from 'node:net'
 import os from 'node:os'
 import { t } from '../../shared/i18n/index.ts'
-import { APPROVAL_TIMEOUT_MS, AuthGuard, type AuthState, type PhoneGateEvent } from './auth.ts'
+import { adoptConnectedPhone, APPROVAL_TIMEOUT_MS, AuthGuard, type AuthState, type PhoneGateEvent } from './auth.ts'
 import { createSelfSignedCert, spkiFingerprint } from './cert.ts'
 import { handleRequest, type RemoteOfficePort } from './handler.ts'
 import { isValidQrPayload, lanForQr, peerQrImage, qrImage } from './qr.ts'
@@ -168,6 +168,13 @@ export class RemoteService {
     const isKnownMode = saved.mode === 'tailscale' || saved.mode === 'lan' || saved.mode === 'router'
     const mode: RemoteMode = (isKnownMode ? saved.mode : undefined) ?? (isFresh ? 'tailscale' : saved.lanOnly ? 'lan' : 'router')
     this.config = { ...DEFAULT_REMOTE_CONFIG, ...saved, mode, lanOnly: mode === 'lan', isLanNoticeSeen: saved.isLanNoticeSeen ?? isFresh, isTsNoticeSeen: saved.isTsNoticeSeen ?? isFresh }
+    // 1.x에서 연결한 휴대폰은 휴대폰 슬롯으로 옮기고 바로 저장한다 (새 QR을 내도 끊기지 않게, 다시 켜도 같은 슬롯이게)
+    const adopted = adoptConnectedPhone(this.config, this.config.isTokenUsed)
+    if (adopted !== this.config) {
+      const { isDeviceToken: _moved, ...rest } = this.config
+      this.config = { ...rest, ...adopted }
+      deps.saveConfig(this.config)
+    }
     this.guard = this.newGuard()
     const v2 = deps.v2
     this.hub = new EventHub({
