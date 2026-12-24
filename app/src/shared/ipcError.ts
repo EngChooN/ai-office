@@ -1,7 +1,9 @@
+const stripWrap = (text: string) => text.replace(/^Error invoking remote method '[^']*': /, '').replace(/^(?:[A-Z]\w*)?Error: /, '')
+
 /** 화면에 보일 오류 문구: Electron IPC 포장("Error invoking remote method '…': ")과 오류 이름 접두어("InvalidArgsError: ")를 지운다 */
 export function ipcErrorText(e: unknown, fallback = ''): string {
   if (!(e instanceof Error)) return fallback
-  return e.message.replace(/^Error invoking remote method '[^']*': /, '').replace(/^(?:[A-Z]\w*)?Error: /, '') || fallback
+  return stripWrap(e.message) || fallback
 }
 
 // 프로그램 원문 표시: 오류 이름·코드·경로·스택처럼 사람이 쓴 문장에는 없는 것
@@ -17,7 +19,7 @@ export const isPlainSentence = (text: string): boolean => CJK.test(text) && !TEC
  * known = main이 번역해 보내는 앱 문장들 — 영어 화면에서는 한·중·일 글자로 가릴 수 없어 이 목록과 같으면 그대로 보인다
  */
 export function friendlyError(e: unknown, fallback: string, known: readonly string[] = []): { text: string; raw: string } {
-  const msg = e instanceof Error ? ipcErrorText(e) : typeof e === 'string' ? e.replace(/^(?:[A-Z]\w*)?Error: /, '') : ''
+  const msg = e instanceof Error ? ipcErrorText(e) : typeof e === 'string' ? stripWrap(e) : ''
   if (!msg.trim()) return { text: fallback, raw: '' }
   return isPlainSentence(msg) || known.includes(msg) ? { text: msg, raw: '' } : { text: fallback, raw: msg }
 }

@@ -42,6 +42,7 @@ const isOne = (v: string | number | undefined) => String(v).trim() === '1'
 function enPlurals(text: string, vars: Vars) {
   return text
     .replace(/\{(\w+)\} people\b/g, (m, k: string) => (isOne(vars[k]) ? `{${k}} person` : m))
+    .replace(/\{(\w+)\} (project|step|team)s\b(?!\/)/g, (m, k: string, word: string) => (isOne(vars[k]) ? `{${k}} ${word}` : m))
     .replace(/\{(\w+)\}((?: [\w/-]+){1,3})\(s\)( (?:are|need|go|come|get)\b)?/g, (m, k: string, words: string, verb: string | undefined) => {
       if (!(k in vars)) return m
       if (!isOne(vars[k])) return `{${k}}${words}s${verb ?? ''}`

@@ -23,7 +23,7 @@ import { isQuitTask, stripQuitNote } from '@shared/taskQuit'
 import { busyWorkOf } from '@shared/planHandoff'
 import { alwaysApproveConfirm, alwaysApproveOffer } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
-import { friendlyToastText } from '@shared/ipcError'
+import { friendlyToastText, ipcErrorText } from '@shared/ipcError'
 import { fmtNumber, t, tr, trOr, tx, type TKey } from '@shared/i18n'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { QuestionBox, isChatWork, stopCardWork, stopStaffWork } from '../QuestionBox'
@@ -1341,7 +1341,7 @@ function ArtifactLine({ artifact: x }: { artifact: ArtifactRef }) {
   const [error, setError] = useState<string | null>(null)
   const open = () => {
     setError(null)
-    window.office.artifactOpenExternal(x.id, x.version).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+    window.office.artifactOpenExternal(x.id, x.version).catch((e) => setError(ipcErrorText(e)))
   }
   return (
     <div className="flex flex-col gap-1">

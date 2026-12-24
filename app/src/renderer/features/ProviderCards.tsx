@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { countsAsStaff } from '@shared/quickChat'
 import type { AiProvider, ProvidersStatus, ProviderStatus } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
+import { ipcErrorText } from '@shared/ipcError'
 import { isProviderStale, providerCardAction } from '@/lib/providerRecheck'
 import { createLatestRequest } from '@/lib/latestRequest'
 import { useOffice } from '@/store'
@@ -95,7 +96,7 @@ function CodexLogin({ disabled, onDone }: { disabled: boolean; onDone?: () => vo
     try {
       setError(await window.office.openCodexLogin())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(ipcErrorText(e, String(e)))
     } finally {
       setIsWaiting(false)
       onDone?.()
