@@ -19,7 +19,7 @@ import { useSuggestions } from './useSuggestions'
 import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, ChatTaskTarget, Lab, Staff, Team } from '@shared/types'
 import { reportKindOf } from '@shared/types'
 import { chatApprovalView } from '@shared/chatApproval'
-import { chatLines, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, parseRoom, type ChatLine, type ChatRoomInfo } from '@shared/chatRooms'
+import { messagesInRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, parseRoom, type ChatRoomInfo } from '@shared/chatRooms'
 import { ALL_MENTION, mentionTargets, mentionToken, OFFICE_SENDER, parseMentions, slashButtonDraft, type MentionKind, type MentionTarget } from '@shared/mention'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
@@ -411,7 +411,7 @@ function RoomWaiting({ room, taskId }: { room: string | undefined; taskId?: stri
   return <WaitingCards items={items} className="-mx-2 -mb-1 max-h-48 px-2 pt-1" />
 }
 
-const lineKey = (l: ChatLine) => (l.kind === 'message' ? String(l.message.id) : `room:${l.room}:${l.lastId}`)
+const lineKey = (m: ChatMessage) => String(m.id)
 /** 질문 앞 설명 글 고르기: 물은 직원의 보통 글만, 대표가 새로 한 말을 만나면 그만 찾는다 (questionLead) */
 const leadTextOf = (m: ChatMessage, asked: ChatMessage, topOf: (id: string) => string) => {
   if (roomKey(m.room) !== roomKey(asked.room)) return null
@@ -539,16 +539,16 @@ export function MessageList({
   const setChatRoom = useOffice((s) => s.setChatRoom)
   const failed = useChatView((s) => s.failed)
   // 단계 카드는 업무 대화방 글이어도 단체방에 함께 보인다 — 직원 패널과 같은 카드가 보이게
-  const allLines = useMemo<ChatLine[]>(() => (threadId ? threadMessages.map((message) => ({ kind: 'message', message })) : chatLines(chat.filter((m) => isShownInRoom(m) || (m.steps && roomKey(m.room) === roomKey(room))), room)), [threadId, threadMessages, chat, room])
+  const allLines = useMemo<readonly ChatMessage[]>(() => (threadId ? threadMessages : messagesInRoom(chat, room).filter((m) => isShownInRoom(m) || m.steps)), [threadId, threadMessages, chat, room])
   const { rows: lines, live: liveSteps } = useMemo(
     () =>
       chatSteps(
         allLines,
         staff,
         threadId ? { threadId, topOf } : { room: roomKey(room) },
-        (l) => (l.kind === 'message' ? l.message : null),
-        (l, ts) => (l.kind === 'message' ? { ...l, message: { ...l.message, ts } } : l),
-        (l) => (l.kind === 'message' ? l.message.ts : l.ts),
+        (m) => m,
+        (m, ts) => ({ ...m, ts }),
+        (m) => m.ts,
       ),
     [allLines, staff, threadId, topOf, room],
   )
@@ -573,8 +573,7 @@ export function MessageList({
     prevPendingCount.current = n
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 개수가 바뀔 때만 (scroll은 매번 새 객체라 넣으면 그릴 때마다 돈다)
   }, [roomPending.length, roomFailed.length])
-  const lastLine = allLines.at(-1)
-  const last = lastLine?.kind === 'message' ? lastLine.message : undefined
+  const last = allLines.at(-1)
   // 내가 보낸 말은 위를 읽던 중이어도 바로 보이게
   useEffect(() => {
     if (last?.from === 'me') scroll.scrollToBottom()
@@ -596,8 +595,8 @@ export function MessageList({
   }, [chatSeen, placeKey, entered?.room, isThreadReady])
   const unreadFrom = entered && entered.room === placeKey ? entered.divider : null
   // 안 읽은 첫 글이 정리돼 빠진 단계 카드면 그다음 글 위에 줄을 긋는다
-  const dividerLine = unreadFrom && lines.find((l) => l.kind === 'message' && !l.message.steps && l.message.id >= unreadFrom.id)
-  const divider = unreadFrom && dividerLine?.kind === 'message' ? { id: dividerLine.message.id, count: unreadFrom.count } : null
+  const dividerLine = unreadFrom && lines.find((m) => !m.steps && m.id >= unreadFrom.id)
+  const divider = unreadFrom && dividerLine ? { id: dividerLine.id, count: unreadFrom.count } : null
   const lastInRoom = useMemo(() => (threadId ? (threadMessages.at(-1)?.id ?? 0) : chat.reduce((max, m) => (roomKey(m.room) === roomKey(room) ? Math.max(max, m.id) : max), 0)), [threadId, threadMessages, chat, room])
   useEffect(() => {
     if (!lastInRoom || isHidden) return
@@ -670,15 +669,7 @@ export function MessageList({
           {/* 맨 위: 불러오는 중 / 처음 대화예요 (실패는 알림으로) */}
           {lines.length > 0 && <OlderTop hasMore={older.hasMore} state={olderLoad.state} />}
           {isEmpty && (isFillingUp ? <LoadingNote text={t('talk.loading')} /> : hello)}
-          {lines.map((line) => {
-            if (line.kind === 'roomSummary') {
-              const info = findRoom(line.room, teams, labs, groups)
-              const parsed = parseRoom(line.room)?.kind
-              const kind = !parsed || parsed === 'quick' ? 'team' : parsed
-              prevMsg = null
-              return <RoomSummary key={`room:${line.room}:${line.firstId}`} info={info} kind={kind} count={line.count} onOpen={info ? () => setChatRoom(line.room) : undefined} />
-            }
-            const m = line.message
+          {lines.map((m) => {
             const sender = staff.find((s) => s.id === m.from)
             const day = dayOf(m.ts)
             const isNewDay = day !== lastDay
@@ -900,22 +891,6 @@ function TypingLine({ names }: { names: string[] }) {
     <p aria-live="off" title={names.join(', ')} className="text-muted-foreground m-0 min-w-0 self-center truncate text-xs max-md:text-sm">
       {label.replace(/…$/, '')} <TypingDots className="ml-0.5 align-middle" />
     </p>
-  )
-}
-
-/** 전체 방에 접어 보여 주는 팀·랩 방 글 한 줄 — 누르면 그 방으로 */
-function RoomSummary({ info, kind, count, onOpen }: { info: RoomInfo | undefined; kind: RoomInfo['kind']; count: number; onOpen: (() => void) | undefined }) {
-  const label =
-    kind === 'group'
-      ? t('chat.group.summary', { name: info?.name ?? t('chat.group.deleted'), count })
-      : kind === 'lab'
-        ? t('chat.labRoom.summary', { lab: info?.name ?? t('chat.labRoom.deleted'), count })
-        : t('chat.room.summary', { team: info?.name ?? t('chat.room.deletedTeam'), count })
-  return (
-    <button type="button" disabled={!onOpen} onClick={onOpen} className="bg-fill text-muted-foreground hover:bg-fill-hover self-center rounded-full px-3 py-1 text-xs disabled:hover:bg-(--fill) max-md:min-h-11 max-md:text-sm">
-      {label}
-      {onOpen && ' ›'}
-    </button>
   )
 }
 

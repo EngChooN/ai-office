@@ -5,8 +5,9 @@ import { GAME_VIEWS, NAV_GROUP_DEFS, groupEntryView, groupOfView, rememberTab, t
 import { pendingMeetingDecisions } from '@shared/meetingDecisions'
 import { pendingCounts } from '@shared/todayQueue'
 import { t, type TKey } from '@shared/i18n'
-import { unreadByRoom } from '@shared/chatUnread'
-import { useThreadUnread } from './roomWork/thread'
+import { roomExists } from '@shared/chatRooms'
+import { quickStaffIdOf } from '@shared/quickChat'
+import { unreadByRoom, unreadTotal } from '@shared/chatUnread'
 import { isTutorialRunning } from '@shared/tutorial'
 
 // 메뉴 목록 한 곳: PC 사이드바와 폰 아래 탭·더보기가 같은 순서·이름·아이콘을 쓴다
@@ -102,6 +103,11 @@ export function usePendingMeetingDecisions(): number {
   return useOffice((s) => pendingMeetingDecisions(s.meetings).length)
 }
 
+const isOpenableRoom = (s: Pick<ReturnType<typeof useOffice.getState>, 'staff' | 'teams' | 'labs' | 'chatGroups'>, room: string) => {
+  const quickId = quickStaffIdOf(room)
+  return quickId ? s.staff.some((x) => x.id === quickId && x.isQuick) : roomExists(room, s.teams, s.labs, s.chatGroups ?? [])
+}
+
 /** 메뉴 옆 숫자 (결재함·회의실·업무 보드·상점) — 오늘의 업무·결재함은 화면의 '처리 대기'와 같은 함수(pendingCounts)로 센다 */
 export function useNavBadges(): Partial<Record<View, number>> {
   const staff = useOffice((s) => s.staff)
@@ -110,15 +116,15 @@ export function useNavBadges(): Partial<Record<View, number>> {
   const meetings = useOffice((s) => s.meetings)
   const claimable = useOffice((s) => s.claimable)
   const pendingDecisions = usePendingMeetingDecisions()
-  const chatUnread = useOffice((s) => (s.chatSeen ? Object.values(unreadByRoom(s.chat, s.chatSeen)).reduce((n, c) => n + c, 0) : 0))
-  const threadUnread = useThreadUnread().total
+  // 방마다 붙는 배지의 합과 같게 — 업무 대화방에만 있는 글은 방을 열어도 안 보여 세지 않는다
+  const chatUnread = useOffice((s) => (s.chatSeen ? unreadTotal(unreadByRoom(s.chat, s.chatSeen), (room) => isOpenableRoom(s, room)) : 0))
   // 연습 중에는 연습 항목만 센다 — 오늘의 업무·결재함 목록도 연습 항목만 보여서
   const isPractice = useOffice((s) => isTutorialRunning(s.tutorial))
   const scheduleResults = useOffice((s) => s.scheduleResults)
   const pending = useMemo(() => pendingCounts({ staff, tasks, runs, meetings, scheduleResults, isPractice }), [staff, tasks, runs, meetings, scheduleResults, isPractice])
   return {
     today: pending.today,
-    chat: chatUnread + threadUnread,
+    chat: chatUnread,
     inbox: pending.inbox,
     meeting: pendingDecisions,
     board: tasks.filter((t) => t.status === 'review').length,

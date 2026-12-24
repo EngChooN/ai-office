@@ -37,8 +37,6 @@ export default {
   'officeMsg.meetingDelegating': { ko: '위임된 결정 정하는 중', en: 'Making the delegated decision', ja: '一任された決定を検討中', zh: '正在做受托的决定' },
   'officeMsg.meetingEnded': { ko: '대표가 회의를 중간에 끝냈어요.', en: 'You ended the meeting early.', ja: '代表が会議を途中で終了しました。', zh: '您中途结束了会议。' },
   'officeMsg.meetingAborted': { ko: '회의가 중단됐어요: {error}', en: 'The meeting was interrupted: {error}', ja: '会議が中断されました: {error}', zh: '会议已中断：{error}' },
-  'officeMsg.autoDone': { ko: '🤖 완전 자율을 마쳤어요 — {text}', en: '🤖 Full autonomy finished — {text}', ja: '🤖 完全自律が終わりました — {text}', zh: '🤖 完全自主已结束 — {text}' },
-  'officeMsg.autoMore': { ko: '· 그 밖 {n}건은 결재함 "자동 처리됨"에서 볼 수 있어요', en: '· {n} more can be seen under "Auto-handled" in Approvals', ja: '· ほか{n}件は決裁箱の「自動処理済み」で確認できます', zh: '· 其余 {n} 条可在审批箱的“自动处理”中查看' },
   'officeMsg.sendNoStaff': { ko: '직원이 없어 아무에게도 전달하지 못했어요.', en: 'There are no staff, so nothing was delivered.', ja: 'スタッフがいないため、誰にも届けられませんでした。', zh: '没有员工，所以没有发送给任何人。' },
   'officeMsg.sendEmpty': { ko: '내용이 없어 전달하지 않았어요.', en: 'There was no content, so nothing was sent.', ja: '内容がないため送信しませんでした。', zh: '没有内容，所以没有发送。' },
   'officeMsg.sendNoBudget': { ko: '모든 직원이 이번 달 예산을 다 써서 전달하지 못했어요.', en: 'Every staff member has used up this month’s budget, so nothing was delivered.', ja: '全スタッフが今月の予算を使い切ったため、届けられませんでした。', zh: '所有员工本月预算都已用完，无法发送。' },

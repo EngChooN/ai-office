@@ -215,7 +215,6 @@ export default {
     ja: '{name}グループルームには雇用スタッフがいないため、誰にも届けられませんでした。',
     zh: '{name} 联合群没有雇用员工，消息未送达任何人。',
   },
-  'chat.group.summary': { ko: '[{name} 단체방] 새 글 {count}개', en: '[{name} group] {count} new messages', ja: '[{name}グループ] 新着 {count}件', zh: '[{name}联合群] {count} 条新消息' },
   'chat.group.deleted': { ko: '없어진 단체방', en: 'Deleted group room', ja: '削除されたグループルーム', zh: '已删除的联合群' },
   'chat.group.includes': { ko: '함께 있는 팀·프로젝트', en: 'Teams and projects in this room', ja: '参加しているチーム・プロジェクト', zh: '群内的团队·项目' },
   'chat.group.memberOf': { ko: '소속: {groups}', en: 'Member of: {groups}', ja: '所属: {groups}', zh: '所属：{groups}' },

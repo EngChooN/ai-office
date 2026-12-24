@@ -216,6 +216,14 @@ export function roomsForOrigins(origins: readonly OriginLike[], taskRoomOf: (tas
   return rooms.length ? rooms : [home ?? GLOBAL_ROOM]
 }
 
+/**
+ * 끝난 턴의 보고에 쓸 지시들: 첫 지시와, 방에서 직접 시작한 일(대표의 말·업무 카드)만.
+ * 다른 방에서 온 팀원 보고·위임·도움 요청이 섞였다고 같은 보고를 그 방에도 올리지 않는다 — 그 결과는 맡긴 직원에게 따로 돌아간다
+ */
+export function reportOrigins<T extends OriginLike>(origins: readonly T[]): T[] {
+  return origins.filter((o, i) => i === 0 || o.kind === 'chat' || o.kind === 'task')
+}
+
 /** 대표 방 하나만 필요할 때(질문·결재·오류 알림 등): roomsForOrigins의 첫 방 */
 export function roomForOrigins(origins: readonly OriginLike[], taskRoomOf: (taskId: string) => string | undefined, home: string | undefined, isRoom?: (room: string) => boolean): string {
   return roomsForOrigins(origins, taskRoomOf, home, isRoom)[0]
@@ -239,37 +247,9 @@ export function cardRoom(taskId: string, getTask: (id: string) => RoomCard | und
   return undefined
 }
 
-/** 단체방 한 줄: 메시지 그대로이거나, 전체 방에서 팀 방 글을 접은 요약 */
-export type ChatLine = { kind: 'message'; message: ChatMessage } | { kind: 'roomSummary'; room: string; count: number; firstId: number; lastId: number; ts: number }
-
-/**
- * 방 하나에 보여 줄 줄. 팀·랩 방이면 그 방 글만, 전체 방이면 전체 방 글 사이사이에
- * 팀·랩 방 글을 방마다 "새 글 N개" 한 줄로 접는다 (전체 방 글 사이 구간마다, 처음 나온 방 순서)
- */
-export function chatLines(messages: ChatMessage[], room: string | undefined): ChatLine[] {
-  if (room) return messages.filter((m) => m.room === room).map((message) => ({ kind: 'message', message }))
-  const lines: ChatLine[] = []
-  let open = new Map<string, Extract<ChatLine, { kind: 'roomSummary' }>>()
-  for (const m of messages) {
-    // 빠른 대화는 혼자 쓰는 방이라 전체 방에 요약 줄을 띄우지 않는다
-    if (m.room?.startsWith(QUICK_ROOM_PREFIX)) continue
-    if (!m.room) {
-      open = new Map()
-      lines.push({ kind: 'message', message: m })
-      continue
-    }
-    const summary = open.get(m.room)
-    if (summary) {
-      summary.count += 1
-      summary.lastId = m.id
-      summary.ts = m.ts
-      continue
-    }
-    const added = { kind: 'roomSummary' as const, room: m.room, count: 1, firstId: m.id, lastId: m.id, ts: m.ts }
-    open.set(m.room, added)
-    lines.push(added)
-  }
-  return lines
+/** 방 하나에 보여 줄 글. 전체 방에는 전체 방 글만 — 다른 방 글은 그 방에서만 본다 */
+export function messagesInRoom(messages: readonly ChatMessage[], room: string | undefined): ChatMessage[] {
+  return messages.filter((m) => (m.room ?? GLOBAL_ROOM) === (room ?? GLOBAL_ROOM))
 }
 
 /** 새 메시지를 붙인다: 같은 id면 제자리에서 바꾸고(결재 결과), 방마다 최근 max개만 둔다 */

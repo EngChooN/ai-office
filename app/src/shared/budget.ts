@@ -50,9 +50,26 @@ export function nextBudgetAlert(scope: string, usedRatio: number, warned: Readon
   return { ratio: Math.max(...fresh), keys: crossed.map((r) => `${scope}:${r}`) }
 }
 
+/** 요금제 사용량 알림 키: "plan:<창 이름>:<초기화 시각>:<문턱>" (창 이름에 'codex:'가 붙기도 한다) */
+const PLAN_KEY = /^plan:(.+):(\d+):[\d.]+$/
+/** 같은 기간인데 초기화 시각이 조금씩 다르게 와도 한 기간으로 본다 (가장 짧은 창이 5시간) */
+const PLAN_RESET_SLACK_MS = 3_600_000
+
+/** 요금제 사용량 알림의 범위 키. 이번 기간에 이미 알린 키가 있으면 그 키를 이어 쓴다. 초기화 시각을 모르면 하루를 한 기간으로 */
+export function planAlertScope(window: string, resetsAt: number | null, warned: Iterable<string>, now: Date) {
+  const reset = resetsAt ?? periodStart('day', now) + 86_400_000
+  for (const key of warned) {
+    const m = PLAN_KEY.exec(key)
+    if (m && m[1] === window && Math.abs(Number(m[2]) - reset) <= PLAN_RESET_SLACK_MS) return `plan:${window}:${m[2]}`
+  }
+  return `plan:${window}:${reset}`
+}
+
 /** 지난 기간의 알림 키는 버린다 (저장해 둔 키가 끝없이 늘지 않게) */
 export function pruneAlertKeys(keys: Iterable<string>, now: Date) {
   return [...keys].filter((key) => {
+    const plan = PLAN_KEY.exec(key)
+    if (plan) return Number(plan[2]) + PLAN_RESET_SLACK_MS > now.getTime()
     const [period, start] = key.split(':')
     return BUDGET_PERIODS.includes(period as BudgetPeriod) && Number(start) === periodStart(period as BudgetPeriod, now)
   })

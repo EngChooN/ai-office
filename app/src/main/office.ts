@@ -129,7 +129,7 @@ import { LEGACY_AVATARS } from '../shared/look'
 import { delegateFailNotices, failReasonOf } from '../shared/delegateFail'
 import { countsAsStaff, QUICK_ROOM_PREFIX, quickEquipment, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
 import { chatLogMarkdown } from '../shared/chatLogExport'
-import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
+import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, reportOrigins, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
 import type { RoomMediaKind } from '../shared/roomMedia'
 import type { SuggestState } from '../shared/suggest'
 import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
@@ -163,7 +163,7 @@ import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequ
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
-import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, pruneAlertKeys } from '../shared/budget'
+import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, planAlertScope, pruneAlertKeys } from '../shared/budget'
 import { findById, importFile, importFileAsync, removeAttachment, mimeOf, attachmentById, saveUpload } from './attachments'
 import { checkReportContent, checkReportPath, REPORT_FILE_MAX, type ReportFileFail } from './reportFile.ts'
 import { DOC_MIME, collectDocArtifacts, docKindOf } from '../shared/docKinds.ts'
@@ -273,7 +273,6 @@ const AUTO_MCP_SUMMARY_MAX = 2048
 /** 자동 승인이 몰릴 때 로그 저장을 묶는 간격 (L4) */
 const AUTO_SAVE_DEBOUNCE_MS = 1500
 /** 요약에 적는 대신 답한 질문 수 */
-const AUTO_SUMMARY_ANSWERS = 5
 /** 업무 카드 보고는 상세 창에서 전체를 보므로 넉넉히 남긴다 */
 const TASK_RESULT_MAX = 20_000
 const PLAN_CONTEXT_MAX = 8_000
@@ -416,6 +415,8 @@ export class Office extends EventEmitter<{
   private origins = new Map<string, Origin[]>()
   /** 턴을 막 끝낸 직원의 방 — 출처를 비운 뒤 올리는 글 질문도 같은 방에 가게 잠깐 둔다 */
   private finishingRoom = new Map<string, string>()
+  /** 마지막으로 하던 일의 방 — 받은 일이 비어도(거절·멈춤·끝난 뒤 늦게 온 글) 소속 방으로 새지 않게 */
+  private lastRoom = new Map<string, string>()
   /** 직원별로 직전에 끝낸 업무 카드 — 같은 카드의 반려 피드백이면 대화를 이어 가기 위해 */
   private lastDoneTask = new Map<string, string>()
   /** 직원별 /명령어: raw = 세션 원본(별칭·기본 명령 판정용), list = 자동완성 목록(스냅샷으로 나간다) */
@@ -2281,6 +2282,7 @@ export class Office extends EventEmitter<{
     const chatCards = new Set((this.origins.get(staffId) ?? []).flatMap((o) => (o.kind !== 'task' && o.cardId ? [o.cardId] : [])))
     // 받은 일을 비우기 전에 방을 잡아 둔다 — 멈춤 안내가 하던 일의 방에 뜨게 (비운 뒤엔 소속 방으로 샌다)
     const room = this.roomOf(staffId)
+    this.lastRoom.set(staffId, room)
     const taskIds = this.dropWork(staffId).filter((id) => !chatCards.has(id))
     // Esc·중단 버튼은 대개 말을 걸려고 멈춘 것 — 이야기가 끝나면 하던 카드(기획이면 기획째)를 이어 간다
     const isHard = this.hardStops.delete(staffId)
@@ -2748,8 +2750,10 @@ export class Office extends EventEmitter<{
     const origins = allDone.filter((o) => !waitingHelp.includes(o))
     if (waitingHelp.length) this.helpHeld.set(staffId, waitingHelp)
     else this.helpHeld.delete(staffId)
-    const rooms = this.roomsForOrigins(staffId, origins)
+    // 이번 턴에 보고할 일이 없으면(받은 요청을 다시 넘겨 보류·거절해 닫음·줄 선 지시만 남음) 일하던 방에 그대로 올린다
+    const rooms = origins.length ? this.roomsForOrigins(staffId, reportOrigins(origins)) : [allDone.length ? this.roomForOrigins(staffId, allDone) : (this.liveLastRoom(staffId) ?? this.roomOf(staffId))]
     const room = rooms[0]
+    this.lastRoom.set(staffId, room)
     this.origins.set(staffId, keep)
     this.clearWritten(staffId)
     const mid = this.midBubble.get(staffId)
@@ -3277,29 +3281,21 @@ export class Office extends EventEmitter<{
     this.autoSaveTimer.unref?.()
   }
 
-  /** 켜지고 꺼지는 순간을 챙긴다: 켜지면 수를 0부터 세고 알리며, 꺼지면 요약을 보낸다. 켜져 있으면 true */
+  /** 켜지고 꺼지는 순간을 챙긴다: 켜지면 수를 0부터 세고(켜진 표시는 화면 배지가 보여 준다), 꺼지면 요약을 알린다. 켜져 있으면 true */
   private syncAutoWindow() {
     const step = autoStep(this.auto.config, this.auto.wasActive)
     if (step.event === 'start') {
       this.auto = { ...this.auto, wasActive: true, counts: { edit: 0, command: 0, other: 0, answered: 0, waited: 0 } }
       this.saveAuto()
-      this.postChat('me', t('autonomy.fullStart'))
     } else if (step.event === 'end') this.finishAutoWindow()
     return step.isActive
   }
 
-  /** 자동결재가 끝났을 때: 단체방·알림으로 요약 (대신 답한 질문은 무엇이라 답했는지도) */
+  /** 자동결재가 끝났을 때: 앱 알림으로 요약 (하나하나는 결재함 "자동 처리됨"에) */
   private finishAutoWindow() {
     const c = this.auto.counts
     // "기다리는 것 N건" = 자동결재 기간에 대기로 넘긴 건수 (반려 여부와 무관, QA)
     const text = autoSummaryText({ ...c, waiting: c.waited })
-    const answers = this.auto.log
-      .filter((h) => h.kind === 'answer')
-      .slice(-c.answered)
-      .slice(-AUTO_SUMMARY_ANSWERS)
-    const lines = [t('officeMsg.autoDone', { text }), ...answers.map((h) => `· ${h.staffName}: ${h.summary}`)]
-    if (c.answered > answers.length) lines.push(t('officeMsg.autoMore', { n: c.answered - answers.length }))
-    this.postChat('me', lines.join('\n').slice(0, CHAT_TEXT_MAX * 2))
     this.emit('notify', { title: t('notify.autoSummary'), body: text, staffId: '' })
     this.auto = { ...this.auto, wasActive: false }
     this.saveAuto()
@@ -4046,7 +4042,9 @@ export class Office extends EventEmitter<{
     const own = this.origins.get(staffId) ?? []
     const o = [...own, ...held].find((x) => x.kind === 'help')
     if (!o || o.kind !== 'help') return t('staff.tool.decline.none')
-    this.origins.set(staffId, own.filter((x) => x !== o))
+    // 요청을 닫아도 이 턴의 남은 글·답은 요청이 온 방에 — 자리를 빼면 소속 방이나 줄 선 다른 지시의 방으로 샌다
+    const rest: Origin = { kind: 'user', room: this.roomForOrigins(staffId, [o]), ...(o.isAutonomous ? { isAutonomous: true } : {}) }
+    this.origins.set(staffId, own.map((x) => (x === o ? rest : x)))
     const left = held.filter((x) => x !== o)
     if (left.length) this.helpHeld.set(staffId, left)
     else this.helpHeld.delete(staffId)
@@ -5096,7 +5094,7 @@ export class Office extends EventEmitter<{
       if (loops <= step.maxLoops && back >= 0) {
         run.loops[step.id] = loops
         run.stepIndex = back
-        this.postChat(staff.id, t('officeMsg.processBack', { step: step.title, back: run.steps[back].title, loops, max: step.maxLoops }))
+        this.postChat(staff.id, t('officeMsg.processBack', { step: step.title, back: run.steps[back].title, loops, max: step.maxLoops }), undefined, undefined, this.homeOrGlobal(staff.id))
         this.runStep(run, output.slice(0, STEP_CONTEXT_MAX))
         return
       }
@@ -5113,7 +5111,7 @@ export class Office extends EventEmitter<{
     run.pendingOutput = output
     const step = run.steps[run.stepIndex]
     this.saveRunObj(run)
-    this.postChat(run.currentStaffId ?? 'me', t('officeMsg.processCheck', { name: run.manualTitle || run.manualName, step: step.title }))
+    this.postChat(run.currentStaffId ?? 'me', t('officeMsg.processCheck', { name: run.manualTitle || run.manualName, step: step.title }), undefined, undefined, this.homeOrGlobal(run.currentStaffId ?? 'me'))
     this.emit('notify', { title: t('notify.processConfirm', { title: step.title }), body: output.slice(0, 120), staffId: run.currentStaffId ?? '' })
   }
 
@@ -7219,7 +7217,7 @@ export class Office extends EventEmitter<{
       }
       if (!isDiscarded) {
         m.status = 'done'
-        this.postChat(chair?.id ?? 'me', t('officeMsg.minutes', { topic: m.topic, summary: m.summary }).slice(0, CHAT_TEXT_MAX * 2))
+        this.postChat(chair?.id ?? 'me', t('officeMsg.minutes', { topic: m.topic, summary: m.summary }).slice(0, CHAT_TEXT_MAX * 2), undefined, undefined, this.homeOrGlobal(chair?.id ?? 'me'))
       }
     } catch (e) {
       m.status = 'failed'
@@ -7239,7 +7237,7 @@ export class Office extends EventEmitter<{
     m.status = 'waiting'
     db.saveMeeting(m)
     this.patch(p.id, { activity: t('officeMsg.meetingDecideAct', { question }).slice(0, 80) })
-    this.postChat(p.id, t('officeMsg.meetingAsk', { topic: m.topic, question: `${question}${options.length ? ` (${options.join(' / ')})` : ''}` }))
+    this.postChat(p.id, t('officeMsg.meetingAsk', { topic: m.topic, question: `${question}${options.length ? ` (${options.join(' / ')})` : ''}` }), undefined, undefined, this.homeOrGlobal(p.id))
     this.emit('notify', { title: t('notify.meetingDecision', { topic: m.topic }), body: question.slice(0, 120), staffId: p.id })
     this.scheduleEmit()
     return new Promise<MeetingDecision>((resolve) => {
@@ -7270,7 +7268,7 @@ export class Office extends EventEmitter<{
       if (!picked) return
       recordDelegated(d, chair, picked, Date.now())
       db.saveMeeting(m)
-      this.postChat(chair.id, t('officeMsg.meetingDelegated', { name: chair.name, question: d.question, choice: `${picked.choice}${picked.reason ? ` — ${picked.reason}` : ''}` }).slice(0, CHAT_TEXT_MAX))
+      this.postChat(chair.id, t('officeMsg.meetingDelegated', { name: chair.name, question: d.question, choice: `${picked.choice}${picked.reason ? ` — ${picked.reason}` : ''}` }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.homeOrGlobal(chair.id))
     } catch {
       // 정하지 못하면 "위임 · 아직 정하지 않음"으로 남고 회의는 이어진다
     } finally {
@@ -7531,7 +7529,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return { ...this.anyHold(), items: this.heldJobs.map(({ parentId: _p, ...item }) => ({ ...item, resumeAt: this.currentHold(this.jobProvider(item.staffId)).resumeAt })) }
   }
 
-  /** 보류해야 하면 목록에 넣고 true (처음 보류될 때 단체방에 한 번 알린다) */
+  /** 보류해야 하면 목록에 넣고 true (처음 보류될 때 앱 알림으로 한 번 알린다) */
   private holdJob(input: Omit<HeldItem, 'heldAt'> & { parentId?: string }) {
     if (this.holdBypassOnce.has(`${input.kind}:${input.id}`)) return false
     const hold = this.currentHold(this.jobProvider(input.staffId))
@@ -7544,7 +7542,6 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (isFirst) {
       const body = t('notify.planHeldBody', { percent: Math.round(hold.percent ?? 100), when: fmtDate(hold.resumeAt ?? 0, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
       this.emit('notify', { title: t('notify.planHeld'), body, staffId: '' })
-      this.postChat('me', `⏳ ${body}`)
     }
     this.scheduleEmit()
     return true
@@ -7564,7 +7561,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
         if (sc?.enabled && sc.lastRunDate !== today) this.runSchedule(sc, today)
       } else if (j.parentId) this.advancePlan(j.parentId)
     }
-    this.postChat('me', `▶️ ${t('notify.planResumed', { n: jobs.length })}`)
+    this.emit('notify', { title: t('notify.planResumedTitle'), body: t('notify.planResumed', { n: jobs.length }), staffId: '' })
     this.scheduleEmit()
   }
 
@@ -7948,6 +7945,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return homeRoom(s, [...this.teams.values()], [...this.labs.values()])
   }
 
+  /** 회의·프로세스처럼 하던 일과 상관없는 안내가 올라갈 방 */
+  private homeOrGlobal(staffId: string): string {
+    return this.homeRoomOf(staffId) ?? GLOBAL_ROOM
+  }
+
   /** 직원이 지금 하는 일의 방 ('' = 전체 방) — 하던 일이 없으면 방금 끝낸 일의 방, 그것도 없으면 소속 방 */
   private roomOf(from: string): string {
     // 턴을 마무리하는 중(글 질문 알림 등)이면 끝낸 일의 방 — 남은 줄 선 지시의 방으로 가지 않게
@@ -7955,7 +7957,12 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (finishing !== undefined) return finishing
     const origins = this.currentOrigins(from)
     if (origins.length) return this.roomForOrigins(from, origins)
-    return this.homeRoomOf(from) ?? GLOBAL_ROOM
+    return this.liveLastRoom(from) ?? this.homeRoomOf(from) ?? GLOBAL_ROOM
+  }
+
+  private liveLastRoom(staffId: string): string | undefined {
+    const room = this.lastRoom.get(staffId)
+    return room !== undefined && this.roomAlive(room) ? room : undefined
   }
 
   /** 지금 도는 턴의 지시들 — 일하는 중에 받아 줄 선 지시(아직 전하지 않은 몫)는 뺀다 (그 방으로 지금 일의 글이 새지 않게) */
@@ -8834,9 +8841,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /** 실제 한도는 엔진(Claude·Codex) 플랜이 정한다 — 앱이 정한 토큰·비용 한도 대신 플랜 사용률이 80%·100%를 넘을 때 알린다 */
   private checkPlanUsage(provider: AiProvider = 'claude') {
     for (const p of provider === 'codex' ? this.codexUsage : this.planUsage) {
-      if (p.percent === null) continue
+      // 이미 초기화된 기간의 남은 값으로는 알리지 않는다
+      if (p.percent === null || (p.resetsAt !== null && p.resetsAt <= Date.now())) continue
       this.warnBudget(
-        `plan:${provider === 'codex' ? 'codex:' : ''}${p.type}:${p.resetsAt ?? 0}`,
+        planAlertScope(`${provider === 'codex' ? 'codex:' : ''}${p.type}`, p.resetsAt, this.budgetWarned, new Date()),
         p.percent / 100,
         (ratio) =>
           (provider === 'codex' ? 'GPT(Codex) · ' : 'Claude · ') + t('notify.planUsageBody', { window: tx(`notify.planWindow.${p.type}`, tx(`planUsage.window.${p.type}`, PLAN_WINDOW_LABEL[p.type] ?? p.type)), percent: Math.round(ratio * 100) }) + (p.resetsAt ? t('notify.planReset', { when: fmtDate(p.resetsAt, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }) : ''),
@@ -8853,7 +8861,6 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     db.saveBudgetAlerts([...this.budgetWarned])
     const body = message(alert.ratio)
     this.emit('notify', { title: t('notify.planUsage'), body, staffId: '' })
-    this.postChat('me', `📊 ${body}`)
   }
 
   // ── 공통 ──────────────────────────────────────────────

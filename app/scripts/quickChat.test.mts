@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { countsAsStaff, isLongAnswer, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
-import { chatLines, findRoom, parseRoom } from '../src/shared/chatRooms.ts'
+import { findRoom, messagesInRoom, parseRoom } from '../src/shared/chatRooms.ts'
 import { deleteSessionFile } from '../src/main/quickSession.ts'
 import type { ChatMessage } from '../src/shared/types.ts'
 
@@ -45,13 +45,11 @@ test('목록 순서: 빠른 대화만, 진행 중 먼저 · 그 안에서 최근
   assert.deepEqual(list.map((s) => s.id), ['open2', 'open1', 'new', 'old'])
 })
 
-test('전체 방: 빠른 대화 글은 요약 줄로도 나오지 않는다 (빠른 대화 방 안에서는 보인다)', () => {
+test('전체 방: 빠른 대화 글은 나오지 않는다 (빠른 대화 방 안에서는 보인다)', () => {
   const m = (id: number, room?: string) => ({ id, ts: id, from: 'me', text: String(id), ...(room ? { room } : {}) }) as ChatMessage
   const msgs = [m(1), m(2, quickRoomId('x')), m(3, 'team-1'), m(4, quickRoomId('x'))]
-  const all = chatLines(msgs, undefined)
-  assert.equal(all.length, 2)
-  assert.ok(all.every((l) => l.kind === 'message' || l.room === 'team-1'))
-  assert.deepEqual(chatLines(msgs, quickRoomId('x')).map((l) => (l.kind === 'message' ? l.message.id : 0)), [2, 4])
+  assert.deepEqual(messagesInRoom(msgs, undefined).map((x) => x.id), [1])
+  assert.deepEqual(messagesInRoom(msgs, quickRoomId('x')).map((x) => x.id), [2, 4])
 })
 
 test('세션 파일 삭제: Claude·Codex 기록 폴더 안 파일만 지우고, 없으면 오류 없이 missing', () => {

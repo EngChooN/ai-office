@@ -1,7 +1,7 @@
 // 토큰 예산 알림 키·한도 파싱 단위 테스트 — pnpm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { budgetAlertScope, nextBudgetAlert, parseTokens, periodStart, pruneAlertKeys } from '../src/shared/budget.ts'
+import { budgetAlertScope, nextBudgetAlert, parseTokens, periodStart, planAlertScope, pruneAlertKeys } from '../src/shared/budget.ts'
 
 test('한도 입력 파싱: 단위·쉼표·빈 값·잘못된 값', () => {
   assert.equal(parseTokens('5M'), 5_000_000)
@@ -66,4 +66,27 @@ test('저장된 알림 키는 지금 기간 것만 남긴다 (재시작 중복 �
   const lastWeek = budgetAlertScope('week', periodStart('week', new Date(2026, 9, 12)), 'tok', 100)
   const keys = [`${today}:0.8`, `${yesterday}:1`, `${thisMonthUsd}:1`, `${lastWeek}:0.8`, 'garbage', '2026-10:0.8']
   assert.deepEqual(pruneAlertKeys(keys, now), [`${today}:0.8`, `${thisMonthUsd}:1`])
+})
+
+test('요금제 사용량: 알린 키가 정리에서 살아남고, 초기화 시각이 조금 흔들려도 같은 기간이면 다시 알리지 않는다', () => {
+  const now = new Date(2026, 11, 24, 10)
+  const reset = new Date(2026, 11, 24, 14).getTime()
+  const first = nextBudgetAlert(planAlertScope('seven_day', reset, [], now), 0.82, new Set())!
+  const kept = new Set(pruneAlertKeys(first.keys, now))
+  assert.deepEqual([...kept], [`plan:seven_day:${reset}:0.8`])
+  for (const drift of [0, 1000, -90_000]) assert.equal(nextBudgetAlert(planAlertScope('seven_day', reset + drift, kept, now), 0.85, kept), null)
+  // 100%는 따로 한 번, 다른 창·다음 기간은 새로 알린다
+  assert.equal(nextBudgetAlert(planAlertScope('seven_day', reset, kept, now), 1, kept)?.ratio, 1)
+  assert.equal(nextBudgetAlert(planAlertScope('codex:seven_day', reset, kept, now), 0.8, kept)?.ratio, 0.8)
+  assert.equal(nextBudgetAlert(planAlertScope('seven_day', reset + 7 * 86_400_000, kept, now), 0.8, kept)?.ratio, 0.8)
+  // 기간이 지나면 버린다
+  assert.deepEqual(pruneAlertKeys(kept, new Date(reset + 2 * 3_600_000)), [])
+})
+
+test('요금제 사용량: 초기화 시각을 모르면 하루에 한 번', () => {
+  const now = new Date(2026, 11, 24, 10)
+  const kept = new Set(pruneAlertKeys(nextBudgetAlert(planAlertScope('five_hour', null, [], now), 0.9, new Set())!.keys, now))
+  assert.equal(kept.size, 1)
+  assert.equal(nextBudgetAlert(planAlertScope('five_hour', null, kept, new Date(2026, 11, 24, 20)), 0.9, kept), null)
+  assert.equal(nextBudgetAlert(planAlertScope('five_hour', null, kept, new Date(2026, 11, 25, 3)), 0.9, kept)?.ratio, 0.8)
 })

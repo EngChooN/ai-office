@@ -234,7 +234,8 @@
 
 ## 업무 대화방: 업무마다 대화를 따로 보기 (2026-12-17, 2.0.0)
 - 규칙·통로·정한 동작은 `docs/specs/task-thread.md`(4절 규칙, 11절 통로·뒤쪽, 11-2 화면). 무엇이 어디에 보이는지는 `shared/taskThread.ts`(`isShownInRoom`·`isShownInThread`)만 쓴다 — 화면에서 새 규칙을 만들지 않는다.
-- 상태 `features/roomWork/thread.ts`: 열린 업무·그 글·읽은 자리(`aiOffice.threadSeen`, 단체방 `chatSeen`과 따로)·안 읽은 수. 처음·이전 글은 `taskThread`, 새 글·바뀐 글은 `store.onChatMessage`로 이어 붙인다. 여는 길은 `openTaskThread(업무, 글?)`, 글로 가기는 `goToMessage`가 단체방인지 업무 대화방인지 정한다.
+- 방별 글: 각 방에는 그 방 글만(`messagesInRoom`, 전체 방에 다른 방 글을 접어 보여 주지 않는다). 사용량·한도 보류/재개·완전 자율 마침은 대화방에 올리지 않고 앱 알림으로만, 예전에 쌓인 안내는 읽을 때만 거른다(`shared/chatNotice.ts`). 턴의 보고는 첫 지시와 대표의 말·업무 카드의 방에만(`reportOrigins`), 받은 일이 비면 하던 방(`lastRoom`).
+- 상태 `features/roomWork/thread.ts`: 열린 업무·그 글·읽은 자리(`aiOffice.threadSeen`, 단체방 `chatSeen`과 따로)·안 읽은 수(업무 줄에만 표시한다. 방·메뉴 '대화' 배지는 방을 열면 보이는 글만 센다 — `chatUnread.ts`). 처음·이전 글은 `taskThread`, 새 글·바뀐 글은 `store.onChatMessage`로 이어 붙인다. 여는 길은 `openTaskThread(업무, 글?)`, 글로 가기는 `goToMessage`가 단체방인지 업무 대화방인지 정한다.
 - 화면 `ChatPage.tsx`: `MessageList`·`Composer`를 `thread` 값으로 함께 쓴다. 업무 대화방이 열리면 단체방 목록은 `isHidden`으로 가려 보던 자리를 지킨다. 머리 `ThreadHead.tsx`, 옆 칸·'업무 정보' 시트는 `RoomWorkDetail.tsx`.
 - 받는 업무 `TargetBar.tsx`: `useChatTarget`이 `previewChatTarget`을 글이 350ms 멈추면 묻고 늦은 답은 버린다. 예약 메뉴(`ReserveMenu`)도 같은 값·같은 목록을 쓴다. 빠른 대화 방에서는 묻지 않는다.
 - 시험: `taskThread.test.mts`(이어 붙이기·읽은 자리), `taskThread.office.test.mts`(뒤쪽). 미리보기는 `mobile-preview.html?thread=one|many|hidden`(`mobile/preview/threadFake.ts`).

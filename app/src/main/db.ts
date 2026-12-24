@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { WorkSteps } from '../shared/workSteps.ts'
 import { quickEquipment } from '../shared/quickChat'
 import { isThreadOnlyReport } from '../shared/taskThread'
+import { OLD_NOTICE_GLOBS } from '../shared/chatNotice'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
 import type { PendingApproval } from './pendingApprovals.ts'
@@ -1269,6 +1270,9 @@ export function lastChatId(room: string): number | undefined {
 
 const CHAT_SEARCH_MAX = 100
 
+/** 예전 버전이 전체 방에 쌓아 둔 앱 안내는 지우지 않고 읽을 때만 뺀다 (chatNotice.ts). 사람이 쓴 말에는 meta(전달 상태)가 있다 */
+const SHOWN_SQL = `NOT (sender = 'me' AND COALESCE(room, '') = '' AND attachments IS NULL AND meta IS NULL AND (${OLD_NOTICE_GLOBS.map((g) => `text GLOB '${g}'`).join(' OR ')}))`
+
 /** 대화 찾기: 글에 query가 들어간 메시지를 최근 것부터. room이 undefined면 모든 방, null이면 전체 방 (앱 안내 글은 뺀다) */
 export function searchChat(query: string, room: string | null | undefined, officeSender: string): ChatMessage[] {
   const q = query.trim()
@@ -1276,7 +1280,7 @@ export function searchChat(query: string, room: string | null | undefined, offic
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
   const roomSql = room === undefined ? '' : !room ? " AND COALESCE(room, '') = ''" : ' AND room = ?'
   const params: (string | number)[] = [like, officeSender, ...(room ? [room] : []), CHAT_SEARCH_MAX]
-  return all<ChatRow>(`SELECT * FROM chat WHERE text LIKE ? ESCAPE '\\' AND sender != ?${roomSql} ORDER BY id DESC LIMIT ?`, ...params).map(toChatMessage)
+  return all<ChatRow>(`SELECT * FROM chat WHERE text LIKE ? ESCAPE '\\' AND sender != ?${roomSql} AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, ...params).map(toChatMessage)
 }
 
 /** 한 메시지와 같은 방의 앞뒤 대화 (오래된 검색 결과로 갈 때 화면에 붙인다) */
@@ -1284,8 +1288,8 @@ export function chatAround(id: number, span = 30): ChatMessage[] {
   const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
   if (!row) return []
   const room = row.room || ''
-  const before = all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id < ? ORDER BY id DESC LIMIT ?", room, id, span)
-  const after = all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id > ? ORDER BY id LIMIT ?", room, id, span)
+  const before = all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id < ? ORDER BY id DESC LIMIT ?`, room, id, span)
+  const after = all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id > ? ORDER BY id LIMIT ?`, room, id, span)
   return [...before.reverse(), row, ...after].map(toChatMessage)
 }
 
@@ -1293,9 +1297,9 @@ export function chatAround(id: number, span = 30): ChatMessage[] {
 export function chatPage(room: string, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean; total: number } {
   const rows =
     beforeId === undefined
-      ? all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? ORDER BY id DESC LIMIT ?", room, limit + 1)
-      : all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id < ? ORDER BY id DESC LIMIT ?", room, beforeId, limit + 1)
-  const total = get<{ n: number }>("SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ?", room)?.n ?? 0
+      ? all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, room, limit + 1)
+      : all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id < ? ORDER BY id DESC LIMIT ?`, room, beforeId, limit + 1)
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL}`, room)?.n ?? 0
   return { messages: rows.slice(0, limit).reverse().map(toChatMessage), hasMore: rows.length > limit, total }
 }
 
@@ -1391,7 +1395,7 @@ export function chatByMovedRequest(requestId: string): ChatMessage | null {
 /** 방마다 최근 limit개씩 (전체 방 + 팀·랩 방들) — 바쁜 팀 방이 전체 방 기록을 밀어내지 않게 */
 export function recentChat(limit: number): ChatMessage[] {
   return all<ChatRow>(
-    "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(room, '') ORDER BY id DESC) AS rn FROM chat) WHERE rn <= ? ORDER BY id",
+    `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(room, '') ORDER BY id DESC) AS rn FROM chat WHERE ${SHOWN_SQL}) WHERE rn <= ? ORDER BY id`,
     limit,
   ).map(toChatMessage)
 }

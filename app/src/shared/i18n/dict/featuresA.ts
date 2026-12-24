@@ -110,7 +110,6 @@ export default {
   'chat.rooms': { ko: '대화방', en: 'Chat rooms', ja: 'チャットルーム', zh: '聊天室' },
   'chat.room.all': { ko: '전체', en: 'Everyone', ja: '全体', zh: '全体' },
   'chat.room.title': { ko: '{team} 방', en: '{team} room', ja: '{team}ルーム', zh: '{team}群' },
-  'chat.room.summary': { ko: '[{team} 방] 새 글 {count}개', en: '[{team} room] {count} new messages', ja: '[{team}ルーム] 新着 {count}件', zh: '[{team}群] {count} 条新消息' },
   'chat.room.deletedTeam': { ko: '없어진 팀', en: 'Deleted team', ja: '削除されたチーム', zh: '已删除的团队' },
   'chat.room.description': {
     ko: '리더와 팀원만 있는 방이에요. 아무도 부르지 않으면 리더가 받아 나눠 맡기고, @이름은 그 팀원, @{all}는 팀 전원이에요. 결과도 이 방에 올라와요.',
@@ -141,7 +140,6 @@ export default {
   'chat.room.groupTeams': { ko: '팀', en: 'Teams', ja: 'チーム', zh: '团队' },
   'chat.room.groupLabs': { ko: '프로젝트', en: 'Projects', ja: 'プロジェクト', zh: '项目' },
   'chat.labRoom.title': { ko: '{lab} 프로젝트 방', en: '{lab} project room', ja: '{lab}プロジェクトルーム', zh: '{lab}项目群' },
-  'chat.labRoom.summary': { ko: '[{lab} 프로젝트] 새 글 {count}개', en: '[{lab} project] {count} new messages', ja: '[{lab}プロジェクト] 新着 {count}件', zh: '[{lab}项目] {count} 条新消息' },
   'chat.labRoom.deleted': { ko: '없어진 프로젝트', en: 'Deleted project', ja: '削除されたプロジェクト', zh: '已删除的项目' },
   'chat.labRoom.description': {
     ko: '리더와 프로젝트 멤버만 있는 방이에요. 아무도 부르지 않으면 리더가 받아 나눠 맡기고, @이름은 그 멤버, @{all}는 프로젝트 전원이에요. 결과도 이 방에 올라와요.',
