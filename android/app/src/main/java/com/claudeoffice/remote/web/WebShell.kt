@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -83,12 +84,13 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.claudeoffice.remote.BuildConfig
 import com.claudeoffice.remote.data.OfficeRepository
+import com.claudeoffice.remote.net.ApiError
 import com.claudeoffice.remote.net.ApiResult
 import java.io.ByteArrayInputStream
 import java.util.UUID
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -101,6 +103,9 @@ const val ASSET_ORIGIN = "https://$ASSET_HOST"
 
 /** 첨부 하나의 상한 (v2 규격 7-1, 서버도 같은 값으로 거절한다) */
 private const val UPLOAD_MAX = 20 * 1024 * 1024
+
+/** 화면이 기다리는 130초보다 조금 먼저 답한다 (answerInTime) */
+private const val BRIDGE_ANSWER_MS = 125_000L
 
 /** 화면 자산 위치: assets/<root>/<entry>. 릴리스는 web/mobile.html(최가독의 모바일 빌드) */
 data class WebEntry(val root: String, val page: String) {
@@ -186,8 +191,8 @@ private class ArtifactViewAssets(private val views: ArtifactViews) : WebViewAsse
 @Composable
 fun WebShell(
     repo: OfficeRepository, entry: WebEntry, modifier: Modifier = Modifier,
-    /** 제목 줄 안에 얹는 PC 칩 (화면이 "pc-chip"을 알리고 세로 폰일 때만 그린다) */
-    chip: (@Composable (Modifier, (Int) -> Unit) -> Unit)? = null,
+    /** 제목 줄 안에 얹는 PC 칩 (화면이 "pc-chip"을 알리고 칩 자리가 보일 때만 그린다). 둘째 값 = 칩 최대 폭(dp, null이면 기본) */
+    chip: (@Composable (Modifier, Int?, (Int) -> Unit) -> Unit)? = null,
     onChipMode: (Boolean) -> Unit = {},
 ) {
     val activity = LocalContext.current as Activity
@@ -260,7 +265,8 @@ fun WebShell(
     // 뒤로 가기: 화면이 먼저 처리(시트 닫기·이전 화면). 처리하지 않으면 앱을 뒤로 보낸다
     BackHandler {
         scope.launch {
-            if (!bridge.askBack()) {
+            // 화면이 멈춘 안내가 떠 있으면 답할 화면이 없으니 바로 내린다
+            if (failed || !bridge.askBack()) {
                 if (webView.canGoBack()) webView.goBack() else activity.moveTaskToBack(true)
             }
         }
@@ -275,8 +281,15 @@ fun WebShell(
     SideEffect { onChipMode(noSeparateBar) }
     DisposableEffect(Unit) { onDispose { onChipMode(false) } }
     var chipWidth by remember { mutableStateOf(0) }
-    // 칩이 차지하는 폭(왼쪽 끝부터, dp)을 화면에 알려 제목 줄이 그만큼 비킨다. 칩을 안 그리면 0
-    LaunchedEffect(isChipMode, chipWidth, bridge.readyTick) { bridge.sendChip(if (isChipMode) chipWidth else 0, webView) }
+    val place = bridge.chipPlace
+    // 칩이 차지하는 폭(왼쪽 끝부터, dp)을 화면에 알려 제목 줄이 그만큼 비킨다. 칩을 안 그리거나 비킬 글자가 없는 자리(태블릿 메뉴판)면 0
+    val chipRight = when {
+        !isChipMode -> 0
+        place == null -> chipWidth
+        !place.pad -> 0
+        else -> place.x + chipWidth
+    }
+    LaunchedEffect(chipRight, bridge.readyTick) { bridge.sendChip(chipRight, webView) }
 
     Box(modifier = modifier.fillMaxSize()) {
         key(webView) {
@@ -285,7 +298,17 @@ fun WebShell(
                 factory = { webView.also { (it.parent as? ViewGroup)?.removeView(it) } },
             )
         }
-        if (isChipMode && !failed) chip!!(Modifier.align(Alignment.TopStart)) { chipWidth = it }
+        // 화면이 알린 자리에 칩 가운데를 맞춘다 (칩 누르는 곳 높이 48 → 세로 가운데에서 24 위). 자리를 안 알리는 옛 화면은 왼쪽 위
+        if (isChipMode && !failed) {
+            // 글자를 비키지 않는 자리(태블릿 메뉴판 맨 위 칸)는 칸 폭 가운데에, 제목 줄은 제목 글자와 같은 왼쪽에
+            val x = if (place == null) 0 else if (place.pad) place.x else place.x + ((place.w - chipWidth) / 2).coerceAtLeast(0)
+            val at = if (place == null) Modifier.align(Alignment.TopStart)
+            else Modifier.align(Alignment.TopStart).offset(x = x.dp, y = (place.y - 24).coerceAtLeast(0).dp)
+            // 칩은 화면(웹) 제목 줄 위에 얹히니 글자색은 폰 시스템이 아니라 화면 테마를 따른다
+            com.claudeoffice.remote.ui.theme.OfficeTheme(dark = bridge.chipDark ?: androidx.compose.foundation.isSystemInDarkTheme()) {
+                chip!!(at, place?.w) { chipWidth = it }
+            }
+        }
         if (failed) {
             Column(
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
@@ -389,8 +412,10 @@ private fun createWebView(
 
             // 화면의 confirm·alert·prompt를 네이티브 창으로 (없으면 confirm이 늘 false라 QR 다시 만들기 등이 막힌다)
             override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
-                AlertDialog.Builder(activity).setMessage(message).setCancelable(false)
-                    .setPositiveButton(S.get(R.string.btn_ok)) { _, _ -> result.confirm() }.show()
+                AlertDialog.Builder(activity).setMessage(message)
+                    .setPositiveButton(S.get(R.string.btn_ok)) { _, _ -> result.confirm() }
+                    // 알릴 뿐인 창이라 뒤로 가기·바깥 누름도 확인으로 닫는다
+                    .setOnCancelListener { result.confirm() }.show()
                 return true
             }
 
@@ -452,7 +477,7 @@ private class Bridge(
     private var reply: JavaScriptReplyProxy? = null
     private var isReady = false
     private var isForeground = true
-    private var pendingBack: CompletableDeferred<Boolean>? = null
+    private val backQueue = BackQueue()
     /** 화면이 키보드 높이를 직접 처리하는지 (ready의 features "ime") — 바뀌면 셸 패딩이 다시 그려진다 */
     var isImeByScreen by androidx.compose.runtime.mutableStateOf(false)
         private set
@@ -470,6 +495,12 @@ private class Bridge(
     /** 화면이 알린 "지금 칩 자리(왼쪽 위)에 제목 줄이 보인다" — 덮이면 false (ready마다 다시 알린다) */
     var isChipSlot by androidx.compose.runtime.mutableStateOf(false)
         private set
+    /** 화면이 알린 칩 자리 (폰 제목 줄 가운데·태블릿 메뉴판 맨 위 칸). null이면 왼쪽 위 예전 자리 */
+    var chipPlace by androidx.compose.runtime.mutableStateOf<ChipPlace?>(null)
+        private set
+    /** 화면이 알린 라이트/다크 (칩 색). null이면 폰 시스템 테마 — 자리를 알리면서 테마는 안 보내는 옛 화면 */
+    var chipDark by androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+        private set
     /** 같은 요청 id를 다시 보내면 같은 Idempotency-Key — PC가 한 번만 처리한다 */
     private val session = UUID.randomUUID().toString()
     var isTablet = false
@@ -485,6 +516,8 @@ private class Bridge(
     init {
         // 네트워크가 바뀌면 (와이파이↔LTE) 옛 소켓을 버리고 바로 다시 붙는다
         scope.launch { repo.networkAvailable.collect { stream.reconnectNow() } }
+        // 설정에서 알림 받지 않는 시간을 바꾸면 화면에도 바로 알린다 (처음 값은 ready 때 보낸다)
+        scope.launch { repo.quiet.collect { q -> if (isReady) post(BridgeOut.quiet(q.isOn, q.startMin, q.endMin)) } }
     }
 
     fun receive(text: String, proxy: JavaScriptReplyProxy) {
@@ -503,6 +536,7 @@ private class Bridge(
                 val isChanged = caps != screenCapabilities
                 screenCapabilities = caps
                 post(BridgeOut.hello(BuildConfig.VERSION_NAME, isTablet))
+                repo.quiet.value.let { q -> post(BridgeOut.quiet(q.isOn, q.startMin, q.endMin)) }
                 reporter.reset()
                 if (isForeground) {
                     if (isChanged && stream.isRunning) stream.stop()
@@ -512,16 +546,27 @@ private class Bridge(
             }
             is BridgeRequest.Call -> scope.launch {
                 val key = UUID.nameUUIDFromBytes("$session:${r.id}".toByteArray()).toString()
-                post(
+                answerInTime(r.id) {
                     when (val res = repo.v2Call(r.method, r.args, r.confirm, key, screenCapabilities)) {
                         is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
-                    },
-                )
+                    }
+                }
+            }
+            is BridgeRequest.Browser -> scope.launch {
+                val key = UUID.nameUUIDFromBytes("$session:${r.id}".toByteArray()).toString()
+                answerInTime(r.id) {
+                    // 앱이 내려가 있으면 그림을 묻지 않는다 — 데이터를 쓰지 않고, PC도 안 보는 것으로 친다
+                    val res = if (r.method == "watch" && !isForeground) ApiResult.Fail(ApiError.PhoneOffline) else repo.v2Browser(r.method, r.args, key)
+                    when (res) {
+                        is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
+                        is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
+                    }
+                }
             }
             is BridgeRequest.Upload -> scope.launch {
                 val bytes = withContext(Dispatchers.Default) { runCatching { Base64.decode(r.base64, Base64.DEFAULT) }.getOrNull() }
-                post(
+                answerInTime(r.id) {
                     when {
                         bytes == null -> BridgeOut.fail(r.id, 0, "invalid_upload", S.get(R.string.bridge_file_read))
                         bytes.size > UPLOAD_MAX -> BridgeOut.fail(r.id, 413, "payload_too_large", S.get(R.string.bridge_file_too_big))
@@ -529,12 +574,12 @@ private class Bridge(
                             is ApiResult.Ok -> BridgeOut.ok(r.id, res.value)
                             is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                         }
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.Download -> scope.launch {
-                val res = if (r.isArtifact) repo.v2Artifact(r.fileId, r.version) else repo.v2File(r.fileId)
-                post(
+                answerInTime(r.id) {
+                    val res = if (r.isArtifact) repo.v2Artifact(r.fileId, r.version) else repo.v2File(r.fileId)
                     when (res) {
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                         is ApiResult.Ok -> if (r.isArtifact && res.value.bytes.size > ARTIFACT_MAX) {
@@ -543,17 +588,20 @@ private class Bridge(
                             val name = downloadName(res.value.disposition, r.name, r.fileId)
                             // 결과물은 PC가 text/plain으로 보낸다 — 그대로 두면 .html·.md 뒤에 .txt가 붙을 수 있어 확장자로 고른다
                             val mime = if (r.isArtifact) MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "text/plain" else res.value.mime
-                            val saved = withContext(Dispatchers.IO) { saveToDownloads(activity, name, mime, res.value.bytes) }
-                            if (saved) Toast.makeText(activity, S.get(R.string.download_saved, name), Toast.LENGTH_SHORT).show()
+                            // 125초 제한에 걸려도 저장은 끝까지 하고 알린다 — 중간에 끊겨 반쪽 파일이 남지 않게 (실패하면 saveToDownloads가 지운다)
+                            val saved = withContext(NonCancellable) {
+                                withContext(Dispatchers.IO) { saveToDownloads(activity, name, mime, res.value.bytes) }
+                                    .also { if (it) Toast.makeText(activity, S.get(R.string.download_saved, name), Toast.LENGTH_SHORT).show() }
+                            }
                             if (saved) BridgeOut.ok(r.id, kotlinx.serialization.json.JsonPrimitive(name))
                             else BridgeOut.fail(r.id, 0, "save_failed", S.get(R.string.bridge_save_failed))
                         }
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.Read -> scope.launch {
-                val res = repo.v2Artifact(r.fileId, r.version)
-                post(
+                answerInTime(r.id) {
+                    val res = repo.v2Artifact(r.fileId, r.version)
                     when (res) {
                         is ApiResult.Fail -> BridgeOut.fail(r.id, res.error)
                         is ApiResult.Ok -> if (res.value.bytes.size > ARTIFACT_MAX) {
@@ -564,12 +612,16 @@ private class Bridge(
                                 put("text", res.value.bytes.toString(Charsets.UTF_8))
                             })
                         }
-                    },
-                )
+                    }
+                }
             }
             is BridgeRequest.View -> post(BridgeOut.ok(r.id, buildJsonObject { put("url", "$ASSET_ORIGIN$ARTIFACT_VIEW_PATH${views.put(r.html)}") }))
-            is BridgeRequest.Chip -> isChipSlot = r.show
-            is BridgeRequest.BackResult -> pendingBack?.complete(r.handled)
+            is BridgeRequest.Chip -> {
+                isChipSlot = r.show
+                chipPlace = r.place
+                if (r.dark != null) chipDark = r.dark
+            }
+            is BridgeRequest.BackResult -> backQueue.answer(r.handled)
             is BridgeRequest.Invalid -> r.id?.let { post(BridgeOut.fail(it, 0, "invalid_message", S.get(R.string.bridge_bad_request))) }
         }
     }
@@ -590,9 +642,7 @@ private class Bridge(
 
     suspend fun askBack(): Boolean {
         if (!isReady) return false
-        val wait = CompletableDeferred<Boolean>().also { pendingBack = it }
-        post(BridgeOut.back())
-        return withTimeoutOrNull(400) { wait.await() } ?: false
+        return backQueue.ask { post(BridgeOut.back()) }
     }
 
     /** 키보드 높이를 화면에 알린다: insets 메시지 + CSS 변수 --ime (화면이 둘 중 무엇을 써도 같은 값) */
@@ -637,8 +687,9 @@ private class Bridge(
         hasPcChip = false
         isReadySeen = false
         isChipSlot = false
-        pendingBack?.complete(false)
-        pendingBack = null
+        chipPlace = null
+        chipDark = null
+        backQueue.reset()
     }
 
     // ── EventSink ──
@@ -666,6 +717,14 @@ private class Bridge(
         main.post { repo.applyV2ErrorFrom(from, error) }
     }
 
+    /**
+     * 화면(bridge.ts)은 130초 동안 답이 없으면 '휴대폰 앱이 답하지 않아요'로 끝낸다 (BRIDGE_TIMEOUT_MS).
+     * PC 호출은 길을 바꿔 가며 그보다 오래 걸릴 수 있어, 그 전에 이유(PC가 늦음)를 담아 먼저 답한다 (v1-diff 1659)
+     */
+    private suspend fun answerInTime(id: String, block: suspend () -> String) {
+        post(withTimeoutOrNull(BRIDGE_ANSWER_MS) { block() } ?: BridgeOut.fail(id, 0, "pc_slow", S.get(R.string.bridge_pc_slow)))
+    }
+
     private fun post(text: String) {
         main.post { runCatching { reply?.postMessage(text) } }
     }
@@ -674,15 +733,24 @@ private class Bridge(
 /** 휴대폰의 다운로드 폴더에 저장 (Android 10+는 권한 없이 MediaStore, 그 전은 앱 전용 다운로드 폴더) */
 private fun saveToDownloads(context: Context, name: String, mime: String, bytes: ByteArray): Boolean = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        // 다 쓰기 전에는 숨겨 두고(IS_PENDING), 쓰다 실패하면 지운다 — 다운로드 폴더에 반쪽 파일이 보이지 않게
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             put(MediaStore.Downloads.MIME_TYPE, mime.substringBefore(';'))
+            put(MediaStore.Downloads.IS_PENDING, 1)
         }
-        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
-        context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+        val isWritten = runCatching { resolver.openOutputStream(uri)?.use { it.write(bytes) } != null }.getOrDefault(false)
+        if (!isWritten) {
+            runCatching { resolver.delete(uri, null, null) }
+            return false
+        }
+        resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
     } else {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return false
-        java.io.File(dir, name).writeBytes(bytes)
+        val file = java.io.File(dir, name)
+        runCatching { file.writeBytes(bytes) }.onFailure { file.delete(); return false }
     }
     true
 }.getOrDefault(false)

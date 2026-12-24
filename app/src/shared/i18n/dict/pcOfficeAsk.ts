@@ -1,0 +1,37 @@
+import type { Entry } from './index.ts'
+
+// 시안 12개 PC 화면 B — pcOfficeAsk
+// 3번 '사무실에서 바로 답하기'(officeAsk.) — 직원 머리 위 대기 표시를 누르면 사무실 그림 위에 뜨는 판. {name}은 직원 이름
+export default {
+  'officeAsk.panel': { ko: '{name} 님이 기다리는 일', en: 'What {name} is waiting on', ja: '{name}さんが待っていること', zh: '{name} 在等待的事' },
+  'officeAsk.head.answer': { ko: '{name} · 답변 대기', en: '{name} · Waiting for your answer', ja: '{name} · 回答待ち', zh: '{name} · 等待回答' },
+  'officeAsk.head.check': { ko: '{name} · 확인 대기', en: '{name} · Waiting for your OK', ja: '{name} · 確認待ち', zh: '{name} · 等待确认' },
+  'officeAsk.head.listAnswer': { ko: '{name} · 답변 대기 {n}건', en: '{name} · {n} waiting for your answer', ja: '{name} · 回答待ち {n}件', zh: '{name} · {n} 项等待回答' },
+  'officeAsk.head.listCheck': { ko: '{name} · 확인 대기 {n}건', en: '{name} · {n} waiting for you', ja: '{name} · 確認待ち {n}件', zh: '{name} · {n} 项等待确认' },
+  'officeAsk.close': { ko: '닫기', en: 'Close', ja: '閉じる', zh: '关闭' },
+  'officeAsk.later': { ko: '나중에', en: 'Later', ja: 'あとで', zh: '稍后' },
+  'officeAsk.send': { ko: '답변 보내기', en: 'Send answer', ja: '回答を送る', zh: '发送回答' },
+  'officeAsk.sending': { ko: '보내는 중', en: 'Sending…', ja: '送信中', zh: '正在发送' },
+  'officeAsk.answer': { ko: '답변', en: 'Your answer', ja: '回答', zh: '回答' },
+  'officeAsk.placeholder': { ko: '예: 월요일 오전 9시입니다.', en: 'e.g. Monday at 9 a.m.', ja: '例: 月曜日の午前9時です。', zh: '例如：周一上午 9 点。' },
+  'officeAsk.pickOrWrite': { ko: '고르거나 직접 적어 주세요. 직접 적으면 그 글이 답이 돼요.', en: 'Pick one or write your own. If you write, that becomes the answer.', ja: '選ぶか、自分で書いてください。書いた場合はその文が回答になります。', zh: '可以选择，也可以自己写。写了的话就以所写内容为准。' },
+  'officeAsk.multi': { ko: '여러 개 고를 수 있어요', en: 'You can pick more than one', ja: '複数選べます', zh: '可以多选' },
+  'officeAsk.toList': { ko: '목록으로', en: 'Back to list', ja: '一覧へ', zh: '返回列表' },
+  'officeAsk.kind.question': { ko: '질문', en: 'Question', ja: '質問', zh: '提问' },
+  'officeAsk.kind.approval': { ko: '허락 요청', en: 'Permission request', ja: '許可の依頼', zh: '许可请求' },
+  'officeAsk.kind.plan': { ko: '계획 확인', en: 'Plan to check', ja: '計画の確認', zh: '确认计划' },
+  'officeAsk.sent.title': { ko: '답변 전달됨', en: 'Answer delivered', ja: '回答を伝えました', zh: '回答已送达' },
+  'officeAsk.sent.decided': { ko: '결정 전달됨', en: 'Decision delivered', ja: '決定を伝えました', zh: '决定已送达' },
+  'officeAsk.sent.desc': { ko: '{name} 님이 이어서 해요', en: '{name} will carry on', ja: '{name}さんが続けます', zh: '{name} 会接着做' },
+  'officeAsk.fail.title': { ko: '답변을 보내지 못했어요', en: "Couldn't send your answer", ja: '回答を送れませんでした', zh: '回答没能发送' },
+  'officeAsk.fail.desc': { ko: '쓴 답은 그대로 있어요. 다시 보내 주세요.', en: 'What you wrote is still here. Please send it again.', ja: '書いた回答はそのまま残っています。もう一度送ってください。', zh: '写好的回答还在，请再发送一次。' },
+  'officeAsk.retry': { ko: '다시 시도', en: 'Try again', ja: 'もう一度', zh: '重试' },
+  'officeAsk.gone.title': { ko: '이미 처리됐어요', en: 'Already taken care of', ja: 'もう対応済みです', zh: '已经处理过了' },
+  'officeAsk.gone.descTitle': { ko: '「{title}」 건은 다른 곳에서 먼저 처리했어요.', en: '“{title}” was already handled somewhere else.', ja: '「{title}」は別の場所で先に対応しました。', zh: '“{title}”已在别处先处理了。' },
+  'officeAsk.gone.desc': { ko: '다른 곳에서 먼저 처리했어요.', en: 'It was already handled somewhere else.', ja: '別の場所で先に対応しました。', zh: '已在别处先处理了。' },
+  'officeAsk.gone.none': { ko: '남은 일이 없어요.', en: 'Nothing else is waiting.', ja: '残りはありません。', zh: '没有其他待处理的事了。' },
+  'officeAsk.gone.left': { ko: '아직 기다리는 일이 {n}건 있어요.', en: '{n} more still waiting.', ja: 'まだ待っていることが{n}件あります。', zh: '还有 {n} 项在等待。' },
+  'officeAsk.plan.desc': { ko: '계획은 내용이 길어서 결재함에서 자세히 보고 정해요.', en: 'Plans are long, so you review them in Approvals.', ja: '計画は内容が長いので、決裁箱で詳しく見て決めます。', zh: '计划内容较长，请在审批箱里详细查看后再决定。' },
+  'officeAsk.openInbox': { ko: '결재함에서 자세히 보기', en: 'See details in Approvals', ja: '決裁箱で詳しく見る', zh: '在审批箱查看详情' },
+  'officeAsk.waited': { ko: '{time} 기다림', en: 'Waiting {time}', ja: '{time}待機中', zh: '已等 {time}' },
+} satisfies Record<string, Entry>

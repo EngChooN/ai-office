@@ -3,7 +3,7 @@
 //    예전 바닥·벽(위에 덮어 둔 예전 그림)을 걷어 낸다  3) 방 위에 "Lv.N" 이름표가 떠올랐다 사라진다
 // 장면(IsoOfficeScene)은 바닥을 새로 구운 뒤 playLevelUpFx만 부른다. 시간 t의 모습은 seek(t)로 언제든 다시 그린다(캡처용)
 import * as Phaser from 'phaser'
-import { PIXEL, TILE_H, TILE_W, WALL_H, SLAB, toWorld, type Origin, type Room } from '@shared/iso/grid'
+import { PIXEL, TILE_H, TILE_W, WALL_H, SLAB, allCells, isInside, toWorld, type Origin, type Room } from '@shared/iso/grid'
 
 export const LEVEL_UP_FX_S = 2.8
 
@@ -62,6 +62,8 @@ export class LevelUpFx {
     // 새 칸: 새 방 안이면서 예전 방 밖. 뒤(gx+gy 작음)에서 앞으로 퍼진다
     const fresh: { gx: number; gy: number }[] = []
     for (let gy = 0; gy < to.rows; gy++) for (let gx = 0; gx < to.cols; gx++) if (gx >= from.cols || gy >= from.rows) fresh.push({ gx, gy })
+    // 1층 밖에 새로 붙은 방·복도 (음수 좌표, annex.ts)
+    for (const c of allCells(to)) if ((c.gx < 0 || c.gy < 0) && isInside(to, c.gx, c.gy) && !isInside(from, c.gx, c.gy)) fresh.push(c)
     const sums = fresh.map((c) => c.gx + c.gy)
     const lo = Math.min(...sums)
     const span = Math.max(1, Math.max(...sums) - lo)
@@ -80,7 +82,9 @@ export class LevelUpFx {
 
     // 이름표: 방 뒤쪽 모서리(벽 꼭대기) 위
     const title = scene.add.text(0, 0, `Lv.${input.level}`, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#2e2a40' }).setOrigin(0.5, 0).setResolution(3)
+    title.texture.setSmoothPixelArt(false)
     const sub = scene.add.text(0, 30, input.lines.join('\n'), { fontFamily: FONT, fontSize: '12px', color: '#4a4f80', align: 'center', lineSpacing: 3 }).setOrigin(0.5, 0).setResolution(3)
+    sub.texture.setSmoothPixelArt(false)
     const w = Math.max(title.width, sub.width) + 32
     const h = 30 + (input.lines.length ? sub.height + 10 : 4)
     const bg = scene.add.graphics()

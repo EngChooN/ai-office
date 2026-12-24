@@ -1,0 +1,172 @@
+{
+ "lv-tool-shelf": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "bbox": [
+   5,
+   4,
+   48,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "lv-trophy-case": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   60
+  ],
+  "bbox": [
+   3,
+   3,
+   49,
+   60
+  ],
+  "cells": "2x1"
+ },
+ "lv-waiting-sofa": {
+  "size": [
+   52,
+   64
+  ],
+  "anchor": [
+   26,
+   55
+  ],
+  "bbox": [
+   0,
+   9,
+   52,
+   55
+  ],
+  "cells": "2x1"
+ },
+ "magazine-rack": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   54
+  ],
+  "bbox": [
+   1,
+   10,
+   34,
+   54
+  ],
+  "cells": "1x1"
+ },
+ "massage-chair": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   18,
+   58
+  ],
+  "bbox": [
+   1,
+   5,
+   35,
+   58
+  ],
+  "cells": "1x1"
+ },
+ "mini-fridge": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   53
+  ],
+  "bbox": [
+   2,
+   11,
+   33,
+   53
+  ],
+  "cells": "1x1"
+ },
+ "neon-sign": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   18,
+   61
+  ],
+  "bbox": [
+   3,
+   2,
+   33,
+   61
+  ],
+  "cells": "1x1"
+ },
+ "popcorn": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   62
+  ],
+  "bbox": [
+   1,
+   1,
+   34,
+   62
+  ],
+  "cells": "1x1"
+ },
+ "record-shelf": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   56
+  ],
+  "bbox": [
+   0,
+   7,
+   35,
+   56
+  ],
+  "cells": "1x1"
+ },
+ "robot": {
+  "size": [
+   36,
+   64
+  ],
+  "anchor": [
+   17,
+   56
+  ],
+  "bbox": [
+   1,
+   7,
+   34,
+   56
+  ],
+  "cells": "1x1"
+ }
+}

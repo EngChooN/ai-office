@@ -13,6 +13,7 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -33,6 +34,12 @@ import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /** 연결 정보 (QR에서 온 값). 토큰은 SecureStore가 Keystore로 암호화해 보관한다. lan은 같은 와이파이용 사설 IPv4(선택) */
+/** PC의 기기 토큰 받기 메서드 (app/src/main/remote/capabilities.ts CLAIM_TOKEN_METHOD) */
+const val CLAIM_TOKEN_METHOD = "claimDeviceToken"
+private val DEVICE_TOKEN_RE = Regex("^[A-Za-z0-9_-]{43}$")
+/** 기기 토큰 받기에서 PC 답을 못 받았을 때 다시 묻는 간격 (PC가 같은 토큰을 다시 주는 2분 안) */
+private val CLAIM_RETRY_DELAYS_MS = listOf(1_000L, 3_000L, 6_000L)
+
 data class Connection(val host: String, val port: Int, val token: String, val spki: String, val lan: String? = null, val isLanOnly: Boolean = false, val isTailscale: Boolean = false)
 
 /** PC에 닿는 길: 같은 와이파이 주소(QR lan) 또는 외부 주소(QR host). 둘 다 같은 지문으로 고정한다 */
@@ -72,6 +79,10 @@ fun Connection.lanConnectTimeoutSec(): Long = if (isLanOnly) LAN_ONLY_CONNECT_TI
 const val V2_CALL_READ_SEC = 130L
 const val V2_CALL_TOTAL_SEC = 140L
 
+/** /v2/browser: 서버는 그림이 없어도 10초 안에 답한다 */
+const val BROWSER_READ_SEC = 20L
+const val BROWSER_TOTAL_SEC = 30L
+
 /** 이벤트 스트림: 35초 동안 아무것도 못 받으면 끊긴 것으로 본다 (keep-alive 15초를 두 번 놓치고 여유 5초, 8-4절) */
 const val SSE_SILENCE_SEC = 35L
 
@@ -84,6 +95,7 @@ class FileBytes(val mime: String, val disposition: String?, val bytes: ByteArray
 private val V2_SHARED_CODES = setOf(
     "unauthorized", "token_revoked", "auth_locked", "protocol_unsupported",
     "rate_limited", "office_unavailable", "internal_error",
+    "approval_pending", "approval_denied", "approval_timeout", "qr_expired",
 )
 
 fun mapV2Error(status: Int, bodyText: String?): ApiError {
@@ -112,6 +124,14 @@ sealed interface ApiError {
     data object TokenRevoked : ApiError       // D
     data object Unauthorized : ApiError       // E
     data class Locked(val retryAt: Long) : ApiError // F
+
+    // 새 휴대폰 첫 연결: PC 앞에서 승인해야 붙는다 (403, QR 만료만 401)
+    /** PC 화면에서 승인을 기다리는 중 — retryAfterSec마다 다시 묻는다. expiresAt은 PC 시계 기준 마감 */
+    data class ApprovalPending(val retryAfterSec: Int, val expiresAt: Long?) : ApiError
+    data object ApprovalDenied : ApiError
+    data object ApprovalTimeout : ApiError
+    /** QR 유효 시간(5분)이 지났다 */
+    data object QrExpired : ApiError
 
     // 버전
     data object NeedsAppUpdate : ApiError     // H (앱)
@@ -162,6 +182,10 @@ fun mapHttpError(status: Int, bodyText: String?): ApiError {
         "token_revoked" -> ApiError.TokenRevoked
         // retryAt 없는 잠금은 규격 위반 — 보수적으로 15분 뒤로 본다
         "auth_locked" -> ApiError.Locked(body.retryAt ?: (System.currentTimeMillis() + 15 * 60_000L))
+        "approval_pending" -> ApiError.ApprovalPending((body.retryAfterSec ?: 2).coerceIn(1, 10), body.expiresAt)
+        "approval_denied" -> ApiError.ApprovalDenied
+        "approval_timeout" -> ApiError.ApprovalTimeout
+        "qr_expired" -> ApiError.QrExpired
         "staff_not_found" -> ApiError.StaffNotFound
         "already_decided" -> ApiError.AlreadyDecided
         "payload_too_large" -> ApiError.PayloadTooLarge
@@ -253,6 +277,10 @@ class RemoteClient(
     private val externalCallHttp by lazy {
         pinnedClient(conn.spki, readTimeoutSec = V2_CALL_READ_SEC, callTimeoutSec = V2_CALL_TOTAL_SEC, reuseConnections = true, timingLabel = "v2call-ext").newBuilder().dispatcher(callDispatcher).build()
     }
+    // 브라우저 그림: 서버가 10초 안에 답하므로 오래 기다리지 않는다. 연결은 호출과 나눠 쓴다
+    private val lanBrowserHttp by lazy { lanCallHttp.newBuilder().readTimeout(BROWSER_READ_SEC, java.util.concurrent.TimeUnit.SECONDS).callTimeout(BROWSER_TOTAL_SEC, java.util.concurrent.TimeUnit.SECONDS).build() }
+    private val externalBrowserHttp by lazy { externalCallHttp.newBuilder().readTimeout(BROWSER_READ_SEC, java.util.concurrent.TimeUnit.SECONDS).callTimeout(BROWSER_TOTAL_SEC, java.util.concurrent.TimeUnit.SECONDS).build() }
+    private fun browserHttp(e: Endpoint) = if (e.route == Route.LAN) lanBrowserHttp else externalBrowserHttp
     private val lanStreamHttp by lazy { pinnedClient(conn.spki, conn.lanConnectTimeoutSec(), SSE_SILENCE_SEC, 0) }
     private val externalStreamHttp by lazy { pinnedClient(conn.spki, readTimeoutSec = SSE_SILENCE_SEC, callTimeoutSec = 0) }
     private fun callHttp(e: Endpoint) = if (e.route == Route.LAN) lanCallHttp else externalCallHttp
@@ -279,6 +307,14 @@ class RemoteClient(
     }, StatusResponse.serializer()) { it.serverTime }
 
     suspend fun decisions() = call({ get(url(it, "decisions")) }, DecisionsResponse.serializer()) { it.serverTime }
+
+    /**
+     * PC가 켜져 있어 닿는지만 본다 — 토큰을 싣지 않는다. PC는 헤더 없는 요청을 인증 실패 횟수에 세지 않고
+     * 승인 요청도 만들지 않으므로, 토큰이 무효인 PC를 물어봐도 이 폰 IP가 잠기지 않는다. 어떤 HTTP 응답이든 오면 닿은 것
+     */
+    suspend fun reach(): ApiResult<Unit> = exchange(::http, { e ->
+        Request.Builder().url(url(e, "status")).header("Accept", "application/json").get().build()
+    }) { res -> res.close(); ApiResult.Ok(Unit, 0) }
 
     suspend fun approve(id: String) = decide(id, buildJsonObject { put("action", "approve") })
     suspend fun reject(id: String) = decide(id, buildJsonObject { put("action", "reject") })
@@ -370,6 +406,52 @@ class RemoteClient(
             }, retryStale = true) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
         }
     }
+
+    /**
+     * POST /v2/browser — 직원 브라우저 보기·조작. watch는 새 그림이 날 때까지(최대 10초) 기다리는 물음이라 v2Slots를 쓰지 않는다
+     * (화면이 한 번에 하나만 묻는다: SSE 2 + 호출 5 + watch 1 = 서버의 주소당 8개). 누르기·글자 등 나머지는 보통 호출처럼 자리를 받는다
+     */
+    suspend fun v2Browser(method: String, args: JsonArray, idempotencyKey: String): ApiResult<JsonElement> {
+        val body = buildJsonObject {
+            put("method", method)
+            put("args", args)
+        }.toString().toRequestBody(jsonType)
+        suspend fun ask() = exchange(::browserHttp, { e ->
+            request(urlV2(e, "browser")).header("Idempotency-Key", idempotencyKey).post(body).build()
+        }, retryStale = true) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
+        return if (method == "watch") ask() else v2Slots.withPermit { ask() }
+    }
+
+    /**
+     * 승인받은 새 휴대폰이 QR 토큰을 이 기기만의 토큰으로 바꿔 받는다 (POST /v2/call claimDeviceToken → result.token).
+     * PC는 그 자리에서 QR 토큰을 폐기한다. 단 기기 토큰이 처음 쓰이기 전 2분 동안은 같은 주소의 claimDeviceToken에 같은 토큰을 다시 준다 —
+     * 그래서 PC 답을 못 받은 경우(끊김·시간 초과·잠깐 바쁨)만 retryDelaysMs 간격으로 다시 묻는다 (PC는 d0e67058부터).
+     * 바꿔 줄 수 없으면(예전 PC·이미 기기 토큰·승인 전) null → 받은 토큰을 그대로 쓴다
+     */
+    suspend fun claimDeviceToken(retryDelaysMs: List<Long> = CLAIM_RETRY_DELAYS_MS): String? {
+        val body = buildJsonObject {
+            put("method", CLAIM_TOKEN_METHOD)
+            put("args", JsonArray(emptyList()))
+        }.toString().toRequestBody(jsonType)
+        var attempt = 0
+        while (true) {
+            val r = v2Slots.withPermit {
+                exchange(::callHttp, { e ->
+                    request(urlV2(e, "call")).header("Idempotency-Key", java.util.UUID.randomUUID().toString()).post(body).build()
+                }) { res -> res.use { readV2(it) { o -> o["result"] ?: JsonNull } } }
+            }
+            if (r is ApiResult.Fail && isClaimRetryable(r.error) && attempt < retryDelaysMs.size) {
+                delay(retryDelaysMs[attempt++])
+                continue
+            }
+            val token = ((r as? ApiResult.Ok)?.value as? JsonObject)?.get("token") as? JsonPrimitive
+            return token?.takeIf { it.isString }?.content?.takeIf { DEVICE_TOKEN_RE.matches(it) }
+        }
+    }
+
+    /** PC 답을 못 받았거나 잠깐 못 받는 상태 — 기기 토큰 받기를 다시 물어도 같은 토큰이 온다 */
+    private fun isClaimRetryable(e: ApiError) = e == ApiError.Unreachable || e == ApiError.PhoneOffline || e == ApiError.RemoteOff ||
+        e == ApiError.ServerError || e is ApiError.Unavailable || e is ApiError.RateLimited
 
     /** 시간 초과·인증서·주소 문제가 아닌 연결 끊김 (끊긴 재사용 연결에서 나는 오류) */
     private fun isStaleConnection(ex: IOException) =

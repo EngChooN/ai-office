@@ -37,15 +37,23 @@ export interface ZoneRect {
  * cells가 없으면 상자 전체가 실내 바닥(예전 정사각형 방) — 시험·시제품은 그대로 돈다. 있으면 칸마다 CellKind(plan.ts), 0이면 바닥 없음
  */
 export interface Room {
+  /** 칸 좌표 끝(포함하지 않음). 시작은 x0·y0 */
   cols: number
   rows: number
-  /** gy * cols + gx 순. 0 없음 · 1 실내 · 2 야외 (plan.ts CellKind) */
+  /** 칸 좌표 시작 (없으면 0). 1층 밖에 붙는 방(annex.ts)은 사무실 왼쪽·뒤쪽이라 음수 — 사무실 상자는 늘 (0,0)부터라 저장 좌표가 레벨이 올라도 그대로다 */
+  x0?: number
+  y0?: number
+  /** (gy − y0) * 폭 + (gx − x0) 순 (cellKey). 0 없음 · 1 실내 · 2 야외 (plan.ts CellKind) */
   cells?: Uint8Array
   /** 칸 크기 N×N 상자 — 1층 돌출부·테라스를 뺀 크기. 없으면 cols×rows (회의실·계단 자리는 이 상자 기준) */
   box?: { cols: number; rows: number }
   /** 출입구 칸. 없으면 상자 앞 가운데 */
   entrance?: { gx: number; gy: number }
   zones?: ZoneRect[]
+  /** 1층 밖에 붙은 방 id (annex.ts ANNEX_ROOMS) — 열린 것만 */
+  annexes?: readonly string[]
+  /** 옥상 층 (roof.ts) — 모든 칸이 야외, 뒤 두 변은 콘크리트 난간, 바닥은 방수 바닥과 나무 데크 */
+  roof?: true
 }
 
 export interface Cell {
@@ -73,8 +81,18 @@ export const miniFocus = (room: Room, x: number, y: number) => ({
 })
 
 /** 바닥인가 — 상자 안이고 (칸 표가 있으면) 바닥 없음(0)이 아님. 길찾기·놓기·자리 깔기가 모두 이 한 함수로 바닥을 본다 */
-export const isInside = (room: Room, gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < room.cols && gy < room.rows && (!room.cells || room.cells[gy * room.cols + gx] !== 0)
-/** 칸 크기 상자 (돌출부·테라스 제외) */
+export const isInside = (room: Room, gx: number, gy: number) =>
+  gx >= (room.x0 ?? 0) && gy >= (room.y0 ?? 0) && gx < room.cols && gy < room.rows && (!room.cells || room.cells[cellKey(room, gx, gy)] !== 0)
+/** 칸 크기 상자 (돌출부·테라스·붙은 방 제외). 상자는 늘 (0,0)부터 */
 export const boxOf = (room: Room) => room.box ?? room
-export const cellKey = (room: Room, gx: number, gy: number) => gy * room.cols + gx
-export const cellOfKey = (room: Room, k: number): Cell => ({ gx: k % room.cols, gy: Math.floor(k / room.cols) })
+/** 칸 표 폭·높이 (x0·y0부터 cols·rows까지) */
+export const widthOf = (room: Room) => room.cols - (room.x0 ?? 0)
+export const heightOf = (room: Room) => room.rows - (room.y0 ?? 0)
+/** 칸 수 = cellKey 범위 (길 지도 배열 크기) */
+export const cellCountOf = (room: Room) => widthOf(room) * heightOf(room)
+export const cellKey = (room: Room, gx: number, gy: number) => (gy - (room.y0 ?? 0)) * widthOf(room) + gx - (room.x0 ?? 0)
+export const cellOfKey = (room: Room, k: number): Cell => ({ gx: (k % widthOf(room)) + (room.x0 ?? 0), gy: Math.floor(k / widthOf(room)) + (room.y0 ?? 0) })
+/** 칸 표의 모든 칸 (뒤 → 앞, 왼쪽 → 오른쪽). 바닥 없음 칸도 준다 */
+export function* allCells(room: Room): Generator<Cell> {
+  for (let gy = room.y0 ?? 0; gy < room.rows; gy++) for (let gx = room.x0 ?? 0; gx < room.cols; gx++) yield { gx, gy }
+}

@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>C안 · 아늑한 원목 — 사무실 화풍 시안</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f5f7;color:#1d1d1f;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;line-height:1.55}
+  .wrap{max-width:1320px;margin:0 auto;padding:36px 24px 72px}
+  .card{background:#fff;border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 28px rgba(0,0,0,.05);padding:26px 28px;margin-bottom:22px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.4px}
+  h2{font-size:19px;margin:0 0 14px;letter-spacing:-.2px}
+  .lead{font-size:16px;color:#3a3a3c;margin:0 0 16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:#f2ece2;color:#5b3a22;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+  .seg{display:inline-flex;background:#f0f0f3;border-radius:12px;padding:3px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:#3a3a3c;padding:7px 16px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:#fff;color:#1d1d1f;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .hint{font-size:13px;color:#86868b}
+  .stage{position:relative;overflow:auto;border-radius:16px;background:#f7f2ea;padding:14px;transition:background .3s}
+  .stage.night{background:#1b1e2e}
+  .stage-inner{position:relative;display:inline-block}
+  canvas{display:block;image-rendering:pixelated}
+  .tag{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px 3px 8px;font-size:12px;font-weight:700;color:#1d1d1f;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;gap:6px;pointer-events:none}
+  .tag i{width:7px;height:7px;border-radius:50%;background:#34c759;display:inline-block}
+  .tag span{font-weight:500;color:#6e6e73}
+  .parts{display:flex;flex-wrap:wrap;gap:14px}
+  .part{background:#faf7f2;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:background .3s}
+  .night-ui .part{background:#23263a}
+  .night-ui .part b{color:#e8e6f0}
+  .part b{font-size:13px;color:#3a3a3c;font-weight:600}
+  .part small{font-size:11px;color:#86868b;font-family:ui-monospace,Menlo,monospace}
+  .pal{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px}
+  .sw{width:34px;height:34px;border-radius:8px;border:1px solid rgba(0,0,0,.08)}
+  .memo{margin:0;padding-left:20px;font-size:15px;color:#2c2c2e}
+  .memo li{margin:6px 0}
+  .memo code{background:#f2f2f5;border-radius:6px;padding:1px 6px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="page">
+
+  <div class="card">
+    <h1>C안 · 아늑한 원목</h1>
+    <p class="lead">스타듀밸리처럼 따뜻한 나무 사무실이에요. 원목 바닥과 초록 화분이 가득하고, 밤이 되면 스탠드 불빛이 은은하게 켜져요.</p>
+    <div class="chips">
+      <span class="chip">원목 바닥 나뭇결 (체크무늬 점으로 결 표현)</span>
+      <span class="chip">진한 테두리 + 3~4단 명암</span>
+      <span class="chip">밤엔 색표만 바꿔 스탠드 불빛</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>사무실 장면</h2>
+    <div class="bar">
+      <div class="seg" id="dn"><button data-v="day" class="on">낮</button><button data-v="night">밤</button></div>
+      <div class="seg" id="zm"><button data-v="1">1×</button><button data-v="2" class="on">2×</button><button data-v="3">3×</button></div>
+      <span class="hint">바닥 10×8칸 · 칸 하나 64×32점 · 정수배 확대라 점이 흐려지지 않아요</span>
+    </div>
+    <div class="stage" id="stage"><div class="stage-inner" id="stageInner"><canvas id="scene"></canvas><div class="tag" id="tag"><i></i>정리드 <span>일하는 중</span></div></div></div>
+  </div>
+
+  <div class="card" id="partsCard">
+    <h2>부품 보기 <span class="hint">(3× 확대 · 함수 하나 = 부품 하나)</span></h2>
+    <div class="parts" id="parts"></div>
+  </div>
+
+  <div class="card">
+    <h2>팔레트</h2>
+    <div><b id="dayCount"></b></div>
+    <div class="pal" id="palDay"></div>
+    <div><b id="nightCount"></b></div>
+    <div class="pal" id="palNight"></div>
+    <div class="hint">그림은 색 "번호"로만 저장해요. 낮/밤은 같은 번호에 다른 색을 끼울 뿐이라 그리는 코드는 하나예요. 밤 색표에서 바닥 나무색 4개는 "불빛 받은 나무색"으로 따로 있어 스탠드 주변만 따뜻하게 빛나요.</div>
+  </div>
+
+  <div class="card">
+    <h2>개발 메모</h2>
+    <ul class="memo" id="memo">
+      <li><b>점 밀도</b>: 칸 하나가 가로 64 × 세로 32점이에요(지금 앱의 2배 촘촘). 직원 키는 약 60점이라 눈·입·옷 주름까지 들어가요.</li>
+      <li><b>색</b>: <span id="memoColors"></span> 정해진 색표 안에서만 칠하고, 그림자는 한 단계 어두운 색이나 체크무늬 점으로 냈어요(흐림·번짐 없음).</li>
+      <li><b>부품</b>: 그리기 함수 <span id="memoParts"></span>개. 장면은 부품을 뒤에서 앞 순서로 부르기만 해요. 테두리는 부품마다 자동으로(그린 점 바로 바깥 1점을 진한 색으로) 둘러져서 새 가구를 그려도 화풍이 맞아요.</li>
+      <li><b>앱에 옮기기</b>: 같은 함수를 Phaser 캔버스 텍스처에서 그대로 부르면 시안과 똑같은 그림이 나와요. 방식은 "색 번호 칸(1점=1칸)에 그림 → 같은 색이 이어진 줄을 정수 좌표 <code>fillRect</code>로 칠하기" 하나뿐이에요.</li>
+      <li><b>움직임</b>: 타자 치기 2장, 걷기 4장(앞·뒤), 눈 깜빡임, 커피 김도 전부 같은 함수에 프레임 번호만 바꿔 그려요.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   C안 아늑한 원목 — 모든 그림은 이 코드로만 그린다.
+   1) 색표(PAL): [이름, 낮 색, 밤 색]
+   2) 점 칸(버퍼)에 색 번호를 찍는다 (P / R / box / ell ...)
+   3) flush(): 같은 색이 이어진 줄을 정수 좌표 fillRect로 칠한다
+   ========================================================= */
+const PAL = [
+  ['O','#2b1b1e','#120e1a'],
+  ['W0','#4b2b20','#35242b'],
+  ['W1','#70412a','#493131'],
+  ['W2','#985a32','#603f36'],
+  ['W3','#bd7b43','#74513f'],
+  ['W4','#dc9f5f','#86654f'],
+  ['W5','#f2ca8d','#927d68'],
+  ['P0','#b5966f','#706058'],
+  ['P1','#cbae86','#7c6e65'],
+  ['P2','#e5d0a8','#8b8178'],
+  ['P3','#f5e7c9','#948e8a'],
+  ['WH','#fffaf0','#9998a0'],
+  ['G0','#1f4532','#1c3336'],
+  ['G1','#2f6f3d','#254a3c'],
+  ['G2','#4f9d45','#376440'],
+  ['G3','#8ccb5c','#597e4d'],
+  ['G4','#cde98d','#7d8f68'],
+  ['T1','#9b462c','#613432'],
+  ['T2','#d0703d','#7f4b3c'],
+  ['R1','#8a2d36','#582638'],
+  ['R2','#c24a40','#77363d'],
+  ['K0','#20253a','#1c213a'],
+  ['K1','#3c465c','#2c344d'],
+  ['K2','#68788d','#455068'],
+  ['K3','#aab7c2','#6a7386'],
+  ['S1','#4fb2c8','#5cc8dc'],
+  ['S2','#bff3ef','#dafcff'],
+  ['N1','#2e4b82','#243662'],
+  ['N2','#4f7ec2','#375386'],
+  ['B1','#86cbee','#1f2b55'],
+  ['B2','#d0effb','#2e3e6e'],
+  ['SK1','#e39d72','#8a6459'],
+  ['SK2','#f9d1a8','#968178'],
+  ['Y1','#ffd86b','#ffd36a'],
+  // ---- 낮/밤에 역할이 바뀌는 칸 (낮엔 위 색과 같음) ----
+  ['CL','#fffaf0','#1f2b55'],   // 구름: 밤엔 하늘색과 같아져 사라짐
+  ['ST','#86cbee','#fff2c4'],   // 별·달: 낮엔 하늘색과 같아 안 보임
+  ['BU','#fffaf0','#fff2c4'],   // 전구
+  ['L1','#f5e7c9','#ffd36a'],   // 스탠드 갓 밝은 면
+  ['L2','#e5d0a8','#f2a24c'],   // 스탠드 갓 어두운 면
+  ['LW2','#985a32','#a8622f'],  // 불빛 받은 나무 2
+  ['LW3','#bd7b43','#cf8443'],  // 불빛 받은 나무 3
+  ['LW4','#dc9f5f','#eaa75e'],  // 불빛 받은 나무 4
+  ['LW5','#f2ca8d','#fbd08f'],  // 불빛 받은 나무 5
+];
+const IX = {}; PAL.forEach((p,i)=>IX[p[0]]=i);
+const {O,W0,W1,W2,W3,W4,W5,P0,P1,P2,P3,WH,G0,G1,G2,G3,G4,T1,T2,R1,R2,K0,K1,K2,K3,S1,S2,N1,N2,B1,B2,SK1,SK2,Y1,CL,ST,BU,L1,L2,LW2,LW3,LW4,LW5} = IX;
+const PAL_DAY = PAL.map(p=>p[1]), PAL_NIGHT = PAL.map(p=>p[2]);
+
+// 한 단계 어둡게 (그림자) / 불빛 받기 — 색 번호 바꿔 끼우기
+const SHADE = new Uint8Array(PAL.length);
+[[O,O],[W0,O],[W1,W0],[W2,W1],[W3,W2],[W4,W3],[W5,W4],[P0,W2],[P1,P0],[P2,P1],[P3,P2],[WH,P3],
+ [G0,O],[G1,G0],[G2,G1],[G3,G2],[G4,G3],[T1,W1],[T2,T1],[R1,W0],[R2,R1],[K0,O],[K1,K0],[K2,K1],[K3,K2],
+ [S1,N1],[S2,S1],[N1,K0],[N2,N1],[B1,N2],[B2,B1],[SK1,T2],[SK2,SK1],[Y1,W4],[CL,B2],[ST,ST],[BU,P3],
+ [L1,L2],[L2,W4],[LW2,W1],[LW3,LW2],[LW4,LW3],[LW5,LW4]].forEach(([a,b])=>SHADE[a]=b);
+const LIT = new Uint8Array(PAL.length).map((_,i)=>i);
+LIT[W2]=LW2; LIT[W3]=LW3; LIT[W4]=LW4; LIT[W5]=LW5;
+
+/* ---------- 시드 고정 난수 (그림이 매번 같게) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash3(a,b,c){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177))|0;h=Math.imul(h^(h>>>13),1103515245);h^=h>>>16;return (h>>>0)/4294967296;}
+
+/* ---------- 점 칸(버퍼) ---------- */
+let BUF=null, BW=0, BH=0, STAMP=1, REC=false, FLIP=-1, mx0=0,my0=0,mx1=0,my1=0;
+let OX=0, OY=0;               // 방의 기준점(뒤 모서리 바닥)
+function newBuf(w,h){return {w,h,d:new Uint8Array(w*h).fill(255),m:new Int32Array(w*h)};}
+function use(b){BUF=b;BW=b.w;BH=b.h;}
+function P(x,y,k){
+  x|=0; y|=0; if(k<0) return;
+  if(FLIP>=0) x=FLIP-x;
+  if(x<0||y<0||x>=BW||y>=BH) return;
+  const i=y*BW+x; BUF.d[i]=k;
+  if(REC){BUF.m[i]=STAMP; if(x<mx0)mx0=x; if(x>mx1)mx1=x; if(y<my0)my0=y; if(y>my1)my1=y;}
+}
+function R(x,y,w,h,k){for(let j=0;j<h;j++)for(let i=0;i<w;i++)P(x+i,y+j,k);}
+function GET(x,y){x|=0;y|=0;if(FLIP>=0)x=FLIP-x;if(x<0||y<0||x>=BW||y>=BH)return 255;return BUF.d[y*BW+x];}
+function SH(x,y){x|=0;y|=0;if(FLIP>=0)x=FLIP-x;if(x<0||y<0||x>=BW||y>=BH)return;const i=y*BW+x;if(BUF.d[i]!==255)BUF.d[i]=SHADE[BUF.d[i]];}
+// begin~end 사이에 찍은 점 바깥 1점을 진한 테두리로
+function begin(){STAMP++;REC=true;mx0=my0=1e9;mx1=my1=-1e9;}
+function end(k){
+  if(k===undefined) k=O; REC=false; if(mx1<0) return;
+  const d=BUF.d,m=BUF.m,list=[];
+  for(let y=my0-1;y<=my1+1;y++)for(let x=mx0-1;x<=mx1+1;x++){
+    if(x<0||y<0||x>=BW||y>=BH) continue; const i=y*BW+x; if(m[i]===STAMP) continue;
+    if((x>0&&m[i-1]===STAMP)||(x<BW-1&&m[i+1]===STAMP)||(y>0&&m[i-BW]===STAMP)||(y<BH-1&&m[i+BW]===STAMP)) list.push(i);
+  }
+  for(const i of list) d[i]=k;
+}
+function ellF(cx,cy,rx,ry,fn){
+  const y0=Math.floor(cy-ry-1),y1=Math.ceil(cy+ry+1),x0=Math.floor(cx-rx-1),x1=Math.ceil(cx+rx+1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const dx=(x+.5-cx)/rx, dy=(y+.5-cy)/ry;
+    if(dx*dx+dy*dy<=1){const k=typeof fn==='number'?fn:fn(dx,dy,x,y); if(k>=0) P(x,y,k);}
+  }
+}
+function ell(cx,cy,rx,ry,k){ellF(cx,cy,rx,ry,k);}
+function line(x0,y0,x1,y1,k,th){
+  const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;
+  for(let i=0;i<=n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);R(x,y,th||1,th||1,k);}
+}
+
+/* ---------- 아이소 좌표 ---------- */
+// 칸 좌표(u: 오른쪽 벽 따라, v: 왼쪽 벽 따라) → 화면 점
+function at(u,v){return [OX+Math.round((u-v)*32), OY+Math.round((u+v)*16)];}
+// 바닥 발자국의 열마다 (위 끝, 아래 끝) — 상자·바닥·러그가 모두 같은 계단을 씀
+function cols(xa,ya,A,B,cb){
+  const x0=xa-2*B,x1=xa+2*A,xm=xa+2*A-2*B;
+  for(let x=x0;x<x1;x++){
+    const back=x<xa?ya+((xa-1-x)>>1):ya+((x-xa)>>1);
+    const front=x<xm?ya+B+((x-x0)>>1):ya+A+((x1-1-x)>>1);
+    cb(x,back,front,x<xm);
+  }
+}
+// 아이소 상자: A=u 방향 길이(16=1칸), B=v 방향, H=높이(점). t/l/r = 윗면/왼앞면/오른앞면 색(숫자나 함수)
+function box(xa,ya,A,B,H,t,l,r){
+  const x0=xa-2*B, xm=xa+2*A-2*B;
+  cols(xa,ya,A,B,(x,back,front,left)=>{
+    for(let y=back-H;y<front-H;y++) P(x,y,typeof t==='function'?t(x,y):t);
+    const f=left?l:r, c=left?x-x0:x-xm;
+    for(let h=0;h<H;h++){const y=front-1-h; P(x,y,typeof f==='function'?f(c,h,x,y):f);}
+  });
+}
+// 상자 앞면의 (열 c, 높이 h) → 화면 점 (책장 앞면 위에 물건 올릴 때)
+function faceXY(xa,ya,A,B,side,c,h){
+  if(side===0){const x0=xa-2*B,x=x0+c;return [x,ya+B+((x-x0)>>1)-1-h];}
+  const x1=xa+2*A,x=xa+2*A-2*B+c;return [x,ya+A+((x1-1-x)>>1)-1-h];
+}
+function st(xa,ya,a,b){return [xa+2*a-2*b, ya+a+b];}
+// 벽 좌표: side 0=왼쪽 벽, 1=오른쪽 벽 / i=벽 따라 점, h=바닥에서 높이
+const WALL_H=112;
+function wallXY(side,i,h){return side?[OX+i,OY+(i>>1)-1-h]:[OX-1-i,OY+(i>>1)-1-h];}
+function WP(side,i,h,k){const p=wallXY(side,i,h);P(p[0],p[1],k);}
+
+/* =========================================================
+   부품 1: 바닥 (원목 마루)
+   ========================================================= */
+function floorK(u,v,x,y){
+  const pv=v*4, j=Math.floor(pv), r8=Math.floor((pv-j)*8);
+  const off=hash3(j,7,1)*3, L=2+hash3(j,3,2)*1.25;
+  const su=(u+off)/L, s=Math.floor(su), fu=(su-s)*L;
+  const tn=hash3(j,s,5);
+  const T=tn<.5?[W3,W2,W4]:tn<.86?[W4,W3,W5]:[W2,W1,W3];
+  const chk=(x+y)&1;
+  let k=T[0];
+  if(r8===0||fu<0.035) k=W1;                      // 판자 틈
+  else if(fu<0.075||r8===1) k=chk?T[2]:T[0];       // 모서리 빛
+  else if(r8===7) k=chk?T[1]:T[0];                 // 아랫단 그늘
+  else if(r8===3||r8===5){                         // 나뭇결
+    const g=hash3(j*8+r8,Math.floor((u+off)*5),9);
+    if(g<.38) k=T[1]; else if(g<.5&&chk) k=T[1];
+  }
+  if(hash3(j,s,11)<.28){                           // 옹이
+    const kc=L*(.3+.4*hash3(j,s,12)), d=Math.abs(fu-kc)*24;
+    if(d<1&&r8===4) k=W1; else if(d<2.2&&r8>=3&&r8<=5) k=T[1];
+  }
+  if(u<0.05||v<0.05) k=SHADE[k]; else if((u<0.12||v<0.12)&&chk) k=SHADE[k];
+  return k;
+}
+function drawFloor(){
+  cols(OX,OY,160,128,(x,y0,y1)=>{
+    for(let y=y0;y<y1;y++){
+      const dx=x+.5-OX, dy=y+.5-OY;
+      const u=Math.max(0,(dx/32+dy/16)/2), v=Math.max(0,(dy/16-dx/32)/2);
+      P(x,y,floorK(u,v,x,y));
+    }
+  });
+  const x0=OX-256,xm=OX+64,x1=OX+320;   // 바닥 두께
+  for(let x=x0;x<x1;x++){
+    const left=x<xm, fy=left?OY+128+((x-x0)>>1):OY+160+((x1-1-x)>>1);
+    for(let r=0;r<8;r++){
+      let k;
+      if(r===7) k=O;
+      else if(left) k=r===0?W2:((x-x0)%32===0?W0:W1);
+      else k=r===0?W1:((x1-x)%32===0?O:W0);
+      P(x,fy+r,k);
+    }
+  }
+}
+
+/* 부품 2: 러그 */
+function drawRug(u0,v0,u1,v1){
+  const [xa,ya]=at(u0,v0), A=Math.round((u1-u0)*16), B=Math.round((v1-v0)*16);
+  cols(xa,ya,A,B,(x,y0,y1)=>{
+    for(let y=y0;y<y1;y++){
+      const dx=x+.5-OX, dy=y+.5-OY, u=(dx/32+dy/16)/2, v=(dy/16-dx/32)/2;
+      const d=Math.min(u-u0,u1-u,v-v0,v1-v)*16;
+      let k;
+      if(d<1.2) k=R1; else if(d<3) k=R2; else if(d<4.3) k=W5; else if(d<5.6) k=R1;
+      else{
+        const a=Math.abs((u*1.25)%1-.5)+Math.abs((v*1.25)%1-.5);
+        k=R2;
+        if(a<.11) k=W5; else if(a<.17) k=T2; else if(a>.37&&a<.45) k=W5; else if(a>=.45) k=((x+y)&1)?R1:R2;
+      }
+      P(x,y,k);
+    }
+  });
+  const x0=xa-2*B;  // 앞쪽 술
+  for(let x=x0;x<xa+2*A-2*B;x+=2){const y=ya+B+((x-x0)>>1);P(x,y,W5);P(x,y+1,W5);P(x,y+2,W4);}
+}
+
+/* 부품 3: 벽 (아래 원목 판벽 + 위 크림 회벽) */
+function wallK(side,i,h){
+  if(h>=WALL_H+3) return O;
+  if(h>=WALL_H) return h===WALL_H?W2:W1;
+  if(h>=WALL_H-6) return h===WALL_H-6?W1:(h===WALL_H-1?W5:W3);
+  if(h<5) return h===4?W3:(h===0?W0:W1);
+  if(h<40){
+    const bi=i%14; if(h===39) return W4; if(bi===0) return W1; if(bi===1) return side?W4:W3;
+    const base=side?W3:W2, g=hash3(Math.floor(i/14)+side*50,h>>1,3);
+    if(g<.14&&((i+h)&1)) return SHADE[base];
+    if(h<8&&((i+h)&1)) return SHADE[base];
+    return base;
+  }
+  if(h<44) return h===40?W1:(h===43?W5:W3);
+  const base=side?P2:P1, hi=side?P3:P2;
+  if(h<47&&((i+h)&1)) return SHADE[base];
+  if(h>=WALL_H-9&&((i+h)&1)) return SHADE[base];
+  const g=hash3(i,h,side+7); if(g<.05) return hi; if(g<.085) return SHADE[base];
+  return base;
+}
+function drawWalls(){
+  for(let side=0;side<2;side++){
+    const len=side?320:256;
+    for(let i=0;i<len;i++)for(let h=0;h<=WALL_H+3;h++){let k=wallK(side,i,h);if(i===len-1)k=O;WP(side,i,h,k);}
+  }
+  for(let h=44;h<WALL_H-6;h++) WP(0,0,h,P0);
+}
+function drawWallPatch(side,i0,i1,h0,h1){
+  for(let i=i0;i<i1;i++)for(let h=h0;h<h1;h++) WP(side,i,h,wallK(side,i,h));
+}
+
+/* 부품 4: 창문 (커튼·창틀·바깥 풍경) */
+function drawWindow(side,i0,w,h0,hh,seed){
+  const rng=mulberry32(seed);
+  // 커튼 봉
+  begin();
+  for(let i=i0-17;i<i0+w+17;i++){WP(side,i,h0+hh+8,W1);WP(side,i,h0+hh+9,W2);}
+  for(const e of [i0-19,i0+w+16]) for(let a=0;a<3;a++)for(let b=0;b<4;b++) WP(side,e+a,h0+hh+7+b,b===3?Y1:W4);
+  end();
+  // 창틀
+  begin();
+  for(let i=i0-4;i<i0+w+4;i++)for(let h=h0-4;h<h0+hh+4;h++){
+    if(i>=i0&&i<i0+w&&h>=h0&&h<h0+hh) continue;
+    const inner=(i===i0-1||i===i0+w||h===h0-1||h===h0+hh);
+    WP(side,i,h,inner?W1:(h>=h0+hh+2?W5:(i<i0?W4:W3)));
+  }
+  for(let i=i0-7;i<i0+w+7;i++)for(let h=h0-9;h<h0-4;h++) WP(side,i,h,h===h0-5?W5:(h===h0-9?W1:W4)); // 창턱
+  end();
+  for(let i=i0-6;i<i0+w+6;i++) if((i&1)===0) WP(side,i,h0-11,SHADE[side?P2:P1]);
+  // 유리 안: 하늘·구름·언덕·별
+  const mid=i0+(w>>1), hm=h0+(hh>>1);
+  const clouds=[[i0+8+Math.floor(rng()*10),h0+hh-12],[i0+w-16-Math.floor(rng()*8),h0+hh-24]];
+  for(let i=i0;i<i0+w;i++)for(let h=h0;h<h0+hh;h++){
+    const hy=h-h0; let k=B1;
+    if(hy<hh*0.36) k=((i+h)&1)?B2:B1;
+    if(hy<hh*0.22) k=B2;
+    for(const [ci,ch] of clouds){
+      const a=(i-ci)/8, b=(h-ch)/2.6, c=(i-ci-3)/4.5, d=(h-ch-2)/3;
+      if(a*a+b*b<=1||c*c+d*d<=1) k=(h<ch)?(((i+h)&1)?CL:B2):CL;
+    }
+    const hill=7+Math.round(3*Math.sin((i+seed*7)*0.19)+2*Math.sin((i+seed*13)*0.47));
+    if(hy<hill) k=hy===hill-1?G3:(hy<hill-4?G1:G2);
+    const tree=(i+seed*5)%17; if(tree>=2&&tree<=6&&hy>=hill&&hy<hill+6-Math.abs(tree-4)*2) k=hy===hill+5-Math.abs(tree-4)*2?G2:G1;
+    const s=((i+h+seed*5)%23+23)%23; if(s<2&&hy>=hill+6&&k===B1) k=B2;
+    WP(side,i,h,k);
+  }
+  for(let n=0;n<6;n++){const i=i0+2+Math.floor(rng()*(w-4)), h=h0+Math.floor(hh*0.5+rng()*hh*0.45);if(i!==mid&&i!==mid-1&&h!==hm&&h!==hm-1)WP(side,i,h,ST);}
+  if(seed===1){for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){if(a*a+b*b<=16&&!((a+2)*(a+2)+(b-1)*(b-1)<=12))WP(side,i0+w-10+a,h0+hh-9+b,ST);}}
+  // 창살
+  for(let h=h0;h<h0+hh;h++){WP(side,mid-1,h,W4);WP(side,mid,h,W3);}
+  for(let i=i0;i<i0+w;i++){WP(side,i,hm,W3);WP(side,i,hm-1,W4);}
+  // 커튼 (주름 4단)
+  const curtain=(startI,dir)=>{
+    begin();
+    const top=h0+hh+7, bot=h0-12, tie=h0+20;
+    for(let h=bot;h<top;h++){
+      let wd;
+      if(h>tie+16) wd=12; else if(h>tie+1) wd=Math.round(6+(h-tie-1)*6/15);
+      else if(h>=tie-1) wd=6; else wd=Math.round(6+(tie-1-h)*5/(tie-1-bot));
+      for(let a=0;a<wd;a++){
+        const f=a%4; let k=f===0?G1:(f===1?G2:(f===2?G3:G2));
+        if(a===wd-1) k=G1;
+        if(Math.abs(h-tie)<=1) k=(h===tie)?W5:W4;
+        if(h===bot) k=G0;
+        WP(side,startI+dir*a,h,k);
+      }
+    }
+    end();
+  };
+  curtain(i0-15,1); curtain(i0+w+14,-1);
+}
+
+/* 부품 5: 화이트보드 */
+function drawWhiteboard(side,i0,w,h0,hh){
+  begin();
+  for(let i=i0-2;i<i0+w+2;i++)for(let h=h0-2;h<h0+hh+2;h++){
+    const inB=i>=i0&&i<i0+w&&h>=h0&&h<h0+hh;
+    WP(side,i,h,inB?WH:((h>=h0+hh||i<i0)?K3:K2));
+  }
+  end();
+  for(let i=i0+1;i<i0+w-1;i++) WP(side,i,h0+hh-1,P3);
+  // 글줄
+  for(let i=i0+5;i<i0+34;i++) WP(side,i,h0+hh-6,K1);
+  for(let i=i0+5;i<i0+24;i++) if(i%7!==3) WP(side,i,h0+hh-10,K2);
+  // 막대그래프
+  for(let i=i0+5;i<i0+44;i++) WP(side,i,h0+7,K1);
+  for(let h=h0+7;h<h0+34;h++) WP(side,i0+5,h,K1);
+  [[9,10,N2,N1],[17,17,G2,G1],[25,13,T2,T1],[33,22,R2,R1]].forEach(([o,ht,k,kd])=>{
+    for(let a=0;a<6;a++)for(let h=0;h<ht;h++) WP(side,i0+o+a,h0+8+h,a===5?kd:(h===ht-1?SHADE[kd]===kd?k:k:k));
+  });
+  // 꺾은선
+  const pts=[[50,12],[58,20],[66,16],[74,28],[82,26],[w-8,36]];
+  for(let n=0;n<pts.length-1;n++){
+    const [a0,b0]=pts[n],[a1,b1]=pts[n+1],m=Math.max(a1-a0,Math.abs(b1-b0));
+    for(let t=0;t<=m;t++){WP(side,i0+Math.round(a0+(a1-a0)*t/m),h0+Math.round(b0+(b1-b0)*t/m),N1);}
+  }
+  for(const [a,b] of pts){WP(side,i0+a,h0+b,R2);WP(side,i0+a+1,h0+b,R2);WP(side,i0+a,h0+b+1,R2);WP(side,i0+a+1,h0+b+1,R2);}
+  // 붙임쪽지
+  const note=(ni,nh,k,kd)=>{begin();for(let a=0;a<8;a++)for(let b=0;b<8;b++){let c=k;if(a+(7-b)>=12)c=kd;WP(side,ni+a,nh+b,c);}for(let a=1;a<6;a++)WP(side,ni+a,nh+4,kd);end();};
+  note(i0+w-34,h0+hh-16,Y1,W4); note(i0+w-22,h0+hh-20,G4,G3);
+  // 받침·마커
+  begin();
+  for(let i=i0+6;i<i0+w-6;i++){WP(side,i,h0-4,K2);WP(side,i,h0-3,K3);}
+  end();
+  [[14,R2],[22,N2],[30,G1]].forEach(([o,k])=>{for(let a=0;a<6;a++)WP(side,i0+o+a,h0-2,a<2?K0:k);});
+}
+
+/* 부품 6: 벽시계 (나무 테) */
+function drawClock(side,ic,hc){
+  const r=10;
+  begin();
+  for(let i=ic-r-1;i<=ic+r+1;i++)for(let h=hc-r-1;h<=hc+r+1;h++){
+    const d=Math.hypot(i-ic,h-hc);
+    if(d<=r+0.4){
+      let k=P3;
+      if(d>r-1.2) k=W1; else if(d>r-3) k=((i-ic)<0&&(h-hc)>0)?W4:W3;
+      WP(side,i,h,k);
+    }
+  }
+  end();
+  for(let n=0;n<12;n++){
+    const a=n*Math.PI/6, i=ic+Math.round(Math.sin(a)*(r-4.6)), h=hc+Math.round(Math.cos(a)*(r-4.6));
+    WP(side,i,h,n%3===0?O:K2);
+  }
+  const hand=(ang,len,k)=>{for(let t=0;t<=len;t++)WP(side,ic+Math.round(Math.sin(ang)*t),hc+Math.round(Math.cos(ang)*t),k);};
+  hand(-Math.PI/3,5,O); hand(Math.PI/3,7,O); hand(Math.PI,3,R2);
+  WP(side,ic,hc,R2);
+}
+
+/* 부품 7: 벽 선반 + 늘어지는 아이비 */
+function drawIvyShelf(side,i0,h){
+  begin();
+  for(let i=i0;i<i0+40;i++){WP(side,i,h+3,W5);WP(side,i,h+2,W4);WP(side,i,h+1,W3);WP(side,i,h,W2);}
+  for(const b of [i0+5,i0+33]) for(let a=0;a<3;a++)for(let t=0;t<6-a*2;t++) WP(side,b+a,h-1-t,W1);
+  end();
+  const [px,py]=wallXY(side,i0+20,h+4);
+  drawPot(px,py+1,12,7,0);
+  begin();
+  const rng=mulberry32(77);
+  [[-4,26,1],[1,38,-1],[5,22,1],[-1,15,-1]].forEach(([dx,len,dir],n)=>{
+    for(let t=0;t<len;t++){
+      const x=px+dx+Math.round(Math.sin(t*0.22+n*1.7)*2.4*dir), y=py-6+t;
+      P(x,y,G1);
+      if(t%4===2){const s=((t>>2)+n)%2?1:-1;P(x+s,y-1,G3);P(x+s,y,G2);P(x+2*s,y,G2);P(x+s,y+1,G2);P(x+2*s,y+1,G1);}
+    }
+  });
+  for(let n=0;n<7;n++){const a=-Math.PI*(0.15+0.7*n/6);leaf(px+Math.round(Math.cos(a)*3),py-7,7+Math.floor(rng()*3),2.6,a,[G0,G1,G2,G3],false);}
+  end();
+}
+
+/* 부품 8: 화분 (테라코타·도자기·바구니) */
+function drawPot(cx,fy,w,h,kind){
+  const C=kind===1?[P1,P3,WH,P2]:kind===2?[W1,W3,W4,W2]:[T1,T2,W4,T1];
+  begin();
+  for(let r=0;r<h;r++){
+    const hw=Math.round(w/2-(r/h)*2.2), y=fy-h+r;
+    for(let x=cx-hw;x<cx+hw;x++){
+      const rel=(x-(cx-hw))/(2*hw); let k=C[1];
+      if(rel>0.7) k=C[0]; else if(rel>0.1&&rel<0.25) k=C[2];
+      if(kind===2){ if(r%3===0) k=SHADE[k]; else if((x+r)%4===0) k=C[0]; }
+      if(r===h-1) k=SHADE[C[0]];
+      P(x,y,k);
+    }
+  }
+  const hw=Math.floor(w/2)+1;
+  for(let r=0;r<3;r++){const y=fy-h-3+r;for(let x=cx-hw;x<cx+hw;x++){const rel=(x-(cx-hw))/(2*hw);P(x,y,r===0?C[2]:(rel>0.76?C[0]:(r===2?C[3]:C[1])));}}
+  ell(cx,fy-h-3,hw,2,C[2]);
+  ell(cx,fy-h-3,hw-2,1.2,W0);
+  end();
+}
+// 잎 하나: 시드로 정한 각도·길이로 점을 찍음 (회전 그리기 아님, 점 위치 계산만)
+function leaf(cx,cy,len,wid,ang,T,edge){
+  const ca=Math.cos(ang),sa=Math.sin(ang),Rr=len+2;
+  for(let y=Math.floor(cy-Rr);y<=Math.ceil(cy+Rr);y++)for(let x=Math.floor(cx-Rr);x<=Math.ceil(cx+Rr);x++){
+    const px=x+.5-cx,py=y+.5-cy,a=px*ca+py*sa,b=-px*sa+py*ca;
+    if(a<0||a>len) continue;
+    const t=a/len, half=wid*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.02)),0.8);
+    if(Math.abs(b)>half) continue;
+    let k=T[2];
+    if(b>half*0.3) k=T[1];
+    if(Math.abs(b)<0.55&&t>0.12&&t<0.85) k=T[3];
+    if(edge&&Math.abs(b)>half-1.05) k=T[0];
+    P(x,y,k);
+  }
+}
+function drawPlant(cx,fy,kind){
+  const rng=mulberry32(kind==='big'?11:kind==='tall'?23:kind==='bush'?37:kind==='small'?53:61);
+  if(kind==='big'){
+    drawPot(cx,fy,20,14,0);
+    begin();
+    const base=[cx,fy-17], N=12;
+    const ls=[];
+    for(let n=0;n<N;n++){const a=-Math.PI*(0.1+0.8*((n*7)%N)/(N-1))+(rng()-.5)*0.2;ls.push([a,15+Math.floor(rng()*7),n%3===0]);}
+    ls.sort((p,q)=>(p[2]?0:1)-(q[2]?0:1));
+    for(const [a,len,back] of ls){
+      const sl=4+Math.floor(rng()*8), sx=base[0]+Math.round(Math.cos(a)*sl), sy=base[1]+Math.round(Math.sin(a)*sl);
+      line(base[0],base[1],sx,sy,back?G0:G1);
+      leaf(sx,sy,len,5.6,a,back?[G0,G0,G1,G2]:[G0,G1,G2,G3],true);
+    }
+    for(let n=0;n<4;n++){const a=-Math.PI*(0.3+0.4*n/3);leaf(base[0],base[1]-2,10,3.6,a,[G0,G2,G3,G4],true);}
+    end();
+  } else if(kind==='tall'){
+    drawPot(cx,fy,15,17,1);
+    begin();
+    const bl=[[-0.42,32,-3],[0.36,30,3],[-0.18,42,-1],[0.14,38,2],[-0.05,46,0],[0.5,22,4],[-0.6,22,-4]];
+    for(const [d,len,ox] of bl){
+      const a=-Math.PI/2+d;
+      leaf(cx+ox,fy-19,len,3.4,a,[G4,G0,G1,G2],true);
+    }
+    for(const [d,len,ox] of bl){ // 가로 무늬
+      const a=-Math.PI/2+d;
+      for(let t=5;t<len-6;t+=5){const x=Math.round(cx+ox+Math.cos(a)*t),y=Math.round(fy-19+Math.sin(a)*t);P(x-1,y,G3);P(x,y,G3);}
+    }
+    end();
+  } else if(kind==='bush'){
+    drawPot(cx,fy,22,12,2);
+    begin();
+    for(let n=0;n<30;n++){
+      const ang=-Math.PI*(0.05+0.9*rng()), r=4+rng()*11;
+      const x=cx+Math.round(Math.cos(ang)*r*1.25), y=fy-17+Math.round(Math.sin(ang)*r*0.9);
+      const back=n<10;
+      leaf(x,y,8+Math.floor(rng()*3),3.6,ang+(rng()-.5)*0.8,back?[G0,G0,G1,G2]:[G0,G1,G2,G3],true);
+    }
+    for(let n=0;n<5;n++){const x=cx-8+Math.floor(rng()*16),y=fy-26+Math.floor(rng()*10);P(x,y,WH);P(x+1,y,WH);P(x,y+1,Y1);}
+    end();
+  } else if(kind==='small'){
+    drawPot(cx,fy,8,5,0);
+    begin();
+    for(let n=0;n<7;n++){const a=-Math.PI*(0.08+0.84*n/6);leaf(cx,fy-8,6,2.2,a,[G0,G1,G2,G3],false);}
+    leaf(cx,fy-8,4,1.8,-Math.PI/2,[G0,G2,G3,G4],false);
+    end();
+  }
+}
+
+/* 부품 9: 책장 */
+const BOOK_C=[[R2,R1,T2],[N2,N1,B1],[G2,G1,G3],[W5,W4,P3],[T2,T1,W5],[K2,K1,K3],[P3,P2,WH],[G1,G0,G2]];
+const SHELF_BOOKS=(()=>{
+  const rng=mulberry32(4242), bands=[[5,30],[33,56],[59,80]], out=[];
+  bands.forEach(([b0,b1],bi)=>{
+    let c=3; const list=[];
+    while(c<45){
+      if(bi===1&&c>=30){break;}
+      if(bi===2&&c>=34){break;}
+      const w=2+Math.floor(rng()*3), ht=Math.min(b1-b0-2,13+Math.floor(rng()*(b1-b0-12)));
+      if(c+w>45) break;
+      list.push({c0:c,w,ht,col:BOOK_C[Math.floor(rng()*BOOK_C.length)],band:rng()<.5});
+      c+=w; if(rng()<.12) c+=1;
+    }
+    out.push({b0,b1,list});
+  });
+  return out;
+})();
+function drawBookshelf(u,v){
+  const [xa,ya]=at(u,v), A=9, B=24, H=84;
+  begin();
+  box(xa,ya,A,B,H,
+    (x,y)=>((x+y)%9===0?W3:W4),
+    (c,h)=>h<5?W1:(c===2*A-1?W1:W2),
+    (c,h)=>{
+      if(c<=2||c>=45) return c===0||c===47?W2:(c===1||c===46?W3:W1);
+      if(h<5) return h===4?W4:W2;
+      if(h>=H-4) return h===H-1?W5:W3;
+      if((h>=30&&h<33)||(h>=56&&h<59)) return (h===32||h===58)?W4:W2;
+      for(const s of SHELF_BOOKS){
+        if(h>=s.b0&&h<s.b1){
+          const hh=h-s.b0;
+          if(hh>=s.b1-s.b0-2) return O;
+          for(const bk of s.list){
+            if(c>=bk.c0&&c<bk.c0+bk.w&&hh<bk.ht){
+              const [kb,kd,kh]=bk.col;
+              if(c===bk.c0+bk.w-1) return kd;
+              if(hh===bk.ht-1) return kh;
+              if(bk.band&&(hh===3||hh===bk.ht-4)) return Y1===kb?W4:(kb===W5?R1:W5);
+              if(c===bk.c0) return kh;
+              return kb;
+            }
+          }
+          if(s.b0===59&&c>=34&&hh<9) return [N2,W5,R2][Math.floor(hh/3)]; // 눕힌 책
+          return ((c+h)&1)&&hh>s.b1-s.b0-5?O:W0;
+        }
+      }
+      return W0;
+    });
+  end();
+  for(let r=0;r<3;r++){const [x,y]=faceXY(xa,ya,A,B,1,34,59+r*3);R(x,y-2,11,1,[W1,O,R1][r]);}
+  const [px,py]=faceXY(xa,ya,A,B,1,38,33);
+  drawPlant(px,py+1,'small');
+  const [tx,ty]=faceXY(xa,ya,A,B,1,12,H);
+  drawPot(tx,ty-3,10,7,1);
+  begin();
+  const rng=mulberry32(9);
+  for(let n=0;n<4;n++){
+    let x=tx-3+n*2,y=ty-12; const len=10+n*5, dir=n%2?1:-1;
+    for(let t=0;t<len;t++){
+      const xx=x+(t<3?dir*t:dir*3)+Math.round(Math.sin(t*0.3+n)*1.5), yy=y-2+t;
+      P(xx,yy,G1);
+      if(t%3===1){P(xx+dir,yy,G2);P(xx+dir*2,yy,G3);P(xx+dir,yy+1,G2);}
+    }
+  }
+  for(let n=0;n<6;n++){const a=-Math.PI*(0.1+0.8*n/5);leaf(tx,ty-11,6+Math.floor(rng()*3),2.4,a,[G0,G1,G2,G3],false);}
+  end();
+}
+
+/* 부품 10: 업무 책상 (서랍·나뭇결) */
+function deskTopK(x,y){const g=(2*y-x+2000);if(g%6===0&&hash3(Math.floor(g/6),Math.floor(x/5),5)<.6&&(x&1)) return W3; return W4;}
+function drawDesk(u,v,o){
+  o=o||{};
+  const [xa,ya]=at(u,v), A=24, B=12, TH=26;
+  const [bx,by]=at(u+0.1,v+0.06); begin(); box(bx,by,18,1,TH-10,W2,W1,W1); end();
+  const [lx,ly]=at(u+0.06,v+0.06); begin(); box(lx,ly,2,10,TH-4,W3,(c,h)=>c===0?W4:W3,(c,h)=>((c+h)&1)&&c>6?W1:W2); end();
+  const [px,py]=at(u+0.95,v+0.06);
+  begin();
+  box(px,py,8,10,TH-4,W3,
+    (c,h)=>{
+      if(c===0) return W4; if(c===15) return W2;
+      if(h===10||h===11||h===21) return W1;
+      if(h<2) return W1;
+      if((h===6||h===16)&&c>=6&&c<=9) return c<8?Y1:W4;
+      if(h===9||h===20) return W5;
+      return W3;
+    },
+    (c,h)=>((c%7===3)&&(h&1))?W1:W2);
+  end();
+  begin();
+  box(xa,ya-(TH-4),A,B,4,deskTopK,(c,h)=>h===3?W5:(h===0?W2:W3),(c,h)=>h===3?W3:(h===0?W1:W2));
+  end();
+  const z=TH;
+  // 책상 위 물건 (뒤 → 앞)
+  if(o.plant){const [x,y]=at(u+0.2,v+0.22);drawPlant(x,y-z,'small');}
+  if(o.books){const [x,y]=at(u+0.12,v+0.12);begin();box(x,y-z,4,6,3,R2,R1,R1);box(x,y-z-3,4,6,3,W5,W4,W4);box(x,y-z-6,4,6,2,N2,N1,N1);end();}
+  const [mx,my]=at(u+0.36,v+0.16); drawMonitor(mx,my-z,o.screen||'code',o.fr||0);
+  if(o.lamp){const [x,y]=at(u+1.3,v+0.22);drawDeskLamp(x,y-z);}
+  if(o.mug){const [x,y]=at(u+1.12,v+0.5);drawMug(x,y-z,o.fr||0);}
+  const [kx,ky]=at(u+0.48,v+0.46); drawKeyboard(kx,ky-z);
+  const [ox,oy]=at(u+1.02,v+0.6); begin(); ell(ox,oy-z-1,2.5,1.6,K3); P(ox-1,oy-z-2,WH); end();
+  if(o.paper){const [x,y]=at(u+0.06,v+0.42);begin();box(x,y-z,6,5,1,(x2,y2)=>((2*y2-x2+1000)%5===0&&(x2&3)!==0?K3:WH),P3,P3);end();}
+}
+// 모니터: 화면이 책상 앞쪽(왼앞)을 바라보는 판
+function drawMonitor(x0,y0,kind,fr){
+  const pl=(k,h,c)=>P(x0+k,y0+(k>>1)-h,c);
+  begin();
+  ell(x0+14,y0+8,6,2.4,K1); ell(x0+14,y0+7,4,1.5,K2);
+  for(let k=12;k<16;k++)for(let h=0;h<10;h++) pl(k,h,k===12?K2:K1);
+  for(let k=0;k<28;k++)for(let h=9;h<31;h++){
+    let c=S1;
+    if(k<2||k>25||h>28) c=K0; if(h<12) c=K1; if(h===9) c=K0;
+    if(k===0||h===30) c=K1;
+    pl(k,h,c);
+  }
+  for(let h=10;h<30;h++) pl(28,h,K1);
+  end();
+  // 화면 내용
+  if(kind==='off'){
+    for(let k=2;k<26;k++)for(let h=12;h<29;h++){let c=K0;if(((k+h*1)%13)<2&&h>16)c=K1;pl(k,h,c);}
+    pl(23,13,G3);
+    return;
+  }
+  if(kind==='chart'){
+    for(let k=2;k<26;k++)for(let h=12;h<29;h++) pl(k,h,S1);
+    for(let k=4;k<24;k++) pl(k,14,S2);
+    [[5,6,S2],[9,10,G3],[13,8,S2],[17,12,Y1],[21,9,S2]].forEach(([k0,ht,c])=>{for(let k=k0;k<k0+3;k++)for(let h=15;h<15+ht;h++)pl(k,h,c);});
+    for(let k=4;k<14;k++) pl(k,27,WH);
+    return;
+  }
+  for(let k=2;k<26;k++)for(let h=12;h<29;h++) pl(k,h,S1);
+  const rng=mulberry32(17+(x0&7));
+  const toks=[S2,S2,G3,Y1,T2,S2,WH];
+  let row=0;
+  for(let h=27;h>=13;h-=2,row++){
+    if(row===3) continue;
+    let k=3+[0,2,2,4,4,2,0,2][row%8];
+    while(k<24){
+      const len=2+Math.floor(rng()*5); const c=toks[Math.floor(rng()*toks.length)];
+      for(let a=0;a<len&&k+a<24;a++) pl(k+a,h,c);
+      k+=len+1; if(rng()<.3) break;
+    }
+  }
+  if(fr%2===0) for(let h=13;h<15;h++) pl(15,h,WH);
+}
+function drawKeyboard(x,y){
+  begin();
+  box(x,y,12,4,1,(x2,y2)=>(((x2+2*y2)&3)!==0&&((x2-2*y2+4000)&3)!==1)?K3:K2,K1,K1);
+  end();
+}
+function drawMug(x,y,fr){
+  begin();
+  for(let r=0;r<6;r++)for(let a=-3;a<3;a++) P(x+a,y-6+r,a>=1?P2:(a===-2?WH:P3));
+  ell(x,y-6,3,1.2,W1);
+  P(x+3,y-5,P2);P(x+4,y-4,P2);P(x+3,y-3,P2);
+  end();
+  for(let n=0;n<4;n++){const yy=y-10-n*2-(fr&1), xx=x+((n+fr)%3)-1; if((n+fr)%2===0) P(xx,yy,WH);}
+}
+function drawDeskLamp(x,y){
+  begin();
+  ell(x,y-1,4.5,1.8,K1);
+  line(x,y-2,x-3,y-11,K1,2);
+  line(x-3,y-11,x+3,y-17,K1,2);
+  end();
+  begin();
+  const rows=[[0,2],[ -1,4],[-2,5],[-3,6],[-3,7],[-4,7]];
+  rows.forEach(([a,w],r)=>{for(let i=0;i<w;i++){P(x+3+a+i,y-20+r,i>=w-2?L2:L1);}});
+  for(let i=-1;i<3;i++) P(x+3+i,y-14,BU);
+  end();
+}
+
+/* 부품 11: 사무용 의자 (뒤에서 본 모습, 바퀴 5개) */
+function drawOfficeChair(cx,fy,part){
+  if(part!=='back'){
+    begin();
+    R(cx-11,fy-6,11,2,K1); R(cx,fy-6,10,2,K1);
+    R(cx-1,fy-6,2,4,K1);
+    line(cx-1,fy-6,cx-7,fy-8,K1); line(cx,fy-6,cx+6,fy-8,K1);
+    for(const [wx,wy] of [[-13,-5],[10,-5],[-2,-2],[-9,-9],[7,-9]]) R(cx+wx,fy+wy,3,3,K0);
+    R(cx-1,fy-16,3,10,K2); R(cx-1,fy-16,1,10,K3);
+    end();
+    begin();
+    ellF(cx,fy-18,12,4.5,(dx,dy)=>dy<-0.1?(dx<-0.5?W5:T2):(dx>0.55?T1:T2));
+    ellF(cx,fy-16,12,3,(dx,dy)=>dy>0?T1:-1);
+    end();
+  }
+  if(part!=='base'){
+    begin();
+    R(cx-2,fy-22,4,4,K1);
+    for(let y=fy-30;y<=fy-20;y++){
+      const t=y-(fy-30), hw=t===0?6:(t===1?8:(t>=9?9-(t-9):9));
+      for(let x=cx-hw;x<cx+hw;x++){
+        let k=K1;
+        if(x<cx-hw+2) k=K2; else if(x>=cx+hw-2) k=K0;
+        if(t===0) k=K2;
+        if(t===6&&x>cx-hw+1&&x<cx+hw-2) k=K0;
+        P(x,y,k);
+      }
+    }
+    end();
+  }
+}
+
+/* 부품 12: 회의 의자 (나무, 등받이 살) — face: 0 +u, 1 +v, 2 -u, 3 -v 쪽을 바라봄 */
+function drawWoodChair(u,v,face){
+  const S=10, [xa,ya]=at(u-S/32,v-S/32);
+  const slat=(c,h)=>{ if(h>=11) return h===14?W5:W3; if(c<2||c>=2*S-2) return W2; return (c%5===1||c%5===2)?W3:-1; };
+  const back=()=>{
+    begin();
+    if(face===0){const [x,y]=st(xa,ya,0,0);box(x,y-17,1,S,15,W4,W2,slat);}
+    if(face===1){const [x,y]=st(xa,ya,0,0);box(x,y-17,S,1,15,W4,slat,W2);}
+    if(face===2){const [x,y]=st(xa,ya,S-1,0);box(x,y-17,1,S,15,W4,W2,slat);}
+    if(face===3){const [x,y]=st(xa,ya,0,S-1);box(x,y-17,S,1,15,W4,slat,W2);}
+    end();
+  };
+  begin();
+  for(const [a,b] of [[0,0],[S-1,0],[0,S-1],[S-1,S-1]]){const [x,y]=st(xa,ya,a,b);box(x,y,1,1,14,W3,W2,W1);}
+  end();
+  if(face<2) back();
+  begin(); box(xa,ya-14,S,S,3,W4,(c,h)=>h===2?W4:W3,W2); end();
+  const [cx,cy]=st(xa,ya,1,1); begin(); box(cx,cy-17,S-2,S-2,1,(x,y)=>((x+y)%5===0?T1:T2),T1,T1); end();
+  if(face>=2) back();
+}
+
+/* 부품 13: 둥근 회의 탁자 */
+function drawMeetingTable(u,v,fr){
+  const [cx,cy]=at(u,v), z=24, rx=40, ry=20;
+  begin();
+  ell(cx,cy-1,16,7,W1); ell(cx,cy-2,14,5.5,W2);
+  R(cx-4,cy-z,8,z-2,W2); R(cx-4,cy-z,2,z-2,W3); R(cx+2,cy-z,2,z-2,W1);
+  end();
+  begin();
+  ellF(cx,cy-z+4,rx,ry,(dx,dy)=>dx>0.45?W1:W2);
+  ellF(cx,cy-z,rx,ry,(dx,dy,x,y)=>{
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d>0.94) return (dx<0.1&&dy<0.2)?W5:W3;
+    const ring=(d*6.5)%1; if(ring<0.12&&((x+y)&1)) return W3;
+    if(dx<-0.2&&dy<-0.2&&d>0.6&&d<0.8&&((x+y)&1)) return W5;
+    return W4;
+  });
+  end();
+  const ty=cy-z;
+  begin(); box(cx+4,ty-6,8,6,1,(x,y)=>((2*y-x+1000)%5===0&&(x&3)!==0?K3:WH),P3,P3); end();
+  begin(); box(cx-24,ty-2,6,5,1,(x,y)=>((2*y+x+1000)%5===0&&(x&3)!==1?K3:WH),P3,P3); line(cx-22,ty-3,cx-16,ty,N1); end();
+  drawMug(cx+22,ty+4,fr); drawMug(cx-12,ty+9,fr+1);
+  drawPlant(cx,ty+1,'small');
+}
+
+/* 부품 14: 바닥 스탠드 */
+function drawFloorLamp(cx,fy){
+  begin();
+  ell(cx,fy-2,7,3,W1); ell(cx,fy-3,5,1.8,W3);
+  R(cx-1,fy-58,2,55,W1); R(cx-1,fy-58,1,55,W3);
+  end();
+  begin();
+  for(let y=0;y<18;y++){
+    const hw=7+Math.floor(y/5);
+    for(let x=cx-hw;x<cx+hw;x++){
+      let k=L1;
+      if(x>=cx+hw-3) k=L2;
+      else if((x-cx+40)%4===0&&y>1&&y<16) k=L2;
+      if(y===0||y===17) k=W4;
+      P(x,fy-76+y,k);
+    }
+  }
+  R(cx-4,fy-58,8,1,BU);
+  end();
+}
+
+/* 부품 15: 카운터 + 커피머신 */
+function drawCounter(u,v,fr){
+  const [xa,ya]=at(u,v), A=24, B=10, H=30;
+  begin();
+  box(xa,ya,A,B,H-3,W3,
+    (c,h)=>{
+      if(h<3) return W1; if(c===0||c===47) return W2;
+      if(c===23||c===24) return W1;
+      if(h===4||h===H-5) return W2;
+      if((c===19||c===28)&&h>=12&&h<=15) return Y1;
+      if(c===3||c===44||c===26||c===21) return W4;
+      return W3;
+    },
+    (c,h)=>h<3?W0:(c===0?W3:W2));
+  end();
+  begin(); box(xa-1,ya-(H-3),A+1,B+1,3,(x,y)=>((x+y)%7===0?W4:W5),(c,h)=>h===2?W5:W3,(c,h)=>h===2?W4:W2); end();
+  const zt=H;
+  // 커피머신
+  const [mx,my]=at(u+0.18,v+0.06);
+  begin();
+  box(mx,my-zt,11,8,26,K2,
+    (c,h)=>{
+      if(c===0) return K2; if(c===21) return K0;
+      if(h>=2&&h<=12&&c>=5&&c<=16) return (h===12)?K0:(c===5||c===16?K0:O);
+      if(h>=17&&h<=22&&c>=3&&c<=9) return (h===17||h===22||c===3||c===9)?K0:S1;
+      if(h>=19&&h<=20&&(c===13||c===14)) return R2;
+      if(h>=19&&h<=20&&(c===17||c===18)) return G3;
+      if(h===25) return K2;
+      return K1;
+    },
+    (c,h)=>h===25?K1:K0);
+  end();
+  // 컵·노즐·화면 글자
+  const lf=(c,h)=>faceXY(mx,my-zt,11,8,0,c,h);
+  { const [x,y]=lf(9,2); begin(); R(x,y-4,4,5,WH); R(x+3,y-3,1,3,P2); R(x,y-4,4,1,W1); end(); }
+  { const [x,y]=lf(10,11); R(x,y,2,2,K3); }
+  { const [x,y]=lf(5,19); P(x,y,S2); P(x+1,y,S2); P(x+3,y+1,S2); }
+  for(let n=0;n<4;n++){const [x,y]=lf(10,8+n*2);const yy=y-(fr&1);if((n+fr)%2===0)P(x+((n+fr)%2),yy,WH);}
+  // 원두 통
+  const [hx,hy]=at(u+0.3,v+0.16);
+  begin();
+  box(hx,hy-zt-26,5,5,9,K0,(c,h)=>h>=8?K0:(h<4?((c+h)&1?W1:W0):(c===1?B2:K3)),(c,h)=>h>=8?K0:(h<4?W0:K2));
+  end();
+  // 컵 두 개
+  { const [x,y]=at(u+1.2,v+0.4); drawMug(x,y-zt,fr+1); }
+}
+
+/* 부품 16: 직원 (같은 몸 + 색만 바꿔 끼움) */
+const LOOKS=[
+  {name:'정리드',h:[W0,W1,W2],s:[G1,G2,G3],p:[K0,K1],long:0},
+  {name:'민해나',h:[T1,T2,W4],s:[N1,N2,B1],p:[W0,W1],long:1},
+  {name:'박도윤',h:[O,K0,K1],s:[R1,R2,T2],p:[K0,K1],long:0},
+  {name:'윤솔',h:[W3,W4,W5],s:[K2,K3,WH],p:[N1,N2],long:1},
+];
+function hairK(dx,dy,L){
+  const d=dx*dx+dy*dy;
+  if(dx>0.42) return L.h[0];
+  if(dx<0.15&&dy<-0.2&&d>0.42&&d<0.7) return L.h[2];
+  return L.h[1];
+}
+function legs(cx,fy,L,fr,walking){
+  const lL=walking&&fr===0?2:0, lR=walking&&fr===2?2:0;
+  R(cx-6,fy-11,5,8-lL,L.p[1]); R(cx-2,fy-11,1,8-lL,L.p[0]);
+  R(cx+1,fy-11,5,8-lR,L.p[1]); R(cx+5,fy-11,1,8-lR,L.p[0]);
+  R(cx-7,fy-3-lL,6,3,W0); R(cx-6,fy-3-lL,4,1,W1);
+  R(cx+1,fy-3-lR,6,3,W0); R(cx+2,fy-3-lR,4,1,W1);
+}
+function torso(cx,ty,L,back){
+  for(let r=0;r<17;r++){
+    const ins=r===0?2:(r===1?1:0), w0=cx-10+ins, w1=cx+10-ins;
+    for(let x=w0;x<w1;x++){
+      let k=L.s[1];
+      if(x>=w1-3) k=L.s[0]; else if(x===w0+1&&r>1&&r<14) k=L.s[2];
+      if(r===16) k=L.s[0];
+      P(x,ty+r,k);
+    }
+  }
+  if(!back){
+    for(let r=0;r<4;r++){for(let x=cx-3+r;x<cx+3-r;x++)P(x,ty+r,r===0?SK1:SK2);P(cx-4+r,ty+r,L.s[2]);P(cx+3-r,ty+r,L.s[2]);}
+    P(cx-1,ty+7,L.s[0]); P(cx-1,ty+11,L.s[0]);
+    R(cx+3,ty+8,4,1,L.s[0]); R(cx+3,ty+9,4,3,L.s[1]);
+  } else {
+    R(cx-6,ty+3,1,8,L.s[0]); R(cx+5,ty+3,1,8,L.s[0]);
+  }
+}
+function arms(cx,ty,L,dl,dr,len){
+  len=len||10;
+  R(cx-15,ty+1+dl,4,len,L.s[1]); R(cx-15,ty+1+dl,1,len,L.s[2]); R(cx-12,ty+1+dl,1,len,L.s[0]);
+  R(cx+11,ty+1+dr,4,len,L.s[1]); R(cx+13,ty+1+dr,2,len,L.s[0]);
+  if(len>=10){R(cx-15,ty+11+dl,4,3,SK2);R(cx-15,ty+13+dl,4,1,SK1);R(cx+11,ty+11+dr,4,3,SK2);R(cx+13,ty+11+dr,2,3,SK1);}
+}
+function headFront(cx,hy,L,blink){
+  R(cx-16,hy-1,3,5,SK2); P(cx-15,hy+1,SK1); R(cx+13,hy-1,3,5,SK1);
+  ellF(cx,hy,14,13,(dx,dy)=>dx>0.62?SK1:(dy>0.86?SK1:SK2));
+  const bang=[2,3,4,5,5,4,3,4,5,5,4,3,3,4,5,5,4,3,4,5,5,4,3,3,4,5,4,3,2,2,2];
+  const lim=x=>hy-8+(bang[x-(cx-15)]||0);
+  ellF(cx,hy-3,15.6,13.2,(dx,dy,x,y)=>{
+    const side=Math.abs(x-cx+0.5)>=11.5;
+    if(y<=lim(x)||(side&&y<=hy+(L.long?2:3))) return hairK(dx,dy,L);
+    return -1;
+  });
+  for(let x=cx-11;x<cx+11;x++){const y=lim(x)+1;if(GET(x,y)===SK2)P(x,y,SK1);}
+  if(L.long){for(let x=cx-16;x<cx-11;x++)for(let y=hy;y<hy+16-(x===cx-16?3:0);y++)P(x,y,x===cx-12?L.h[0]:L.h[1]);for(let x=cx+11;x<cx+16;x++)for(let y=hy;y<hy+16-(x===cx+15?3:0);y++)P(x,y,L.h[0]);}
+  if(blink){R(cx-7,hy+2,3,1,O);R(cx+4,hy+2,3,1,O);}
+  else{
+    R(cx-7,hy,3,4,O); R(cx+4,hy,3,4,O);
+    P(cx-7,hy,WH); P(cx+4,hy,WH); P(cx-5,hy+3,K1); P(cx+6,hy+3,K1);
+  }
+  P(cx-10,hy+5,T2); P(cx-8,hy+5,T2); P(cx+7,hy+5,T2); P(cx+9,hy+5,T2);
+  P(cx-2,hy+7,R1); P(cx+1,hy+7,R1); R(cx-1,hy+8,2,1,R1);
+}
+function headBack(cx,hy,L){
+  R(cx-16,hy,3,5,SK1); R(cx+13,hy,3,5,SK1);
+  ellF(cx,hy-2,15.6,14.6,(dx,dy)=>hairK(dx,dy,L));
+  for(const sx of [-6,1,7]) for(let y=hy+3;y<hy+12;y++){if(GET(cx+sx,y)===L.h[1])P(cx+sx,y,L.h[0]);}
+  if(L.long){
+    for(let x=cx-12;x<cx+12;x++){const bot=hy+20-((x+30)%3);for(let y=hy+8;y<bot;y++)P(x,y,x>=cx+6?L.h[0]:L.h[1]);}
+    for(const sx of [-5,0,5]) for(let y=hy+12;y<hy+18;y++) P(cx+sx,y,L.h[0]);
+  }
+}
+// pose: 'front' | 'back' | 'walkF' | 'walkB' | 'sit'
+function drawPerson(cx,fy,pose,fr,L){
+  fr=fr||0;
+  const walking=pose==='walkF'||pose==='walkB';
+  const back=pose==='back'||pose==='walkB'||pose==='sit';
+  const bob=walking&&(fr===0||fr===2)?-1:0;
+  begin();
+  if(pose!=='sit') legs(cx,fy,L,fr,walking);
+  const ty=fy-27+bob, hy=fy-42+bob;
+  if(back&&L.long&&pose!=='sit'){}
+  if(pose==='sit'){ torso(cx,ty,L,true); arms(cx,ty,L,fr?-1:0,fr?0:-1,7); }
+  else{
+    torso(cx,ty,L,back);
+    const sw=walking?(fr===0?1:(fr===2?-1:0)):0;
+    arms(cx,ty,L,sw,-sw);
+  }
+  R(cx-3,ty-3,6,3,SK1);
+  if(back) headBack(cx,hy,L); else headFront(cx,hy,L,pose==='front'&&fr===1);
+  end();
+}
+function drawSitter(cx,fy,fr,L){
+  drawOfficeChair(cx,fy,'base');
+  drawPerson(cx,fy-7,'sit',fr,L);
+  drawOfficeChair(cx,fy,'back');
+}
+
+/* ---------- 그림자 / 불빛 (색 번호 바꿔 끼우기) ---------- */
+function shadowEll(cx,cy,rx,ry){
+  for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){
+    const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry,d=dx*dx+dy*dy;
+    if(d<=0.45||(d<=1&&((x+y)&1))) SH(x,y);
+  }
+}
+function shadowBox(u,v,du,dv){
+  const [xa,ya]=at(u,v);
+  cols(xa,ya,Math.round(du*16),Math.round(dv*16),(x,y0,y1)=>{for(let y=y0;y<y1+3;y++) if(((x+y)&1)||y<y1) SH(x,y);});
+}
+function lightPool(cx,cy,rx,ry){
+  const d=BUF.d;
+  for(let y=Math.floor(cy-ry*1.3);y<=cy+ry*1.3;y++)for(let x=Math.floor(cx-rx*1.3);x<=cx+rx*1.3;x++){
+    if(x<0||y<0||x>=BW||y>=BH) continue;
+    const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry,q=dx*dx+dy*dy;
+    let on=false;
+    if(q<0.5) on=true; else if(q<1) on=((x+y)&1)===0; else if(q<1.7) on=(x%2===0&&y%2===0);
+    if(on){const i=y*BW+x;if(d[i]!==255)d[i]=LIT[d[i]];}
+  }
+}
+function flipped(fn){const f=FLIP;FLIP=2*OX-1;fn();FLIP=f;}
+
+/* =========================================================
+   장면 조립 — 부품을 뒤에서 앞 순서로 부르기만 한다
+   ========================================================= */
+const SW=608, SHh=448;
+const SCENE=newBuf(SW,SHh);
+let tick=30, tagPos=[0,0];
+function buildScene(){
+  use(SCENE); SCENE.d.fill(255); OX=272; OY=136; FLIP=-1;
+  const fr2=tick&1, fr4=tick%4;
+  drawFloor();
+  drawRug(6.1,3.5,9.6,7.0);
+  drawWalls();
+  // 벽에 붙은 것
+  drawWindow(0,38,52,50,44,1);
+  drawWindow(0,190,52,50,44,2);
+  drawWhiteboard(1,40,96,48,46);
+  drawClock(1,166,88);
+  drawWindow(1,200,52,50,44,3);
+  drawIvyShelf(1,272,84);
+
+  // 걷는 직원 위치 (왕복: 갈 때 뒷모습, 올 때 앞모습)
+  const sp=0.08, n=Math.round(5.8/sp), ph=tick%(2*n), goingBack=ph<n;
+  const wu=goingBack?9.0-ph*sp:3.2+(ph-n)*sp, wv=7.45;
+
+  const objs=[];
+  const add=(k,f,sh)=>objs.push({k,f,sh});
+  // 화분
+  add(1.1,()=>{const [x,y]=at(0.55,0.55);drawPlant(x,y,'big');},()=>{const [x,y]=at(0.55,0.55);shadowEll(x,y,13,5);});
+  add(8.25,()=>{const [x,y]=at(7.75,0.5);drawPlant(x,y,'bush');},()=>{const [x,y]=at(7.75,0.5);shadowEll(x,y,14,5);});
+  add(6.0,()=>{const [x,y]=at(0.5,5.5);drawPlant(x,y,'tall');},()=>{const [x,y]=at(0.5,5.5);shadowEll(x,y,10,4);});
+  add(8.0,()=>{const [x,y]=at(0.55,7.45);drawPlant(x,y,'big');},()=>{const [x,y]=at(0.55,7.45);shadowEll(x,y,13,5);});
+  add(10.9,()=>{const [x,y]=at(9.45,1.45);drawPlant(x,y,'tall');},()=>{const [x,y]=at(9.45,1.45);shadowEll(x,y,10,4);});
+  // 스탠드
+  add(3.65,()=>{const [x,y]=at(0.6,3.05);drawFloorLamp(x,y);},()=>{const [x,y]=at(0.6,3.05);shadowEll(x,y,8,3);});
+  add(12.5,()=>{const [x,y]=at(9.45,3.05);drawFloorLamp(x,y);},()=>{const [x,y]=at(9.45,3.05);shadowEll(x,y,8,3);});
+  // 책장·카운터
+  add(4.5,()=>drawBookshelf(0.04,3.4),()=>shadowBox(0.04,3.4,0.62,1.5));
+  add(9.3,()=>drawCounter(8.35,0.02,fr2),()=>shadowBox(8.35,0.02,1.5,0.7));
+  // 책상 줄 1 (화면이 왼앞)
+  add(5.33,()=>drawDesk(2.6,1.6,{screen:'code',lamp:1,mug:1,plant:0,books:1,fr:fr2}),()=>shadowBox(2.6,1.6,1.5,0.75));
+  add(7.03,()=>drawDesk(4.3,1.6,{screen:'off',plant:1,paper:1,fr:fr2}),()=>shadowBox(4.3,1.6,1.5,0.75));
+  add(6.3,()=>{const [x,y]=at(3.35,2.95);drawSitter(x,y,fr2,LOOKS[0]);tagPos=[x,y-72];},()=>{const [x,y]=at(3.35,2.95);shadowEll(x,y-3,13,5);});
+  add(8.15,()=>{const [x,y]=at(5.15,3.0);drawOfficeChair(x,y,'all');},()=>{const [x,y]=at(5.15,3.0);shadowEll(x,y-3,13,5);});
+  // 책상 줄 2 (좌우 뒤집기 = 화면이 오른앞)
+  add(6.33,()=>flipped(()=>drawDesk(3.7,1.5,{screen:'chart',plant:1,mug:1,fr:fr2})),()=>flipped(()=>shadowBox(3.7,1.5,1.5,0.75)));
+  add(8.03,()=>flipped(()=>drawDesk(5.4,1.5,{screen:'code',lamp:1,paper:1,fr:fr2})),()=>flipped(()=>shadowBox(5.4,1.5,1.5,0.75)));
+  add(7.3,()=>{const [x,y]=at(2.85,4.45);drawOfficeChair(x,y,'all');},()=>{const [x,y]=at(2.85,4.45);shadowEll(x,y-3,13,5);});
+  add(9.0,()=>{const [x,y]=at(2.85,6.15);flipped(()=>drawSitter(2*OX-1-x,y,fr2?0:1,LOOKS[1]));},()=>{const [x,y]=at(2.85,6.15);shadowEll(x,y-3,13,5);});
+  // 서 있는 직원 (앞모습, 가끔 눈 깜빡)
+  add(9.4,()=>{const [x,y]=at(4.7,4.7);drawPerson(x,y,'front',(tick%20===7)?1:0,LOOKS[2]);},()=>{const [x,y]=at(4.7,4.7);shadowEll(x,y-1,11,4);});
+  // 회의 공간
+  const T=[7.8,5.2];
+  add(11.9,()=>drawWoodChair(T[0]-1.1,T[1],0),()=>{const [x,y]=at(T[0]-1.1,T[1]);shadowEll(x,y,11,5);});
+  add(11.95,()=>drawWoodChair(T[0],T[1]-1.1,1),()=>{const [x,y]=at(T[0],T[1]-1.1);shadowEll(x,y,11,5);});
+  add(13.0,()=>drawMeetingTable(T[0],T[1],fr2),()=>{const [x,y]=at(T[0],T[1]);shadowEll(x,y,34,16);});
+  add(14.1,()=>drawWoodChair(T[0]+1.1,T[1],2),()=>{const [x,y]=at(T[0]+1.1,T[1]);shadowEll(x,y,11,5);});
+  add(14.15,()=>drawWoodChair(T[0],T[1]+1.1,3),()=>{const [x,y]=at(T[0],T[1]+1.1);shadowEll(x,y,11,5);});
+  // 걷는 직원
+  add(wu+wv,()=>{const [x,y]=at(wu,wv);drawPerson(x,y,goingBack?'walkB':'walkF',fr4,LOOKS[3]);},()=>{const [x,y]=at(wu,wv);shadowEll(x,y-1,11,4);});
+
+  for(const o of objs) if(o.sh) o.sh();
+  objs.sort((a,b)=>a.k-b.k);
+  for(const o of objs) o.f();
+
+  // 밤 불빛: 나무색 번호를 "불빛 받은 나무색" 번호로 (낮엔 같은 색이라 티 안 남)
+  { const [x,y]=at(0.6,3.05); lightPool(x,y-6,70,34); lightPool(x,y-66,20,14); }
+  { const [x,y]=at(9.45,3.05); lightPool(x,y-6,70,34); lightPool(x,y-66,20,14); }
+  { const [x,y]=at(3.9,1.82); lightPool(x,y-28,30,13); }
+  { const [x,y]=at(1.72,6.72); lightPool(x,y-28,30,13); }
+}
+
+/* ---------- 화면에 칠하기: 같은 색이 이어진 줄을 정수 좌표 fillRect로 ---------- */
+function flush(b,cv,pal,s){
+  const w=b.w,h=b.h;
+  if(cv.width!==w*s||cv.height!==h*s){cv.width=w*s;cv.height=h*s;cv.style.width=(w*s)+'px';cv.style.height=(h*s)+'px';}
+  const ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const d=b.d;
+  for(let y=0;y<h;y++){let x=0;const row=y*w;while(x<w){const k=d[row+x];let e=x+1;while(e<w&&d[row+e]===k)e++;if(k!==255){ctx.fillStyle=pal[k];ctx.fillRect(x*s,y*s,(e-x)*s,s);}x=e;}}
+}
+
+/* ---------- 부품 보기 ---------- */
+const PARTS=[
+  {t:'업무 책상',f:'drawDesk',w:96,h:76,ox:34,oy:50,draw:fr=>drawDesk(0,0,{screen:'code',lamp:1,mug:1,books:1,fr})},
+  {t:'모니터',f:'drawMonitor',w:40,h:44,ox:0,oy:0,draw:fr=>drawMonitor(6,36,'code',fr)},
+  {t:'사무용 의자',f:'drawOfficeChair',w:34,h:40,ox:0,oy:0,draw:()=>drawOfficeChair(17,37,'all')},
+  {t:'회의 의자 (앞·뒤)',f:'drawWoodChair',w:96,h:70,ox:24,oy:12,draw:()=>{drawWoodChair(1,1,1);drawWoodChair(2.2,0.8,3);}},
+  {t:'직원 앞모습',f:'drawPerson',w:36,h:66,ox:0,oy:0,draw:fr=>drawPerson(18,63,'front',0,LOOKS[2])},
+  {t:'직원 뒷모습',f:'drawPerson',w:36,h:66,ox:0,oy:0,draw:()=>drawPerson(18,63,'back',0,LOOKS[3])},
+  {t:'앉아서 타자',f:'drawSitter',w:36,h:66,ox:0,oy:0,draw:fr=>drawSitter(18,63,fr&1,LOOKS[0])},
+  {t:'걷기 4장 (앞)',f:'drawPerson',w:140,h:66,ox:0,oy:0,draw:()=>{for(let i=0;i<4;i++)drawPerson(18+i*34,63,'walkF',i,LOOKS[3]);}},
+  {t:'걷기 4장 (뒤)',f:'drawPerson',w:140,h:66,ox:0,oy:0,draw:()=>{for(let i=0;i<4;i++)drawPerson(18+i*34,63,'walkB',i,LOOKS[3]);}},
+  {t:'직원 꾸미기 (색만 바꿈)',f:'LOOKS',w:140,h:66,ox:0,oy:0,draw:fr=>{LOOKS.forEach((L,i)=>drawPerson(18+i*34,63,'front',0,L));}},
+  {t:'화분 4종',f:'drawPlant',w:120,h:66,ox:0,oy:0,draw:()=>{drawPlant(16,63,'big');drawPlant(45,63,'tall');drawPlant(76,63,'bush');drawPlant(104,63,'small');}},
+  {t:'책장',f:'drawBookshelf',w:72,h:140,ox:52,oy:104,draw:()=>drawBookshelf(0,0)},
+  {t:'카운터 + 커피머신',f:'drawCounter',w:80,h:96,ox:26,oy:58,draw:fr=>drawCounter(0,0,fr)},
+  {t:'회의 탁자',f:'drawMeetingTable',w:90,h:60,ox:45,oy:48,draw:fr=>drawMeetingTable(0,0,fr)},
+  {t:'스탠드 (바닥·책상)',f:'drawFloorLamp',w:50,h:84,ox:0,oy:0,draw:()=>{drawFloorLamp(14,82);drawDeskLamp(36,82);}},
+  {t:'창문 + 커튼',f:'drawWindow',w:104,h:96,ox:-2,oy:118,wall:[1,0,104,30,112],draw:()=>drawWindow(1,22,52,50,44,1)},
+  {t:'화이트보드',f:'drawWhiteboard',w:124,h:112,ox:-2,oy:122,wall:[1,0,124,30,112],draw:()=>drawWhiteboard(1,8,96,48,46)},
+  {t:'벽시계 · 아이비 선반',f:'drawClock',w:90,h:104,ox:-150,oy:40,wall:[1,150,240,60,112],draw:()=>{drawClock(1,164,96);drawIvyShelf(1,186,84);}},
+  {t:'러그',f:'drawRug',w:120,h:66,ox:52,oy:4,draw:()=>drawRug(0,0,1.7,1.4)},
+];
+const PART_FUNCS=['drawFloor','drawRug','drawWalls','drawWindow','drawWhiteboard','drawClock','drawIvyShelf','drawPot','drawPlant','drawBookshelf','drawDesk','drawMonitor','drawKeyboard','drawMug','drawDeskLamp','drawOfficeChair','drawWoodChair','drawMeetingTable','drawFloorLamp','drawCounter','drawPerson','drawSitter'];
+const partEls=[];
+function setupParts(){
+  const box_=document.getElementById('parts');
+  for(const p of PARTS){
+    const el=document.createElement('div'); el.className='part';
+    const cv=document.createElement('canvas'); const b=newBuf(p.w,p.h);
+    el.appendChild(cv);
+    const t=document.createElement('b'); t.textContent=p.t; el.appendChild(t);
+    const s=document.createElement('small'); s.textContent=p.f; el.appendChild(s);
+    box_.appendChild(el);
+    partEls.push({p,cv,b});
+  }
+}
+function drawParts(){
+  for(const {p,cv,b} of partEls){
+    use(b); b.d.fill(255); OX=p.ox; OY=p.oy; FLIP=-1;
+    if(p.wall) drawWallPatch(p.wall[0],p.wall[1],p.wall[2],p.wall[3],p.wall[4]);
+    p.draw(tick);
+    flush(b,cv,curPal(),3);
+  }
+}
+
+/* ---------- 화면 UI ---------- */
+let night=false, scale=2;
+function curPal(){return night?PAL_NIGHT:PAL_DAY;}
+const sceneCv=document.getElementById('scene'), tagEl=document.getElementById('tag');
+function render(){
+  buildScene();
+  flush(SCENE,sceneCv,curPal(),scale);
+  tagEl.style.left=(tagPos[0]*scale)+'px'; tagEl.style.top=(tagPos[1]*scale)+'px';
+  tagEl.style.fontSize=(10+scale)+'px';
+}
+function seg(id,cb){
+  const el=document.getElementById(id);
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v);});
+}
+seg('dn',v=>{night=v==='night';document.getElementById('stage').classList.toggle('night',night);document.getElementById('partsCard').classList.toggle('night-ui',night);render();drawParts();});
+seg('zm',v=>{scale=+v;render();});
+
+function palUI(){
+  const uniq=a=>new Set(a.map(c=>c.toLowerCase())).size;
+  const nd=uniq(PAL_DAY), nn=uniq(PAL_NIGHT);
+  const fill=(id,arr)=>{const el=document.getElementById(id);const seen=new Set();arr.forEach((c,i)=>{if(seen.has(c))return;seen.add(c);const d=document.createElement('div');d.className='sw';d.style.background=c;d.title=PAL[i][0]+' '+c;el.appendChild(d);});};
+  fill('palDay',PAL_DAY); fill('palNight',PAL_NIGHT);
+  document.getElementById('dayCount').textContent='낮 '+nd+'색';
+  document.getElementById('nightCount').textContent='밤 '+nn+'색 (스탠드 갓·전구·불빛 받은 나무색·별이 밤에만 따로 켜짐)';
+  document.getElementById('memoColors').textContent='낮 '+nd+'색, 밤 '+nn+'색.';
+  document.getElementById('memoParts').textContent=PART_FUNCS.length;
+}
+
+setupParts(); palUI(); render(); drawParts();
+setInterval(()=>{tick++;render();if(tick%2===0)drawParts();},200);
+</script>
+</body>
+</html>

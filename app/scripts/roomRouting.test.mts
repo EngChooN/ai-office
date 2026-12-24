@@ -64,13 +64,20 @@ type OfficeT = InstanceType<typeof Office>
 let office: OfficeT
 const runtimes = new Map<string, FakeClaude>()
 let lastRuntime: FakeClaude | null = null
+/** 결재 카드 AI 추정은 가짜로 — 진짜 AI를 부르지 않고, 부른 것은 시험이 끝나기 전에 다 기다린다 (임시 폴더를 지운 뒤 늦게 DB에 쓰지 않게) */
+const effectAsks: Promise<unknown>[] = []
+const effectAsk = () => {
+  const p = Promise.resolve({ text: '{"does":[]}', costUsd: 0, tokensIn: 0, tokensOut: 0 })
+  effectAsks.push(p)
+  return p
+}
 
 beforeEach(() => {
   db.closeDb()
   userData = fs.mkdtempSync(path.join(root, 'ud-'))
   db.openDb()
   runtimes.clear()
-  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true })
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
   office.start()
 })
 const flush = async () => {
@@ -82,6 +89,8 @@ const settle = async () => {
 }
 afterEach(async () => {
   office.stop()
+  // 남은 AI 추정(가짜)과 그 뒤 저장까지 끝낸 다음 정리한다
+  await Promise.allSettled(effectAsks.splice(0))
   await settle()
 })
 
@@ -98,8 +107,10 @@ const reportRooms = (id: string) => reportsOf(id).map((m) => m.room ?? '')
 const inst = (id: string, room: string | undefined, text = '일') => office.instruct(id, text, { kind: 'user', ...(room !== undefined ? { room } : {}) })
 const delegate = (leadId: string, member: string, instruction: string, interrupt?: 'continue') => (office as unknown as { delegateFrom(l: string, m: string, i: string, x?: string): string }).delegateFrom(leadId, member, instruction, interrupt)
 
+// 같은 이름 팀은 createTeam이 거절하므로 부를 때마다 이름을 바꾼다
+let teamSeq = 0
 async function oneTeam() {
-  const team = office.createTeam('프론트', '#888')
+  const team = office.createTeam(`프론트${++teamSeq > 1 ? teamSeq : ''}`, '#888')
   const a = hire('정리드', team.id)
   const b = hire('최팀원', team.id)
   office.updateTeam(team.id, { leadId: a })
@@ -107,7 +118,7 @@ async function oneTeam() {
   return { team, a, b }
 }
 
-test('섞인 턴: 팀원이 팀 방 일을 하다 전체 방 리드의 끼어들기를 받아 한 턴으로 마치면 보고가 두 방에 각각 올라가고, 상태 줄도 방마다 뜬다', async () => {
+test('섞인 턴: 팀원이 팀 방 일을 하다 전체 방 리드의 끼어들기를 받아 한 턴으로 마치면 상태 줄은 방마다 뜨지만 보고는 처음 시킨 팀 방에만 올라간다', async () => {
   const { team, a, b } = await oneTeam()
   inst(b, team.id, '팀 방 일')
   rt(b).init()
@@ -120,7 +131,7 @@ test('섞인 턴: 팀원이 팀 방 일을 하다 전체 방 리드의 끼어들
   rt(b).sdk({ type: 'result', subtype: 'error_during_execution', is_error: true, result: '', num_turns: 1, total_cost_usd: 0, modelUsage: {} })
   rt(b).result('둘 다 끝')
   await settle()
-  assert.deepEqual(reportRooms(b).sort(), ['', team.id].sort())
+  assert.deepEqual(reportRooms(b), [team.id], '리드가 맡긴 몫은 리드에게 따로 돌아간다')
 })
 
 test('섞이지 않은 턴: 전체 방 지시는 소속 팀 방으로 새지 않는다', async () => {
@@ -227,7 +238,7 @@ test('프로젝트 방 일을 하던 팀장이 새 기획안을 올리면: 기�
   inst(a, labRoom, '큰 일')
   rt(a).init()
   await flush()
-  await callTool(a, 'propose_plan', { title: '큰 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '…', assignee: '최팀원' }] })
+  await callTool(a, 'propose_plan', { summary: '요약', why: '까닭', title: '큰 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '…', assignee: '최팀원' }] })
   const plan = snap().tasks.find((x) => x.plan && x.title === '큰 기획')!
   assert.equal(plan.room, labRoom)
   assert.equal(postsOf(a).find((m) => m.plan)?.room, labRoom, '기획안 확인 카드도 그 방')
@@ -254,6 +265,76 @@ test('멈춤 안내는 하던 일의 방에 — 받은 일을 비운 뒤라 소�
   assert.ok(posts.every((m) => m.room === labRoom), JSON.stringify(posts.map((m) => [m.room, m.text])))
 })
 
+/** 프로젝트 방 일을 하던 같은 프로젝트 직원이 a(프론트 팀장)에게 도움을 청한다 — a의 소속 방은 프론트 팀 방 */
+async function helpAsked() {
+  const { team, a, b } = await oneTeam()
+  const asker = hire('오동료', null)
+  const pl = hire('김리드', null)
+  const lab = office.createLab({ name: '앱', color: '#123', goal: '', cwd: root, leadId: pl, memberIds: [pl, asker, a] })
+  await settle()
+  const labRoom = labRoomId(lab.id)
+  inst(asker, labRoom, '프로젝트 방 일')
+  rt(asker).init()
+  await flush()
+  await callTool(asker, 'request_help', { member: '정리드', request: '이것 좀 봐 주세요' })
+  rt(a).init()
+  await flush()
+  return { team, a, b, labRoom }
+}
+
+test('도움 요청을 거절한 뒤의 글과 답은 요청이 온 프로젝트 방에만 — 줄 선 다른 방 지시의 방으로도 새지 않는다', async () => {
+  const { a, labRoom } = await helpAsked()
+  assert.equal(progress(a)?.room, labRoom)
+  inst(a, '', '전체 방에서 보낸 다음 일')
+  await flush()
+  await callTool(a, 'decline_help', { reason: '맡은 일이 아닙니다' })
+  say(a, '거절하고 이유를 알렸습니다')
+  rt(a).result('거절했습니다')
+  await settle()
+  const posts = postsOf(a)
+  assert.ok(posts.length > 0)
+  assert.ok(posts.every((m) => m.room === labRoom), JSON.stringify(posts.map((m) => [m.room, m.text])))
+})
+
+test('다른 팀 리더의 부탁을 자기 팀원에게 넘기고 기다리는 턴: 같은 답이 소속 팀 방에 한 번 더 올라가지 않는다', async () => {
+  const [one, two] = [await oneTeam(), await oneTeam()]
+  office.updateStaff(two.a, { name: '이리더' })
+  office.updateStaff(two.b, { name: '이팀원' })
+  // 팀을 넘는 부탁은 대표 결재를 거친다
+  const askHelp = async (from: string, member: string) => {
+    const done = callTool(from, 'request_help', { member, request: '이것 좀 봐 주세요' })
+    await settle()
+    for (const x of snap().staff.find((s) => s.id === from)!.approvals) office.decide(x.id, true)
+    await done
+  }
+  inst(one.a, one.team.id, '첫 팀 방 일')
+  rt(one.a).init()
+  await flush()
+  await askHelp(one.a, '이리더')
+  rt(two.a).init()
+  await flush()
+  await askHelp(two.a, '이팀원')
+  assert.equal(progress(two.b)?.room, one.team.id, '넘긴 부탁이 받아들여졌다')
+  say(two.a, '이팀원에게 부탁했습니다')
+  rt(two.a).result('이팀원에게 부탁했습니다')
+  await settle()
+  const same = postsOf(two.a).filter((m) => m.text === '이팀원에게 부탁했습니다')
+  assert.deepEqual(same.map((m) => m.room), [one.team.id])
+})
+
+test('멈춘 뒤 늦게 온 글도 하던 일의 방에', async () => {
+  const { b, labRoom } = await teamInProject()
+  inst(b, labRoom, '프로젝트 방 일')
+  rt(b).init()
+  void office.interrupt(b)
+  await flush()
+  rt(b).result('')
+  await settle()
+  say(b, '멈추기 전에 쓰던 글입니다')
+  await flush()
+  assert.ok(postsOf(b).every((m) => m.room === labRoom))
+})
+
 test('줄 선 지시의 방으로 지금 일의 글이 새지 않는다: 직원 창 지시를 하던 팀장의 위임 글은 프로젝트 방이 아니라 평소 방', async () => {
   const { team, a, labRoom } = await teamInProject()
   inst(a, undefined, '직원 창에서 시킨 일')
@@ -271,7 +352,7 @@ test('줄 선 지시가 있을 때 올린 새 기획 카드는 지금 일의 방
   rt(a).init()
   inst(a, labRoom, '아직 처리하지 않은 프로젝트 일')
   await flush()
-  await callTool(a, 'propose_plan', { title: '현재 일의 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '상세', assignee: '최팀원' }] })
+  await callTool(a, 'propose_plan', { summary: '요약', why: '까닭', title: '현재 일의 기획', spec: '나눠서 진행', subtasks: [{ title: '하위 일', detail: '상세', assignee: '최팀원' }] })
   const plan = snap().tasks.find((x) => x.title === '현재 일의 기획')!
   assert.notEqual(plan.room, labRoom)
   assert.notEqual(postsOf(a).find((m) => m.plan)?.room, labRoom, '기획안 확인 카드도')
@@ -425,4 +506,58 @@ test('중간 글: 다음 글이 앞서 올린 문단을 다시 붙여 쓰면(Cod
   await settle()
   const mine = since(b, from).filter((m) => !m.approval)
   assert.deepEqual(mine.map((m) => [m.text, Boolean(m.isReport)]), [[LONG_A, false], [`${LONG_B}\n\n정리: 끝`, true]])
+})
+
+test('새 회의 결재 안내·매뉴얼 교육 안내는 방금 끝낸 일의 방이 아니라 회의 프로젝트 방 → 소속 방 → 전체 방으로, 늦게 온 글은 그 업무 방에', async () => {
+  const { team, a, b } = await oneTeam()
+  const solo = hire('혼자', null)
+  const side = office.createTeam('딴팀', '#888')
+  await settle()
+  const inside = office as unknown as { lastRoom: Map<string, string>; proposeMeetingPlan(m: unknown, people: unknown[], chair: unknown): string; hired: Map<string, unknown>; labs: Map<string, { id: string; memberIds: string[] }>; postMidReply(id: string, text: string): void; listManuals(): unknown[] }
+  const propose = (chair: string, people: string[]) => {
+    const m = { id: `m-${chair}-${people.length}`, topic: '주제', participantIds: people, chairId: chair, status: 'done', summary: '결론: 진행\n할 일:\n- [할 일] 화면 고치기 (담당: 정리드)', decisions: [], turns: [], createdAt: Date.now() }
+    const id = inside.proposeMeetingPlan(m, people.map((p) => inside.hired.get(p)), inside.hired.get(chair))
+    return db.recentChat(200).findLast((x) => x.plan?.taskId === id)?.room ?? ''
+  }
+  // 딴 팀 방의 일을 끝낸 뒤 — lastRoom은 그 방
+  for (const id of [a, solo]) {
+    inst(id, side.id, '딴 방 일')
+    rt(id).init()
+    rt(id).result('끝')
+  }
+  await settle()
+  assert.deepEqual([a, solo].map((id) => inside.lastRoom.get(id)), [side.id, side.id])
+  assert.equal(propose(a, [a, b]), team.id, '소속 팀 방')
+  assert.equal(propose(solo, [solo]), '', '소속이 없으면 전체 방')
+  const lab = office.createLab({ name: '프로젝트', goal: '', memberIds: [a, solo], leadId: a } as never) as unknown as { id: string } | undefined
+  const labId = lab?.id ?? [...inside.labs.values()].at(-1)!.id
+  assert.equal(propose(a, [a, solo]), labRoomId(labId), '참석자가 모두 한 프로젝트면 그 방')
+  // 매뉴얼 교육
+  inside.listManuals = () => [{ name: 'guide', kind: 'personal' }]
+  office.setEquipment(a, { ...snap().staff.find((s) => s.id === a)!.equipment, skills: [] })
+  office.trainStaff('guide', [a])
+  assert.equal(db.recentChat(200).filter((m) => m.from === a).at(-1)!.room, team.id)
+  // 하던 일의 늦은 글은 그대로 그 방에
+  inside.postMidReply(a, '늦게 온 글')
+  assert.equal(db.recentChat(200).findLast((m) => m.text === '늦게 온 글')?.room, side.id)
+})
+
+test('딴 방 일을 끝낸 뒤 새 일을 취소하거나 오류로 끝나도, 늦게 온 글은 그 새 일의 방에', async () => {
+  for (const how of ['cancel', 'error', 'offline'] as const) {
+    const { team, b } = await oneTeam()
+    const side = office.createTeam(`딴팀-${how}`, '#888')
+    inst(b, side.id, '딴 방 일')
+    rt(b).init()
+    rt(b).result('끝')
+    await settle()
+    inst(b, team.id, '팀 방 일')
+    rt(b).init()
+    const inside = office as unknown as { cancelOrigin(id: string, o: unknown, ok: () => void): Promise<string>; origins: Map<string, unknown[]>; onFailed(id: string, error: string): void }
+    if (how === 'cancel') void inside.cancelOrigin(b, inside.origins.get(b)![0], () => {})
+    else inside.onFailed(b, how === 'error' ? 'boom' : 'getaddrinfo ENOTFOUND api.anthropic.com')
+    await flush()
+    say(b, '늦게 온 글입니다')
+    await flush()
+    assert.deepEqual(since(b, 0).filter((m) => m.text === '늦게 온 글입니다').map((m) => m.room), [team.id], how)
+  }
 })

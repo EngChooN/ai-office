@@ -1,8 +1,8 @@
 import type { Entry } from './index.ts'
 
-// 매뉴얼실 개편: 새 매뉴얼 3갈래(말로 설명·예시·직접)·편집 창 표시 이름·저장할 수 없는 이유·저장 후 쓸 수 있게 하기·빈 화면
+// 매뉴얼·지식 개편: 새 매뉴얼 3갈래(말로 설명·예시·직접)·편집 창 표시 이름·저장할 수 없는 이유·저장 후 쓸 수 있게 하기·빈 화면
 export default {
-  'manualStart.button': { ko: '새 매뉴얼', en: 'New manual', ja: '新しいマニュアル', zh: '新建手册' },
+  'manualStart.button': { ko: '매뉴얼 추가', en: 'Add manual', ja: 'マニュアルを追加', zh: '添加手册' },
   'manualStart.title': { ko: '새 매뉴얼 만들기', en: 'Create a manual', ja: 'マニュアルを作る', zh: '创建手册' },
   'manualStart.hint': { ko: '어떻게 시작할까요?', en: 'How would you like to start?', ja: 'どう始めますか?', zh: '想怎么开始?' },
   'manualStart.back': { ko: '뒤로', en: 'Back', ja: '戻る', zh: '返回' },

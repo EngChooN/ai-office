@@ -1,0 +1,30 @@
+import type { Entry } from './index.ts'
+
+// 매뉴얼·지식 3탭 개편 (시안 docs/design-refresh/knowhow-2026, 추천안·대표 미확인): 머리 설명·서비스 탭·탭별 빈 상태·'매뉴얼 추가' 가져오기 갈래·설정 바로가기
+export default {
+  'knowhow.desc': { ko: '직원에게 일하는 방법과 필요한 정보를 알려 주세요', en: 'Teach your staff how to work and what they need to know', ja: '社員に仕事のやり方と必要な情報を教えましょう', zh: '告诉员工工作方法和所需的信息' },
+  'knowhow.tab.services': { ko: '서비스', en: 'Services', ja: 'サービス', zh: '服务' },
+  'knowhow.add.service': { ko: '서비스 연결', en: 'Connect a service', ja: 'サービスを連携', zh: '连接服务' },
+  'knowhow.empty.examples': { ko: '이런 걸 넣어 보세요', en: 'Try something like', ja: 'たとえばこんなもの', zh: '可以试试这些' },
+  'knowhow.empty.manuals.title': { ko: '일하는 방법을 알려 주세요', en: 'Show your staff how to work', ja: '仕事のやり方を教えましょう', zh: '告诉员工怎么工作' },
+  'knowhow.empty.manuals.desc': { ko: '매뉴얼을 넣으면 직원이 정해 둔 순서와 방식에 따라 일할 수 있어요.', en: 'Add a manual and your staff will follow the steps and style you set.', ja: 'マニュアルを入れると、社員が決めた手順とやり方で仕事できます。', zh: '添加手册后，员工会按你定好的步骤和方式工作。' },
+  'knowhow.empty.manuals.ex1': { ko: '회의록 정리', en: 'Meeting notes', ja: '議事録の整理', zh: '整理会议记录' },
+  'knowhow.empty.manuals.ex1Desc': { ko: '결정과 할 일을 빠짐없이 정리해요', en: 'Capture every decision and to-do', ja: '決定事項とやることを漏れなくまとめます', zh: '完整整理决定和待办事项' },
+  'knowhow.empty.manuals.ex2': { ko: '업무 인계', en: 'Handover', ja: '業務の引き継ぎ', zh: '工作交接' },
+  'knowhow.empty.manuals.ex2Desc': { ko: '마친 일과 다음 할 일을 같은 형식으로 남겨요', en: "Leave what's done and what's next in the same format", ja: '終えた仕事と次にやることを同じ形式で残します', zh: '用同样的格式记录已完成和接下来的工作' },
+  'knowhow.empty.knowledge.title': { ko: '함께 기억할 내용을 남겨요', en: 'Keep what everyone should remember', ja: 'みんなで覚えておくことを残しましょう', zh: '记下大家需要记住的内容' },
+  'knowhow.empty.knowledge.desc': { ko: '배운 점과 결정, 피드백을 남기면 직원이 다음 일에 참고할 수 있어요.', en: 'Save lessons, decisions and feedback so your staff can use them next time.', ja: '学んだこと・決定・フィードバックを残すと、社員が次の仕事で参考にできます。', zh: '记下经验、决定和反馈，员工下次工作时就能参考。' },
+  'knowhow.empty.knowledge.ex1': { ko: '고객 응대 원칙', en: 'Customer care rules', ja: '顧客対応の原則', zh: '客户接待原则' },
+  'knowhow.empty.knowledge.ex1Desc': { ko: '고객에게 존댓말을 사용해요', en: 'Always speak politely to customers', ja: 'お客様には敬語を使います', zh: '对客户使用敬语' },
+  'knowhow.empty.knowledge.ex2': { ko: '지난 결정', en: 'Past decisions', ja: '過去の決定', zh: '以往的决定' },
+  'knowhow.empty.knowledge.ex2Desc': { ko: '결정한 방향과 이유를 남겨요', en: 'Record the direction you chose and why', ja: '決めた方向と理由を残します', zh: '记下确定的方向和理由' },
+  'knowhow.empty.services.title': { ko: '자주 쓰는 서비스를 연결해요', en: 'Connect the services you use', ja: 'よく使うサービスを連携しましょう', zh: '连接常用的服务' },
+  'knowhow.empty.services.desc': { ko: '서비스를 연결하고 직원에게 사용을 켜 주면 업무에 필요한 정보를 활용할 수 있어요.', en: 'Connect a service and turn it on for your staff, and they can use its information at work.', ja: 'サービスを連携して社員の使用をオンにすると、仕事に必要な情報を活用できます。', zh: '连接服务并为员工开启后，员工就能在工作中使用需要的信息。' },
+  'knowhow.empty.services.ex1': { ko: 'Notion', en: 'Notion', ja: 'Notion', zh: 'Notion' },
+  'knowhow.empty.services.ex1Desc': { ko: '연결한 문서를 업무에 참고해요', en: 'Refer to connected docs at work', ja: '連携した文書を仕事で参考にします', zh: '工作时参考已连接的文档' },
+  'knowhow.empty.services.ex2': { ko: 'Slack', en: 'Slack', ja: 'Slack', zh: 'Slack' },
+  'knowhow.empty.services.ex2Desc': { ko: '연결한 대화와 정보를 활용해요', en: 'Use connected conversations and info', ja: '連携した会話と情報を活用します', zh: '利用已连接的对话和信息' },
+  'knowhow.svc.advNote': { ko: '연결 후 직원 도구 탭에서 직원별로 켜고 끌 수 있어요.', en: "After connecting, turn it on or off for each staff member in their Tools tab.", ja: '連携後、社員のツールタブで社員ごとにオン・オフできます。', zh: '连接后，可在员工的工具标签中为每位员工开启或关闭。' },
+  'knowhow.import.title': { ko: '가져오기', en: 'Import', ja: '取り込む', zh: '导入' },
+  'knowhow.import.desc': { ko: '링크·파일·폴더에서 가져와요', en: 'From a link, file or folder', ja: 'リンク・ファイル・フォルダーから', zh: '从链接、文件或文件夹' },
+} satisfies Record<string, Entry>

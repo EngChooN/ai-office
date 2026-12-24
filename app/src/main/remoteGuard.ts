@@ -1,6 +1,6 @@
 import os from 'node:os'
 import path from 'node:path'
-import { UI_MODES, UI_THEME_IDS } from '../shared/uiTheme.ts'
+import { UI_MODES, UI_SKINS } from '../shared/uiTheme.ts'
 
 // 원격(휴대폰) 호출 중 S 분류(PC 파일·명령에 영향)의 인자 제한 — v2의 허용 필드(V2_FIELDS)가 위험 필드를 뺀 뒤, 빠진 값을 안전한 값으로 채운다
 
@@ -27,7 +27,7 @@ export function restrictRemoteArgs(method: string, args: unknown[], ctx: RemoteG
     // 새 랩: 작업 폴더는 비워 둔다 (폴더는 PC에서 정한다)
     case 'createLab':
       return patchAt(0, { cwd: null })
-    // 화면 모드·색 테마: 휴대폰에서도 바꾼다 — 모르는 값은 버린다 (PC 저장값이 깨지지 않게)
+    // 화면 모드: 휴대폰에서도 바꾼다 — 모르는 값은 버린다 (PC 저장값이 깨지지 않게). 옛 앱이 보낸 색 테마(uiTheme)도 조용히 버린다
     case 'updateSettings':
       return args.map((v, n) => (n === 0 && isObject(v) ? dropBadUi(v) : v))
     default:
@@ -38,14 +38,10 @@ export function restrictRemoteArgs(method: string, args: unknown[], ctx: RemoteG
 function dropBadUi(patch: Record<string, unknown>) {
   const out = { ...patch }
   if (Object.hasOwn(out, 'uiMode') && !(UI_MODES as unknown[]).includes(out.uiMode)) delete out.uiMode
-  if (Object.hasOwn(out, 'uiTheme') && !(UI_THEME_IDS as unknown[]).includes(out.uiTheme)) delete out.uiTheme
+  if (Object.hasOwn(out, 'uiSkin') && !(UI_SKINS as unknown[]).includes(out.uiSkin)) delete out.uiSkin
+  delete out.uiTheme
   return out
 }
-
-/** 원격에서 자동결재는 끄기와 '지금부터 N시간'(최대 12시간, 저절로 꺼짐)만 — 매일 반복하는 시간대는 PC에서만 */
-export const REMOTE_AUTO_MAX_HOURS = 12
-export const isRemoteAutoAllowed = (plan: { mode: string; hours?: number }) =>
-  plan.mode === 'off' || (plan.mode === 'hours' && typeof plan.hours === 'number' && Number.isFinite(plan.hours) && plan.hours > 0 && plan.hours <= REMOTE_AUTO_MAX_HOURS)
 
 /** "앞으로 항상 승인" 규칙을 원격에서 만들 수 없는 도구 (Bash — 한 번 누른 승인이 모든 명령 허가가 되지 않게) */
 export const isRemoteRuleBlocked = (toolName: string) => /^bash$/i.test(toolName.trim())
@@ -64,9 +60,9 @@ export const isRemoteManualScopeAllowed = (scope: string, previousScope?: string
 export const isRemoteManualDeleteAllowed = (scope: string) => scope === 'project'
 
 /** 원격(휴대폰)에서 바꿀 수 없는 설정 필드 — v2 허용 필드와 비서 카드 실행이 같이 쓴다 */
-// 화면 모드(uiMode)·색 테마(uiTheme)는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다(폰에서 바꾸면 PC 화면도 바뀐다)
+// 화면 모드(uiMode)·화면 테마(uiSkin)는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다(폰에서 바꾸면 PC 화면도 바뀐다)
 // 로그인 시 자동 실행·메뉴 막대는 PC 앱 자체 설정이라 PC에서만
-export const REMOTE_BLOCKED_SETTINGS = ['isStaffCaptureOn', 'sharedBrowserLogin', 'isDeskPetOn', 'deskPetSize', 'deskPetOpacity', 'defaultCwd', 'isTrayOn', 'launchAtLogin'] as const
+export const REMOTE_BLOCKED_SETTINGS = ['isStaffCaptureOn', 'sharedBrowserLogin', 'isDeskPetOn', 'deskPetSize', 'deskPetOpacity', 'defaultCwd', 'isTrayOn', 'launchAtLogin', 'connectGuide', 'isKeepAwakeOn', 'company'] as const
 
 /** 원격(휴대폰)에서는 카드를 만들 때도, PC에서 만든 카드를 [실행]할 때도 막는 동작 — PC 앞에서만 (v2에서도 PC 전용 P) */
 export const REMOTE_BLOCKED_METHODS = ['openFoundFile'] as const

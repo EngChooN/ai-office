@@ -1,0 +1,2 @@
+{"2-wall": {"scene": "wall-scene.png", "k": 8, "ox": -23, "oy": 60, "fill": [[0, "#f3ead9"], [1, "#e6d6bd"]], "dim": ["#ffffff", 50]},
+ "3-floor": {"scene": "floor-scene.png", "k": 5, "ox": 12, "oy": 90, "fill": [[0, "#f3ead9"], [1, "#e6d6bd"]], "dim": ["#ffffff", 50]}}

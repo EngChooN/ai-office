@@ -31,6 +31,8 @@ export interface HubDeps {
   showLocal(): void
   /** 원격 창을 숨긴 채로 만든다. 파티션은 창마다 따로 (이 PC의 localStorage와 섞이지 않게) */
   create(workspaceId: string, partition: string, onClosed: () => void): HubWindow
+  /** 보고 있는 PC가 바뀔 때마다 (이 PC 'self' 또는 워크스페이스 id) — 바탕화면 비서가 따라 바꾼다 */
+  onCurrent?(target: 'self' | string): void
 }
 
 export const partitionOf = (workspaceId: string) => `persist:ws-${workspaceId}`
@@ -38,6 +40,11 @@ export const partitionOf = (workspaceId: string) => `persist:ws-${workspaceId}`
 export function createWindowHub(deps: HubDeps) {
   const windows = new Map<string, HubWindow>()
   let current: 'self' | string = 'self'
+  const setCurrent = (target: 'self' | string) => {
+    if (current === target) return
+    current = target
+    deps.onCurrent?.(target)
+  }
 
   const alive = (w: HubWindow | null | undefined): w is HubWindow => !!w && !w.isDestroyed()
   /** 지금 앞에 있는 창 (원격이면 그 창, 아니면 이 PC 창) */
@@ -51,7 +58,7 @@ export function createWindowHub(deps: HubDeps) {
       windows.delete(id)
       // 보던 원격 창을 닫으면 이 PC 창으로 돌아간다
       if (current === id) {
-        current = 'self'
+        setCurrent('self')
         deps.showLocal()
       }
     })
@@ -94,14 +101,14 @@ export function createWindowHub(deps: HubDeps) {
         w.show()
         w.focus()
       }
-      current = target
+      setCurrent(target)
       if (alive(prev) && prev !== front()) prev.hide()
     },
     /** 트레이·알림·바탕화면 비서가 이 PC 창을 띄웠을 때 — 보던 원격 창을 숨기고 이 PC로 돌아온 것으로 친다 (겹쳐 뜨지 않게) */
     localShown() {
       if (current === 'self') return
       const w = windows.get(current)
-      current = 'self'
+      setCurrent('self')
       if (alive(w)) w.hide()
     },
     /** Dock·트레이로 다시 띄울 때 보던 원격 창이 있으면 그 창을 (없으면 false) */
@@ -118,7 +125,7 @@ export function createWindowHub(deps: HubDeps) {
       const w = windows.get(id)
       windows.delete(id)
       if (current === id) {
-        current = 'self'
+        setCurrent('self')
         deps.showLocal()
       }
       if (alive(w)) w.destroy()
@@ -127,7 +134,7 @@ export function createWindowHub(deps: HubDeps) {
     closeAll() {
       const all = [...windows.values()]
       windows.clear()
-      current = 'self'
+      setCurrent('self')
       for (const w of all) if (alive(w)) w.destroy()
     },
     /** 열린 원격 창 (id, 창) */

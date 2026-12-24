@@ -5,6 +5,7 @@
  * 언어 설정은 `Settings.language`('auto' | 'ko' | 'en' | 'ja' | 'zh')에 저장한다. 'auto'면 기기 언어를 따르고, 지원하지 않으면 영어.
  */
 import { DICT, type TKey } from './dict/index.ts'
+import { inflect } from './inflect.ts'
 
 export const LANGS = ['ko', 'en', 'ja', 'zh'] as const
 export type Lang = (typeof LANGS)[number]
@@ -54,7 +55,7 @@ export function fill(text: string, vars?: TVars) {
 /** 현재 언어로 번역. 언어를 직접 주면(예: 직원 안내문) 그 언어로 */
 export function t(key: TKey, vars?: TVars, lang: Lang = current): string {
   const e = DICT[key] as Record<Lang, string> | undefined
-  return fill(e?.[lang] || e?.en || e?.ko || key, vars)
+  return fill(inflect(e?.[lang] || e?.en || e?.ko || key, vars, lang), vars)
 }
 
 /** 숫자 표기 (1,234.5) */
@@ -66,7 +67,7 @@ export const fmtDate = (d: number | Date, opts: Intl.DateTimeFormatOptions = { d
 /** 키를 코드로 만들어 쓰는 곳(가구 이름처럼 id가 키 일부)용. 사전에 없으면 fallback(저장된 원문)을 보여 준다 */
 export function tx(key: string, fallback: string, vars?: TVars, lang: Lang = current): string {
   const e = (DICT as Record<string, Record<Lang, string> | undefined>)[key]
-  return fill(e?.[lang] || fallback, vars)
+  return fill(inflect(e?.[lang] || fallback, vars, lang), vars)
 }
 
 /** 저장해 두고 보일 때 번역하는 글 = 사전 키 + 인자. 인자 안에 또 번역할 글·목록을 넣을 수 있다 (이름·사용자 입력은 그냥 글자로) */

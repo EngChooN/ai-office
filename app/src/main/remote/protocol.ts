@@ -3,6 +3,7 @@
 
 import type { Approval, Staff, StaffQuestion, Task } from '../../shared/types'
 import { canonicalAvatar } from '../../shared/look.ts'
+import { isTypedTextCut } from '../../shared/approvalEffectUi.ts'
 import { workStateOf, cleanTime } from '../../shared/workWait.ts'
 import type { ReReview } from '../../shared/types'
 import { isRemoteVisibleStaff } from './quickHide.ts'
@@ -37,6 +38,11 @@ export type ErrorCode =
   | 'internal_error'
   | 'office_unavailable'
   | 'review_on_pc'
+  | 'blocked'
+  | 'approval_pending'
+  | 'approval_denied'
+  | 'approval_timeout'
+  | 'qr_expired'
 
 const ERROR_STATUS: Record<ErrorCode, number> = {
   invalid_request: 400,
@@ -55,6 +61,13 @@ const ERROR_STATUS: Record<ErrorCode, number> = {
   internal_error: 500,
   office_unavailable: 503,
   review_on_pc: 400,
+  // 받는 사람 미확인·목록 생략·본문 잘림 결재의 승인 (이유는 body.reason). 반려는 받는다
+  blocked: 422,
+  // 새 휴대폰 승인 단계 (PC 앞에서 허락해야 처음 연결된다)
+  approval_pending: 403,
+  approval_denied: 403,
+  approval_timeout: 403,
+  qr_expired: 401,
 }
 
 /** 화면에 그대로 써도 되는 한국어 설명 (토큰·경로·내부 오류 문장은 넣지 않는다) */
@@ -75,6 +88,11 @@ const ERROR_MESSAGE: Record<ErrorCode, string> = {
   internal_error: 'PC에서 문제가 생겼어요',
   office_unavailable: 'PC의 AI Office가 준비 중이에요',
   review_on_pc: '내용이 길어 휴대폰에는 일부만 보였어요. PC에서 전체를 확인해 주세요',
+  blocked: '확인하지 못한 내용이 있어 허락할 수 없어요. 반려하거나 PC에서 확인해 주세요',
+  approval_pending: 'PC에서 연결을 허락해 주세요',
+  approval_denied: 'PC에서 연결을 거절했어요',
+  approval_timeout: 'PC에서 허락하지 않아 연결을 멈췄어요. 새 QR로 다시 연결하세요',
+  qr_expired: 'QR 유효 시간이 지났어요. PC에서 새 QR을 만들어 주세요',
 }
 
 export interface RemoteResponse {
@@ -87,14 +105,17 @@ export function ok(status: number, body: Record<string, unknown>, now: number): 
   return { status, headers: {}, body: { protocolVersion: PROTOCOL_VERSION, serverTime: now, ...body } }
 }
 
-export function fail(code: ErrorCode, extra: { retryAt?: number; retryAfterSec?: number; supported?: number[]; allow?: string } = {}): RemoteResponse {
+/** message: 코드별 기본 문장 대신 보낼 문장 — 화면에 그대로 써도 되는 고정 문장만 넘긴다 (오류 원문·경로 금지) */
+export function fail(code: ErrorCode, extra: { retryAt?: number; retryAfterSec?: number; supported?: number[]; allow?: string; expiresAt?: number; reason?: string; message?: string } = {}): RemoteResponse {
   const headers: Record<string, string> = {}
   if (extra.retryAfterSec !== undefined) headers['Retry-After'] = String(extra.retryAfterSec)
   if (extra.allow) headers.Allow = extra.allow
-  const body: Record<string, unknown> = { protocolVersion: PROTOCOL_VERSION, error: code, message: ERROR_MESSAGE[code] }
+  const body: Record<string, unknown> = { protocolVersion: PROTOCOL_VERSION, error: code, message: extra.message ?? ERROR_MESSAGE[code] }
+  if (extra.reason) body.reason = extra.reason
   if (extra.retryAt !== undefined) body.retryAt = extra.retryAt
   if (extra.retryAfterSec !== undefined) body.retryAfterSec = extra.retryAfterSec
   if (extra.supported) body.supported = extra.supported
+  if (extra.expiresAt !== undefined) body.expiresAt = extra.expiresAt
   return { status: ERROR_STATUS[code], headers, body }
 }
 
@@ -196,7 +217,7 @@ export function worksOf(tasks: Task[], reReviews: Record<string, ReReview>, name
 }
 
 /** 대표 확인을 기다리는 기획 카드 */
-const waitingPlans = (tasks: Task[]) => tasks.filter((t) => t.plan?.status === 'waiting' && t.assigneeId)
+const waitingPlans = (tasks: Task[]) => tasks.filter((t) => t.plan?.status === 'waiting' && t.status !== 'done' && t.assigneeId)
 
 // 결정 id는 종류가 섞여도 겹치지 않게 접두어를 붙인다 (앱은 내용을 해석하지 않는다)
 const APPROVAL_PREFIX = 'a.'
@@ -211,16 +232,19 @@ const toQuestion = (q: StaffQuestion) => ({
   multiSelect: q.multiSelect,
 })
 
-/** 결재 요약이 휴대폰에 다 못 보낼 만큼 긴지 — 이런 결재는 원격 승인을 받지 않는다 (반려는 된다) */
-const isLongSummary = (a: Approval) => a.summary.length > SUMMARY_MAX
+/** 휴대폰에 보일 요약 — 브라우저로 보낼 글이 있으면 앞부분만 담긴 요약 대신 전문 */
+const remoteSummary = (a: Approval) => a.sendText || a.summary
+
+/** 휴대폰에서 다 볼 수 없는 결재인지 (길어서 잘리거나, 입력할 짧은 글이 요약 밖으로 밀림) — 원격 승인을 받지 않는다 (반려는 된다). 목록과 승인 처리가 함께 쓴다 */
+const isCutOnRemote = (a: Approval) => remoteSummary(a).length > SUMMARY_MAX || isTypedTextCut(a)
 
 function approvalDecision(a: Approval, staffName: string) {
   const base = {
     id: `${APPROVAL_PREFIX}${a.id}`,
     staffId: a.staffId,
     staffName,
-    summary: clip(a.summary, SUMMARY_MAX),
-    ...(isLongSummary(a) ? { isTruncated: true } : {}),
+    summary: clip(remoteSummary(a), SUMMARY_MAX),
+    ...(isCutOnRemote(a) ? { isTruncated: true } : {}),
     createdAt: a.createdAt,
   }
   return a.questions ? { ...base, kind: 'question' as const, questions: a.questions.map(toQuestion) } : { ...base, kind: 'approval' as const, toolName: a.toolName }
@@ -262,7 +286,7 @@ export function findDecision(id: string, staff: Staff[], tasks: Task[]): (Decisi
     const approvalId = id.slice(APPROVAL_PREFIX.length)
     const a = remoteHired(staff).flatMap((s) => s.approvals).find((x) => x.id === approvalId)
     if (!a) return null
-    return a.questions ? { kind: 'question', approvalId, questions: a.questions } : { kind: 'approval', approvalId, isTruncated: isLongSummary(a) }
+    return a.questions ? { kind: 'question', approvalId, questions: a.questions } : { kind: 'approval', approvalId, isTruncated: isCutOnRemote(a) }
   }
   if (id.startsWith(PLAN_PREFIX)) {
     const taskId = id.slice(PLAN_PREFIX.length)

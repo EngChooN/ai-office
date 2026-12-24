@@ -1,5 +1,9 @@
 import type { AiProvider, InternalAi, ProvidersStatus } from '../../shared/types'
 import type { AiTier } from './types.ts'
+import { codexFamily, splitCodexModels } from '../../shared/modelNames.ts'
+import { codexDots } from './codexPricing.ts'
+
+const modelDots = (m: string) => codexDots(m) ?? 0
 
 // 앱 내부 AI(비서·요약·askOnce)가 쓸 공급자 고르기·Codex 모델 매핑. 프로세스 없이 테스트할 수 있게 순수 함수로 둔다.
 
@@ -22,7 +26,13 @@ const LIGHT_HINT = /luna|mini|nano|spark|lite/i
 export function codexTierModel(tier: AiTier, models: string[], defaultModel: string): string | undefined {
   if (!models.length) return defaultModel || undefined
   if (tier === 'light') return models.find((m) => LIGHT_HINT.test(m)) ?? (defaultModel || models[0])
-  return models.includes(defaultModel) ? defaultModel : models[0]
+  const base = models.includes(defaultModel) ? defaultModel : models[0]
+  // 속 작업(비서·회의 정리)은 화면에서 모델을 고를 수 없다 — 기본 모델이 아주 비싸면(점 4 이상) 지금 세대 Terra → Sol 순으로 낮춘다. 단가를 모르면 기본 그대로
+  if (modelDots(base) >= 4) {
+    const { current } = splitCodexModels(models, defaultModel)
+    return current.find((m) => codexFamily(m) === 'terra') ?? current.find((m) => codexFamily(m) === 'sol') ?? base
+  }
+  return base
 }
 
 /** 한쪽이 못 쓰는 상태(로그아웃·만료·한도)여서 다른 쪽으로 넘겨도 되는 오류인가. 사용자가 끊은 호출은 넘기지 않는다 */

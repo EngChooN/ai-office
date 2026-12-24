@@ -11,6 +11,24 @@ export const RELEASES_API_URL = `https://api.github.com/repos/EngChooN/ai-office
 export const RELEASES_PAGE_URL = 'https://github.com/EngChooN/ai-office/releases'
 /** 앱을 켤 때 한 번 확인한 뒤 이 간격으로 다시 확인한다 (인증 없는 API 한도는 시간당 60회) */
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+
+/** 내려받는 중 진행 상태를 화면에 보내는 최소 간격 (너무 잦은 IPC를 막는다) */
+export const DOWNLOAD_PROGRESS_INTERVAL_MS = 250
+
+/** 내려받기 진행을 지금 알릴지: 처음·끝은 바로, 그 사이는 간격이 지났을 때만 */
+export function shouldReportProgress(lastAt: number | null, now: number, received: number, total: number | null): boolean {
+  if (lastAt === null) return true
+  if (total !== null && received >= total) return true
+  return now - lastAt >= DOWNLOAD_PROGRESS_INTERVAL_MS
+}
+
+/** 받은 바이트 → 비율 0~100 (전체 크기를 모르면 null) */
+export function progressPct(received: number, total: number | null): number | null {
+  if (!total || total <= 0) return null
+  return Math.min(100, Math.floor((received * 100) / total))
+}
+
+export const IDLE_INSTALL: InstallStatus = { phase: 'idle', progress: null, receivedBytes: null, totalBytes: null, installError: null, isCanceled: false }
 /** 창 포커스·잠자기에서 깨어날 때는 마지막 확인 뒤 이만큼 지났을 때만 다시 확인한다 */
 export const UPDATE_RECHECK_GAP_MS = 30 * 60 * 1000
 
@@ -56,11 +74,17 @@ export interface ReleaseInfo {
   pageUrl: string
 }
 
-/** 앱 안 설치 진행 상태. idle: 안 함 · downloading: 내려받는 중 · preparing: 검사 중 · failed: 실패 (이유는 installError) */
+/** 앱 안 설치 진행 상태. idle: 안 함(취소 뒤 포함 — isCanceled) · downloading: 내려받는 중 · preparing: 검사 중 · failed: 실패 (이유는 installError) */
 export interface InstallStatus {
   phase: 'idle' | 'downloading' | 'preparing' | 'failed'
   /** 내려받은 비율 0~100 (모르면 null) */
   progress: number | null
+  /** 지금까지 받은 바이트 (내려받기 전·안 함이면 null). 갱신은 DOWNLOAD_PROGRESS_INTERVAL_MS 간격 */
+  receivedBytes: number | null
+  /** 설치 파일 전체 크기 (모르면 null) — 남은 시간 계산용 */
+  totalBytes: number | null
+  /** 사용자가 [취소]로 멈춰서 idle로 돌아왔는지 (실패 installError와 따로). 다시 설치를 시작하면 false */
+  isCanceled: boolean
   /** download: 내려받기 실패 · verify: 파일 검사(크기·sha256) 불일치 · prepare: 설치 파일을 풀거나 버전을 확인하지 못함 */
   installError: 'download' | 'verify' | 'prepare' | null
 }
@@ -99,6 +123,8 @@ export interface OfficeUpdateApi {
   download(): Promise<void>
   /** 앱 안에서 내려받아 검사한 뒤 앱을 다시 열며 바꾼다. 성공하면 앱이 꺼진다 */
   install(): Promise<UpdateStatus>
+  /** 진행 중인 앱 안 설치(내려받기·검사)를 멈추고 임시 파일을 지운다. install은 phase 'idle' + isCanceled true로 돌아간다. 진행 중이 아니면 그대로 */
+  cancelInstall(): Promise<UpdateStatus>
   skip(version: string): Promise<UpdateStatus>
   onStatus(cb: (status: UpdateStatus) => void): () => void
 }

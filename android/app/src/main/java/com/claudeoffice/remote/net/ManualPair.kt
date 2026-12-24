@@ -46,6 +46,32 @@ fun isPairHostAllowed(raw: String): Boolean {
     return TS_NET.matches(host)
 }
 
+/** 연결 실패 안내를 장소별로 가르기 (시안 5번 폰): 넣은 주소가 어느 길인지. 모르면 둘 다 안내한다 */
+enum class PairPlace { TAILSCALE, WIFI, UNKNOWN }
+
+/** 주소 칸 글(포트가 붙어 있어도 됨)로 장소를 고른다: 100.64/10·*.ts.net → 밖에서(Tailscale), 사설 IPv4 → 같은 와이파이 */
+fun pairPlaceOf(hostText: String): PairPlace {
+    val host = resolvePairAddress(hostText, "").first
+    return when {
+        isTailscaleIpv4(host) || TS_NET.matches(host) -> PairPlace.TAILSCALE
+        isPrivateIpv4(host) -> PairPlace.WIFI
+        else -> PairPlace.UNKNOWN
+    }
+}
+
+private val HOST_PORT = Regex("^([^:]+):(\\d{1,5})$")
+
+/**
+ * 주소 칸과 포트 칸에서 실제 주소·포트를 정한다. PC는 '100.x.x.x:47900'처럼 포트까지 붙여 보여 주므로 나눠서 쓴다.
+ * 포트 칸을 채웠으면 그 값이 우선이고, 둘 다 없으면 기본 포트다. 허용 주소인지는 checkPairInput이 나눈 주소로 본다
+ */
+fun resolvePairAddress(hostText: String, portText: String): Pair<String, Int> {
+    val raw = hostText.trim().lowercase()
+    val m = HOST_PORT.matchEntire(raw)
+    val port = portText.trim().ifEmpty { m?.groupValues?.get(2) ?: DEFAULT_PORT.toString() }
+    return (m?.groupValues?.get(1) ?: raw) to (port.toIntOrNull() ?: 0)
+}
+
 /** 입력 정규화 (설계서 1-4): 공백·하이픈 제거 → 대문자 → O→0, I·L→1. 12글자 Crockford base32가 아니면 null */
 fun normalizePairCode(raw: String): String? {
     val c = raw.filter { it != '-' && !it.isWhitespace() }.uppercase()

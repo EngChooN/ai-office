@@ -1,0 +1,54 @@
+
+/* ===== 사이드바 애플식 시안 (시안 갈래 feature/sidebar-apple-mockup 전용 — 메인에 넣지 않음) =====
+   줄 규격은 Finder 실측(사이드바 크기 '보통', 12-14 리더 측정): 줄 32 · 선택 막대 높이 32·모서리 10·좌우 10 · 글자 13(검수 12-14: 시안은 14) · 아이콘 약 19 · 아이콘↔글자 약 8.5 · 묶음 제목 11 회색 */
+:root {
+  --sb-sel: rgba(0, 0, 0, .085);
+  --sb-count: #5E5E62; /* 검수 #6E6E73 → 선택 줄 위 대비 3.7이라 4.5 넘게 조금 진하게 */
+  --sb-title: #8A8A8E;
+}
+:root[data-mode='dark'] {
+  --sb-sel: rgba(255, 255, 255, .12);
+  --sb-count: #ADADB5; /* 검수 #A1A1AA → 선택 줄 위 대비 4.0이라 4.5 넘게 조금 밝게 */
+  --sb-title: #8E8E93;
+}
+nav.sidebar { padding-inline: 10px; }
+nav.sidebar .overflow-y-auto,
+nav.sidebar .overflow-y-auto .flex-col { gap: 0; }
+/* 메뉴 줄: 32 높이, 작은 둥근 사각형 선택 */
+nav.sidebar :is([data-tour^='nav-'], #sidebar-more-menu > button) {
+  min-height: 32px;
+  height: 32px;
+  gap: 8px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 14px; /* 이디자 검수: 13 → 14 */
+  font-weight: 400;
+}
+nav.sidebar [data-tour^='nav-'] > svg { width: 19px; height: 19px; stroke-width: 1.7; }
+nav.sidebar :is([data-tour^='nav-'], #sidebar-more-menu > button):hover { background: color-mix(in srgb, var(--sb-sel) 55%, transparent); }
+nav.sidebar :is([data-tour^='nav-'], #sidebar-more-menu > button)[aria-current='page'] {
+  background: var(--sb-sel) !important;
+  box-shadow: none !important;
+  color: var(--text) !important; /* Finder: 고른 줄도 글자는 기본색, 아이콘만 강조색 */
+  font-weight: 600;
+}
+/* 보조 메뉴(아이콘 없음): 글자를 주 메뉴 글자 줄에 맞춘다 (8 + 19 + 8) */
+nav.sidebar #sidebar-more-menu > button { padding-inline-start: 35px; }
+/* 숫자: 파란 동그라미 대신 오른쪽 회색 숫자 */
+nav.sidebar [data-nav-badge] {
+  background: none !important;
+  color: var(--sb-count) !important;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+/* 찾기 칸: 줄 높이에 맞춰 낮게, 모서리 작게 */
+nav.sidebar > button:first-of-type { height: 28px; border-radius: 8px; font-size: 14px; margin-bottom: 6px; }
+/* 1024 폭: 찾기 칸 글자가 '…'로 잘리지 않게 ⌘K 표시를 빼고 안쪽 여백을 줄인다 (⌘K는 이름표에 그대로) */
+@media (max-width: 1399px) {
+  nav.sidebar > button:first-of-type { padding-inline: 8px; gap: 6px; }
+  nav.sidebar > button:first-of-type > span:last-child { display: none; }
+}

@@ -75,6 +75,13 @@ test('응답자: 디자이너·고객 응대·마케터는 일 낱말로도 고�
   assert.equal(pickResponder('신규 기능 홍보 문구랑 광고 계획', c), 'mk')
 })
 
+test('응답자: 심부름 직원은 심부름 낱말로 고르고, 흔한 말 "직원"만으로는 고르지 않는다', () => {
+  const c = [cand('lead', '팀장', 'idle', false, true), cand('er', '심부름 직원'), cand('qa', 'QA')]
+  assert.equal(pickResponder('이어폰 최저가 찾아 줘', c), 'er')
+  assert.equal(pickResponder('심부름 하나 부탁해', c), 'er')
+  assert.equal(pickResponder('직원 소개 글 써 줘', c), 'lead')
+})
+
 test('응답자: 맞는 직무가 없으면 리드(leadId 기준, 직무 이름과 무관), 그다음 한가한 직원', () => {
   assert.equal(pickResponder('오늘 점심 뭐 먹지', [cand('fe', '프론트엔드 개발자'), cand('lead', '프론트엔드 리드', 'working', false, true)]), 'lead')
   assert.equal(pickResponder('오늘 점심 뭐 먹지', [cand('title', '팀장'), cand('lead', '리서처', 'working', false, true)]), 'lead')

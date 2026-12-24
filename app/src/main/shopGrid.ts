@@ -115,23 +115,67 @@ export function storeItem(shop: ShopState, uid: string): ShopState {
 /**
  * 평면·회의실이 바뀐 뒤 바닥 밖이거나 고정 칸(회의실·계단·출입구)에 걸린 가구를 grid에서 뺀다 (office-iso-spaces.md 3-2절).
  * 서랍 개수는 owned − grid라 따로 더하지 않아도 서랍으로 돌아간다. 같은 입력이면 같은 결과(멱등), 뺀 가구를 돌려준다.
+ * 비워 둘 통로(정문 매트 칸·밖에 붙은 방 복도와 입구 안팎, place.ts passage)에만 걸린 가구는 빼지 않고 가까운 빈칸으로 비킨다(moved) — 놓을 곳이 없을 때만 서랍으로.
  * 겹침·길 막힘은 놓을 때 검사한 것이라 보지 않는다. 층이 없어진 가구(floor > floors)도 뺀다
  */
-export function settleGrid(shop: ShopState, level: number): { shop: ShopState; removed: GridItem[] } {
+export function settleGrid(shop: ShopState, level: number): { shop: ShopState; removed: GridItem[]; moved: GridItem[] } {
   const floors = isoLevelOf(level).floors
-  const fixedByFloor = new Map<number, Set<number>>()
-  const isStuck = (g: GridItem) => {
-    if (g.floor < 1 || g.floor > floors) return true
-    const room = roomOf(level, g.floor)
-    if (cellsOf(g).some((c) => !isInside(room, c.gx, c.gy))) return true
-    if (spotsOf(g).some((s) => !isInside(room, s.gx, s.gy))) return true
-    let keys = fixedByFloor.get(g.floor)
-    if (!keys) fixedByFloor.set(g.floor, (keys = new Set(fixedTiles(level, g.floor).map((t) => cellKey(room, t.gx, t.gy)))))
-    return cellsOf(g).some((c) => keys.has(cellKey(room, c.gx, c.gy)))
+  const fixedByFloor = new Map<number, Map<number, string>>()
+  const fixedOf = (floor: number) => {
+    let keys = fixedByFloor.get(floor)
+    if (!keys) {
+      const room = roomOf(level, floor)
+      fixedByFloor.set(floor, (keys = new Map(fixedTiles(level, floor).map((t) => [cellKey(room, t.gx, t.gy), t.kind]))))
+    }
+    return keys
   }
-  const removed = shop.grid.filter(isStuck)
-  if (!removed.length) return { shop, removed }
-  return { shop: { ...shop, grid: shop.grid.filter((g) => !removed.includes(g)) }, removed }
+  /** 걸린 고정 칸 종류들 (바닥 밖이면 'out') */
+  const stuckOn = (g: GridItem): Set<string> => {
+    if (g.floor < 1 || g.floor > floors) return new Set(['out'])
+    const room = roomOf(level, g.floor)
+    if (cellsOf(g).some((c) => !isInside(room, c.gx, c.gy))) return new Set(['out'])
+    if (spotsOf(g).some((s) => !isInside(room, s.gx, s.gy))) return new Set(['out'])
+    const keys = fixedOf(g.floor)
+    return new Set(cellsOf(g).flatMap((c) => keys.get(cellKey(room, c.gx, c.gy)) ?? []))
+  }
+  const stuck = shop.grid.map((g) => ({ g, on: stuckOn(g) })).filter((x) => x.on.size)
+  if (!stuck.length) return { shop, removed: [], moved: [] }
+  let grid = shop.grid.filter((g) => !stuck.some((x) => x.g === g))
+  const removed: GridItem[] = []
+  const moved: GridItem[] = []
+  for (const { g, on } of stuck) {
+    const to = on.size === 1 && on.has('passage') ? nearestFreePose(level, grid, g) : null
+    if (to) {
+      grid = [...grid, to]
+      moved.push(to)
+    } else removed.push(g)
+  }
+  return { shop: { ...shop, grid }, removed, moved }
+}
+
+/**
+ * 놓기 검사를 통과하는 가장 가까운 자리 (마름모 거리 순). 방향은 지금 방향 먼저, 그다음 r0·r3.
+ * 먼저 통로에 붙지 않는 자리(통로 칸과 한 칸 띄움)에서 찾고, 없으면 붙어서라도 — 비킨 가구가 입구 바로 앞을 다시 막지 않게
+ */
+function nearestFreePose(level: number, items: readonly GridItem[], g: GridItem): GridItem | null {
+  const room = roomOf(level, g.floor)
+  const state: FloorState = { level, floor: g.floor, items }
+  const rots = [...new Set<Rot>([g.rot, 0, 3])]
+  const maxD = room.cols + room.rows - (room.x0 ?? 0) - (room.y0 ?? 0)
+  const passage = fixedTiles(level, g.floor).filter((t) => t.kind === 'passage')
+  const nearPassage = (c: { gx: number; gy: number }) => passage.some((t) => Math.abs(t.gx - c.gx) <= 1 && Math.abs(t.gy - c.gy) <= 1)
+  for (const isLoose of [false, true])
+    for (let d = 1; d <= maxD; d++)
+      for (let dy = -d; dy <= d; dy++) {
+        const rest = d - Math.abs(dy)
+        for (const dx of rest ? [-rest, rest] : [0])
+          for (const rot of rots) {
+            const pose = { itemId: g.itemId, gx: g.gx + dx, gy: g.gy + dy, rot }
+            if (!isLoose && [...cellsOf(pose), ...spotsOf(pose)].some(nearPassage)) continue
+            if (canPlace(state, pose).ok) return { ...g, gx: pose.gx, gy: pose.gy, rot }
+          }
+      }
+  return null
 }
 
 /**

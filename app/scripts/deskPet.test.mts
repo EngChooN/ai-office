@@ -27,9 +27,14 @@ import {
   petCharRect,
   petAnswer,
   petDecide,
+  petBlockedOf,
+  APPROVAL_BLOCK_MESSAGE,
+  isPetBlocked,
   petSkipQuestion,
   PET_QUESTION_LIMIT,
   petLayout,
+  PET_IDLE_ANIM,
+  idleBlinkGap,
   petOpacity,
   petSize,
   pickBubble,
@@ -89,6 +94,16 @@ test('펼침 창: 화면 안·여백 12px 안에 들어가고, 낮은 화면이�
   assert.equal(placePanel({ x: 1100, y: 100, ...PET_SIZE }, low).height, 400 - SCREEN_MARGIN * 2)
 })
 
+test('펼침 창: 내용 높이에 맞추되 최소~최대 안, 화면이 낮으면 더 줄인다', () => {
+  const pet = { x: 1100, y: 600, ...PET_SIZE }
+  assert.equal(placePanel(pet, AREA, 640).height, 640)
+  assert.equal(placePanel(pet, AREA, 100).height, PANEL_SIZE.minHeight)
+  assert.equal(placePanel(pet, AREA, 2000).height, PANEL_SIZE.maxHeight)
+  assert.equal(placePanel(pet, AREA).height, PANEL_SIZE.maxHeight)
+  const low = { x: 0, y: 0, width: 1440, height: 400 }
+  assert.equal(placePanel({ x: 1100, y: 100, ...PET_SIZE }, low, 700).height, 400 - SCREEN_MARGIN * 2)
+})
+
 test('펼침 창: 좁은 화면(양옆 모두 400px이 안 남음)에서도 화면 안에 들어간다', () => {
   const narrow = { x: 0, y: 0, width: 700, height: 600 }
   for (const x of [0, 250, 300, 628]) {
@@ -142,6 +157,36 @@ test('결재 중복: 같은 결재를 동시에 두 번 누르면 한 번만 처
   // 끝난 뒤 다시 누르면 이미 처리됨 — 처리 함수를 부르지 않는다
   assert.equal(await petDecide(deps, 'a1', false), 'already')
   assert.deepEqual(calls, ['a1'])
+})
+
+test('결재 막힘: 막힌 허락(BlockedError·원격 422)은 already가 아니라 blocked+까닭, 결재는 대기 유지, 처리 중 표시는 풀림', async () => {
+  const pending = [approval('a1')]
+  const inFlight = new InFlight()
+  const local = Object.assign(new Error('받는 사람을 확인하지 못해 허락할 수 없어요.'), { code: 'blocked', reason: 'recipient_unknown' })
+  const r1 = await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw local } }, 'a1', true)
+  assert.ok(isPetBlocked(r1))
+  assert.deepEqual(r1, { kind: 'blocked', reason: 'recipient_unknown', message: '받는 사람을 확인하지 못해 허락할 수 없어요.' })
+  // 원격: 던져진 값이 일반 객체 {status,code,reason,message}, 문구가 비면 까닭 코드별 한국어 문구
+  const remote = { status: 422, code: 'blocked', reason: 'detail_truncated', message: '' }
+  const r2 = await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject(remote) }, 'a1', true)
+  assert.deepEqual(r2, { kind: 'blocked', reason: 'detail_truncated', message: APPROVAL_BLOCK_MESSAGE.detail_truncated })
+  assert.equal(pending.length, 1)
+  // 막힌 뒤에도 다시 누를 수 있다 (busy로 남지 않음)
+  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => true }, 'a1', true), 'done')
+  // 막힘은 못 한 것이라 걱정 표정, 이미 처리됨은 표정 없음
+  assert.equal(outcomeFace(r1), 'worried')
+  assert.equal(outcomeFace('already'), null)
+  // 막힘이 아닌 오류는 그대로 던진다, 막힘 모양이 아니면 null
+  await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw new Error('boom') } }, 'a1', true), /boom/)
+  assert.equal(petBlockedOf(new Error('x')), null)
+  assert.equal(petBlockedOf({ code: 'blocked' }), null)
+  // 원격 409 already_decided(workspaceLinks의 failOf 모양)는 일반 실패가 아니라 이미 처리됨
+  const gone = { status: 409, code: 'already_decided', message: '이미 처리됐어요' }
+  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject(gone) }, 'a1', true), 'already')
+  // 409라도 다른 까닭(in_progress 등)은 그대로 던진다
+  await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject({ status: 409, code: 'in_progress', message: '' }) }, 'a1', true))
+  // 정상(true)·진짜 이미 처리(false)는 기존대로
+  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => false }, 'a1', true), 'already')
 })
 
 test('결재 중복: 확인 뒤 다른 곳에서 먼저 처리돼 처리 함수가 false면 already', async () => {
@@ -349,19 +394,30 @@ test('크기·투명도 설정값은 범위·단계에 맞추고 잘못된 값�
   assert.equal(petOpacity(Number.NaN), 100)
 })
 
-test('크기: 80·112·160에서 그림·창·장식이 함께 커지고 비율이 원본(60×94)과 같다', () => {
+test('크기: 80·112·160에서 그림·창·장식이 함께 커지고 비율이 원본(40×102)과 같다', () => {
   const [s, m, l] = [80, 112, 160].map(petLayout)
-  assert.deepEqual(m.char, { width: 72, height: 112 })
+  assert.deepEqual(m.char, { width: 44, height: 112 })
   assert.equal(s.char.height, 80)
   assert.equal(l.char.height, 160)
   for (const x of [s, m, l]) {
-    assert.ok(Math.abs(x.char.width / x.char.height - 60 / 94) < 0.01)
+    assert.ok(Math.abs(x.char.width / x.char.height - 40 / 102) < 0.01)
     // 캐릭터와 장식이 창 안에, 창 높이는 캐릭터 + 말풍선 자리
     assert.ok(x.char.width + x.pad * 2 <= x.window.width)
     assert.equal(x.window.height, x.char.height + 128)
   }
   assert.ok(s.pad < m.pad && m.pad < l.pad)
   assert.ok(s.scale < 1 && l.scale > 1)
+})
+
+test('평소 동작: 숨쉬기 한 바퀴 2.4초, 깜빡이는 바퀴에만 감은 눈(3·4), 두세 바퀴에 한 번', () => {
+  const total = (c: readonly (readonly [number, number])[]) => c.reduce((a, [, ms]) => a + ms, 0)
+  assert.equal(total(PET_IDLE_ANIM.breathe), 2400)
+  assert.equal(PET_IDLE_ANIM.breathe[0][0], 0)
+  assert.equal(PET_IDLE_ANIM.blink[0][0], 0)
+  assert.ok(!PET_IDLE_ANIM.breathe.some(([n]) => n === 3 || n === 4))
+  assert.deepEqual(PET_IDLE_ANIM.blink.map(([n]) => n), [0, 1, 2, 3, 4, 5, 6, 7])
+  assert.equal(idleBlinkGap(0), 1)
+  assert.equal(idleBlinkGap(0.99), 2)
 })
 
 test('크기 바꾸기: 캐릭터가 선 쪽 가장자리·아래쪽을 지키고 화면 밖으로 나가지 않는다', () => {

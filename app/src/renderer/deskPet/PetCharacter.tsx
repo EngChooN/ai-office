@@ -14,14 +14,21 @@ import {
   BUBBLE_MAX,
   canPetMove,
   FLASH_MS,
+  greetingFor,
+  idleBlinkGap,
+  isRubbing,
   isDragMove,
   mergeAct,
+  needsGreeting,
   newReports,
   nextFaceChange,
-  nextIdleDelay,
   petApprovals,
   petLayout,
   petMotionVars,
+  PET_FX,
+  PET_GREETING,
+  PET_IDLE_ANIM,
+  PET_RUB,
   petWorkingCount,
   pickBubble,
   pickFace,
@@ -30,20 +37,38 @@ import {
   type PetAlign,
   type PetBubble,
   type PetFlashFace,
+  type RubSample,
 } from "@shared/deskPet";
 import { t } from "@shared/i18n";
 import { approvalHeadline } from "@shared/approvalEffect";
-import { PetSprite, type PetPose } from "./PetSprite";
+import { PetSprite } from "./PetSprite";
 import { PetBadge, type PetBadgeKind } from "./PetBadge";
+import { PetFx } from "./PetFx";
 
 // 캐릭터 창: 캐릭터 그림(PetSprite) + 머리 위 도트 말풍선(PetBadge) + 글자 말풍선 하나. 누르면 펼침 창, 끌면 옮기기 (이동 거리로 구분 — shared/deskPet.ts isDragMove)
 // 투명한 곳은 클릭이 뒤 창으로 지나가고, 캐릭터·말풍선 위에서만 마우스를 받는다 (setInteractive)
 // 움직임(숨쉬기·가끔 동작·결재 알림)은 button 안쪽 그림 래퍼에만 준다 — 클릭 영역·말풍선·결재 배지는 제자리 (usePetMotion)
 // 표정은 상황에 따라 얼굴 그림을 바꾼다 (usePetFace — 고르는 규칙은 shared/deskPet.ts pickFace)
-// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 작업이 완료됐어요' 말풍선 · 펼침 창을 열 때까지 초록 ✓ 배지 (useDone)
+// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 일 끝났어요' 말풍선 · 펼침 창을 열 때까지 초록 ✓ 배지 (useDone)
+// 말풍선 세 상태(시안 desktop · pet): '결재 n건'(주황 글자) · '○○ 일 끝났어요' · '생각하는 중…' — 흰 판 + 아래 꼬리
+// 대표 의견(12-04 '비서가 너무 가만히 있음'): 숨쉬기를 조금 크게, 가끔 동작(두리번·폴짝)을 더 자주. 움직임 줄이기·투명도 줄이기 설정이면 끈다
+// 캐릭터 반응(secretary-window/mix.html, 새 그림 없음): 표정마다 몸짓(data-fx)·머리 옆 표시, 머리 쓰다듬기 → 하트, 끄는 동안 대롱대롱(data-dangle),
+// 결재 4건부터 발밑 서류 더미, 6시간 넘게 안 쓰다 켜면 인사 말풍선 (판단은 shared/deskPet.ts 캐릭터 반응, 그리기는 PetFx·index.css)
 
 /** 말풍선을 보여 주는 시간 (대답 중은 끝날 때까지) */
 const BUBBLE_MS = 5000;
+/** 가끔 동작 간격 (shared PET_MOTION의 15~30초는 너무 드물어 6~14초로) */
+const IDLE_MIN_MS = 6_000;
+const IDLE_MAX_MS = 14_000;
+const nextIdleDelay = (r: number) => IDLE_MIN_MS + r * (IDLE_MAX_MS - IDLE_MIN_MS);
+/** 평소 숨쉬기를 조금 더 보이게 (index.css pet-breathe는 1px — 바탕화면에서 거의 안 보였다). 가끔 동작 중에는 그 동작이 이긴다.
+ * 평소 동작 그림(data-anim)이 도는 동안은 그림이 숨쉬니 CSS 숨쉬기를 끈다 (가끔 동작은 그 위에 얹는다) */
+const LIVE_CSS = `
+.pet-motion[data-live]:not([data-act]){animation:pet-breathe-live var(--pet-breathe,2.4s) steps(1,end) infinite}
+.pet-motion[data-live][data-anim]:not([data-act]){animation:none}
+@keyframes pet-breathe-live{0%{transform:none}27.8%{transform:translateY(calc(-2px * var(--pet-scale,1))) scaleY(1.02)}50%{transform:none}77.8%{transform:scaleY(.97)}}
+@media (prefers-reduced-motion: reduce){.pet-motion[data-live]{animation:none!important}}
+`;
 
 const pet = () => window.officePet!;
 
@@ -70,7 +95,7 @@ export function PetCharacter() {
     if (wasBusy.current && !secretary.isBusy) {
       const last = [...secretary.messages]
         .reverse()
-        .find((m) => m.role === "secretary");
+        .find((m) => m.role === "secretary" && !m.steps);
       if (last) {
         setReply({ text: last.text, isError: Boolean(last.isError) });
         flash(last.isError ? "worried" : "happy");
@@ -80,6 +105,11 @@ export function PetCharacter() {
   }, [secretary.isBusy, secretary.messages, flash]);
   // 펼침 창에서 결재·질문을 처리한 결과 (main이 알려 준다)
   useEffect(() => pet().onFace(flash), [flash]);
+  // 오랜만에 켜면(또는 화면 잠금을 풀고 돌아오면) 인사 — 대답 말풍선 자리를 빌린다
+  const markUsed = useGreeting(isHidden, (text) => {
+    setReply({ text, isError: false });
+    flash("happy");
+  });
 
   const done = useDone(isLoaded, flash);
   // 캐릭터·말풍선을 눌러 펼침 창을 열고 닫으면 완료 배지는 본 것으로 친다
@@ -87,8 +117,16 @@ export function PetCharacter() {
     done.clearUnread();
     pet().togglePanel();
   }, [done.clearUnread]);
-  const drag = useDragOrClick(touch, togglePanel);
+  const drag = useDragOrClick(() => {
+    touch();
+    markUsed();
+  }, togglePanel);
   const motion = usePetMotion(drag.isDragging);
+  // 머리를 좌우로 문지르면 하트 + 기쁨 (누르지 않고 올려 둔 채 움직일 때만 — 클릭·끌기와 겹치지 않는다)
+  const rub = useRub(() => {
+    flash("happy");
+    markUsed();
+  });
   // 새 결재: 들어온 순간 폴짝 두 번(결재 알림), 말풍선 차례가 오면 5초 보여 준다 (대답 중이면 끝난 뒤 한 번)
   const [newApproval, setNewApproval] = useState<{
     count: number;
@@ -143,37 +181,28 @@ export function PetCharacter() {
     return () => clearTimeout(timer);
   }, [kind, bubbleKey]);
 
-  const isBlinking = useBlink(motion.isMoving, motion.isActing);
-  const pose: PetPose = secretary.isBusy
-    ? "thinking"
-    : approvals.length
-      ? "approval"
-      : workingCount
-        ? "working"
-        : "idle";
+  // 표정이 '평소'면 평소 동작 그림이 숨쉬고 깜빡인다 — 그동안 따로 도는 깜빡임은 끈다 (다른 표정은 정지 그림 + CSS 숨쉬기 + 깜빡임)
+  const isIdleAnim = motion.isMoving && face === "idle";
+  const isDangling = drag.isDragging && motion.canMove;
+  const idleFrame = useIdleAnim(isIdleAnim);
+  const isBlinking = useBlink(motion.isMoving && !isIdleAnim, motion.isActing);
   // 크기는 설정값으로 바로 바뀐다 (창 크기는 main이 같은 스냅샷으로 맞춘다). 캐릭터는 가까운 화면 가장자리 쪽에 선다
   const size = useOffice((s) => s.settings.deskPetSize);
   const layout = petLayout(size);
   const align = useAlign();
-  const px = (n: number) => Math.round(n * layout.scale);
-  // 생각 중은 글자 말풍선 대신 머리 위 도트 '…'. 결재 대기 '!'는 글자 말풍선(답·새 결재 제목·업무)이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
-  // 생각 중이 결재보다 먼저 — 방금 말을 건 비서가 듣고 있다는 걸 보여 준다 (캐릭터 자세 pose와 같은 순서)
-  const isTextBubble = bubble !== null && bubble.kind !== "thinking";
-  const badge: PetBadgeKind | null = secretary.isBusy
-    ? "thinking"
-    : isTextBubble
-      ? null
-      : approvals.length
-        ? "approval"
-        : done.unread
-          ? "done"
-          : null;
+  // 생각 중도 글자 말풍선 '생각하는 중…' (시안 세 상태). 결재 대기 '!'·완료 '✓' 도트 배지는 글자 말풍선이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
+  const isTextBubble = bubble !== null;
+  const badge: PetBadgeKind | null = isTextBubble
+    ? null
+    : approvals.length
+      ? "approval"
+      : done.unread
+        ? "done"
+        : null;
   const badgeLabel =
-    badge === "thinking"
-      ? t("deskPet.thinking")
-      : badge === "approval"
-        ? t("deskPet.badge", { n: approvals.length })
-        : t("deskPet.doneBadge", { n: done.unread });
+    badge === "approval"
+      ? t("deskPet.badge", { n: approvals.length })
+      : t("deskPet.doneBadge", { n: done.unread });
 
   return (
     <div
@@ -183,8 +212,9 @@ export function PetCharacter() {
       )}
       style={{ paddingInline: layout.pad }}
     >
+      {motion.isMoving && <style>{LIVE_CSS}</style>}
       <Bubble
-        bubble={isTextBubble ? bubble : null}
+        bubble={bubble}
         maxWidth={Math.min(BUBBLE_MAX, layout.window.width - layout.pad * 2)}
         onOpen={togglePanel}
       />
@@ -194,13 +224,25 @@ export function PetCharacter() {
         title={t("deskPet.character")}
         className="relative mt-3 cursor-grab touch-none rounded-lg outline-none active:cursor-grabbing"
         onMouseEnter={() => pet().setInteractive(true)}
-        onMouseLeave={() => !drag.isDown() && pet().setInteractive(false)}
+        onMouseLeave={() => {
+          rub.reset();
+          if (!drag.isDown()) pet().setInteractive(false);
+        }}
         {...drag.handlers}
+        onPointerMove={(e) => {
+          if (drag.isDown()) drag.handlers.onPointerMove(e);
+          else rub.onMove(e);
+        }}
       >
         <span
           className="pet-motion pointer-events-none"
           data-act={motion.act ?? undefined}
-          data-held={motion.isMoving ? undefined : ""}
+          // 끄는 동안은 멈추는 대신 대롱대롱 (움직임 줄이기·창이 안 보임이면 그대로 멈춤)
+          data-held={motion.isMoving || isDangling ? undefined : ""}
+          data-dangle={isDangling ? "" : undefined}
+          data-live={motion.isMoving ? "" : undefined}
+          data-fx={PET_FX[face].motion ?? undefined}
+          data-anim={isIdleAnim ? "" : undefined}
           style={
             {
               "--pet-scale": layout.scale,
@@ -209,16 +251,24 @@ export function PetCharacter() {
           }
           onAnimationEnd={motion.onAnimationEnd}
         >
-          <PetSprite face={face} isBlinking={isBlinking} layout={layout} />
-        </span>
-        {badge && <PetBadge kind={badge} layout={layout} label={badgeLabel} />}
-        {pose === "working" && (
-          <span
-            className="bg-primary absolute bottom-[12%] animate-pulse rounded-full motion-reduce:animate-none"
-            style={{ left: -px(12), width: px(8), height: px(8) }}
-            aria-hidden
+          {/* 기본 그림은 오른쪽을 본다 — 화면 오른쪽 절반에 서 있으면(align right) 왼쪽(화면 가운데 쪽)을 보게 뒤집는다 */}
+          <PetSprite
+            face={face}
+            isBlinking={isBlinking}
+            idleFrame={isIdleAnim ? idleFrame : null}
+            isFlipped={align === "right"}
+            layout={layout}
           />
-        )}
+        </span>
+        <PetFx
+          face={face}
+          heart={rub.heart}
+          approvals={approvals.length}
+          align={align}
+          layout={layout}
+          isStill={!motion.canMove}
+        />
+        {badge && <PetBadge kind={badge} layout={layout} label={badgeLabel} />}
       </button>
       {/* 상태 변화는 화면 읽기 프로그램에 알린다 (색·모양만으로 구별하지 않게) */}
       <span className="sr-only" aria-live="polite">
@@ -235,11 +285,11 @@ function bubbleText(b: NonNullable<PetBubble>) {
     case "reply":
       return b.text;
     case "approval":
-      return t("deskPet.approvalBubble", { n: b.count, title: b.title });
+      return t("v3desk.bubble.approval", { n: b.count });
     case "done":
       return b.count > 1
-        ? t("deskPet.doneBubbleMany", { name: b.staffName, n: b.count - 1 })
-        : t("deskPet.doneBubble", { name: b.staffName });
+        ? t("v3desk.bubble.doneMany", { name: b.staffName, n: b.count - 1 })
+        : t("v3desk.bubble.done", { name: b.staffName });
     case "working":
       return t("deskPet.working", { n: b.count });
   }
@@ -304,14 +354,16 @@ function Bubble({
       onMouseLeave={() => pet().setInteractive(false)}
       onClick={onOpen}
       className={cn(
-        "bg-card text-card-foreground rounded-xl border px-3 py-2.5 text-left text-[13px] leading-snug shadow-md",
-        bubble.kind === "reply" &&
-          bubble.isError &&
-          "border-destructive text-destructive",
+        // 시안 .desktop-pet .bub: 흰 판(다크는 어두운 판) · 모서리 16 · 굵은 글자 · 가운데 · 아래 꼬리
+        "relative mb-1 rounded-2xl bg-(--surface) px-3.5 py-2 text-center text-sm leading-5 font-bold text-foreground shadow-[0_4px_12px_rgba(0,0,0,.12)]",
+        "after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-(--surface) after:content-['']",
+        bubble.kind === "approval" && "text-(--wait)",
+        bubble.kind === "reply" && bubble.isError && "text-(--err)",
+        bubble.kind === "reply" && "text-left font-semibold",
       )}
       style={{ maxWidth }}
     >
-      <span className="line-clamp-2 break-words">{bubbleText(bubble)}</span>
+      <span className="relative line-clamp-2 break-words">{bubbleText(bubble)}</span>
     </button>
   );
 }
@@ -345,6 +397,38 @@ function useBlink(isMoving: boolean, isActing: boolean) {
     };
   }, [isMoving]);
   return isBlinking;
+}
+
+/** 평소 동작 장 번호: 숨쉬기 바퀴(PET_IDLE_ANIM.breathe)를 되풀이하다 두세 바퀴에 한 번 깜빡이는 바퀴(blink)를 돈다.
+ * 꺼지면(다른 표정·움직임 줄이기·창이 안 보임·끄는 중) 타이머를 걸지 않고 0번(=body-idle)에 멈춘다 */
+function useIdleAnim(isOn: boolean) {
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (!isOn) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let gap = idleBlinkGap(Math.random());
+    let cycle: readonly (readonly [number, number])[] = PET_IDLE_ANIM.breathe;
+    let i = 0;
+    const step = () => {
+      const [n, ms] = cycle[i];
+      setFrame(n);
+      timer = setTimeout(() => {
+        if (++i < cycle.length) return step();
+        i = 0;
+        if (cycle === PET_IDLE_ANIM.blink) {
+          cycle = PET_IDLE_ANIM.breathe;
+          gap = idleBlinkGap(Math.random());
+        } else if (--gap <= 0) cycle = PET_IDLE_ANIM.blink;
+        step();
+      }, ms);
+    };
+    step();
+    return () => {
+      clearTimeout(timer);
+      setFrame(0);
+    };
+  }, [isOn]);
+  return frame;
 }
 
 /** 누른 채 기준 거리 넘게 움직이면 끌기(창 옮기기), 아니면 클릭(펼침 창 열고 닫기) */
@@ -398,9 +482,14 @@ function useDragOrClick(onPress: () => void, onClick: () => void) {
 /** 캐릭터 움직임: 숨쉬기는 CSS가 되풀이하고, 가끔 동작은 15~30초마다 무작위로, 결재 알림은 play('alert')로.
  * 움직임 줄이기·창이 안 보임·끄는 중이면 모두 멈추고 무작위 타이머도 걸지 않는다 (shared/deskPet.ts canPetMove) */
 function usePetMotion(isDragging: boolean) {
-  const isReduced = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // 움직임 줄이기 또는 투명도 줄이기(맥 손쉬운 사용)를 켰으면 움직이지 않는다
+  const isReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const isReducedTransparency = useMediaQuery("(prefers-reduced-transparency: reduce)");
+  const isReduced = isReducedMotion || isReducedTransparency;
   const isHidden = usePageHidden();
   const isMoving = canPetMove({ isReduced, isHidden, isDragging });
+  // 끌기와 상관없이 움직여도 되는지 (끄는 동안 대롱대롱·반응 표시 움직임)
+  const canMove = canPetMove({ isReduced, isHidden, isDragging: false });
   const [act, setAct] = useState<PetAct | null>(null);
   const moving = useRef(isMoving);
   moving.current = isMoving;
@@ -430,7 +519,7 @@ function usePetMotion(isDragging: boolean) {
   const onAnimationEnd = (e: AnimationEvent<HTMLElement>) => {
     if (e.target === e.currentTarget) setAct(null);
   };
-  return { act, isActing: act !== null, isMoving, play, onAnimationEnd };
+  return { act, isActing: act !== null, isMoving, canMove, play, onAnimationEnd };
 }
 
 /** 표정: 잠깐 표정(놀람·기쁨·걱정)은 flash로 끝나는 시각을 정하고, 계속되는 표정(생각 중·집중·졸림)은 상태로 고른다.
@@ -485,6 +574,69 @@ function usePetFace(s: {
     return () => clearTimeout(timer);
   }, [next]);
   return { face: pickFace(state), flash, touch };
+}
+
+/** 쓰다듬기: 누르지 않은 채 머리 위(캐릭터 위쪽 PET_RUB.headRatio)에서 좌우로 문지르면 onRub + 하트 (shared/deskPet.ts countRubs).
+ * 머리 아래로 내려가거나 캐릭터 밖으로 나가면 처음부터 다시 센다. 하트는 heartMs 뒤 접는다 (움직임 줄이기에서도 이 타이머로 접힌다) */
+function useRub(onRub: () => void) {
+  const samples = useRef<RubSample[]>([]);
+  const [heart, setHeart] = useState<number | null>(null);
+  useEffect(() => {
+    if (heart === null) return;
+    const timer = setTimeout(() => setHeart(null), PET_RUB.heartMs);
+    return () => clearTimeout(timer);
+  }, [heart]);
+  const reset = useCallback(() => {
+    samples.current = [];
+  }, []);
+  const onMove = (e: PointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientY - r.top > r.height * PET_RUB.headRatio) return reset();
+    const now = Date.now();
+    samples.current = [
+      ...samples.current.filter((s) => s.t >= now - PET_RUB.windowMs),
+      { x: e.clientX, t: now },
+    ];
+    if (!isRubbing(samples.current)) return;
+    reset();
+    setHeart(now);
+    onRub();
+  };
+  return { heart, onMove, reset };
+}
+
+/** 마지막으로 쓴 시각 (localStorage — 막혀 있거나 깨졌으면 기록 없음으로 본다) */
+function readLastUsed(): number | null {
+  try {
+    const v = Number(localStorage.getItem(PET_GREETING.storageKey));
+    return v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+function writeLastUsed(at: number) {
+  try {
+    localStorage.setItem(PET_GREETING.storageKey, String(at));
+  } catch {
+    // 저장 못 해도 인사만 빠진다
+  }
+}
+
+/** 오랜만에 쓰면 인사 (shared/deskPet.ts needsGreeting): 캐릭터 창이 뜰 때와 다시 보일 때(화면 잠금 해제 등) 마지막으로 쓴 때부터 6시간 넘었으면 onGreet.
+ * 쓴 시각은 그때와 누르기·쓰다듬기마다 남긴다 (돌려주는 markUsed) */
+function useGreeting(isHidden: boolean, onGreet: (text: string) => void) {
+  const greet = useRef(onGreet);
+  greet.current = onGreet;
+  useEffect(() => {
+    if (isHidden) return;
+    const now = Date.now();
+    if (needsGreeting(readLastUsed(), now))
+      greet.current(
+        t(`deskPet.greeting.${greetingFor(new Date(now).getHours())}`),
+      );
+    writeLastUsed(now);
+  }, [isHidden]);
+  return useCallback(() => writeLastUsed(Date.now()), []);
 }
 
 /** 창이 안 보이는지 (화면 잠금·가려짐 등 — 캐릭터를 끄면 창 자체가 없어진다) */

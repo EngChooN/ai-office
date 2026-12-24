@@ -1,21 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-// 특별 테마(레트로) 규칙은 이 파일에만 — 모두 [data-theme='retro'] 아래라 다른 테마에는 닿지 않는다
-import './theme-retro.css'
-// 특별 테마(크리스마스) 규칙·장식 — 모두 [data-theme='christmas'] 아래
-import './theme-christmas.css'
-import { getLang, onLangChange } from '@shared/i18n'
 import { watchSystemMode } from '@/lib/uiTheme'
 import { loadPage } from '@/layout/pages'
+import { startLiquidGlass } from '@/lib/liquidGlass'
+import { startScrollFade } from '@/lib/scrollFade'
 
 // OS별 여백·문구를 CSS(win: 변형)와 화면에서 나눠 쓰도록 <html>에 표시해 둔다
 document.documentElement.dataset.platform = window.office.platform
 watchSystemMode()
-// 레트로 테마가 언어별 글꼴 순서를 고를 수 있게 (lang 속성은 다른 테마 글자 모양까지 바꿔서 따로 둔다)
-const markLang = () => (document.documentElement.dataset.lang = getLang())
-markLang()
-onLangChange(markLang)
 
 // 화면에서 난 오류를 피드백용 최근 오류 기록에 남긴다 (PC 앱 창만 officeErrors가 있다 — 메인이 가려서 넣는다)
 if (window.officeErrors) {
@@ -38,10 +31,19 @@ if (window.officePet) {
     ),
   )
 } else {
-  // 첫 화면(store.ts의 처음 view = 사무실 지도)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
+  // 작은 떠 있는 유리에 굴절을 건다(87절) — 못 쓰는 환경은 html[data-refract='off']로 지금 흐림 유리
+  startLiquidGlass()
+  // 스크롤 칸 끝이 잘려 보이지 않게 숨은 내용 쪽만 흐리게 (104절, 12-11 대표 A안·24px)
+  startScrollFade()
+  // 유리 모양 '약'(lib/liquidShape — 위아래 변이 솟은 모양·모서리 superellipse)은 끔: 보통 둥근 모서리(알약은 양 끝 반원)로 (98절, 12-11 대표 지시)
+  // 첫 화면(store.ts의 처음 view = 오늘의 업무)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
   // 받지 못해도 앱은 띄우고 그 자리는 "다시 시도" 안내로 (LoadErrorBoundary)
-  const firstPage = loadPage('map').catch(() => {})
-  void Promise.all([import('./App'), firstPage]).then(([{ default: App }]) =>
+  const firstPage = loadPage('today').catch(() => {})
+  // PixelLab 직원 그림(약 660KB)도 같이 — 첫 화면의 아바타부터 새 그림으로 (못 읽으면 옛 그림)
+  const sheets = import('./map/iso/pixelLabSprite').then((m) => m.preloadPixelLab()).catch(() => {})
+  // 사무실 그림(png 240장)은 뒤에서 미리 읽기만 한다 — 첫 화면은 기다리지 않는다. 사무실 화면은 다 읽은 뒤에만 그린다(예전 그림이 잠깐 보이지 않게)
+  void import('./map/iso/officeSprite').then((m) => m.preloadOfficeArt()).catch(() => {})
+  void Promise.all([import('./App'), firstPage, sheets]).then(([{ default: App }]) =>
     root.render(
       <StrictMode>
         <App />

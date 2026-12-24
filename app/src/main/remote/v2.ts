@@ -3,7 +3,7 @@
 
 import { REMOTE_BLOCKED_SETTINGS } from '../remoteGuard.ts'
 import type { OfficeMethod } from '../../shared/officeApiShape'
-import type { Attachment, OfficeApi } from '../../shared/types'
+import { RETIRED_SETTINGS, TS_PRIVATE_KEYS, type Attachment, type OfficeApi } from '../../shared/types.ts'
 import { BODY_MAX_BYTES } from './protocol.ts'
 import type { RemoteResponse } from './protocol.ts'
 import { isBlocked, isInvalidArgs } from '../../shared/errors.ts'
@@ -53,6 +53,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   remoteStatus: R(),
   setRemoteEnabled: { cls: 'C', args: 'b n?' },
   regenerateRemoteQr: { cls: 'C', args: '' },
+  revokeRemotePhone: P('open_on_pc', 's'),
   remoteQr: P('open_on_pc'),
   setRemoteHost: R('s'),
   // 전용 모드를 끄면 밖에서 붙을 수 있게 되므로 휴대폰에서는 바꾸지 못한다
@@ -66,11 +67,18 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   peerPairClose: P('open_on_pc'),
   peerSlots: P('open_on_pc'),
   peerRevokeSlot: P('open_on_pc', 's'),
+  // 화면 보기 허락은 이 PC 앞에서만 (원격에서 스스로 허락하지 못하게)
+  peerHoldViewAsk: P('open_on_pc', 'b'),
+  peerDecideView: P('open_on_pc', 's b'),
   peerPairConnect: P('open_on_pc', 's n s'),
   peerList: P('open_on_pc'),
   peerUnpair: P('open_on_pc', 's'),
   peerReconnect: P('open_on_pc', 's'),
   dismissRemoteTsNotice: P('open_on_pc'),
+  openTailscaleApp: P('open_on_pc'),
+  // 통로 번호 바꾸기·새 휴대폰 승인은 PC 앞에서만 (휴대폰이 다른 휴대폰을 허락하지 못하게)
+  remoteAutoFixPort: P('open_on_pc'),
+  remoteDecideDevice: P('open_on_pc', 's b'),
   snapshot: R(),
   // 첫 업무 튜토리얼: 모의 진행(AI 호출 없음)이라 휴대폰에서도 그대로
   // 연습(튜토리얼)은 PC에서만 — 휴대폰·원격 화면은 진행 상태를 받지 않고 시작·진행·정리도 못 한다
@@ -88,13 +96,15 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   saveAttachments: { cls: 'U', args: 'a' },
   openAttachment: P('download_file', 's'),
   openFoundFile: P('open_on_pc', 's s'),
+  openKnowledgeDoc: P('open_on_pc', 's'),
   artifactList: R(),
   artifactVersions: R('s'),
   artifactOpen: P('open_on_pc', 's n?'),
   artifactOpenExternal: P('open_on_pc', 's n?'),
   artifactReveal: P('open_on_pc', 's n?'),
-  interrupt: R('s s? a?', [2]),
+  interrupt: R('s s? a? o?', [2]),
   waitingAction: R('s s s'),
+  cancelSent: R('s o'),
   resumeInTerminal: P('open_on_pc', 's'),
   // 엔진 바꾸기: 로그인 상태·쉬는 중인지는 PC(office.changeEngine)가 다시 확인하고, 엔진 값도 claude·codex만 받는다
   changeEngine: R('s s'),
@@ -104,6 +114,15 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   deleteQuickChat: R('s'),
   quickChatStats: R(),
   decide: R('s b'),
+  requestRevision: R('s s'),
+  ackScheduleResults: R('S'),
+  refineInstruction: R('s s?'),
+  // 배치 파일은 PC의 저장·열기 창을 쓰므로 PC 앞에서만
+  layoutSave: P('open_on_pc'),
+  layoutPreview: P('open_on_pc'),
+  layoutApply: P('open_on_pc', 's'),
+  layoutUndoInfo: R(),
+  layoutUndo: P('open_on_pc'),
   getRecord: R('s'),
   getRecordBefore: R('s n n?'),
   listAgentTemplates: S('s'),
@@ -119,6 +138,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   createLab: S('o'),
   updateLab: S('s o'),
   deleteLab: R('s'),
+  archiveLab: R('s'),
+  unarchiveLab: R('s'),
   createChatGroup: R('o'),
   deleteChatGroup: R('s'),
   setRefDocs: S('o S'),
@@ -140,6 +161,27 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   openCodexLogin: P('open_on_pc'),
   forkExternal: R('s s a?', [2]),
   listManuals: R(),
+  // 2.0 새 기능: 고장 도우미는 폰에서도, 능력 가져오기·서비스 키 저장은 PC에서만 (보안 — 폰에서 PC에 프로그램·키를 심지 못하게)
+  faultCheck: R('s'),
+  faultRestart: R('s'),
+  faultReleaseBrowserLock: R('s'),
+  faultDismiss: R('s'),
+  faultReportDraft: R('s'),
+  skillPickZip: P('open_on_pc'),
+  skillPrepare: P('open_on_pc', 'o'),
+  skillGrant: P('open_on_pc', 'o'),
+  skillApprove: P('open_on_pc', 'o'),
+  skillCancel: P('open_on_pc', 's'),
+  skillImported: R(),
+  skillRemove: P('open_on_pc', 's o?'),
+  skillBuiltinList: R(),
+  skillBuiltinPrepare: P('open_on_pc', 's'),
+  serviceList: R(),
+  serviceConnect: P('open_on_pc', 'o'),
+  serviceCheck: R('s'),
+  serviceDisconnect: P('open_on_pc', 's'),
+  docPreview: R('s'),
+  docSave: P('download_file', 's'),
   saveManual: S('o s?'),
   deleteManual: S('s'),
   draftManual: R('s s s'),
@@ -148,6 +190,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   startRun: R('o', ['0.attachments']),
   reviewRun: R('s b s'),
   stopRun: R('s'),
+  retryRun: R('s'),
+  retryFailed: R('s'),
   workChanges: S('s'),
   suggestCommitMessage: R('s'),
   commitChanges: S('s s'),
@@ -166,14 +210,21 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   endMeeting: R('s s'),
   resolveMeetingOutcome: R('s o'),
   stopTask: R('s'),
+  reworkTask: R('s s'),
+  moveTaskRequest: R('n s s?'),
   resumePlan: R('s'),
+  prioritizePlan: R('s b'),
+  quitPlan: R('s'),
+  quitTask: R('s'),
+  quitTasks: R('S'),
+  reopenQuitTasks: R('S'),
   reviewPlan: R('s b s'),
   answerQuestion: R('s o'),
   // 자동결재: 휴대폰에서도 'N시간' 켜기·끄기 (기획서 — 대표가 밖에서 켜 두고 잠들 수 있게). 매일 시간대는 office가 막는다
   autoApproveStatus: R(),
-  setAutoApprove: R('o'),
   // 완전 자율: 휴대폰에서는 끄기만 (켜기는 office가 막는다)
   setAutoFull: R('b'),
+  stopAllWork: R(),
   autoApproveLog: R(),
   // 앞으로 항상 승인 규칙: 결재처럼 휴대폰에서도 만들고 지운다
   approveAlways: R('s'),
@@ -186,7 +237,20 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   // 결과물 갤러리·데모데이: 보기·지우기·지금 열기 (AI 호출 없이 회의실 연출과 단체방 요약만)
   galleryList: R(),
   deleteGalleryEntry: R('s'),
+  // 메모: 휴대폰에서도 읽기·쓰기·시키기 (docs/specs/memo.md 3-11). 쓰기는 한 번에 한 기기 규칙을 메인이 지킨다
+  memoList: R(),
+  memoGet: R('s'),
+  memoSave: R('o'),
+  memoDelete: R('s'),
+  memoRestore: R('s'),
+  memoPurge: R('s'),
+  memoClaim: R('o'),
+  memoRelease: R('s o'),
+  memoAssign: R('o'),
+  memoUnmark: R('s s'),
+  memoSendEdit: R('o'),
   runDemoDayNow: R(),
+  demoDayPreview: R(),
   // 반응은 휴대폰에서도 (발표장 화면 자체는 PC 전용이라 휴대폰은 회의 기록을 본다)
   demoReact: R('s s s s?'),
   // 안 읽은 보고 배지: 휴대폰에서 직원 대화를 열어도 읽은 것으로
@@ -212,31 +276,50 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   saveSchedule: R('o'),
   deleteSchedule: R('s'),
   runScheduleNow: R('s'),
+  scheduleRuns: R('s n?'),
+  stopScheduleRun: R('s'),
   releasePlanHold: R(),
+  releasePlanHoldItem: R('s'),
   chatHistory: R(),
   // 세 번째 room(팀 id 또는 'lab:<랩 id>')은 선택 — 없으면 전체 방 (예전 앱 호환). 네 번째 mode(wait·now)도 선택 — 없으면 예전처럼 바로 보낸다
   // 다섯째 replyTo(답장할 메시지 id)도 선택
-  sendChat: R('s a? s? s? n?', [1]),
+  // 여섯째 taskTarget(받는 업무: kind·taskId·inThread)도 선택 — 옛 폰 화면은 안 보내고, 그러면 예전처럼 앱이 짐작한다
+  // 일곱째 withScreen(방 브라우저 화면 함께 보내기)도 선택
+  sendChat: R('s a? s? s? n? o? b?', [1]),
+  previewChatTarget: R('s ~s o?'),
+  taskThread: R('s o?'),
+  taskThreadUnread: R('x n'),
   reactChat: R('n s'),
   searchChat: R('s ~s?'),
   chatAround: R('n'),
+  findTaskReport: R('s'),
+  chatPage: R('~s o?'),
+  // 대화 기록 파일 저장은 PC 저장 창이 필요하다 — 휴대폰은 이전 대화 더 보기(chatPage)로 읽는다
+  saveRoomChatLog: P('open_on_pc', '~s'),
+  saveStaffLog: P('open_on_pc', 's'),
   saveChatReservation: R('o'),
   chatReservationAction: R('s s'),
   timeline: R('n n?'),
   approvalHistory: R('s o?'),
+  approvalHistoryAll: R('o?'),
+  approvalTodayCounts: R(),
   staffActivity: R('s'),
   dailyReport: R('n'),
+  nearestRecordDay: R('n s?'),
   payslip: R('s'),
   updateSettings: S('o'),
   // 비서: 말 보내기·카드 실행(대표가 [실행]을 누른 것)·취소·지우기 — 휴대폰에서도 같은 화면
-  secretaryAsk: R('s'),
+  secretaryAsk: R('s a? s?', [1]),
   secretaryCancelQueued: R('n'),
+  secretaryCancelAsk: R('n'),
+  secretaryStop: R(),
   secretaryMergeQueued: R(),
   secretaryResume: R('n'),
   secretaryRun: R('s o?'),
   secretaryCancel: R('s'),
   secretaryClear: R(),
   secretaryOpened: R(),
+  secretaryCardHistory: R('o?'),
 }
 
 // ── 객체 인자: 메서드별 허용 필드 ─────────────────────────
@@ -254,30 +337,43 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
  */
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
   // 원격은 작업 폴더·승인 방식을 정하지 못한다 (restrict가 기본 폴더와 'ask'로 채운다)
-  hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true }) },
-  startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true }) },
+  hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true, effort: true }) },
+  startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },
   updateStaff: { 1: fieldsExcept('updateStaff', 1, ['cwd'], { teamId: true, name: true, role: true, model: true, avatar: true, systemPrompt: true, memory: true, effort: true, fast: true }) },
+  // 메모: 화면이 보낸 필드만 (줄 목록은 main/memo.ts가 한 번 더 검사한다)
+  memoSave: { 0: fieldsOf('memoSave', 0, { id: true, title: true, lines: true, baseVersion: true, deviceId: true, deviceKind: true }) },
+  memoClaim: { 0: fieldsOf('memoClaim', 0, { noteId: true, takeOver: true, deviceId: true, deviceKind: true }) },
+  memoRelease: { 1: fieldsOf('memoRelease', 1, { deviceId: true, deviceKind: true }) },
+  memoAssign: { 0: fieldsOf('memoAssign', 0, { noteId: true, lineIds: true, staffId: true, room: true, mode: true, title: true, baseVersion: true, detail: true }) },
+  memoSendEdit: { 0: fieldsOf('memoSendEdit', 0, { noteId: true, linkIds: true }) },
   updateTeam: { 1: fieldsOf('updateTeam', 1, { name: true, color: true, leadId: true, floor: true, description: true }) },
-  approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true }) },
+  approvalHistory: { 1: fieldsOf('approvalHistory', 1, { beforeId: true, limit: true, filter: true, query: true }) },
+  chatPage: { 1: fieldsOf('chatPage', 1, { beforeId: true, limit: true, media: true }) },
+  sendChat: { 5: fieldsOf('sendChat', 5, { kind: true, taskId: true, inThread: true }) },
+  previewChatTarget: { 2: fieldsOf('previewChatTarget', 2, { replyTo: true }) },
+  taskThread: { 1: fieldsOf('taskThread', 1, { beforeId: true, limit: true }) },
+  secretaryCardHistory: { 0: fieldsOf('secretaryCardHistory', 0, { beforeId: true, limit: true }) },
+  approvalHistoryAll: { 0: fieldsOf('approvalHistoryAll', 0, { beforeId: true, limit: true, filter: true, query: true }) },
   // 랩 작업 폴더는 직원 작업 폴더처럼 PC에서만 (restrict가 새 랩은 폴더 없음으로 채운다)
   createLab: { 0: fieldsExcept('createLab', 0, ['cwd'], { name: true, color: true, goal: true, leadId: true, memberIds: true, manuals: true }) },
   updateLab: { 1: fieldsExcept('updateLab', 1, ['cwd'], { name: true, color: true, goal: true, leadId: true, memberIds: true, manuals: true }) },
-  createChatGroup: { 0: fieldsOf('createChatGroup', 0, { name: true, color: true, teamIds: true, labIds: true }) },
+  createChatGroup: { 0: fieldsOf('createChatGroup', 0, { name: true, color: true, teamIds: true, labIds: true, leadTeamId: true }) },
   setRefDocs: { 0: fieldsOf('setRefDocs', 0, { kind: true, id: true }) },
   recruitExternal: { 1: fieldsExcept('recruitExternal', 1, ['approvalMode'], { role: true, model: true, teamId: true }) },
   // 원격은 MCP·스킬·예산·도우미 쓰기만 — Bash 같은 허용·금지 도구와 셸 네트워크 허용은 PC에서만
   setEquipment: { 1: fieldsExcept('setEquipment', 1, ['allowedTools', 'disallowedTools', 'shellNetwork', 'browserAuto'], { mcpServers: true, skills: true, monthlyBudgetUsd: true, lightModelOff: true, helpers: true }) },
   saveManual: { 0: fieldsOf('saveManual', 0, { name: true, autoName: true, title: true, description: true, kind: true, scope: true, projectDir: true, body: true, steps: true }) },
-  startRun: { 0: fieldsOf('startRun', 0, { manualName: true, scope: true, input: true, attachments: true, taskId: true }) },
-  instruct: { 3: fieldsOf('instruct', 3, { isAutonomous: true }) },
+  startRun: { 0: fieldsOf('startRun', 0, { manualName: true, scope: true, input: true, attachments: true, taskId: true, replyTo: true }) },
+  instruct: { 3: fieldsOf('instruct', 3, { isAutonomous: true, replyTo: true }) },
+  cancelSent: { 1: fieldsOf('cancelSent', 1, { chatId: true, logId: true }) },
+  interrupt: { 3: fieldsOf('interrupt', 3, { replyTo: true }) },
   // 자율 진행 켜기도 휴대폰에서 (위험 작업은 자율 진행이어도 건너뛰고, 켜면 PC에 알린다)
-  createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true }) },
+  createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true, assigneeId: true, parentId: true, start: true, doneWhen: true }) },
   deleteTasks: { 0: fieldsOf('deleteTasks', 0, { olderThanDays: true, teamId: true, labId: true }) },
   moveStaff: { 1: fieldsOf('moveStaff', 1, { teamId: true, joinLabIds: true, leaveLabIds: true }) },
   // isAutonomous 켜기·끄기 모두 (켜면 office가 PC에 알린다)
   updateTask: { 1: fieldsOf('updateTask', 1, { title: true, detail: true, status: true, teamId: true, labId: true, assigneeId: true, isAutonomous: true }) },
   // 완전 자율 단계는 PC에서만
-  setAutoApprove: { 0: fieldsExcept('setAutoApprove', 0, ['isFull'], { mode: true, hours: true, start: true, end: true }) },
   saveKnowledge: { 0: fieldsOf('saveKnowledge', 0, { id: true, kind: true, title: true, body: true, tags: true, docPath: true }) },
   startMeeting: { 0: fieldsOf('startMeeting', 0, { topic: true, participantIds: true, rounds: true }) },
   // 고르기는 종류마다 필드가 달라(artifact만 format) 공통 키로 고를 수 없어 직접 적는다
@@ -287,13 +383,13 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   saveSchedule: { 0: fieldsOf('saveSchedule', 0, { id: true, staffId: true, label: true, time: true, weekdays: true, instruction: true, enabled: true }) },
   // 첨부는 휴대폰에서 받지 않는다 (경로를 믿을 수 없다)
   // 첨부는 휴대폰에서 받지 않는다 (경로를 믿을 수 없다)
-  saveChatReservation: { 0: fieldsExcept('saveChatReservation', 0, ['attachments'], { id: true, kind: true, text: true, room: true, at: true, time: true, weekdays: true, enabled: true }) },
-  secretaryRun: { 1: fieldsOf('secretaryRun', 1, { fromStep: true, edits: true, revised: true, excluded: true }) },
+  saveChatReservation: { 0: fieldsExcept('saveChatReservation', 0, ['attachments'], { id: true, kind: true, text: true, room: true, at: true, time: true, weekdays: true, enabled: true, taskTarget: true }) },
+  secretaryRun: { 1: fieldsOf('secretaryRun', 1, { fromStep: true, edits: true, revised: true, excluded: true, undo: true }) },
   updateSettings: {
     // 막는 목록은 REMOTE_BLOCKED_SETTINGS 한 곳 — 비서 카드 실행도 같은 목록으로 막는다 (secretaryCore)
-    // 화면 캡처 허용·공용 브라우저 로그인은 PC에서만 (폰에서 대표 화면 캡처 권한을 켜지 못하게). 바탕화면 비서·로그인 시 자동 실행·메뉴 막대도 PC에서만 (화면 모드·색 테마는 폰에서도 바꾼다 — 모르는 값은 restrictRemoteArgs가 버린다)
-    // 기본 작업 폴더도 PC에서만 (원격에서 바꾸면 새 고용·지시의 작업 폴더 제한이 우회된다)
-    0: fieldsExcept('updateSettings', 0, REMOTE_BLOCKED_SETTINGS, { monthlyBudgetUsd: true, tokenBudget: true, theme: true, dayNight: true, uiMode: true, uiTheme: true, plants: true, isChatterOn: true, isSecretaryBriefOn: true, workHours: true, layout: true, isOnboarded: true, seenHints: true, isHintsOff: true, isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isSecretaryWebOn: true, tokenSaverMode: true, reportStyle: true, quickApproval: true }),
+    // 화면 캡처 허용·공용 브라우저 로그인은 PC에서만 (폰에서 대표 화면 캡처 권한을 켜지 못하게). 바탕화면 비서·로그인 시 자동 실행·메뉴 막대도 PC에서만 (화면 모드는 폰에서도 바꾼다 — 모르는 값은 restrictRemoteArgs가 버린다. 옛 색 테마 uiTheme은 허용 필드가 아니라 조용히 빠진다)
+    // 기본 작업 폴더도 PC에서만 (원격에서 바꾸면 새 고용·지시의 작업 폴더 제한이 우회된다). 효과 없는 옛 설정(RETIRED_SETTINGS)은 받지 않는다
+    0: fieldsExcept('updateSettings', 0, [...REMOTE_BLOCKED_SETTINGS, ...RETIRED_SETTINGS], { monthlyBudgetUsd: true, tokenBudget: true, dayNight: true, uiMode: true, uiSkin: true, isSecretaryBriefOn: true, workHours: true, layout: true, isOnboarded: true, seenHints: true, isHintsOff: true, isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isSecretaryWebOn: true, tokenSaverMode: true, reportStyle: true, quickApproval: true }),
   },
 }
 
@@ -309,7 +405,7 @@ export function pickFields(method: OfficeMethod, args: unknown[]): unknown[] {
 }
 
 /** 결과가 "이미 처리됐는지" 알려 주는 결정 호출 — false면 409 already_decided (v1과 같은 판정) */
-const DECISION_METHODS = new Set<OfficeMethod>(['decide', 'answerQuestion', 'reviewPlan'])
+const DECISION_METHODS = new Set<OfficeMethod>(['decide', 'requestRevision', 'answerQuestion', 'reviewPlan'])
 
 // ── 인자 검사 ────────────────────────────────────────────
 
@@ -389,13 +485,14 @@ export function resolveAttachments(args: unknown[], spec: MethodSpec, lookup: At
 
 const isAttachment = (o: Record<string, unknown>) => typeof o.id === 'string' && typeof o.name === 'string' && typeof o.mime === 'string' && typeof o.size === 'number' && 'path' in o
 
-/** 값 전체를 돌며 Attachment 모양의 객체에서 path(PC의 절대 경로)를 뺀다. 매뉴얼 path 같은 다른 path는 그대로 */
+/** 값 전체를 돌며 Attachment 모양의 객체에서 path(PC의 절대 경로)를, 어느 객체에서든 Tailscale 계정·기기(TS_PRIVATE_KEYS)를 뺀다. 매뉴얼 path 같은 다른 path는 그대로 */
 export function stripAttachmentPaths<T>(value: T): T {
   if (Array.isArray(value)) return value.map((v) => stripAttachmentPaths(v)) as T
   if (!isPlainObject(value)) return value
   const out: Record<string, unknown> = {}
   const drop = isAttachment(value)
-  for (const [k, v] of Object.entries(value)) if (!(drop && k === 'path')) out[k] = stripAttachmentPaths(v)
+  // Tailscale 계정·기기 이름은 이 PC 화면에서만 쓴다 — 휴대폰·다른 PC로 나가는 모든 응답·이벤트에서 뺀다
+  for (const [k, v] of Object.entries(value)) if (!(drop && k === 'path') && !TS_PRIVATE_KEYS.includes(k)) out[k] = stripAttachmentPaths(v)
   return out as T
 }
 
@@ -603,7 +700,7 @@ export async function handleV2Call(body: unknown, deps: V2CallDeps): Promise<V2C
     const out = DECISION_METHODS.has(name) ? null : stripAttachmentPaths(result)
     return { response: ok(out, deps.now) }
   } catch (e) {
-    // 처리 함수가 "입력이 잘못됐다"(InvalidArgsError)를 던지면 500이 아니라 400 invalid_args로 (예: setAutoApprove 잘못된 기간)
+    // 처리 함수가 "입력이 잘못됐다"(InvalidArgsError)를 던지면 500이 아니라 400 invalid_args로
     if (isInvalidArgs(e)) return { response: v2Fail('invalid_args', { method, message: safeErrorMessage(e) || V2_MESSAGE.invalid_args }) }
     // 칸 배치를 놓기 검사가 막으면 422 blocked + 이유 (out_of_bounds·fixed_tile·overlap·not_owned·level_locked·blocks_path, 예전 placeItem은 no_space)
     if (isBlocked(e)) return { response: v2Fail('blocked', { method, reason: e.reason, message: safeErrorMessage(e) || V2_MESSAGE.blocked }) }

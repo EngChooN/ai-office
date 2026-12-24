@@ -1,15 +1,15 @@
 // 자율 진행(묻지 않고 끝까지): 켜졌는지 판정 · 위험 도구 거부 · 질문 대체 답 · 글 질문 재지시 횟수 — electron 없이 테스트한다
-// 대표 결정(2026-10-30): 업무별 스위치(하위·위임 상속) + 자동결재의 '완전 자율' 단계. 위험 작업은 건너뛰고 보고에 남긴다. 기획안은 자동 승인
+// 대표 결정(2026-10-30): 업무별 스위치(하위·위임 상속) + '완전 자율'(12-11: 켜면 위험 작업까지 모두 승인). 카드 자율 진행은 위험 작업을 건너뛰고 보고에 남긴다. 기획안은 자동 승인
 
-import { autoApprove, autoWindow, AWAY_ANSWER, type AutoApproveConfig, type AutoOptions } from './autoApprove.ts'
+import { autoApprove, AWAY_ANSWER, type AutoApproveConfig, type AutoOptions } from './autoApprove.ts'
 import type { StaffQuestion, Task } from './types.ts'
 
 /** 업무 하나에서 글 질문을 "스스로 판단해 계속" 재지시로 바꾸는 최대 횟수 (넘으면 평소처럼 결재함 질문) */
 export const AUTONOMY_TEXT_ASK_MAX = 3
 
-/** 지금 '완전 자율' 단계가 켜져 있는가 (자동결재 기간 안 + 완전 자율) */
-export function isFullAutonomy(config: AutoApproveConfig, now: number) {
-  return Boolean(config.isFull) && autoWindow(config, now).isActive
+/** 지금 '완전 자율'이 켜져 있는가 (켜면 끌 때까지) */
+export function isFullAutonomy(config: AutoApproveConfig) {
+  return config.mode === 'full'
 }
 
 /** 카드가 자율 진행인가 — 상위 기획 카드가 자율이면 하위도 자율 (부모를 따라 올라가며, 고리는 끊는다) */
@@ -42,10 +42,12 @@ export function resolveAutonomy(input: { isFull: boolean; origins: readonly Auto
 export type AutonomyVerdict = 'allow' | 'deny'
 
 /**
- * 자율 진행 중 도구 판정: 자동결재가 대표를 기다릴 도구(삭제·배포·push·외부 전송·스크립트 실행·쓰기 MCP 등)는 결재함으로 보내지 않고 거부한다.
- * extraWait = 자동결재 기간에 쓴 파일·빌드 설정을 실행하는 명령처럼 office가 따로 거르는 경우
+ * 자율 진행 중 도구 판정. 업무 카드의 자율 진행: 대표를 기다릴 도구(삭제·배포·push·외부 전송·스크립트 실행·쓰기 MCP 등)는 결재함으로 보내지 않고 거부한다.
+ * 완전 자율(isFull): 직원별 승인 설정과 위험 여부를 보지 않고 전부 허용한다 (대표 결정 12-11)
+ * extraWait = 직원이 쓴 파일·빌드 설정을 실행하는 명령처럼 office가 따로 거르는 경우
  */
-export function autonomyVerdict(tool: string, input: Record<string, unknown>, extraWait = false, opts: AutoOptions = {}): AutonomyVerdict {
+export function autonomyVerdict(tool: string, input: Record<string, unknown>, extraWait = false, opts: AutoOptions = {}, isFull = false): AutonomyVerdict {
+  if (isFull) return 'allow'
   if (extraWait) return 'deny'
   return autoApprove(tool, input, opts) === 'wait' ? 'deny' : 'allow'
 }

@@ -85,10 +85,11 @@ export function parseRateLimits(result: unknown): RateLimitInfo | null {
 }
 
 /**
- * Codex 기본 명령 — 앱이 app-server 메서드로 연결한다 (builtin이라 설명은 사전 slash.desc.*).
+ * Codex 기본 명령 — 앱이 app-server 메서드로 연결한다. model은 앱 설정으로 바꾼다(office.ts applySettingCommand) (builtin이라 설명은 사전 slash.desc.*).
  * 스킬과 이름이 겹치면 이쪽이 이긴다
  */
 export const CODEX_COMMANDS: RawCommand[] = [
+  { name: 'model', description: '', argumentHint: '[model]', builtin: true },
   { name: 'compact', description: '', argumentHint: '', builtin: true },
   { name: 'review', description: '', argumentHint: '[target]', builtin: true },
   { name: 'goal', description: '', argumentHint: '<condition> | pause | resume | clear', builtin: true },

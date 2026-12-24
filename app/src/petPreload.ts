@@ -5,6 +5,7 @@ import type {
   PetFlashFace,
   PetOpenTarget,
 } from "./shared/deskPet";
+import { petPanelGlass } from "./main/petPlatform";
 
 // 바탕화면 비서 창(캐릭터·펼침 창) 전용 preload — 앱 창 preload보다 좁게 연다.
 // 사무실 API는 읽기(snapshot·onSnapshot·자동결재 기록·직원 기록·단체방 글)와 말하기(비서·직원 지시·단체방 — 앱과 같은 office:* 처리 함수라 기록이 앱에도 남는다)만,
@@ -18,10 +19,18 @@ const view =
 contextBridge.exposeInMainWorld("office", {
   platform: process.platform,
   snapshot: () => ipcRenderer.invoke("office:snapshot"),
-  secretaryAsk: (text: string) =>
-    ipcRenderer.invoke("office:secretaryAsk", text),
+  // 첨부는 받지 않는다 — 보내는 방식(끝나면·지금)만 앱 화면과 같은 자리로
+  secretaryAsk: (text: string, _attachments?: unknown, mode?: string) =>
+    ipcRenderer.invoke("office:secretaryAsk", text, undefined, mode),
   secretaryCancelQueued: (msgId: number) =>
     ipcRenderer.invoke("office:secretaryCancelQueued", msgId),
+  secretaryCancelAsk: (msgId: number) =>
+    ipcRenderer.invoke("office:secretaryCancelAsk", msgId),
+  secretaryStop: () => ipcRenderer.invoke("office:secretaryStop"),
+  interrupt: (staffId: string) =>
+    ipcRenderer.invoke("office:interrupt", staffId),
+  cancelSent: (staffId: string, ref: unknown) =>
+    ipcRenderer.invoke("office:cancelSent", staffId, ref),
   secretaryMergeQueued: () => ipcRenderer.invoke("office:secretaryMergeQueued"),
   secretaryResume: (noticeId: number) =>
     ipcRenderer.invoke("office:secretaryResume", noticeId),
@@ -67,12 +76,16 @@ ipcRenderer.on("pet:align", (_e, a: PetAlign) => {
 
 const pet: OfficePetApi = {
   view,
+  hasGlass:
+    view === "panel" &&
+    petPanelGlass(process.platform, process.getSystemVersion()) !== null,
   setInteractive: (isOn) => ipcRenderer.send("pet:interactive", isOn),
   dragStart: () => ipcRenderer.send("pet:dragStart"),
   dragMove: (dx, dy) => ipcRenderer.send("pet:dragMove", dx, dy),
   dragEnd: () => ipcRenderer.send("pet:dragEnd"),
   togglePanel: () => ipcRenderer.send("pet:togglePanel"),
   closePanel: () => ipcRenderer.send("pet:closePanel"),
+  setPanelHeight: (height) => ipcRenderer.send("pet:panelHeight", height),
   openApp: (target: PetOpenTarget) => ipcRenderer.send("pet:openApp", target),
   decide: (approvalId, allow) =>
     ipcRenderer.invoke("pet:decide", approvalId, allow),

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import * as Phaser from 'phaser'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FloatLayer } from '@/components/ui/layer'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { isReducedMotion } from '@/lib/reducedMotion'
@@ -12,13 +13,17 @@ import { useOffice } from '@/store'
 import { DemoStageScene, type StageLayout } from '@/map/iso/demoStageScene'
 import { officeStage } from '@/map/officeStage'
 import { ART_KIT, artStageCurtainPanel, STAGE_COLORS, toCanvas } from '@/map/iso/isoArt'
-import { avatarUrl } from '@/map/sprites'
 import { attachmentUrl, isImageAttachment, isMeetingLive, type Attachment, type Meeting } from '@shared/types'
 import { DEMO_COMMENT_MAX, plainSpeech, speechPageAt, wrapSpeech, type DemoReaction, type DemoStage as DemoProgress } from '@shared/gallery'
-import { liveDemoOf } from './DemoStageHost'
 import { useNow } from './status'
+import { PixelAvatarImg } from './StaffCard'
 import { t } from '@shared/i18n'
+import { friendlyToastText } from '@shared/ipcError'
 import { DuoIcon } from '@/components/duo-icon'
+import { useBackLayer } from '@/mobile/backStack'
+
+/** 발표장 위 떠 있는 줄: 화면 모드와 상관없이 어두운 유리(.lg-dark) + 흰 글자 — 안의 버튼·한마디 칸이 머리 유리 규칙(FloatLayer)으로 칠해진다 */
+const STAGE_GLASS = 'lg-dark [--text:#fff] [--foreground:#fff] [--muted-foreground:rgba(255,255,255,.72)]'
 
 const SLIDE_MS = 3_000
 const TYPING_MS_PER_CHAR = 45
@@ -48,8 +53,6 @@ function slideAt(demo: DemoProgress, now: number) {
   const images = demo.slides.filter(isImageAttachment)
   return { images, index: Math.floor(Math.max(0, now - demo.startedAt) / SLIDE_MS) % Math.max(1, images.length) }
 }
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '') : String(e))
 
 type Curtain = 'open' | 'closed'
 
@@ -84,6 +87,8 @@ export function StageOverlay({ meetingId, onClose }: { meetingId: string; onClos
     setIsShown(false)
     later(onClose, LEAVE_MS)
   }
+
+  useBackLayer(isShown, leave, 'page')
 
   // 들어오는 전환
   useEffect(() => {
@@ -175,8 +180,8 @@ export function StageOverlay({ meetingId, onClose }: { meetingId: string; onClos
   }
 
   return (
-    // 위 44px은 앱 상단 바(창 드래그·신호등·윈도우 창 버튼, App.tsx header) 자리라 비워 둔다 — 그 아래만 덮는다
-    <div className={cn('fixed inset-x-0 top-[44px] bottom-0 z-40 overflow-hidden transition-opacity duration-500', !isShown && 'opacity-0')} style={{ backgroundColor: STAGE_COLORS.dim }}>
+    // 본문 자리에만 (DemoStageHost가 메뉴판·폰 위 막대·아래 탭을 뺀 칸에 둔다)
+    <div className={cn('absolute inset-0 overflow-hidden transition-opacity duration-500', !isShown && 'opacity-0')} style={{ backgroundColor: STAGE_COLORS.dim }}>
       {/* 무대 상자: 16:9로 가운데 맞춤. 캔버스·슬라이드·대화창이 같은 상자 좌표를 쓴다 */}
       <div className="absolute inset-0 flex items-center justify-center [container-type:size]">
         <div className="relative [container-type:size]" style={{ width: `min(100cqw, 100cqh * ${STAGE_ASPECT})`, aspectRatio: STAGE_ASPECT }}>
@@ -191,12 +196,13 @@ export function StageOverlay({ meetingId, onClose }: { meetingId: string; onClos
         </div>
       </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-center gap-3 p-3">
+      {/* 늘 어두운 무대 위 떠 있는 버튼 = 어두운 유리 + 흰 글자(86절 B2b — 밝은 화면 파란 글자 2.52 미달 해소) */}
+      <FloatLayer className={cn('absolute inset-x-0 top-0 flex items-center gap-3 p-3', STAGE_GLASS)}>
         <Button size="sm" variant="secondary" onClick={leave}>
           <ArrowLeftIcon /> {t('stage.back')}
         </Button>
         {status && <span className="truncate rounded-full bg-black/40 px-3 py-1 text-sm text-white">{status}</span>}
-      </div>
+      </FloatLayer>
       {!isDone && presenter && demo.phase !== 'remark' && <ReactionBar meeting={meeting} presenterId={presenter.id} onReacted={handleReacted} />}
 
       {zoomed && <ZoomedSlide image={zoomed} onClose={() => setZoomed(null)} />}
@@ -264,6 +270,7 @@ function ZoomedSlide({ image, onClose }: { image: Attachment; onClose: () => voi
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [onClose])
+  useBackLayer(true, onClose, 'page')
   return (
     <button type="button" aria-label={t('stage.zoomClose')} title={t('stage.zoomClose')} onClick={onClose} className="absolute inset-0 z-10 flex cursor-zoom-out items-center justify-center bg-black/85 p-6">
       <img src={attachmentUrl(image)} alt={image.name} className="max-h-full max-w-full object-contain" style={{ boxShadow: `0 0 0 3px ${ART_KIT.K.metalL}, 0 0 0 6px #2a2230` }} />
@@ -346,7 +353,7 @@ function StageDialog({ avatar, name, text, startedAt, durationMs, isPaused }: { 
       style={{ backgroundColor: DIALOG_BG, boxShadow: `inset 0 0 0 2px ${DIALOG_EDGE}, inset 0 0 0 4px #2a2230, 0 0 0 2px #2a2230` }}
     >
       <div className="portrait:h-14 flex aspect-square h-[15cqh] shrink-0 items-end justify-center self-center" style={{ backgroundColor: 'rgba(0,0,0,0.25)', boxShadow: `inset 0 0 0 2px ${ART_KIT.K.metal}` }}>
-        <img src={avatarUrl(avatar)} alt="" className="h-[90%] object-contain [image-rendering:pixelated]" />
+        <PixelAvatarImg avatar={avatar} className="h-[90%]" />
       </div>
       <div className="relative flex min-w-0 flex-1 flex-col gap-[0.6cqh]">
         <span className="text-[clamp(12px,2.4cqh,19px)] font-bold" style={{ color: STAGE_COLORS.goldL }}>
@@ -395,7 +402,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
         setIsWriting(false)
       }
     } catch (e) {
-      setError(errorText(e))
+      setError(friendlyToastText(e, t('common.errorTryAgain'), 'DemoStage.react'))
     } finally {
       setIsBusy(false)
     }
@@ -404,7 +411,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
   return (
     // 오른쪽 위: 하단 대화창·한마디 말풍선과 겹치지 않게. 세로 폰은 위쪽 돌아가기 줄과 겹치므로 화면 아래(키보드 위)로
     <div className="portrait:top-auto portrait:bottom-[var(--ime,0px)] portrait:left-0 portrait:items-center absolute top-0 right-0 flex flex-col items-end gap-2 p-3">
-      <div className="portrait:max-w-full portrait:flex-wrap portrait:justify-center portrait:rounded-3xl flex items-center gap-2 rounded-full bg-black/50 p-1.5 shadow-lg">
+      <FloatLayer className={cn('portrait:max-w-full portrait:flex-wrap portrait:justify-center portrait:rounded-3xl flex items-center gap-2 rounded-full bg-black/50 p-1.5 shadow-lg', STAGE_GLASS)}>
         <Button size="sm" variant="secondary" className="rounded-full" disabled={isBusy} onClick={() => void send('clap')}>
           👏 {t('stage.react.clap')}
         </Button>
@@ -419,7 +426,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
               if (comment.trim()) void send('comment', comment.trim())
             }}
           >
-            <Input autoFocus value={comment} maxLength={DEMO_COMMENT_MAX} onChange={(e) => setComment(e.target.value)} placeholder={t('stage.react.placeholder')} className="portrait:w-auto portrait:min-w-0 portrait:flex-1 h-8 w-64 rounded-full bg-white text-xs text-black" />
+            <Input autoFocus value={comment} maxLength={DEMO_COMMENT_MAX} onChange={(e) => setComment(e.target.value)} placeholder={t('stage.react.placeholder')} className="portrait:w-auto portrait:min-w-0 portrait:flex-1 h-8 w-64 rounded-full text-xs" />
             <Button size="sm" type="submit" className="rounded-full" disabled={isBusy || !comment.trim()}>
               {t('stage.react.send')}
             </Button>
@@ -429,7 +436,7 @@ function ReactionBar({ meeting, presenterId, onReacted }: { meeting: Meeting; pr
             💬 {t('stage.react.comment')}
           </Button>
         )}
-      </div>
+      </FloatLayer>
       {error && <span className="rounded-md bg-black/60 px-3 py-1 text-xs text-white">{error}</span>}
     </div>
   )
@@ -447,46 +454,5 @@ function Curtains({ curtain, isTitleShown }: { curtain: Curtain; isTitleShown: b
       <div className={cn(panel, 'right-0', !isClosed && 'translate-x-full')} style={bg} />
       <div className={cn('absolute inset-0 flex items-center justify-center text-4xl font-bold text-white drop-shadow-lg transition-opacity duration-300', !isTitleShown && 'opacity-0')}>{t('stage.title')}</div>
     </div>
-  )
-}
-
-/** 사무실 위 배너: 데모데이 진행 중 · 발표장 가기 (발표장이 닫혀 있을 때만) */
-export function DemoDayBanner() {
-  const live = useOffice((s) => liveDemoOf(s.meetings))
-  const stageId = useOffice((s) => s.demoStageId)
-  const setStageId = useOffice((s) => s.setDemoStageId)
-  if (!live || stageId) return null
-  return (
-    <button type="button" onClick={() => setStageId(live.id)} className="bg-primary text-primary-foreground absolute top-3 left-1/2 -translate-x-1/2 animate-pulse rounded-full px-4 py-1.5 text-xs font-semibold shadow-lg motion-reduce:animate-none">
-      🎤 {t('stage.banner')}
-    </button>
-  )
-}
-
-/** 사무실 빠른 버튼: 데모데이 지금 열기 (발표할 결과물이 없으면 PC가 단체방에 안내만 남긴다) */
-export function DemoDayNowButton() {
-  const live = useOffice((s) => liveDemoOf(s.meetings))
-  const [hint, setHint] = useState('')
-  const [isBusy, setIsBusy] = useState(false)
-  useEffect(() => {
-    if (!hint) return
-    const timer = setTimeout(() => setHint(''), ERROR_MS)
-    return () => clearTimeout(timer)
-  }, [hint])
-  if (live) return null
-  const handleOpen = async () => {
-    setIsBusy(true)
-    await window.office.runDemoDayNow()
-    setIsBusy(false)
-    // 열렸으면 발표장이 저절로 뜬다. 조금 기다려도 안 열렸으면 발표할 게 없던 것
-    setTimeout(() => !liveDemoOf(useOffice.getState().meetings) && setHint(t('stage.empty')), 1_500)
-  }
-  return (
-    <>
-      <button type="button" disabled={isBusy} onClick={() => void handleOpen()} className="rounded-lg border border-white/10 bg-[#1a1d28]/90 px-3 py-1.5 text-xs text-white shadow-lg disabled:opacity-60">
-        🎤 {t('stage.openNow')}
-      </button>
-      {hint && <div className="w-48 rounded-lg bg-[#1a1d28]/90 px-3 py-2 text-[11px] leading-4 text-white/80 shadow-lg">{hint}</div>}
-    </>
   )
 }

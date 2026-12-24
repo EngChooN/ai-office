@@ -22,15 +22,26 @@ export interface GalleryEntry {
   images: Attachment[]
   /** 그 업무를 하는 동안 직원이 올린 아티팩트 (같은 아티팩트는 최신 버전만, 예전 항목엔 없다) */
   artifacts?: ArtifactRef[]
+  /** 업무 결과 문서 (Task.resultFiles 중 docx·xlsx·pptx, 예전 항목엔 없다) */
+  docs?: Attachment[]
   /** 작업 폴더에서 바뀐 파일 (git으로 볼 수 있을 때만) */
   files: GalleryFile[]
   finishedAt: number
+  /** 업무를 시작한 시각 (맡긴 때, 모르면 카드 만든 때) — 예전 항목엔 없다 */
+  startedAt?: number
+  /** 대화방 지시로 생긴 카드면 그 방·메시지 (Task.fromChat 사본 — 카드를 지워도 남는다) */
+  fromChat?: { room: string | null; chatId: number }
+  /** 직원이 일하다 만든 카드면 그 일이 온 방 (Task.room 사본, '' = 전체 방) */
+  room?: string
   /** 남긴 까닭 (앱이 붙인다). 없으면 이번 정리 전의 예전 항목 — 갤러리에서 '예전 결과물' 칸에 접어 둔다 */
   origin?: ArtifactOrigin
 }
 
 /** 예전 결과물: 표시가 없는 항목 (지우지 않고 접힌 칸에서 다시 볼 수 있다) */
 export const isLegacyEntry = (e: Pick<GalleryEntry, 'origin'>) => e.origin === undefined
+
+/** 결과물이 있는 항목인가 — 그림·아티팩트·결과 문서 중 하나라도 있으면 true (바뀐 파일만 있으면 false). 보관 한도와 결과물 화면이 같은 기준을 쓴다 */
+export const hasGalleryOutputs = (e: Pick<GalleryEntry, 'images' | 'artifacts' | 'docs'>) => (e.images?.length ?? 0) + (e.artifacts?.length ?? 0) + (e.docs?.length ?? 0) > 0
 
 export interface GalleryFile {
   path: string
@@ -51,7 +62,10 @@ export interface DemoDayConfig {
 
 export type GalleryPeriod = 'week' | 'month' | 'all'
 
+/** 보고만(·바뀐 파일만) 있는 항목의 보관 한도 */
 export const GALLERY_MAX = 300
+/** 그림·아티팩트·결과 문서가 있는 항목의 보관 한도 (보고와 따로 센다) */
+export const GALLERY_OUTPUT_MAX = 1000
 export const GALLERY_SUMMARY_MAX = 400
 /** 전체 본문 저장 상한 (글자) */
 export const GALLERY_BODY_MAX = 20000
@@ -338,10 +352,28 @@ export function abortable<T>(p: Promise<T>, ac: AbortController): Promise<T> {
   return Promise.race([p, new Promise<never>((_, rej) => (ac.signal.aborted ? rej(new Error('aborted')) : ac.signal.addEventListener('abort', () => rej(new Error('aborted')), { once: true })))])
 }
 
-/** 갤러리 목록에 한 장을 넣는다 (같은 id는 덮어쓰고 맨 앞, 최대 개수를 넘는 옛 카드는 dropped로) */
-export function mergeGalleryEntry(list: GalleryEntry[], entry: GalleryEntry, max: number): { kept: GalleryEntry[]; dropped: GalleryEntry[] } {
+/** 보관 한도: 결과물이 있는 항목(outputs)과 그 외(reports)를 따로 센다 */
+export interface GalleryLimits {
+  outputs: number
+  reports: number
+}
+export const GALLERY_LIMITS: GalleryLimits = { outputs: GALLERY_OUTPUT_MAX, reports: GALLERY_MAX }
+
+/** 갤러리 목록에 한 장을 넣는다 (같은 id는 덮어쓰고 맨 앞). 결과물 있는 항목·그 외를 따로 세어 넘는 옛 카드는 dropped로. max가 숫자면 둘을 합쳐 센다 */
+export function mergeGalleryEntry(list: GalleryEntry[], entry: GalleryEntry, max: number | GalleryLimits): { kept: GalleryEntry[]; dropped: GalleryEntry[] } {
   const next = [entry, ...list.filter((e) => e.id !== entry.id)]
-  return { kept: next.slice(0, max), dropped: next.slice(max) }
+  if (typeof max === 'number') return { kept: next.slice(0, max), dropped: next.slice(max) }
+  const left = { out: max.outputs, rep: max.reports }
+  const kept: GalleryEntry[] = []
+  const dropped: GalleryEntry[] = []
+  for (const e of next) {
+    const key = hasGalleryOutputs(e) ? 'out' : 'rep'
+    if (left[key] > 0) {
+      left[key]--
+      kept.push(e)
+    } else dropped.push(e)
+  }
+  return { kept, dropped }
 }
 
 /** 다시 올린 결과물 참조(ref)를 이미 가진 갤러리 카드를 새 버전으로 바꾼다. 바뀐 카드마다 save를 부른다 */
@@ -428,7 +460,7 @@ export interface GalleryStoreIo {
   save: (e: GalleryEntry) => void
   remove: (id: string) => void
   emit: () => void
-  max: number
+  max: number | GalleryLimits
 }
 
 /** 카드를 만들고(늦게 끝날 수 있음) → 저장 → 목록 반영 → 갱신 신호 순서로 처리한다. 신호는 저장이 끝난 뒤에만 나간다 */

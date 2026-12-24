@@ -16,6 +16,8 @@
 @custom-variant portrait (&:where([data-layout=phone]:not([data-short]) *));
 /* 가로 폰에서 키보드가 열린 동안: 남는 높이가 100여 px라 화면 제목을 숨기고 입력창을 남긴다 */
 @custom-variant typing (&:where([data-layout=phone][data-short][data-keyboard] *));
+/* 세로 폰에서 키보드가 열려 남는 높이가 440 미만일 때 (작은 폰) — layoutState.ts isTightHeight */
+@custom-variant tight (&:where([data-layout=phone][data-tight] *));
 /* 좌우 분할 (폴드 와이드 커버 등, 폰 배치 중 폭 600 이상·가로 폰 아님) — layoutState.ts isSplit */
 @custom-variant split (&:where([data-layout=phone][data-split] *));
 /* 분할의 왼쪽 칸이 보일 때 (키보드가 닫혀 있음). 키보드가 열리면 split:만 남아 오른쪽 칸이 전폭 */
@@ -28,522 +30,248 @@
     @slot;
   }
 }
-/* 좁은 데스크톱 창(폭 1000px 미만): 직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
+/* 좁은 데스크톱 창(폭 1000px 미만)이거나, 패널을 옆에 두면 본문이 560 미만이 돼 StaffPanel이 <html data-panel-overlay>를 붙였을 때:
+   직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
 @custom-variant compact {
   @media (width < 1000px) {
     &:where(html:not([data-shell=mobile]) *) {
       @slot;
     }
   }
+  &:where(html:not([data-shell=mobile])[data-panel-overlay] *) {
+    @slot;
+  }
 }
 
-/* 바깥 UI 토큰 — 라벤더 소프트 모양(공통) + 색 테마 5종 × 라이트·다크 (원본: docs/design-refresh/themes/tokens.css)
-   <html data-theme data-mode>는 index.html 인라인 스크립트와 lib/uiTheme.ts가 정한다. 사무실(Phaser) 캔버스 색은 여기 없다.
-   바꾸면 shared/uiTheme.ts의 WINDOW_BG(창 배경·윈도우 제목 표시줄)도 같이 고친다 */
+/* 바깥 UI 토큰 — 2.0 확정 시안 하나(애플식, docs/design-refresh/renewal/report/a/theme.css) × 라이트·다크.
+   <html data-mode>는 index.html 인라인 스크립트와 lib/uiTheme.ts가 정한다. 사무실(Phaser) 캔버스 색은 여기 없다.
+   옛 색 테마(라벤더 등 15종)는 2026-12-04 대표 지시로 없앴다. 바꾸면 shared/uiTheme.ts의 WINDOW_BG도 같이 고친다 */
 :root {
-  /* 모서리 */
-  --radius: 18px;                              /* shadcn 기준(카드·입력창) */
-  --radius-pill: 999px;                        /* 버튼·칩·메뉴 항목 */
-  --radius-card: var(--radius);
-  --radius-hud: calc(var(--radius) + 2px);     /* 지도 위 패널 */
-  --radius-dialog: calc(var(--radius) + 6px);
+  color-scheme: light;
+  /* ── 시안 이름 그대로(새 화면은 이것을 쓴다) ── */
+  --page: #F2F2F7;
+  /* 바탕 은은한 색 번짐: 유리 막대 뒤가 비치는 게 보이게. 주 버튼 파랑과 겹치지 않는 하늘·연보라·복숭아를 아주 옅게 */
+  --page-glow: radial-gradient(40vmax 40vmax at 6% 8%, rgba(140,210,255,.18), transparent 70%), radial-gradient(36vmax 36vmax at 96% 26%, rgba(200,175,255,.14), transparent 70%), radial-gradient(44vmax 44vmax at 44% 100%, rgba(255,200,165,.14), transparent 70%);
+  --surface: #FFFFFF;
+  --surface-2: #EDEDF2;
+  --text: #1C1C1E;
+  --text-2: #545458;
+  --primary-hover: #0957BC;
+  --primary-press: #0A55B5;
+  /* 주 버튼(꽉 찬 파랑) 바탕 — 라이트는 --primary와 같고, 다크는 글자용 밝은 파랑과 나눈 진한 파랑 */
+  --primary-fill: #0A64D6;
+  --primary-fill-hover: #0957BC;
+  --primary-fill-press: #0A55B5;
+  /* 위험 버튼 바탕(흰 글자) */
+  --danger-fill: #C0231B;
+  /* 3단계 글자(못 누르는 버튼 등) */
+  --text-3: #636366;
+  /* 스위치 꺼짐 트랙·시트 손잡이 */
+  --switch-off: #C5CEDC;
+  --grabber: #C7C7CC;
+  --sel: #E5EEFB;
+  --line: #E3E3E8;
+  /* 보조 버튼·세그먼트 트랙·칩·입력칸: 반투명 회색이라 유리 위에서도 흰 받침이 되지 않는다 */
+  --fill: rgba(118,118,128,.12);
+  --fill-hover: rgba(118,118,128,.2);
+  --fill-press: rgba(118,118,128,.26);
+  --ok: #1B7A34; --ok-bg: #E3F5E7;
+  --wait: #7A4300; --wait-bg: #FFEFD9;
+  --err: #C0231B; --err-bg: #FDE8E6;
+  --focus: #0A64D6;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.04);
+  --shadow-win: 0 16px 48px rgba(0,0,0,.18);
+  /* 모서리 3단계: 큰 판(카드·창·목록 묶음·폰 시트) / 그 안 작은 판·여러 줄 입력(= 큰 판 − 안 여백 16, 동심원)·알림 상자(끝남·실패·대기 색 상자 — 12-09 대표: 36은 너무 둥긂) / 버튼·칩·한 줄 입력 */
+  --r-card: 36px;
+  --r-in: 20px;
+  /* 떠 있는 메뉴 판(glass-menu) 모서리 — 안 여백 6 + 항목 알약(반지름 ~24)과 동심: 28 − 6 = 22 ≈ 24 (46절 B A안, 12-07 대표). 폰 아래 시트 윗모서리는 --r-card 그대로 */
+  --r-menu: 28px;
+  /* 메뉴 판 안 항목(줄·호버 알약) 모서리 — 동심: 판 28 − 안 여백 6(p-1.5, 메뉴 판은 전부 이 여백) = 22 (47절, 12-07) */
+  --r-menu-item: 22px;
+  /* 비서창 머리 ⋯ 메뉴 전용 (12-15 대표 '너무 둥글어 이상') — 앱 공통 28/22(12-07 결정)는 그대로, 이 메뉴만 판 16 · 항목 10(= 16 − 안 여백 6, 동심) */
+  --r-pet-menu: 16px;
+  --r-pet-menu-item: 10px;
+  --r-pill: 999px;
+  /* 탭바 안쪽 간격 — 막대 테두리~고른 칸 사이, 위·아래·좌·우 같게(애플 동심 규칙: 안쪽 곡률 = 바깥 − 간격, 알약끼리라 저절로 맞음).
+     화면 안 탭바(Segmented·위 메뉴 탭·빠른 대화 탭)는 PC·폰 모두 3, 폰 맨 아래 큰 탭바만 5 (96절, 12-11 대표 결정) */
+  --tab-inset: 3px;
+  --tabbar-inset: 5px;
+  /* 탭 칸 안 글자 양옆 여백 — 모든 탭바 PC·폰 16(애플 기본 여백 16pt). 칸은 글자+양옆 16, 꽉 채워 똑같이 나누지 않는다 (97절, 12-11 대표 결정) */
+  --tab-pad-x: 16px;
+  /* 넘쳐서 옆으로 미는 탭 막대의 흐린 끝 폭 — 밀 거리가 남은 쪽만 (segmented.tsx data-fade-*, 12-15 QA 390) */
+  --tab-fade: 28px;
+  /* 유리: 떠 있는 막대·메뉴판·떠 있는 버튼에만 (.glass). 메뉴판처럼 큰 판은 조금 더 불투명 */
+  --glass-bg: rgba(255,255,255,.68);
+  --glass-bg-strong: rgba(255,255,255,.8);
+  --glass-solid: #FFFFFF;
+  --glass-sel: rgba(118,118,128,.16);
+  --glass-sel-edge: inset 0 0 0 1px rgba(255,255,255,.75), inset 0 1px 1px rgba(255,255,255,.9);
+  /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
+  --glass-edge: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.7), 0 0 0 .5px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.05), 0 3px 10px rgba(0,0,0,.06);
+  --glass-rim: inset 0 0 0 1px rgba(255,255,255,.7), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95), inset -1px -1px 1px -.5px rgba(255,255,255,.7), inset 10px 10px 20px rgba(153,192,255,.08), inset -10px -10px 20px rgba(229,253,190,.08), 0 0 0 .5px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.05), 0 3px 10px rgba(0,0,0,.06);
+  /* 유리 위 파랑·흐린 글자: 뒤가 가장 어두울 때도 글자 4.5 이상 */
+  --glass-primary: #003F94;
+  --glass-muted: #3C3C43;
+  /* 떠 있는 층의 주 버튼 = 파랑을 입힌 유리(애플 prominent) */
+  --glass-primary-bg: rgba(10,85,181,.9);
+  --glass-primary-bg-hover: rgba(9,74,160,.92);
+  /* 머리 막대 흐림(스크롤하면 내용이 밑으로 흐리게 지나간다) */
+  --head-blur-bg: rgba(242,242,247,.55);
+  --blurpx: 14px;
+
+  /* ── 기존 화면이 쓰는 shadcn 이름 → 시안 값 ── */
+  --background: var(--page);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: #0A64D6;
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--fill);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-2);
+  --accent: var(--fill);
+  --accent-foreground: var(--text);
+  --destructive: var(--err);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--line);
+  --input: #C7C7CC;
+  --ring: var(--focus);
+  --accent-a: #0B6DA1;
+  --accent-b: #5B4BD6;
+  --surface-chrome: var(--surface);
+  --surface-sidebar: var(--page);
+  --hud: rgba(255,255,255,.92);
+  --hud-foreground: var(--text);
+  --hud-border: var(--line);
+  --spark-from: var(--primary);
+  --spark-to: var(--primary);
+  --grad-primary-end: var(--primary);
+  --shadow-color: rgba(0,0,0,.08);
+  --status-working: var(--ok);
+  --status-waiting: var(--wait);
+  --status-idle: #6E6E73;
+  --status-error: var(--err);
+  --status-rereview: #0B6DA1;
+
+  /* 모서리(옛 이름): 카드 = 큰 판, 입력·작은 판 = --r-in */
+  --radius: var(--r-in);
+  --radius-pill: var(--r-pill);
+  --radius-card: var(--r-card);
+  --radius-hud: var(--r-in);
+  --radius-dialog: var(--r-card);
   /* 그림자 */
-  --shadow-soft: 0 10px 28px -10px var(--shadow-color);
-  --shadow-primary: 0 6px 16px -6px color-mix(in oklab, var(--primary) 70%, transparent);
-  --shadow-dialog: var(--shadow-soft), 0 24px 60px -20px rgba(0,0,0,.5);
+  --shadow-soft: var(--shadow-card);
+  --shadow-primary: none;
+  --shadow-dialog: var(--shadow-win);
   /* 포커스 링 */
-  --focus-ring: 0 0 0 4px color-mix(in oklab, var(--ring) 24%, transparent);
-  --focus-border: var(--ring);
-  /* 듀오톤 아이콘 채움 — 테마마다 다르게 하려면 그 테마 블록에서 --duo-fill만 덮어쓴다 */
+  --focus-ring: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18);
+  --focus-border: var(--focus);
+  /* 듀오톤 아이콘 채움 */
   --duo-fill: var(--ring);
   --duo-fill-opacity: .42;
-  /* 그라데이션(스파클): 주요 버튼·활성 메뉴·비서 버튼 테두리·대화상자 빛 */
-  --grad-primary: linear-gradient(135deg, var(--spark-from), var(--grad-primary-end));
-  /* 눌러볼 때: 투명도 대신 글자와 더 멀어지는 쪽으로 12% 섞는다(라이트=검정, 다크=흰색) → 대비가 줄지 않는다 */
-  --hover-mix: #FFFFFF;
-  --grad-primary-hover: linear-gradient(135deg, color-mix(in srgb, var(--spark-from) 88%, var(--primary-hover-mix, var(--hover-mix))), color-mix(in srgb, var(--grad-primary-end) 88%, var(--primary-hover-mix, var(--hover-mix))));
-  --destructive-hover: color-mix(in srgb, var(--destructive) 88%, var(--hover-mix));
-  --grad-border: linear-gradient(135deg, var(--ring), var(--spark-to));
-  --grad-nav-active: linear-gradient(90deg, color-mix(in oklab, var(--ring) 22%, transparent), transparent);
-  --grad-dialog-glow: radial-gradient(120% 60% at 50% -10%, color-mix(in oklab, var(--ring) 16%, transparent), transparent 70%);
+  /* 옛 그라데이션 이름: 시안은 단색이라 같은 색 두 번 */
+  --grad-primary: linear-gradient(var(--primary), var(--primary));
+  --grad-primary-hover: linear-gradient(var(--primary-hover), var(--primary-hover));
+  --hover-mix: #000000;
+  --destructive-hover: color-mix(in srgb, var(--destructive) 88%, #000);
+  --grad-border: linear-gradient(var(--primary), var(--primary));
+  --grad-nav-active: linear-gradient(var(--glass-sel), var(--glass-sel));
+  --grad-dialog-glow: none;
   /* 버튼·칩 모양 */
-  --button-font-weight: 500;
-  --button-border-width: 1px;
-  --chip-bg: var(--secondary);
-  --chip-bg-hover: var(--accent);
-  --chip-border: var(--border);
+  --button-font-weight: 600;
+  --button-border-width: 0px;
+  --chip-bg: var(--fill);
+  --chip-bg-hover: var(--fill-hover);
+  --chip-border: transparent;
   --nav-active-font-weight: 600;
   --backdrop-blur: blur(10px);
-  --overlay-bg: rgba(30,24,40,.38);
-  /* 선택 상자 꺾쇠 (SVG 배경은 currentColor를 못 써서 모드별로 둔다) */
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A8A4BD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --overlay-bg: rgba(0,0,0,.20);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23545458' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --transition-fast: .15s;
-  --destructive-foreground: #FFFFFF;
-}
-/* 상태 보드 '재검토 필요' 칩 파랑 — 직원 상태색(초록·노랑·회색·빨강)과 겹치지 않게 테마와 관계없이 한 색 (docs/design/status-board/decision.md ④) */
-:root, [data-mode='dark'] { --status-rereview: #5CC8FF; }
-[data-mode='dark'] { --overlay-bg: rgba(0,0,0,.62); --duo-fill-opacity: .6; }
-[data-mode='light'] { --status-rereview: #0B6DA1; --hover-mix: #000000; --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366627F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-
-[data-theme='lavender'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F6F5FB;
-  --foreground: #221F33;
-  --card: #FFFFFF;
-  --card-foreground: #221F33;
-  --popover: #FFFFFF;
-  --popover-foreground: #221F33;
-  --primary: #6C5CE7;
-  --primary-foreground: #FFFFFF;
-  --secondary: #ECEAF6;
-  --secondary-foreground: #221F33;
-  --muted: #ECEAF6;
-  --muted-foreground: #66627F;
-  --accent: #E9E6FA;
-  --accent-foreground: #221F33;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DEDAF0;
-  --input: #CFCAE6;
-  --ring: #8776FF;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FBFAFF;
-  --surface-sidebar: #EFEDF8;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #221F33;
-  --hud-border: #DEDAF0;
-  --spark-from: #6C5CE7;
-  --spark-to: #FF7AC6;
-  --grad-primary-end: #A04ED1;
-  --shadow-color: rgba(108,92,231,0.28);
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
 }
 
-/* 첫 페인트 전(data-theme 없음) 폴백 = 라벤더 다크 */
-:root,
-[data-theme='lavender'][data-mode='dark'] {
+/* 다크 — 이디자 다크 시안(docs/design-refresh/renewal/style/dark-tokens.md·report/dark-theme.css), 2026-12-04 대표 승인.
+   바탕 #111216 → 큰 판 #1C1E24 → 작은 판 #292C34. 글자·링크용 밝은 파랑(--primary)과 주 버튼 바탕용 진한 파랑(--primary-fill)을 나눈다.
+   바꾸면 shared/uiTheme.ts의 WINDOW_BG.dark도 같이 고친다 */
+[data-mode='dark'] {
   color-scheme: dark;
-  --background: #14131C;
-  --foreground: #EDEBF8;
-  --card: #201F2D;
-  --card-foreground: #EDEBF8;
-  --popover: #201F2D;
-  --popover-foreground: #EDEBF8;
-  --primary: #9B8CFF;
-  --primary-foreground: #1A1240;
-  --secondary: #292739;
-  --secondary-foreground: #EDEBF8;
-  --muted: #292739;
-  --muted-foreground: #A7A3C4;
-  --accent: #302D47;
-  --accent-foreground: #EDEBF8;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #34314A;
-  --input: #413E5C;
-  --ring: #9B8CFF;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #181723;
-  --surface-sidebar: #100F17;
-  --hud: rgba(32,31,45,0.92);
-  --hud-foreground: #EDEBF8;
-  --hud-border: #34314A;
-  --spark-from: #9B8CFF;
-  --spark-to: #FF7AC6;
-  --grad-primary-end: #C884E5;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-}
-
-[data-theme='blue'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F5F7FB;
-  --foreground: #1F2633;
-  --card: #FFFFFF;
-  --card-foreground: #1F2633;
-  --popover: #FFFFFF;
-  --popover-foreground: #1F2633;
-  --primary: #2A67FF;
+  --page: #111216;
+  --page-glow: radial-gradient(40vmax 40vmax at 6% 8%, rgba(55,100,165,.16), transparent 70%), radial-gradient(36vmax 36vmax at 96% 26%, rgba(112,82,160,.12), transparent 70%), radial-gradient(44vmax 44vmax at 44% 100%, rgba(135,90,65,.10), transparent 70%);
+  --surface: #1C1E24;
+  --surface-2: #292C34;
+  --text: #F2F3F7;
+  --text-2: #C2C5CF;
+  --text-3: #A5AAB8;
+  --primary: #80B6FF;
+  --primary-hover: #9AC5FF;
+  --primary-press: #ACD0FF;
   --primary-foreground: #FFFFFF;
-  --secondary: #EAEEF6;
-  --secondary-foreground: #1F2633;
-  --muted: #EAEEF6;
-  --muted-foreground: #5E6979;
-  --accent: #E6EDFA;
-  --accent-foreground: #1F2633;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DAE2F0;
-  --input: #CAD4E6;
-  --ring: #5184FF;
-  --accent-a: #0A7280;
-  --accent-b: #774BDF;
-  --surface-chrome: #FAFCFF;
-  --surface-sidebar: #EDF1F8;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #1F2633;
-  --hud-border: #DAE2F0;
-  --spark-from: #2A67FF;
-  --spark-to: #35D0E0;
-  --grad-primary-end: #0E75D1;
-  --shadow-color: rgba(42,103,255,0.28);
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
+  --primary-fill: #1765C1;
+  --primary-fill-hover: #1257AB;
+  --primary-fill-press: #104C96;
+  --danger-fill: #A6322B;
+  --destructive-foreground: #111216;
+  --sel: #263B58;
+  --line: #454A56;
+  --fill: rgba(190,197,215,.12);
+  --fill-hover: rgba(190,197,215,.18);
+  --fill-press: rgba(190,197,215,.24);
+  --ok: #91D9AA; --ok-bg: #19382A;
+  --wait: #FFD291; --wait-bg: #3B2D1C;
+  --err: #FFABA5; --err-bg: #422725;
+  --focus: #A8CEFF;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.18);
+  --shadow-win: 0 16px 48px rgba(0,0,0,.48);
+  --glass-bg: rgba(30,33,41,.90);
+  --glass-bg-strong: rgba(30,33,41,.94);
+  --glass-solid: #22252D;
+  --glass-sel: rgba(190,197,215,.14);
+  --glass-sel-edge: inset 0 0 0 1px rgba(235,241,255,.18), inset 1px 1px 1px rgba(255,255,255,.12);
+  --glass-edge: inset 0 0 0 1px rgba(235,241,255,.18), inset 1px 1px 1px rgba(255,255,255,.12), 0 4px 20px rgba(0,0,0,.28);
+  --glass-rim: inset 0 0 0 1px rgba(235,241,255,.18), inset 1px 1px 1px rgba(255,255,255,.12), 0 8px 28px rgba(0,0,0,.36);
+  --glass-primary: #80B6FF;
+  --glass-muted: #C2C5CF;
+  --glass-primary-bg: rgba(23,101,193,.96);
+  --glass-primary-bg-hover: #1257AB;
+  --head-blur-bg: rgba(17,18,22,.82);
+  --input: #A5AAB8;
+  --accent-a: #7CC4EA;
+  --accent-b: #B3A8FF;
+  --hud: rgba(28,30,36,.92);
+  --shadow-color: rgba(0,0,0,.4);
+  --status-idle: #A5AAB8;
+  --status-rereview: #7CC4EA;
+  --hover-mix: #FFFFFF;
+  --overlay-bg: rgba(0,0,0,.56);
+  --focus-ring: 0 0 0 2px var(--focus), 0 0 0 5px rgba(168,206,255,.22);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C2C5CF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --switch-off: #4A4F5C;
+  --grabber: #5A5F6C;
+  --duo-fill-opacity: .6;
 }
 
-[data-theme='blue'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #13161C;
-  --foreground: #EBF0F8;
-  --card: #1F242D;
-  --card-foreground: #EBF0F8;
-  --popover: #1F242D;
-  --popover-foreground: #EBF0F8;
-  --primary: #6C9BFF;
-  --primary-foreground: #122340;
-  --secondary: #272E39;
-  --secondary-foreground: #EBF0F8;
-  --muted: #272E39;
-  --muted-foreground: #A3AFC4;
-  --accent: #2D3747;
-  --accent-foreground: #EBF0F8;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #313A4A;
-  --input: #3E495C;
-  --ring: #6C9BFF;
-  --accent-a: #4FD8E8;
-  --accent-b: #B79CFF;
-  --surface-chrome: #171B23;
-  --surface-sidebar: #0F1217;
-  --hud: rgba(31,36,45,0.92);
-  --hud-foreground: #EBF0F8;
-  --hud-border: #313A4A;
-  --spark-from: #6C9BFF;
-  --spark-to: #35D0E0;
-  --grad-primary-end: #53B3F1;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
+/* 대비 높이기 설정: 흐린 글자·선을 진하게 */
+@media (prefers-contrast: more) {
+  :root {
+    --text-2: #3A3A3C;
+    --line: #C7C7CC;
+    --input: #8A8A8E;
+    --fill: rgba(118,118,128,.2);
+  }
+  /* 다크(시안): 선을 밝히고 3단계 글자를 2단계 값으로. :root보다 뒤·더 구체적이라 위 라이트 값을 이긴다 */
+  :root[data-mode='dark'] {
+    --text-2: #D6D9E1;
+    --text-3: #C2C5CF;
+    --line: #7C8495;
+    --input: #C2C5CF;
+    --fill: rgba(190,197,215,.2);
+    --glass-muted: #D6D9E1;
+  }
 }
 
-[data-theme='terracotta'][data-mode='light'] {
-  color-scheme: light;
-  --background: #FBF8F5;
-  --foreground: #33281F;
-  --card: #FFFFFF;
-  --card-foreground: #33281F;
-  --popover: #FFFFFF;
-  --popover-foreground: #33281F;
-  --primary: #C1511D;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F6F0EA;
-  --secondary-foreground: #33281F;
-  --muted: #F6F0EA;
-  --muted-foreground: #76675C;
-  --accent: #FAEFE6;
-  --accent-foreground: #33281F;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #F0E4DA;
-  --input: #E6D7CA;
-  --ring: #DC6E2F;
-  --accent-a: #A9510E;
-  --accent-b: #1E7688;
-  --surface-chrome: #FFFCFA;
-  --surface-sidebar: #F8F2ED;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #33281F;
-  --hud-border: #F0E4DA;
-  --spark-from: #C1511D;
-  --spark-to: #FFB35C;
-  --grad-primary-end: #B35C1D;
-  --shadow-color: rgba(193,81,29,0.28);
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-}
-
-[data-theme='terracotta'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #1C1713;
-  --foreground: #F8F1EB;
-  --card: #2D261F;
-  --card-foreground: #F8F1EB;
-  --popover: #2D261F;
-  --popover-foreground: #F8F1EB;
-  --primary: #F08A4B;
-  --primary-foreground: #402712;
-  --secondary: #392F27;
-  --secondary-foreground: #F8F1EB;
-  --muted: #392F27;
-  --muted-foreground: #C4B2A3;
-  --accent: #47392D;
-  --accent-foreground: #F8F1EB;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #4A3D31;
-  --input: #5C4C3E;
-  --ring: #F08A4B;
-  --accent-a: #FFB35C;
-  --accent-b: #5CC8D8;
-  --surface-chrome: #231D17;
-  --surface-sidebar: #17130F;
-  --hud: rgba(45,38,31,0.92);
-  --hud-foreground: #F8F1EB;
-  --hud-border: #4A3D31;
-  --spark-from: #F08A4B;
-  --spark-to: #FFB35C;
-  --grad-primary-end: #F79C53;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-}
-
-[data-theme='sage'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F5FBF8;
-  --foreground: #1F3329;
-  --card: #FFFFFF;
-  --card-foreground: #1F3329;
-  --popover: #FFFFFF;
-  --popover-foreground: #1F3329;
-  --primary: #1B7F53;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EAF6F0;
-  --secondary-foreground: #1F3329;
-  --muted: #EAF6F0;
-  --muted-foreground: #5A7365;
-  --accent: #E6FAF0;
-  --accent-foreground: #1F3329;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DAF0E5;
-  --input: #CAE6D8;
-  --ring: #2E9F71;
-  --accent-a: #0E7881;
-  --accent-b: #7E57C2;
-  --surface-chrome: #FAFFFD;
-  --surface-sidebar: #EDF8F3;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #1F3329;
-  --hud-border: #DAF0E5;
-  --spark-from: #1B7F53;
-  --spark-to: #C8E86A;
-  --grad-primary-end: #47803B;
-  --shadow-color: rgba(27,127,83,0.28);
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-}
-
-[data-theme='sage'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #131C18;
-  --foreground: #EBF8F2;
-  --card: #1F2D26;
-  --card-foreground: #EBF8F2;
-  --popover: #1F2D26;
-  --popover-foreground: #EBF8F2;
-  --primary: #4FD6A0;
-  --primary-foreground: #124029;
-  --secondary: #273930;
-  --secondary-foreground: #EBF8F2;
-  --muted: #273930;
-  --muted-foreground: #A3C4B3;
-  --accent: #2D473A;
-  --accent-foreground: #EBF8F2;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #314A3E;
-  --input: #3E5C4D;
-  --ring: #4FD6A0;
-  --accent-a: #5CD6C8;
-  --accent-b: #C3A6FF;
-  --surface-chrome: #17231D;
-  --surface-sidebar: #0F1713;
-  --hud: rgba(31,45,38,0.92);
-  --hud-foreground: #EBF8F2;
-  --hud-border: #314A3E;
-  --spark-from: #4FD6A0;
-  --spark-to: #C8E86A;
-  --grad-primary-end: #85DE88;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-}
-
-[data-theme='rose'][data-mode='light'] {
-  color-scheme: light;
-  --background: #FBF5F7;
-  --foreground: #331F26;
-  --card: #FFFFFF;
-  --card-foreground: #331F26;
-  --popover: #FFFFFF;
-  --popover-foreground: #331F26;
-  --primary: #D6336C;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F6EAEE;
-  --secondary-foreground: #331F26;
-  --muted: #F6EAEE;
-  --muted-foreground: #7C606A;
-  --accent: #FAE6ED;
-  --accent-foreground: #331F26;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #F0DAE1;
-  --input: #E6CAD3;
-  --ring: #F05186;
-  --accent-a: #7C3AED;
-  --accent-b: #0F708D;
-  --surface-chrome: #FFFAFC;
-  --surface-sidebar: #F8EDF1;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #331F26;
-  --hud-border: #F0DAE1;
-  --spark-from: #D6336C;
-  --spark-to: #FFA45C;
-  --grad-primary-end: #DB3231;
-  --shadow-color: rgba(214,51,108,0.28);
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-}
-
-[data-theme='rose'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #1C1316;
-  --foreground: #F8EBEF;
-  --card: #2D1F24;
-  --card-foreground: #F8EBEF;
-  --popover: #2D1F24;
-  --popover-foreground: #F8EBEF;
-  --primary: #FF7FA8;
-  --primary-foreground: #401221;
-  --secondary: #39272D;
-  --secondary-foreground: #F8EBEF;
-  --muted: #39272D;
-  --muted-foreground: #C4A3AE;
-  --accent: #472D36;
-  --accent-foreground: #F8EBEF;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #4A3139;
-  --input: #5C3E48;
-  --ring: #FF7FA8;
-  --accent-a: #B79CFF;
-  --accent-b: #5CC8E8;
-  --surface-chrome: #23171B;
-  --surface-sidebar: #170F12;
-  --hud: rgba(45,31,36,0.92);
-  --hud-foreground: #F8EBEF;
-  --hud-border: #4A3139;
-  --spark-from: #FF7FA8;
-  --spark-to: #FFA45C;
-  --grad-primary-end: #FF9086;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-}
-
-/* 모노: 무채색. 버튼이 이미 검정(라이트)·흰색(다크)이라 hover는 반대쪽으로 섞어야 눈에 보인다 → --primary-hover-mix (대비는 그래도 7:1 넘음) */
-[data-theme='mono'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F7F7F7;
-  --foreground: #171717;
-  --card: #FFFFFF;
-  --card-foreground: #171717;
-  --popover: #FFFFFF;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #FFFFFF;
-  --primary-hover-mix: #FFFFFF;
-  --secondary: #EEEEEE;
-  --secondary-foreground: #171717;
-  --muted: #EEEEEE;
-  --muted-foreground: #5E5E5E;
-  --accent: #EBEBEB;
-  --accent-foreground: #171717;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #E2E2E2;
-  --input: #D2D2D2;
-  --ring: #525252;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FCFCFC;
-  --surface-sidebar: #F0F0F0;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #171717;
-  --hud-border: #E2E2E2;
-  --spark-from: #171717;
-  --spark-to: #8A8A8A;
-  --grad-primary-end: #3A3A3A;
-  --shadow-color: rgba(0,0,0,0.18);
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-}
-[data-theme='mono'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #121212;
-  --foreground: #EDEDED;
-  --card: #1E1E1E;
-  --card-foreground: #EDEDED;
-  --popover: #1E1E1E;
-  --popover-foreground: #EDEDED;
-  --primary: #EDEDED;
-  --primary-foreground: #141414;
-  --primary-hover-mix: #000000;
-  --secondary: #2A2A2A;
-  --secondary-foreground: #EDEDED;
-  --muted: #2A2A2A;
-  --muted-foreground: #A6A6A6;
-  --accent: #333333;
-  --accent-foreground: #EDEDED;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #333333;
-  --input: #454545;
-  --ring: #D4D4D4;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #181818;
-  --surface-sidebar: #0E0E0E;
-  --hud: rgba(30,30,30,0.92);
-  --hud-foreground: #EDEDED;
-  --hud-border: #333333;
-  --spark-from: #EDEDED;
-  --spark-to: #8A8A8A;
-  --grad-primary-end: #C7C7C7;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-}
 
 @theme inline {
   --color-background: var(--background);
@@ -580,11 +308,34 @@
   --color-surface-sidebar: var(--surface-sidebar);
   --color-spark-from: var(--spark-from);
   --color-spark-to: var(--spark-to);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Segoe UI', 'Malgun Gothic', sans-serif;
+  /* 시안 이름 */
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text-2: var(--text-2);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-fill-press: var(--fill-press);
+  --color-sel: var(--sel);
+  --color-line: var(--line);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-press: var(--primary-press);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-wait: var(--wait);
+  --color-wait-bg: var(--wait-bg);
+  --color-err: var(--err);
+  --color-err-bg: var(--err-bg);
+  --color-focus: var(--focus);
+  --radius-card: var(--r-card);
+  --radius-in: var(--r-in);
+  --radius-pill: var(--r-pill);
+  /* 작은 판 = --r-in(20) 기준. 큰 판은 rounded-card(36), 버튼·칩은 rounded-pill */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: var(--r-in);
+  --radius-xl: 28px;
+  --font-sans: -apple-system, 'SF Pro', BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Segoe UI', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
 }
 
 @layer base {
@@ -597,8 +348,15 @@
     height: 100%;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground antialiased;
+    /* 바탕 + 옅은 색 번짐(유리 뒤 비침이 보이게). 투명도 줄이기·대비 높이기·유리 끔에선 민무늬(아래 '유리' 절) */
+    background: var(--page-glow), var(--page);
+    background-attachment: fixed;
     font-family: var(--font-sans);
+    letter-spacing: -0.2px;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
     user-select: none;
   }
   textarea,
@@ -618,8 +376,16 @@
   }
   /* ui/* 밖의 버튼·카드도 같은 포커스 테두리 — 마우스 클릭엔 없고 Tab으로 올 때만 한 겹.
      그림자·링 클래스가 있는 요소는 그 클래스가 이기므로 focus-ring을 직접 붙인다 */
-  :where(button, [role='button'], [tabindex]:not([tabindex='-1']), summary) {
+  :where(button, [role='button'], [tabindex]:not([tabindex='-1']):not(input, textarea, [contenteditable]:not([contenteditable='false'])), summary) {
     @apply focus-ring;
+  }
+  /* 글 입력칸은 눌러도 파란 테두리·브라우저 기본 outline 없음(대표 지시). 체크박스·라디오·슬라이더 등은 제외 */
+  :where(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='color'], [type='file'], [type='image']),
+      textarea,
+      [contenteditable]:not([contenteditable='false'])
+    ):focus {
+    outline: none;
   }
 }
 
@@ -636,6 +402,21 @@
   &:focus-visible {
     box-shadow: inset 0 0 0 2px var(--focus-border);
   }
+}
+/* 겉모양은 그대로 두고 누르는 영역만 44×44까지 투명하게 넓힌다(작은 쪽만). 요소에 relative/absolute가 있어야 하고,
+   조상에 overflow:hidden이 있으면 그 안에서 잘린다 */
+@utility hit-44 {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
+
+/* 글 속 링크: 옆으로 넓히면 이어진 짧은 링크끼리 덮으므로 가로는 글자 그대로, 세로만 줄 높이만큼 채운다
+   (인라인 요소의 위아래 여백은 줄 간격을 바꾸지 않고, 윗줄·아랫줄과도 겹치지 않는다) */
+@utility hit-line {
+  padding-block: max(0px, calc((1lh - 1.25em) / 2));
 }
 
 /* 레벨업 축하 꽃가루 */
@@ -658,12 +439,29 @@
 }
 
 /* 바탕화면 비서 펼침 창 (docs/design/desktop-secretary/panel-concepts D2): 작은 글자가 많아 보조 글자·선을 진하게.
-   테마마다 색이 달라 고정값 대신 글자색과 바탕색을 섞는다 (라벤더 다크 ≈ 11:1, 라이트 ≈ 7:1) */
+   테마마다 색이 달라 고정값 대신 글자색과 바탕색을 섞는다 (라이트 ≈ 7:1) */
 .pet-panel {
   --muted-foreground: color-mix(in oklab, var(--foreground) 74%, var(--background));
   --border: color-mix(in oklab, var(--foreground) 22%, var(--background));
   --input: color-mix(in oklab, var(--foreground) 38%, var(--background));
 }
+/* 117절(12-11 대표 지시 6번 "유리처럼 비치게"): 맥·윈도우 11은 창 자체가 운영체제 유리(petPanelGlass)라 판은 반투명으로만 —
+   바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
+.pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
+.pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
+/* 떠 있는 머리줄 뒤 띠 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 단체방 위 흐림(.room-fade-t, 아래 '채팅방 상단 A안')과 같은 값을 쓴다 —
+   그라디언트·마스크·높이는 .room-fade-t 규칙을 공유(1회 정의, 12-15 대표). 여기선 자리만 잡는다. */
+.pet-fade-t { position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none; }
+/* 빠른 버튼·입력 알약·탭바 (12-13 검수 '뒤 글자가 버튼 글자와 섞임'): 비서창 펼침 창도 굴절 유리(⑧, PetRoot startLiquidGlass)를 켠다(12-15).
+   아래 덮개는 굴절을 못 쓸 때(data-refract 꺼짐 — 움직임 줄이기 등)만 — 옛 B안 유리(어둠 흰 7~20%)가 그대로면 거의 투명했다. 대화방 같은 요소(.lgx-field·칩·막대, 굴절 켜짐)와 같은 덮개 진하기 —
+   밝음 흰 50%·어둠 판 색 70%, 올리면 +.15. 흐림은 B안 8px 그대로. 투명도 줄이기(data-solid)는 원래 불투명 규칙 */
+:root:not([data-skin='game']) .pet-panel { --pet-lg-ov: 255, 255, 255; --pet-lg-op: .5; }
+:root[data-mode='dark']:not([data-skin='game']) .pet-panel { --pet-lg-ov: 30, 33, 41; --pet-lg-op: .7; }
+:root:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel :is([data-slot='chip']:not([aria-pressed='true'], :disabled), .lgx-field, .pet-tabs .glass-field) {
+  background: linear-gradient(160deg, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .05)), rgba(var(--pet-lg-ov), var(--pet-lg-op)) 52%, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .03)));
+}
+:root:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .65; }
+:root[data-mode='dark']:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .85; }
 
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만
@@ -742,593 +540,1670 @@
   }
 }
 
+/* ── 바탕화면 비서 캐릭터 반응 (shared/deskPet.ts PET_FX · renderer/deskPet/PetFx.tsx · secretary-window/mix.html) ──
+   표정마다 몸짓: 기쁨 점프 · 걱정 흔들기 · 놀람 통통 · 졸림 살랑살랑. 움직일 수 있을 때(data-live)만, 가끔 동작(data-act)이 이긴다.
+   흔들림 폭은 캐릭터 바깥쪽 여백(pad = 16px × 배율) 안 — 캐릭터 키 80~160px 모두 창 밖으로 잘리지 않는다 */
+.pet-motion[data-live][data-fx='jump']:not([data-act]) {
+  animation: pet-fx-jump 550ms steps(1, end) 2;
+}
+.pet-motion[data-live][data-fx='shake']:not([data-act]) {
+  animation: pet-fx-shake 500ms steps(1, end) 2;
+}
+.pet-motion[data-live][data-fx='bounce']:not([data-act]) {
+  animation: pet-fx-bounce 360ms steps(1, end) 1;
+}
+.pet-motion[data-live][data-fx='sway']:not([data-act]) {
+  animation: pet-fx-sway 2.4s ease-in-out infinite;
+}
+/* 끄는 동안 대롱대롱: 머리 꼭대기를 잡힌 듯 위를 축으로 흔든다 (±6° — 발끝이 옆으로 11px × 배율, 바깥 여백 16px × 배율 안) */
+.pet-motion[data-dangle] {
+  transform-origin: 50% 0;
+  animation: pet-swing 1.4s ease-in-out infinite;
+}
+@keyframes pet-fx-jump {
+  0% {
+    transform: scale(1.04, 0.95);
+  }
+  20% {
+    transform: translateY(calc(-6px * var(--pet-scale, 1)));
+  }
+  40% {
+    transform: translateY(calc(-10px * var(--pet-scale, 1))) scale(0.98, 1.03);
+  }
+  65% {
+    transform: translateY(calc(-5px * var(--pet-scale, 1)));
+  }
+  85% {
+    transform: scale(1.03, 0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pet-fx-shake {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(calc(-3px * var(--pet-scale, 1))) rotate(-2deg);
+  }
+  50% {
+    transform: none;
+  }
+  75% {
+    transform: translateX(calc(3px * var(--pet-scale, 1))) rotate(2deg);
+  }
+}
+@keyframes pet-fx-bounce {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: scale(1.06, 0.93);
+  }
+  60% {
+    transform: translateY(calc(-4px * var(--pet-scale, 1))) scale(0.97, 1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pet-fx-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes pet-swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+/* 머리 옆 표시·하트: 나타날 때 톡 커지고, 말줄임표 점은 차례로 뛰고, zZ는 떠오르고, 하트는 위로 떠오르며 사라진다 */
+.pet-fx-mark {
+  animation: pet-fx-in 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.pet-fx-dot {
+  animation: pet-fx-dot 1s ease-in-out infinite;
+}
+.pet-fx-zz {
+  display: inline-block;
+  animation: pet-fx-zz 2s ease-in-out infinite;
+}
+.pet-fx-heart {
+  opacity: 0;
+  animation: pet-fx-heart 1.1s ease-out forwards;
+}
+/* 움직임 줄이기·투명도 줄이기: 움직임만 멈추고 기호는 제자리에 보인다 (하트도 사라지지 않고 서 있다가 PetCharacter 타이머로 접힌다) */
+.pet-fx[data-still] *,
+.pet-fx[data-still] .pet-fx-heart {
+  animation: none !important;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-fx * {
+    animation: none !important;
+  }
+  .pet-fx .pet-fx-heart {
+    opacity: 1;
+  }
+}
+@keyframes pet-fx-in {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes pet-fx-dot {
+  0%,
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(calc(-2px * var(--pet-scale, 1)));
+    opacity: 1;
+  }
+}
+@keyframes pet-fx-zz {
+  0% {
+    transform: translate(0, calc(3px * var(--pet-scale, 1)));
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(3px * var(--pet-scale, 1)), calc(-3px * var(--pet-scale, 1)));
+    opacity: 0.3;
+  }
+}
+@keyframes pet-fx-heart {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-28px * var(--pet-scale, 1)));
+  }
+}
+
 /* 대화 찾기: 찾은 말 표시 (CSS Custom Highlight) */
 ::highlight(chat-search) {
   background-color: color-mix(in srgb, var(--status-waiting) 45%, transparent);
   color: inherit;
 }
 
-/* 그라데이션 테마 4종 — 두 색을 섞은 사이드바·강조 (슬랙 스타일). 색은 gen 규칙: 바탕은 첫 색 계열 옅게, 사이드바는 두 색 그라데이션. 사이드바 글자색은 모드의 --foreground라 대비 유지 */
-
-[data-theme='aurora'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F6F4FA;
-  --foreground: #211B32;
-  --card: #FFFFFF;
-  --card-foreground: #211B32;
-  --popover: #FFFFFF;
-  --popover-foreground: #211B32;
-  --primary: #5B4BDB;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EDEAF5;
-  --secondary-foreground: #211B32;
-  --muted: #EDEAF5;
-  --muted-foreground: #655E78;
-  --accent: #E8E2F8;
-  --accent-foreground: #211B32;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DFDBEB;
-  --input: #CBC6DD;
-  --ring: #7C6CFF;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FCFBFE;
-  --surface-sidebar: #EDEAF6;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #211B32;
-  --hud-border: #DFDBEB;
-  --spark-from: #5B4BDB;
-  --spark-to: #14B8A6;
-  --grad-primary-end: #0B7A8A;
-  --shadow-color: #5326D947;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #E0DBFA, #D4F7F3);
-}
-
-[data-theme='aurora'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #14121C;
-  --foreground: #EDEBF4;
-  --card: #221F2E;
-  --card-foreground: #EDEBF4;
-  --popover: #221F2E;
-  --popover-foreground: #EDEBF4;
-  --primary: #A99CFF;
-  --primary-foreground: #14102E;
-  --secondary: #2E2A3C;
-  --secondary-foreground: #EDEBF4;
-  --muted: #2E2A3C;
-  --muted-foreground: #ADA8BD;
-  --accent: #39324E;
-  --accent-foreground: #EDEBF4;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #3D384D;
-  --input: #4C465D;
-  --ring: #A99CFF;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #1B1825;
-  --surface-sidebar: #100E16;
-  --hud: #221F2E;
-  --hud-foreground: #EDEBF4;
-  --hud-border: #3D384D;
-  --spark-from: #A99CFF;
-  --spark-to: #2DD4BF;
-  --grad-primary-end: #5EC8E0;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #201B3C, #15322E);
-}
-
-[data-theme='twilight'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F4F5FA;
-  --foreground: #1B1D32;
-  --card: #FFFFFF;
-  --card-foreground: #1B1D32;
-  --popover: #FFFFFF;
-  --popover-foreground: #1B1D32;
-  --primary: #5457D6;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EAEBF5;
-  --secondary-foreground: #1B1D32;
-  --muted: #EAEBF5;
-  --muted-foreground: #5E6078;
-  --accent: #E2E4F8;
-  --accent-foreground: #1B1D32;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DBDCEB;
-  --input: #C6C8DD;
-  --ring: #7478FF;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FBFBFE;
-  --surface-sidebar: #EAEBF6;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #1B1D32;
-  --hud-border: #DBDCEB;
-  --spark-from: #5457D6;
-  --spark-to: #F97316;
-  --grad-primary-end: #C2410C;
-  --shadow-color: #2635D947;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #DBDCFA, #F7E1D4);
-}
-
-[data-theme='twilight'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #12131C;
-  --foreground: #EBECF4;
-  --card: #1F202E;
-  --card-foreground: #EBECF4;
-  --popover: #1F202E;
-  --popover-foreground: #EBECF4;
-  --primary: #9EA2FF;
-  --primary-foreground: #14102E;
-  --secondary: #2A2B3C;
-  --secondary-foreground: #EBECF4;
-  --muted: #2A2B3C;
-  --muted-foreground: #A8AABD;
-  --accent: #32344E;
-  --accent-foreground: #EBECF4;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #38394D;
-  --input: #46485D;
-  --ring: #9EA2FF;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #181925;
-  --surface-sidebar: #0E0E16;
-  --hud: #1F202E;
-  --hud-foreground: #EBECF4;
-  --hud-border: #38394D;
-  --spark-from: #9EA2FF;
-  --spark-to: #FB923C;
-  --grad-primary-end: #F0875A;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #1B1C3C, #322015);
-}
-
-[data-theme='candy'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F9F4FA;
-  --foreground: #2E1B32;
-  --card: #FFFFFF;
-  --card-foreground: #2E1B32;
-  --popover: #FFFFFF;
-  --popover-foreground: #2E1B32;
-  --primary: #B21FC8;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F3EAF5;
-  --secondary-foreground: #2E1B32;
-  --muted: #F3EAF5;
-  --muted-foreground: #745E78;
-  --accent: #F4E2F8;
-  --accent-foreground: #2E1B32;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #E9DBEB;
-  --input: #D9C6DD;
-  --ring: #C94DDB;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FDFBFE;
-  --surface-sidebar: #F4EAF6;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #2E1B32;
-  --hud-border: #E9DBEB;
-  --spark-from: #B21FC8;
-  --spark-to: #38BDF8;
-  --grad-primary-end: #7C3AED;
-  --shadow-color: #BB26D947;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #FADBFA, #D4EBF7);
-}
-
-[data-theme='candy'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #1A121C;
-  --foreground: #F3EBF4;
-  --card: #2B1F2E;
-  --card-foreground: #F3EBF4;
-  --popover: #2B1F2E;
-  --popover-foreground: #F3EBF4;
-  --primary: #E58CF5;
-  --primary-foreground: #14102E;
-  --secondary: #392A3C;
-  --secondary-foreground: #F3EBF4;
-  --muted: #392A3C;
-  --muted-foreground: #BAA8BD;
-  --accent: #49324E;
-  --accent-foreground: #F3EBF4;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #49384D;
-  --input: #59465D;
-  --ring: #E58CF5;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #231825;
-  --surface-sidebar: #150E16;
-  --hud: #2B1F2E;
-  --hud-foreground: #F3EBF4;
-  --hud-border: #49384D;
-  --spark-from: #E58CF5;
-  --spark-to: #5CCBFA;
-  --grad-primary-end: #A98BFF;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #3C1B3C, #152832);
-}
-
-[data-theme='meadow'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F4FAF7;
-  --foreground: #1B3224;
-  --card: #FFFFFF;
-  --card-foreground: #1B3224;
-  --popover: #FFFFFF;
-  --popover-foreground: #1B3224;
-  --primary: #15803D;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EAF5EF;
-  --secondary-foreground: #1B3224;
-  --muted: #EAF5EF;
-  --muted-foreground: #5E7869;
-  --accent: #E2F8EB;
-  --accent-foreground: #1B3224;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DBEBE2;
-  --input: #C6DDCF;
-  --ring: #2FA860;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FBFEFC;
-  --surface-sidebar: #EAF6EF;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #1B3224;
-  --hud-border: #DBEBE2;
-  --spark-from: #15803D;
-  --spark-to: #F5B21A;
-  --grad-primary-end: #0F766E;
-  --shadow-color: #26D97147;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #DBFAEB, #F7F0D4);
-}
-
-[data-theme='meadow'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #121C16;
-  --foreground: #EBF4EF;
-  --card: #1F2E25;
-  --card-foreground: #EBF4EF;
-  --popover: #1F2E25;
-  --popover-foreground: #EBF4EF;
-  --primary: #6EE7A0;
-  --primary-foreground: #14102E;
-  --secondary: #2A3C31;
-  --secondary-foreground: #EBF4EF;
-  --muted: #2A3C31;
-  --muted-foreground: #A8BDB1;
-  --accent: #324E3D;
-  --accent-foreground: #EBF4EF;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #384D41;
-  --input: #465D50;
-  --ring: #6EE7A0;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #18251D;
-  --surface-sidebar: #0E1611;
-  --hud: #1F2E25;
-  --hud-foreground: #EBF4EF;
-  --hud-border: #384D41;
-  --spark-from: #6EE7A0;
-  --spark-to: #FBD24E;
-  --grad-primary-end: #5EDBC0;
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #1B3C2B, #322C15);
-}
-
-/* 크리스마스 테마 3종 (docs/design/christmas-theme v5) */
-[data-theme='holly'][data-mode='light'] {
-  color-scheme: light;
-  --background: #FBF7F2;
-  --foreground: #2A1C1E;
-  --card: #FFFFFF;
-  --card-foreground: #2A1C1E;
-  --popover: #FFFFFF;
-  --popover-foreground: #2A1C1E;
-  --primary: #B01C33;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F3ECE4;
-  --secondary-foreground: #2A1C1E;
-  --muted: #F3ECE4;
-  --muted-foreground: #665A57;
-  --accent: #F7E6E4;
-  --accent-foreground: #2A1C1E;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #E9DED5;
-  --input: #D6C8BE;
-  --ring: #2F7A4C;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FFFCF8;
-  --surface-sidebar: #F5EEE8;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #2A1C1E;
-  --hud-border: #E9DED5;
-  --spark-from: #B01C33;
-  --spark-to: #E6C79A;
-  --grad-primary-end: #9E1B30;
-  --grad-primary: linear-gradient(135deg, #B01C33, #C0283C, #9E1B30);
-  --shadow-color: #B01C3340;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #F8DCDD, #F6EEDD, #D9EBDD);
-  --snow-core: #FFFFFF;
-  --snow-edge: #D06A78;
-  --snow-alt: #5E9F76;
-}
-[data-theme='holly'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #171313;
-  --foreground: #F5EEEC;
-  --card: #241D1D;
-  --card-foreground: #F5EEEC;
-  --popover: #241D1D;
-  --popover-foreground: #F5EEEC;
-  --primary: #FF8C96;
-  --primary-foreground: #3A0610;
-  --secondary: #2F2727;
-  --secondary-foreground: #F5EEEC;
-  --muted: #2F2727;
-  --muted-foreground: #BAAEAC;
-  --accent: #3A2B2C;
-  --accent-foreground: #F5EEEC;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #423637;
-  --input: #534646;
-  --ring: #8FD6A8;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #1D1818;
-  --surface-sidebar: #110D0D;
-  --hud: #241D1D;
-  --hud-foreground: #F5EEEC;
-  --hud-border: #423637;
-  --spark-from: #FF8C96;
-  --spark-to: #9DDCB0;
-  --grad-primary-end: #FFBFB0;
-  --grad-primary: linear-gradient(135deg, #FF8C96, #FFA3A3, #FFBFB0);
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #3A1519, #2A2620, #123222);
-  --snow-core: #FFFFFF;
-  --snow-edge: #FFD3D8;
-  --snow-alt: #B9E8C8;
-}
-[data-theme='evergreen'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F8F6EE;
-  --foreground: #1D2A22;
-  --card: #FFFFFF;
-  --card-foreground: #1D2A22;
-  --popover: #FFFFFF;
-  --popover-foreground: #1D2A22;
-  --primary: #7E1F38;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EEECE0;
-  --secondary-foreground: #1D2A22;
-  --muted: #EEECE0;
-  --muted-foreground: #5B6359;
-  --accent: #F1E9D2;
-  --accent-foreground: #1D2A22;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #E2DCCB;
-  --input: #CEC8B5;
-  --ring: #2F7A4C;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FCFBF6;
-  --surface-sidebar: #EFEDE3;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #1D2A22;
-  --hud-border: #E2DCCB;
-  --spark-from: #7E1F38;
-  --spark-to: #D9B45E;
-  --grad-primary-end: #7A2340;
-  --grad-primary: linear-gradient(135deg, #7E1F38, #8E2A44, #7A2340);
-  --shadow-color: #7E1F3840;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #F1DCE0, #F4E7C4, #DCE9DD);
-  --snow-core: #FFFFFF;
-  --snow-edge: #C2A04C;
-  --snow-alt: #4E8A60;
-}
-[data-theme='evergreen'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #131512;
-  --foreground: #F1EEE6;
-  --card: #1F221D;
-  --card-foreground: #F1EEE6;
-  --popover: #1F221D;
-  --popover-foreground: #F1EEE6;
-  --primary: #F0A8B4;
-  --primary-foreground: #2A0A12;
-  --secondary: #2A2D27;
-  --secondary-foreground: #F1EEE6;
-  --muted: #2A2D27;
-  --muted-foreground: #B3B4AA;
-  --accent: #353528;
-  --accent-foreground: #F1EEE6;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #3A3D34;
-  --input: #4B4E44;
-  --ring: #E8C878;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #191B17;
-  --surface-sidebar: #0E100D;
-  --hud: #1F221D;
-  --hud-foreground: #F1EEE6;
-  --hud-border: #3A3D34;
-  --spark-from: #F0A8B4;
-  --spark-to: #E8C878;
-  --grad-primary-end: #9FD4AE;
-  --grad-primary: linear-gradient(135deg, #F0A8B4, #E8C878, #9FD4AE);
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #3A1520, #2E2814, #12301F);
-  --snow-core: #FFFFFF;
-  --snow-edge: #E8D49C;
-  --snow-alt: #F4B8C2;
-}
-[data-theme='snowfall'][data-mode='light'] {
-  color-scheme: light;
-  --background: #F7F9FA;
-  --foreground: #1C2227;
-  --card: #FFFFFF;
-  --card-foreground: #1C2227;
-  --popover: #FFFFFF;
-  --popover-foreground: #1C2227;
-  --primary: #2A6E47;
-  --primary-foreground: #FFFFFF;
-  --secondary: #EDF1F3;
-  --secondary-foreground: #1C2227;
-  --muted: #EDF1F3;
-  --muted-foreground: #5A646B;
-  --accent: #EAF2EE;
-  --accent-foreground: #1C2227;
-  --destructive: #C42B2B;
-  --destructive-foreground: #FFFFFF;
-  --border: #DDE3E7;
-  --input: #C9D1D6;
-  --ring: #C8323F;
-  --accent-a: #0B6DA1;
-  --accent-b: #5C4CE3;
-  --surface-chrome: #FFFFFF;
-  --surface-sidebar: #F1F4F6;
-  --hud: rgba(255,255,255,.92);
-  --hud-foreground: #1C2227;
-  --hud-border: #DDE3E7;
-  --spark-from: #2A6E47;
-  --spark-to: #BFD0DA;
-  --grad-primary-end: #256342;
-  --grad-primary: linear-gradient(135deg, #2A6E47, #2F7A4F, #256342);
-  --shadow-color: #2A6E4740;
-  --status-working: #1C7C46;
-  --status-waiting: #9A5B00;
-  --status-idle: #6B6B62;
-  --status-error: #C42B2B;
-  --sidebar-bg: linear-gradient(170deg, #FBE9EA, #FFFFFF, #E3F0E7);
-  --snow-core: #FFFFFF;
-  --snow-edge: #9DB0C0;
-  --snow-alt: #D45A66;
-}
-[data-theme='snowfall'][data-mode='dark'] {
-  color-scheme: dark;
-  --background: #121518;
-  --foreground: #EEF2F5;
-  --card: #1D2228;
-  --card-foreground: #EEF2F5;
-  --popover: #1D2228;
-  --popover-foreground: #EEF2F5;
-  --primary: #9FDAB4;
-  --primary-foreground: #082114;
-  --secondary: #272D33;
-  --secondary-foreground: #EEF2F5;
-  --muted: #272D33;
-  --muted-foreground: #AAB4BC;
-  --accent: #2C3540;
-  --accent-foreground: #EEF2F5;
-  --destructive: #FF6B6B;
-  --destructive-foreground: #2A0A0A;
-  --border: #343C44;
-  --input: #444D56;
-  --ring: #FF9AA5;
-  --accent-a: #5CC8FF;
-  --accent-b: #B6A8FF;
-  --surface-chrome: #171B1F;
-  --surface-sidebar: #0D1013;
-  --hud: #1D2228;
-  --hud-foreground: #EEF2F5;
-  --hud-border: #343C44;
-  --spark-from: #9FDAB4;
-  --spark-to: #FFB3BA;
-  --grad-primary-end: #FFB3BA;
-  --grad-primary: linear-gradient(135deg, #9FDAB4, #E6EEF2, #FFB3BA);
-  --shadow-color: rgba(0,0,0,.6);
-  --status-working: #4ADE80;
-  --status-waiting: #F2C94C;
-  --status-idle: #9A98AC;
-  --status-error: #FF6B6B;
-  --sidebar-bg: linear-gradient(170deg, #1A2A22, #1E242B, #34191D);
-  --snow-core: #FFFFFF;
-  --snow-edge: #DDE7F0;
-  --snow-alt: #FFB3BA;
-}
-
 /* ── 워크스페이스(다른 PC 화면) 색 ─────────────────────────
    연결 PC 색 3가지 (이 PC는 primary). 값은 shared/workspace.ts WORKSPACE_COLOR_HEX와 같다.
-   원격 창은 <html data-ws-color="teal|orange|blue">를 달고, 띠·테두리·이름 칸이 --ws-current로 칠해진다 (컴포넌트에 "원격이면" 분기를 두지 않는다) */
+   원격 창은 <html data-ws-color="teal|orange|blue">를 달고, 창 가장자리·이름 칸 점·아일랜드 연결 칸이 그 색을 쓴다 (컴포넌트에 "원격이면" 분기를 두지 않는다).
+   52절 A안(시안 renewal/pc-connect/a.html): 아일랜드는 밝은 화면에서도 검정이라 칸 안 색(--ws-isl)은 늘 다크용 밝은 색 */
 :root { --ws-teal: #0E8C7E; --ws-orange: #C8571F; --ws-blue: #2F6FD0; }
 [data-mode='dark'] { --ws-teal: #3DD6C0; --ws-orange: #FF9A62; --ws-blue: #6FA8FF; }
-[data-ws-color='teal'] { --ws-current: var(--ws-teal); }
-[data-ws-color='orange'] { --ws-current: var(--ws-orange); }
-[data-ws-color='blue'] { --ws-current: var(--ws-blue); }
-[data-ws-color] body { box-shadow: inset 0 0 0 2px var(--ws-current); }
-/* 끊긴 동안 마지막 화면을 회색으로 (보내기는 메인이 막는다) */
-[data-ws-offline] #root main { filter: grayscale(1); opacity: .75; }
+[data-ws-color='teal'] { --ws-current: var(--ws-teal); --ws-isl: #3DD6C0; }
+[data-ws-color='orange'] { --ws-current: var(--ws-orange); --ws-isl: #FF9A62; }
+[data-ws-color='blue'] { --ws-current: var(--ws-blue); --ws-isl: #6FA8FF; }
+/* 창 가장자리: PC 색 1px 옅은 선 + 안쪽으로 아주 옅게 번지는 빛. 맥 창 둥근 모서리를 따라 둥글게(누르기는 그대로 통과) */
+[data-ws-color] body::after {
+  content: ''; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; border-radius: 12px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-current) 60%, transparent), inset 0 0 22px color-mix(in srgb, var(--ws-current) 12%, transparent);
+}
+[data-mode='dark'][data-ws-color] body::after {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-current) 55%, transparent), inset 0 0 24px color-mix(in srgb, var(--ws-current) 18%, transparent);
+}
+[data-ws-color][data-platform=win32] body::after { border-radius: 0; }
+[data-ws-color][data-ws-offline] body::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+[data-mode='light'][data-ws-color][data-ws-offline] body::after { box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+/* 끊긴 동안 마지막 화면(메뉴판·본문·직원)을 회색·반투명으로 (보내기는 메인이 막는다). 맨 위 아일랜드 줄은 그대로 */
+[data-ws-offline] #root .app-body { filter: grayscale(1); opacity: .5; }
+
+/* 아일랜드 연결 칸 (features/PcIsland) */
+.isl-line.has-lead { width: min(600px, calc(100vw - 220px)); padding-left: 5px; }
+[data-platform=win32] .isl-line.has-lead { width: min(600px, calc(100vw - 500px)); }
+@media (max-width: 1199px) { .isl-line.has-lead:not(.is-compact) .isl-tt span { display: none; } }
+.isl-line.is-compact { width: auto; max-width: calc(100vw - 220px); padding-right: 5px; }
+.isl-pc {
+  flex: none; display: flex; align-items: center; gap: 6px; min-width: 0;
+  height: 30px; padding: 0 11px 0 10px; border-radius: 15px;
+  background: color-mix(in srgb, var(--ws-isl) 20%, #000);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ws-isl) 40%, transparent);
+  color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.isl-pc .pc-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--ws-isl); flex: none; }
+.isl-pc svg { width: 15px; height: 15px; flex: none; color: var(--ws-isl); }
+.isl-pc .pc-nm { min-width: 0; max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1199px) { .isl-pc .pc-nm { max-width: 92px; } }
+.isl-pc + .isl-ico { margin-left: 2px; }
+/* 알림 없을 때 '← 이 PC로' */
+.isl-back { flex: none; height: 30px; padding: 0 12px 0 9px; border-radius: 15px; display: flex; align-items: center; gap: 5px; color: rgba(255,255,255,.86); font-weight: 600; white-space: nowrap; }
+.isl-back:hover { background: rgba(255,255,255,.1); }
+.isl-back svg { width: 14px; height: 14px; }
+.isl-state { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255,255,255,.9); }
+.isl-state svg { width: 15px; height: 15px; flex: none; }
+/* 다시 연결하는 중: 점 둘레에 퍼지는 고리 */
+.isl-line.is-waiting .isl-state { color: rgba(255,255,255,.72); padding-right: 12px; }
+.isl-line.is-waiting .isl-state svg { color: var(--ws-isl); }
+.isl-line.is-waiting .pc-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--ws-isl); animation: pc-ring 1.2s ease-out infinite; }
+@keyframes pc-ring { 0% { transform: scale(.6); opacity: 1; } 80%, 100% { transform: scale(1.25); opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .isl-line.is-waiting .pc-dot::after { animation: none; opacity: .5; } }
+/* 끊김: 아일랜드 회색 + 흰 돌아가기 버튼 */
+.island.isl-line.is-offline { background: #3A3C43; box-shadow: 0 16px 48px rgba(0,0,0,.4), 0 0 0 .5px rgba(255,255,255,.12); }
+.is-offline .isl-pc { background: rgba(255,255,255,.08); box-shadow: none; color: rgba(255,255,255,.7); }
+.is-offline .isl-pc .pc-dot { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+.is-offline .isl-pc svg { color: rgba(255,255,255,.55); }
+.is-offline .isl-state { flex: none; color: #fff; }
+.isl-btn { flex: none; height: 30px; padding: 0 12px; border-radius: 15px; background: #fff; color: #111; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.isl-btn:hover { background: #e9eaee; }
+.isl-btn svg { width: 14px; height: 14px; }
+/* 메뉴판 이름 칸 점: 끊기면 빈 동그라미 */
+[data-ws-offline] .ws-brand-dot { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--text-3); }
 
 /* 폰 앱이 제목 줄 왼쪽에 PC 칩을 얹을 때(셸이 --pc-chip을 넣음) 제목 줄은 칩 오른쪽부터 시작한다 */
 html[data-pcchip] .pc-header { padding-inline-start: calc(var(--pc-chip, 0px) + 8px); }
 /* 칩 자리를 위해 제목 옆 직원 얼굴 묶음은 뺀다 */
 html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
+
+/* 컴포넌트 층: Tailwind 유틸(fixed·sticky 등)이 이 규칙을 이기게 */
+@layer components {
+/* ===== 유리 (시안 theme.css '유리' 절) — 떠 있는 막대·메뉴판·떠 있는 버튼에만 =====
+   판 자체는 투명. ::before = 흐림·채도·농도, ::after = 안쪽 반사·테두리 빛·그림자. 글자·아이콘은 그 위.
+   유리 위에는 흰 받침·흰 알약을 올리지 않는다. 선택 표시는 .gsel(반투명 회색 알약) */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  --muted-foreground: var(--glass-muted);
+  --primary: var(--glass-primary);
+}
+/* 보조·투명 버튼은 올림·누름 때 --primary를 --primary-hover/press로 바꾼다(button.tsx, 48절). 유리 위 파랑(--glass-primary)이 그보다 진해서 그대로 둔다 */
+.glass [data-slot='button']:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']) { --primary-hover: var(--glass-primary); --primary-press: var(--glass-primary); }
+.glass::before,
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+.glass::before {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--blurpx)) saturate(1.8);
+  backdrop-filter: blur(var(--blurpx)) saturate(1.8);
+}
+.glass::after { box-shadow: var(--glass-rim); }
+/* 큰 판(왼쪽 메뉴판)은 조금 더 불투명(애플 Materials) */
+.glass.glass-strong::before { background: var(--glass-bg-strong); }
+/* 떨어진 작은 유리 버튼(머리 막대 버튼 등): 그림자를 작게 */
+.glass.glass-btn::after { box-shadow: var(--glass-edge); }
+.gsel { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }/* 떠 있는 층의 주 버튼 = 파랑을 입힌 유리. 카드·창 안 주 버튼은 꽉 찬 파랑 그대로 */
+.glass-primary {
+  color: #fff;
+  background: var(--glass-primary-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+  backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.6), inset -1px -1px 1px -.5px rgba(255,255,255,.3), 0 2px 10px rgba(10,85,181,.25);
+}
+/* 12-09 대표: 라이트 모드 그림자 과함 → B안 (다크 모드는 위 값 그대로) */
+html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.6), inset -1px -1px 1px -.5px rgba(255,255,255,.3), 0 1px 2px rgba(10,85,181,.05), 0 3px 10px rgba(10,85,181,.06); }
+.glass-primary:hover { background: var(--glass-primary-bg-hover); }
+
+/* ===== 머리 막대 흐림 (PC 페이지 머리·폰 위 막대 공통) =====
+   막대는 바탕에 바로. 스크롤하면 밑으로 지나가는 내용이 흐리게 비치고, 막대 밖 끝 12px에서만 사라진다 —
+   65%부터 투명하면 설명 줄·탭 줄 자리는 흐려지지 않아 지나가는 글자와 겹쳐 읽혔다.
+   흰 바탕 대화 화면(.head-white)만 흰 머리 + 아래 흰 페이드 */
+.head-blur { isolation: isolate; }
+.head-blur::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -12px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--head-blur-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+}
+.head-blur.head-white { background: var(--surface); }
+.head-blur.head-white::before { display: none; }
+.head-blur.head-white::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  background: linear-gradient(var(--surface), transparent);
+  pointer-events: none;
+}
+
+/* 대체: 흐림 미지원·투명도 줄이기 → 불투명 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass::before { background: var(--glass-solid); }
+  .head-blur::before { background: var(--page); -webkit-mask-image: none; mask-image: none; bottom: 0; }
+  .glass-primary { background: var(--primary-fill); }
+}
+body:where(:root[data-solid] *) { background: var(--page); }
+.glass:where(:root[data-solid] *)::before { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.head-blur:where(:root[data-solid] *)::before { background: var(--page); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; bottom: 0; }
+.glass-primary:where(:root[data-solid] *) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* 대비 높이기: 유리를 불투명 흰색 + 진한 테두리로 */
+@media (prefers-contrast: more) {
+  body { background: var(--page); }
+  .glass::before { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass::after { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .head-blur::before { background: var(--page); backdrop-filter: none; -webkit-backdrop-filter: none; -webkit-mask-image: none; mask-image: none; bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+}
+
+/* 페이지 머리의 버튼·입력칸은 하나씩 유리(시안 .phead .pa>.glass). 층 밖 규칙이라 버튼의 bg-* 유틸보다 앞선다.
+   25절 유리 규칙: .page-actions는 폰에서도 유리(폰 page-head·방 머리). .pc-header는 PC만 — 폰 위 막대는 감싸는 .glass-btn 알약이 이미 유리.
+   86절: 떠 있는 조작층 틀(ui/layer FloatLayer, [data-layer-root='float'] — 맨 아래로·창 맨 위 도움말·본문 찾기 칸 등)도 이 규칙 하나로 칠한다(float 재질은 여기 한 곳) */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) {
+  border: 0;
+  /* 12-06 7단계 B안 유리 (가장자리 빛 + 안쪽 그림자) */
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-edge);
+}
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default'], [data-keep-color]) { color: var(--text); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) {
+  background: var(--glass-primary-bg);
+  color: #fff;
+  font-weight: 700;
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+  backdrop-filter: blur(10px) saturate(1.8);
+  box-shadow: var(--lg-primary-edge);
+}
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: #3A3A3C; }
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: var(--text-3); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']):where(:root[data-solid] *) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):where(:root[data-solid] *) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
+}
+
+/* PC 맨 윗줄 흐림 잇기 (12-10): 본문 칸이 맨 윗줄(.app-top 44px, App DesktopShell) 밑까지 올라가, 공통 틀(ui/page) 머리(.head-blur)가 윗줄까지 이어서 흐린다.
+   메뉴판·직원 패널은 윗줄 아래 그대로. 머리는 윗줄만큼 위 여백을 늘려 스크롤 0일 때 자리는 같다.
+   공통 틀이 아닌 화면(대화)·본문 위 띠(데모데이·빈 사무실·공급자 안내)가 있을 때는 본문이 예전처럼 윗줄 아래에서 시작한다.
+   게임 테마는 본문이 픽셀 틀(panel)이고 흐림이 없어 그대로 둔다 */
+:root:not([data-skin='game']) .app-top { z-index: 40; }
+:root:not([data-skin='game']) .app-body { margin-top: -44px; }
+:root:not([data-skin='game']) .app-body > :not(main) { margin-top: 44px; height: auto; } /* h-full이면 윗줄만큼 넘친다 — 늘이기(stretch)가 여백을 빼고 채운다 */
+:root:not([data-skin='game']) .app-body > main { padding-top: 44px; }
+:root:not([data-skin='game']) .app-body > main:has(> .mo-page:first-child > [data-page-scroll]) { padding-top: 0; }
+:root:not([data-skin='game']) .app-body > main > .mo-page:first-child > [data-page-scroll] > .page-head { padding-top: calc(1rem + 44px); }
+/* 메뉴판 칸 머리 흐림 (114절, 12-11 대표 지시 "사이드바랑 메인 컨텐츠 블러 유무로 경계가 생긴다"): 본문 머리(.head-blur)와 같은 높이·같은 흐림을 메뉴판 칸(창 왼쪽 끝~메뉴판 오른쪽 끝)에도 깐다.
+   높이·위치는 공통 틀(ui/page)이 .app-body에 --side-band-h·--app-head-top으로 넣고, 공통 틀이 아닌 화면(대화 등)은 0이라 없다. 메뉴판 유리는 그 위에 */
+.side-head-blur { display: none; }
+:root:not([data-skin='game']) .app-body > .side-head-blur {
+  display: block;
+  position: absolute;
+  left: 0;
+  margin-top: 0;
+  top: var(--app-head-top, 0px);
+  height: var(--side-band-h, 0px);
+  pointer-events: none;
+  background: var(--head-blur-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+}
+
+/* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
+.phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
+/* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */
+@media (max-width: 767px) {
+  .phone-shell:has([data-phone-room]) .phone-tabbar { display: none; }
+  /* 방 안에선 위 '대화' 막대(제목·?·찾기·✨)와 그 아래 띠도 숨겨 방 머리부터 (12-11). 섬·상태 표시줄 자리는 .phone-head의 island-top이 그대로 비운다 */
+  .phone-shell:has([data-phone-room]) .phone-room-hide { display: none; }
+  /* 폰 방 목록: 아래 탭 자리를 main이 비우지 않고 목록이 끝까지 흰 바탕 — 마지막 방이 탭에 가리지 않게는 목록 스크롤이 비운다(ChatRoomList) */
+  .phone-main:has([data-phone-list]) { padding-bottom: 0; }
+  /* 단체방|빠른 대화 칸: 흰 목록 위라 고른 칸을 회색 유리로(떨어진 알약 탭·투명도 줄이기 대체와 같은 값) */
+  :root:not([data-skin='game']) .talk-tabs > .mo-thumb { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+}
+/* 비서 (12-22 대표: 단체방처럼): 방 목록이 따로 없어 폰이면 폭과 상관없이 위 막대·아래 탭을 숨기고 뒤로 버튼 머리만 띄운다. 대화는 섬 자리까지 올라간다 */
+.phone-shell:has([data-phone-full]) :is(.phone-tabbar, .phone-room-hide) { display: none; }
+.phone-shell [data-page-scroll]:has([data-phone-full]) { padding-top: 0; }
+/* 채팅방 상단 A안(90절): 방 안에서는 대화가 섬 자리(폰 머리)까지 올라가고, 흰 머리 대신 방이 그린 위 흐림(.room-fade-t)이 덮는다.
+   떠 있는 방 머리는 섬 자리 아래(ChatPage pt-[calc(var(--phone-head)+6px)]). 위 '대화' 제목 줄이 숨는 폰 한 칸(768 미만)에서만 —
+   목록·방이 나란히 서는 폭(분할 768~839·가로 폰)은 제목 줄이 보여 본문이 그 밑에서 시작한다(12-16) */
+@media (max-width: 767px) {
+  .phone-main:has([data-room-float]) { padding-top: 0; }
+}
+.phone-shell:has([data-room-float]) .phone-head.head-white { background: transparent; }
+.phone-shell:has([data-room-float]) .phone-head.head-white::after { display: none; }
+/* 떠 있는 머리·입력줄 밑으로 대화가 흐려지며 사라진다 (시안 .fade-t·.fade-b). 입력줄(.foot-float z 10)·머리(z 20) 아래, 대화 위 */
+.room-fade-t,
+.pet-fade-t,
+.room-fade-b { position: absolute; left: 0; right: 0; z-index: 9; pointer-events: none; }
+.room-fade-t,
+.pet-fade-t {
+  top: 0;
+  height: calc(var(--head-h, 0px) + 30px);
+  background: linear-gradient(color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 60%, transparent) 60%, transparent);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.room-fade-b {
+  bottom: 0;
+  height: calc(var(--foot-h, 0px) + 24px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 55%, transparent) 45%, color-mix(in srgb, var(--surface) 88%, transparent));
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+/* 비서창 위 띠: 투명도 줄이기는 같은 마스크 그대로 불투명 판 색 (위 그라디언트보다 뒤에 와야 이긴다) */
+.pet-fade-t:where(:root[data-solid] *) { background: var(--surface); }
+/* 단체방 (103절, 12-11 대표 '인풋 백그라운드 없애서 떠 있는 느낌'): 입력줄 뒤 띠를 없애고 대화가 입력칸 둘레로 그대로 비친다.
+   입력칸 아래 안내 줄(Enter 전송…)이 대화 글자와 겹치지 않게 맨 아래만 얇게 흐린다 — 안내 줄이 없는 폰은 바닥 여백만 */
+.room-fade-b.is-thin {
+  height: 60px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 80%, transparent) 40%, var(--surface) 62%);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+[data-shell='mobile'] .room-fade-b.is-thin { height: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+/* 직원 창 결재·정보 탭 막대 줄 (99절, 12-11 대표): 흐림 띠(.head-blur) 대신 대화 탭과 같은 위 흐림을 떠 있는 판 위부터 막대 아래까지 이어 그린다.
+   내용은 판·막대 밑으로 흐려지며 지나간다 — 막대 줄이 판 아래(--head-h)에 붙어 있을 때 */
+.float-bar { isolation: isolate; }
+.float-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--head-h, 0px));
+  bottom: -30px;
+  z-index: -1;
+  pointer-events: none;
+  /* 막대 줄 높이와 상관없이 막대 아래까지는 진하게 남고, 그 뒤 30px에서 사라진다 */
+  background: linear-gradient(color-mix(in srgb, var(--surface) 90%, transparent), color-mix(in srgb, var(--surface) 70%, transparent) calc(100% - 30px), transparent);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+}
+/* 제목 알약 부제: 덜 비치는 판이라 회색 그대로(굴절 유리 글자 규칙 ⑧이 검정으로 바꾸지 않게 고정 색) */
+.lgs-sub { color: #545458; }
+[data-mode='dark'] .lgs-sub { color: #C2C5CF; }
+:root[data-skin='game'] .lgs-sub { color: var(--muted-foreground); }
+
+/* 다크: 꽉 찬 파랑 바탕(bg-primary + text-primary-foreground — 주 버튼·개수·보내기)은 글자용 밝은 파랑 대신 진한 파랑 + 흰 글자(시안 .btn.primary·.count·.chat-send).
+   점·진행 막대처럼 글자 없는 bg-primary는 밝은 파랑 그대로. 못 누르는 버튼은 버튼 자체 disabled 색을 따른다 */
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send) { background-color: var(--primary-fill); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send):hover { background-color: var(--primary-fill-hover); }
+html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubble-me, .glass-send):active { background-color: var(--primary-fill-press); }
+
+/* ===== 창 머리 가운데 알약 (12-06 1·2단계 A안·나안: 다이나믹 아일랜드식) =====
+   평소엔 작은 검은 알약, 알림이 오면 가운데에서 늘어난다. 밝은·어두운 화면 모두 검은 알약(애플 아일랜드처럼) */
+.island {
+  --island-ok: #63d69b;
+  --island-err: #ff8580;
+  --island-progress: #7fb2ff;
+  --island-link: #8ec0ff;
+  background: #1c1e25;
+  color: #fff;
+}
+[data-mode='dark'] .island { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), var(--shadow-win); }
+.island-grow { animation: island-grow .42s cubic-bezier(.2,.9,.25,1.05); transform-origin: 50% 0; }
+@keyframes island-grow {
+  from { opacity: .4; transform: scale(.32, .6); border-radius: 999px; }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .island-grow { animation: none; } }
+
+/* ===== 다이나믹 아일랜드 (34절, 시안 renewal/island/mockup.html) — 평소 알약 · 한 줄 알림 · 펼친 카드. 폰은 .isl-ph ===== */
+.island { --island-wait: #ffd36b; font-size: 13px; }
+.island button:disabled { opacity: .5; cursor: default; }
+.isl-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); flex: none; }
+.isl-dot.on { background: var(--island-progress); animation: isl-pulse 1.6s ease-in-out infinite; }
+@keyframes isl-pulse { 50% { opacity: .4; } }
+/* 평소 알약 */
+.isl-pill { height: 32px; border-radius: 999px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.isl-pill.isl-ph { height: 36px; padding: 0 16px; font-size: 13px; position: relative; }
+.isl-pill.isl-ph::before { content: ''; position: absolute; inset: -4px 0; } /* 손가락으로 누르는 범위 44 */
+.isl-cnt { display: inline-flex; align-items: center; gap: 5px; height: 22px; margin-right: -9px; padding: 0 9px 0 7px; border-radius: 11px; background: var(--island-wait); color: #1d1600; font-size: 12px; font-weight: 800; }
+.isl-cnt b { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: rgba(0,0,0,.82); color: var(--island-wait); display: grid; place-items: center; font-size: 10.5px; }
+.isl-more { flex: none; height: 22px; padding: 0 8px; border-radius: 11px; background: rgba(255,255,255,.14); display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 700; }
+.isl-pill .isl-more { margin-right: -9px; padding: 0 9px; font-size: 12px; }
+/* 완전 자율 켜짐 칩 (AutoApproveChip) — 알약 옆 형제 버튼 · PC 다른 창 '← 이 PC로' 옆 · 폰 알림 줄 닫기 앞. 대기 색(--wait)이라 밝음·어둠 따로 맞춰진다 */
+.isl-auto-chip { flex: none; position: relative; height: 28px; border-radius: 999px; padding: 0 10px 0 8px; display: inline-flex; align-items: center; gap: 4px; background: var(--wait-bg); color: var(--wait); font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: var(--shadow-win); }
+/* 알약(.isl-pill 32) 옆 보조 표시라 한 단계 낮게 28, 세로 가운데는 줄(items-center)이 맞춘다 — 같은 32에 밝은 바탕·테두리라 알약보다 커 보였다(12-16 대표 지시). 누르는 곳은 위아래로 넓혀 48 */
+.isl-auto-chip::before { content: ''; position: absolute; inset: -10px 0; }
+.isl-auto-chip:hover { filter: brightness(.96); }
+[data-mode='dark'] .isl-auto-chip { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), var(--shadow-win); } /* 다크 알약(.island) 테두리와 같게 — 테두리 차이로 높이가 달라 보이지 않게 */
+.island .isl-auto-chip { height: 30px; box-shadow: none; } /* 다른 PC 창 줄 안: 옆 '← 이 PC로'(.isl-back)와 같은 높이 */
+[data-mode='dark'] .island .isl-auto-chip { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.isl-ph .isl-auto-chip { height: 32px; font-size: 13px; }
+.isl-ph .isl-auto-chip::before { inset: -6px 0; } /* 손가락으로 누르는 범위 44 */
+/* 펼친 카드 머리 아래 한 줄 (AutoApproveBadge island) */
+.isl-auto { width: auto; margin: 0 8px 6px; }
+/* 동그란 아이콘 */
+.isl-ico { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; color: rgba(0,0,0,.82); flex: none; font-size: 12px; font-weight: 800; }
+.isl-ico.ok { background: var(--island-ok); } .isl-ico.err { background: var(--island-err); } .isl-ico.prog { background: var(--island-progress); } .isl-ico.wait { background: var(--island-wait); }
+.isl-ico.lg { width: 28px; height: 28px; }
+/* 한 줄 알림 */
+.isl-line { height: 40px; border-radius: 20px; padding: 0 4px 0 9px; display: flex; align-items: center; gap: 9px; width: min(440px, calc(100vw - 220px)); position: relative; overflow: hidden; box-shadow: var(--shadow-win); }
+/* 글자 칸은 높이를 꽉 채우되(누르는 범위) 줄 높이를 같게 — div로 그릴 때(누를 곳 없는 알림) 글자가 위로 붙지 않게 (12-06 대표 지적) */
+.isl-tt { flex: 1; min-width: 0; height: 100%; line-height: 40px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
+.isl-tt span { color: rgba(255,255,255,.62); font-weight: 500; }
+.isl-lk { flex: none; height: 32px; padding: 0 11px; border-radius: 16px; font-size: 13px; font-weight: 700; color: var(--island-link); white-space: nowrap; }
+.isl-xb { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); }
+.isl-lk:hover, .isl-xb:hover, .isl-sb:hover, .isl-ib:hover { background: rgba(255,255,255,.1); }
+.isl-timer { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); overflow: hidden; }
+.isl-timer::after, .isl-bar::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: isl-shrink var(--t, 4s) linear forwards; }
+@keyframes isl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* 폰 한 줄 알림의 높이 — 섬 아래로 비키는 막대(browserPane/PhoneBars)도 이 값을 쓴다 */
+:root { --isl-line-ph: 52px; }
+.isl-line.isl-ph { width: 100%; height: var(--isl-line-ph); border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
+.isl-ph .isl-tt { font-size: 15px; line-height: var(--isl-line-ph); }
+/* 가로 폰에서 브라우저의 [다 했어요]가 떠 있으면 오른쪽 반만 쓴다 — 페이지 높이를 줄이지 않게 */
+[data-layout='phone'][data-short]:has([data-browser-secret='mine']) .isl-line.isl-ph { width: calc(50% - 2px); margin-left: auto; }
+.isl-ph .isl-lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px; }
+.isl-ph .isl-xb { width: 44px; height: 44px; }
+/* 펼친 카드 */
+.isl-card { position: relative; width: 460px; max-height: calc(100vh - 60px); display: flex; flex-direction: column; border-radius: 30px; padding: 4px 6px 8px; text-align: left; box-shadow: var(--shadow-win); transform-origin: 50% 0; }
+.isl-card.isl-ph { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); border-radius: 32px; font-size: 14.5px; }
+[data-mode='dark'] .isl-card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), var(--shadow-win); }
+.isl-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.isl-card-in { animation: isl-card-in .36s cubic-bezier(.2,.9,.25,1.05); }
+.isl-card-out { animation: isl-card-out .28s cubic-bezier(.4,0,.8,.4) forwards; pointer-events: none; }
+@keyframes isl-card-in { from { opacity: .4; transform: scale(.5, .2); border-radius: 999px; } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes isl-card-out { to { opacity: 0; transform: scale(.5, .2); } }
+.isl-scrim { position: fixed; inset: 0; z-index: -1; background: rgba(0,0,0,.32); animation: mo-fade-in .2s ease-out; }
+.isl-scrim.out { opacity: 0; transition: opacity .28s; }
+.isl-hd { display: flex; align-items: center; gap: 8px; height: 42px; flex: none; padding: 0 4px 0 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.isl-hcnt { height: 22px; padding: 0 8px; border-radius: 11px; background: var(--island-wait); color: #1d1600; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; }
+.isl-ib { height: 32px; padding: 0 10px 0 8px; border-radius: 16px; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.78); }
+.isl-ph .isl-hd { height: 48px; font-size: 14px; touch-action: none; }
+.isl-ph .isl-ib { height: 44px; padding: 0 14px 0 12px; border-radius: 22px; font-size: 14px; }
+.isl-sh { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.55); }
+.isl-sh .isl-n { color: rgba(255,255,255,.85); }
+.isl-ph .isl-sh { font-size: 13px; padding: 12px 12px 8px; }
+.isl-box { background: rgba(255,255,255,.075); border-radius: 22px; padding: 12px; }
+.isl-ph .isl-box { border-radius: 24px; padding: 14px; }
+.isl-who { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12.5px; color: rgba(255,255,255,.62); }
+.isl-who b { color: #fff; font-weight: 700; }
+.isl-sent { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; }
+.isl-ph .isl-sent { font-size: 16px; }
+.isl-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.65); overflow-wrap: anywhere; }
+.isl-ph .isl-note { font-size: 14px; }
+.isl-fail { margin: 8px 0 0; font-size: 12.5px; color: var(--island-err); }
+.isl-imp { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.isl-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.1); color: rgba(255,255,255,.82); white-space: nowrap; }
+.isl-chip.safe { background: rgba(99,214,155,.16); color: var(--island-ok); }
+.isl-chip.danger { background: rgba(255,133,128,.17); color: var(--island-err); }
+.isl-ph .isl-chip { height: 28px; font-size: 13px; padding: 0 11px; border-radius: 14px; }
+.isl-why { display: flex; gap: 8px; margin-top: 10px; padding: 10px 11px; border-radius: 14px; background: rgba(255,133,128,.1); font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.86); }
+.isl-why svg { color: var(--island-err); margin-top: 1px; }
+.isl-ph .isl-why { font-size: 14px; }
+.isl-btns { display: flex; gap: 8px; margin-top: 12px; }
+.isl-b1, .isl-b2 { flex: 1; height: 36px; border-radius: 18px; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.isl-b1 { background: #0a84ff; color: #fff; }
+.isl-b1.w { background: #fff; color: #111; }
+.isl-b2 { background: rgba(255,255,255,.14); }
+.isl-b2:hover { background: rgba(255,255,255,.2); }
+.isl-ph .isl-b1, .isl-ph .isl-b2 { height: 48px; border-radius: 24px; font-size: 16px; }
+.isl-opts { display: grid; gap: 6px; margin-top: 10px; }
+.isl-opt { text-align: left; min-height: 40px; padding: 9px 14px; border-radius: 16px; background: rgba(255,255,255,.12); font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.isl-opt:hover { background: rgba(255,255,255,.18); }
+.isl-opt small { display: block; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.62); }
+.isl-ph .isl-opt { min-height: 48px; font-size: 15px; border-radius: 20px; padding: 11px 16px; }
+.isl-ph .isl-opt small { font-size: 13px; }
+.isl-tl { display: inline-flex; align-items: center; gap: 4px; height: 32px; margin-top: 6px; padding: 0 10px; border-radius: 16px; color: var(--island-link); font-size: 13px; font-weight: 700; }
+.isl-ph .isl-tl { height: 44px; font-size: 15px; }
+.isl-pager { display: inline-flex; align-items: center; gap: 2px; }
+.isl-pager button { width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: #fff; }
+.isl-ph .isl-pager button { width: 44px; height: 44px; border-radius: 22px; }
+.isl-pager span { font-size: 12px; color: rgba(255,255,255,.85); padding: 0 6px; font-weight: 700; }
+/* 직원 줄 */
+.isl-rows { display: grid; grid-template-columns: minmax(0, 1fr); }
+.isl-row, .isl-undo-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 6px 6px 8px; border-radius: 16px; }
+.isl-row + .isl-row { box-shadow: 0 -1px 0 rgba(255,255,255,.07); }
+.isl-row.err { background: rgba(255,133,128,.1); }
+.isl-row.warn { background: rgba(255,211,107,.1); }
+.isl-rt { flex: 1; min-width: 0; text-align: left; }
+.isl-rt b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.isl-rt span { display: block; font-size: 12px; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.isl-st { font-style: normal; font-size: 11px; font-weight: 800; height: 18px; padding: 0 7px; border-radius: 9px; display: inline-flex; align-items: center; }
+.isl-st.work { background: rgba(127,178,255,.18); color: var(--island-progress); } .isl-st.wait { background: rgba(255,211,107,.18); color: var(--island-wait); } .isl-st.idle { background: rgba(255,255,255,.1); color: rgba(255,255,255,.6); } .isl-st.err { background: rgba(255,133,128,.18); color: var(--island-err); }
+.isl-sb { flex: none; height: 32px; padding: 0 11px 0 9px; border-radius: 16px; background: rgba(255,255,255,.1); display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.isl-sb.link { color: var(--island-link); }
+.isl-ph .isl-row, .isl-ph .isl-undo-row { min-height: 60px; gap: 10px; padding: 6px 2px 6px 6px; }
+.isl-ph .isl-rt b { font-size: 15px; } .isl-ph .isl-rt span { font-size: 13px; }
+.isl-ph .isl-sb { height: 44px; min-width: 44px; padding: 0 12px 0 10px; border-radius: 22px; font-size: 14px; }
+.isl-av { width: 32px; height: 32px; flex: none; }
+.isl-av.sm { width: 22px; height: 22px; }
+.isl-ph .isl-av { width: 38px; height: 38px; } .isl-ph .isl-av.sm { width: 24px; height: 24px; }
+.isl-morerow { width: 100%; height: 36px; border-radius: 14px; font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; gap: 4px; }
+.isl-ph .isl-morerow { height: 44px; font-size: 14px; }
+.isl-fb { width: 100%; height: 38px; margin-top: 6px; border-radius: 19px; background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--island-link); flex: none; }
+.isl-ph .isl-fb { height: 48px; border-radius: 24px; font-size: 15px; }
+.isl-grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); margin: 8px auto 2px; flex: none; touch-action: none; }
+.isl-grab::before { content: ''; display: block; height: 24px; margin: -10px -40px 0; }
+/* 처리 직후 */
+.isl-done-row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 22px; background: rgba(99,214,155,.13); position: relative; overflow: hidden; }
+.isl-done-row b { display: block; font-size: 14px; } .isl-done-row span { font-size: 12.5px; color: rgba(255,255,255,.65); }
+.isl-undo-row { background: rgba(255,255,255,.1); position: relative; overflow: hidden; }
+.isl-bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+.isl-bar.ok::after { background: var(--island-ok); }
+/* 폰 위 여백(--island-top): 상태 표시줄 자리만. 알림 섬은 머리 위에 덮어 뜨고 머리를 내리지 않는다(12-11 대표 지시 — 12-10엔 알약 44·한 줄 60만큼 내렸음).
+   화면 맨 위에 붙는 머리(폰 틀 위 막대·전체 화면 창·직원 상세·시트 머리)는 모두 이 값만큼 내린다 — 머리 높이는 PhoneShell이 재어 본문 위 여백(--phone-head)으로 쓴다.
+   화면 안 머리(.page-head 등)는 폰 틀 위 막대 밑이라 내리지 않는다 — 내리면 위 여백이 두 번 생겼다(12-09) */
+:root { --island-top: env(safe-area-inset-top, 0px); }
+[data-layout='phone'] .island-top { padding-top: var(--island-top); transition: padding-top .28s var(--ease-out); }
+/* 움직임 줄이기: 늘어나지 않고 0.15초 흐려짐만, 깜박임·남은 시간 줄도 멈춤 */
+@media (prefers-reduced-motion: reduce) {
+  .isl-dot.on, .isl-timer::after, .isl-bar::after { animation: none; }
+  .isl-card-in, .island-grow { animation: mo-fade-in .15s linear; }
+  .isl-card-out { animation: isl-fade-out .15s linear forwards; }
+}
+@keyframes isl-fade-out { to { opacity: 0; } }
+
+/* ===== 리퀴드 글래스 B안 (12-06 7단계: 가장자리 빛 + 안쪽 그림자 균형) =====
+   입력칸·머리 버튼·아래 탭바에만. 뒤가 비치게 얇고(흐림 8px), 위쪽 가장자리는 빛, 아래 안쪽은 그림자, 바깥은 작은 그림자로 떠 보이게.
+   머리 막대는 통째로 유리로 만들지 않는다(버튼만) */
+:root {
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.24) 52%, rgba(255,255,255,.44));
+  /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
+  --lg-edge: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.06), 0 0 0 .5px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.08);
+  --lg-blur: blur(8px) saturate(1.45);
+  /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 2px rgba(255,255,255,.6), inset 0 -2px 4px rgba(0,25,70,.08), 0 1px 2px rgba(10,85,181,.05), 0 3px 10px rgba(10,85,181,.06);
+}
+[data-mode='dark'] {
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+  --lg-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.35);
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.4);
+}
+/* 머리 버튼(.glass-btn)·아래 탭바(.glass-lg): 기존 유리 판 위에 B안 바탕·가장자리 */
+.glass:is(.glass-btn, .glass-lg)::before { background: var(--lg-bg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); }
+.glass:is(.glass-btn, .glass-lg)::after { box-shadow: var(--lg-edge); }
+/* 입력칸 알약·입력줄 둥근 버튼 */
+.glass-field {
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-edge);
+}
+.glass-field:is(button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
+[data-mode='dark'] .glass-field:is(button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
+/* 보내기 같은 주 버튼(.glass-send) = 파란 유리(떠 있는 판 안 주 버튼 .lg-primary는 46절 A에서 평면으로 되돌려 삭제) (12-06 대표 지적 '전송 버튼 블러 효과가 없다').
+   12-06 재지적('블러는 한거임??'): .88~.92는 뒤가 안 비쳐 단색으로 보였다 → 밝음 .68~.78·어둠 .54~.66으로 낮춰 뒤 글이 흐리게 비치게.
+   대신 더 진한 파랑에서 골라 흰 바탕 위 가운데(아이콘·글자 자리) 흰색 대비 4.9 이상, 어두운 바탕 위 7 이상. 묽어 보이지 않게 위쪽 빛·가장자리는 조금 더 */
+:root {
+  --lg-primary-bg: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%), linear-gradient(160deg, rgba(0,66,172,.68), rgba(0,56,152,.72) 55%, rgba(0,46,130,.78));
+  --lg-primary-bg-hover: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%), linear-gradient(160deg, rgba(0,58,156,.74), rgba(0,50,138,.78) 55%, rgba(0,40,116,.84));
+  /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.34), inset 0 1px 2px rgba(255,255,255,.7), inset 0 -2px 4px rgba(0,25,70,.08), 0 1px 2px rgba(10,85,181,.05), 0 3px 10px rgba(10,85,181,.06);
+  /* 보내기(아이콘만): 아이콘은 그래픽이라 대비 3 이상 기준 → 더 묽게(.52~.66) 해서 뒤 글이 보이게. 가운데 흰 바탕 3.4·화면 바탕 3.7 */
+  --lg-send-bg: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%), linear-gradient(160deg, rgba(0,66,172,.52), rgba(0,56,152,.58) 55%, rgba(0,46,130,.66));
+  --lg-send-bg-hover: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 40%), linear-gradient(160deg, rgba(0,58,156,.6), rgba(0,50,138,.66) 55%, rgba(0,40,116,.74));
+}
+[data-mode='dark'] {
+  --lg-primary-bg: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%), linear-gradient(160deg, rgba(30,112,206,.54), rgba(23,101,193,.58) 55%, rgba(16,82,166,.66));
+  --lg-primary-bg-hover: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 42%), linear-gradient(160deg, rgba(23,101,193,.64), rgba(18,87,171,.68) 55%, rgba(14,72,148,.74));
+  --lg-primary-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.4);
+  --lg-send-bg: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%), linear-gradient(160deg, rgba(30,112,206,.4), rgba(23,101,193,.46) 55%, rgba(16,82,166,.54));
+  --lg-send-bg-hover: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 42%), linear-gradient(160deg, rgba(23,101,193,.5), rgba(18,87,171,.56) 55%, rgba(14,72,148,.64));
+}
+.glass-send:not(:disabled) {
+  background: var(--lg-primary-bg);
+  color: #fff;
+  /* 흐림 3px 이상은 작은 버튼 뒤 글자를 아예 지워 '안 비친다'로 보인다(12-06 측정) → 2px로 글 모양이 흐리게 남게 */
+  -webkit-backdrop-filter: blur(2px) saturate(1.6);
+  backdrop-filter: blur(2px) saturate(1.6);
+  box-shadow: var(--lg-primary-edge);
+}
+.glass-send:not(:disabled):hover { background: var(--lg-primary-bg-hover); }
+.glass-send:not(:disabled) { background: var(--lg-send-bg); }
+.glass-send:not(:disabled):hover { background: var(--lg-send-bg-hover); }
+/* 꺼짐(입력칸 빔): ＋ 버튼(.glass-field)과 같은 유리 — 흐림까지 */
+.glass-send:disabled { background: var(--lg-bg); -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur); box-shadow: var(--lg-edge); color: var(--text-3); opacity: 1; }
+/* 떠 있는 판(.lg-plate): 쓰는 중 정보(답장·첨부·받는 사람), 예약 안내, 연결 끊김 띠, 빠른 대화의 쓰는 중·답변 받음처럼 입력줄에 붙은 글 많은 판. 대기·예약 카드는 평면(46절 A).
+   글 뒤로 대화가 지나가도 읽히게 메뉴 유리(.glass-menu)처럼 덜 비치고 더 흐리게. 상태 색 기운은 --lg-tint로 위에 얹는다.
+   테두리는 유리 반사(--lg-edge: 안쪽 흰 빛·아래 안그림자) 대신 평면 — 1px 선 + 카드 그림자 (12-07 대표: "투명이 꺼진 유리 같다", 판은 카드처럼 평평하게) */
+.lg-plate {
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lg-menu-bg);
+  -webkit-backdrop-filter: var(--lg-menu-blur);
+  backdrop-filter: var(--lg-menu-blur);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow-card);
+}
+/* 유리 입력칸 안 작은 단추('끝나면 보내기 ▾', 받는 직원이 일하는 중일 때만): PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
+/* 대화방 진행 요약 띠(ChatRoomAside 떠 있는 판, .lgx-plate): 머리 판들과 같이 입력칸 진하기 (12-10 대표 결정 '③ 입력칸과 같게').
+   굴절 꺼짐은 --lg-bg·--lg-blur, 켜짐은 ⑧ 입력칸 값(아래). 상태 색 기운(--lg-tint)은 그대로 위에 얹는다 */
+:root:not([data-skin='game']) .lg-plate.lgx-plate {
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+}
+@media (min-width: 768px) {
+  html:not([data-layout='phone']) .lg-chip { background: var(--lg-bg); box-shadow: var(--lg-edge); }
+  html:not([data-layout='phone']) .lg-chip:hover { background: var(--lg-bg-hover); }
+}
+/* 투명도 줄이기·대비 높이기·흐림 미지원: 판은 불투명, 파란 유리는 단색 파랑 */
+:is(.lg-plate, :root:not([data-skin='game']) .lg-plate.lgx-plate):where(:root[data-solid] *) { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.glass-send:not(:disabled):where(:root[data-solid] *), .glass-send:not(:disabled):hover:where(:root[data-solid] *) { background: var(--primary-fill); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.glass-send:disabled:where(:root[data-solid] *) { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (min-width: 768px) {
+  html:not([data-layout='phone']) :is(.lg-chip, .lg-chip:hover):where(:root[data-solid] *) { background: var(--glass-solid); }
+}
+@media (prefers-contrast: more) {
+  .lg-plate { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .glass-send:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--text); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.lg-plate, :root:not([data-skin='game']) .lg-plate.lgx-plate) { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); }
+  .glass-send:not(:disabled) { background: var(--primary-fill); }
+  .glass-send:disabled { background: var(--glass-solid); }
+}
+/* 세로 폰에서 보내는 방식 버튼(.send-mode)이 들어온 입력칸: 글 칸이 윗줄을 다 쓰고, 버튼들은 아랫줄(＋ 왼쪽 · 보내는 방식과 보내기 오른쪽). 대화방·직원 패널·비서 공통 (빠른 비서는 찾기 칸이라 QuickSecretary에서).
+   가로로 돌린 폰(data-short)은 높이가 모자라 한 줄 그대로, PC는 data-layout이 없어 그대로 */
+[data-layout='phone']:not([data-short]) .lgx-field:has(.send-mode) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  /* 글 칸과 버튼을 묶은 안쪽 상자(대화방·직원 패널)를 풀어 한 묶음으로 줄을 나눈다 */
+  & > :has(> .send-mode) { display: contents; }
+  & :has(+ .send-mode) { order: -1; flex: 1 0 100%; padding-inline: 8px; } /* 버튼 바로 앞 = 글 칸. 둥근 모서리에 글이 붙지 않게 8px */
+  & .send-mode { margin-left: auto; }
+  /* 버튼이 아랫줄로 가 높아진 만큼, 낮은 폰에서 긴 글 윗부분이 머리 밑으로 들어가지 않게 남는 높이에 맞춰 줄인다 */
+  & textarea { max-height: min(8rem, calc(100dvh - var(--ime, 0px) - env(safe-area-inset-top) - 204px)); }
+}
+/* 떠 있는 입력줄: 받침 띠 없이 유리 입력칸·버튼만 대화 위에 뜬다 (12-06 대표 지적: 영역 흐림 띠 없애기) */
+.foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; }
+/* ===== 유리 넓히기 4곳 (12-06 24절) — 같은 B안 유리를 떠 있는 판에 =====
+   ① 더 보기 메뉴(.glass-menu): 글자 줄이 많아 덜 비치고 더 흐리게(18px). 가장자리는 B안 그대로
+   ② 분류 알약 홈·④ 왼쪽 메뉴판: B안 그대로. 고른 칸(.lg-on)은 밝은 유리
+   ③ 사진 창 도구 막대·장면 내보내기 설정(.lg-dark): 늘 어두운 곳이라 밝은 화면에서도 어두운 B안 값을 쓴다 */
+:root {
+  /* 시안 .86·.7·.8에서 올림: 검은 사진 위에서도 빨간 '지우기'·흐린 글자 대비 4.5 이상 */
+  --lg-menu-bg: linear-gradient(160deg, rgba(255,255,255,.94), rgba(255,255,255,.88) 52%, rgba(255,255,255,.92));
+  --lg-menu-blur: blur(18px) saturate(1.45);
+  --lg-on: rgba(255,255,255,.75);
+  /* 12-09 대표: 라이트 모드 그림자 과함 → B안(애플식 — 아주 옅은 두 겹, 아래 안그림자 .08) */
+  --lg-on-edge: inset 0 1px 1px #fff, 0 1px 2px rgba(40,50,66,.05), 0 3px 10px rgba(40,50,66,.06);
+  /* 메뉴 고른 칸 A안(119절, 12-12 대표): 옅은 파란 판 + 굵은 파란 글자, 그림자 없음. PC 메뉴판·태블릿 막대·폰 탭바 */
+  --nav-on: rgba(0,102,230,.13);
+  --nav-on-btn: rgba(0,102,230,.17);
+  --nav-on-tab: rgba(0,102,230,.14);
+  --nav-on-ink: #003F94;
+  --nav-on-tab-ink: #003F94;
+}
+[data-mode='dark'] {
+  /* 시안 .82·.76·.8에서 올림: 흰 사진 위에서도 글자 대비 4.5 이상 */
+  --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
+  --lg-on: rgba(255,255,255,.22);
+  --lg-on-edge: inset 0 1px 1px rgba(255,255,255,.35);
+  --nav-on: rgba(128,182,255,.24);
+  --nav-on-btn: rgba(128,182,255,.32);
+  --nav-on-tab: rgba(128,182,255,.26);
+  --nav-on-ink: #fff;
+  --nav-on-tab-ink: #fff;
+}
+.lg-dark {
+  --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+  --lg-bg-hover: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2));
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45);
+  --lg-menu-bg: linear-gradient(160deg, rgba(52,56,66,.9), rgba(36,39,47,.86) 52%, rgba(46,50,60,.88));
+  --glass-solid: #22252D;
+}
+/* 사진 창에서 사진 위에 뜬 유리(도구 막대·열기·닫기·이전·다음, 112절 12-11 대표): 밝은 사진을 확대하면 B안 .07~.2가 옅어 글자가 안 보였다 →
+   바텀시트 어둠 값(판 색 60% · 흐림 6px · 채도 1.4, 가장자리 ⑧ 어둠)을 늘 쓴다. 투명도 줄이기·대비 높이기는 .glass-field 불투명 규칙(바탕을 직접 칠함)이 그대로 이긴다 */
+.lg-dark.lg-viewer {
+  --lg-bg: linear-gradient(160deg, rgba(30,33,41,.65), rgba(30,33,41,.6) 52%, rgba(30,33,41,.63));
+  --lg-blur: blur(6px) saturate(1.4);
+  --lg-edge: inset 0 0 0 1px rgba(255,255,255,.12), inset 1px 1px 1px -.5px rgba(255,255,255,.3), inset -1px -1px 1px -.5px rgba(255,255,255,.22), 0 4px 12px rgba(0,0,0,.35);
+}
+/* 버튼 올림: 밝은 화면의 .glass-field 흰 올림 대신 같은 어두운 판에 흰 기운만 조금 */
+.lg-dark.lg-viewer:is(button):hover:not(:disabled) { background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)), var(--lg-bg); }
+.glass-menu {
+  border: 0;
+  --muted-foreground: var(--glass-muted);
+  background: var(--lg-menu-bg);
+  -webkit-backdrop-filter: var(--lg-menu-blur);
+  backdrop-filter: var(--lg-menu-blur);
+  box-shadow: var(--lg-edge);
+}
+.lg-on { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
+/* 선택 묶음(ui/segmented) 칸 포커스: 키보드로 옮길 때만(html[data-input='key'], segmented.tsx가 적음) 안쪽에 은은한 테두리.
+   마우스로 누른 뒤·창이 열리며 저절로 잡힌 포커스엔 그리지 않는다 (12-06 발언 바퀴 파란 테두리 지적) */
+[data-slot='segmented'] > button:focus-visible { outline: none; }
+html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--focus) 60%, transparent); outline-offset: -2px; }
+/* 넘친 탭 막대: 밀 거리가 남은 쪽 끝을 흐리게 지운다 — 가려진 칸 글자가 끊겨 보이지 않고 이어짐으로 읽히게. 고른 칸은 흐린 끝 밖으로 밀어 둔다(segmented.tsx revealOn) */
+[data-slot='segmented'][data-fade-start] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade)); mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade)); }
+[data-slot='segmented'][data-fade-end] { -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--tab-fade)); mask-image: linear-gradient(to left, transparent, #000 var(--tab-fade)); }
+[data-slot='segmented'][data-fade-start][data-fade-end] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent); }
+/* 25절 유리 규칙: 머리 유리 버튼(.glass-field·.page-actions)의 마우스 올림·열림(⋯ 메뉴·검색)·눌림(사진) 표시.
+   유리 바탕이 버튼 자체 hover·gsel 색을 덮으므로 같은 유리 안에서 밝기로 보여 준다 */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55)); }
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2)); }
+.glass-field:is([aria-expanded='true'], [aria-pressed='true']),
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
+.glass:is(.glass-btn, .glass-lg):where(:root[data-solid] *)::before, .glass-field:where(:root[data-solid] *), .glass-menu:where(:root[data-solid] *) { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lg-on:where(:root[data-solid] *) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *) { background: var(--glass-solid); }
+.glass-field:is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *),
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+@media (prefers-contrast: more) {
+  .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .lg-dark:is(.glass-field, .glass-menu) { box-shadow: inset 0 0 0 1.5px #fff; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass:is(.glass-btn, .glass-lg)::before, .glass-field, .glass-menu { background: var(--glass-solid); }
+}
+
+/* ===== ④ 큰 판 진한 유리(.glass-panel, 45절 12-07 대표 결정) — 확인 창·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내·둘러보기·연습 안내 =====
+   .glass(::before 층)는 판 안이 스크롤되면 바탕이 같이 밀려서, 큰 판은 판 자체에 바탕·흐림을 준다. 판 안 카드·버튼은 내용층 그대로(유리 위 유리 금지).
+   덮개는 --overlay-bg(밝음 20%·어둠 56%) 그대로. 폰 시트가 화면의 70% 이상이면 data-tall(useTallSheet)로 더 불투명(애플 반 시트 → 전체 높이).
+   판 안 바닥 줄·그러데이션은 --panel-bg를 따라 판과 이어 보이게. 폰 전체 화면·PC 옆 칸은 panel-opaque로 불투명.
+   밝은 화면은 덮개(36%) 위라 --glass-bg-strong(.8)이면 판이 회색빛이 돼 회색 단추 위 파란 글자가 4.5 아래(취소 4.1)로 떨어진다(12-07 측정, .9도 4.43) → 판 전용 .94(4.5 이상) */
+:root { --glass-bg-panel: rgba(255,255,255,.94); --glass-bg-tall: rgba(255,255,255,.97); }
+[data-mode='dark'] { --glass-bg-panel: var(--glass-bg-strong); --glass-bg-tall: rgba(30,33,41,.97); }
+@layer components {
+  .glass-panel {
+    --panel-bg: var(--glass-bg-panel);
+    /* --glass-panel-blur: 굴절 유리가 켜지면 ⑩이 확인 창 값(밝음 10px·어둠 6px, 굴절 없이 흐림만)으로 바꾼다. 큰 판 기본 흐림 8px. panel-opaque는 --panel-blur를 직접 none으로 둬서 안 따라온다 */
+    --panel-blur: var(--glass-panel-blur, blur(8px) saturate(1.6));
+    background: var(--panel-bg);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    /* 둥근 판 안이 스크롤될 때 기본 막대 트랙(네모)이 판 모서리 밖으로 삐져나와 오른쪽이 잘려 보인다 → 트랙은 투명, 막대는 얇게 */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
+  }
+  /* 폰 긴 시트(data-tall)는 거의 불투명(.97)이라 비치는 게 없다 → 흐림 끔(--panel-blur none이 굴절 켜짐 값도 이긴다) */
+  .glass-panel[data-tall] { --panel-bg: var(--glass-bg-tall); --panel-blur: none; }
+  .glass-panel:where(:root[data-solid] *) { --panel-bg: var(--panel-solid, var(--glass-solid)); background: var(--panel-solid, var(--glass-solid)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel { --panel-bg: var(--panel-solid, var(--glass-solid)); background: var(--panel-solid, var(--glass-solid)); }
+  }
+}
+@utility panel-opaque { --panel-bg: var(--surface); --panel-solid: var(--surface); --panel-blur: none; }
+@utility panel-glass { --panel-bg: var(--glass-bg-panel); --panel-solid: var(--glass-solid); --panel-blur: var(--glass-panel-blur, blur(8px) saturate(1.6)); }
+
+/* ===== ⑤ 모달 리퀴드 글래스 A안(80절, 12-09 대표 결정 — 애플 알림창 사진 그대로) =====
+   창(ui/dialog DialogContent)만: 판 .82(어둠 .80, 밝은 큰 작업 창은 .94 — 아래) + 빛 받은 얇은 테두리, 모서리 30 superellipse. 폰 긴 시트(data-tall)·전체 화면 판은 45절 ④ 그대로.
+   버튼 줄은 흰 띠·윗줄 없이 판 위에 바로 — DialogFooter는 내용이 밑으로 지나갈 때만(data-more) 판 색 띠(ui/dialog).
+   확인 창(data-dlg-confirm)은 버튼을 판 폭 알약으로 세로로 쌓는다(주 버튼 위, 높이 50·글자 16, 보조는 옅은 회색 채움 + 검은/흰 글자).
+   폰 짧은 창(data-float)은 아래에 붙지 않고 사방 14 띄운 떠 있는 판(손잡이 숨김). 게임 테마는 판·모서리·버튼 그대로(game-theme.css) */
+/* 판 .82는 확인형 창(data-dlg-confirm·공용 확인 창 mo-alert, 버튼이 회색 채움 + 검은 글자)만. 큰 작업 창·폰 시트는 판 위 파란 글자(링크·본문 보조 버튼)가
+   .82에서 3.0~3.6(12-15 재측정, 뒤가 어두울 때)이라 밝은 화면만 원래 판 .94 — 어두운 화면은 .80에서도 6.0 이상이라 같은 값 */
+:root {
+  --glass-bg-dialog: rgba(255,255,255,.82);
+  --glass-bg-dialog-work: rgba(255,255,255,.94);
+  --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.75), 0 0 0 .5px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.22);
+  --r-dialog: 30px;
+  --dlg-btn2-text: #1c1c1e;
+}
+[data-mode='dark'] {
+  --glass-bg-dialog: rgba(30,32,38,.80);
+  --glass-bg-dialog-work: var(--glass-bg-dialog);
+  --dlg-rim: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.5), 0 24px 60px rgba(0,0,0,.45);
+  --dlg-btn2-text: #fff;
+}
+@layer components {
+  /* 창 판 공용(.dialog-surface, 12-15 모달 통일 — 기준은 공용 확인 창): 공용 확인 창·작은 안내 창·큰 작업 창·폰 시트가 모두 DialogContent로 이 판을 쓴다.
+     흐림 8·채도 1.6은 .glass-panel 그대로. --panel-bg는 .glass-panel이 var(--glass-bg-panel)로 정하니 그 값만 바꾼다 — data-tall(--glass-bg-tall)·panel-opaque·투명도 줄이기(--panel-solid)는 그대로 이긴다
+     버튼 줄 뒤 띠(DialogFooter data-more)는 판과 같은 색 + 판 흐림 — 불투명 색 띠는 판과 색이 달라 버튼 뒤에 띠가 보였다(12-10 대표 지시: 없애기).
+     흐림이 밑으로 지나가는 글자를 뭉개 비침을 막는다(12-10 오큐에이 검수). WorkDialog 줄은 본문이 따로 스크롤해 띠가 없다 */
+  .dialog-surface { --glass-bg-panel: var(--glass-bg-dialog); --panel-band: var(--panel-bg); box-shadow: var(--dlg-rim); }
+  .dialog-surface:not([data-dlg-confirm], .mo-alert) { --glass-bg-panel: var(--glass-bg-dialog-work); }
+  .dialog-surface[data-tall] { box-shadow: var(--shadow-win); }
+}
+@supports (corner-shape: superellipse(1.5)) {
+  [data-slot='dialog']:not([data-tall]) { corner-shape: superellipse(1.5); }
+}
+/* 확인 창 버튼: 판 폭 세로 알약 (주 버튼이 DOM 끝이라 column-reverse로 위로). 끈 버튼은 원래 끈 모양 */
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > :not(button) { display: none; }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button { width: 100%; height: auto; min-height: 50px; font-size: 16px; }
+/* 창 버튼 줄은 유리 질감 없이 단색(12-15 모달 통일): 주 버튼 꽉 찬 파랑·위험 빨강, 보조·취소는 옅은 회색 채움 + 검은/흰 글자.
+   글자는 --primary로 바꿔 쓰는 곳이 text-err 등으로 덮은 색은 그대로 */
+:root:not([data-skin='game']) [data-slot='dialog'] [data-dlg-actions] > button:is([data-variant='secondary'], [data-variant='outline'], [data-variant='ghost']) { --primary: var(--dlg-btn2-text); --primary-hover: var(--dlg-btn2-text); --primary-press: var(--dlg-btn2-text); }
+/* 폰 짧은 창: 떠 있는 판. 키보드가 열리면 그 위(--ime), 아니면 홈 막대(안전 영역) 위 14 */
+html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) {
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(max(var(--ime, 0px), env(safe-area-inset-bottom)) + 14px);
+  width: auto;
+  max-height: calc(92dvh - max(var(--ime, 0px), env(safe-area-inset-bottom)) - 28px);
+  border-radius: var(--r-dialog);
+  padding-top: 24px;
+  --dlg-pb: 1.5rem;
+}
+html[data-layout='phone']:not([data-skin='game']) .mo-dialog[data-float]:not([data-tall]) > [data-grabber] { display: none; }
+/* 폰 시트(손잡이 보임, components/use-sheet-drag useSheetMark가 data-sheet)는 끌어 내려 닫으니 ✕를 숨긴다 (12-10 폰 피드백 4번). 떠 있는 짧은 판·전체 화면 판은 ✕ 그대로. 머리는 끌기 자리라 손가락 스크롤을 넘기지 않는다 */
+html[data-layout='phone'] .mo-dialog[data-sheet] > [data-dialog-close] { display: none; }
+html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-sheet-drag] { touch-action: none; }
+
+/* ===== ⑦ 층 재질 (86절, 12-10 대표 결정 — docs/design-refresh/glass-audit-1210 master-list '대표 결정') =====
+   층(ui/layer): content = 평면 · float = 흐림 있는 B안 유리(머리 유리 규칙, 위) · plate = 유리 판 위 '흐림 없는 유리 질감'.
+   plate 재질은 아래 --mat-plate-* 한 세트로만 정한다 — 버튼마다 따로 정하지 않는다. 쓰는 곳:
+   ① 창 아래 버튼 줄(DialogFooter·WorkDialog 줄)과 확인 창 버튼(A1·A3·A4) ② 폰 아래 떠 있는 줄·꾸미기 도구 막대 안 버튼(B1)
+   ③ 화면 본문 카드 위 보조 버튼(B3, Page 안 secondary·outline — 창은 body에 떠서 해당 없음) ④ 설정 '지금 상태' 칩(D3, .mat-plate)
+   글자: 밝음 --glass-primary(#003F94), 어둠 #C7DEFF. 판 뒤가 흰색·검정인 최악 배경(덮개 36% + 판 .78~.94 + 채움 + 빛 띠 가장 밝은/어두운 곳)에서
+   밝음 5.66·어둠 4.64 이상(scripts/glassLayer.test.mts T8이 이 값으로 계산). 게임 테마는 유리를 안 쓰니 모두 :root:not([data-skin='game']) 안 */
+:root:not([data-skin='game']) {
+  --mat-plate-sheen: linear-gradient(160deg, rgba(255,255,255,.7), rgba(255,255,255,.12) 55%, rgba(255,255,255,.4));
+  --mat-plate-fill: rgba(118,118,128,.13);
+  --mat-plate-fill-hover: rgba(118,118,128,.2);
+  --mat-plate-bg: var(--mat-plate-sheen), linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill));
+  --mat-plate-bg-hover: var(--mat-plate-sheen), linear-gradient(var(--mat-plate-fill-hover), var(--mat-plate-fill-hover));
+  --mat-plate-edge: var(--lg-edge);
+  --mat-plate-text: var(--glass-primary);
+  /* float 재질 중 칩(D2)이 쓰는 값 — 머리 유리 규칙과 같은 B안 */
+  --mat-float-bg: var(--lg-bg);
+  --mat-float-bg-hover: var(--lg-bg-hover);
+  --mat-float-edge: var(--lg-edge);
+  --mat-float-blur: var(--lg-blur);
+  /* 폰 짧은 시트(A7): 뒤가 비치는 유리 .78 + 흐림 8 (판 흐림은 .glass-panel 그대로) */
+  --mat-sheet-bg: rgba(255,255,255,.78);
+}
+:root:not([data-skin='game'])[data-mode='dark'] {
+  --mat-plate-sheen: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04) 55%, rgba(255,255,255,.08));
+  --mat-plate-fill: rgba(120,120,128,.2);
+  --mat-plate-fill-hover: rgba(120,120,128,.24);
+  --mat-plate-text: #C7DEFF;
+  --mat-sheet-bg: rgba(30,33,41,.78);
+}
+/* plate 버튼: 보조·테두리·투명 버튼(B1·A3·A4·B3)과 직접 만든 .mat-plate(D3). 꺼진 버튼은 원래 끈 모양(회색 채움) */
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive']), [data-page-scroll] [data-slot='button']:not([data-layer]):is([data-variant='secondary'], [data-variant='outline']):not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), .mat-plate):not(:disabled) {
+  background: var(--mat-plate-bg);
+  box-shadow: var(--mat-plate-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  /* 글자는 --primary로 — 쓰는 곳이 text-err 등으로 덮은 색은 그대로. 올림·누름 때도 같은 파랑(바탕이 진해지는 만큼 T8이 확인) */
+  --primary: var(--mat-plate-text);
+  --primary-hover: var(--mat-plate-text);
+  --primary-press: var(--mat-plate-text);
+}
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate']:not([data-variant='default'], [data-variant='destructive']), [data-page-scroll] [data-slot='button']:not([data-layer]):is([data-variant='secondary'], [data-variant='outline']):not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), .mat-plate):not(:disabled):is(:hover, :active) { background: var(--mat-plate-bg-hover); }
+/* 직접 만든 .mat-plate는 포커스 링(focus-ring = box-shadow)이 재질 그림자에 덮이므로 바깥 선으로 */
+:root:not([data-skin='game']) .mat-plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* plate 위 주 버튼: 파랑을 입힌 유리 질감(흐림 없음) — 12-10 시안 그대로.
+   페이지 안(data-page-scroll) 주 버튼도 위 보조 버튼처럼 data-layer 없이 같은 질감 — 유리 판·메뉴 안과 투명도 줄이기는 원래 단색.
+   폰 대화 입력칸 보내기(.lgx-field .glass-send)는 모두 비서와 같은 진한 파랑 (12-22 대표 통일 — 단체방·직원 패널만 옅었다). PC는 화면마다 그대로 */
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), [data-layout='phone']:not([data-solid]) .lgx-field .glass-send):not(:disabled) {
+  background: var(--glass-primary-bg);
+  box-shadow: var(--lg-primary-edge);
+  color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:not([data-skin='game']) :is([data-slot='button'][data-layer='plate'][data-variant='default'], :root:not([data-solid]) [data-page-scroll] [data-slot='button']:not([data-layer])[data-variant='default']:not(:is(.glass, .glass-panel, .glass-menu, .lg-plate, .lg-dark) *), [data-layout='phone']:not([data-solid]) .lgx-field .glass-send):not(:disabled):is(:hover, :active) { background: var(--glass-primary-bg-hover); }
+/* 늘 어두운 곳의 떠 있는 줄(.lg-dark FloatLayer — 데모데이 발표장, 86절 B2b): 밝은 화면에서도 올림은 어두운 유리 값, 꺼진 버튼 글자는 흰색 반투명.
+   올림 유리는 유리가 켜진 때만 — 이 선택자가 투명도 줄이기·대비 높이기 대응(위 25절 올림 = --glass-solid)보다 구체적이라 감싸지 않으면 대응 규칙을 덮는다(12-10 한리뷰).
+   흐림 미지원은 25절 대응이 없어 밝은 화면 흰 올림이 어두운 줄에 깔리므로 여기서 단색(.lg-dark의 --glass-solid) */
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:not([data-variant='default']):hover:not(:disabled):where(:root:not([data-solid]) *) { background: var(--lg-bg-hover); }
+  }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:not([data-variant='default']):hover:not(:disabled) { background: var(--glass-solid); }
+}
+:root:not([data-skin='game']) .lg-dark[data-layer-root='float'] [data-slot='button']:disabled { color: rgba(255,255,255,.5); }
+/* plate 위 선택 묶음: 막대 흐림을 끈다(유리 위 유리 금지) */
+:root:not([data-skin='game']) [data-slot='segmented'][data-layer='plate'] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 칩(D2): 안 고른 칩은 B안 유리 — 창·메뉴·유리 판 안에서는 회색 채움 그대로(유리 위 유리 금지) */
+:root:not([data-skin='game']) [data-slot='chip']:not([aria-pressed='true'], :disabled) {
+  background: var(--mat-float-bg);
+  box-shadow: var(--mat-float-edge);
+  -webkit-backdrop-filter: var(--mat-float-blur);
+  backdrop-filter: var(--mat-float-blur);
+}
+:root:not([data-skin='game']) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--mat-float-bg-hover); }
+:root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled) { background: var(--fill); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
+/* 판 안에 붙는 머리·아래 줄 띠(86절 후속) — 직원 장비 저장 줄·방 업무 머리·정리 줄·대화 방 목록 머리. 모달 버튼 줄 띠와 같은 규칙:
+   놓인 판과 같은 색 + 판 흐림(유리 판이면 유리, panel-opaque면 불투명). 판 변수가 없는 칸(Pane 등)은 판 색 .9 + 흐림. 안 버튼은 쓰는 곳이 plate로.
+   기본(게임 테마)은 판 색 단색·흐림 없음 — 유리는 게임 테마 밖에서만(12-10 한리뷰, glassLayer T10).
+   쓰는 곳의 phone:bg-surface 같은 유틸리티가 이기도록 @layer components 안 */
+@layer components {
+  .glass-band { background: var(--panel-solid, var(--surface)); }
+  :root:not([data-skin='game']) .glass-band {
+    background: var(--panel-band, var(--panel-bg, color-mix(in srgb, var(--surface) 90%, transparent)));
+    -webkit-backdrop-filter: var(--panel-blur, blur(24px) saturate(1.8));
+    backdrop-filter: var(--panel-blur, blur(24px) saturate(1.8));
+  }
+  :root:not([data-skin='game']) .glass-band:where(:root[data-solid] *) { background: var(--panel-solid, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:not([data-skin='game']) .glass-band { background: var(--panel-solid, var(--surface)); }
+  }
+}
+/* 투명도 줄이기·대비 높이기·흐림 미지원: 재질 변수만 바꾼다 (어두운 화면 값보다 앞서게 같은 선택자를 함께) */
+:root[data-solid]:not([data-skin='game']), :root[data-solid]:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-plate-bg-hover: linear-gradient(var(--mat-plate-fill-hover), var(--mat-plate-fill-hover)); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-float-blur: none; --mat-sheet-bg: var(--glass-solid); }
+@media (prefers-contrast: more) {
+  :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-plate-edge: inset 0 0 0 1.5px var(--text); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-float-edge: inset 0 0 0 1.5px var(--text); --mat-float-blur: none; --mat-sheet-bg: var(--glass-solid); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-skin='game']), :root:not([data-skin='game'])[data-mode='dark'] { --mat-plate-bg: linear-gradient(var(--mat-plate-fill), var(--mat-plate-fill)); --mat-float-bg: var(--glass-solid); --mat-float-bg-hover: var(--glass-solid); --mat-sheet-bg: var(--glass-solid); }
+}
+
+/* ===== ⑧ 굴절 유리 (87절, 12-10 대표 확정 — 시안 docs/design/liquid-refraction.html, fill=even · tab=now) =====
+   작은 떠 있는 유리 6종에만: 폰 탭바·새 업무 동그라미(.phone-tabbar > .glass-lg), 머리 동그라미 버튼(.glass.glass-btn), 대화 입력칸(.lgx-field)·＋·맨 아래로(.lgx-bare), 확인 창(짧은 판).
+   lib/liquidGlass.ts가 크기별 변위 맵 필터를 만들어 --lg-rf(url(#…))로 넘기고 html[data-refract]를 정한다. 'off'(게임 테마·움직임/투명도 줄이기·대비 높이기·크롬 계열 아님)면 아래가 하나도 안 걸려 위 B안 흐림 유리 그대로.
+   덮개: 가운데 판 없이 유리 전체를 같은 진하기 — 밝음 흰 30%(글 있는 유리)·20%(글 없는 동그라미), 어둠 판 색 50%·35%, 입력칸은 +.2. 흐림 1px · 채도 1.4. 확인 창(바텀시트)만 62%·60% + 흐림 10px(밝음)·6px(어둠).
+   유리 위 회색 글자(탭 이름·안내 글·확인 창 설명)는 판을 진하게 하지 않고 글자만 검정(어둠 흰색)으로. 선택된 탭은 지금처럼 흰 알약(.gsel) */
+:root[data-refract='on']:not([data-skin='game']) {
+  --lgx-ov: 255, 255, 255;
+  --lgx-op: .2;
+  --lgx-opt: .3;
+  --lgx-sheet: .62;
+  --lgx-sheet-blur: blur(10px) saturate(1.6);
+  --lgx-ink: #000;
+  --lgx-blur: blur(1px) saturate(1.4);
+  --lgx-edge: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.06), 0 0 0 .5px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.08);
+}
+:root[data-refract='on']:not([data-skin='game'])[data-mode='dark'] {
+  --lgx-ov: 30, 33, 41;
+  --lgx-op: .35;
+  --lgx-opt: .5;
+  --lgx-sheet: .6;
+  --lgx-sheet-blur: blur(6px) saturate(1.4);
+  --lgx-ink: #fff;
+  --lgx-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.04), inset 0 -1px 0 rgba(0,0,0,.25), 0 0 0 .5px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.35);
+}
+/* 유리마다 덮개 진하기(--lgx-cop)를 고른 뒤 바탕·필터를 그 자리에서 계산한다(변수는 쓰는 요소에서 풀려야 해서 :root가 아니라 여기).
+   종류별 값(--lgx-cop)·열림 표시(--lgx-bg-on)는 이 규칙이 정하지 않고 기본값(var(…, 대체))으로만 받는다 — 선택자 우선순위 다툼 없이 아래 한 줄 규칙들이 이긴다 */
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn, .lgx-field, .lgx-bare, .lg-plate.lgx-plate, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])) {
+  --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop, var(--lgx-op)) + .05))), rgba(var(--lgx-ov), var(--lgx-cop, var(--lgx-op))) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop, var(--lgx-op)) + .03))));
+  --lgx-filter: var(--lg-rf,) var(--lgx-blur);
+  --foreground: var(--lgx-ink);
+  --muted-foreground: var(--lgx-ink);
+  --text: var(--lgx-ink);
+  --text-2: var(--lgx-ink);
+  --dlg-btn2-text: var(--lgx-ink);
+}
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg { --lgx-cop: var(--lgx-opt); }
+/* 확인 창(바텀시트): 12-10 대표 결정 — 시안 C안 + 흐림 6px. 30%·1px는 밝음에서 뒤가 그림일 때 설명 글 3.2였다 → 40%·6px로 6.3 → 라이트 창 회색빛 해소로 밝음 62%·10px(C안) */
+:root[data-refract='on']:not([data-skin='game']) [data-slot='dialog'][data-dlg-confirm] { --lgx-cop: var(--lgx-sheet); --lgx-blur: var(--lgx-sheet-blur); }
+:root[data-refract='on']:not([data-skin='game']) .lgx-field { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
+/* 진행 요약 띠: 입력칸과 같은 진하기·흐림, 상태 색 기운은 위에 */
+:root[data-refract='on']:not([data-skin='game']) .lg-plate.lgx-plate {
+  --lgx-cop: min(1, calc(var(--lgx-opt) + .2));
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+}
+:root[data-refract='on']:not([data-skin='game']) .lgx-bare:is(:hover, :active):not(:disabled) { --lgx-cop: min(1, calc(var(--lgx-op) + .15)); }
+/* ＋ 메뉴가 열린 동안은 지금처럼 밝은 알약 */
+:root[data-refract='on']:not([data-skin='game']) .lgx-bare[aria-expanded='true'] { --lgx-bg-on: var(--lg-on); --lgx-edge-on: var(--lg-on-edge); }
+/* .glass 유리(탭바·머리 버튼)는 ::before가 바탕·흐림, ::after가 가장자리 */
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn)::before { background: var(--lgx-bg); -webkit-backdrop-filter: var(--lgx-filter); backdrop-filter: var(--lgx-filter); }
+:root[data-refract='on']:not([data-skin='game']) :is(.phone-tabbar > .glass-lg, .glass.glass-btn)::after { box-shadow: var(--lgx-edge); }
+/* 입력칸·＋·맨 아래로·확인 창은 요소 자체가 유리. 맨 아래로(떠 있는 층 규칙)보다 앞서게 같은 선택자를 두 번 */
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])):is(.lgx-field, .lgx-bare, [data-slot='dialog'][data-dlg-confirm]:not([data-tall])) {
+  --panel-bg: rgba(var(--lgx-ov), var(--lgx-cop, var(--lgx-op)));
+  background: var(--lgx-bg-on, var(--lgx-bg));
+  border-color: transparent;
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge-on, var(--lgx-edge));
+}
+/* 선택된 탭: 메뉴 고른 칸 A안(119절) — 옅은 파란 알약, 그림자 없음, 이름 굵게. 글자 밝음 #003F94·어둠 #fff(12-12 대표: 밝은 그림 위 #80B6FF 대비 2.2라 흰색으로) */
+:root:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { background: var(--nav-on-tab); box-shadow: none; }
+:root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] { color: var(--nav-on-tab-ink); }
+/* 흐린 글자 보완: 탭 이름 굵게, '새 업무' 글자·입력칸 안내 글도 글자색(검정/흰색). ＋ 아이콘은 파랑 그대로 */
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg span:not([data-nav-badge]) { font-weight: 600; }
+:root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] > span:not([data-nav-badge]) { font-weight: 700; }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span { color: var(--lgx-ink); }
+:root[data-refract='on']:not([data-skin='game']) .lgx-field::placeholder,
+:root[data-refract='on']:not([data-skin='game']) .lgx-field ::placeholder { color: var(--lgx-ink); opacity: 1; }
+
+/* ===== ⑨ 유리 모양 '약' (90절, 12-10 대표 결정 — 시안 docs/design-refresh/feedback-1210/liquid-shape-chat) =====
+   끝만 반원인 알약 대신 모서리가 긴 변으로 이어지고 위아래가 살짝 솟은 모양. lib/liquidShape.ts가 크기마다 path를 계산해
+   --lg-clip(path())·--lg-rim(테두리 빛·바깥 머리선·그림자 그림)을 넣고 data-lgs-on을 단다 — 굴절과 같은 조건(data-refract='on')에서만, 아니면 지금 모양.
+   바탕·흐림·굴절 층(::before)은 모양대로 오리고, 가장자리 그림(::after)은 그림자 자리만큼(18px) 크게 깐다.
+   .glass 유리(탭바·머리 버튼·제목 알약)는 원래 ::before·::after 층을 그대로 쓰고, 요소 자체가 유리인 것(입력칸·보내기·＋·맨 아래로·선택 탭)은 바탕을 ::before로 옮긴다.
+   테두리 색(--lgs-r1~3·머리선·그림자)은 시안 값 — 스크립트가 읽어 그림에 굽는다(밝음/어둠·켜짐/꺼짐이 바뀌면 다시 굽는다) */
+:root {
+  --lgs-r1: rgba(255,255,255,.98);
+  --lgs-r2: rgba(255,255,255,.72);
+  --lgs-r3: rgba(255,255,255,.6);
+  --lgs-hair: rgba(0,0,0,.09);
+  --lgs-sh: rgba(40,50,66,.13);
+  /* 입력칸 안 꺼진 보내기(시안 faint) */
+  --lgs-faint: rgba(118,118,128,.13);
+}
+[data-mode='dark'] {
+  --lgs-r1: rgba(255,255,255,.46);
+  --lgs-r2: rgba(255,255,255,.22);
+  --lgs-r3: rgba(255,255,255,.26);
+  --lgs-hair: rgba(0,0,0,.45);
+  --lgs-sh: rgba(0,0,0,.5);
+  --lgs-faint: rgba(190,197,215,.14);
+}
+/* 부품별 테두리 색 (시안 data-m=send·on·faint) */
+.glass-send:not(:disabled) { --lgs-r1: rgba(255,255,255,.72); --lgs-r2: rgba(255,255,255,.3); --lgs-r3: rgba(255,255,255,.34); --lgs-hair: transparent; --lgs-sh: rgba(10,85,181,.16); }
+:is(.lgs.lg-on, .mo-thumb) { --lgs-r1: rgba(255,255,255,.95); --lgs-r2: rgba(255,255,255,.4); --lgs-r3: rgba(255,255,255,.3); --lgs-hair: transparent; --lgs-sh: rgba(40,50,66,.08); }
+[data-mode='dark'] :is(.lgs.lg-on, .mo-thumb) { --lgs-r1: rgba(255,255,255,.4); --lgs-r2: rgba(255,255,255,.1); --lgs-r3: rgba(255,255,255,.1); --lgs-sh: transparent; }
+.glass-send.lgs-in:disabled { --lgs-r1: transparent; --lgs-r2: transparent; --lgs-r3: transparent; --lgs-hair: transparent; --lgs-sh: transparent; }
+
+/* 입력칸 2안(90절): ＋·보내기가 칸 안에 든다. 꺼진 보내기는 옅은 회색 동그라미(늘 같은 자리), ＋ 메뉴가 열리면 ＋가 ×로 돈다 */
+.glass-send.lgs-in:disabled { background: var(--lgs-faint); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--text-3); }
+.lgs.lg-on > svg { transition: rotate .2s var(--ease-out); }
+.lgs.lg-on[aria-expanded='true'] > svg { rotate: 45deg; }
+.lgs.lg-on:hover:not(:disabled) { filter: brightness(1.04); }
+/* 채팅방 상단 A안(90절): 제목 알약은 머리 버튼과 같은 유리 층. 바탕은 입력칸과 같은 진하기 — 굴절 꺼짐은 머리 버튼 바탕(--lg-bg) 그대로,
+   굴절 켜짐은 ⑧ 진하기(--lgx-cop, 바로 아래)만 입력칸과 같게 (12-10 대표 결정 '③ 입력칸과 같게'. 전엔 덜 비치는 --lgs-plate) */
+/* 떠 있는 머리 버튼이 메뉴를 열었거나(⋯) 칸을 열었으면(사진·파일) 밝은 알약. 태블릿 메뉴 막대의 지금 화면 버튼(aria-current)도 같은 밝은 유리 (12-11 B안) */
+.glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'], [aria-current='page'])::before { background: var(--lg-on); }
+
+:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is(.lgs-plate, .staff-plate) { --lgx-cop: min(1, calc(var(--lgx-opt) + .2)); }
+/* 판이 옅어져 뒤 대화와 겹쳐도 읽히게 부제도 굴절 유리 글자(⑧, --lgx-ink) */
+:root[data-refract='on']:not([data-skin='game']) .glass.lgs-plate .lgs-sub { color: var(--lgx-ink); }
+:root[data-refract='on']:not([data-skin='game']) .glass.glass-btn:is([aria-expanded='true'], [aria-pressed='true'], [aria-current='page'])::before { background: var(--lg-on); }
+/* 태블릿 메뉴 막대의 지금 화면 버튼: 메뉴 고른 칸 A안(119절) 옅은 파란 유리. 아이콘 파랑은 그대로 (전엔 밝음 연회색 .22·어둠 --lg-on) */
+:root:not([data-skin='game']) .sidebar .glass.glass-btn[aria-current='page']::before { background: var(--nav-on-btn); }
+:root:not([data-skin='game']) .sidebar .glass.glass-btn[aria-current='page']:where(:root[data-solid] *)::before { background: linear-gradient(var(--nav-on-btn), var(--nav-on-btn)) var(--glass-solid); }
+/* PC 메뉴판 고른 칸: 같은 A안 옅은 파란 판 + 파란 글자(굵기는 Sidebar.tsx font-bold). 다른 .lg-on(분류 알약·선택 묶음)은 그대로 */
+:root:not([data-skin='game']) .sidebar .lg-on[aria-current='page'] { background: var(--nav-on); box-shadow: none; color: var(--nav-on-ink); }
+/* ===== PC 넓은 메뉴판 3안 (121절, 12-14 대표 결정 — 시안 갈래 feature/sidebar-apple-mockup mockup/rows.css·v1.css·v3.css 값) =====
+   Finder처럼 창 왼쪽·위·아래에 붙은 판(Sidebar.tsx .side-pane, 1024 이상 PC만). 약한 반투명 + 흐림 20 + 오른쪽 경계선 1px, 신호등은 판 안.
+   고른 칸은 PC에서만 119절 옅은 파란 판 대신 회색 판 + 기본 글자색(대표 답 "3안 그대로 회색"). 태블릿 막대·폰 탭바·1024 미만 아이콘 줄은 그대로.
+   숫자·묶음 제목 회색은 고른 줄 위에서도 대비 4.5 이상(시안 측정 4.6) */
+:root {
+  --sb-bg: rgba(242, 242, 247, .82);
+  --sb-solid: #F2F2F7;
+  --sb-edge: rgba(0, 0, 0, .1);
+  --sb-sel: rgba(0, 0, 0, .085);
+  --sb-count: #5E5E62;
+}
+[data-mode='dark'] {
+  --sb-bg: rgba(40, 40, 44, .82);
+  --sb-solid: #28282C;
+  --sb-edge: rgba(255, 255, 255, .1);
+  --sb-sel: rgba(255, 255, 255, .12);
+  --sb-count: #B4B4BC; /* #ADADB5는 투명도 줄이기 고른 줄 위 4.49 → 한 단계 밝게 */
+}
+/* 창 맨 위 44px 줄 밑으로 내리는 여백(.app-body > :not(main))을 받지 않고 창 맨 위부터 */
+:root:not([data-skin='game']) .app-body > nav.side-pane { margin: 0; border-right: 1px solid var(--sb-edge); }
+/* 굴절 유리 규칙(.glass ::before, 아래 '굴절' 묶음)보다 앞서게 #lgx 두 번 — 메뉴판 굴절 규칙(.sidebar.glass)과 같은 방식 */
+:root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side)::before {
+  border-radius: 0;
+  background: var(--sb-bg);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+:root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side)::after { box-shadow: none; }
+/* 투명도 줄이기(114절 data-solid): 같은 색의 불투명 단색 */
+:root:not([data-skin='game']) nav.sidebar.side-pane.glass:not(#lgx):not(#lgx-side):where(:root[data-solid] *)::before { background: var(--sb-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) .sidebar.side-pane :is([data-tour^='nav-'], #sidebar-more-menu > button):not([aria-current='page']):hover { background: color-mix(in srgb, var(--sb-sel) 55%, transparent); }
+:root:not([data-skin='game']) .sidebar.side-pane .lg-on[aria-current='page'] { background: var(--sb-sel); box-shadow: none; color: var(--text); }
+/* 고른 줄 Tab 포커스: 위 box-shadow none·.lg-on 유리 그림자가 전역 focus-ring(그림자)을 덮어 테두리가 안 보였다(121절 오큐에이) — 다른 메뉴와 같은 테두리 */
+:root:not([data-skin='game']) .sidebar .lg-on:focus-visible { box-shadow: var(--focus-ring), var(--lg-on-edge); }
+:root:not([data-skin='game']) .sidebar .lg-on:focus-visible:where(:root[data-solid] *) { box-shadow: var(--focus-ring), var(--glass-sel-edge); }
+:root:not([data-skin='game']) .sidebar.side-pane .lg-on[aria-current='page']:focus-visible { box-shadow: var(--focus-ring); }
+/* 사이드바 숨기기·보이기 움직임 (Sidebar.tsx data-hidden): 판을 제 폭(188·220)만큼 왼쪽 창 밖으로 밀어 내고, 옆 본문은 같은 시간에 넓어진다.
+   판 폭은 그대로라 안 글자가 줄바꿈·흔들리지 않는다. 옅어지기는 쓰지 않는다 — 판 흐림(backdrop-filter)이 부모 opacity에서 끊겨 시작할 때 번쩍인다.
+   다 나간 뒤 visibility로 숨긴다. 처음 켤 때는 저장된 상태로 그려져 움직이지 않고, 동작 줄이기면 전역 규칙(transition none)이 바로 바꾼다 */
+.app-body > nav.sidebar.side-pane {
+  transition: margin-left var(--dur-sheet-in) var(--ease-out), visibility 0s;
+}
+.app-body > nav.sidebar.side-pane[data-hidden] {
+  margin-left: -188px;
+  visibility: hidden;
+  transition: margin-left var(--dur-sheet-in) var(--ease-out), visibility 0s var(--dur-sheet-in);
+}
+@media (min-width: 1400px) {
+  .app-body > nav.sidebar.side-pane[data-hidden] { margin-left: -220px; }
+}
+/* 숨기기 버튼(App 맨 윗줄): 아이콘은 묶음 제목과 같은 회색. 판 끝 ↔ 신호등 옆을 판과 같은 시간에 옮긴다 */
+.side-toggle { color: var(--sb-count); transition: left var(--dur-sheet-in) var(--ease-out); }
+/* 직원 패널 머리 판(3안, 91절): 제목 알약과 같은 바탕(입력칸 진하기, 위 규칙)의 큰 판 — 판 모양('판' rxm 1.2·n 3)은 .glass.glass-btn으로 받는다.
+   게임 테마의 .lgs-plate 높이 54를 받지 않게 이름을 따로 둔다. 글자는 입력칸처럼 굴절 유리 글자 규칙(⑧)을 그대로 받는다 */
+/* 판 안 상태 줄(결재·보류·진행·고장): 줄마다 위 선, 띠 바탕 없이 판 위에 글자만 (시안 .band-in.rw) */
+[data-plate-rows] > * { border-top: 1px solid var(--border); }
+[data-plate-rows] [data-band] { background: transparent; padding: 8px 6px; }
+/* 위 제목 알약·열린 머리 버튼 규칙이 ③ 접근성(투명도 줄이기·대비 높이기)·흐림 미지원 대체를 뒤에서 덮지 않게 다시 막는다 (12-10 한리뷰 지적) */
+:is(.glass:is(.lgs-plate, .staff-plate), :root[data-refract='on']:not([data-skin='game']) .glass:is(.lgs-plate, .staff-plate)):where(:root[data-solid] *)::before { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.glass.glass-btn, :root[data-refract='on']:not([data-skin='game']) .glass.glass-btn):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *)::before { background: linear-gradient(var(--glass-sel), var(--glass-sel)) var(--glass-solid); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.glass:is(.lgs-plate, .staff-plate), :root[data-refract='on']:not([data-skin='game']) .glass:is(.lgs-plate, .staff-plate))::before { background: var(--glass-solid); }
+}
+/* .glass 유리: 층은 그대로, 모양만 */
+:root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::before { border-radius: 0; clip-path: var(--lg-clip); }
+:root[data-refract='on']:not([data-skin='game']) .glass[data-lgs-on]::after { inset: -18px; border-radius: 0; box-shadow: none; background: var(--lg-rim) 0 0 / 100% 100% no-repeat; }
+/* 그림자 그림(::after -18px)이 화면 끝 버튼(머리 ⋯·탭바)에서 폰 화면 밖으로 2px 나가 옆으로 밀리지 않게 — 넘친 쪽은 어차피 화면 밖 */
+:root[data-refract='on']:not([data-skin='game']) .phone-shell { overflow-x: clip; }
+/* 요소 자체가 유리인 부품: 바탕은 --lgs-bg·--lgs-filter로 받아 ::before에 칠한다 (요소에 칠하는 기존 규칙(상태별)보다 앞서야 해서 !important) */
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare) { --lgs-bg: var(--lgx-bg-on, var(--lgx-bg)); --lgs-filter: var(--lgx-filter); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send:not(:disabled) { --lgs-bg: var(--lg-send-bg); --lgs-filter: blur(2px) saturate(1.6); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send:not(:disabled):hover { --lgs-bg: var(--lg-send-bg-hover); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send:disabled { --lgs-bg: var(--lg-bg); --lgs-filter: var(--lg-blur); }
+:root[data-refract='on']:not([data-skin='game']) .glass-send.lgs-in:disabled { --lgs-bg: var(--lgs-faint); --lgs-filter: none; }
+:root[data-refract='on']:not([data-skin='game']) .lgs.lg-on { --lgs-bg: var(--lg-on); --lgs-filter: none; }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg > .mo-thumb { --lgs-bg: var(--nav-on-tab); --lgs-filter: none; --lgs-sh: transparent; }
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on] {
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  isolation: isolate;
+}
+/* 제자리 부품만 relative — 맨 아래로(absolute)·선택 탭(absolute)은 그대로 (:where라 Tailwind absolute가 이긴다) */
+:root[data-refract='on']:not([data-skin='game']) :where(.lgx-field, .glass-send, .lgs)[data-lgs-on] { position: relative; }
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::before,
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::before {
+  inset: 0;
+  background: var(--lgs-bg);
+  -webkit-backdrop-filter: var(--lgs-filter);
+  backdrop-filter: var(--lgs-filter);
+  clip-path: var(--lg-clip);
+}
+:root[data-refract='on']:not([data-skin='game']) :is(.lgx-field, .lgx-bare, .glass-send, .lgs, .mo-thumb)[data-lgs-on]::after { inset: -18px; background: var(--lg-rim) 0 0 / 100% 100% no-repeat; }
+/* 나머지 유리 부품 전부(95절, 12-11 대표 지시 — 메뉴·창·찾기 칸·칩·선택칸·탭 막대·떠 있는 판·왼쪽 메뉴판 등): 같은 '약' 곡률을 모서리 모양으로.
+   lib/liquidShape.ts(CORNER_SELECTOR)가 크기·원래 둥글기로 모서리 길이(--lgs-br: 알약 가로 1.25배, 판 1.2배)·곡선(--lgs-cs: superellipse log2 n)을 넣고 data-lgs-corner를 단다.
+   오리지 않으므로 안이 스크롤되는 판·입력칸(<input>)도 되고, 그림자·흐림·가장자리 빛·안 내용 자르기가 모서리를 따라온다. 쓰는 곳의 rounded-* 보다 앞서야 해서 !important */
+@supports (corner-shape: superellipse(2)) {
+  :root[data-refract='on']:not([data-skin='game']) [data-lgs-corner] { border-radius: var(--lgs-br) !important; corner-shape: var(--lgs-cs); }
+  :root[data-refract='on']:not([data-skin='game']) [data-lgs-corner]::before,
+  :root[data-refract='on']:not([data-skin='game']) [data-lgs-corner]::after { corner-shape: inherit; }
+}
+
+/* ===== ⑩ 떠 있는 유리 전부 입력칸과 같은 진하기 (95절, 12-11 대표 지시 '투명도까지 똑같게') =====
+   ⑧이 대화 입력칸·제목 알약에 쓰는 값(덮개 밝음 50%·어둠 70%, 흐림 1px·채도 1.4, 굴절, 가장자리 --lgx-edge, 글자 검정/흰색)을
+   그 밖의 떠 있는 유리에도: 탭 막대·패널 머리 버튼·찾기 칸(.glass-field), 머리 버튼 줄·떠 있는 층의 버튼·입력칸·선택칸(파란 주 버튼 제외),
+   떠 있는 칩, 선택칸(.glass-select), 떠 있는 글 판(.lg-plate), 왼쪽 메뉴판·떠 있는 묶음(.glass ::before).
+   판 위 버튼(plate 층)·창·메뉴 안의 칩, 늘 어두운 유리(.lg-dark)는 놓인 판을 따르므로 빼고, 메뉴·큰 창은 아래 바텀시트 규칙.
+   기존 B안 상태 규칙(올림·열림)보다 앞서도록 :not(#lgx)로 한 단계 올리고, 상태는 아래 두 줄이 같은 방식으로 다시 칠한다 */
+:root[data-refract='on']:not([data-skin='game']) :is(
+  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark, .dialog-surface *),
+  .glass-select:not(:disabled, .dialog-surface *),
+  .lg-plate:not(.lgx-plate),
+  [data-slot='chip']:not([aria-pressed='true'], :disabled, :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *),
+  :is(.page-actions, [data-layer-root='float'], :root:not([data-layout='phone']) .pc-header) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.lgx-bare, .glass *, .lg-dark *),
+  .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg)
+):not(#lgx) {
+  --lgx-cop: min(1, calc(var(--lgx-opt) + .2));
+  --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .05))), rgba(var(--lgx-ov), var(--lgx-cop)) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .03))));
+  --lgx-filter: var(--lg-rf,) var(--lgx-blur);
+  --foreground: var(--lgx-ink);
+  --muted-foreground: var(--lgx-ink);
+  --text: var(--lgx-ink);
+  --text-2: var(--lgx-ink);
+}
+/* 올리면 조금 진하게, 메뉴·칸을 열었거나 눌린 상태는 지금처럼 밝은 알약(--lg-on) */
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-field, .glass-select, [data-slot='chip'], [data-slot='button'], .help-button):is(:hover, :active):not(:disabled, .glass, .lgx-field, .lgx-bare, .dialog-surface :is(.glass-field, .glass-select), #lgx) { --lgx-cop: min(1, calc(var(--lgx-opt) + .35)); }
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-field, [data-slot='button'], .help-button):is([aria-expanded='true'], [aria-pressed='true']):not(.glass, .lgx-field, .lgx-bare, #lgx) { --lgx-bg-on: var(--lg-on); --lgx-edge-on: var(--lg-on-edge); }
+/* 요소 자체가 유리인 것 */
+:root[data-refract='on']:not([data-skin='game']) :is(
+  .glass-field:not(.lgx-field, .lgx-bare, [data-layer='plate'], .lg-dark, .dialog-surface *),
+  [data-slot='chip']:not([aria-pressed='true'], :disabled, :is([data-slot='dialog'], .glass-panel, .glass-menu, .glass, .lg-plate) *),
+  :is(.page-actions, [data-layer-root='float'], :root:not([data-layout='phone']) .pc-header) :is([data-slot='button'][data-variant]:not([data-variant='default']), [data-slot='input'], [data-slot='select'], .help-button):not(.lgx-bare, .glass *, .lg-dark *)
+):not(#lgx) {
+  background: var(--lgx-bg-on, var(--lgx-bg));
+  border-color: transparent;
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge-on, var(--lgx-edge));
+}
+/* 선택칸은 꺾쇠 그림을 바탕 위에 같이 */
+:root[data-refract='on']:not([data-skin='game']) .glass-select:not(:disabled, .dialog-surface *, #lgx) {
+  background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge);
+}
+:root[data-refract='on']:not([data-skin='game']) .glass-select:focus-visible:not(.dialog-surface *, #lgx) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18), var(--lgx-edge); }
+/* 떠 있는 글 판: 상태 색 기운(--lg-tint)은 위에 그대로 */
+:root[data-refract='on']:not([data-skin='game']) .lg-plate:not(.lgx-plate, #lgx) {
+  background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge);
+}
+/* 메뉴·큰 판(모달·작업 창·도움말 서랍·좁은 창 직원 패널·꾸미기 폰 판·첫 실행 안내 등)은 확인 창(바텀시트, 87절 12-10 대표 결정) 규칙 — 밝음 62%·어둠 60%, 흐림 밝음 10px·채도 1.6 / 어둠 6px·채도 1.4, 굴절.
+   큰 판(.glass-panel)은 굴절 제외(lib/liquidGlass.ts REFRACT_SELECTOR에 없어 --lg-rf가 비어 흐림만 남는다). 확인 창만 --lg-rf를 가진다.
+   12-11 대표 결정: 메뉴·창은 입력칸 투명도(B) 대신 바텀시트 규칙을 따른다(글 줄이 많은 판은 이 값). 판은 --glass-bg-panel·--glass-panel-blur만 바꿔
+   data-tall(.97)·panel-opaque(불투명)는 원래대로 둔다. 늘 어두운 메뉴(.lg-dark)는 제외 */
+:root[data-refract='on']:not([data-skin='game']) .glass-panel:not(#lgx) {
+  --glass-bg-panel: rgba(var(--lgx-ov), var(--lgx-sheet));
+  --glass-panel-blur: var(--lg-rf,) var(--lgx-sheet-blur);
+}
+/* 안에 웹페이지 칸(iframe — 결과물 크게 보기·결과 미리보기·문서 미리보기)이 있는 유리는 굴절(url 필터)만 뺀다.
+   크롬은 backdrop-filter에 url() 필터가 걸린 판 안에 iframe이 있으면 판 안 글·그림을 통째로 흐리게 그린다(101절, 12-11 대표 제보).
+   --lg-rf는 lib/liquidGlass.ts가 인라인으로 넣어 !important로만 덮인다. 흐림·채도는 그대로 */
+:root[data-refract='on']:not([data-skin='game']) :is(.glass-panel, .glass-menu, .glass, .lg-plate):has(iframe) { --lg-rf: initial !important; }
+:root[data-refract='on']:not([data-skin='game']) .glass-menu:not(.lg-dark, #lgx) {
+  --lgx-cop: var(--lgx-sheet);
+  --lgx-bg: linear-gradient(160deg, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .05))), rgba(var(--lgx-ov), var(--lgx-cop)) 52%, rgba(var(--lgx-ov), min(1, calc(var(--lgx-cop) + .03))));
+  --lgx-filter: var(--lg-rf,) var(--lgx-sheet-blur);
+  --foreground: var(--lgx-ink);
+  --muted-foreground: var(--lgx-ink);
+  --text: var(--lgx-ink);
+  --text-2: var(--lgx-ink);
+  background: var(--lgx-bg);
+  -webkit-backdrop-filter: var(--lgx-filter);
+  backdrop-filter: var(--lgx-filter);
+  box-shadow: var(--lgx-edge);
+}
+/* .glass 유리(왼쪽 메뉴판·떠 있는 묶음)는 ::before 바탕·흐림, ::after 가장자리 — 탭바·머리 버튼(⑧)과 같은 방식 */
+:root[data-refract='on']:not([data-skin='game']) .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg, #lgx)::before { background: var(--lgx-bg); -webkit-backdrop-filter: var(--lgx-filter); backdrop-filter: var(--lgx-filter); }
+:root[data-refract='on']:not([data-skin='game']) .glass:not(.glass-btn, .glass-strong, .phone-tabbar > .glass-lg, #lgx)::after { box-shadow: var(--lgx-edge); }
+/* 왼쪽 메뉴판은 글 줄 많은 큰 판 — 입력칸 값 대신 바텀시트 값(밝음 62%·어둠 60%, 흐림 밝음 10px·채도 1.6 / 어둠 6px·채도 1.4). 95절 '앞으로 규칙', 114절 */
+:root[data-refract='on']:not([data-skin='game']) .sidebar.glass:not(#lgx):not(#lgx-side) {
+  --lgx-cop: var(--lgx-sheet);
+  --lgx-filter: var(--lg-rf,) var(--lgx-sheet-blur);
+}
+
+/* ===== 선택칸·스위치 유리 (12-06 대표 지시, 25절 예외: 설정 카드 안에서도 유리) =====
+   선택칸(ui/select .glass-select) = 입력칸과 같은 B안 유리 알약 + 꺾쇠. 펼친 목록은 OS 기본.
+   스위치(ui/switch .lg-switch) = 꺼짐은 안으로 들어간 유리 홈, 켜짐은 파란 유리 채움. 손잡이(.lg-knob)는 흰 유리 광택,
+   누르는 동안만 1.3배로 커지며 투명 유리가 된다(HIG 토글). 컴포넌트 층이라 쓰는 곳 className(크기·여백)이 이긴다 */
+:root {
+  --lg-bg-hover: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.4) 52%, rgba(255,255,255,.55));
+  --sw-off-bg: linear-gradient(180deg, rgba(118,118,128,.26), rgba(118,118,128,.16));
+  --sw-off-edge: inset 0 1px 3px rgba(40,50,66,.28), inset 0 0 0 .5px rgba(40,50,66,.12), 0 1px 0 rgba(255,255,255,.7);
+  --sw-on-bg: linear-gradient(160deg, #3A8BF0, var(--primary-fill) 55%, #0957BC);
+  --sw-on-edge: inset 0 0 0 1px rgba(255,255,255,.22), inset 0 1px 1.5px rgba(255,255,255,.55), inset 0 -1.5px 3px rgba(0,25,70,.35);
+  --sw-knob-bg: linear-gradient(180deg, #fff, #F2F4F8);
+  --sw-knob-edge: inset 0 -1px 1px rgba(40,50,66,.1), 0 0 0 .5px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.25);
+}
+[data-mode='dark'] {
+  --lg-bg-hover: linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,.12) 52%, rgba(255,255,255,.2));
+  --sw-off-bg: linear-gradient(180deg, rgba(0,0,0,.32), rgba(255,255,255,.08));
+  --sw-off-edge: inset 0 1px 3px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1), 0 1px 0 rgba(255,255,255,.08);
+  --sw-on-bg: linear-gradient(160deg, #3C86DE, var(--primary-fill) 55%, #1257AB);
+  --sw-on-edge: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1.5px rgba(255,255,255,.4), inset 0 -1.5px 3px rgba(0,0,0,.4);
+  --sw-knob-bg: linear-gradient(180deg, #fff, #E6E9EF);
+  --sw-knob-edge: inset 0 -1px 1px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.5);
+}
+@layer components {
+  .glass-select {
+    background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow: var(--lg-edge);
+    transition: box-shadow .15s, background .15s;
+  }
+  .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg-hover); }
+  .glass-select:focus-visible { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18), var(--lg-edge); }
+  .glass-select[aria-invalid='true'] { box-shadow: 0 0 0 2px var(--err), var(--lg-edge); }
+  .glass-select:disabled { background: var(--select-chevron) right 1rem center / .875rem no-repeat, rgba(118,118,128,.06); box-shadow: inset 0 0 0 1px rgba(118,118,128,.16); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-select option { background: var(--glass-solid); color: var(--text); }
+
+  .lg-switch { background: var(--sw-off-bg); box-shadow: var(--sw-off-edge); transition: background .2s, box-shadow .2s; }
+  .lg-switch[aria-checked='true'] { background: var(--sw-on-bg); box-shadow: var(--sw-on-edge); }
+  .lg-switch:disabled { opacity: .5; }
+  .lg-knob { background: var(--sw-knob-bg); box-shadow: var(--sw-knob-edge); }
+  [role='switch']:active .lg-knob {
+    scale: 1.3;
+    background: linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,.06) 55%, rgba(255,255,255,.22));
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.7), inset 0 1px 1px rgba(255,255,255,.75), inset 0 -1px 2px rgba(70,80,101,.2), 0 2px 6px rgba(0,0,0,.18);
+    -webkit-backdrop-filter: blur(3px) saturate(1.6);
+    backdrop-filter: blur(3px) saturate(1.6);
+  }
+}
+/* 머리(.page-actions·PC .pc-header) 안 선택칸도 유리 바탕 위에 꺾쇠를 다시 그린다 (머리 규칙의 background가 꺾쇠를 지우므로) */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) .glass-select { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--lg-bg); }
+.glass-select:where(:root[data-solid] *), :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) .glass-select:where(:root[data-solid] *), .glass-select:hover:not(:disabled):where(:root[data-solid] *) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lg-switch:where(:root[data-solid] *) { background: var(--switch-off); box-shadow: none; }
+.lg-switch[aria-checked='true']:where(:root[data-solid] *) { background: var(--sw-on-solid, var(--primary-fill)); }
+[role='switch']:active .lg-knob:where(:root[data-solid] *) { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 창 판(.dialog-surface) 안 선택칸은 입력칸과 같은 평면 (12-15 대표 지시 '창 안 요소는 리퀴드글래스 없이') — 옅은 회색 채움 + 꺾쇠,
+   흐림·굴절(⑩은 .dialog-surface 안을 뺀다)·유리 가장자리 없음. 포커스·오류 테두리만 남기고, 비활성은 위 기본 규칙. 게임 테마는 원래대로.
+   머리·떠 있는 층·투명도 줄이기(data-solid) 규칙보다 앞서도록 :not(#lgx)로 한 단계 올린다 */
+:root:not([data-skin='game']) .dialog-surface .glass-select:not(:disabled, #lgx) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root:not([data-skin='game']) .dialog-surface .glass-select:hover:not(:disabled, #lgx) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--fill-hover); }
+:root:not([data-skin='game']) .dialog-surface .glass-select:focus-visible:not(#lgx) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(10,100,214,.18); }
+:root:not([data-skin='game']) .dialog-surface .glass-select[aria-invalid='true']:not(#lgx) { box-shadow: 0 0 0 2px var(--err); }
+/* 같은 까닭으로 창 안 세그먼트 막대 등 .glass-field(채팅 입력칸 lgx-field·글 없는 동그라미 lgx-bare·늘 어두운 lg-dark 제외)도 평면 회색 채움.
+   고른 칸 알약(.lg-on)·열림/눌림 상태(--lg-on)는 그대로. 스위치 손잡이도 누를 때 흐림 없이 흰색 */
+:root:not([data-skin='game']) .dialog-surface .glass-field:not(.lgx-field, .lgx-bare, .lg-dark, [aria-expanded='true'], [aria-pressed='true'], #lgx) { background: var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root:not([data-skin='game']) .dialog-surface .glass-field:is(button):hover:not(:disabled, .lgx-field, .lgx-bare, .lg-dark, [aria-expanded='true'], [aria-pressed='true'], #lgx) { background: var(--fill-hover); }
+:root:not([data-skin='game']) .dialog-surface [role='switch']:active .lg-knob { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 창 안 세그먼트(12-15 대표 지시 — 업무 카드 '설명·하위 업무·보고' 탭이 유리로 보임): 유리 색 변수를 단색으로 덮어 한 곳에서 끈다.
+   떨어진 알약(pills): 안 고른 칸 = 입력칸 회색(--fill), 고른 칸 = 한 단계 진한 회색(--fill-press)·굵게, 유리 가장자리 없음.
+   막대(track): 막대는 위 .glass-field 평면 규칙, 고른 칸 손잡이(.mo-thumb.lg-on)는 흰 단색(어둠 = 밝은 회색 단색) + 옅은 그림자 하나.
+   투명도 줄이기(data-solid)에서도 같게 :not(#lgx)로 올린다 */
+:root:not([data-skin='game']) .dialog-surface [data-slot='segmented'] {
+  --glass-bg: var(--fill); --glass-edge: none; --glass-sel: var(--fill-press); --glass-sel-edge: none;
+  --lg-on: #fff; --lg-on-edge: 0 1px 2px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04);
+}
+:root[data-mode='dark']:not([data-skin='game']) .dialog-surface [data-slot='segmented'] { --lg-on: #464A55; --lg-on-edge: 0 1px 2px rgba(0,0,0,.3); }
+:root:not([data-skin='game']) .dialog-surface [data-slot='segmented'] > .mo-thumb.lg-on:not(#lgx) { background: var(--lg-on); box-shadow: var(--lg-on-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-skin='game']) .dialog-surface [data-slot='segmented'][data-variant='pills'] > button:not([aria-selected='true'], [aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
+@media (prefers-contrast: more) {
+  .glass-select { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-select, :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) .glass-select, .glass-select:hover:not(:disabled) { background: var(--select-chevron) right 1rem center / .875rem no-repeat, var(--glass-solid); }
+  [role='switch']:active .lg-knob { background: rgba(255,255,255,.85); }
+}
+
+/* ===== 움직임 (29절, 12-06 대표 결정: 시안 feedback-1206/motion-proposal.html 19개 모두 ① 추천) =====
+   시간·곡선은 여기 변수로만 정한다. 열기는 빠르게 멈추는 곡선(ease-out), 닫기는 기다리지 않고 바로 빠지는 곡선.
+   열림·닫힘은 keyframes로 한다 — Radix(data-state=closed)는 닫힘 animation이 끝날 때까지 기다렸다 지우고,
+   직접 만든 창은 useExit(lib/motion)로 닫힘 시간만큼 남겨 둔다. 폰 시트는 bottom(키보드 --ime)을 건드리지 않고 transform만 움직인다.
+   움직임 줄이기: 전역 규칙은 transition만 끄므로 이 절의 animation도 맨 아래에서 따로 끈다 */
+:root {
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --dur-dialog-in: .22s;   /* 1 PC 대화창 */
+  --dur-dialog-out: .15s;
+  --dur-sheet-in: .25s;    /* 2 폰 시트 · 5 도움말 서랍 */
+  --dur-sheet-out: .18s;
+  --dur-menu-in: .2s;      /* 3·4 미트볼 메뉴 */
+  --dur-menu-out: .15s;
+  --dur-hold-in: .22s;     /* 6 길게 눌러 뜨는 메뉴 */
+  --dur-hold-out: .15s;
+  --dur-slide: .2s;        /* 7·8 선택 표시 미끄럼 */
+  --dur-band-in: .22s;     /* 9 결재 띠·질문·경고 */
+  --dur-band-out: .18s;
+  --dur-bubble: .2s;       /* 10 새 말풍선 */
+  --dur-typing: .9s;       /* 11 입력 중 점 세 개(한 바퀴) */
+  --dur-page: .18s;        /* 12 PC 화면 이동 */
+  --dur-room: .25s;        /* 13 폰 방 들어가기·나오기 */
+  --dur-press: .15s;       /* 14 버튼 누름 */
+  --dur-count: .18s;       /* 15 숫자 배지 */
+  --dur-list: .22s;        /* 16 목록 카드 추가·삭제 */
+  --dur-toast-out: .18s;   /* 17 알림 사라짐 */
+  --dur-image: .25s;       /* 18 이미지 보기 */
+  --dur-level: .3s;        /* 19 레벨업: 창이 다 열린 뒤 시작 */
+}
+
+@keyframes mo-fade-in { from { opacity: 0; } }
+@keyframes mo-fade-out { to { opacity: 0; } }
+@keyframes mo-zoom-in { from { opacity: 0; transform: scale(.92); } }
+@keyframes mo-zoom-out { to { opacity: 0; transform: scale(.92); } }
+/* 접힌 메뉴판 '더 보기' 시트: PC·태블릿 배치에서도 공통 창을 아래에 붙여 올린다 (폰 배치는 창 자체가 시트라 건드리지 않는다) */
+/* 가로 가운데는 공통 창의 translate(-50%) 하나만 쓴다 — transform에도 -50%를 주면 두 번 밀려 왼쪽 화면 밖으로 나갔다 (12-15 검수) */
+.mo-dialog[data-rail-sheet] { top: auto; bottom: 12px; --tw-translate-y: 0; translate: -50% 0; transform: none; }
+html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='open'] { animation: mo-rail-up-in var(--dur-sheet-in) var(--ease-out); }
+html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='closed'] { animation: mo-rail-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+@keyframes mo-rail-up-in { from { transform: translateY(calc(100% + 12px)); } }
+@keyframes mo-rail-up-out { to { transform: translateY(calc(100% + 12px)); } }
+@keyframes mo-up-in { from { transform: translateY(100%); } }
+@keyframes mo-up-out { to { transform: translateY(100%); } }
+@keyframes mo-left-in { from { transform: translateX(100%); } }
+@keyframes mo-left-out { to { transform: translateX(100%); } }
+@keyframes mo-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes mo-band-in { from { opacity: 0; grid-template-rows: 0fr; } }
+@keyframes mo-band-out { to { opacity: 0; grid-template-rows: 0fr; } }
+@keyframes mo-count { 40% { transform: scale(1.18); } }
+@keyframes mo-shrink-out { to { opacity: 0; transform: scale(.9); } }
+@keyframes mo-typing { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-3px); opacity: 1; } }
+@keyframes mo-level { from { opacity: 0; transform: scale(.85); } 60% { opacity: 1; transform: scale(1.04); } }
+
+/* 1·2 대화창: PC·태블릿은 가운데서 커짐, 폰은 아래에서 올라오는 시트. 덮개는 서서히 */
+.mo-overlay[data-state='open'] { animation: mo-fade-in var(--dur-dialog-in) var(--ease-out); }
+.mo-overlay[data-state='closed'] { animation: mo-fade-out var(--dur-dialog-out) var(--ease-in) forwards; }
+.mo-dialog[data-state='open'] { animation: mo-zoom-in var(--dur-dialog-in) var(--ease-out); }
+.mo-dialog[data-state='closed'] { animation: mo-zoom-out var(--dur-dialog-out) var(--ease-in) forwards; }
+html[data-layout='phone'] .mo-overlay[data-state='open'] { animation-duration: var(--dur-sheet-in); }
+html[data-layout='phone'] .mo-overlay[data-state='closed'] { animation-duration: var(--dur-sheet-out); }
+html[data-layout='phone'] .mo-dialog[data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
+html[data-layout='phone'] .mo-dialog[data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+/* 폰에서도 가운데 작은 확인 창(51절 그만두기·지우기, roomWork/tidy.tsx)은 시트처럼 올라오지 않고 제자리에서 커진다 */
+html[data-layout='phone'] .mo-dialog.mo-alert[data-state='open'] { animation: mo-zoom-in var(--dur-dialog-in) var(--ease-out); }
+html[data-layout='phone'] .mo-dialog.mo-alert[data-state='closed'] { animation: mo-zoom-out var(--dur-dialog-out) var(--ease-in) forwards; }
+
+/* 3·4 미트볼 메뉴: 버튼 쪽(transform-origin은 PopMenu가 넣는다)에서 펼쳐짐 */
+.mo-menu[data-state='open'] { animation: mo-zoom-in var(--dur-menu-in) var(--ease-out); }
+.mo-menu[data-state='closed'] { animation: mo-zoom-out var(--dur-menu-out) var(--ease-in) forwards; pointer-events: none; }
+/* 폰에서 아래 시트로 바뀌는 메뉴(직원 패널 ⋯, data-phone-sheet)는 .mo-sheet처럼 아래에서 올라온다 */
+html[data-layout='phone'] .mo-menu[data-phone-sheet][data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
+html[data-layout='phone'] .mo-menu[data-phone-sheet][data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+
+/* 5·6 따로 만든 시트(도움말 서랍·길게 눌러 뜨는 메뉴·카드 메뉴): .mo-sheet=아래에서, .mo-drawer=오른쪽에서(폰은 아래에서), .mo-pop=제자리에서 커짐 */
+.mo-sheet[data-state='open'] { animation: mo-up-in var(--dur-sheet-in) var(--ease-out); }
+.mo-sheet[data-state='closed'] { animation: mo-up-out var(--dur-sheet-out) var(--ease-in) forwards; }
+.mo-drawer[data-state='open'] { animation: mo-left-in var(--dur-sheet-in) var(--ease-out); }
+.mo-drawer[data-state='closed'] { animation: mo-left-out var(--dur-sheet-out) var(--ease-in) forwards; }
+html[data-layout='phone'] .mo-drawer[data-state='open'] { animation-name: mo-up-in; }
+html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-up-out; }
+.mo-pop[data-state='open'] { animation: mo-zoom-in var(--dur-hold-in) var(--ease-out); }
+.mo-pop[data-state='closed'] { animation: mo-zoom-out var(--dur-hold-out) var(--ease-in) forwards; }
+.mo-shade[data-state='open'] { animation: mo-fade-in var(--dur-sheet-in) var(--ease-out); }
+.mo-shade[data-state='closed'] { animation: mo-fade-out var(--dur-sheet-out) var(--ease-in) forwards; }
+.mo-hold-sheet[data-state='open'] { animation: mo-up-in var(--dur-hold-in) var(--ease-out); }
+.mo-hold-sheet[data-state='closed'] { animation: mo-up-out var(--dur-hold-out) var(--ease-in) forwards; }
+
+/* 7·8 선택 표시: 버튼 대신 뒤에 깔린 한 알약(.mo-thumb)이 고른 칸으로 미끄러진다 (lib/motion useSlideThumb) */
+.mo-thumb { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: inherit; transition: translate var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out), height var(--dur-slide) var(--ease-out); }
+.mo-thumb:not([data-ready]) { transition: none; }
+
+/* 9 띠 펼쳐짐 (components/band-motion): 바깥(.mo-band)은 grid 0fr→1fr로 내용 높이만큼, 안쪽 한 칸은 min-height:0으로 잘린다.
+   평소엔 초점 테두리·그림자가 잘리지 않게 clip에 여백을 둔다 */
+.mo-band { display: grid; grid-template-rows: 1fr; flex-shrink: 0; min-width: 0; }
+.mo-band > * { min-height: 0; min-width: 0; overflow: clip; overflow-clip-margin: 8px; }
+.mo-band[data-state='open'] { animation: mo-band-in var(--dur-band-in) var(--ease-out); }
+.mo-band[data-state='closed'] { animation: mo-band-out var(--dur-band-out) var(--ease-in) forwards; }
+
+/* 10 새 말풍선 · 16 목록 카드 추가: 6px 아래에서 올라오며 */
+.mo-rise { animation: mo-rise var(--dur-bubble) var(--ease-out) backwards; }
+.mo-enter { animation: mo-rise var(--dur-list) var(--ease-out) backwards; }
+.mo-leave { animation: mo-shrink-out var(--dur-list) var(--ease-in) forwards; pointer-events: none; }
+
+/* 11 입력 중 점 세 개 */
+.mo-typing { display: inline-flex; align-items: center; gap: 3px; }
+.mo-typing > i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: mo-typing var(--dur-typing) ease-in-out infinite; }
+.mo-typing > i:nth-child(2) { animation-delay: calc(var(--dur-typing) / 6); }
+.mo-typing > i:nth-child(3) { animation-delay: calc(var(--dur-typing) / 3); }
+
+/* 12 PC 화면 이동(App.tsx 본문이 화면마다 새로 그려질 때) · 13 폰 방 들어가기(오른쪽에서)·나오기(왼쪽에서)
+   (opacity만 — transform을 쓰면 움직이는 동안 화면 안 fixed 요소의 기준이 바뀐다) */
+.mo-page { animation: mo-fade-in var(--dur-page) var(--ease-out); }
+@keyframes mo-room-in { from { transform: translateX(30%); opacity: 0; } }
+@keyframes mo-room-back { from { transform: translateX(-30%); opacity: 0; } }
+/* 폰 대화 화면(가로 768 미만, ChatPage max-md)에서만 — PC는 목록과 방이 나란히 있다 */
+@media (width < 48rem) {
+  .mo-room-in { animation: mo-room-in var(--dur-room) var(--ease-out); }
+  .mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
+}
+
+/* 13-1 같은 창 안에서 다음(오른쪽에서)·이전·목록으로(왼쪽에서) 넘기기 — '새로워진 점' 창 본문 */
+@keyframes mo-turn-next { from { transform: translateX(16px); opacity: 0; } }
+@keyframes mo-turn-back { from { transform: translateX(-16px); opacity: 0; } }
+.mo-turn-next { animation: mo-turn-next .18s var(--ease-out); }
+.mo-turn-back { animation: mo-turn-back .18s var(--ease-out); }
+
+/* 14 버튼 누름 */
+.mo-press { transition-property: color, background-color, border-color, box-shadow, opacity, scale; }
+.mo-press:active:not(:disabled) { scale: .95; transition-duration: var(--dur-press); }
+
+/* 15 숫자 배지가 바뀔 때 (key를 바꿔 다시 그린다) */
+.mo-count { animation: mo-count var(--dur-count) var(--ease-out); }
+
+/* 17 알림 사라짐 */
+.mo-toast-out { animation: mo-shrink-out var(--dur-toast-out) var(--ease-in) forwards; pointer-events: none; }
+
+/* 18 이미지 보기: 작은 사진 위치(--mo-from-x/y·--mo-from-s, image-viewer가 넣는다)에서 커짐 */
+@keyframes mo-image-in { from { opacity: 0; transform: translate(var(--mo-from-x, 0), var(--mo-from-y, 0)) scale(var(--mo-from-s, .92)); } }
+.mo-image { animation: mo-image-in var(--dur-image) var(--ease-out); }
+.mo-viewer { animation: mo-fade-in var(--dur-image) var(--ease-out); }
+
+/* 19 레벨업 */
+.mo-level { animation: mo-level var(--dur-level) var(--ease-out) var(--dur-dialog-in) backwards; }
+
+/* 20 찾아간 말 표시(검색·업무 링크로 이동): 테두리 대신 옅은 바탕이 말 둘레로 살짝 번졌다 사라진다 */
+@keyframes mo-flash {
+  0%, 35% { background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }
+  100% { background-color: transparent; box-shadow: 0 0 0 10px transparent; }
+}
+.mo-flash { --mo-flash-tint: color-mix(in srgb, var(--primary) 12%, transparent); animation: mo-flash 1.6s var(--ease-out) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.mo-overlay, .mo-dialog, .mo-menu, .mo-sheet, .mo-drawer, .mo-pop, .mo-shade, .mo-hold-sheet, .mo-band, .mo-rise, .mo-enter, .mo-leave, .mo-page, .mo-room-in, .mo-room-back, .mo-turn-next, .mo-turn-back, .mo-count, .mo-toast-out, .mo-image, .mo-viewer, .mo-level),
+  .mo-typing > i { animation: none !important; }
+  .mo-press:active:not(:disabled) { scale: none; }
+  .mo-flash { animation: none; background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }
+}
+
+/* ── 바탕화면 비서 펼침 창 탭·결재 카드 더미 (renderer/deskPet/PetPanel·PetApprovalTab, 시안 docs/design-refresh/secretary-window/mix.html #M) ──
+   색은 토큰만 쓴다 — 게임 테마는 data-slot='card'·'chip'·segmented(glass-field·lg-on) 규칙이 그대로 픽셀 틀을 입힌다 */
+/* 결재 탭 배지: 처리할 장수 (시안 .tabs .n) — 흰 글자가 늘 읽히게 위험 버튼 바탕색 */
+.pet-tabs .pet-tab-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: var(--danger-fill);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* 더미: 맨 위 카드는 흐름 안(창 높이 재기), 뒤 카드 두 장은 그 뒤에 조금씩 내려 겹친다 (시안 .deck .card:nth-last-child) */
+.pet-deck { margin-bottom: 16px; }
+.pet-deck-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  transform: translateY(8px) scale(0.96);
+  transform-origin: 50% 100%;
+}
+.pet-deck-sheet[data-depth='2'] {
+  z-index: -2;
+  transform: translateY(16px) scale(0.92);
+  opacity: 0.7;
+}
+/* 카드 안 예전 부품: 결재 줄의 위 선·완료 카드의 겉 틀은 더미 카드가 대신한다 */
+.pet-deck-card > [data-approval] {
+  border-top: 0;
+  padding: 0;
+}
+.pet-deck-card .pet-card {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+/* 처리한 카드는 옆으로 날아가고, '나중에'는 아래로 내려간다 (PetApprovalTab FLY_MS와 같은 350ms) */
+.pet-deck-fly {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  pointer-events: none;
+  animation: pet-deck-gone 350ms ease-in forwards;
+}
+.pet-deck-fly[data-how='later'] { animation-name: pet-deck-later; }
+@keyframes pet-deck-gone {
+  to { opacity: 0; transform: translateX(110%) rotate(8deg); }
+}
+@keyframes pet-deck-later {
+  to { opacity: 0; transform: translateY(40px) scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-deck-fly { display: none; }
+}
+
+/* ===== ⑪ 스크롤 잘림 페이드 (104절, 12-11 대표 A안·24px) =====
+   lib/scrollFade.ts가 바탕 없는 스크롤 칸에 data-sf="y|x"를 붙이면, 숨은 내용이 있는 쪽만 24px 투명해지며 사라진다(마스크 — 바탕색과 무관).
+   흐림 길이는 스크롤 위치로: 처음 24px을 내리는 동안 위가 0→24, 마지막 24px 동안 아래가 24→0. 넘치지 않는 칸은 타임라인이 없어 흐림 0.
+   붙박이 줄(sticky)·유리(흐림 판은 마스크 안에서 뒤를 못 봄)·fixed(마스크 밖이 잘림)가 든 칸은 끈다 */
+@property --sf-s { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --sf-e { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes sf-s { from { --sf-s: 0px; } to { --sf-s: 24px; } }
+@keyframes sf-e { from { --sf-e: 24px; } to { --sf-e: 0px; } }
+@supports (animation-timeline: scroll()) {
+  [data-sf] {
+    animation: sf-s linear both, sf-e linear both;
+    animation-range: 0px 24px, calc(100% - 24px) 100%;
+  }
+  [data-sf='y'] {
+    animation-timeline: scroll(self block), scroll(self block);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+  }
+  [data-sf='x'] {
+    animation-timeline: scroll(self inline), scroll(self inline);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--sf-s), #000 calc(100% - var(--sf-e)), transparent);
+  }
+  [data-sf]:has(:is([class*='sticky'], .fixed, [class*='glass'], .lg-plate, [class*='backdrop-blur'])) {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { headCommit } from './review.ts'
 import { cleanTime } from '../shared/workWait.ts'
-import type { ReReview, TaskStatus, WorkState, WorkStatus, WorkStatusSnapshot } from '../shared/types.ts'
+import type { ReReview, Task, TaskHistoryNote, TaskStatus, WorkState, WorkStatus, WorkStatusSnapshot } from '../shared/types.ts'
 
 export type { ReReview, WorkState, WorkStatus, WorkStatusSnapshot }
 // 대기 시간·상태 이름은 화면도 쓰므로 shared에 둔다 (git을 부르지 않는 순수 계산)
@@ -55,6 +55,32 @@ export function moveWork(cur: WorkStatus, to: WorkState, at: { now: number; head
 export function followTask(cur: WorkStatus, taskStatus: TaskStatus, isAwaiting: boolean, at: { now: number; head?: string | null }): WorkStatus {
   const to: WorkState = taskStatus !== 'done' && isAwaiting ? 'awaitingUser' : FROM_TASK[taskStatus] ?? cur.state
   return to === cur.state ? cur : enter(cur, to, at)
+}
+
+/** Task.history 최대 길이 */
+export const TASK_HISTORY_MAX = 50
+
+/** 단계 시각 기록에 한 줄 더한다 — 마지막 줄과 같은 단계면 그대로, 최근 TASK_HISTORY_MAX개만 남긴다 */
+export function appendTaskHistory(list: Task['history'], state: WorkState, at: number): NonNullable<Task['history']> {
+  const cur = list ?? []
+  if (cur.at(-1)?.state === state) return cur
+  return [...cur, { state, at }].slice(-TASK_HISTORY_MAX)
+}
+
+/**
+ * 방금(since 이후) 더해진 마지막 단계 줄에 까닭을 붙인다 — '다시 요청'처럼 단계가 바뀌며 생긴 줄에 이유를 달 때.
+ * 그런 줄이 없으면(단계가 그대로였으면) state로 까닭 붙은 새 줄을 더한다
+ */
+export function tagTaskHistory(list: Task['history'], since: number, state: WorkState, at: number, note: TaskHistoryNote): NonNullable<Task['history']> {
+  const cur = list ?? []
+  const last = cur.at(-1)
+  if (last && last.at >= since && !last.note) return [...cur.slice(0, -1), { ...last, note }]
+  return noteTaskHistory(cur, state, at, note)
+}
+
+/** 단계 기록에 까닭이 붙은 줄을 더한다 — 같은 단계여도 새 줄로 (그 일이 언제 왜 일어났는지 남게), 최근 TASK_HISTORY_MAX개 */
+export function noteTaskHistory(list: Task['history'], state: WorkState, at: number, note: TaskHistoryNote): NonNullable<Task['history']> {
+  return [...(list ?? []), { state, at, note }].slice(-TASK_HISTORY_MAX)
 }
 
 /** 검토 커밋을 그대로 두는 상태 — 검토 중, 검토 중 대표 응답 대기, 완료 (할 일·진행 중으로 가면 지운다) */

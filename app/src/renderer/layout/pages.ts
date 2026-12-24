@@ -1,12 +1,14 @@
 // 메뉴(View)마다 그리는 화면 — PC 틀(DesktopShell)과 폰 틀(PhoneShell)이 같이 쓴다
-// 모든 화면은 열 때 불러온다. 처음 열리는 화면(사무실 지도)은 main.tsx가 App과 함께 받아 두고(loadPage) 첫 화면에 바로 그린다.
-// 나머지는 첫 화면이 뜬 뒤 쉬는 틈에 미리 불러 두어 메뉴를 바꿀 때 빈 화면이 거의 보이지 않는다
+// 모든 화면은 열 때 불러온다. 처음 열리는 화면(오늘의 업무)은 main.tsx가 App과 함께 받아 두고(loadPage) 첫 화면에 바로 그린다.
+// 나머지(메모 빼고)는 첫 화면이 뜬 뒤 쉬는 틈에 미리 불러 두어 메뉴를 바꿀 때 빈 화면이 거의 보이지 않는다
 import { createElement, lazy, type ComponentType } from 'react'
 import type { View } from '@/store'
 
 type Loader = () => Promise<ComponentType>
 
 const LOADERS: Record<View, Loader> = {
+  today: () => import('@/features/today/TodayPage').then((m) => m.TodayPage),
+  memo: () => import('@/features/memo/MemoPage').then((m) => m.MemoPage),
   map: () => import('@/map/OfficeMap').then((m) => m.OfficeMap),
   secretary: () => import('@/features/secretary/SecretaryPage').then((m) => m.SecretaryPage),
   dashboard: () => import('@/features/Dashboard').then((m) => m.Dashboard),
@@ -19,6 +21,7 @@ const LOADERS: Record<View, Loader> = {
   meeting: () => import('@/features/MeetingPage').then((m) => m.MeetingPage),
   manuals: () => import('@/features/ManualsPage').then((m) => m.ManualsPage),
   knowledge: () => import('@/features/KnowledgePage').then((m) => m.KnowledgePage),
+  services: () => import('@/features/knowhow/ServicesPage').then((m) => m.ServicesPage),
   gallery: () => import('@/features/GalleryPage').then((m) => m.GalleryPage),
   schedule: () => import('@/features/SchedulePage').then((m) => m.SchedulePage),
   report: () => import('@/features/ReportPage').then((m) => m.ReportPage),
@@ -54,7 +57,8 @@ let isPreloaded = false
 export function preloadPages() {
   if (isPreloaded) return
   isPreloaded = true
-  const run = () => (Object.keys(LOADERS) as View[]).forEach((view) => void loadPage(view).catch(() => {}))
+  // 메모는 글 쓰는 부품이 무거워 미리 받지 않는다 — 메모를 열 때 받는다
+  const run = () => (Object.keys(LOADERS) as View[]).filter((view) => view !== 'memo').forEach((view) => void loadPage(view).catch(() => {}))
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 5_000 })
   else setTimeout(run, 1_500)
 }

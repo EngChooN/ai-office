@@ -94,6 +94,18 @@ export interface PackResult {
   ok: boolean
   message: string
   staffIds: string[]
+  /** 내보내기 성공 때 저장한 파일 경로 */
+  path?: string
+}
+
+/** 내보내기 저장 위치: 폴더 칩 이름('desktop'·'documents'·'downloads') 또는 절대 경로(폴더면 '이름.json', .json 파일 경로면 그 이름). 이미 있으면 덮지 않고 '이름 (2).json' */
+export type PackExportTarget = 'desktop' | 'documents' | 'downloads' | (string & {})
+
+/** 저장 폴더 칩에 보일 실제 경로 */
+export interface PackExportFolders {
+  desktop: string
+  documents: string
+  downloads: string
 }
 
 export interface PackMarketItem {
@@ -107,8 +119,12 @@ export interface PackMarketItem {
 /** 파일이 필요한 것만 (PC 전용 — 모바일 빌드에는 없다). 마켓 채용은 파일이 없어 OfficeApi.hireMarket으로 */
 export interface OfficePackApi {
   importFile(): Promise<PackResult | null>
-  exportStaff(ids: string[]): Promise<PackResult | null>
-  exportLab(labId: string): Promise<PackResult | null>
+  /** target을 주면 대화상자 없이 그곳에 저장(실패 이유 pack.err.target·pack.err.write), 안 주면 저장 대화상자(취소 null) */
+  exportStaff(ids: string[], target?: PackExportTarget): Promise<PackResult | null>
+  exportLab(labId: string, target?: PackExportTarget): Promise<PackResult | null>
+  exportFolders(): Promise<PackExportFolders>
+  /** 저장 폴더만 고르는 대화상자. 취소하면 null */
+  pickExportFolder(): Promise<string | null>
 }
 
 /** 이 컴퓨터에 있는 장비 이름. 없는 이름은 가져올 때 빼고 알려 준다 */

@@ -132,12 +132,12 @@ const blocked = (fn: () => unknown, reason: string) =>
 
 test('placeGridItem: 통과하면 grid에 놓고, 소유·레벨·겹침·바닥 밖·없는 층은 BlockedError(reason), 모양이 틀리면 InvalidArgs', () => {
   const shop = migrated()
-  // Lv.1 8×8: 회의실은 오른쪽 뒤(gx 4~7, gy 0~2) — 놓을 칸은 그 밖에서
+  // Lv.1 12×12: 회의실은 오른쪽 뒤(gx 8~11, gy 0~3) — 놓을 칸은 그 밖에서
   const a = placeGridItem(shop, 1, 'u1', 'fern', 1, 2, 4, 0)
   assert.deepEqual(a.grid, [{ uid: 'u1', itemId: 'fern', floor: 1, gx: 2, gy: 4, rot: 0 }])
   assert.equal(drawerCount(a, 'fern'), 1)
   blocked(() => placeGridItem(a, 1, 'u2', 'fern', 1, 2, 4, 0), 'overlap')
-  blocked(() => placeGridItem(a, 1, 'u2', 'fern', 1, 5, 1, 0), 'fixed_tile')
+  blocked(() => placeGridItem(a, 1, 'u2', 'fern', 1, 9, 1, 0), 'fixed_tile')
   const b = placeGridItem(a, 1, 'u2', 'fern', 1, 4, 4, 0)
   // 서랍에 없으면 not_owned (산 2개를 다 놓음)
   blocked(() => placeGridItem(b, 1, 'u3', 'fern', 1, 5, 4, 0), 'not_owned')
@@ -147,7 +147,7 @@ test('placeGridItem: 통과하면 grid에 놓고, 소유·레벨·겹침·바닥
   // 레벨 미달 (주크박스 Lv.5)
   blocked(() => placeGridItem(b, 1, 'u3', 'jukebox', 1, 5, 4, 0), 'level_locked')
   assert.equal(placeGridItem(b, 5, 'u3', 'jukebox', 1, 5, 4, 0).grid.length, 3)
-  blocked(() => placeGridItem(b, 1, 'u3', 'sofa-green', 1, 7, 4, 0), 'out_of_bounds')
+  blocked(() => placeGridItem(b, 1, 'u3', 'sofa-green', 1, 11, 4, 0), 'out_of_bounds')
   // Lv.1은 1층뿐
   blocked(() => placeGridItem(b, 1, 'u3', 'sofa-green', 2, 1, 4, 0), 'out_of_bounds')
   assert.throws(() => placeGridItem(b, 1, 'u3', 'sofa-green', 1, 1.5, 4, 0), InvalidArgsError)

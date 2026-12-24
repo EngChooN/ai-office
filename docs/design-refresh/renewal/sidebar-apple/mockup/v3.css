@@ -1,0 +1,44 @@
+
+/* 3안: 1안 바탕 + 묶음 제목 + 사이드바 숨기기 버튼(신호등 오른쪽, 맥 기본 앱 자리) */
+/* 묶음 제목: 주 메뉴 위 '업무', 보조 메뉴 위 '더 보기' — 이디자 검수: 11 → 12, 회색은 숫자와 같은 색(대비 4.5 이상) */
+:root, :root[data-mode='dark'] { --sb-title: var(--sb-count); }
+nav.sidebar .overflow-y-auto::before {
+  content: '업무';
+  display: block;
+  flex: none;
+  padding: 6px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sb-title);
+}
+nav.sidebar [aria-controls='sidebar-more-menu'][aria-expanded='true'] {
+  min-height: 0;
+  height: auto;
+  padding: 14px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sb-title);
+  border-radius: 0;
+}
+nav.sidebar [aria-controls='sidebar-more-menu'][aria-expanded='true']:hover { background: none; }
+/* 보조 메뉴도 주 메뉴와 같은 19 아이콘(앱에 이미 정해진 묶음 아이콘) — 글자 시작점을 주 메뉴와 맞춘다 */
+nav.sidebar svg.sb-sub-icon { display: block; }
+nav.sidebar #sidebar-more-menu > button { padding-inline-start: 8px; }
+/* 보조 메뉴 위 구분선은 묶음 제목이 대신한다 */
+nav.sidebar [role='separator'] { display: none; }
+/* 숨기기 버튼 (모양만 — 시안): 누르는 칸 32×32, 아이콘 18(앱 아이콘 묶음 lucide PanelLeft), 신호등 줄 가운데(21)에 맞춤 */
+nav.sidebar.glass::after {
+  content: '';
+  inset: auto;
+  top: 5px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  z-index: 1;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sb-title);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3C/svg%3E") center / 18px 18px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3C/svg%3E") center / 18px 18px no-repeat;
+  box-shadow: none;
+}

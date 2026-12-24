@@ -8,7 +8,7 @@ import type { ChatGroup, ChatMessage, Lab, Staff, Team } from './types'
 
 type TeamLike = Pick<Team, 'id' | 'name' | 'leadId' | 'kind'> & { isPractice?: boolean; color?: string }
 type LabLike = Pick<Lab, 'id' | 'name' | 'leadId' | 'memberIds'> & { isPractice?: boolean; color?: string }
-type GroupLike = Pick<ChatGroup, 'id' | 'name' | 'teamIds' | 'labIds'> & { color?: string }
+type GroupLike = Pick<ChatGroup, 'id' | 'name' | 'teamIds' | 'labIds'> & { color?: string; leadTeamId?: string }
 type StaffLike = Pick<Staff, 'id' | 'name' | 'teamId'>
 
 /** 방이 있는 팀 — project 종류(외부 프로젝트 묶음)와 튜토리얼 연습 팀은 방을 만들지 않는다 */
@@ -85,11 +85,11 @@ export function labRoomMentionTargets(lab: Pick<Lab, 'leadId' | 'memberIds'>, hi
   return mentionTargets(labRoomMembers(lab, hired), [], [])
 }
 
-/** 팀 방·랩 방·단체방 공통 정보. 단체방은 리드가 없고(멘션 없으면 방 안에서 알맞은 한 명), 지금 남아 있는 팀·프로젝트만 싣는다 */
+/** 팀 방·랩 방·단체방 공통 정보. 단체방 리드는 주 팀 리더(옛 단체방·리더 없는 팀은 없음 → 방 안에서 알맞은 한 명), 지금 남아 있는 팀·프로젝트만 싣는다 */
 export type ChatRoomInfo<T extends TeamLike = TeamLike, L extends LabLike = LabLike, G extends GroupLike = GroupLike> =
   | { kind: 'team'; room: string; name: string; leadId: string | null; team: T }
   | { kind: 'lab'; room: string; name: string; leadId: string | null; lab: L }
-  | { kind: 'group'; room: string; name: string; leadId: null; group: G; teams: T[]; labs: L[] }
+  | { kind: 'group'; room: string; name: string; leadId: string | null; group: G; teams: T[]; labs: L[] }
 
 /** room 값 → 지금 있는 팀 방·랩 방·단체방 (없어졌거나 방이 없는 팀·랩이면 undefined = 전체 방) */
 export function findRoom<T extends TeamLike, L extends LabLike, G extends GroupLike = GroupLike>(room: string | null | undefined, teams: T[], labs: L[], groups: G[] = []): ChatRoomInfo<T, L, G> | undefined {
@@ -101,7 +101,8 @@ export function findRoom<T extends TeamLike, L extends LabLike, G extends GroupL
     if (!group) return undefined
     const inTeams = roomTeams(teams).filter((t) => group.teamIds.includes(t.id))
     const inLabs = roomLabs(labs).filter((l) => group.labIds.includes(l.id))
-    return { kind: 'group', room, name: group.name, leadId: null, group, teams: inTeams, labs: inLabs }
+    const leadTeam = group.leadTeamId ? inTeams.find((t) => t.id === group.leadTeamId) : undefined
+    return { kind: 'group', room, name: group.name, leadId: leadTeam?.leadId ?? null, group, teams: inTeams, labs: inLabs }
   }
   if (parsed.kind === 'lab') {
     const lab = roomLabs(labs).find((l) => l.id === parsed.id)
@@ -140,15 +141,19 @@ export function groupAffiliations<T extends TeamLike, L extends LabLike>(info: {
 }
 
 /**
- * 새 단체방 입력 정리: 방이 있는 팀·프로젝트만 남기고(중복 제거) 둘 이상이어야 만든다. 이름이 비면 고른 이름을 이어 붙인다.
- * 둘 미만이면 null (하나면 이미 있는 팀·프로젝트 방을 쓰면 된다)
+ * 새 단체방 입력 정리: 방이 있는 팀·프로젝트만 남기고(중복 제거), 이름이 비면 고른 이름을 이어 붙인다.
+ * 주 팀(leadTeamId)이 있으면 그 팀 하나만으로도 만든다 — 주 팀은 맨 앞, 그 팀 리더가 방의 리더(시안 room-new '한 팀 + 리더').
+ * 주 팀이 없으면(옛 방식) 둘 이상이어야 한다. 모자라면 null
  */
-export function normalizeChatGroup<T extends TeamLike, L extends LabLike>(input: { name: string; teamIds: string[]; labIds: string[] }, teams: T[], labs: L[]): { name: string; teamIds: string[]; labIds: string[] } | null {
-  const pickedTeams = roomTeams(teams).filter((t) => input.teamIds.includes(t.id))
+export function normalizeChatGroup<T extends TeamLike, L extends LabLike>(input: { name: string; teamIds: string[]; labIds: string[]; leadTeamId?: string }, teams: T[], labs: L[]): { name: string; teamIds: string[]; labIds: string[]; leadTeamId?: string } | null {
+  const lead = input.leadTeamId ? roomTeams(teams).find((t) => t.id === input.leadTeamId) : undefined
+  if (input.leadTeamId && !lead) return null
+  const pickedTeams = roomTeams(teams).filter((t) => t.id !== lead?.id && input.teamIds.includes(t.id))
+  if (lead) pickedTeams.unshift(lead)
   const pickedLabs = roomLabs(labs).filter((l) => input.labIds.includes(l.id))
-  if (pickedTeams.length + pickedLabs.length < 2) return null
+  if (pickedTeams.length + pickedLabs.length < (lead ? 1 : 2)) return null
   const name = input.name.trim().slice(0, GROUP_NAME_MAX) || [...pickedTeams, ...pickedLabs].map((g) => g.name).join(' · ').slice(0, GROUP_NAME_MAX)
-  return { name, teamIds: pickedTeams.map((t) => t.id), labIds: pickedLabs.map((l) => l.id) }
+  return { name, teamIds: pickedTeams.map((t) => t.id), labIds: pickedLabs.map((l) => l.id), ...(lead ? { leadTeamId: lead.id } : {}) }
 }
 
 /** 단체방 이름 최대 길이 */
@@ -211,6 +216,14 @@ export function roomsForOrigins(origins: readonly OriginLike[], taskRoomOf: (tas
   return rooms.length ? rooms : [home ?? GLOBAL_ROOM]
 }
 
+/**
+ * 끝난 턴의 보고에 쓸 지시들: 첫 지시와, 방에서 직접 시작한 일(대표의 말·업무 카드)만.
+ * 다른 방에서 온 팀원 보고·위임·도움 요청이 섞였다고 같은 보고를 그 방에도 올리지 않는다 — 그 결과는 맡긴 직원에게 따로 돌아간다
+ */
+export function reportOrigins<T extends OriginLike>(origins: readonly T[]): T[] {
+  return origins.filter((o, i) => i === 0 || o.kind === 'chat' || o.kind === 'task')
+}
+
 /** 대표 방 하나만 필요할 때(질문·결재·오류 알림 등): roomsForOrigins의 첫 방 */
 export function roomForOrigins(origins: readonly OriginLike[], taskRoomOf: (taskId: string) => string | undefined, home: string | undefined, isRoom?: (room: string) => boolean): string {
   return roomsForOrigins(origins, taskRoomOf, home, isRoom)[0]
@@ -234,43 +247,19 @@ export function cardRoom(taskId: string, getTask: (id: string) => RoomCard | und
   return undefined
 }
 
-/** 단체방 한 줄: 메시지 그대로이거나, 전체 방에서 팀 방 글을 접은 요약 */
-export type ChatLine = { kind: 'message'; message: ChatMessage } | { kind: 'roomSummary'; room: string; count: number; firstId: number; lastId: number; ts: number }
-
-/**
- * 방 하나에 보여 줄 줄. 팀·랩 방이면 그 방 글만, 전체 방이면 전체 방 글 사이사이에
- * 팀·랩 방 글을 방마다 "새 글 N개" 한 줄로 접는다 (전체 방 글 사이 구간마다, 처음 나온 방 순서)
- */
-export function chatLines(messages: ChatMessage[], room: string | undefined): ChatLine[] {
-  if (room) return messages.filter((m) => m.room === room).map((message) => ({ kind: 'message', message }))
-  const lines: ChatLine[] = []
-  let open = new Map<string, Extract<ChatLine, { kind: 'roomSummary' }>>()
-  for (const m of messages) {
-    // 빠른 대화는 혼자 쓰는 방이라 전체 방에 요약 줄을 띄우지 않는다
-    if (m.room?.startsWith(QUICK_ROOM_PREFIX)) continue
-    if (!m.room) {
-      open = new Map()
-      lines.push({ kind: 'message', message: m })
-      continue
-    }
-    const summary = open.get(m.room)
-    if (summary) {
-      summary.count += 1
-      summary.lastId = m.id
-      summary.ts = m.ts
-      continue
-    }
-    const added = { kind: 'roomSummary' as const, room: m.room, count: 1, firstId: m.id, lastId: m.id, ts: m.ts }
-    open.set(m.room, added)
-    lines.push(added)
-  }
-  return lines
+/** 방 하나에 보여 줄 글. 전체 방에는 전체 방 글만 — 다른 방 글은 그 방에서만 본다 */
+export function messagesInRoom(messages: readonly ChatMessage[], room: string | undefined): ChatMessage[] {
+  return messages.filter((m) => (m.room ?? GLOBAL_ROOM) === (room ?? GLOBAL_ROOM))
 }
 
 /** 새 메시지를 붙인다: 같은 id면 제자리에서 바꾸고(결재 결과), 방마다 최근 max개만 둔다 */
 export function appendChat(chat: ChatMessage[], m: ChatMessage, max: number): ChatMessage[] {
+  if (m.isRetracted) return chat.some((x) => x.id === m.id) ? chat.filter((x) => x.id !== m.id) : chat
   if (chat.some((x) => x.id === m.id)) return chat.map((x) => (x.id === m.id ? m : x))
-  const next = [...chat, m]
+  // 아직 안 불러온 옛 글이 바뀌어 온 것이면(업무를 지워 단체방에 다시 보이는 글 등) 맨 아래에 새 글처럼 붙이지 않는다 — 위로 올려 불러올 때 바뀐 채로 온다
+  const firstInRoom = chat.find((x) => (x.room ?? '') === (m.room ?? ''))
+  if (firstInRoom && m.id < firstInRoom.id) return chat
+  const next = chat.length > 0 && chat[chat.length - 1].id > m.id ? [...chat, m].sort((a, b) => a.id - b.id) : [...chat, m]
   const inRoom = next.filter((x) => (x.room ?? '') === (m.room ?? ''))
   if (inRoom.length <= max) return next
   const drop = inRoom[0]

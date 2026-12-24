@@ -27,16 +27,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.claudeoffice.remote.net.DEFAULT_PORT
 import com.claudeoffice.remote.net.PairError
 import com.claudeoffice.remote.net.PairFailure
+import com.claudeoffice.remote.net.PairPlace
+import com.claudeoffice.remote.net.pairPlaceOf
 import com.claudeoffice.remote.net.QrPayload
 import com.claudeoffice.remote.net.RecordingTransport
 import com.claudeoffice.remote.net.checkPairInput
+import com.claudeoffice.remote.net.isPairCode
 import com.claudeoffice.remote.net.pairWithHost
+import com.claudeoffice.remote.net.resolvePairAddress
 import com.claudeoffice.remote.net.toPayload
 import com.claudeoffice.remote.ui.theme.Office
 import com.claudeoffice.remote.ui.theme.Radius
@@ -47,8 +52,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 한 번 교환해 QR과 같은 QrPayload를 만든다. 실패하면 PairFailure */
-suspend fun pairByAddress(host: String, port: Int, code: String, clientName: String): QrPayload {
-    val h = host.trim().lowercase()
+suspend fun pairByAddress(hostText: String, portText: String, code: String, clientName: String): QrPayload {
+    val (h, port) = resolvePairAddress(hostText, portText)
     checkPairInput(h, port, code)
     val r = withContext(Dispatchers.IO) { pairWithHost(RecordingTransport(h, port), code, clientName) }
     return r.toPayload(h, port)
@@ -63,6 +68,8 @@ fun ManualConnectScreen(onPayload: (QrPayload) -> Unit, onClose: () -> Unit) {
     var port by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // PC에 닿지 않음: 한 줄 오류 대신 장소별 안내 + [다시 시도] (시안 5번 폰). 그때 넣은 주소로 장소를 고른다
+    var unreachAt by remember { mutableStateOf<PairPlace?>(null) }
 
     fun message(e: PairFailure) = when (e.error) {
         PairError.BAD_HOST -> S.get(R.string.manual_err_host)
@@ -88,47 +95,77 @@ fun ManualConnectScreen(onPayload: (QrPayload) -> Unit, onClose: () -> Unit) {
     ) {
         Spacer(Modifier.height(Space.s5))
         Text(S.get(R.string.manual_title), style = Type.titleLarge, color = c.onSurface)
-        MutedText(S.get(R.string.manual_intro))
+        Text(S.get(R.string.manual_intro), style = Type.bodySmall.copy(lineBreak = WORD_BREAK), color = c.onSurfaceMuted)
         OutlinedTextField(
-            value = host, onValueChange = { host = it.take(255); error = null }, enabled = !busy, singleLine = true,
+            value = host, onValueChange = { host = it.take(255); error = null; unreachAt = null }, enabled = !busy, singleLine = true,
             label = { Text(S.get(R.string.manual_host_label)) },
             placeholder = { Text(S.get(R.string.manual_host_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(), textStyle = Type.bodyLarge, shape = Radius.lg, colors = colors,
         )
         OutlinedTextField(
-            value = code, onValueChange = { code = it.filter { ch -> ch.isLetterOrDigit() || ch == '-' || ch == ' ' }.take(20); error = null }, enabled = !busy, singleLine = true,
+            value = code, onValueChange = { code = it.filter { ch -> ch.isLetterOrDigit() || ch == '-' || ch == ' ' }.take(20); error = null; unreachAt = null }, enabled = !busy, singleLine = true,
             label = { Text(S.get(R.string.manual_code_label)) },
+            supportingText = if (code.isNotBlank() && !isPairCode(code)) {
+                { Text(S.get(R.string.manual_code_short), style = Type.bodySmall, color = c.onSurfaceMuted) }
+            } else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.Characters),
             modifier = Modifier.fillMaxWidth(), textStyle = Type.bodyLarge, shape = Radius.lg, colors = colors,
         )
         OutlinedTextField(
-            value = port, onValueChange = { port = it.filter(Char::isDigit).take(5); error = null }, enabled = !busy, singleLine = true,
+            value = port, onValueChange = { port = it.filter(Char::isDigit).take(5); error = null; unreachAt = null }, enabled = !busy, singleLine = true,
             label = { Text(S.get(R.string.manual_port_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(), textStyle = Type.bodyLarge, shape = Radius.lg, colors = colors,
         )
-        error?.let { Text(it, style = Type.bodyLarge, color = c.statusError) }
+        error?.let { Text(it, style = Type.bodyLarge.copy(lineBreak = WORD_BREAK), color = c.statusError) }
+        unreachAt?.let { UnreachableHelp(it) }
         PrimaryButton(
-            if (busy) S.get(R.string.manual_checking) else S.get(R.string.manual_connect),
+            if (busy) S.get(R.string.manual_checking) else if (unreachAt != null) S.get(R.string.btn_retry) else S.get(R.string.manual_connect),
             {
                 busy = true
                 error = null
+                unreachAt = null
                 scope.launch {
                     try {
-                        val p = pairByAddress(host, port.toIntOrNull() ?: if (port.isBlank()) DEFAULT_PORT else 0, code, android.os.Build.MODEL ?: "phone")
+                        val p = pairByAddress(host, port, code, android.os.Build.MODEL ?: "phone")
                         onPayload(p)
                     } catch (e: PairFailure) {
-                        error = message(e)
+                        if (e.error == PairError.UNREACHABLE) unreachAt = pairPlaceOf(host) else error = message(e)
                     } finally {
                         busy = false
                     }
                 }
             },
             Modifier.fillMaxWidth(),
-            enabled = !busy && host.isNotBlank() && code.length == 6,
+            enabled = !busy && host.isNotBlank() && isPairCode(code),
         )
         PlainTextButton(S.get(R.string.btn_go_back), onClose, Modifier.fillMaxWidth(), enabled = !busy)
         Spacer(Modifier.height(Space.s5))
+    }
+}
+
+/** 한국어도 글자마다 꺾지 않고 낱말(어절) 단위로 줄을 바꾼다 ('연결 코/드' 방지, 시안 5번 폰 검수) */
+private val WORD_BREAK = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Normal, LineBreak.WordBreak.Phrase)
+
+/** PC에 닿지 않았을 때: 제목 + 앱 열림 확인(입력은 그대로) + 넣은 주소의 장소에 맞는 확인 한 줄. 모르면 두 장소 모두. PC가 꺼졌다고 단정하지 않는다 */
+@Composable
+private fun UnreachableHelp(place: PairPlace) {
+    val c = Office.colors
+    val body = Type.bodyLarge.copy(lineBreak = WORD_BREAK)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+        Text(S.get(R.string.manual_fail_title), style = Type.titleMedium.copy(lineBreak = WORD_BREAK), color = c.statusError)
+        Text(S.get(R.string.manual_fail_body), style = body, color = c.onSurface)
+        val rows = when (place) {
+            PairPlace.WIFI -> listOf(R.string.manual_fail_wifi_head to R.string.manual_fail_wifi_line)
+            PairPlace.TAILSCALE -> listOf(R.string.manual_fail_ts_head to R.string.manual_fail_ts_line)
+            PairPlace.UNKNOWN -> listOf(R.string.manual_fail_wifi_head to R.string.manual_fail_wifi_line, R.string.manual_fail_ts_head_short to R.string.manual_fail_ts_line)
+        }
+        rows.forEach { (head, line) ->
+            Column {
+                Text(S.get(head), style = body.copy(fontWeight = FontWeight.SemiBold), color = c.onSurface)
+                Text(S.get(line), style = Type.bodySmall.copy(lineBreak = WORD_BREAK), color = c.onSurfaceMuted)
+            }
+        }
     }
 }

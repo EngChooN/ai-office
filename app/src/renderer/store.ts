@@ -1,39 +1,52 @@
 import { create } from 'zustand'
-import { AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
+import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type ChatTaskTarget, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
 import { EMPTY_SHOP } from '@shared/economy'
-import { clampFloor } from '@shared/officeLevel'
+import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
 import { applyUiTheme } from '@/lib/uiTheme'
 import { t } from '@shared/i18n'
+import { pushLiveLog } from '@shared/recordLogs'
 import { appendChat } from '@shared/chatRooms'
 import { markSeen, type ChatSeen } from '@shared/chatUnread'
 import { remoteTutorialSnapshot } from '@shared/tutorial'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { shareUnchanged } from '@/lib/shareUnchanged'
+import type { StaffInfoSection } from '@/features/navGroups'
 
-export type View = 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
+export type View = 'today' | 'memo' | 'secretary' | 'map' | 'dashboard' | 'org' | 'board' | 'inbox' | 'chat' | 'meeting' | 'manuals' | 'knowledge' | 'services' | 'gallery' | 'schedule' | 'report' | 'payroll' | 'settings' | 'updates' | 'shop'
+
+/** 새 업무 창을 열 때 미리 채울 값 */
+export interface NewTaskPreset {
+  title?: string
+  assigneeId?: string
+  /** 이 카드의 하위 업무로 */
+  parentId?: string
+  nonce: number
+}
 
 interface OfficeState extends OfficeSnapshot {
   selectedId: string | null
   view: View
   hireOpen: boolean
-  /** 분할 화면 상단 바 🔍가 대화 찾기를 열어 달라는 신호 (값이 바뀔 때마다 한 번 연다 — 열림 상태 자체는 대화방이 가진다) */
-  chatSearchRequest: number
   /** 직원 마켓 창 (채용 창 안에서 열린다 — openMarket은 채용 창과 함께 연다) */
   isMarketOpen: boolean
   liveLogs: LogEntry[]
   chat: ChatMessage[]
   /** 단체방에서 보고 있는 방 — null = 전체 방, 팀 id = 팀 방, 'lab:<랩 id>' = 랩 방, 'group:<id>' = 여러 팀·프로젝트 단체방 */
   chatRoom: string | null
+  /** openChatRoom을 부를 때마다 +1 — 같은 방을 다시 열어도 '대화' 화면이 목록 대신 그 방으로 간다 (chatView 구독) */
+  chatOpenSeq: number
   setChatRoom(room: string | null): void
   /** 단체방 화면으로 가서 그 방을 연다 (조직도 팀 카드 '팀 대화방', 랩 카드 '랩 대화방') */
   openChatRoom(room: string | null): void
   /** 여러 팀·프로젝트 단체방 만들기 창 (방 목록이 팝업 안에 있어도 창이 닫히지 않게 대화방 화면이 그린다) */
-  isChatGroupDialogOpen: boolean
-  setChatGroupDialogOpen(isOpen: boolean): void
   /** 빠른 대화 시작 창 (방 목록·회의실 어디서 눌러도 열리게 App이 그린다) */
   isQuickStartOpen: boolean
   setQuickStartOpen(isOpen: boolean): void
+  /** 새 업무 창(시안 dlg-work · new) — 오늘의 업무·보드 머리 '＋ 새 업무', 폰 아래 탭 옆 ＋. null이면 닫힘 */
+  newTask: NewTaskPreset | null
+  openNewTask(preset?: Omit<NewTaskPreset, 'nonce'>): void
+  closeNewTask(): void
   /** 랩 회의 열기 등에서 회의실 화면에 미리 채울 참석자 */
   meetingPreset: { topic: string; participantIds: string[] } | null
   /** 직원 카드의 예시·버튼이 그 직원 패널 지시창에 채울 글 (nonce가 바뀔 때마다 한 번 채움, 보내기는 대표가) */
@@ -45,6 +58,19 @@ interface OfficeState extends OfficeSnapshot {
   openStaffApprovals(staffId: string): void
   /** 적용한 탭 요청을 비운다 (다시 열 때 저절로 결재 탭이 되지 않게) */
   clearStaffTab(): void
+  /** 열려 있는 '직원 설정' 창 (12-16 C안 — 대화 머리 이름·탭 줄 톱니, 사무실·직원 목록 설정 버튼). 패널을 열지 않고 창만 뜬다. nonce가 바뀔 때마다 그 칸으로 */
+  staffSettings: { staffId: string; section: StaffInfoSection | null; nonce: number } | null
+  /** 직원 설정 창을 연다 (칸을 안 주면 쓸 수 있는 첫 칸) */
+  openStaffSettings(staffId: string, section?: StaffInfoSection): void
+  closeStaffSettings(): void
+  /** '중간 확인 없이 끝까지'(자율 진행) — 다음에 보내는 지시에 붙는 값. 직원 설정 창과 패널 입력줄이 같이 본다 (직원 id → 켜짐) */
+  autonomous: Record<string, boolean>
+  setAutonomous(staffId: string, isOn: boolean): void
+  /** 직원 패널 대화를 열며 이 파일(첨부·시안 id)이 붙은 말로 스크롤한다 (오늘의 업무 처리 대기 카드 '대화 보기'). nonce가 바뀔 때마다 한 번 */
+  staffFocus: { staffId: string; fileIds: string[]; nonce: number } | null
+  /** 그 직원 대화를 지금 화면 위에 연다 (단체방으로 옮기지 않음). 파일이 있으면 그 파일이 붙은 말 근처로 */
+  openStaffChat(staffId: string, fileIds?: readonly string[]): void
+  clearStaffFocus(): void
   /** 첫 스냅샷을 받았는지 (설정을 읽기 전 안내창이 깜빡이지 않게) */
   isLoaded: boolean
   /** 업무 매뉴얼 목록 (파일에서 읽으므로 필요할 때 새로 고친다) */
@@ -76,7 +102,6 @@ interface OfficeState extends OfficeSnapshot {
   select(id: string | null): void
   setView(view: View): void
   setHireOpen(open: boolean): void
-  requestChatSearch(): void
   setMarketOpen(open: boolean): void
   openMarket(): void
   /** 비서 빠른 창(⌘K·메뉴바 "비서에게 말하기") */
@@ -95,6 +120,8 @@ interface OfficeState extends OfficeSnapshot {
   pushChat(m: ChatMessage): void
   /** 화면에 불러온 범위 밖의 대화(검색 결과 앞뒤)를 제자리에 끼워 넣는다 */
   mergeChat(list: ChatMessage[]): void
+  /** 대화 기록을 (다시) 읽을 때마다 +1 — 업무 대화방이 자기 글과 안 읽은 수를 다시 받는다 (roomWork/thread.ts) */
+  chatLoadSeq: number
   /** 방마다 마지막으로 본 메시지 (안 읽은 수) — 이 PC에만 저장 */
   chatSeen: ChatSeen | null
   markChatSeen(room: string | null | undefined, lastId: number): void
@@ -102,14 +129,19 @@ interface OfficeState extends OfficeSnapshot {
   chatReply: { id: number; mode: 'reply' | 'redo' } | null
   setChatReply(reply: { id: number; mode: 'reply' | 'redo' } | null): void
   /** 입력칸에 넣을 글 (예약 '고치기', 오류 '다시 보내기', 🔁) — nonce가 바뀔 때마다 한 번 넣는다 */
-  chatDraft: { text: string; nonce: number } | null
-  setChatDraft(text: string): void
+  chatDraft: { text: string; nonce: number; /** 그 글이 가져갈 '받는 업무' (예약 고치기·다시 보내기) */ target?: ChatTaskTarget } | null
+  setChatDraft(text: string, target?: ChatTaskTarget): void
   /** 이 메시지로 스크롤하고 잠깐 강조한다 (답장 인용·보고 보기·검색 결과) */
   chatFocus: { id: number; nonce: number } | null
   focusChat(id: number): void
+  /** 방 맨 아래로 스크롤한다 (하위 업무 보고를 못 찾았을 때) — 대화 화면이 한 번 내리고 끈다 */
+  chatToBottom: boolean
   /** 결재함을 열며 이 카드의 기획안으로 스크롤한다 (대화방 기획안 카드 '결재함에서 보기') */
   planFocus: string | null
   openPlanInInbox(taskId: string | null): void
+  /** 결재함을 열며 고를 결재 (직원 프로필·사무실 '결재함에서 보기'). 결재함이 한 번 고르고 비운다 */
+  approvalFocus: string | null
+  openApprovalInInbox(approvalId: string | null): void
 }
 
 /** 사무실을 그릴 레벨: 미리보기가 있으면 그 레벨. 화면은 모두 이 값으로 층수·외관을 정한다 */
@@ -120,6 +152,13 @@ const CHAT_MAX = 500
 
 /** 업무 모드에선 사무실(게임 화면)을 열지 않고 대시보드를 보여 준다 */
 const shownView = (view: View, isWorkMode: boolean): View => (isWorkMode && view === 'map' ? 'dashboard' : view)
+
+/** 실시간으로 온 글 하나하나 — 단체방 목록(chat) 밖의 글도 이어 붙이는 곳(업무 대화방)이 듣는다 */
+const chatListeners = new Set<(m: ChatMessage) => void>()
+export function onChatMessage(fn: (m: ChatMessage) => void): () => void {
+  chatListeners.add(fn)
+  return () => void chatListeners.delete(fn)
+}
 
 export const useOffice = create<OfficeState>((set) => ({
   staff: [],
@@ -138,18 +177,19 @@ export const useOffice = create<OfficeState>((set) => ({
   shop: EMPTY_SHOP,
   autoApprove: AUTO_APPROVE_OFF,
   selectedId: null,
-  view: 'map',
+  view: 'today',
   hireOpen: false,
-  chatSearchRequest: 0,
   isMarketOpen: false,
   liveLogs: [],
   chat: [],
   chatRoom: null,
+  chatOpenSeq: 0,
   setChatRoom: (chatRoom) => set({ chatRoom }),
-  openChatRoom: (chatRoom) => set((s) => ({ chatRoom, view: shownView('chat', s.settings.isWorkMode) })),
-  isChatGroupDialogOpen: false,
-  setChatGroupDialogOpen: (isChatGroupDialogOpen) => set({ isChatGroupDialogOpen }),
+  openChatRoom: (chatRoom) => set((s) => ({ chatRoom, chatOpenSeq: s.chatOpenSeq + 1, view: shownView('chat', s.settings.isWorkMode) })),
   isQuickStartOpen: false,
+  newTask: null,
+  openNewTask: (preset = {}) => set((s) => ({ newTask: { ...preset, nonce: (s.newTask?.nonce ?? 0) + 1 } })),
+  closeNewTask: () => set({ newTask: null }),
   setQuickStartOpen: (isQuickStartOpen) => set({ isQuickStartOpen }),
   meetingPreset: null,
   staffDraft: null,
@@ -157,11 +197,20 @@ export const useOffice = create<OfficeState>((set) => ({
   staffTab: null,
   openStaffApprovals: (staffId) => set((s) => ({ selectedId: staffId, staffTab: { staffId, tab: 'approvals', nonce: (s.staffTab?.nonce ?? 0) + 1 } })),
   clearStaffTab: () => set({ staffTab: null }),
+  staffSettings: null,
+  openStaffSettings: (staffId, section) => set((s) => ({ staffSettings: { staffId, section: section ?? null, nonce: (s.staffSettings?.nonce ?? 0) + 1 } })),
+  closeStaffSettings: () => set({ staffSettings: null }),
+  autonomous: {},
+  setAutonomous: (staffId, isOn) => set((s) => ({ autonomous: { ...s.autonomous, [staffId]: isOn } })),
+  staffFocus: null,
+  openStaffChat: (staffId, fileIds = []) =>
+    set((s) => ({ selectedId: staffId, staffFocus: { staffId, fileIds: [...fileIds], nonce: (s.staffFocus?.nonce ?? 0) + 1 } })),
+  clearStaffFocus: () => set({ staffFocus: null }),
   isLoaded: false,
   manuals: [],
   refreshManuals: async () => set({ manuals: await window.office.listManuals() }),
   tourRequest: 0,
-  requestTour: () => set((s) => ({ tourRequest: s.tourRequest + 1, view: shownView('map', s.settings.isWorkMode) })),
+  requestTour: () => set((s) => ({ tourRequest: s.tourRequest + 1, view: shownView('today', s.settings.isWorkMode) })),
   practiceRequest: 0,
   requestPractice: () => set((s) => ({ practiceRequest: s.practiceRequest + 1 })),
   isDecorating: false,
@@ -170,11 +219,18 @@ export const useOffice = create<OfficeState>((set) => ({
   isInside: false,
   demoStageId: null,
   setDemoStageId: (demoStageId) => set({ demoStageId }),
-  setPreviewLevel: (previewLevel) => set((s) => ({ previewLevel, viewFloor: clampFloor(s.viewFloor, viewLevelOf({ ...s, previewLevel })) })),
-  setViewFloor: (floor) => set((s) => ({ viewFloor: clampFloor(floor, viewLevelOf(s)) })),
+  setPreviewLevel: (previewLevel) => set((s) => ({ previewLevel, viewFloor: clampViewFloor(s.viewFloor, viewLevelOf({ ...s, previewLevel })) })),
+  setViewFloor: (floor) =>
+    set((s) => {
+      const viewFloor = clampViewFloor(floor, viewLevelOf(s))
+      // 옥상은 꾸미지 않는다 (옥상 가구는 옮길 수 없는 고정 배치) — 꾸미던 중 옥상으로 가면 꾸미기를 끈다
+      return { viewFloor, isDecorating: s.isDecorating && viewFloor !== roofFloorOf(viewLevelOf(s)) }
+    }),
   setInside: (isInside) => set({ isInside }),
   setMeetingPreset: (meetingPreset) => set({ meetingPreset }),
-  setDecorating: (isDecorating) => set(isDecorating ? { isDecorating, selectedId: null } : { isDecorating }),
+  setDecorating: (isDecorating) =>
+    // 옥상은 꾸미지 않는다 — 옥상을 보다 꾸미기를 켜면(상점 '놓기' 등) 1층으로 옮겨 켠다
+    set((s) => (!isDecorating ? { isDecorating } : { isDecorating, selectedId: null, ...(s.viewFloor === roofFloorOf(viewLevelOf(s)) ? { viewFloor: 1 } : {}) })),
   setSnapshot: (snap) =>
     // 옛 main 프로세스가 보낸 스냅샷처럼 새 설정 칸(tokenBudget 등)이 비어 있어도 화면이 깨지지 않게 채운다
     // 업무 모드면 사무실 대신 대시보드로 시작하고, 사무실을 보던 중에 켜도 대시보드로 옮긴다
@@ -186,16 +242,16 @@ export const useOffice = create<OfficeState>((set) => ({
       applyUiTheme(settings)
       const view = shownView(s.view, settings.isWorkMode)
       // 레벨이 내려가 보던 층이 없어지면 1층으로
-      const viewFloor = clampFloor(s.viewFloor, viewLevelOf({ previewLevel: s.previewLevel, company: snap.company }))
+      const viewFloor = clampViewFloor(s.viewFloor, viewLevelOf({ previewLevel: s.previewLevel, company: snap.company }))
       // 연습 회사를 정리하면 업무 연습 단체방 글도 화면에서 뺀다 (main은 이미 지웠다)
       const chat = snap.tutorial?.hasPractice === false && s.chat.some((m) => m.isPractice) ? s.chat.filter((m) => !m.isPractice) : s.chat
       // 휴대폰·원격 화면에서는 연습을 하지 않는다 — PC에서 진행 중인 연습 단계는 빼고 받는다
       const tutorial = IS_REMOTE_SCREEN ? remoteTutorialSnapshot(snap.tutorial) : snap.tutorial
-      return { ...snap, settings, view, viewFloor, chat, tutorial, isLoaded: true, selectedId: s.selectedId && snap.staff.some((x) => x.id === s.selectedId) ? s.selectedId : null }
+      // 줄 알림·예약 결과는 조건이 풀리면(다 확인하면) 스냅샷에서 칸째 빠진다 — 옛 값이 남지 않게 매번 덮어쓴다
+      return { ...snap, lineAlerts: snap.lineAlerts, notices: snap.notices, scheduleResults: snap.scheduleResults, settings, view, viewFloor, chat, tutorial, isLoaded: true, selectedId: s.selectedId && snap.staff.some((x) => x.id === s.selectedId) ? s.selectedId : null }
     }),
   select: (selectedId) => set({ selectedId }),
   setView: (view) => set((s) => ({ view: shownView(view, s.settings.isWorkMode) })),
-  requestChatSearch: () => set((s) => ({ chatSearchRequest: s.chatSearchRequest + 1 })),
   setHireOpen: (hireOpen) => set(hireOpen ? { hireOpen } : { hireOpen, isMarketOpen: false }),
   setMarketOpen: (isMarketOpen) => set({ isMarketOpen }),
   openMarket: () => set({ hireOpen: true, isMarketOpen: true }),
@@ -205,7 +261,7 @@ export const useOffice = create<OfficeState>((set) => ({
   activeHint: null,
   setActiveHint: (activeHint) => set({ activeHint }),
   setQuickSecretaryOpen: (isQuickSecretaryOpen) => set({ isQuickSecretaryOpen }),
-  pushLog: (entry) => set((s) => ({ liveLogs: [...s.liveLogs.slice(-LIVE_LOG_MAX + 1), entry] })),
+  pushLog: (entry) => set((s) => ({ liveLogs: pushLiveLog(s.liveLogs, entry, LIVE_LOG_MAX) })),
   drafts: {},
   setDraft: ({ staffId, text }) =>
     set((s) => {
@@ -215,13 +271,17 @@ export const useOffice = create<OfficeState>((set) => ({
       return { drafts: rest }
     }),
   // 같은 id면 결재 결과로 바뀐 메시지 → 제자리에서 바꾼다. 방마다 최근 CHAT_MAX개
-  pushChat: (m) => set((s) => ({ chat: appendChat(s.chat, m, CHAT_MAX) })),
+  pushChat: (m) => {
+    set((s) => ({ chat: appendChat(s.chat, m, CHAT_MAX) }))
+    for (const fn of chatListeners) fn(m)
+  },
   mergeChat: (list) =>
     set((s) => {
       const byId = new Map(s.chat.map((m) => [m.id, m]))
       for (const m of list) if (!byId.has(m.id)) byId.set(m.id, m)
       return { chat: [...byId.values()].sort((a, b) => a.id - b.id) }
     }),
+  chatLoadSeq: 0,
   chatSeen: null,
   markChatSeen: (room, lastId) =>
     set((s) => {
@@ -234,11 +294,14 @@ export const useOffice = create<OfficeState>((set) => ({
   chatReply: null,
   setChatReply: (chatReply) => set({ chatReply }),
   chatDraft: null,
-  setChatDraft: (text) => set((s) => ({ chatDraft: { text, nonce: (s.chatDraft?.nonce ?? 0) + 1 } })),
+  setChatDraft: (text, target) => set((s) => ({ chatDraft: { text, nonce: (s.chatDraft?.nonce ?? 0) + 1, ...(target ? { target } : {}) } })),
   chatFocus: null,
   focusChat: (id) => set((s) => ({ chatFocus: { id, nonce: (s.chatFocus?.nonce ?? 0) + 1 } })),
+  chatToBottom: false,
   planFocus: null,
   openPlanInInbox: (planFocus) => set((s) => (planFocus ? { planFocus, view: shownView('inbox', s.settings.isWorkMode) } : { planFocus })),
+  approvalFocus: null,
+  openApprovalInInbox: (approvalFocus) => set((s) => (approvalFocus ? { approvalFocus, view: shownView('inbox', s.settings.isWorkMode) } : { approvalFocus })),
 }))
 
 const CHAT_SEEN_KEY = 'aiOffice.chatSeen'
@@ -274,7 +337,7 @@ export function loadChatHistory() {
         chatSeen = { baseline: history.reduce((max, m) => Math.max(max, m.id), 0), rooms: {} }
         saveChatSeen(chatSeen)
       }
-      return { chat: s.chat.filter((m) => !before.has(m)).reduce((chat, m) => appendChat(chat, m, CHAT_MAX), history), chatSeen }
+      return { chat: s.chat.filter((m) => !before.has(m)).reduce((chat, m) => appendChat(chat, m, CHAT_MAX), history), chatSeen, chatLoadSeq: s.chatLoadSeq + 1 }
     }),
   )
 }
@@ -290,6 +353,7 @@ export function connectOffice() {
     if (id === SECRETARY_FOCUS) useOffice.setState({ isQuickSecretaryOpen: true })
     else if (id === SECRETARY_PAGE_FOCUS) useOffice.getState().setView('secretary')
     else if (viewFromFocus(id)) useOffice.getState().setView(viewFromFocus(id) as View)
+    else if (approvalsFromFocus(id)) useOffice.getState().openStaffApprovals(approvalsFromFocus(id)!)
     else select(id)
   }
   const offs = [window.office.onSnapshot(setSnapshot), window.office.onLog(pushLog), window.office.onDraft(setDraft), window.office.onChat(pushChat), window.office.onFocus(focus)]

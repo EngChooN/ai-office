@@ -83,6 +83,24 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     ) { Text(text, style = Type.button, textAlign = TextAlign.Center) }
 }
 
+/** 보조 버튼: 옅은 회색 채움 + 파란 글자 (시안 .btn.secondary — 테두리 없음) */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val c = Office.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = Radius.lg,
+        contentPadding = ButtonPadding,
+        elevation = null,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = c.fill, contentColor = c.primary,
+            disabledContainerColor = c.fill, disabledContentColor = c.primary.copy(alpha = 0.5f),
+        ),
+    ) { Text(text, style = Type.button, textAlign = TextAlign.Center) }
+}
+
 @Composable
 fun DangerOutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Office.colors
@@ -195,6 +213,15 @@ fun elapsedText(since: Long, serverNow: Long, ago: Boolean = false): String {
 }
 
 fun clock(localMillis: Long): String = SimpleDateFormat("HH:mm", Locale.US).format(Date(localMillis))
+
+/** 오늘이면 "01:52", 하루가 지났으면 날짜까지 ("12월 20일 (일) 13:52") — '마지막 확인'이 며칠 전인지 알게 (시안 6번 폰) */
+fun clockWithDay(localMillis: Long, now: Long = System.currentTimeMillis()): String {
+    val a = java.util.Calendar.getInstance().apply { timeInMillis = localMillis }
+    val b = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    if (a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR) && a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)) return clock(localMillis)
+    val loc = Locale.getDefault()
+    return SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(loc, "MMMdEEEHHmm"), loc).format(Date(localMillis))
+}
 
 // ── 상태 화면 공용 틀 (디자인 5절) ─────────────────────────
 

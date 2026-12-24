@@ -151,6 +151,8 @@ data class ErrorBody(
     val message: String = "",
     val retryAt: Long? = null,
     val retryAfterSec: Int? = null,
+    /** 승인 대기(approval_pending)일 때 PC가 허락을 기다리는 마감 시각 (PC 시계) */
+    val expiresAt: Long? = null,
     val supported: List<Int> = emptyList(),
     /** v2: pc_only일 때 폰이 대신할 길 (enter_path·download_file·open_on_pc) */
     val alternative: String? = null,

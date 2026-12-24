@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><clipPath id="m"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".3"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#sh)"><g clip-path="url(#m)"><g transform="translate(100,100)">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9AEF0"/><stop offset="1" stop-color="#5E53BE"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect width="824" height="824" fill="url(#bg)"/>
+<rect x="152" y="140" width="520" height="760" rx="76" fill="#F6F5FB"/>
+<rect x="152" y="140" width="260" height="760" rx="0" fill="#fff" opacity=".0"/>
+<rect x="196" y="196" width="128" height="128" rx="34" fill="#F2C46C"/><rect x="348" y="196" width="128" height="128" rx="34" fill="#3A3C50"/><rect x="500" y="196" width="128" height="128" rx="34" fill="#4ED38A"/><rect x="196" y="348" width="128" height="128" rx="34" fill="#3A3C50"/><rect x="348" y="348" width="128" height="128" rx="34" fill="#F2C46C"/><rect x="500" y="348" width="128" height="128" rx="34" fill="#3A3C50"/><rect x="196" y="500" width="128" height="128" rx="34" fill="#8C7CF7"/><rect x="348" y="500" width="128" height="128" rx="34" fill="#3A3C50"/><rect x="500" y="500" width="128" height="128" rx="34" fill="#F2C46C"/>
+<rect width="824" height="824" fill="url(#gl)"/></g></g></g>
+<rect x="101.5" y="101.5" width="821" height="821" rx="184" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/></svg>

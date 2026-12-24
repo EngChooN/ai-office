@@ -13,8 +13,8 @@ export interface ChatSeen {
 /** 방 키: 전체 방은 '' */
 export const roomKey = (room: string | null | undefined) => room ?? ''
 
-/** 안 읽은 것으로 세는 글: 직원이 쓴 글만 (내 글·앱 안내 줄은 빼고) */
-const isCounted = (m: ChatMessage) => m.from !== 'me' && m.from !== OFFICE_SENDER
+/** 안 읽은 것으로 세는 글: 직원이 쓴 글만 (내 글·앱 안내 줄은 빼고). 업무 대화방에만 보이는 글은 단체방에서 세지 않는다 — 그 업무 줄의 안 읽은 수로 센다 (unreadByTask) */
+const isCounted = (m: ChatMessage) => m.from !== 'me' && m.from !== OFFICE_SENDER && !m.threadOnly
 
 export const seenOf = (seen: ChatSeen, room: string | null | undefined) => seen.rooms[roomKey(room)] ?? seen.baseline
 
@@ -28,6 +28,11 @@ export function unreadByRoom(chat: readonly ChatMessage[], seen: ChatSeen): Reco
     out[key] = (out[key] ?? 0) + 1
   }
   return out
+}
+
+/** 메뉴 '대화' 배지: 지금 열 수 있는 방의 안 읽은 수만 더한다 (지운 팀·프로젝트 방은 열어서 읽을 길이 없다) */
+export function unreadTotal(unread: Readonly<Record<string, number>>, isOpenable: (room: string) => boolean): number {
+  return Object.entries(unread).reduce((n, [room, count]) => (isOpenable(room) ? n + count : n), 0)
 }
 
 /** 방에 들어갈 때의 '여기부터 새 메시지' 자리: 그 방에서 안 읽은 첫 글 id와 개수 (없으면 null) */

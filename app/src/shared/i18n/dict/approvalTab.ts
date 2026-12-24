@@ -23,7 +23,7 @@ export default {
   'approvalTab.result.auto': { ko: '자동', en: 'Auto', ja: '自動', zh: '自动' },
   'approvalTab.actor.pc': { ko: 'PC', en: 'PC', ja: 'PC', zh: '电脑' },
   'approvalTab.actor.phone': { ko: '휴대폰', en: 'Phone', ja: 'スマホ', zh: '手机' },
-  'approvalTab.actor.auto': { ko: '자동결재', en: 'Auto-approve', ja: '自動決裁', zh: '自动审批' },
+  'approvalTab.actor.auto': { ko: '대신 승인', en: 'Approved for you', ja: '代理承認', zh: '已代批准' },
   'approvalTab.actor.rule': { ko: '규칙', en: 'Rule', ja: 'ルール', zh: '规则' },
   'approvalTab.more': { ko: '이전 기록 더 보기', en: 'Load earlier', ja: '以前の記録をもっと見る', zh: '加载更早记录' },
   'approvalTab.loading': { ko: '불러오는 중…', en: 'Loading…', ja: '読み込み中…', zh: '加载中…' },

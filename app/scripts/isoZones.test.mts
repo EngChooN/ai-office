@@ -45,12 +45,12 @@ test('레벨 1~20 모든 층에서 구역 가구가 바닥 안에 놓이고 겹�
           assert.ok(!fixed.some((t) => t.gx === c.gx && t.gy === c.gy), `${it.uid} 고정 칸 밖`)
         }
       }
-      // 구역 바닥 사각형도 실내 바닥 안, 고정 칸 밖
+      // 구역 바닥 사각형도 실내 바닥 안, 고정 칸 밖 (밖에 붙은 방은 입구 끝 줄이 비워 둘 통로)
       for (const z of room.zones ?? [])
         for (let gy = z.gy; gy < z.gy + z.d; gy++)
           for (let gx = z.gx; gx < z.gx + z.w; gx++) {
             assert.equal(kindAt(room, gx, gy), CellKind.Indoor, `Lv.${level} ${floor}층 구역 ${z.id}(${gx},${gy})`)
-            assert.ok(!fixed.some((t) => t.gx === gx && t.gy === gy), `구역 ${z.id}(${gx},${gy})가 고정 칸`)
+            assert.ok(!fixed.some((t) => t.gx === gx && t.gy === gy && t.kind !== 'passage'), `구역 ${z.id}(${gx},${gy})가 고정 칸`)
           }
     }
 })

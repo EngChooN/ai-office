@@ -99,6 +99,8 @@ function buildPatterns(): Pattern[] {
       out.push({ re: new RegExp(`^${escapeRe(tpl.slice(0, a))}(\\S+)${escapeRe(tpl.slice(a + 1, b))}([\\s\\S]*)$`), result: info.result, actor: info.actor, kind: 'tool' })
     }
   }
+  // 12-11에 '대신 승인'으로 문구를 바꾸기 전, 글자만 남은 예전 자동 처리 줄(예전 이름 '자동결재')
+  for (const head of ['🤖 자동결재 승인: ', '🤖 Auto-approved: ', '🤖 自動承認: ', '🤖 自动批准: ']) out.push({ re: new RegExp(`^${escapeRe(head)}(\\S+) ([\\s\\S]*)$`), result: 'approved', actor: 'auto', kind: 'tool' })
   // 앱이 한국어 글로만 남기던 취소 줄 ("취소됨: 도구 요약", "이미 끝난 결재: 도구 요약")
   out.push({ re: /^(?:취소됨|이미 끝난 결재): ([\s\S]*)$/, result: 'canceled', actor: '', kind: 'tool' })
   return out

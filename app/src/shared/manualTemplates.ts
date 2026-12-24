@@ -1,6 +1,6 @@
 // 매뉴얼 '예시에서 고르기' 템플릿 — 구조는 여기(코드), 글자는 사전(dict/manualTemplates.ts, 키 manualTpl.<id>.*)
 // 템플릿을 고르면 현재 언어로 풀어서 저장 가능한 양식에 복사한다. 저장된 글은 사용자 데이터라 언어를 바꿔도 그대로다.
-import { tx } from './i18n/index.ts'
+import { tx, type Lang } from './i18n/index.ts'
 import type { ManualInput, ManualKind, ProcessStep } from './types.ts'
 
 export interface TemplateStepDef {
@@ -48,6 +48,16 @@ export function templateSteps(d: TemplateDef): ProcessStep[] {
     maxLoops: DEFAULT_MAX_LOOPS,
   }))
 }
+
+// ── 편집 창 '예시로 채우기' — 있는 템플릿을 재사용 (한 명 업무: 일일 보고 절차, 여러 단계: 쓰고 검토받기) ──
+const templateOf = (id: string) => MANUAL_TEMPLATES.find((d) => d.id === id)!
+export const EXAMPLE_TEMPLATE_ID: Record<ManualKind, string> = { personal: 'dailyReport', process: 'writeReview' }
+
+/** 한 명 업무 절차 예시 본문 ("1. …\n2. …" 번호 줄) */
+export const exampleBody = (lang?: Lang) => tx(`manualTpl.${EXAMPLE_TEMPLATE_ID.personal}.body`, '', undefined, lang)
+
+/** 여러 단계 업무 예시 단계 (지금 언어) */
+export const exampleSteps = (): ProcessStep[] => templateSteps(templateOf(EXAMPLE_TEMPLATE_ID.process))
 
 /** 템플릿을 지금 언어로 풀어 새 매뉴얼 양식을 만든다 (내부 이름은 저장할 때 자동으로 정한다) */
 export function fromTemplate(d: TemplateDef, projectDir: string | null): ManualInput {

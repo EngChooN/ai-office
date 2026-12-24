@@ -21,7 +21,7 @@ import {
 import { COMPANY_LEVELS, companyFromXp } from '../src/shared/types.ts'
 import { isoLevelOf, roomOf } from '../src/shared/iso/levels.ts'
 import { boxOf } from '../src/shared/iso/grid.ts'
-import { ACHIEVEMENTS, SHOP_ITEMS, SHOP_SETS } from '../src/shared/economy.ts'
+import { ACHIEVEMENTS, rarityOf, SHOP_ITEMS, SHOP_SETS } from '../src/shared/economy.ts'
 
 const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
 
@@ -48,11 +48,11 @@ test('층수: Lv.6·10·14·18에서 하나씩 늘어 최대 5층', () => {
   assert.equal(MAX_FLOORS, 5)
 })
 
-test('칸 크기: Lv.1 8×8에서 줄지 않고 넓어져 Lv.20 24×24', () => {
+test('칸 크기: Lv.1 12×12에서 줄지 않고 넓어져 Lv.20 28×28', () => {
   // 칸 크기는 1층 돌출부·테라스를 뺀 상자(boxOf)의 크기
   const sizes = LEVELS.map((lv) => boxOf(roomOf(lv, 1)).cols)
-  assert.equal(sizes[0], 8)
-  assert.equal(sizes[19], 24)
+  assert.equal(sizes[0], 12)
+  assert.equal(sizes[19], 28)
   for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] >= sizes[i - 1] && sizes[i] - sizes[i - 1] <= 1, `Lv.${i + 1}`)
   for (const lv of LEVELS) assert.equal(boxOf(roomOf(lv, 1)).rows, boxOf(roomOf(lv, 1)).cols)
 })
@@ -128,6 +128,12 @@ test('Lv.11~20 새 가구: 레벨마다 상점 가구가 두 개씩 열리고, L
     assert.ok(opened.every((i) => LV11_20_FURNITURE.includes(i.id)), `Lv.${lv}`)
     if (lv >= 15) assert.ok(opened.some((i) => i.rarity === 'legend'), `Lv.${lv} 전설`)
   }
+})
+
+test('상점 등급 4단계(시안 일반·고급·★희귀·◆전설): 1천만부터 고급, 3천만부터 희귀, 3억부터 전설', () => {
+  const M = 1_000_000
+  assert.deepEqual([9.99 * M, 10 * M, 29.99 * M, 30 * M, 299 * M, 300 * M].map(rarityOf), ['common', 'fine', 'fine', 'rare', 'rare', 'legend'])
+  for (const r of ['common', 'fine', 'rare', 'legend'] as const) assert.ok(SHOP_ITEMS.some((i) => i.rarity === r), r)
 })
 
 test('업적: 레벨 5·8·10은 그대로, Lv.11~20 구간에 12·14·15·16·18·20', () => {

@@ -1,15 +1,23 @@
 import { DatabaseSync } from 'node:sqlite'
+import type { WorkSteps } from '../shared/workSteps.ts'
+import { quickEquipment } from '../shared/quickChat'
+import { isThreadOnlyReport } from '../shared/taskThread'
+import { isOldNotice, OLD_NOTICE_MARKS } from '../shared/chatNotice'
+import { readOfficeNotices, type OfficeNotice } from '../shared/officeNotice'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
 import type { PendingApproval } from './pendingApprovals.ts'
-import { normalizeWork } from './workStatus.ts'
+import { isWorkState, normalizeWork } from './workStatus.ts'
 import type { KnowledgeEntry } from '../shared/knowledge'
+import { sanitizeMemoLines, type MemoLink, type MemoNote, type MemoSentLine } from '../shared/memo'
 import type { GalleryEntry, Praise } from '../shared/gallery'
 import type { UnreadReports } from '../shared/unreadReports'
-import type { I18nArg, I18nText } from '../shared/i18n/index.ts'
+import type { SuggestStore } from './secretarySuggest.ts'
+import { LANGS, t as tDict, tr, type I18nArg, type I18nText, type TKey } from '../shared/i18n/index.ts'
 import { app } from 'electron'
 import path from 'node:path'
 import {
+  type ChatPage,
   DEFAULT_EQUIPMENT,
   EFFORT_LEVELS,
   type EffortChoice,
@@ -17,6 +25,7 @@ import {
   type ApprovalActor,
   type ApprovalHistoryFilter,
   type ApprovalRecord,
+  type ApprovalTodayCounts,
   type ApprovalResult,
   type Attachment,
   type SecretaryCard,
@@ -30,9 +39,11 @@ import {
   type ProcessRun,
   type ChatApproval,
   type ChatMessage,
+  type ReportKind,
   type ChatReservation,
   type HireInput,
   type LogEntry,
+  type LogReplyTo,
   type LogType,
   type Meeting,
   type ModelChoice,
@@ -48,15 +59,21 @@ import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '.
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
+import type { RoomMediaKind } from '../shared/roomMedia'
+import { migrateAvatars } from '../shared/pixelLabLook.ts'
+import { normalizeRequests, parseRequests } from '../shared/taskRequests.ts'
 import { inferTaskRooms, type BackfillChat, type BackfillLog, type BackfillResult, type KnownCard } from './taskRoomBackfill.ts'
 import { createWorkBaseStore } from './workBaseStore.ts'
+import { createScheduleRunStore, type ScheduleRunStore } from './scheduleRunStore.ts'
 import { ensurePeerTables, sqlitePeerStore, type PeerStore } from './peer/peerStore.ts'
 import { cleanupLegacyPeerData, type LegacyPeerCleanupResult } from './peer/legacyPeerCleanup.ts'
 import { grantedLevels, grantedZones, runIsoMigration, runLevelGrants } from './isoMigrate.ts'
+import { runTwoDirMigration } from './isoTwoDirMigrate.ts'
 
 // 사무실의 모든 영속 데이터는 사용자 데이터 폴더의 office.db 한 파일에 둔다
 let db: DatabaseSync
 let workBaseStore: ReturnType<typeof createWorkBaseStore>
+let scheduleRunStore: ScheduleRunStore
 
 /** 연결을 닫는다 (테스트가 닫았다 다시 열기를 재현하는 데 쓴다) */
 export function closeDb() {
@@ -69,6 +86,7 @@ export function closeDb() {
 
 export function openDb() {
   db = new DatabaseSync(path.join(app.getPath('userData'), 'office.db'))
+  db.function('is_old_notice', { deterministic: true }, (text) => (isOldNotice(String(text)) ? 1 : 0))
   db.exec(`
     CREATE TABLE IF NOT EXISTS staff (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, avatar INTEGER NOT NULL,
@@ -120,13 +138,28 @@ export function openDb() {
       result TEXT NOT NULL, actor TEXT NOT NULL, tool_name TEXT NOT NULL, summary TEXT NOT NULL, summary_i18n TEXT, effect_i18n TEXT, answer TEXT
     );
     CREATE INDEX IF NOT EXISTS approval_record_staff ON approval_record (staff_id, decided_at);
+    CREATE TABLE IF NOT EXISTS memo_note (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, lines TEXT NOT NULL, version INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS memo_link (
+      id TEXT PRIMARY KEY, note_id TEXT NOT NULL, task_id TEXT NOT NULL, line_ids TEXT NOT NULL, bundle INTEGER NOT NULL, sent_text TEXT NOT NULL,
+      base_lines TEXT NOT NULL, sent_at INTEGER NOT NULL, end_kind TEXT NOT NULL, quit_at INTEGER, edit_sent_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS memo_link_note ON memo_link (note_id);
+    CREATE INDEX IF NOT EXISTS memo_link_task ON memo_link (task_id);
   `)
   workBaseStore = createWorkBaseStore(db)
+  // 예약 업무 실행 기록(schedule_run) — 표 모양은 scheduleRunStore.ts가 안다
+  scheduleRunStore = createScheduleRunStore(db)
   // 다른 PC 연결(짝 기록 peer) — 표 모양은 peer/peerStore.ts가 안다
   ensurePeerTables(db)
   const staffCols = (db.prepare('PRAGMA table_info(staff)').all() as { name: string }[]).map((c) => c.name)
   const logCols = (db.prepare('PRAGMA table_info(log)').all() as { name: string }[]).map((c) => c.name)
   if (!logCols.includes('text_i18n')) db.exec('ALTER TABLE log ADD COLUMN text_i18n TEXT')
+  // 직원 패널 답장 대상(JSON) — 예전 기록은 비어 있다
+  if (!logCols.includes('reply_to')) db.exec('ALTER TABLE log ADD COLUMN reply_to TEXT')
+  // 단계 카드·취소 표시(JSON) — 예전 기록은 비어 있다
+  if (!logCols.includes('extra')) db.exec('ALTER TABLE log ADD COLUMN extra TEXT')
   if (!staffCols.includes('team_id')) db.exec('ALTER TABLE staff ADD COLUMN team_id TEXT')
   if (!staffCols.includes('equipment')) db.exec('ALTER TABLE staff ADD COLUMN equipment TEXT')
   // 참고 문서(JSON 배열). 랩은 data JSON 안에 함께 저장된다
@@ -166,6 +199,26 @@ export function openDb() {
   if (!taskCols.includes('room')) db.exec('ALTER TABLE task ADD COLUMN room TEXT')
   // 못 끝내 할 일로 돌아온 카드 — { at, reason } (JSON)
   if (!taskCols.includes('failure')) db.exec('ALTER TABLE task ADD COLUMN failure TEXT')
+  // 상태 보드 단계 시각 기록 — [{ state, at }] (JSON) · 대표가 '다시 요청'한 시각
+  if (!taskCols.includes('history')) db.exec('ALTER TABLE task ADD COLUMN history TEXT')
+  if (!taskCols.includes('rework_at')) db.exec('ALTER TABLE task ADD COLUMN rework_at INTEGER')
+  // 완료 기준·확인 방법(글) · 완료 보고 증거 감지 결과(JSON)
+  if (!taskCols.includes('done_when')) db.exec('ALTER TABLE task ADD COLUMN done_when TEXT')
+  if (!taskCols.includes('check_how')) db.exec('ALTER TABLE task ADD COLUMN check_how TEXT')
+  if (!taskCols.includes('evidence')) db.exec('ALTER TABLE task ADD COLUMN evidence TEXT')
+  // 업무 요청 목록 — [{ id, kind, text, at, chatId, room, toStaffId, state, note }] (JSON). 옛 행은 없고 읽을 때 처음 요청을 채운다
+  if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
+  // 담당이 이 카드를 끝내며 올린 보고 말풍선 — { chatId, room } (JSON). 옛 행은 없고 찾을 때 보고 기록에서 고른다 (taskReportLink)
+  if (!taskCols.includes('report_chat')) db.exec('ALTER TABLE task ADD COLUMN report_chat TEXT')
+  // 이 일이 시작된 말에 함께 온 방 브라우저 화면 (그 말의 번호)
+  if (!taskCols.includes('screen_chat')) db.exec('ALTER TABLE task ADD COLUMN screen_chat INTEGER')
+  // 결재가 올라올 때 하던 업무 카드 id · 모든 직원 오늘 건수용 시각 색인
+  const recordCols = (db.prepare('PRAGMA table_info(approval_record)').all() as { name: string }[]).map((c) => c.name)
+  if (!recordCols.includes('task_id')) db.exec('ALTER TABLE approval_record ADD COLUMN task_id TEXT')
+  db.exec('CREATE INDEX IF NOT EXISTS approval_record_decided ON approval_record (decided_at)')
+  // 찾기용 글(search_text): 화면에 보이는 문장을 모든 언어로 번역해 합친 것 — 저장 때 채우고, 예전 기록은 여기서 한 번 채운다
+  if (!recordCols.includes('search_text')) db.exec('ALTER TABLE approval_record ADD COLUMN search_text TEXT')
+  backfillApprovalSearchText()
   // 첨부(JSON 배열)는 로그·단체방·업무 카드에 붙는다
   const teamCols = (db.prepare('PRAGMA table_info(team)').all() as { name: string }[]).map((c) => c.name)
   if (!teamCols.includes('manuals')) db.exec('ALTER TABLE team ADD COLUMN manuals TEXT')
@@ -194,8 +247,18 @@ export function openDb() {
   if (!secretaryCols.includes('is_brief')) db.exec('ALTER TABLE secretary_message ADD COLUMN is_brief INTEGER')
   // 상한에 걸려 멈춘 안내의 이어 하기 정보 (JSON — secretaryProgress)
   if (!secretaryCols.includes('resume')) db.exec('ALTER TABLE secretary_message ADD COLUMN resume TEXT')
+  // 대표가 질문에 붙인 파일 (JSON 배열 — Attachment)
+  if (!secretaryCols.includes('attachments')) db.exec('ALTER TABLE secretary_message ADD COLUMN attachments TEXT')
+  // 단계 카드·취소 표시(JSON)
+  if (!secretaryCols.includes('extra')) db.exec('ALTER TABLE secretary_message ADD COLUMN extra TEXT')
+  // 만들거나 켜거나 시각·요일을 고친 때 — 그 앞의 차례는 돌지 않는다 (예전 예약은 NULL = 제한 없음)
+  const scheduleCols = db.prepare('PRAGMA table_info(schedule)').all().map((c) => (c as { name: string }).name)
+  if (!scheduleCols.includes('active_from')) db.exec('ALTER TABLE schedule ADD COLUMN active_from INTEGER')
   db.exec('CREATE TABLE IF NOT EXISTS chat_reservation (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS chat_group (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
+  // 예전 생김새 번호를 PixelLab 꾸미기 번호로 옮기고(보이는 모습 그대로), 옷차림이 겹치는 직원은 뒤에 온 직원만 새 생김새로 (2026-12-08 대표)
+  const looks = db.prepare('SELECT id, role, avatar FROM staff ORDER BY hired_at, id').all() as { id: string; role: string; avatar: number }[]
+  for (const [id, avatar] of migrateAvatars(looks)) db.prepare('UPDATE staff SET avatar = ? WHERE id = ?').run(avatar, id)
 }
 
 const run = (sql: string, ...params: (string | number | null)[]) => db.prepare(sql).run(...params)
@@ -236,6 +299,7 @@ export type StoredStaff = Omit<Staff, 'stats' | 'meetingId' | 'labIds' | 'status
 export function loadHiredStaff(): StoredStaff[] {
   return all<StaffRow>('SELECT * FROM staff ORDER BY hired_at').map((r) => {
     const total = usageSince(r.id, 0)
+    const equipment: Equipment = r.equipment ? { ...DEFAULT_EQUIPMENT, ...(JSON.parse(r.equipment) as Partial<Equipment>) } : DEFAULT_EQUIPMENT
     return {
       id: r.id,
       kind: 'hired',
@@ -253,7 +317,8 @@ export function loadHiredStaff(): StoredStaff[] {
       ...((EFFORT_LEVELS as readonly (string | null)[]).includes(r.effort) ? { effort: r.effort as EffortLevel } : {}),
       ...(r.fast ? { fast: true } : {}),
       teamId: r.team_id,
-      equipment: r.equipment ? { ...DEFAULT_EQUIPMENT, ...(JSON.parse(r.equipment) as Partial<Equipment>) } : DEFAULT_EQUIPMENT,
+      // 브라우저를 갖추기 전에 만든 빠른 대화도 여기서 받는다
+      equipment: r.is_quick ? quickEquipment(equipment) : equipment,
       refDocs: parseList(r.ref_docs),
       pid: null,
       status: 'idle',
@@ -290,6 +355,14 @@ export function quickUsageTotal() {
     'SELECT COALESCE(SUM(cost_usd), 0) c, COALESCE(SUM(tokens_in), 0) i, COALESCE(SUM(tokens_out), 0) o FROM usage WHERE quick = 1',
   )!
   return { costUsd: row.c, tokensIn: row.i, tokensOut: row.o }
+}
+
+/** 빠른 대화마다 사용량 합계 (임시 직원 id → 합계, 누적) */
+export function quickUsageByStaff(): Record<string, { costUsd: number; tokensIn: number; tokensOut: number }> {
+  const rows = all<{ staff_id: string; c: number; i: number; o: number }>(
+    'SELECT staff_id, COALESCE(SUM(cost_usd), 0) c, COALESCE(SUM(tokens_in), 0) i, COALESCE(SUM(tokens_out), 0) o FROM usage WHERE quick = 1 GROUP BY staff_id',
+  )
+  return Object.fromEntries(rows.map((r) => [r.staff_id, { costUsd: r.c, tokensIn: r.i, tokensOut: r.o }]))
 }
 
 /** 방 하나의 대화 글을 지운다 (빠른 대화 삭제) */
@@ -329,11 +402,14 @@ export const cleanupLegacyPeer = (userDataDir: string): LegacyPeerCleanupResult 
 export const saveWorkBase = (...a: Parameters<typeof workBaseStore.save>) => workBaseStore.save(...a)
 export const removeWorkBase = (id: string) => workBaseStore.remove(id)
 export const loadWorkBases = () => workBaseStore.load()
+/** 예약 업무 실행 기록 (office.ts가 직접 쓴다) */
+export const scheduleRuns = (): ScheduleRunStore => scheduleRunStore
 
 export function deleteStaff(id: string) {
   workBaseStore.remove(id)
   run('DELETE FROM staff WHERE id = ?', id)
   run('DELETE FROM schedule WHERE staff_id = ?', id)
+  scheduleRunStore.removeStaff(id)
   run('UPDATE task SET assignee_id = NULL WHERE assignee_id = ?', id)
   run('UPDATE team SET lead_id = NULL WHERE lead_id = ?', id)
 }
@@ -366,12 +442,14 @@ export function quickSessionIds(id: string, current: string | null): string[] {
 // ── 로그·사용량 ─────────────────────────────────────────
 
 interface LogRow {
+  extra?: string | null
   id: number
   staff_id: string
   ts: number
   type: LogType
   text: string
   text_i18n?: string | null
+  reply_to?: string | null
   attachments: string | null
 }
 const parseAttachments = (raw: string | null): Attachment[] | undefined => (raw ? (JSON.parse(raw) as Attachment[]) : undefined)
@@ -383,18 +461,86 @@ const parseI18n = (raw: string | null | undefined): I18nArg | undefined => {
     return undefined
   }
 }
-const toLog = (r: LogRow): LogEntry => ({ id: r.id, staffId: r.staff_id, ts: r.ts, type: r.type, text: r.text, textI18n: parseI18n(r.text_i18n), attachments: parseAttachments(r.attachments) })
+const parseReplyTo = (raw: string | null | undefined): LogReplyTo | undefined => {
+  if (!raw) return undefined
+  try {
+    const v = JSON.parse(raw) as Partial<LogReplyTo>
+    return typeof v.id === 'number' && typeof v.from === 'string' && typeof v.text === 'string' ? { id: v.id, from: v.from, text: v.text } : undefined
+  } catch {
+    return undefined
+  }
+}
+/** 기록·비서 대화의 덧붙임 칸 (단계 카드·취소 표시, 비서는 끼어들어 멈춘 표시까지) */
+export type EntryExtra = Pick<LogEntry, 'steps' | 'isCanceled'>
+type ExtraFields = EntryExtra & Pick<SecretaryMessage, 'stopped'>
+const parseExtra = (raw: string | null | undefined): ExtraFields => {
+  if (!raw) return {}
+  try {
+    const v = JSON.parse(raw) as ExtraFields
+    return { ...(v.steps && Array.isArray(v.steps.items) ? { steps: v.steps } : {}), ...(v.isCanceled ? { isCanceled: true } : {}), ...(v.stopped === 'none' || v.stopped === 'partial' ? { stopped: v.stopped } : {}) }
+  } catch {
+    return {}
+  }
+}
+const extraJson = (e: Pick<SecretaryMessage, 'steps' | 'isCanceled' | 'stopped'>) => (e.steps || e.isCanceled || e.stopped ? JSON.stringify({ steps: e.steps, isCanceled: e.isCanceled || undefined, stopped: e.stopped }) : null)
 
-export function insertLog(staffId: string, type: LogType, text: string, attachments?: Attachment[], textI18n?: I18nArg): LogEntry {
+const toLog = (r: LogRow): LogEntry => {
+  const replyTo = parseReplyTo(r.reply_to)
+  return { id: r.id, staffId: r.staff_id, ts: r.ts, type: r.type, text: r.text, textI18n: parseI18n(r.text_i18n), attachments: parseAttachments(r.attachments), ...(replyTo ? { replyTo } : {}), ...parseExtra(r.extra) }
+}
+
+export function insertLog(staffId: string, type: LogType, text: string, attachments?: Attachment[], textI18n?: I18nArg, replyTo?: LogReplyTo): LogEntry {
   const ts = Date.now()
   const raw = attachments?.length ? JSON.stringify(attachments) : null
   const i18nRaw = textI18n === undefined ? null : JSON.stringify(textI18n)
-  const { lastInsertRowid } = run('INSERT INTO log (staff_id, ts, type, text, text_i18n, attachments) VALUES (?, ?, ?, ?, ?, ?)', staffId, ts, type, text, i18nRaw, raw)
-  return { id: Number(lastInsertRowid), staffId, ts, type, text, textI18n, attachments: attachments?.length ? attachments : undefined }
+  const replyRaw = replyTo ? JSON.stringify(replyTo) : null
+  const { lastInsertRowid } = run('INSERT INTO log (staff_id, ts, type, text, text_i18n, reply_to, attachments) VALUES (?, ?, ?, ?, ?, ?, ?)', staffId, ts, type, text, i18nRaw, replyRaw, raw)
+  return { id: Number(lastInsertRowid), staffId, ts, type, text, textI18n, attachments: attachments?.length ? attachments : undefined, ...(replyTo ? { replyTo } : {}) }
+}
+
+/** 단계 카드가 바뀌거나 지시를 취소했을 때 같은 기록을 고친다 — 바뀐 기록 (없으면 undefined) */
+export function updateLog(staffId: string, id: number, patch: EntryExtra & { text?: string; textI18n?: I18nArg }): LogEntry | undefined {
+  const cur = logOfStaff(staffId, id)
+  if (!cur) return undefined
+  const next = { ...cur, ...patch }
+  run('UPDATE log SET text = ?, text_i18n = ?, extra = ? WHERE id = ?', next.text, next.textI18n === undefined ? null : JSON.stringify(next.textI18n), extraJson(next), id)
+  return next
+}
+
+/** 이 기록 뒤에 쌓인 그 직원의 기록 수 */
+export const logCountAfter = (staffId: string, id: number) => get<{ n: number }>('SELECT COUNT(*) n FROM log WHERE staff_id = ? AND id > ?', staffId, id)?.n ?? 0
+
+/** 이 글 뒤에 같은 방에 쌓인 글 수 */
+export const chatCountAfter = (room: string, id: number) => get<{ n: number }>("SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ? AND id > ?", room, id)?.n ?? 0
+
+/** 시작 전에 회수한 지시의 기록을 지운다 — 지운 기록 */
+export function takeLog(staffId: string, id: number): LogEntry | undefined {
+  const cur = logOfStaff(staffId, id)
+  if (cur) run('DELETE FROM log WHERE id = ?', id)
+  return cur
+}
+
+/** 앱이 꺼지며 '진행 중'으로 남은 단계 카드를 멈춘 모습으로 (켤 때 한 번) */
+export function settleLiveSteps() {
+  for (const [table, column] of [['log', 'extra'], ['secretary_message', 'extra'], ['chat', 'meta']] as const)
+    run(`UPDATE ${table} SET ${column} = json_set(${column}, '$.steps.isLive', json('false')) WHERE ${column} LIKE '%"isLive":true%' AND json_extract(${column}, '$.steps.isLive') = 1`)
+}
+
+/** id로 기록 한 줄 — 그 직원의 기록이 아니면 없는 것으로 (직원 패널 답장 대상 찾기) */
+export function logOfStaff(staffId: string, id: number): LogEntry | undefined {
+  if (!Number.isInteger(id)) return undefined
+  const row = all<LogRow>('SELECT * FROM log WHERE id = ? AND staff_id = ?', id, staffId)[0]
+  return row ? toLog(row) : undefined
 }
 
 export function logsSince(staffId: string, since: number): LogEntry[] {
   return all<LogRow>('SELECT * FROM log WHERE staff_id = ? AND ts >= ? ORDER BY ts', staffId, since).map(toLog)
+}
+
+/** 직원 기록 전체 (대화 기록 파일 저장) — 오래된 것부터, types만 */
+export function logsAllOf(staffId: string, types: LogEntry['type'][]): LogEntry[] {
+  if (!types.length) return []
+  return all<LogRow>(`SELECT * FROM log WHERE staff_id = ? AND type IN (${types.map(() => '?').join(', ')}) ORDER BY id`, staffId, ...types).map(toLog)
 }
 
 /** 직원 기록을 최근부터 limit개 (beforeId가 있으면 그보다 앞선 것만). 돌려줄 때는 id 오름차순 */
@@ -422,6 +568,7 @@ type ApprovalRecordRow = {
   summary_i18n: string | null
   effect_i18n: string | null
   answer: string | null
+  task_id?: string | null
 }
 const parseJson = <T>(raw: string | null): T | undefined => {
   if (!raw) return undefined
@@ -444,26 +591,75 @@ const toApprovalRecord = (r: ApprovalRecordRow): ApprovalRecord => ({
   ...(r.summary_i18n ? { summaryI18n: parseJson<I18nArg>(r.summary_i18n) } : {}),
   ...(r.effect_i18n ? { effectI18n: parseJson<I18nText>(r.effect_i18n) } : {}),
   ...(r.answer ? { answer: r.answer } : {}),
+  ...(r.task_id ? { taskId: r.task_id } : {}),
 })
+
+/**
+ * 결재 기록 줄에 화면으로 보이는 문장을 모든 언어(LANGS)로 번역해 합친 글 — 보이는 대로 찾히게 하고, 언어를 바꿔도 찾힌다.
+ * 보이는 것: 제목(효과 문장 → 쉬운 말 요약 → 원문), 원래 명령, 결과 말·배지·누가 결정했는지, 답
+ * (도구 이름·원문 summary·답은 열 자체로도 찾는다)
+ */
+export function approvalSearchText(r: Pick<ApprovalRecord, 'result' | 'actor' | 'summary' | 'summaryI18n' | 'effectI18n'>): string {
+  const shown = r.result === 'approved' && (r.actor === 'auto' || r.actor === 'rule') ? 'auto' : r.result
+  const by = ({ auto: 'v2staff.appr.by.auto', rule: 'v2staff.appr.by.rule', phone: 'v2staff.appr.by.phone', pc: 'v2staff.appr.by.me' } as Record<string, TKey>)[r.actor]
+  const parts = new Set<string>()
+  for (const lang of LANGS) {
+    try {
+      if (r.effectI18n) parts.add(tr(r.effectI18n, lang))
+      parts.add(r.summaryI18n === undefined ? r.summary : tr(r.summaryI18n, lang))
+      parts.add(tDict(`v2staff.appr.kind.${shown}` as TKey, undefined, lang))
+      parts.add(tDict(`v2staff.appr.badge.${shown}` as TKey, undefined, lang))
+      if (by) parts.add(tDict(by, undefined, lang))
+    } catch {
+      // 번역 실패는 찾기만 덜 될 뿐 — 기록 저장을 막지 않는다
+    }
+  }
+  return [...parts].filter(Boolean).join('\n')
+}
+
+/** search_text가 비어 있는 예전 기록을 채운다 (이주 때 1회, 한 번에 다 해도 90일치라 작다) */
+function backfillApprovalSearchText(): void {
+  const rows = all<ApprovalRecordRow>('SELECT * FROM approval_record WHERE search_text IS NULL')
+  if (!rows.length) return
+  const upd = db.prepare('UPDATE approval_record SET search_text = ? WHERE id = ?')
+  db.exec('BEGIN')
+  try {
+    for (const r of rows) {
+      const rec = toApprovalRecord(r)
+      upd.run(approvalSearchText(rec), r.id)
+    }
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    console.error('[db] 결재 기록 찾기용 글 채우기 실패 — 새 기록부터만 번역문으로 찾힌다', e)
+  }
+}
 
 export type NewApprovalRecord = Omit<ApprovalRecord, 'id'>
 
 export function insertApprovalRecord(r: NewApprovalRecord): ApprovalRecord {
   const { lastInsertRowid } = run(
-    'INSERT INTO approval_record (staff_id, approval_id, requested_at, decided_at, result, actor, tool_name, summary, summary_i18n, effect_i18n, answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO approval_record (staff_id, approval_id, requested_at, decided_at, result, actor, tool_name, summary, summary_i18n, effect_i18n, answer, task_id, search_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     r.staffId, r.approvalId, r.requestedAt ?? null, r.decidedAt, r.result, r.actor, r.toolName, r.summary,
-    r.summaryI18n === undefined ? null : JSON.stringify(r.summaryI18n), r.effectI18n ? JSON.stringify(r.effectI18n) : null, r.answer || null,
+    r.summaryI18n === undefined ? null : JSON.stringify(r.summaryI18n), r.effectI18n ? JSON.stringify(r.effectI18n) : null, r.answer || null, r.taskId || null, approvalSearchText(r),
   )
   return { ...r, id: Number(lastInsertRowid) }
 }
 
-/** 직원의 결재 기록을 최신순으로 limit개 (beforeId가 있으면 그보다 앞선 것만) */
-export function approvalRecordsPage(staffId: string, opts: { beforeId?: number; limit: number; filter?: ApprovalHistoryFilter }): { records: ApprovalRecord[]; hasMore: boolean } {
-  const where = ['staff_id = ?']
-  const params: (string | number)[] = [staffId]
-  if (opts.beforeId !== undefined) {
-    where.push('id < ?')
-    params.push(opts.beforeId)
+/** 직원의 결재 기록을 최신순으로 limit개 (beforeId가 있으면 그보다 앞선 것만). staffId가 null이면 모든 직원 */
+export function approvalRecordsPage(staffId: string | null, opts: { beforeId?: number; limit: number; filter?: ApprovalHistoryFilter; query?: string }): { records: ApprovalRecord[]; hasMore: boolean; total: number } {
+  const where = ['1 = 1']
+  const params: (string | number)[] = []
+  if (staffId !== null) {
+    where.push('staff_id = ?')
+    params.push(staffId)
+  }
+  // 찾기: 화면에 보이는 문장(search_text: 모든 언어 번역 합본)·원문 요약·답·도구 이름에 글자가 들어 있는 것 (%·_는 글자 그대로)
+  const q = opts.query?.trim().slice(0, 100)
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    where.push("(search_text LIKE ? ESCAPE '\\' OR summary LIKE ? ESCAPE '\\' OR answer LIKE ? ESCAPE '\\' OR tool_name LIKE ? ESCAPE '\\')")
+    params.push(like, like, like, like)
   }
   const f = opts.filter ?? 'all'
   if (f === 'approved' || f === 'rejected' || f === 'answered') {
@@ -472,8 +668,28 @@ export function approvalRecordsPage(staffId: string, opts: { beforeId?: number; 
     // '자동' 딱지로 보이는 자동결재·규칙 승인은 '승인'에 섞지 않는다 (shownResult와 같은 규칙)
     if (f === 'approved') where.push("actor NOT IN ('auto', 'rule')")
   } else if (f === 'auto') where.push("actor IN ('auto', 'rule')")
+  // 전체 건수는 쪽(beforeId)과 상관없이 같은 조건 — "내가 내린 결재 n" · "n건 중 m건 표시"
+  const total = all<{ n: number }>(`SELECT COUNT(*) AS n FROM approval_record WHERE ${where.join(' AND ')}`, ...params)[0]?.n ?? 0
+  if (opts.beforeId !== undefined) {
+    where.push('id < ?')
+    params.push(opts.beforeId)
+  }
   const rows = all<ApprovalRecordRow>(`SELECT * FROM approval_record WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ?`, ...params, opts.limit + 1)
-  return { records: rows.slice(0, opts.limit).map(toApprovalRecord), hasMore: rows.length > opts.limit }
+  return { records: rows.slice(0, opts.limit).map(toApprovalRecord), hasMore: rows.length > opts.limit, total }
+}
+
+/** since(ms) 이후 모든 직원의 결재 건수 — 승인·반려·답은 대표가 직접 한 것만, 자동결재·규칙은 auto에 (shownResult와 같은 규칙) */
+export function approvalCountsSince(since: number): ApprovalTodayCounts {
+  const row = all<{ approved: number | null; rejected: number | null; auto: number | null; answered: number | null }>(
+    `SELECT
+       SUM(CASE WHEN actor IN ('auto', 'rule') THEN 0 WHEN result = 'approved' THEN 1 ELSE 0 END) AS approved,
+       SUM(CASE WHEN actor IN ('auto', 'rule') THEN 0 WHEN result = 'rejected' THEN 1 ELSE 0 END) AS rejected,
+       SUM(CASE WHEN actor IN ('auto', 'rule') THEN 1 ELSE 0 END) AS auto,
+       SUM(CASE WHEN actor IN ('auto', 'rule') THEN 0 WHEN result = 'answered' THEN 1 ELSE 0 END) AS answered
+     FROM approval_record WHERE decided_at >= ?`,
+    since,
+  )[0]
+  return { approved: row?.approved ?? 0, rejected: row?.rejected ?? 0, auto: row?.auto ?? 0, answered: row?.answered ?? 0 }
 }
 
 /** cutoff(ms)보다 오래된 결재 기록을 지운다. 지운 줄 수를 돌려준다 */
@@ -557,8 +773,62 @@ export function backfillTaskRooms(homeRoom: (staffId: string) => string | undefi
   return plan
 }
 
+const MEMO_ROOM_BACKFILL_KEY = 'memoTaskRoomBackfilled'
+
+export interface MemoRoomBackfill {
+  filled: { id: string; room: string }[]
+  skipped: number
+}
+
+/**
+ * 메모로 시킨 예전 카드(방을 싣기 전에 만든 것)의 방을 한 번만 채운다 — 보고가 올라간 방(담당의 소속 방, 없으면 전체 방 '')과 같은 값.
+ * memo_link에 있는 맨 위 카드(하위 업무 아님)이고 방이 비어 있으며 연습·대화 지시 카드가 아닌 것만. 담당이 없어졌으면 건너뛴다.
+ * 채운 카드 목록은 setting에 남기고, 이미 했으면 null (두 번 돌지 않는다). 되돌릴 때는 목록의 카드 room만 비우면 된다
+ */
+export function backfillMemoTaskRooms(homeRoom: (staffId: string) => string | undefined, staffExists: (staffId: string) => boolean): MemoRoomBackfill | null {
+  if (get<{ value: string }>('SELECT value FROM setting WHERE key = ?', MEMO_ROOM_BACKFILL_KEY)) return null
+  const linked = new Set(loadMemoLinks().map((l) => l.taskId))
+  const filled: MemoRoomBackfill['filled'] = []
+  let skipped = 0
+  for (const t of loadTasks()) {
+    if (!linked.has(t.id) || t.parentId || t.isPractice || t.fromChat || t.room !== undefined) continue
+    if (!t.assigneeId || !staffExists(t.assigneeId)) {
+      skipped++
+      continue
+    }
+    filled.push({ id: t.id, room: homeRoom(t.assigneeId) ?? '' })
+  }
+  db.exec('BEGIN')
+  try {
+    for (const f of filled) run('UPDATE task SET room = ? WHERE id = ? AND room IS NULL', f.room, f.id)
+    run('INSERT INTO setting (key, value) VALUES (?, ?)', MEMO_ROOM_BACKFILL_KEY, JSON.stringify({ at: Date.now(), filled, skipped }))
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+  return { filled, skipped }
+}
+
+/** 메모 카드 방 채우기 기록 (채운 카드 목록) — 안 했으면 null */
+export function loadMemoRoomBackfillLog(): (MemoRoomBackfill & { at: number }) | null {
+  const row = get<{ value: string }>('SELECT value FROM setting WHERE key = ?', MEMO_ROOM_BACKFILL_KEY)
+  return row ? (JSON.parse(row.value) as MemoRoomBackfill & { at: number }) : null
+}
+
+/** 채우기 기록만 지운다 (다시 돌리게 할 때) — 카드의 방은 그대로 */
+export function resetMemoRoomBackfill() {
+  run('DELETE FROM setting WHERE key = ?', MEMO_ROOM_BACKFILL_KEY)
+}
+
 export function allLogsBetween(since: number, until: number): LogEntry[] {
   return all<LogRow>('SELECT * FROM log WHERE ts >= ? AND ts < ? ORDER BY ts', since, until).map(toLog)
+}
+
+/** bound보다 앞의 가장 늦은 기록 시각(before) / bound 이후 가장 이른 기록 시각(after). 없으면 null — 하루 기록 '기록 있는 날 보기' */
+export function nearestLogTs(bound: number, direction: 'before' | 'after'): number | null {
+  const row = get<{ ts: number | null }>(direction === 'before' ? 'SELECT MAX(ts) ts FROM log WHERE ts < ?' : 'SELECT MIN(ts) ts FROM log WHERE ts >= ?', bound)
+  return typeof row?.ts === 'number' ? row.ts : null
 }
 
 /** 성장 지표용: 직원별 로그 종류 개수 */
@@ -673,13 +943,21 @@ interface TaskRow {
   is_autonomous: number | null
   artifacts: string | null
   from_chat?: string | null
+  screen_chat?: number | null
   work_status?: string | null
   room?: string | null
   failure?: string | null
+  history?: string | null
+  rework_at?: number | null
+  requests?: string | null
+  report_chat?: string | null
+  done_when?: string | null
+  check_how?: string | null
+  evidence?: string | null
 }
 
 export function loadTasks(): Task[] {
-  return all<TaskRow>('SELECT * FROM task ORDER BY created_at').map((r) => ({
+  return all<TaskRow>('SELECT * FROM task ORDER BY created_at').map((r) => normalizeRequests({
     id: r.id,
     title: r.title,
     detail: r.detail,
@@ -699,10 +977,42 @@ export function loadTasks(): Task[] {
     ...(r.is_autonomous ? { isAutonomous: true } : {}),
     ...parseArtifacts(r.artifacts),
     ...parseFromChat(r.from_chat),
+    ...(r.screen_chat ? { screenChatId: r.screen_chat } : {}),
     ...(typeof r.room === 'string' ? { room: r.room } : {}),
     ...parseFailure(r.failure),
+    ...parseHistory(r.history),
+    ...(typeof r.rework_at === 'number' ? { reworkAt: r.rework_at } : {}),
+    ...parseRequestsCol(r.requests),
+    ...parseReportChat(r.report_chat),
+    ...(r.done_when ? { doneWhen: r.done_when } : {}),
+    ...(r.check_how ? { checkHow: r.check_how } : {}),
+    ...parseEvidence(r.evidence),
     work: normalizeWork(parseJson<unknown>(r.work_status ?? null), r.status),
   }))
+}
+
+function parseEvidence(raw: string | null | undefined): Pick<Task, 'evidence'> {
+  const v = parseJson<unknown>(raw ?? null)
+  if (!v || typeof v !== 'object') return {}
+  const o = v as Record<string, unknown>
+  return { evidence: { commit: o.commit === true, test: o.test === true, capture: o.capture === true, file: o.file === true } }
+}
+
+function parseHistory(raw: string | null | undefined): Pick<Task, 'history'> {
+  const v = parseJson<unknown>(raw ?? null)
+  if (!Array.isArray(v)) return {}
+  const list = v.filter((h): h is NonNullable<Task['history']>[number] => !!h && typeof h === 'object' && isWorkState((h as { state?: unknown }).state) && typeof (h as { at?: unknown }).at === 'number')
+  return list.length ? { history: list.map((h) => ({ state: h.state, at: h.at })) } : {}
+}
+
+function parseRequestsCol(raw: string | null | undefined): Pick<Task, 'requests'> {
+  const list = parseRequests(parseJson<unknown>(raw ?? null))
+  return list.length ? { requests: list } : {}
+}
+
+function parseReportChat(raw: string | null | undefined): Pick<Task, 'reportChat'> {
+  const v = parseJson<{ chatId?: unknown; room?: unknown }>(raw ?? null)
+  return v && typeof v.chatId === 'number' ? { reportChat: { chatId: v.chatId, room: typeof v.room === 'string' ? v.room : '' } } : {}
 }
 
 function parseFailure(raw: string | null | undefined): Pick<Task, 'failure'> {
@@ -733,11 +1043,13 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
-       artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure`,
+       artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
+       history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat,
+       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -745,6 +1057,14 @@ export function upsertTask(t: Task) {
     t.work ? JSON.stringify(t.work) : null,
     t.room ?? null,
     t.failure ? JSON.stringify(t.failure) : null,
+    t.history?.length ? JSON.stringify(t.history) : null,
+    t.reworkAt ?? null,
+    t.requests?.length ? JSON.stringify(t.requests) : null,
+    t.reportChat ? JSON.stringify(t.reportChat) : null,
+    t.doneWhen ?? null,
+    t.checkHow ?? null,
+    t.evidence ? JSON.stringify(t.evidence) : null,
+    t.screenChatId ?? null,
   )
 }
 
@@ -796,7 +1116,7 @@ export function deletePracticeChats() {
 // ── 예약 업무 ───────────────────────────────────────────
 
 export function loadSchedules(): Schedule[] {
-  return all<{ id: string; staff_id: string; label: string; time: string; weekdays: string; instruction: string; enabled: number; last_run_date: string | null }>(
+  return all<{ id: string; staff_id: string; label: string; time: string; weekdays: string; instruction: string; enabled: number; last_run_date: string | null; active_from: number | null }>(
     'SELECT * FROM schedule ORDER BY time',
   ).map((r) => ({
     id: r.id,
@@ -807,15 +1127,16 @@ export function loadSchedules(): Schedule[] {
     instruction: r.instruction,
     enabled: r.enabled === 1,
     lastRunDate: r.last_run_date,
+    activeFrom: r.active_from,
   }))
 }
 
 export function upsertSchedule(s: Schedule) {
   run(
-    `INSERT INTO schedule (id, staff_id, label, time, weekdays, instruction, enabled, last_run_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO schedule (id, staff_id, label, time, weekdays, instruction, enabled, last_run_date, active_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET staff_id = excluded.staff_id, label = excluded.label, time = excluded.time, weekdays = excluded.weekdays,
-       instruction = excluded.instruction, enabled = excluded.enabled, last_run_date = excluded.last_run_date`,
-    s.id, s.staffId, s.label, s.time, JSON.stringify(s.weekdays), s.instruction, s.enabled ? 1 : 0, s.lastRunDate,
+       instruction = excluded.instruction, enabled = excluded.enabled, last_run_date = excluded.last_run_date, active_from = excluded.active_from`,
+    s.id, s.staffId, s.label, s.time, JSON.stringify(s.weekdays), s.instruction, s.enabled ? 1 : 0, s.lastRunDate, s.activeFrom ?? null,
   )
 }
 
@@ -828,7 +1149,7 @@ export function deleteScheduleRow(id: string) {
 type ChatRow = { id: number; ts: number; sender: string; text: string; attachments: string | null; approval: string | null; room: string | null; is_report?: number | null; meta?: string | null }
 
 /** chat.meta 칸에 모아 두는 것 */
-export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice'>
+export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail' | 'taskRoute' | 'threadOnly' | 'movedRequestIds' | 'steps' | 'screen'>
 
 function parseChatMeta(raw: string | null | undefined): ChatMeta {
   if (!raw) return {}
@@ -861,6 +1182,8 @@ const toChatMessage = (r: ChatRow): ChatMessage => ({
 export function insertChat(from: string, text: string, attachments?: Attachment[], approval?: ChatApproval, room?: string, isReport = false, meta: ChatMeta = {}): ChatMessage {
   const ts = Date.now()
   const raw = attachments?.length ? JSON.stringify(attachments) : null
+  // 업무가 확실한 직원의 착수·중간 보고는 업무 대화방에만 보인다 (표시를 글에 남겨 두고, 표시 없는 옛 글은 숨기지 않는다)
+  if (isReport && isThreadOnlyReport(meta.reportKind, meta.taskId)) meta = { ...meta, threadOnly: true }
   const metaRaw = metaJson(meta)
   const { lastInsertRowid } = run(
     'INSERT INTO chat (ts, sender, text, attachments, approval, room, is_report, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -890,6 +1213,13 @@ export function updateChatMeta(id: number, change: (meta: ChatMeta) => ChatMeta)
   return toChatMessage({ ...row, meta })
 }
 
+/** 시작 전에 회수한 말을 지운다 — 지운 메시지 (없으면 null) */
+export function takeChat(id: number): ChatMessage | null {
+  const m = getChat(id)
+  if (m) run('DELETE FROM chat WHERE id = ?', id)
+  return m
+}
+
 /** 메시지 글을 고친다 (중간 글 이어 붙이기) — 바뀐 메시지 (없으면 null) */
 export function updateChatText(id: number, text: string): ChatMessage | null {
   const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
@@ -902,9 +1232,37 @@ export function updateChatText(id: number, text: string): ChatMessage | null {
 export function markChatReport(id: number, meta: ChatMeta = {}): ChatMessage | null {
   const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
   if (!row) return null
-  const metaRaw = metaJson({ ...parseChatMeta(row.meta), ...meta })
+  const merged = { ...parseChatMeta(row.meta), ...meta }
+  // 보고로 바뀌면 종류에 따라 숨김 표시를 다시 정한다 (중간 글이 완료 보고·답이 되면 단체방에도 보인다)
+  const metaRaw = metaJson({ ...merged, threadOnly: isThreadOnlyReport(merged.reportKind, merged.taskId) || meta.threadOnly === true ? true : undefined })
   run('UPDATE chat SET is_report = 1, meta = ? WHERE id = ?', metaRaw, id)
   return toChatMessage({ ...row, is_report: 1, meta: metaRaw })
+}
+
+/** 이 카드에 이어진 그 종류의 보고 수 (sender: 그 사람이 올린 것만) — 그 사람의 착수 보고가 이미 있나·몇 번째 중간 보고인가 */
+export function countChatReports(taskId: string, kind: ReportKind, sender?: string): number {
+  return (
+    get<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM chat WHERE is_report = 1 AND meta LIKE ? AND json_extract(meta, '$.taskId') = ? AND json_extract(meta, '$.reportKind') = ? AND (? IS NULL OR sender = ?)",
+      `%${taskId}%`,
+      taskId,
+      kind,
+      sender ?? null,
+      sender ?? null,
+    )?.n ?? 0
+  )
+}
+
+const REPORT_FIND_MAX = 50
+
+/** 이 카드에 이어진 보고 말풍선 (최근 것부터) — 보고 말풍선 찾기(taskReportLink) */
+export function taskReportChats(taskId: string): ChatMessage[] {
+  return all<ChatRow>("SELECT * FROM chat WHERE is_report = 1 AND meta LIKE ? AND json_extract(meta, '$.taskId') = ? ORDER BY id DESC LIMIT ?", `%${taskId}%`, taskId, REPORT_FIND_MAX).map(toChatMessage)
+}
+
+/** 그 직원이 from~to 사이에 올린 보고 말풍선 — 카드가 적히지 않은 옛 보고를 시각으로 찾을 때 */
+export function reportChatsBetween(sender: string, from: number, to: number): ChatMessage[] {
+  return all<ChatRow>('SELECT * FROM chat WHERE is_report = 1 AND sender = ? AND ts BETWEEN ? AND ? ORDER BY id DESC LIMIT ?', sender, from, to, REPORT_FIND_MAX).map(toChatMessage)
 }
 
 /** 방의 마지막 메시지 id ('' = 전체 방) */
@@ -914,6 +1272,9 @@ export function lastChatId(room: string): number | undefined {
 
 const CHAT_SEARCH_MAX = 100
 
+/** 예전 버전이 전체 방에 쌓아 둔 앱 안내는 지우지 않고 읽을 때만 뺀다 (chatNotice.ts). 사람이 쓴 말에는 meta(전달 상태)가 있다 */
+const SHOWN_SQL = `NOT (sender = 'me' AND COALESCE(room, '') = '' AND attachments IS NULL AND meta IS NULL AND substr(text, 1, 1) IN (${OLD_NOTICE_MARKS.map((c) => `'${c}'`).join(', ')}) AND is_old_notice(text))`
+
 /** 대화 찾기: 글에 query가 들어간 메시지를 최근 것부터. room이 undefined면 모든 방, null이면 전체 방 (앱 안내 글은 뺀다) */
 export function searchChat(query: string, room: string | null | undefined, officeSender: string): ChatMessage[] {
   const q = query.trim()
@@ -921,7 +1282,7 @@ export function searchChat(query: string, room: string | null | undefined, offic
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
   const roomSql = room === undefined ? '' : !room ? " AND COALESCE(room, '') = ''" : ' AND room = ?'
   const params: (string | number)[] = [like, officeSender, ...(room ? [room] : []), CHAT_SEARCH_MAX]
-  return all<ChatRow>(`SELECT * FROM chat WHERE text LIKE ? ESCAPE '\\' AND sender != ?${roomSql} ORDER BY id DESC LIMIT ?`, ...params).map(toChatMessage)
+  return all<ChatRow>(`SELECT * FROM chat WHERE text LIKE ? ESCAPE '\\' AND sender != ?${roomSql} AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, ...params).map(toChatMessage)
 }
 
 /** 한 메시지와 같은 방의 앞뒤 대화 (오래된 검색 결과로 갈 때 화면에 붙인다) */
@@ -929,9 +1290,44 @@ export function chatAround(id: number, span = 30): ChatMessage[] {
   const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
   if (!row) return []
   const room = row.room || ''
-  const before = all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id < ? ORDER BY id DESC LIMIT ?", room, id, span)
-  const after = all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id > ? ORDER BY id LIMIT ?", room, id, span)
+  const before = all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id < ? ORDER BY id DESC LIMIT ?`, room, id, span)
+  const after = all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id > ? ORDER BY id LIMIT ?`, room, id, span)
   return [...before.reverse(), row, ...after].map(toChatMessage)
+}
+
+/** 방 하나의 대화를 최근부터 limit개 (beforeId가 있으면 그보다 앞선 것만) + 방 전체 글 수. 돌려줄 때는 id 오름차순. room '' = 전체 방 */
+export function chatPage(room: string, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean; total: number } {
+  const rows =
+    beforeId === undefined
+      ? all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, room, limit + 1)
+      : all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id < ? ORDER BY id DESC LIMIT ?`, room, beforeId, limit + 1)
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL}`, room)?.n ?? 0
+  return { messages: rows.slice(0, limit).reverse().map(toChatMessage), hasMore: rows.length > limit, total }
+}
+
+const CHAT_FILES = "json_each(CASE WHEN json_valid(chat.attachments) THEN chat.attachments ELSE '[]' END) f"
+/** 첨부 하나(f)의 종류 — shared/roomMedia isMediaOf와 같은 규칙 */
+const MEDIA_SQL: Record<RoomMediaKind, string> = {
+  photos: "json_extract(f.value, '$.artifact') IS NULL AND json_extract(f.value, '$.mime') LIKE 'image/%'",
+  results: "json_extract(f.value, '$.artifact') IS NOT NULL",
+}
+
+/** 방 하나에서 사진(또는 결과물)이 붙은 글만 최근부터 limit개 — 대화방 '사진·결과물' 모음 */
+export function roomMediaPage(room: string, kind: RoomMediaKind, limit: number, beforeId?: number): ChatPage {
+  const inRoom = "COALESCE(room, '') = ? AND attachments IS NOT NULL"
+  const rows = all<ChatRow>(
+    `SELECT * FROM chat WHERE ${inRoom} AND id < ? AND EXISTS (SELECT 1 FROM ${CHAT_FILES} WHERE ${MEDIA_SQL[kind]}) ORDER BY id DESC LIMIT ?`,
+    room,
+    beforeId ?? Number.MAX_SAFE_INTEGER,
+    limit + 1,
+  )
+  const n = get<{ msgs: number; files: number }>(`SELECT COUNT(DISTINCT chat.id) msgs, COUNT(*) files FROM chat, ${CHAT_FILES} WHERE ${inRoom} AND ${MEDIA_SQL[kind]}`, room)
+  return { messages: rows.slice(0, limit).reverse().map(toChatMessage), hasMore: rows.length > limit, total: n?.msgs ?? 0, media: { total: n?.files ?? 0, lastId: lastChatId(room) ?? 0 } }
+}
+
+/** 방 하나의 대화 전체 (파일로 저장하기) — 오래된 것부터 */
+export function roomChatAll(room: string): ChatMessage[] {
+  return all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? ORDER BY id", room).map(toChatMessage)
 }
 
 // ── 대화방 예약 보내기·반복 지시 ──────────────────────────
@@ -962,10 +1358,46 @@ export function settleChatApproval(approval: ChatApproval): ChatMessage | null {
   return toChatMessage({ ...row, approval: JSON.stringify(approval) })
 }
 
+/** threadChats가 한 번에 읽는 후보 수의 아래값 — 작은 쪽을 청해도 잘게 여러 번 읽지 않게 */
+const THREAD_BATCH_MIN = 100
+
+/**
+ * 업무 대화방: 이 업무들(맨 위 + 하위)에 이어진 글을 최근부터 limit개 (방별 300개 한도와 무관).
+ * 메타에 업무 id가 든 글을 후보로 잡고 match로 정확히 걸러 낸다. 후보에는 다른 업무 글이 섞이므로, 통과한 글이 limit+1개(더 있는지 알 만큼)가 될 때까지만 나눠 읽는다
+ */
+export function threadChats(taskIds: readonly string[], match: (m: ChatMessage) => boolean, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean } {
+  if (!taskIds.length) return { messages: [], hasMore: false }
+  const likes = taskIds.map(() => 'meta LIKE ?').join(' OR ')
+  const args = taskIds.map((id) => `%"taskId":"${id.replace(/[%_"\\]/g, '')}"%`)
+  const batch = Math.max(limit + 1, THREAD_BATCH_MIN)
+  const found: ChatMessage[] = []
+  let cursor = beforeId ?? Number.MAX_SAFE_INTEGER
+  while (found.length <= limit) {
+    const rows = all<ChatRow>(`SELECT * FROM chat WHERE id < ? AND meta IS NOT NULL AND (${likes}) ORDER BY id DESC LIMIT ?`, cursor, ...args, batch)
+    found.push(...rows.map(toChatMessage).filter(match))
+    if (rows.length < batch) break
+    cursor = rows[rows.length - 1].id
+  }
+  return { messages: found.slice(0, limit).reverse(), hasMore: found.length > limit }
+}
+
+/** 업무 대화방에만 보이는 글 중 이 id 뒤의 것 (업무별 안 읽은 수) */
+export function threadOnlyChatsAfter(sinceId: number): ChatMessage[] {
+  return all<ChatRow>(`SELECT * FROM chat WHERE id > ? AND meta LIKE '%"threadOnly":true%' ORDER BY id`, Math.max(0, Math.floor(sinceId))).map(toChatMessage).filter((m) => m.threadOnly)
+}
+
+/** 옛 요청 id가 붙었던 말 (요청이 옮겨져 id가 바뀐 뒤에도 리더가 그 id로 찾는다) */
+export function chatByMovedRequest(requestId: string): ChatMessage | null {
+  const safe = requestId.replace(/[%_"\\]/g, '')
+  const row = get<ChatRow>('SELECT * FROM chat WHERE meta LIKE ? ORDER BY id DESC LIMIT 1', `%"movedRequestIds":%"${safe}"%`)
+  const m = row ? toChatMessage(row) : null
+  return m?.movedRequestIds?.includes(requestId) ? m : null
+}
+
 /** 방마다 최근 limit개씩 (전체 방 + 팀·랩 방들) — 바쁜 팀 방이 전체 방 기록을 밀어내지 않게 */
 export function recentChat(limit: number): ChatMessage[] {
   return all<ChatRow>(
-    "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(room, '') ORDER BY id DESC) AS rn FROM chat) WHERE rn <= ? ORDER BY id",
+    `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(room, '') ORDER BY id DESC) AS rn FROM chat WHERE ${SHOWN_SQL}) WHERE rn <= ? ORDER BY id`,
     limit,
   ).map(toChatMessage)
 }
@@ -984,12 +1416,24 @@ interface SecretaryRow {
   approval_ids: string | null
   is_brief: number | null
   resume: string | null
+  attachments?: string | null
+  extra?: string | null
 }
 
 /** 이어 하기 정보가 깨졌으면 버튼만 빼고 대화는 그대로 읽는다 (한리뷰) */
 const resumeOf = (raw: string | null) => {
   const resume = raw ? parseResume(raw) : undefined
   return resume ? { resume } : {}
+}
+
+/** 붙인 파일 기록이 깨졌으면 파일만 빼고 대화는 그대로 읽는다 */
+const secretaryAttachmentsOf = (raw: string | null | undefined): { attachments?: Attachment[] } => {
+  try {
+    const list = raw ? (JSON.parse(raw) as unknown) : null
+    return Array.isArray(list) && list.length ? { attachments: list as Attachment[] } : {}
+  } catch {
+    return {}
+  }
 }
 
 const toSecretaryMessage = (r: SecretaryRow): SecretaryMessage & { target?: unknown } => ({
@@ -1004,18 +1448,20 @@ const toSecretaryMessage = (r: SecretaryRow): SecretaryMessage & { target?: unkn
   ...(r.approval_ids ? { approvalIds: JSON.parse(r.approval_ids) as string[] } : {}),
   ...(r.is_brief ? { isBrief: true } : {}),
   ...resumeOf(r.resume),
+  ...secretaryAttachmentsOf(r.attachments),
+  ...parseExtra(r.extra),
 })
 
 export function insertSecretaryMessage(m: Omit<SecretaryMessage, 'id'>, target?: unknown): SecretaryMessage {
   const { lastInsertRowid } = run(
-    'INSERT INTO secretary_message (ts, role, text, card, target, tokens, is_error, approval_ids, is_brief, resume) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    m.ts, m.role, m.text, m.card ? JSON.stringify(m.card) : null, target ? JSON.stringify(target) : null, m.tokens ?? null, m.isError ? 1 : null, m.approvalIds?.length ? JSON.stringify(m.approvalIds) : null, m.isBrief ? 1 : null, m.resume ? JSON.stringify(m.resume) : null,
+    'INSERT INTO secretary_message (ts, role, text, card, target, tokens, is_error, approval_ids, is_brief, resume, attachments, extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    m.ts, m.role, m.text, m.card ? JSON.stringify(m.card) : null, target ? JSON.stringify(target) : null, m.tokens ?? null, m.isError ? 1 : null, m.approvalIds?.length ? JSON.stringify(m.approvalIds) : null, m.isBrief ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null, extraJson(m),
   )
   return { ...m, id: Number(lastInsertRowid) }
 }
 
 export function updateSecretaryMessage(m: SecretaryMessage) {
-  run('UPDATE secretary_message SET text = ?, card = ?, tokens = ?, is_error = ?, resume = ? WHERE id = ?', m.text, m.card ? JSON.stringify(m.card) : null, m.tokens ?? null, m.isError ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.id)
+  run('UPDATE secretary_message SET text = ?, card = ?, tokens = ?, is_error = ?, resume = ?, attachments = ?, extra = ? WHERE id = ?', m.text, m.card ? JSON.stringify(m.card) : null, m.tokens ?? null, m.isError ? 1 : null, m.resume ? JSON.stringify(m.resume) : null, m.attachments?.length ? JSON.stringify(m.attachments) : null, extraJson(m), m.id)
 }
 
 /** 차례를 기다리던 질문을 빼거나 합쳐 사라진 말풍선 */
@@ -1030,6 +1476,24 @@ export function loadSecretaryMessages(keepSince: number, limit: number) {
 }
 
 /** 8개 밖으로 밀려난 오래된 대화의 요약 (없으면 null) — 대화와 같은 보관 기간을 쓴다 */
+/**
+ * 처리가 끝난 비서 카드가 달린 메시지 — 최근부터 limit개, beforeId보다 앞선 것만 + 전체 수. since보다 오래된 메시지는 뺀다.
+ * 끝난 것 = 완료·실패·취소·만료·대체, 그리고 staleBefore보다 먼저 만든 대기·실행·다시 비교 카드(앱이 꺼지거나 시간이 지나 저장만 안 바뀐 것 — 상태는 부르는 쪽이 고친다)
+ */
+export function secretaryCardsPage(opts: { since: number; staleBefore: number; limit: number; beforeId?: number }): { messages: SecretaryMessage[]; hasMore: boolean; total: number } {
+  const ended = "card IS NOT NULL AND ts >= ? AND (json_extract(card, '$.status') NOT IN ('pending', 'running', 'stale') OR json_extract(card, '$.createdAt') < ?)"
+  const rows =
+    opts.beforeId === undefined
+      ? all<SecretaryRow>(`SELECT * FROM secretary_message WHERE ${ended} ORDER BY id DESC LIMIT ?`, opts.since, opts.staleBefore, opts.limit + 1)
+      : all<SecretaryRow>(`SELECT * FROM secretary_message WHERE ${ended} AND id < ? ORDER BY id DESC LIMIT ?`, opts.since, opts.staleBefore, opts.beforeId, opts.limit + 1)
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM secretary_message WHERE ${ended}`, opts.since, opts.staleBefore)?.n ?? 0
+  const messages = rows.slice(0, opts.limit).map((r) => {
+    const { target: _t, ...m } = toSecretaryMessage(r)
+    return m
+  })
+  return { messages, hasMore: rows.length > opts.limit, total }
+}
+
 export function secretarySummary(): { text: string; upTo: number; coveredTs: number } | null {
   const raw = get<{ value: string }>("SELECT value FROM setting WHERE key = 'secretaryContextSummary'")?.value
   if (!raw) return null
@@ -1045,7 +1509,7 @@ export function saveSecretarySummary(s: { text: string; upTo: number; coveredTs:
   run("INSERT INTO setting (key, value) VALUES ('secretaryContextSummary', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", s ? JSON.stringify(s) : '')
 }
 
-/** 비서를 마지막으로 연 시각 (ms, 없으면 null) — 아침 요약이 "그동안"의 시작점으로 쓴다 */
+/** 비서를 마지막으로 연 시각 (ms, 없으면 null) — 매일 요약이 "그동안"의 시작점으로 쓴다 */
 export function secretarySeenAt(): number | null {
   const v = Number(get<{ value: string }>("SELECT value FROM setting WHERE key = 'secretaryBriefSeenAt'")?.value)
   return Number.isFinite(v) && v > 0 ? v : null
@@ -1053,6 +1517,22 @@ export function secretarySeenAt(): number | null {
 
 export function saveSecretarySeenAt(ts: number) {
   run("INSERT INTO setting (key, value) VALUES ('secretaryBriefSeenAt', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", String(ts))
+}
+
+/** 예시 칸 제안: AI가 다듬은 글과 마지막으로 부른 날 (main/secretarySuggest.ts) */
+export function secretarySuggest(): SuggestStore | null {
+  const raw = get<{ value: string }>("SELECT value FROM setting WHERE key = 'secretarySuggest'")?.value
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as Partial<SuggestStore>
+    return typeof v.day === 'string' && typeof v.lang === 'string' && Array.isArray(v.seen) && v.lines && typeof v.lines === 'object' ? (v as SuggestStore) : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSecretarySuggest(s: SuggestStore) {
+  run("INSERT INTO setting (key, value) VALUES ('secretarySuggest', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(s))
 }
 
 export function clearSecretaryMessages() {
@@ -1088,6 +1568,24 @@ export function saveCustomMcpRaw(json: string) {
   run("INSERT INTO setting (key, value) VALUES ('customMcp', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", json)
 }
 
+/** 외부 서비스 연결의 비밀 아닌 부가 정보(쓸 직원 범위·보내기 전 확인·최근 점검) — JSON 그대로 (접속 키는 customMcp 쪽에 암호화돼 있다, main/serviceConnect) */
+export function loadServiceMeta(): string | null {
+  return get<{ value: string }>("SELECT value FROM setting WHERE key = 'serviceConnect'")?.value || null
+}
+
+export function saveServiceMeta(json: string) {
+  run("INSERT INTO setting (key, value) VALUES ('serviceConnect', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", json)
+}
+
+/** 풀 수 없게 된 암호화 목록의 원본 백업 — 보관함이 복구되면 되살릴 수 있게 덮어쓰기 전에 한 번 둔다 (이미 있으면 덮지 않는다) */
+export function loadCustomMcpBackup(): string | null {
+  return get<{ value: string }>("SELECT value FROM setting WHERE key = 'customMcp.undecryptable'")?.value || null
+}
+
+export function saveCustomMcpBackup(raw: string) {
+  run("INSERT INTO setting (key, value) VALUES ('customMcp.undecryptable', ?) ON CONFLICT(key) DO NOTHING", raw)
+}
+
 /** 업데이트 알림에서 [나중에]로 건너뛴 버전 (없으면 null) */
 export function loadSkippedUpdate(): string | null {
   return get<{ value: string }>("SELECT value FROM setting WHERE key = 'skippedUpdate'")?.value || null
@@ -1105,6 +1603,20 @@ export function loadBudgetAlerts(): string[] {
 
 export function saveBudgetAlerts(keys: string[]) {
   run("INSERT INTO setting (key, value) VALUES ('budgetAlerts', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(keys))
+}
+
+/** 대표에게 알린 앱 안내의 최근 기록 (사용량·한도 보류/재개·완전 자율 마침) — 휴대폰을 나중에 열어도 보이게 */
+export function loadOfficeNotices(): OfficeNotice[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'officeNotices'")
+  try {
+    return row ? readOfficeNotices(JSON.parse(row.value)) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveOfficeNotices(list: readonly OfficeNotice[]) {
+  run("INSERT INTO setting (key, value) VALUES ('officeNotices', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(list))
 }
 
 /** 자동결재 상태 (기간 설정·이번에 대신 처리한 수·처리 목록) — 앱을 다시 켜도 이어서 세고 끝날 때 요약한다 */
@@ -1175,6 +1687,129 @@ export function saveKnowledgeRow(e: KnowledgeEntry) {
 
 export function deleteKnowledgeRow(id: string) {
   run('DELETE FROM knowledge WHERE id = ?', id)
+}
+
+// ── 메모(노트) — docs/specs/memo.md 9-2 ──────────────────
+
+interface MemoNoteRow {
+  id: string
+  title: string
+  lines: string
+  version: number
+  created_at: number
+  updated_at: number
+  deleted_at: number | null
+}
+
+interface MemoLinkRow {
+  id: string
+  note_id: string
+  task_id: string
+  line_ids: string
+  bundle: number
+  sent_text: string
+  base_lines: string
+  sent_at: number
+  end_kind: string
+  quit_at: number | null
+  edit_sent_at: number | null
+}
+
+const memoNoteOf = (r: MemoNoteRow): MemoNote => ({
+  id: r.id,
+  title: r.title,
+  lines: sanitizeMemoLines(parseJson<unknown>(r.lines)) ?? [],
+  version: r.version,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  deletedAt: r.deleted_at ?? null,
+})
+
+const memoLinkOf = (r: MemoLinkRow): MemoLink => ({
+  id: r.id,
+  noteId: r.note_id,
+  taskId: r.task_id,
+  lineIds: parseList(r.line_ids),
+  bundle: Boolean(r.bundle),
+  sentText: r.sent_text,
+  baseLines: (parseJson<MemoSentLine[]>(r.base_lines) ?? []).filter((b) => b && typeof b.id === 'string' && typeof b.text === 'string'),
+  sentAt: r.sent_at,
+  end: r.end_kind === 'cleaned' || r.end_kind === 'cancelled' || r.end_kind === 'unmarked' ? r.end_kind : 'none',
+  quitAt: r.quit_at ?? null,
+  editSentAt: r.edit_sent_at ?? null,
+})
+
+export function loadMemoNotes(): MemoNote[] {
+  return all<MemoNoteRow>('SELECT * FROM memo_note ORDER BY updated_at DESC').map(memoNoteOf)
+}
+
+export function loadMemoNote(id: string): MemoNote | undefined {
+  const r = get<MemoNoteRow>('SELECT * FROM memo_note WHERE id = ?', id)
+  return r ? memoNoteOf(r) : undefined
+}
+
+export function saveMemoNoteRow(n: MemoNote) {
+  run(
+    `INSERT INTO memo_note (id, title, lines, version, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET title = excluded.title, lines = excluded.lines, version = excluded.version, updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
+    n.id,
+    n.title,
+    JSON.stringify(n.lines),
+    n.version,
+    n.createdAt,
+    n.updatedAt,
+    n.deletedAt,
+  )
+}
+
+/** 노트와 그 시킨 기록을 함께 지운다 */
+export function deleteMemoNoteRow(id: string) {
+  run('DELETE FROM memo_link WHERE note_id = ?', id)
+  run('DELETE FROM memo_note WHERE id = ?', id)
+}
+
+export function loadMemoLinks(): MemoLink[] {
+  return all<MemoLinkRow>('SELECT * FROM memo_link ORDER BY sent_at').map(memoLinkOf)
+}
+
+export function loadMemoLinksOfNote(noteId: string): MemoLink[] {
+  return all<MemoLinkRow>('SELECT * FROM memo_link WHERE note_id = ? ORDER BY sent_at', noteId).map(memoLinkOf)
+}
+
+export function loadMemoLinksOfTask(taskId: string): MemoLink[] {
+  return all<MemoLinkRow>('SELECT * FROM memo_link WHERE task_id = ? ORDER BY sent_at', taskId).map(memoLinkOf)
+}
+
+export function loadMemoLink(id: string): MemoLink | undefined {
+  const r = get<MemoLinkRow>('SELECT * FROM memo_link WHERE id = ?', id)
+  return r ? memoLinkOf(r) : undefined
+}
+
+export function saveMemoLinkRow(l: MemoLink) {
+  run(
+    `INSERT INTO memo_link (id, note_id, task_id, line_ids, bundle, sent_text, base_lines, sent_at, end_kind, quit_at, edit_sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET task_id = excluded.task_id, line_ids = excluded.line_ids, base_lines = excluded.base_lines, end_kind = excluded.end_kind, quit_at = excluded.quit_at, edit_sent_at = excluded.edit_sent_at`,
+    l.id,
+    l.noteId,
+    l.taskId,
+    JSON.stringify(l.lineIds),
+    l.bundle ? 1 : 0,
+    l.sentText,
+    JSON.stringify(l.baseLines),
+    l.sentAt,
+    l.end,
+    l.quitAt,
+    l.editSentAt,
+  )
+}
+
+export function deleteMemoLinkRow(id: string) {
+  run('DELETE FROM memo_link WHERE id = ?', id)
+}
+
+/** 합쳐져 사라지는 업무의 시킨 기록을 남는 업무로 옮긴다 */
+export function moveMemoLinksToTask(fromTaskId: string, toTaskId: string) {
+  run('UPDATE memo_link SET task_id = ? WHERE task_id = ?', toTaskId, fromTaskId)
 }
 
 // ── 결과물 갤러리·데모데이 ──────────────────────────────
@@ -1333,17 +1968,22 @@ export function migrateShopToGrid(level: number, legacyLevel: number): ShopState
   return runIsoMigration(db, { level, legacyLevel })
 }
 
+/** 두 방향(r0·r3)으로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */
+export function migrateShopToTwoDir(level: number): ShopState {
+  return runTwoDirMigration(db, { level })
+}
+
 /** 도달한 레벨의 기본 지급 가구 (레벨마다 한 번, 트랜잭션 하나) — 바뀌었으면 새 상점 상태, 아니면 null */
 export function grantLevelItems(level: number): ShopState | null {
   return runLevelGrants(db, level)
 }
 
-/** 바닥 밖·고정 칸에 걸린 가구를 서랍으로 (settleGrid) — 저장하고 뺀 개수를 돌려준다 */
-export function settleShopGrid(level: number): { shop: ShopState; count: number } {
+/** 바닥 밖·고정 칸에 걸린 가구를 서랍으로, 통로에 걸린 가구는 가까운 빈칸으로 (settleGrid) — 저장하고 뺀 개수를 돌려준다 */
+export function settleShopGrid(level: number): { shop: ShopState; count: number; moved: number } {
   const cur = loadShop()
-  const { shop, removed } = settleGrid(cur, level)
-  if (removed.length) saveShop(shop)
-  return { shop, count: removed.length }
+  const { shop, removed, moved } = settleGrid(cur, level)
+  if (removed.length || moved.length) saveShop(shop)
+  return { shop, count: removed.length, moved: moved.length }
 }
 
 /** 기본 지급을 이미 받은 레벨들 — 업적이 무료 지급분을 빼고 센다 */

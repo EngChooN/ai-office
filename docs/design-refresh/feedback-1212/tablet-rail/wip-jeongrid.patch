@@ -1,0 +1,42 @@
+diff --git a/app/src/renderer/features/Sidebar.tsx b/app/src/renderer/features/Sidebar.tsx
+index 94298dc7..be0cf321 100644
+--- a/app/src/renderer/features/Sidebar.tsx
++++ b/app/src/renderer/features/Sidebar.tsx
+@@ -56,8 +56,9 @@ const ITEM = 'relative flex shrink-0 items-center rounded-full text-left'
+ /** 넓은 메뉴: 아이콘 + 긴 이름 한 줄(48) / 좁은 메뉴: 아이콘 위·짧은 이름 아래(56) */
+ /** 태블릿은 아이콘만 48 유리 동그라미(맨 위 찾기 버튼과 같은 모양, 12-11 대표 B안) — 이름은 title·읽기용으로만 (114절).
+  *  화면 높이가 920 아래면 40, 800 아래면 36으로 줄인다 — 더보기를 펼치면 1180×820·1024×768에서 맨 아래 'AI 사용 비용'이 흐림 끝에 걸렸다 (12-12 검수) */
++// 태블릿 버튼은 높이와 상관없이 48px·간격 12px, 모자라면 목록이 스크롤된다 (12-12 대표 지적: 버튼 작고 붙어 있음)
+ const itemShape = (isTablet: boolean) =>
+-  isTablet ? 'glass glass-btn mx-auto size-12 justify-center px-0 [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9' : 'min-h-12 gap-3 px-3 text-sm rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:px-0 rail:text-center rail:text-xs'
++  isTablet ? 'glass glass-btn mx-auto size-12 justify-center px-0' : 'min-h-12 gap-3 px-3 text-sm rail:min-h-14 rail:flex-col rail:justify-center rail:gap-0.5 rail:px-0 rail:text-center rail:text-xs'
+ const itemLabel = (isTablet: boolean) => (isTablet ? 'sr-only' : 'min-w-0 flex-1 truncate rail:w-full rail:flex-none')
+ const SUB_MENU_ID = 'sidebar-more-menu'
+ 
+@@ -174,7 +175,7 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
+         className={cn(
+           'flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none] mobile:flex-auto',
+           // 태블릿 유리 동그라미는 그림자가 잘리지 않게 옆 여백을 메뉴판 끝까지
+-          isTablet ? '-mx-2 gap-2 px-2 py-1 [@media(min-height:800px)_and_(max-height:919px)]:gap-1.5 [@media(max-height:799px)]:gap-1' : 'gap-0.5 px-1 pb-1 -mx-1',
++          isTablet ? '-mx-2 gap-3 px-2 py-1' : 'gap-0.5 px-1 pb-1 -mx-1',
+           edges.top && edges.bottom
+             ? '[mask-image:linear-gradient(transparent,#000_24px,#000_calc(100%-24px),transparent)]'
+             : edges.top
+@@ -247,7 +248,7 @@ function SearchButton({ isWide, isTablet }: { isWide: boolean; isTablet: boolean
+       className={cn(
+         isTablet
+           ? // 태블릿: 폰 찾기 버튼과 같은 48 돋보기 유리 버튼 (108절 PhoneSearchButton, 114절 — 12-11 대표 지시 "리퀴드 글래스의 검색 아이콘 버튼 형태")
+-            'glass glass-btn text-foreground mx-auto mb-2 flex size-12 shrink-0 items-center justify-center rounded-full [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9'
++            'glass glass-btn text-foreground mx-auto mb-2 flex size-12 shrink-0 items-center justify-center rounded-full'
+           : // 평면 그대로, 어두운 화면 글자만 진하게 — 유리 메뉴판 위 옅은 채움에서 #C2C5CF는 4.41(86절 C2, 12-10 대표 결정) → #D6D9E1 5.39
+             cn('bg-fill hover:bg-fill-hover text-muted-foreground mb-2 flex h-9 shrink-0 items-center rounded-full text-[13px] dark:text-[#D6D9E1]', isWide ? 'gap-2 px-3' : 'mx-auto w-10 justify-center'),
+       )}
+@@ -272,7 +273,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
+   const setView = useOffice((s) => s.setView)
+   const waitingCount = useOffice((s) => s.staff.filter((x) => x.status === 'waiting').length)
+   const attentionLabel = t('shell.needsAttention', { n: waitingCount })
+-  const iconBtn = isTablet ? 'glass glass-btn relative mt-1 flex size-12 shrink-0 items-center justify-center rounded-full [@media(min-height:800px)_and_(max-height:919px)]:size-10 [@media(max-height:799px)]:size-9' : 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
++  const iconBtn = isTablet ? 'glass glass-btn relative mt-1 flex size-12 shrink-0 items-center justify-center rounded-full' : 'hover:bg-fill relative flex size-10 shrink-0 items-center justify-center rounded-full'
+ 
+   if (!isWide) {
+     // 좁은 메뉴판(72): 아이콘만 (이름은 title·aria-label). 업무 모드·의견·후원은 설정 화면에, 도움말은 창 맨 위 '? 도움말'에

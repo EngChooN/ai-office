@@ -1,0 +1,8 @@
+{"na_scene_render": "app 폴더에서: COLS=4 ROWS=4 PLACES='[{\"id\":\"lv-tall-bookshelf\",\"gx\":1,\"gy\":0,\"r\":0}]' NAME=na-scene OUTDIR=<tool>/out/officebg/scale-fix/ node --import <tool>/register.mjs <tool>/render-bg-wall.mts",
+ "variants": [
+ {"key": "1-brand", "label": "안1 · 앱 포인트 파랑 단색(기준)", "flat": [[0, "#4f95f2"], [0.5, "#0a64d6"], [1, "#0a4aa0"]], "save": false},
+ {"key": "before-2-wall", "label": "전 안2 · 벽+창 8배", "scene": "wall-scene.png", "k": 8, "ox": -23, "oy": 60, "fill": [[0, "#f3ead9"], [1, "#e6d6bd"]], "dim": ["#ffffff", 50], "items": ["창", "레코드 선반", "주전자 선반"], "save": false},
+ {"key": "before-3-floor", "label": "전 안3 · 바닥+가구 5배", "scene": "floor-scene.png", "k": 5, "ox": 12, "oy": 90, "fill": [[0, "#f3ead9"], [1, "#e6d6bd"]], "dim": ["#ffffff", 50], "items": ["창", "책장(bookshelf)", "정수기"], "save": false},
+ {"key": "ga", "label": "(가) · 15배 확대 일부만", "scene": "wall-scene.png", "k": 15, "ox": -1050, "oy": -220, "fill": [[0, "#f3ead9"], [1, "#e6d6bd"]], "dim": ["#ffffff", 50], "items": ["창", "주전자 선반"]},
+ {"key": "na", "label": "(나) · 큰 창+키 큰 책장 11배", "scene": "scale-fix/na-scene.png", "k": 11, "ox": -160, "oy": -50, "fill": [[0, "#f3ead9"], [1, "#e6d6bd"]], "dim": ["#ffffff", 50], "items": ["창", "키 큰 책장(lv-tall-bookshelf)"]}
+]}

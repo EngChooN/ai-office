@@ -33,11 +33,13 @@ export type RuntimeEvent =
   /** 쓰고 있는 답 글 조각 (글자가 나오는 대로). 다 쓰면 같은 글이 text로 한 번 더 온다 */
   | { type: 'textDelta'; text: string }
   | { type: 'fileTouched'; path: string }
+  /** 업무 단계 목록이 바뀜 (Codex 계획 알림 원문 — parseSteps가 읽는다). Claude는 도구 호출이라 onToolUse로 온다 */
+  | { type: 'steps'; input: unknown }
   /** 앱이 보내지 않은 턴을 엔진이 스스로 시작 (Codex /goal 이어 하기) — 이 턴의 result를 업무 끝으로 받는다 */
   | { type: 'autoTurn' }
   /** 한 턴의 끝. costUsd·tokens는 세션 시작부터의 누적 */
   | { type: 'result'; ok: boolean; subtype: string; text: string; numTurns: number; costUsd: number; tokensIn: number; tokensOut: number }
-  | { type: 'error'; error: unknown }
+  | { type: 'error'; error: unknown; fault?: import('../../shared/faultTriage.ts').FaultInfo }
 
 /** 생각 깊이·빠른 모드 — 세션을 닫지 않고 바꿀 수 있다 */
 export interface RuntimeTuning {
@@ -56,6 +58,8 @@ export interface RuntimeStartOpts {
   tuning: RuntimeTuning
   /** 공급자 기본 지침 뒤에 덧붙이는 글 */
   systemPromptAppend: string
+  /** Codex 전용: 지시마다 끝에 붙이는 짧은 안내 — 긴 지침 속 안내는 자주 놓치고, 이어받은 대화에는 새 지침(developerInstructions)이 먹지 않는다 (실제 Codex 0.178로 확인) */
+  turnNote?: string
   mcpServers: Record<string, RuntimeMcpServer>
   /** 장비 탭에서 고른 연결 도구 이름 전부 (공급자 자체 설정에 있는 서버를 포함 — 고르지 않은 것은 공급자가 끈다) */
   selectedMcp: string[]
@@ -64,10 +68,15 @@ export interface RuntimeStartOpts {
   /** Codex 전용: 셸 샌드박스에서 네트워크(인터넷·로컬 포트)를 허용 */
   shellNetwork?: boolean
   /** 도구 사용 전 결재 */
-  canUseTool(toolName: string, input: Record<string, unknown>, signal: AbortSignal): Promise<ToolDecision>
+  canUseTool(toolName: string, input: Record<string, unknown>, signal: AbortSignal, callId?: string): Promise<ToolDecision>
   /** 도구 실행 직전: deny 사유를 돌려주면 막고, ask면 권한 모드와 상관없이 결재(canUseTool)로 되돌린다. fromHelper = 도우미(서브에이전트) 안에서 부른 도구 */
-  onToolUse(toolName: string, input: unknown, fromHelper: boolean): { deny: string } | { ask: true } | null
+  onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | null
+  /** 브라우저 도구가 끝났다. error: 실패한 까닭 (성공이면 null) */
+  onBrowserToolDone(callId: string, error: string | null): void
 }
+
+/** idle = 회수했고 남은 일이 없음 · behind = 회수했고 다른 일이 남음 · running = 이미 시작했다고 확인됨 · unknown = 확인하지 못함 (다른 일을 끊으면 안 된다) */
+export type CancelQueued = 'idle' | 'behind' | 'running' | 'unknown'
 
 /** 직원 1명 = 세션 1개 */
 export interface AgentRuntime {
@@ -78,8 +87,13 @@ export interface AgentRuntime {
   readonly queued: number
   /** 지금 처리 중인 지시 뒤에 줄 선 지시 수 */
   readonly backlog: number
+  /** 처리 중이거나 줄 선 지시가 하나라도 있나 (끊긴 결과가 온 뒤 이어 할 것이 있는지) */
+  readonly isBusy: boolean
   start(opts: RuntimeStartOpts): void
-  send(text: string, attachments: Attachment[]): void
+  /** id: 나중에 이 지시만 회수할 때 쓰는 번호 (없으면 새로 만든다) */
+  send(text: string, attachments: Attachment[], id?: string): void
+  /** 아직 시작하지 않은 지시 하나를 회수한다. 엔진이 답할 때까지 기다린다 (오래 걸릴 수 있어 기다릴 시간은 부르는 쪽이 정한다) */
+  cancelQueued(id: string): Promise<CancelQueued>
   /** 지금 턴을 끊는다 (결과는 result 이벤트로 온다) */
   interrupt(): Promise<void>
   setModel(modelId: string | undefined): void
@@ -132,6 +146,8 @@ export interface SecretaryRunOpts {
   tools: RuntimeMcpServer
   /** 웹 검색·웹 읽기를 연다 (설정 '비서 웹 검색'). 파일·명령 도구는 이와 상관없이 막는다 */
   webSearch: boolean
+  /** 대표가 붙인 그림 — 질문과 함께 AI가 직접 본다 (png·jpeg·gif·webp, 5MB까지만 넘긴다 — shared/secretaryAttach) */
+  images?: { path: string; mime: string }[]
 }
 export type SecretaryEvent =
   | { type: 'text'; text: string }

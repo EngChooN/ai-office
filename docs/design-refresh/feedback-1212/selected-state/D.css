@@ -1,0 +1,10 @@
+/* D 파란 꽉 찬 판 + 흰 아이콘·글자 */
+nav.sidebar button[aria-current="page"]:not(.glass-btn){background:#0A64E6!important;box-shadow:0 2px 8px rgba(10,100,230,.3)!important;color:#fff!important}
+html[data-mode=dark] nav.sidebar button[aria-current="page"]:not(.glass-btn){background:#3D8BFF!important}
+nav.sidebar button[aria-current="page"]:not(.glass-btn) svg{color:#fff!important}
+nav.sidebar .glass.glass-btn[aria-current="page"]::before{background:#0A64E6!important}
+html[data-mode=dark] nav.sidebar .glass.glass-btn[aria-current="page"]::before{background:#3D8BFF!important}
+nav.sidebar .glass.glass-btn[aria-current="page"] > svg{color:#fff!important;position:relative}
+.phone-tabbar .mo-thumb.gsel{background:#0A64E6!important;box-shadow:0 2px 8px rgba(10,100,230,.3)!important}
+html[data-mode=dark] .phone-tabbar .mo-thumb.gsel{background:#3D8BFF!important}
+.phone-tabbar nav button[aria-current="page"]{color:#fff!important}

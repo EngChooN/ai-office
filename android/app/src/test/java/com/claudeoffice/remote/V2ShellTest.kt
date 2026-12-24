@@ -77,12 +77,33 @@ class V2ShellTest {
 
     // ── 브리지 계약 ──────────────────────────────────────
 
+    @Test fun chipMessageCarriesPlaceOnlyWhenWellFormed() {
+        // 114절: 화면이 칩 자리(x·세로 가운데 y·폭 w·글자 비킴 pad)를 알린다. 옛 화면(자리 없음)·이상한 값은 자리 없이
+        assertEquals(BridgeRequest.Chip(true, com.claudeoffice.remote.web.ChipPlace(16, 32, 117, true)), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true}"""))
+        assertEquals(BridgeRequest.Chip(true, com.claudeoffice.remote.web.ChipPlace(20, 104, 56, false)), parseBridge("""{"type":"chip","show":true,"x":20,"y":104,"w":56,"pad":false}"""))
+        assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true}"""))
+        assertEquals(BridgeRequest.Chip(false, null), parseBridge("""{"type":"chip","show":false}"""))
+        assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true,"x":"16","y":32,"w":117}"""))
+        assertEquals(BridgeRequest.Chip(true, null), parseBridge("""{"type":"chip","show":true,"x":-5,"y":32,"w":0}"""))
+    }
+
+    @Test fun chipMessageCarriesScreenThemeOnlyAsBoolean() {
+        // 12-21: 칩 글자색은 화면 테마(dark)를 따른다. 옛 화면(값 없음)·문자열은 null → 폰 시스템 테마
+        val place = com.claudeoffice.remote.web.ChipPlace(16, 32, 117, true)
+        assertEquals(BridgeRequest.Chip(true, place, false), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true,"dark":false}"""))
+        assertEquals(BridgeRequest.Chip(true, place, true), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true,"dark":true}"""))
+        assertEquals(BridgeRequest.Chip(true, place, null), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true}"""))
+        assertEquals(BridgeRequest.Chip(true, place, null), parseBridge("""{"type":"chip","show":true,"x":16,"y":32,"w":117,"pad":true,"dark":"true"}"""))
+    }
+
     @Test fun bridgeAcceptsOnlyWellFormedMessages() {
         assertEquals(BridgeRequest.Ready(), parseBridge("""{"type":"ready"}"""))
         // 화면이 키보드를 직접 처리한다고 알리면 셸은 WebView를 줄이지 않는다 (한쪽만 올린다)
         assertEquals(BridgeRequest.Ready(setOf("ime")), parseBridge("""{"type":"ready","features":["ime",3,null]}"""))
         assertEquals(BridgeRequest.Ready(), parseBridge("""{"type":"ready","features":"ime"}"""))
         assertEquals("""{"type":"insets","ime":312}""", BridgeOut.insets(312))
+        // 시안 6번 폰: 알림 받지 않는 시간을 화면에 (분 단위)
+        assertEquals("""{"type":"quiet","on":true,"start":1320,"end":480}""", BridgeOut.quiet(true, 1320, 480))
         val call = parseBridge("""{"type":"call","id":"c1","method":"instruct","args":["kim","하이"],"confirm":true}""") as BridgeRequest.Call
         assertEquals("instruct", call.method)
         assertEquals(2, call.args.size)
@@ -235,6 +256,29 @@ class V2ShellTest {
         assertEquals("iso-office", server.takeRequest().getHeader("X-Office-Capabilities"))
         // 알리지 않은 화면(예전 번들)은 헤더 없음 → PC가 레벨을 10으로 줄여 보낸다
         assertNull(server.takeRequest().getHeader("X-Office-Capabilities"))
+    }
+
+    @Test fun browserMessageIsParsedAndHidesTypedText() {
+        val r = parseBridge("""{"type":"browser","id":"b1","method":"input","args":["s1",[{"kind":"text","text":"hunter2"}],3]}""") as BridgeRequest.Browser
+        assertEquals("input", r.method)
+        assertEquals(3, r.args.size)
+        assertFalse(r.toString().contains("hunter2"))
+        assertTrue(parseBridge("""{"type":"browser","id":"b1","method":"../call","args":[]}""") is BridgeRequest.Invalid)
+        assertTrue(parseBridge("""{"type":"browser","method":"state","args":[]}""") is BridgeRequest.Invalid)
+    }
+
+    @Test fun browserUsesItsOwnPathAndOldPcSaysNotFound() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"protocolVersion":2,"serverTime":5,"ok":true,"result":{"seq":7}}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"protocolVersion":2,"error":"not_found","message":"x"}"""))
+        val r = client().v2Browser("watch", JsonArray(emptyList()), "k-1") as ApiResult.Ok
+        assertEquals("""{"seq":7}""", r.value.toString())
+        val req = server.takeRequest()
+        assertEquals("/v2/browser", req.path)
+        assertEquals("k-1", req.getHeader("Idempotency-Key"))
+        assertEquals("Bearer $token", req.getHeader("Authorization"))
+        assertEquals("""{"method":"watch","args":[]}""", req.body.readUtf8())
+        val old = client().v2Browser("state", JsonArray(emptyList()), "k-2") as ApiResult.Fail
+        assertTrue(BridgeOut.fail("b1", old.error).contains("not_found"))
     }
 
     @Test fun v2IsPinnedLikeV1() = runBlocking {

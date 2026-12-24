@@ -1,6 +1,6 @@
 // 아이소메트릭 그림 시트 생성기 — 그림 코드는 앱과 같은 src/renderer/map/iso/isoArt.ts 하나를 쓴다 (앱에 넣지 않는 문서용).
 // 사용(app 폴더에서): node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/iso-art.mts ../docs/specs/office-iso-art
-//   → 재질 단계·레벨별 방, 품목마다 4방향(items/), 직원, 고정 칸, 외관 PNG + 설명 붙은 시트 HTML(sheet-*.html) + 남은 임시 그림 목록
+//   → 재질 단계·레벨별 방, 품목마다 4방향(items/), 직원, 고정 칸 PNG + 설명 붙은 시트 HTML(sheet-*.html) + 남은 임시 그림 목록
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -28,7 +28,6 @@ import {
   withSurfaces,
   type Finish,
 } from '../src/renderer/map/iso/isoArt.ts'
-import { artExteriorPreview, EXTERIOR_STAGE_LEVELS } from '../src/renderer/map/iso/exteriorArt.ts'
 import { FURNITURE, specOf, type Rot } from '../src/shared/iso/furniture.ts'
 import { HH, HW, PIXEL } from '../src/shared/iso/grid.ts'
 import { SHOP_ITEMS } from '../src/shared/economy.ts'
@@ -234,9 +233,6 @@ function meetingSheet(w: number, d: number, doorX: number) {
 }
 const meetingFile = save('fixed-meeting.png', framed(meetingSheet(4, 3, 1)))
 
-// ── 5. 외관 E1~E7 (하늘 위의 땅 한 판, 단계마다 마지막 레벨) ─────────
-const exterior = EXTERIOR_STAGE_LEVELS.map(({ stage, name, level }) => ({ label: `${name} (Lv.${level})`, file: save(`exterior-${stage}.png`, artExteriorPreview(level, false), 1) }))
-
 // ── 6. 검사: 그림 칸 크기 = FURNITURE 칸 크기, 남은 임시 그림 ──
 const mismatch = itemsOut.flatMap((g) => g.items).filter((it) => it.art && !it.id.startsWith('fixed-') && (it.size[0] !== it.spec[0] || it.size[1] !== it.spec[1]))
 const placeholders = [...new Set([...shopFurniture, ...shopGear, ...Object.keys(FURNITURE)])].filter((id) => !hasArt(id))
@@ -277,11 +273,10 @@ const sheets: Record<string, string> = {
       .join('') + `<h2>회의실 구역에 고른 예 (업무 구역은 레벨 기본)</h2><div class="grid">${meetingSamples.map((m) => fig(m.file, m.label, 0.5)).join('')}</div>`,
   ),
   'sheet-people-fixed': page(
-    '직원 · 고정 칸 · 외관',
+    '직원 · 고정 칸',
     '직원은 앞(↙)·뒤(↖)만 그리고 좌우 반전으로 ↘·↗ · 걷기 2프레임 · 앉기는 의자 좌석과 등받이 사이에 끼운다',
     `<h2>직원 (3배 확대) — 서기 · 걷기1 · 걷기2 · 앉기, 각 ↙ ↘ ↖ ↗</h2><div class="grid">${fig(peopleFile, '머리·피부·옷 색은 shared/look.ts 팔레트. 위에서부터 줄 n = 머리 모양 n%8 · 윗옷 n%5 · 얼굴 n%5 · 머리 소품 n%6', 1)}</div>
-<h2>회의실 (바닥 + 유리 칸막이, 앞줄 문 칸은 비움)</h2><div class="grid">${fig(meetingFile, '4×3칸 예 · 칸막이는 조각마다 깊이 정렬', 0.5)}</div>
-<h2>외관 E1~E7</h2><div class="grid">${exterior.map((e) => fig(e.file, e.label, 1)).join('')}</div>`,
+<h2>회의실 (바닥 + 유리 칸막이, 앞줄 문 칸은 비움)</h2><div class="grid">${fig(meetingFile, '4×3칸 예 · 칸막이는 조각마다 깊이 정렬', 0.5)}</div>`,
   ),
 }
 for (const [name, html] of Object.entries(sheets)) fs.writeFileSync(path.join(outDir, `${name}.html`), html)

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import staff from '../src/shared/i18n/dict/staff.ts'
-import { splitInstruction } from '../src/shared/instructionHead.ts'
+import { internalLabel, internalName, splitInstruction, type InternalLabel } from '../src/shared/instructionHead.ts'
+import { t } from '../src/shared/i18n/index.ts'
 
 const LANGS = ['ko', 'en', 'ja', 'zh'] as const
 const fill = (tpl: string, v: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? `{${k}}`)
@@ -85,4 +86,39 @@ test('이상한 입력에도 던지지 않는다', () => {
   const inline = splitInstruction('[A의 도움 요청] 글 (끝나면 결과를 A에게 보고하세요) 뒤')
   assert.equal(inline.reportTo, undefined)
   assert.equal(inline.body, '글 (끝나면 결과를 A에게 보고하세요) 뒤')
+})
+
+// ── 앱이 보낸 안내문 → 쉬운 이름 (office.ts와 같은 방식으로 조립) ──
+const msg = (k: keyof typeof staff, l: (typeof LANGS)[number], v: Record<string, string> = {}) => fill(staff[k][l], v)
+
+test('앱 안내문: 4개 언어 × 꼬리표마다 종류·이름을 가린다', () => {
+  for (const l of LANGS) {
+    const cases: [string, InternalLabel][] = [
+      [msg('staff.msg.leadNudge', l), { key: 'autoCheck' }],
+      [msg('staff.msg.backgroundNudge', l, { tasks: 'npm test, build' }), { key: 'autoCheck' }],
+      [msg('staff.msg.memberReport', l, { name: '최가독', role: '설계', text: '설계안입니다.\n[제목] 둘째 줄' }), { key: 'memberReport', name: '최가독' }],
+      [msg('staff.msg.memberReport', l, { name: 'Alex Kim', role: 'Dev (FE)', text: 'done' }), { key: 'memberReport', name: 'Alex Kim' }],
+      [msg('staff.msg.withdrawn', l), { key: 'withdrawn' }],
+      [msg('staff.msg.textAnswer', l, { question: '어떻게 할까요?', answer: '정식 배포 때 확인' }), { key: 'textAnswer' }],
+      [msg('staff.msg.helpFailed.error', l, { name: '오큐에이' }), { key: 'helpFailed', name: '오큐에이' }],
+      [msg('staff.msg.helpFailed.stopped', l, { name: '오큐에이' }), { key: 'helpFailed', name: '오큐에이' }],
+      [msg('staff.msg.helpDeclined', l, { name: '한리뷰', role: '리뷰', text: '권한이 없어요' }), { key: 'helpDeclined', name: '한리뷰' }],
+      [`${msg('staff.msg.board', l, { title: '[긴급] 아이콘 확인' })}\n자세한 설명\n\n${msg('staff.msg.reworkFeedback', l, { feedback: '다시' })}`, { key: 'board', name: '[긴급] 아이콘 확인' }],
+      [msg('staff.msg.reworkFeedback', l, { feedback: '버튼 색을 바꿔 주세요' }), { key: 'rework' }],
+    ]
+    for (const [text, want] of cases) assert.deepEqual(internalLabel(text), want, `${l}: ${text.slice(0, 30)}`)
+  }
+})
+
+test('앱 안내문: 대표가 쓴 글·직원 간 지시는 undefined', () => {
+  for (const s of ['로그인 고쳐 주세요', '[제목만] 대표가 쓴 지시', '자동 점검 해 주세요', ` ${msg('staff.msg.leadNudge', 'ko')}`, `메모\n${msg('staff.msg.board', 'ko', { title: 'x' })}`, help('ko', 'A', 'x'), delegated('en', 'Lee', 'do it'), manual('fix-qa', 'x'), '', '[업무 보드] ', '[팀원 보고] (설계): 이름 없음']) {
+    assert.equal(internalLabel(s), undefined, JSON.stringify(s))
+    assert.equal(internalName(s), undefined, JSON.stringify(s))
+  }
+  assert.equal(internalLabel(undefined as unknown as string), undefined)
+})
+
+test('앱 안내문: internalName은 앱 언어의 쉬운 이름', () => {
+  assert.equal(internalName(msg('staff.msg.leadNudge', 'en')), t('staffPanel.internal.autoCheck'))
+  assert.equal(internalName(msg('staff.msg.memberReport', 'ja', { name: '최가독', role: '설계', text: 'x' })), t('staffPanel.internal.memberReport', { name: '최가독' }))
 })

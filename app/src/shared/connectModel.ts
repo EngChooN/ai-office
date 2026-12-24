@@ -1,6 +1,6 @@
 // 설정 › 휴대폰·PC 연결(단계형) 화면의 판단 — 어느 단계가 끝났는지, 연결된 기기 몇 대인지, 새 휴대폰이 지금 휴대폰을 끊는지.
 // 상태값 → 결과의 표로 두어 화면 없이 시험한다 (scripts/connectModel.test.mts)
-import type { RemoteStatus } from './types'
+import type { RemoteConnectFail, RemoteStatus } from './types'
 import type { PeerSlotView, PeerView } from './peerProtocol'
 import type { WorkspaceView } from './workspace'
 
@@ -14,23 +14,28 @@ export function readinessOf(status: Pick<RemoteStatus, 'mode' | 'tsState'>): { i
   return ts === 'running' ? { isReady: true, pc: 'ok' } : { isReady: false, pc: ts }
 }
 
-/** [+ 기기 추가 › 휴대폰]: 휴대폰 열쇠는 하나라, 이미 붙은 휴대폰이 있으면 새 QR(재발급)이 지금 휴대폰을 끊는다 */
-export const phoneAddAction = (status: Pick<RemoteStatus, 'isTokenUsed'>): 'show' | 'replace' => (status.isTokenUsed ? 'replace' : 'show')
+/** [+ 기기 추가 › 휴대폰]: 보여 줄 QR이 있으면 바로 보이고('show'), 없으면(앞 휴대폰이 QR을 썼음) 새 QR을 만든다('replace') — 휴대폰은 여러 대라 이미 붙은 휴대폰은 끊기지 않는다 */
+export const phoneAddAction = (status: Pick<RemoteStatus, 'isQrReady'>): 'show' | 'replace' => (status.isQrReady ? 'show' : 'replace')
+
+/** 휴대폰 한 줄의 이름: 이름이 없으면 '휴대폰 N' (N은 목록 순서, 1부터) */
+export const phoneName = (label: string, index: number, word: string) => label.trim() || `${word} ${index + 1}`
 
 export type ConnectDevice =
-  | { kind: 'phone'; id: 'phone'; seenAt: number | null; isOnline: boolean }
+  /** 연결된 휴대폰 한 대 — id는 휴대폰 슬롯 id (옛 방식으로 붙어 슬롯이 없는 휴대폰은 'phone') */
+  | { kind: 'phone'; id: string; label: string; seenAt: number | null; isOnline: boolean }
   /** 이 PC가 보는 PC — 짝(peer)과 PC 목록 항목(workspace: 이름·색)을 같은 PC면 한 줄로 합친다. 목록에만 있고 짝이 없으면 peer null(다시 연결 필요) */
   | { kind: 'pc'; id: string; name: string; isOnline: boolean; peer: PeerView | null; workspace: WorkspaceView | null }
   /** 이 PC를 보는 PC (이 PC가 열쇠를 내준 슬롯) */
   | { kind: 'to'; id: string; name: string; seenAt: number | null; isOnline: boolean }
 
-/** 연결된 기기 목록 — 휴대폰(열쇠가 쓰였으면 1대) + 이 PC가 보는 PC + 이 PC를 보는 PC */
-export function devicesOf({ status, slots, peers, workspaces, now }: { status: Pick<RemoteStatus, 'isTokenUsed' | 'phoneSeenAt'>; slots: PeerSlotView[]; peers: PeerView[]; workspaces: WorkspaceView[]; now: number }): ConnectDevice[] {
+/** 연결된 기기 목록 — 휴대폰(연결된 만큼 여러 대) + 이 PC가 보는 PC + 이 PC를 보는 PC */
+export function devicesOf({ status, slots, peers, workspaces, now }: { status: Pick<RemoteStatus, 'isTokenUsed' | 'phoneSeenAt' | 'phones'>; slots: PeerSlotView[]; peers: PeerView[]; workspaces: WorkspaceView[]; now: number }): ConnectDevice[] {
   const isRecent = (at: number | null) => at !== null && now - at < ONLINE_MS
   const byPeer = new Map(workspaces.map((w) => [w.peerId, w]))
   const peerIds = new Set(peers.map((p) => p.id))
   return [
-    ...(status.isTokenUsed ? [{ kind: 'phone', id: 'phone', seenAt: status.phoneSeenAt, isOnline: isRecent(status.phoneSeenAt) } as const] : []),
+    ...(status.phones ?? []).map((p) => ({ kind: 'phone', id: p.id, label: p.label, seenAt: p.lastSeenAt, isOnline: isRecent(p.lastSeenAt) }) as const),
+    ...((status.phones ?? []).length === 0 && status.isTokenUsed ? [{ kind: 'phone', id: 'phone', label: '', seenAt: status.phoneSeenAt, isOnline: isRecent(status.phoneSeenAt) } as const] : []),
     ...peers.map((p) => {
       const w = byPeer.get(p.id) ?? null
       return { kind: 'pc', id: p.id, name: w?.name ?? p.name, isOnline: p.state === 'online', peer: p, workspace: w } as const
@@ -50,3 +55,16 @@ export function seenAgo(at: number | null, now: number): { key: 'connect.seen.ne
   const d = new Date(at)
   return { key: 'connect.seen.date', month: d.getMonth() + 1, day: d.getDate() }
 }
+
+/** QR 하나가 살아 있는 시간 — main/remote/auth.ts QR_TTL_MS와 같아야 한다 (connectModel.test.mts가 견준다) */
+export const QR_LIFE_MS = 5 * 60_000
+
+/** 남은 시간 'm:ss' (QR 5분·새 휴대폰 허락 2분 카운트다운). 초는 올림 — 0.2초 남아도 '0:01', 다 지났으면 '0:00'.
+ *  화면의 시각은 1초까지 뒤처진다 — maxMs(처음 주어진 시간)를 넘겨 '2:01'처럼 더 길게 보이지 않게 한다 */
+export function clockLeft(ms: number, maxMs = Infinity): string {
+  const sec = Math.max(0, Math.ceil(Math.min(ms, maxMs) / 1000))
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
+/** 연결 실패 띠를 보여 줄지 — 사용자가 닫은 실패(at)와 같으면 숨기고, 새 실패(at이 바뀜)면 다시 보인다 */
+export const isConnectFailShown = (fail: Pick<RemoteConnectFail, 'at'> | null | undefined, dismissedAt: number | null): boolean => Boolean(fail) && fail!.at !== dismissedAt

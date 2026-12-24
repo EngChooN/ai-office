@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { AlertCircleIcon, GaugeIcon } from 'lucide-react'
+import { RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useOffice } from '@/store'
 import type { Staff } from '@shared/types'
 import { fmtDate, fmtNumber, t } from '@shared/i18n'
-import { Avatar } from './StaffCard'
+import { Banner } from './today/parts'
+import { BandMotion } from '@/components/band-motion'
 
 /** 요금제 사용량이 이만큼(%) 넘으면 노란 알림 */
 const PLAN_ALERT_PERCENT = 80
@@ -12,47 +13,48 @@ const PLAN_HIDDEN_KEY = 'office:planAlertHiddenDay'
 
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 
-function resetTime(at: number) {
+export function resetTime(at: number) {
   const d = new Date(at)
   const isToday = d.toDateString() === new Date().toDateString()
   return fmtDate(d, isToday ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
-/** 빨강: 문제로 멈춘 직원 (닫기 없음 — 고치면 사라진다). 2명 이상이면 한 줄로 합쳐 '문제' 걸러보기로 */
+/** 빨강: 문제로 멈춘 직원 (닫기 없음 — 고치면 사라진다). 2명 이상이면 한 줄로 합쳐 '문제' 걸러보기로.
+ *  시안 onboarding · alert-line: 글은 자르지 않고 줄을 바꾸며, 멈춘 까닭(지금 하던 일)을 설명 줄에 */
 function ErrorAlert({ errored, onShowErrors }: { errored: Staff[]; onShowErrors: () => void }) {
   const select = useOffice((s) => s.select)
   const setStaffDraft = useOffice((s) => s.setStaffDraft)
   const one = errored.length === 1 ? errored[0] : null
   return (
-    <div role="alert" className="bg-status-error/10 border-status-error/30 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border px-3 py-2 text-sm">
-      {one ? <Avatar avatar={one.avatar} name={one.name} teamId={one.teamId} className="size-5" /> : <AlertCircleIcon className="text-status-error size-4 shrink-0" />}
-      <p className="min-w-0 flex-1 truncate">
-        <b>{one ? t('alertBar.error.one', { name: one.name }) : t('alertBar.error.many', { n: fmtNumber(errored.length) })}</b>
-        {one?.activity && <span className="text-muted-foreground"> — {one.activity}</span>}
-      </p>
-      {one ? (
-        <>
-          <Button
-            size="sm"
-            className="bg-status-error hover:bg-status-error/90 h-7 text-xs text-white"
-            onClick={() => {
-              // 카드의 '다시 시도'와 같다 — 패널을 열고 지시창만 채운다 (보내기는 대표가)
-              select(one.id)
-              setStaffDraft({ staffId: one.id, text: t('staffCard.retryDraft') })
-            }}
-          >
-            {t('alertBar.retry')}
+    <Banner
+      tone="err"
+      title={`! ${one ? t('alertBar.error.one', { name: one.name }) : t('alertBar.error.many', { n: fmtNumber(errored.length) })}`}
+      desc={one?.activity || undefined}
+      actions={
+        one ? (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                // 카드의 '다시 시도'와 같다 — 패널을 열고 지시창만 채운다 (보내기는 대표가)
+                select(one.id)
+                setStaffDraft({ staffId: one.id, text: t('staffCard.retryDraft') })
+              }}
+            >
+              <RotateCcwIcon /> {t('alertBar.retry')}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => select(one.id)}>
+              {t('v3onb.alert.details')}
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" variant="secondary" onClick={onShowErrors}>
+            {t('alertBar.view')}
           </Button>
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => select(one.id)}>
-            {t('alertBar.details')}
-          </Button>
-        </>
-      ) : (
-        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onShowErrors}>
-          {t('alertBar.view')}
-        </Button>
-      )}
-    </div>
+        )
+      }
+    />
   )
 }
 
@@ -62,27 +64,34 @@ function PlanAlert() {
   const setView = useOffice((s) => s.setView)
   const [hiddenDay, setHiddenDay] = useState(() => localStorage.getItem(PLAN_HIDDEN_KEY))
   const top = planUsage.filter((p) => p.percent !== null).sort((a, b) => b.percent! - a.percent!)[0]
-  if (!top || top.percent! < PLAN_ALERT_PERCENT || hiddenDay === dayKey()) return null
+  const isShown = !!top && top.percent! >= PLAN_ALERT_PERCENT && hiddenDay !== dayKey()
   const hide = () => {
     const today = dayKey()
     localStorage.setItem(PLAN_HIDDEN_KEY, today)
     setHiddenDay(today)
   }
-  const percent = fmtNumber(top.percent!)
+  // 나타날 때 펼쳐지고, '오늘은 그만 보기'면 접히며 사라진다 (29절)
   return (
-    <div role="status" className="bg-status-waiting/10 border-status-waiting/30 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border px-3 py-2 text-sm">
-      <GaugeIcon className="text-status-waiting size-4 shrink-0" />
-      <p className="min-w-0 flex-1 truncate">
-        <b>{t('alertBar.plan.title')}</b>
-        <span className="text-muted-foreground"> — {top.resetsAt ? t('alertBar.plan.detail', { n: percent, time: resetTime(top.resetsAt) }) : t('alertBar.plan.detailNoTime', { n: percent })}</span>
-      </p>
-      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setView('payroll')}>
-        {t('alertBar.plan.viewCost')}
-      </Button>
-      <Button size="sm" variant="ghost" className="text-muted-foreground h-7 text-xs" onClick={hide}>
-        {t('alertBar.plan.hideToday')}
-      </Button>
-    </div>
+    <BandMotion>
+      {isShown && (
+    <Banner
+      tone="wait"
+      // 숫자만 말하지 않고 쉬운 말을 붙인다 (시안 9번 가안) — 100%면 '다 썼어요'
+      title={top.percent! >= 100 ? t('v3onb.alert.planTitleOut') : t('v3onb.alert.planTitleSave', { n: fmtNumber(top.percent!) })}
+      desc={top.percent! >= 100 ? (top.resetsAt ? t('v3onb.alert.planDescOut', { time: resetTime(top.resetsAt) }) : t('v3onb.alert.planDescOutNoTime')) : top.resetsAt ? t('v3onb.alert.planDesc', { time: resetTime(top.resetsAt) }) : t('v3onb.alert.planDescNoTime')}
+      actions={
+        <>
+          <Button size="sm" variant="secondary" onClick={() => setView('payroll')}>
+            {t('alertBar.plan.viewCost')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={hide}>
+            {t('alertBar.plan.hideToday')}
+          </Button>
+        </>
+      }
+    />
+      )}
+    </BandMotion>
   )
 }
 
@@ -91,7 +100,7 @@ export function AlertBar({ staff, onShowErrors }: { staff: Staff[]; onShowErrors
   const errored = staff.filter((s) => s.status === 'error')
   return (
     <div className="flex min-w-0 flex-col gap-2 empty:hidden">
-      {errored.length > 0 && <ErrorAlert errored={errored} onShowErrors={onShowErrors} />}
+      <BandMotion>{errored.length > 0 && <ErrorAlert errored={errored} onShowErrors={onShowErrors} />}</BandMotion>
       <PlanAlert />
     </div>
   )

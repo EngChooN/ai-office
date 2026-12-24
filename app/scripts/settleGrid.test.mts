@@ -7,7 +7,7 @@ import type { GridItem } from '../src/shared/iso/furniture.ts'
 import { fixedTiles } from '../src/shared/iso/place.ts'
 import { planOf } from '../src/shared/iso/plan.ts'
 import { zoneGrantCounts, zoneGrantsById, type ZoneLayout } from '../src/shared/iso/zoneLayouts.ts'
-import { applyLevelGrants, placeZoneItems } from '../src/main/isoMigrate.ts'
+import { applyLevelGrants, placeZoneItems, relayoutZoneItems } from '../src/main/isoMigrate.ts'
 import { settleGrid } from '../src/main/shopGrid.ts'
 
 const item = (uid: string, floor: number, gx: number, gy: number, itemId = 'plant'): GridItem => ({ uid, itemId, floor, gx, gy, rot: 0 })
@@ -75,4 +75,20 @@ test('구역 기본 가구: 개수를 지급 표에 더하고, 놓을 수 있는
   // 이미 사용자 가구가 있는 자리는 건너뛴다 (그 가구는 서랍에)
   const blocked = placeZoneItems(5, [item('u', 1, 3, 6)], ['lounge'], layouts)
   assert.deepEqual(blocked.map((g) => g.uid), ['u', 'zone:lounge:1'])
+})
+
+test('relayoutZoneItems: 바닥 +4칸(69절) — 구역 가구는 구역마다 통째로 옮기고, 못 놓는 구역은 예전 자리 그대로', () => {
+  const z = (zone: string, i: number, itemId: string, floor: number, gx: number, gy: number, rot: GridItem['rot'] = 0): GridItem => ({ uid: `zone:${zone}:${i}`, itemId, floor, gx, gy, rot })
+  const lounge = [z('lounge', 0, 'lv-studio-sofa', 1, 1, 7), z('lounge', 1, 'zone-low-table', 1, 1, 8), z('lounge', 2, 'lv-studio-sofa', 1, 0, 8, 3)]
+  const at = (g: readonly GridItem[]) => Object.fromEntries(g.map((x) => [x.uid, [x.gx, x.gy]]))
+  // 사용자 가구는 그대로, 휴게 코너는 세로 +4
+  const out = at(relayoutZoneItems(5, [...lounge, item('u', 1, 6, 9)]))
+  assert.deepEqual([out['zone:lounge:0'], out['zone:lounge:1'], out['zone:lounge:2'], out.u], [[1, 11], [1, 12], [0, 12], [6, 9]])
+  // 새 자리 하나가 막히면 구역 전체가 예전 자리 그대로 (흩어지지 않는다)
+  const blocked = relayoutZoneItems(5, [...lounge, item('b', 1, 1, 12)])
+  assert.deepEqual(at(blocked.filter((g) => g.uid.startsWith('zone:'))), at(lounge))
+  // 같은 층 두 구역이 서로 막지 않는다 (탕비실이 옮겨 갈 자리에 카페테리아가 있었어도 둘 다 옮긴다)
+  const kitchen = z('kitchen', 0, 'lv-fridge', 1, 0, 10), cafeteria = z('cafeteria', 0, 'lv-long-table', 1, 0, 14)
+  const both = at(relayoutZoneItems(16, [kitchen, cafeteria]))
+  assert.deepEqual([both['zone:kitchen:0'], both['zone:cafeteria:0']], [[0, 14], [0, 18]])
 })

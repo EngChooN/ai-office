@@ -6,6 +6,7 @@ import type { ReReview, Staff, Task } from '../../shared/types'
 import type { AuthGuard } from './auth.ts'
 import type { Capabilities } from './capabilities.ts'
 import { bearerToken } from './auth.ts'
+import { isBlocked } from '../../shared/errors.ts'
 import {
   BODY_MAX_BYTES,
   decisionsBody,
@@ -25,7 +26,7 @@ export interface RemoteOfficePort {
   view(): { staff: Staff[]; tasks: Task[] }
   /** 업무별 '재검토 필요' — 상태 응답 때만 부른다(git을 읽어 비동기). 없으면 모두 판단 불가 */
   reReviews?(): Promise<Record<string, ReReview>>
-  /** 처리했으면 true (이미 끝난 결정이면 false → 409) */
+  /** 처리했으면 true (이미 끝난 결정이면 false → 409). 승인을 막아야 하는 결재(받는 사람 미확인·생략)면 BlockedError를 던진다 → 422 blocked */
   decide(approvalId: string, allow: boolean): boolean
   answerQuestion(approvalId: string, answers: Record<string, string>): boolean
   reviewPlan(taskId: string, isApproved: boolean, feedback: string): boolean
@@ -59,11 +60,17 @@ export interface RemoteContext {
   isReady: boolean
 }
 
+/** 브라우저 보기·조작. 휴대폰은 직원·방 브라우저 모두, 화면 보기를 허락받은 다른 PC는 방 브라우저만 (v2routes·phoneRelay가 거른다) */
+export const BROWSER_PATH = '/v2/browser'
+
 /** 피어 토큰이 닿을 수 있는 경로 (허용 목록 — 여기 없으면 403 scope_denied) */
-// 첨부·결과물 받기(/v2/files·/v2/artifacts)는 '화면 보기' 허락을 받은 열쇠만 — 그 허락 검사는 v2routes가 한다
-export const isPeerPathAllowed = (path: string) => path === '/v2/events' || path === '/v2/call' || path.startsWith('/v2/peer/') || /^\/v2\/(files|artifacts)\//.test(path)
+// 첨부 올리기(/v2/attachments)·첨부·결과물 받기(/v2/files·/v2/artifacts)는 '화면 보기' 허락을 받은 열쇠만 — 그 허락 검사는 v2routes가 한다
+export const isPeerPathAllowed = (path: string) => path === '/v2/events' || path === '/v2/call' || path === '/v2/attachments' || path === BROWSER_PATH || path.startsWith('/v2/peer/') || /^\/v2\/(files|artifacts)\//.test(path)
+
 
 const RETRY_SEC_WHEN_UNAVAILABLE = 5
+/** 승인 대기 중 휴대폰이 다시 물어볼 간격 (초) */
+export const APPROVAL_POLL_SEC = 2
 const STATUS_PATH = '/v1/status'
 const DECISIONS_PATH = '/v1/decisions'
 const INSTRUCTIONS_PATH = '/v1/instructions'
@@ -105,10 +112,17 @@ export function preflight(req: Pick<RemoteRequest, 'url' | 'authorization' | 'ip
   if (version && !SUPPORTED_VERSIONS.includes(Number(version[1]))) return fail('protocol_unsupported', { supported: SUPPORTED_VERSIONS })
   // ③④ 잠금·인증 (잠금 중이면 맞는 토큰도 auth_locked)
   const auth = guard.check(bearerToken(req.authorization), req.ip, now)
-  if (!auth.ok) return auth.code === 'auth_locked' ? fail('auth_locked', { retryAt: auth.retryAt }) : fail(auth.code)
+  if (!auth.ok) {
+    if (auth.code === 'auth_locked') return fail('auth_locked', { retryAt: auth.retryAt })
+    // 승인 대기: 휴대폰은 retryAfterSec마다 다시 묻다가 approval_denied·approval_timeout이면 멈춘다 (expiresAt = 승인 마감 시각)
+    if (auth.code === 'approval_pending') return fail('approval_pending', { retryAfterSec: APPROVAL_POLL_SEC, ...('expiresAt' in auth && auth.expiresAt !== undefined ? { expiresAt: auth.expiresAt } : {}) })
+    return fail(auth.code)
+  }
+  // 기기 토큰 다시 받기(응답이 끊긴 QR 토큰)는 /v2/call claimDeviceToken만 — 메서드는 v2routes가 본문을 읽고 다시 거른다
+  if (auth.isClaimRetry && path !== '/v2/call') return fail('token_revoked')
   // 피어 토큰은 휴대폰 토큰보다 좁다: v1·v2 대부분의 경로는 막고 /v2/events·/v2/peer/*·/v2/call(결재 메서드만, 아래에서 다시 거른다)만 지나간다 (설계서 8-1)
   if (auth.slot !== 'phone' && !isPeerPathAllowed(path)) return { status: 403, headers: {}, body: { protocolVersion: version ? Number(version[1]) : 1, error: 'scope_denied', message: '이 연결로는 할 수 없는 일이에요' } }
-  const retryAfterSec = guard.rateLimit(now, auth.slot)
+  const retryAfterSec = guard.rateLimit(now, auth.slot, auth.phoneId, path === BROWSER_PATH ? 'browser' : 'call')
   if (retryAfterSec !== null) return fail('rate_limited', { retryAfterSec })
   if (!ctx.isReady) return fail('office_unavailable', { retryAfterSec: RETRY_SEC_WHEN_UNAVAILABLE })
   return null
@@ -120,6 +134,10 @@ function doneLimitOf(url: string): number | undefined {
   const n = raw && /^\d{1,4}$/.test(raw) ? Number(raw) : NaN
   return Number.isFinite(n) ? n : undefined
 }
+
+const BLOCKED_MESSAGE_MAX = 300
+/** BlockedError 문장을 응답에 실을 모양으로 (첫 줄만·300자) */
+const blockedText = (message: string) => String(message ?? '').split('\n')[0].trim().slice(0, BLOCKED_MESSAGE_MAX)
 
 export function handleRequest(req: RemoteRequest, ctx: RemoteContext): RemoteResponse | Promise<RemoteResponse> {
   const { office, now } = ctx
@@ -170,7 +188,14 @@ export function handleRequest(req: RemoteRequest, ctx: RemoteContext): RemoteRes
     result = 'answered'
   } else {
     const allow = action.action === 'approve'
-    isHandled = office.decide(decision.approvalId, allow)
+    try {
+      isHandled = office.decide(decision.approvalId, allow)
+    } catch (e) {
+      // 받는 사람 미확인·목록 생략·본문 잘림 결재의 승인 → 500이 아니라 422 blocked + 이유 코드 (409 already_decided와 구분, 반려는 여기 오지 않는다)
+      // 문장은 Office가 사전 글귀(approvalLockText)로 만든 것 — 첫 줄만, 길이 제한해서 싣는다 (비면 코드 기본 문장)
+      if (isBlocked(e)) return fail('blocked', { reason: e.reason, ...(blockedText(e.message) ? { message: blockedText(e.message) } : {}) })
+      throw e
+    }
     result = action.action === 'skip' ? 'skipped' : allow ? 'approved' : 'rejected'
   }
   if (!isHandled) return fail('already_decided')

@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C안 — 업무 일지 (제자리에서 펼침)</title>
+<style>
+:root{
+  --bg:#F2F2F7; --panel:#FFFFFF; --gray:#EDEDF2; --line:#E3E3E8; --text:#1C1C1E; --sub:#545458;
+  --blue:#0A64D6; --sel:#E5EEFB; --green:#1B7A34; --greenBg:#E3F5E7; --yellow:#7A4300; --yellowBg:#FFEFD9;
+  --red:#C0231B; --redBg:#FDE8E6; --fill:rgba(118,118,128,.12); --card:#F2F2F7; --cardOpen:#FFFFFF;
+  --glass:rgba(255,255,255,.82); --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07);
+  --scrim:rgba(0,0,0,.18); --bubbleMe:#E5EEFB; --bubbleThem:#EDEDF2; --reqBg:#F2F2F7;
+}
+[data-theme=dark]{
+  --bg:#000; --panel:#1C1C1E; --gray:#2C2C2E; --line:#38383A; --text:#F2F2F7; --sub:#AEAEB2;
+  --blue:#4DA2FF; --sel:#0E2A4D; --green:#4FD06A; --greenBg:#123A1C; --yellow:#FFB65C; --yellowBg:#3D2A0F;
+  --red:#FF6B61; --redBg:#3F1614; --fill:rgba(118,118,128,.24); --card:#2C2C2E; --cardOpen:#242426;
+  --glass:rgba(44,44,46,.82); --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.5);
+  --scrim:rgba(0,0,0,.45); --bubbleMe:#0E2A4D; --bubbleThem:#2C2C2E; --reqBg:#2C2C2E;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--text);
+  word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;min-width:1480px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg{display:block;flex:none}
+
+/* ===== 맨 위 안 설명 ===== */
+.intro{width:1400px;margin:0 auto;padding:36px 0 8px;position:relative}
+.intro .tag{display:inline-block;font-size:12px;font-weight:600;color:var(--blue);background:var(--sel);border-radius:999px;padding:4px 10px}
+.intro h1{font-size:26px;margin:10px 0 8px;letter-spacing:-.3px}
+.intro p.lead{font-size:15px;color:var(--sub);margin:0 0 14px;line-height:1.5}
+.pc-row{display:flex;gap:12px}
+.pc-row .pc{flex:1;background:var(--panel);border-radius:20px;padding:14px 18px;font-size:14px;line-height:1.55}
+.pc-row b{display:block;font-size:13px;margin-bottom:4px}
+.pc-row .good b{color:var(--green)} .pc-row .bad b{color:var(--red)}
+.theme-tog{position:absolute;right:0;top:36px;display:flex;gap:2px;background:var(--fill);border-radius:999px;padding:3px}
+.theme-tog button{height:30px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--sub)}
+.theme-tog button.on{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.cap{width:1400px;margin:28px auto 10px;font-size:15px;font-weight:600}
+.cap span{font-weight:400;color:var(--sub);font-size:14px;margin-left:8px}
+
+/* ===== 공통 상태 점 ===== */
+.sd{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
+.sd.run{background:var(--blue);color:#fff}
+.sd.done{background:var(--green);color:#fff}
+.sd.review,.sd.wait{background:var(--yellowBg);color:var(--yellow)}
+.sd.paused{background:var(--redBg);color:var(--red)}
+.sd.cancel{background:var(--fill);color:var(--sub)}
+.sd.todo{background:var(--fill);color:var(--sub)}
+.st-run{color:var(--blue)} .st-done{color:var(--green)} .st-review,.st-wait{color:var(--yellow)}
+.st-paused{color:var(--red)} .st-cancel{color:var(--sub)}
+
+/* ===== PC 틀 ===== */
+.pcframe{width:1400px;height:880px;margin:0 auto;background:var(--bg);border-radius:28px;position:relative;
+  display:flex;gap:16px;padding:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.side{width:216px;flex:none;background:var(--panel);border-radius:36px;padding:18px 12px;display:flex;flex-direction:column}
+.logo{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;font-weight:700;font-size:17px}
+.logo i{width:30px;height:30px;border-radius:9px;background:#0A3D8F;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}
+.search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:999px;height:36px;padding:0 12px;font-size:13px;color:var(--sub);margin-bottom:12px}
+.search em{margin-left:auto;font-style:normal;font-size:11px}
+.nav{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:22px;font-size:14px}
+.nav.on{background:var(--sel);font-weight:600}
+.nav .badge{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.side .foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--sub)}
+.side .foot div{height:34px;display:flex;align-items:center;gap:8px;padding:0 10px}
+.side .foot .warn{color:var(--yellow);font-weight:600}
+.rooms{width:248px;flex:none;background:var(--panel);border-radius:36px;padding:14px 0;overflow:hidden}
+.seg{display:flex;margin:0 14px 14px;background:var(--fill);border-radius:999px;padding:3px}
+.seg div{flex:1;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--sub)}
+.seg .on{background:var(--panel);color:var(--blue);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.rooms h3{font-size:15px;margin:4px 18px 10px;display:flex}
+.rooms h3 b{color:var(--blue);margin-left:4px}
+.rooms h3 span{margin-left:auto;color:var(--blue);font-size:13px;font-weight:600}
+.rsec{font-size:12px;color:var(--sub);margin:14px 18px 4px}
+.room{display:flex;gap:10px;padding:10px 18px;align-items:center}
+.room.on{background:var(--sel)}
+.room .t{font-size:14px;font-weight:600}
+.room .s{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none;color:#3A3A3C}
+.avs{display:flex}.avs .av{width:26px;height:26px;font-size:11px;border:2px solid var(--panel)}.avs .av+.av{margin-left:-8px}
+.chat{flex:1;min-width:0;background:var(--panel);border-radius:36px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.chead{display:flex;align-items:center;gap:12px;padding:16px 18px 14px;border-bottom:1px solid var(--line)}
+.chead .ic{width:42px;height:42px;border-radius:50%;background:var(--sel);color:var(--blue);display:flex;align-items:center;justify-content:center}
+.chead .t{font-size:16px;font-weight:700}
+.chead .s{font-size:12px;color:var(--sub);margin-top:2px}
+.chead .btns{margin-left:auto;display:flex;gap:8px}
+.chead .btns div{width:38px;height:38px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--text)}
+.msgs{flex:1;overflow:auto;padding:14px 20px 10px}
+.day{text-align:center;margin:10px 0}
+.day span{display:inline-block;font-size:12px;color:var(--sub);background:var(--fill);border-radius:999px;padding:4px 12px}
+.m{margin:12px 0;display:flex;gap:10px}
+.m .who{font-size:13px;font-weight:600}
+.m .who span{font-weight:400;color:var(--sub);margin-left:6px;font-size:12px}
+.m .b{display:inline-block;margin-top:5px;background:var(--bubbleThem);border-radius:20px;padding:9px 14px;font-size:14px;line-height:1.5;max-width:330px}
+.m.me{flex-direction:column;align-items:flex-end}
+.m.me .who{text-align:right}
+.m.me .b{background:var(--bubbleMe)}
+.m.flash .b{animation:flash 1.4s ease}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--blue)}100%{box-shadow:0 0 0 0 transparent}}
+.note{margin-top:6px;font-size:12px;color:var(--sub);display:block;max-width:360px;text-align:right;line-height:1.5}
+.note .lk{color:var(--sub);text-decoration:underline;text-underline-offset:2px;font-size:inherit;line-height:inherit}
+.note .tail{white-space:nowrap}
+.note .ch{color:var(--blue);font-weight:600;font-size:inherit;line-height:inherit}
+.pmsgs .note .lk{display:inline-block;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.compose{display:flex;gap:10px;align-items:center;padding:12px 16px 16px}
+.compose .plus,.compose .send{width:42px;height:42px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--blue);flex:none}
+.compose .in{flex:1;height:42px;border-radius:999px;background:var(--fill);display:flex;align-items:center;padding:0 16px;font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden}
+
+/* ===== 오른쪽 칸 — 업무 일지 ===== */
+.rpanel{width:320px;flex:none;background:var(--panel);border-radius:36px;display:flex;flex-direction:column;overflow:hidden}
+.rhead{padding:20px 20px 10px}
+.rhead h2{font-size:16px;margin:0;display:flex;align-items:baseline;gap:6px}
+.rhead h2 b{color:var(--blue)}
+.rhead .sum{font-size:12px;color:var(--sub);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rhead .sum .pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;background:var(--fill);font-weight:600}
+.rlist{flex:1;overflow:auto;padding:0 12px 12px;scroll-behavior:smooth}
+.rfoot{border-top:1px solid var(--line);padding:12px 20px 16px;display:flex;align-items:center;font-size:14px;font-weight:600;gap:8px}
+.rfoot .avs{margin-left:auto}
+.rfoot small{font-size:12px;color:var(--sub);font-weight:400}
+
+/* 날짜 구분 */
+.dd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--sub);margin:14px 8px 8px}
+.dd::after{content:"";flex:1;height:1px;background:var(--line)}
+.dd:first-child{margin-top:4px}
+
+/* 카드 */
+.card{border-radius:20px;margin-bottom:8px;transition:background .25s,box-shadow .25s}
+.card.active{background:var(--card)}
+.card.quiet{background:transparent}
+.card.quiet:hover{background:var(--fill)}
+.card.open{background:var(--cardOpen);box-shadow:0 0 0 1px var(--line),var(--shadow)}
+.card .head{display:flex;gap:10px;width:100%;text-align:left;padding:12px 12px 12px 12px;border-radius:20px}
+.ticon{position:relative;width:34px;height:34px;border-radius:11px;background:var(--panel);color:var(--sub);display:flex;align-items:center;justify-content:center;flex:none}
+.card.quiet .ticon{background:var(--fill)}
+.card.open .ticon{background:var(--fill)}
+.ticon .sd{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;box-shadow:0 0 0 2px var(--card)}
+.card.quiet .ticon .sd,.card.open .ticon .sd{box-shadow:0 0 0 2px var(--panel)}
+.hmain{flex:1;min-width:0}
+.trow{display:flex;gap:8px;align-items:flex-start}
+.ttl{flex:1;font-size:14px;font-weight:600;line-height:1.4}
+.card.quiet .ttl{font-weight:500}
+.tm{font-size:12px;color:var(--sub);white-space:nowrap;padding-top:1px;display:flex;align-items:center;gap:2px}
+.chev{transition:transform .3s;color:var(--sub)}
+.card.open .chev{transform:rotate(180deg)}
+.meta{font-size:12px;color:var(--sub);margin-top:3px;line-height:1.45}
+.meta .st{font-weight:600}
+.minis{margin-top:7px;display:flex;flex-direction:column;gap:5px}
+.mini{display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.45;color:var(--sub)}
+.mini .k{font-weight:700;width:12px;text-align:center;flex:none}
+.mini .k.add{color:var(--blue)} .mini .k.edit{color:var(--yellow)}
+.mini .tx{flex:1;color:var(--text)}
+.card.quiet .mini .tx{color:var(--sub)}
+.mk{width:16px;height:16px;flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.mk.todo{box-shadow:inset 0 0 0 1.5px var(--sub);opacity:.7}
+.mk.run{color:var(--blue)} .mk.done{color:var(--green)} .mk.cancel{color:var(--sub)}
+.allok{display:flex;gap:5px;align-items:center;margin-top:6px;font-size:12px;color:var(--sub)}
+.allok svg{color:var(--green)}
+.newdot{display:inline-block;font-size:11px;font-weight:700;color:var(--blue);background:var(--sel);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+
+/* 펼친 내용 */
+.body{height:0;overflow:hidden;transition:height .34s cubic-bezier(.3,.7,.2,1)}
+.inner{padding:2px 14px 14px 14px}
+.sec{margin-top:12px}
+.sec h4{font-size:12px;color:var(--sub);font-weight:600;margin:0 0 6px;display:flex;gap:6px}
+.sec h4 b{color:var(--text)}
+.reqs{background:var(--card);border-radius:16px;padding:4px 12px}
+.card.active.open .reqs,.card.open .reqs{background:var(--reqBg)}
+.req{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}
+.req:last-child{border-bottom:0}
+.req .mk{margin-top:2px}
+.req .lb{font-size:11.5px;color:var(--sub);line-height:1.4}
+.req .lb b{font-weight:700}
+.req .lb .add{color:var(--blue)} .req .lb .edit{color:var(--yellow)}
+.req .q{font-size:13px;line-height:1.45;margin-top:1px}
+.subs{display:flex;flex-direction:column}
+.sub{display:flex;gap:10px;align-items:center;padding:7px 0}
+.sub .sd{width:22px;height:22px}
+.sub .n{font-size:13px;font-weight:600;line-height:1.35}
+.sub .w{font-size:12px;color:var(--sub);margin-top:1px}
+.tl{position:relative;padding-left:16px}
+.tl::before{content:"";position:absolute;left:4px;top:6px;bottom:8px;width:1.5px;background:var(--line)}
+.ev{position:relative;padding:4px 0 6px;font-size:12.5px;line-height:1.45}
+.ev::before{content:"";position:absolute;left:-15px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--sub)}
+.ev.hi::before{background:var(--blue);box-shadow:none}
+.ev.ok::before{background:var(--green);box-shadow:none}
+.ev .t{color:var(--sub);font-size:11.5px;margin-right:6px;font-variant-numeric:tabular-nums}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pbtn{height:34px;padding:0 14px;border-radius:999px;background:var(--fill);color:var(--blue);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pbtn.pri{background:var(--blue);color:#fff}
+.pbtn.danger{color:var(--red)}
+.more{display:block;width:100%;text-align:center;font-size:13px;font-weight:600;color:var(--blue);padding:12px 0 4px}
+.hintline{font-size:12px;color:var(--sub);margin:2px 0 0;line-height:1.45}
+
+/* 유리 메뉴 */
+.gmenu{position:absolute;z-index:40;width:268px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-radius:28px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 12px 36px rgba(0,0,0,.16);padding:8px;display:none}
+.gmenu.show{display:block;animation:pop .18s ease}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.gmenu .gh{font-size:12px;color:var(--sub);padding:8px 14px 6px;line-height:1.4}
+.gmenu .gi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:42px;padding:8px 14px;border-radius:22px;font-size:14px;line-height:1.35}
+.gmenu .gi:hover{background:var(--fill)}
+.gmenu .gi .ck{margin-left:auto;color:var(--blue)}
+.gmenu .sep{height:1px;background:var(--line);margin:4px 12px}
+.gmenu .gi.red{color:var(--red)}
+.toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%) translateY(8px);background:rgba(28,28,30,.92);color:#fff;font-size:13px;
+  padding:10px 16px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ===== 폰 ===== */
+.phones{width:1400px;margin:0 auto 60px;display:flex;gap:40px;justify-content:center}
+.pwrap{width:390px}
+.pwrap .pcap{font-size:13px;color:var(--sub);margin-bottom:8px;line-height:1.45;min-height:38px}
+.pwrap .pcap b{color:var(--text)}
+.phone{width:390px;height:844px;border-radius:44px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 14px 40px rgba(0,0,0,.1);overflow:hidden;position:relative;display:flex}
+.phone .rail{width:76px;flex:none;padding:58px 6px 16px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.rail .lg{width:40px;height:40px;border-radius:12px;background:#0A3D8F;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.rail .ri{width:64px;padding:8px 0;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--text);position:relative}
+.rail .ri.on{background:var(--panel);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.rail .ri .bd{position:absolute;top:2px;right:8px;min-width:18px;height:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.pmain{flex:1;min-width:0;background:var(--panel);display:flex;flex-direction:column;position:relative;border-top-left-radius:28px;margin-top:44px}
+.pstatus{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:15px;font-weight:600;z-index:2}
+.phead{display:flex;align-items:center;gap:8px;padding:12px 12px 4px}
+.phead .bk{width:44px;height:44px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;flex:none}
+.phead .t{font-size:18px;font-weight:700;flex:1;line-height:1.25}
+.phead .mo{width:44px;height:44px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;flex:none}
+.psub{font-size:14px;color:var(--sub);padding:2px 16px 8px}
+.sumline{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;width:100%;position:relative;z-index:6;background:var(--panel);min-height:60px}
+.sumline .sd{width:22px;height:22px}
+.sumline .l1{font-size:15px;font-weight:600;line-height:1.35}
+.sumline .l2{font-size:13px;color:var(--sub);line-height:1.35;margin-top:1px}
+.sumline .chev{margin-left:auto}
+.phone.dropopen .sumline .chev{transform:rotate(180deg)}
+.pmsgs{flex:1;overflow:auto;padding:6px 14px}
+.pmsgs .m .b{font-size:16px;max-width:250px}
+.pmsgs .m .who{font-size:14px}
+.pmsgs .note{font-size:13px;max-width:260px}
+.pcompose{display:flex;gap:8px;padding:10px 12px 24px;align-items:center}
+.pcompose .c{width:44px;height:44px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--blue);flex:none}
+.pcompose .in{flex:1;height:44px;border-radius:999px;background:var(--fill);font-size:15px;color:var(--sub);display:flex;align-items:center;padding:0 14px;white-space:nowrap;overflow:hidden}
+.pscrim{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s;z-index:4}
+.phone.dropopen .pscrim{opacity:1;pointer-events:auto}
+.pdrop{position:absolute;left:0;right:0;z-index:5;background:var(--panel);border-bottom-left-radius:28px;border-bottom-right-radius:28px;
+  box-shadow:0 18px 36px rgba(0,0,0,.14);overflow:hidden;max-height:0;transition:max-height .36s cubic-bezier(.3,.7,.2,1)}
+.phone.dropopen .pdrop{max-height:70%}
+.pdrop .rlist{max-height:inherit;overflow:auto;padding:10px 10px 6px}
+.pdrop .dd{font-size:13px}
+/* 폰 글자 크기 */
+.phone .ttl{font-size:16px}
+.phone .meta,.phone .mini,.phone .allok{font-size:14px}
+.phone .mini .k{width:14px}
+.phone .ticon{width:36px;height:36px}
+.phone .req .q{font-size:15px}
+.phone .req .lb{font-size:13px}
+.phone .sub .n{font-size:15px}
+.phone .sub .w{font-size:13px}
+.phone .ev{font-size:14px}
+.phone .ev .t{font-size:13px}
+.phone .sec h4{font-size:13px}
+.phone .pbtn{height:44px;font-size:15px;padding:0 16px}
+.phone .more{font-size:15px;padding:14px 0 10px}
+.phone .card .head{padding:12px 10px}
+.phone .inner{padding:2px 10px 14px}
+.phone .tm{font-size:13px}
+.phone .gmenu{width:280px}
+.phone .gmenu .gi{min-height:48px;font-size:16px}
+</style>
+</head>
+<body>
+
+<section class="intro">
+  <span class="tag">대화방 옆 칸 '이 방의 업무' · C안</span>
+  <h1>C안 — 업무 일지: 시킨 일이 시간순으로 쌓이고, 누르면 제자리에서 펼쳐져요</h1>
+  <p class="lead">최근에 시킨 일이 맨 위에 오는 한 줄 목록이에요. 카드 아래에 추가·수정 요청이 작은 줄로 바로 붙어 있어서 열지 않아도 보여요. 카드를 누르면 그 자리에서 아래로 펼쳐져 하위 업무·기록 흐름·버튼이 나와요(한 번에 하나만).</p>
+  <div class="pc-row">
+    <div class="pc good"><b>장점</b>열지 않아도 추가·수정 요청이 바로 보여요. 일을 시킨 시간 흐름 그대로라 '언제 무슨 일을 시켰는지' 일기처럼 읽혀요. 화면이 바뀌지 않아 길을 잃지 않아요.</div>
+    <div class="pc bad"><b>단점</b>업무가 많으면 목록이 길어져요. 어제 시킨 진행 중인 일(예: '사무실만 봐도…')이 오늘 끝난 일들 아래로 밀릴 수 있어요. 그래서 맨 위에 '진행 중 2' 같은 요약을 같이 둬요.</div>
+  </div>
+  <div class="theme-tog" role="group" aria-label="밝기">
+    <button class="on" data-th="light">밝게</button><button data-th="dark">어둡게</button>
+  </div>
+</section>
+
+<div class="cap">PC 1400 화면<span>오른쪽 칸 카드를 눌러 보세요 · 대화 속 '바꾸기'를 누르면 기록할 업무를 고를 수 있어요</span></div>
+<div class="pcframe" id="pc">
+  <aside class="side">
+    <div class="logo"><i>AI</i>AI Office</div>
+    <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>찾기·비서에게 묻기<em>⌘K</em></div>
+    <div class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11 12 4l8 7v9H4z"/></svg>오늘의 업무<span class="badge">4</span></div>
+    <div class="nav on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h12v9H8l-4 3z"/><path d="M20 9v10l-3-2h-7"/></svg>대화</div>
+    <div class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 5v14M12 5v8M18 5v11"/></svg>업무 보드<span class="badge">1</span></div>
+    <div class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 3h6v4H9zM9 13l2 2 4-4"/></svg>결재함<span class="badge">4</span></div>
+    <div class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6v12M8 6v12"/><rect x="12" y="5" width="8" height="14" rx="2"/></svg>보고·결과물</div>
+    <div class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>더보기<span class="badge">3</span></div>
+    <div class="foot">
+      <div>도움말</div>
+      <div class="warn">확인 필요 2</div>
+      <div>업무 모드</div>
+      <div>피드백 보내기 · 후원하기</div>
+    </div>
+  </aside>
+
+  <section class="rooms">
+    <div class="seg"><div class="on">단체방</div><div>빠른 대화</div></div>
+    <h3>방 목록<b>5</b><span>＋ 새 방</span></h3>
+    <div class="room"><div class="av" style="background:#E8E8ED">회</div><div><div class="t">회의실</div><div class="s">회의 열고 결정 확인하기</div></div></div>
+    <div class="room"><div class="avs"><div class="av" style="background:#DCE8FF">정</div><div class="av" style="background:#FFE7C2">최</div></div><div><div class="t">전체 방</div><div class="s">정리드: @김기획 기획서 확인했어요</div></div></div>
+    <div class="rsec">팀</div>
+    <div class="room"><div class="avs"><div class="av" style="background:#D9F2E0">강</div><div class="av" style="background:#FFE1DC">김</div></div><div><div class="t">개발팀</div><div class="s">아직 대화가 없어요</div></div></div>
+    <div class="room"><div class="av" style="background:#F3DDF5">김</div><div><div class="t">기획팀</div><div class="s">아직 대화가 없어요</div></div></div>
+    <div class="room"><div class="av" style="background:#FFE1DC">이</div><div><div class="t">디자인 팀</div><div class="s">아직 대화가 없어요</div></div></div>
+    <div class="rsec">프로젝트</div>
+    <div class="room on"><div class="avs"><div class="av" style="background:#DCE8FF">AI</div><div class="av" style="background:#D9F2E0">정</div></div><div><div class="t">클로드 오피스 전담 랩</div><div class="s">정리드: 15로 바꾸고 폰까지 맞출게요</div></div></div>
+  </section>
+
+  <section class="chat">
+    <div class="chead">
+      <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5"/><path d="M16 5a3 3 0 0 1 0 6M18 14c1.6.6 2.6 2.2 3 5"/></svg></div>
+      <div><div class="t">클로드 오피스 전담 랩</div><div class="s">직원 4명 · 리더 ai-office</div></div>
+      <div class="btns">
+        <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div>
+        <div><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></div>
+      </div>
+    </div>
+    <div class="msgs" id="pcMsgs"></div>
+    <div class="compose">
+      <div class="plus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div>
+      <div class="in">방에 메시지 보내기… · ⌘+Enter 줄바꿈</div>
+      <div class="send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></div>
+    </div>
+  </section>
+
+  <aside class="rpanel">
+    <div class="rhead">
+      <h2>이 방의 업무 <b>7</b></h2>
+      <div class="sum"><span class="pill st-run">▶ 진행 중 2</span><span class="pill st-review">확인 기다림 1</span><span>최근에 시킨 일이 위</span></div>
+    </div>
+    <div class="rlist" id="pcList"></div>
+    <div class="rfoot">이 방의 직원 <small>4명 · 일하는 중 2</small>
+      <div class="avs"><div class="av" style="background:#DCE8FF">AI</div><div class="av" style="background:#D9F2E0">정</div><div class="av" style="background:#FFE1DC">이</div><div class="av" style="background:#FFE7C2">강</div></div>
+    </div>
+  </aside>
+  <div class="gmenu" id="pcMenu"></div>
+  <div class="toast" id="pcToast"></div>
+</div>
+
+<div class="cap">폰 390 화면<span>방 머리 밑 요약 줄을 누르면 아래로 같은 카드 목록이 펼쳐져요(높이 70%까지, 안에서 스크롤)</span></div>
+<div class="phones" id="phones"></div>
+
+<script>
+/* ---------- 아이콘 ---------- */
+const I = {
+  doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
+  bub:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
+  play:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>`,
+  check:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`,
+  eye:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>`,
+  hour:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg>`,
+  bang:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v9M12 19v.01"/></svg>`,
+  minus:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>`,
+  dot:s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="3"/></svg>`,
+  chev:'<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  pause:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  arrow:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>',
+  report:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l5 5v13H6z"/><path d="M9 13h7M9 17h5"/></svg>',
+};
+const SICON = {run:I.play, done:I.check, review:I.eye, wait:I.hour, paused:I.bang, cancel:I.minus, todo:I.dot};
+const SWORD = {run:'진행 중', done:'완료', review:'확인 기다림', wait:'대표 답 기다림', paused:'멈춤', cancel:'그만둠', todo:'시작 전'};
+const sd = (s, size=20, inner) => `<span class="sd ${s}" style="width:${size}px;height:${size}px">${SICON[s](inner||Math.round(size*.6))}</span>`;
+const MK = {done:I.check(13), run:I.play(12), todo:'', cancel:I.minus(12)};
+const MKW = {done:'반영됨', run:'하는 중', todo:'아직', cancel:'그만둠'};
+const mk = s => `<span class="mk ${s}">${MK[s]}</span>`;
+const KIND = {first:'처음 요청', add:'＋ 추가 요청', edit:'✎ 수정 요청'};
+
+/* ---------- 예시 데이터 (지침서 그대로) ---------- */
+const TASKS = [
+ {id:'board', day:'오늘', kind:'small', title:'업무 보드 카드 글자 크게', status:'run', lead:'정리드', time:'13:05', msg:'m1305',
+  reqs:[{k:'first',t:'12/7 13:05',q:'업무 보드 카드 글자를 조금 키워 주세요.',s:'done'},
+        {k:'add',t:'13:20',q:'폰에서도 같이 키워 주세요.',s:'run'},
+        {k:'edit',t:'13:31',q:'16 말고 15로 해 주세요.',s:'run'}],
+  log:[['13:05','대표가 요청했어요'],['13:06','정리드가 시작했어요'],['13:20','＋ 추가 요청 "폰에서도…"','hi'],['13:24','정리드 중간 보고 "PC 글자를 키웠어요"'],['13:31','✎ 수정 요청 "15로…"','hi']]},
+ {id:'pull', day:'오늘', kind:'small', title:'최신 코드 받아 오기', status:'review', lead:'ai-office', time:'11:50', msg:'m1150',
+  reqs:[{k:'first',t:'12/7 11:50',q:'최신 코드 받아 와 주세요.',s:'done'}],
+  log:[['11:50','대표가 요청했어요'],['11:58','ai-office 완료 보고 "새 코드 받아 왔어요"','ok']],
+  note:'완료 보고가 올라왔어요. 보고를 보고 확인해 주세요.'},
+ {id:'commit', day:'오늘', kind:'small', title:'커밋 전부 올렸는지 확인', status:'done', lead:'ai-office', time:'10:40', doneAt:'10:52',
+  reqs:[{k:'first',t:'12/7 10:40',q:'다 올렸는지 확인해 주세요.',s:'done'}],
+  log:[['10:40','대표가 요청했어요'],['10:52','ai-office 완료 보고 "전부 올라가 있어요"','ok']]},
+ {id:'glass', day:'오늘', kind:'big', title:'유리 판 규칙 전 페이지 적용', status:'done', lead:'ai-office', time:'09:02', doneAt:'13:20',
+  subsTotal:5,
+  subs:[['메뉴판·방 목록','정리드','done'],['대화 머리 막대','정리드','done'],['오른쪽 칸','정리드','done'],['떠 있는 메뉴','이디자','done'],['폰 긴 시트','정리드','done']],
+  reqs:[{k:'first',t:'12/7 09:02',q:'정한 유리 규칙대로 전 페이지 맞춰 주세요.',s:'done'},
+        {k:'add',t:'09:40',q:'새 글 알약·대기 카드는 유리 빼고 평면으로 해 주세요.',s:'done'},
+        {k:'edit',t:'10:15',q:'메뉴 모서리는 A안(28)으로 해 주세요.',s:'done'}],
+  log:[['09:02','대표가 요청했어요'],['09:05','ai-office가 기획안을 올렸어요'],['09:10','대표가 기획안을 승인했어요'],['09:40','＋ 추가 요청 "새 글 알약…"','hi'],['10:15','✎ 수정 요청 "메뉴 모서리…"','hi'],['11:30','정리드 중간 보고'],['13:20','ai-office 완료 보고 "요청 3개 모두 반영했어요"','ok']]},
+ {id:'gcheck', day:'오늘', kind:'small', title:'유리 판 검사', status:'done', lead:'ai-office', time:'08:40', doneAt:'08:58',
+  reqs:[{k:'first',t:'12/7 08:40',q:'유리 판을 쓰는 곳을 전부 검사해 주세요.',s:'done'}],
+  log:[['08:40','대표가 요청했어요'],['08:58','ai-office 완료 보고 "18페이지 표로 정리했어요"','ok']]},
+ {id:'office', day:'어제', kind:'big', title:'사무실만 봐도 일이 보이게 — 애니메이션 4종', status:'run', lead:'ai-office', time:'18:00', fresh:'오늘 10:12',
+  subsTotal:4,
+  subs:[['서류 전달 움직임','이디자','done'],['결재 대기 줄','이디자','done'],['모니터 화면 구분','강백엔','run'],['팀 완료 축하','강백엔','todo']],
+  reqs:[{k:'first',t:'12/6 18:00',q:'사무실만 봐도 일이 보이도록 네 가지 움직임을 만들어 주세요.',s:'run'},
+        {k:'add',t:'12/7 10:12',q:'결재 대기 줄은 3명까지만 보여 주세요.',s:'todo'}],
+  log:[['어제 18:00','대표가 요청했어요'],['18:04','ai-office가 기획안을 올렸어요'],['18:10','대표가 기획안을 승인했어요'],['오늘 09:30','이디자 중간 보고 "움직임 2종 끝났어요"'],['10:12','＋ 추가 요청 "결재 대기 줄은 3명까지만…"','hi'],['11:40','강백엔이 \'모니터 화면 구분\'을 시작했어요']]},
+ {id:'shop', day:'12월 5일', kind:'big', title:'상점 탭바 개편', status:'cancel', lead:'ai-office', time:'14:20', doneAt:'12/5',
+  subsTotal:3,
+  subs:[['탭 순서 정하기','이디자','done'],['탭바 그림','이디자','cancel'],['앱에 넣기','정리드','cancel']],
+  reqs:[{k:'first',t:'12/5 14:20',q:'상점 탭바를 새로 짜 주세요.',s:'cancel'}],
+  log:[['14:20','대표가 요청했어요'],['14:30','대표가 기획안을 승인했어요'],['15:10','이디자 \'탭 순서 정하기\' 완료'],['16:00','대표가 그만뒀어요 "개편 A안에 합쳐서 해요"']]},
+];
+const ACTIVE = new Set(['run','review','wait','paused']);
+
+function metaLine(t){
+  const st = `<span class="st st-${t.status}">${SWORD[t.status]}${t.status==='done'&&t.doneAt?' '+t.doneAt:''}${t.status==='cancel'?' '+t.doneAt:''}</span>`;
+  let extra = '';
+  if(t.kind==='big'){ const d=t.subs.filter(s=>s[2]==='done').length; extra = ` · 하위 ${t.subsTotal}개 중 ${d}개`; }
+  else extra = ' · 대화로 시킨 일';
+  return `${t.lead} · ${st}${extra}`;
+}
+function minis(t){
+  const fol = t.reqs.filter(r=>r.k!=='first');
+  if(!ACTIVE.has(t.status)){
+    if(!fol.length) return '';
+    const a=fol.filter(r=>r.k==='add').length, e=fol.filter(r=>r.k==='edit').length;
+    const parts=[a?`추가 ${a}`:'', e?`수정 ${e}`:''].filter(Boolean).join(' · ');
+    return `<div class="allok">${I.check(13)}<span>${parts} 모두 반영했어요</span></div>`;
+  }
+  let h='';
+  if(t.note) h += `<div class="hintline">${t.note}</div>`;
+  if(fol.length) h += `<div class="minis">${fol.map(r=>`<div class="mini"><span class="k ${r.k}">${r.k==='add'?'＋':'✎'}</span><span class="tx">${r.q}</span>${mk(r.s)}</div>`).join('')}</div>`;
+  return h;
+}
+function bodyHtml(t){
+  let h = `<div class="sec"><h4>요청 목록 <b>${t.reqs.length}</b></h4><div class="reqs">` +
+    t.reqs.map(r=>`<div class="req">${mk(r.s)}<div><div class="lb"><b class="${r.k}">${KIND[r.k]}</b> · ${r.t} · ${MKW[r.s]}</div><div class="q">${r.q}</div></div></div>`).join('') + `</div></div>`;
+  if(t.kind==='big'){
+    const d=t.subs.filter(s=>s[2]==='done').length;
+    h += `<div class="sec"><h4>하위 업무 <b>${t.subsTotal}개 중 ${d}개 완료</b></h4><div class="subs">` +
+      t.subs.map(s=>`<div class="sub">${sd(s[2],22)}<div><div class="n">${s[0]}</div><div class="w">${s[1]} · ${SWORD[s[2]]}</div></div></div>`).join('') + `</div></div>`;
+  }
+  h += `<div class="sec"><h4>기록 흐름</h4><div class="tl">` +
+    t.log.map(e=>`<div class="ev ${e[2]||''}"><span class="t">${e[0]}</span>${e[1]}</div>`).join('') + `</div></div>`;
+  let b = `<button class="pbtn" data-act="goto">${I.arrow}원래 메시지로 가기</button>`;
+  if(t.status==='review') b += `<button class="pbtn pri" data-act="report">${I.report}보고 보기</button>`;
+  else b += `<button class="pbtn" data-act="report">${I.report}보고 보기</button>`;
+  if(t.status==='run') b += `<button class="pbtn" data-act="pause">${I.pause}멈추기</button>`;
+  if(t.status==='paused') b += `<button class="pbtn pri" data-act="resume">이어서 진행</button><button class="pbtn danger" data-act="cancel">그만두기</button>`;
+  h += `<div class="btnrow">${b}</div>`;
+  return `<div class="inner">${h}</div>`;
+}
+function cardHtml(t){
+  const cls = ACTIVE.has(t.status) ? 'active' : 'quiet';
+  return `<div class="card ${cls}" data-id="${t.id}">
+    <button class="head" aria-expanded="false">
+      <span class="ticon">${t.kind==='big'?I.doc:I.bub}${sd(t.status,18,10)}</span>
+      <span class="hmain">
+        <span class="trow"><span class="ttl">${t.title}${t.fresh?`<span class="newdot">새 요청</span>`:''}</span><span class="tm">${t.time}${I.chev}</span></span>
+        <div class="meta">${metaLine(t)}</div>
+        ${minis(t)}
+      </span>
+    </button>
+    <div class="body">${bodyHtml(t)}</div>
+  </div>`;
+}
+function listHtml(){
+  let h='', day='';
+  TASKS.forEach(t=>{ if(t.day!==day){ day=t.day; h+=`<div class="dd">${day}</div>`; } h+=cardHtml(t); });
+  h += `<button class="more">지난 업무 더 보기 (12개)</button>`;
+  return h;
+}
+
+/* ---------- 아코디언 ---------- */
+function openCard(list, card, scroll=true){
+  const cur = list.querySelector('.card.open');
+  if(cur && cur!==card) closeCard(cur);
+  if(!card) return;
+  if(card.classList.contains('open')){ closeCard(card); return; }
+  const body = card.querySelector('.body');
+  card.classList.add('open');
+  card.querySelector('.head').setAttribute('aria-expanded','true');
+  body.style.height = body.scrollHeight + 'px';
+  const done = e => { if(e.propertyName!=='height') return; body.style.height='auto'; body.removeEventListener('transitionend',done);
+    if(scroll) ensureVisible(list, card); };
+  body.addEventListener('transitionend', done);
+}
+function closeCard(card){
+  const body = card.querySelector('.body');
+  body.style.height = body.scrollHeight + 'px';
+  body.offsetHeight;
+  body.style.height = '0px';
+  card.classList.remove('open');
+  card.querySelector('.head').setAttribute('aria-expanded','false');
+}
+function ensureVisible(list, card){
+  const lr = list.getBoundingClientRect(), cr = card.getBoundingClientRect();
+  if(cr.top < lr.top || cr.bottom > lr.bottom){
+    list.scrollTop += (cr.top - lr.top) - 8;
+  }
+}
+function openInstant(list, id){
+  const card = list.querySelector(`.card[data-id="${id}"]`);
+  card.classList.add('open'); card.querySelector('.body').style.height='auto';
+  card.querySelector('.head').setAttribute('aria-expanded','true');
+  return card;
+}
+
+/* ---------- 대화 ---------- */
+const MSGS = [
+  {day:'오늘 12월 7일'},
+  {id:'m1150', me:true, t:'11:50', b:'최신 코드 받아 와 주세요.'},
+  {who:'ai-office', c:'#DCE8FF', i:'AI', t:'11:58', b:'새 코드 받아 왔어요. 바뀐 내용은 보고에 정리했어요.'},
+  {id:'m1305', me:true, t:'13:05', b:'업무 보드 카드 글자를 조금 키워 주세요.'},
+  {who:'정리드', c:'#D9F2E0', i:'정', t:'13:06', b:'네, 업무 보드 카드 글자부터 키워 볼게요.'},
+  {id:'m1320', me:true, t:'13:20', b:'폰에서도 같이 키워 주세요.', note:{k:'add', task:'board'}},
+  {who:'정리드', c:'#D9F2E0', i:'정', t:'13:24', b:'PC는 14에서 16으로 키웠어요. 폰도 이어서 할게요.'},
+  {id:'m1331', me:true, t:'13:31', b:'16 말고 15로 해 주세요.', note:{k:'edit', task:'board'}},
+  {who:'정리드', c:'#D9F2E0', i:'정', t:'13:32', b:'알겠어요. 15로 바꾸고 폰까지 맞출게요.'},
+];
+const taskName = id => TASKS.find(t=>t.id===id).title;
+function noteHtml(n, mid){
+  const ch = `<button class="ch" data-menu="${mid}">바꾸기</button>`;
+  if(n.task==='none') return `<span class="tail">기록하지 않았어요 · ${ch}</span>`;
+  if(n.task==='new') return `＋ 새 업무로 <span class="tail">기록했어요 · ${ch}</span>`;
+  const w = n.k==='add' ? '＋' : '✎', kw = n.k==='add' ? '추가 요청' : '수정 요청';
+  const name = taskName(n.task);
+  return `${w} <button class="lk" data-open="${n.task}" title="${name}">'${name}'</button>에 ${kw}으로 <span class="tail">기록했어요 · ${ch}</span>`;
+}
+function msgsHtml(){
+  return MSGS.map(m=>{
+    if(m.day) return `<div class="day"><span>${m.day}</span></div>`;
+    if(m.me) return `<div class="m me" data-mid="${m.id}"><div class="who">대표<span>${m.t}</span></div><div class="b">${m.b}</div>${m.note?`<div class="note" data-note="${m.id}">${noteHtml(m.note,m.id)}</div>`:''}</div>`;
+    return `<div class="m"><div class="av" style="background:${m.c}">${m.i}</div><div><div class="who">${m.who}<span>${m.t}</span></div><div class="b">${m.b}</div></div></div>`;
+  }).join('');
+}
+
+/* ---------- 화면 묶음 (PC 하나 + 폰 셋) ---------- */
+const views = [];
+function makeView(root, listEl, msgsEl, menuEl, toastEl, isPhone){
+  const v = {root, listEl, msgsEl, menuEl, toastEl, isPhone};
+  listEl.innerHTML = listHtml();
+  msgsEl.innerHTML = msgsHtml();
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+  listEl.addEventListener('click', e=>{
+    const head = e.target.closest('.head');
+    if(head){ openCard(listEl, head.closest('.card')); return; }
+    const b = e.target.closest('[data-act]');
+    if(b){
+      const t = TASKS.find(x=>x.id===b.closest('.card').dataset.id);
+      const act = b.dataset.act;
+      if(act==='goto') gotoMsg(v, t);
+      else if(act==='report') toast(v, `'${t.title}' 보고를 열어요`);
+      else if(act==='pause') toast(v, '멈추기 — 지금 하던 일까지만 하고 멈춰요');
+      else toast(v, '눌렀어요');
+      return;
+    }
+    if(e.target.closest('.more')) toast(v, '지난 업무 12개를 더 불러와요');
+  });
+  msgsEl.addEventListener('click', e=>{
+    const o = e.target.closest('[data-open]');
+    if(o){ showTask(v, o.dataset.open); return; }
+    const c = e.target.closest('[data-menu]');
+    if(c){ e.stopPropagation(); openMenu(v, c); }
+  });
+  views.push(v);
+  return v;
+}
+function showTask(v, id){
+  if(v.isPhone) v.root.classList.add('dropopen');
+  const card = v.listEl.querySelector(`.card[data-id="${id}"]`);
+  if(!card.classList.contains('open')) openCard(v.listEl, card);
+  else ensureVisible(v.listEl, card);
+}
+function gotoMsg(v, t){
+  if(!t.msg){ toast(v, '원래 메시지로 이동해요 (이 시안에선 오늘 대화만 있어요)'); return; }
+  if(v.isPhone) v.root.classList.remove('dropopen');
+  const el = v.msgsEl.querySelector(`[data-mid="${t.msg}"]`);
+  v.msgsEl.scrollTop = el.offsetTop - v.msgsEl.offsetTop - 20;
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+function toast(v, s){
+  v.toastEl.textContent = s; v.toastEl.classList.add('show');
+  clearTimeout(v._tt); v._tt = setTimeout(()=>v.toastEl.classList.remove('show'), 1800);
+}
+function openMenu(v, btn){
+  const mid = btn.dataset.menu, m = MSGS.find(x=>x.id===mid), n = m.note;
+  const others = TASKS.filter(t=>ACTIVE.has(t.status));
+  v.menuEl.innerHTML = `<div class="gh">이 메시지를 어디에 기록할까요?</div>` +
+    others.map(t=>`<button class="gi" data-pick="${t.id}">${sd(t.status,20,11)}<span>${t.title}</span>${n.task===t.id?`<span class="ck">${I.check(16)}</span>`:''}</button>`).join('') +
+    `<div class="sep"></div>
+     <button class="gi" data-pick="new"><span class="sd todo" style="width:20px;height:20px;font-weight:700">＋</span><span>새 업무로 따로 기록</span>${n.task==='new'?`<span class="ck">${I.check(16)}</span>`:''}</button>
+     <button class="gi" data-pick="none"><span class="sd cancel" style="width:20px;height:20px">${I.minus(11)}</span><span>기록 안 함 (그냥 대화)</span>${n.task==='none'?`<span class="ck">${I.check(16)}</span>`:''}</button>`;
+  const fr = v.root.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  v.menuEl.classList.add('show');
+  const mh = v.menuEl.offsetHeight, mw = v.menuEl.offsetWidth;
+  let top = br.top - fr.top - mh - 8; if(top < 10) top = br.bottom - fr.top + 8;
+  let left = Math.min(br.right - fr.left - mw + 10, fr.width - mw - 10); left = Math.max(10, left);
+  v.menuEl.style.top = top+'px'; v.menuEl.style.left = left+'px';
+  v.menuEl.onclick = e=>{
+    const p = e.target.closest('[data-pick]'); if(!p) return;
+    n.task = p.dataset.pick;
+    views.forEach(w=>{ const el = w.msgsEl.querySelector(`[data-note="${mid}"]`); if(el) el.innerHTML = noteHtml(n, mid); });
+    v.menuEl.classList.remove('show');
+    toast(v, n.task==='none' ? '기록하지 않을게요' : n.task==='new' ? '새 업무로 기록했어요' : `'${taskName(n.task)}'에 기록했어요`);
+  };
+}
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.gmenu') && !e.target.closest('[data-menu]')) views.forEach(v=>v.menuEl.classList.remove('show'));
+});
+
+/* PC */
+const pc = document.getElementById('pc');
+makeView(pc, document.getElementById('pcList'), document.getElementById('pcMsgs'), document.getElementById('pcMenu'), document.getElementById('pcToast'), false);
+
+/* 폰 3대 */
+const PH = [
+  {cap:'<b>① 접힘</b> — 방 머리 밑 요약 줄. 오늘 들어온 추가·수정 요청 수도 함께 보여요.', open:false},
+  {cap:'<b>② 요약 줄을 누르면</b> — 아래로 업무 일지가 펼쳐져요. 카드 밑 작은 줄이 추가·수정 요청이에요.', open:true},
+  {cap:'<b>③ 카드를 누르면</b> — 그 자리에서 펼쳐져요. 하위 업무·기록 흐름·버튼. 다시 누르면 접혀요.', open:true, expand:'office'},
+];
+const phonesEl = document.getElementById('phones');
+const railItem = (label, svg, on, bd) => `<div class="ri ${on?'on':''}">${svg}${label}${bd?`<span class="bd">${bd}</span>`:''}</div>`;
+PH.forEach((p,i)=>{
+  const w = document.createElement('div'); w.className='pwrap';
+  w.innerHTML = `<div class="pcap">${p.cap}</div>
+  <div class="phone ${p.open?'dropopen':''}">
+    <div class="pstatus"><span>9:41</span><span>100%</span></div>
+    <div class="rail">
+      <div class="lg">AI</div>
+      ${railItem('오늘의 업무','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11 12 4l8 7v9H4z"/></svg>',false,4)}
+      ${railItem('대화','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h12v9H8l-4 3z"/><path d="M20 9v10l-3-2h-7"/></svg>',true)}
+      ${railItem('업무 보드','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 5v14M12 5v8M18 5v11"/></svg>',false,1)}
+      ${railItem('결재함','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 13l2 2 4-4"/></svg>',false,4)}
+      ${railItem('더보기','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>',false,3)}
+    </div>
+    <div class="pmain">
+      <div class="phead">
+        <div class="bk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></div>
+        <div class="t">클로드 오피스 전담 랩</div>
+        <div class="mo"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></div>
+      </div>
+      <div class="psub">직원 4명 · 리더 ai-office</div>
+      <button class="sumline" aria-expanded="${p.open}">
+        ${sd('run',22)}
+        <span><span class="l1" style="display:block">업무 7 · 진행 중 2 · 확인 1</span><span class="l2" style="display:block">오늘 추가·수정 요청 3개</span></span>
+        ${I.chev}
+      </button>
+      <div class="pmsgs"></div>
+      <div class="pcompose"><div class="c"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div><div class="in">방에 메시지 보내기…</div></div>
+      <div class="pscrim"></div>
+      <div class="pdrop"><div class="rlist"></div></div>
+    </div>
+    <div class="gmenu"></div>
+    <div class="toast"></div>
+  </div>`;
+  phonesEl.appendChild(w);
+  const ph = w.querySelector('.phone');
+  const v = makeView(ph, ph.querySelector('.pdrop .rlist'), ph.querySelector('.pmsgs'), ph.querySelector('.gmenu'), ph.querySelector('.toast'), true);
+  const sum = ph.querySelector('.sumline'), drop = ph.querySelector('.pdrop');
+  const place = () => { drop.style.top = (sum.offsetTop + sum.offsetHeight) + 'px'; drop.querySelector('.rlist').style.maxHeight = (ph.clientHeight*0.7) + 'px'; };
+  place();
+  sum.addEventListener('click', ()=>{ ph.classList.toggle('dropopen'); sum.setAttribute('aria-expanded', ph.classList.contains('dropopen')); });
+  ph.querySelector('.pscrim').addEventListener('click', ()=>ph.classList.remove('dropopen'));
+  if(p.expand){ const c = openInstant(v.listEl, p.expand); v.listEl.scrollTop = c.offsetTop - 50; }
+});
+
+/* 밝기 */
+document.querySelectorAll('.theme-tog button').forEach(b=>b.addEventListener('click',()=>{
+  document.documentElement.dataset.theme = b.dataset.th==='dark' ? 'dark' : '';
+  document.querySelectorAll('.theme-tog button').forEach(x=>x.classList.toggle('on', x===b));
+}));
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ import type { SecretaryCompare } from '../shared/types.ts'
 import type { ArrangePlan } from '../shared/iso/autoArrange.ts'
 import { groupOf } from '../shared/iso/autoArrange.ts'
 import { cellsOf, FACE_STEP, specOf, spotsOf, type GridItem, type GridPose } from '../shared/iso/furniture.ts'
-import { isInside, type Room } from '../shared/iso/grid.ts'
+import { heightOf, isInside, widthOf, type Room } from '../shared/iso/grid.ts'
 import { isoLevelOf, roomOf } from '../shared/iso/levels.ts'
 import { fixedTiles, type FixedTile } from '../shared/iso/place.ts'
 import { isIndoor } from '../shared/iso/plan.ts'
@@ -118,9 +118,11 @@ const PAD = 6
 
 /** 한 층의 평면도 PNG data URL */
 export function renderFloorPlan(room: Room, fixed: readonly FixedTile[], items: readonly GridPose[]): string {
-  const s = Math.max(6, Math.min(16, Math.floor(TARGET_PX / Math.max(room.cols, room.rows))))
-  const w = room.cols * s + PAD * 2
-  const h = room.rows * s + PAD * 2
+  // 칸 표는 x0·y0(1층 밖에 붙은 방이 있으면 음수)부터
+  const [x0, y0] = [room.x0 ?? 0, room.y0 ?? 0]
+  const s = Math.max(6, Math.min(16, Math.floor(TARGET_PX / Math.max(widthOf(room), heightOf(room)))))
+  const w = widthOf(room) * s + PAD * 2
+  const h = heightOf(room) * s + PAD * 2
   const px = new Uint8Array(w * h * 3)
   const put = (x: number, y: number, c: RGB) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return
@@ -129,13 +131,13 @@ export function renderFloorPlan(room: Room, fixed: readonly FixedTile[], items: 
   const rect = (x0: number, y0: number, rw: number, rh: number, c: RGB) => {
     for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) put(x, y, c)
   }
-  const cx = (gx: number) => PAD + gx * s
-  const cy = (gy: number) => PAD + gy * s
+  const cx = (gx: number) => PAD + (gx - x0) * s
+  const cy = (gy: number) => PAD + (gy - y0) * s
   rect(0, 0, w, h, PLAN_COLORS.void)
 
   // 바닥 · 칸 선
-  for (let gy = 0; gy < room.rows; gy++)
-    for (let gx = 0; gx < room.cols; gx++) {
+  for (let gy = y0; gy < room.rows; gy++)
+    for (let gx = x0; gx < room.cols; gx++) {
       if (!isInside(room, gx, gy)) continue
       rect(cx(gx), cy(gy), s, s, isIndoor(room, gx, gy) ? PLAN_COLORS.indoor : PLAN_COLORS.outdoor)
       rect(cx(gx) + s - 1, cy(gy), 1, s, PLAN_COLORS.gridLine)
@@ -143,6 +145,8 @@ export function renderFloorPlan(room: Room, fixed: readonly FixedTile[], items: 
     }
   // 고정 칸: 회의실 · 계단 · 출입구
   for (const t of fixed) {
+    // 비워 둘 통로(정문 매트·밖에 붙은 방 복도)는 바닥 그대로
+    if (t.kind === 'passage') continue
     const c = t.kind === 'stairs' ? PLAN_COLORS.stairs : t.kind === 'entrance' ? PLAN_COLORS.entrance : t.solid ? PLAN_COLORS.meetingSolid : PLAN_COLORS.meeting
     if (t.kind === 'meetingDoor') rect(cx(t.gx) + 1, cy(t.gy) + 1, s - 2, s - 2, PLAN_COLORS.indoor)
     else rect(cx(t.gx), cy(t.gy), s, s, c)
@@ -150,8 +154,8 @@ export function renderFloorPlan(room: Room, fixed: readonly FixedTile[], items: 
   }
   // 뒤 벽 (위·왼쪽이 바닥 밖인 변)
   const wallT = Math.max(2, Math.round(s / 5))
-  for (let gy = 0; gy < room.rows; gy++)
-    for (let gx = 0; gx < room.cols; gx++) {
+  for (let gy = y0; gy < room.rows; gy++)
+    for (let gx = x0; gx < room.cols; gx++) {
       if (!isInside(room, gx, gy)) continue
       if (!isInside(room, gx, gy - 1)) rect(cx(gx) - (isInside(room, gx - 1, gy) ? 0 : wallT), cy(gy) - wallT, s + (isInside(room, gx - 1, gy) ? 0 : wallT), wallT, PLAN_COLORS.wall)
       if (!isInside(room, gx - 1, gy)) rect(cx(gx) - wallT, cy(gy), wallT, s, PLAN_COLORS.wall)
@@ -243,7 +247,10 @@ export function layoutText(shop: ShopState, level: number, floor: number | null)
     if (floor !== null && f !== floor) continue
     const room = roomOf(level, f)
     const here = shop.grid.filter((g) => g.floor === f)
-    lines.push(`${f}층 (${room.cols}×${room.rows}칸) — 놓인 가구 ${here.length}개`)
+    const box = room.box ?? room
+    // 1층 밖에 붙은 방(휴게실·탕비실·카페테리아)은 사무실 왼쪽·뒤라 칸 좌표가 음수
+    const annexNote = room.annexes?.length ? ` · 밖에 붙은 방 ${room.annexes.join('·')}은 gx·gy가 음수 (${room.x0 ?? 0},${room.y0 ?? 0}부터)` : ''
+    lines.push(`${f}층 (${box.cols}×${box.rows}칸) — 놓인 가구 ${here.length}개${annexNote}`)
     for (const g of here.slice(0, 80)) lines.push(`- ${g.uid} · ${furnitureName(g.itemId)}(${g.itemId}) · ${g.gx},${g.gy} · rot ${g.rot}${ROT_TEXT[g.rot]}${g.isOn ? ' · 켜짐' : ''}`)
     if (here.length > 80) lines.push(`- …그 밖 ${here.length - 80}개`)
   }

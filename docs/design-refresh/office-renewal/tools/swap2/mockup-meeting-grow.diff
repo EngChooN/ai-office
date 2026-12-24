@@ -1,0 +1,107 @@
+diff --git a/app/src/renderer/map/IsoOfficeScene.ts b/app/src/renderer/map/IsoOfficeScene.ts
+index c3d677bb..44fe689d 100644
+--- a/app/src/renderer/map/IsoOfficeScene.ts
++++ b/app/src/renderer/map/IsoOfficeScene.ts
+@@ -103,7 +103,8 @@ const PLAN_WEIGHTS: ['desk' | 'fun' | 'rest' | 'office' | 'wander' | 'visit', nu
+ const IX_WALK_GIVE_UP_MS = 15_000
+ /** 회의실 앞·오른쪽 의자도 새 뒷모습으로 테이블을 보게 하는가 — 의자 키가 커 긴 탁자가 다 가려져(12-08 66절 대표 지적) 꺼 둔다.
+  *  켜면 앞줄 직원도 테이블을 보고 앉는다(tableFace). 회의실 크기·배치를 다시 정한 뒤 켠다 */
+-const MEETING_FRONT_BACK_ART = false
++const MEET_ALT = new URLSearchParams(location.search).get('meet') ?? ''
++const MEETING_FRONT_BACK_ART = MEET_ALT === 'wide-back' || MEET_ALT === 'wide-ghost' || MEET_ALT === 'wide-cut'
+ const hasFrontBackArt = (chair: string) => MEETING_FRONT_BACK_ART && hasBackArt(chair)
+ /** 회의 의자를 새 그림으로 그리는가 — 테이블을 보는 의자는 앞모습, 테이블을 등진 의자는 뒷모습을 쓸 때만 (12-08 64·66절) */
+ const isNewMeetingChair = (l: MeetingLayout, s: { gx: number; gy: number }, chair: string) =>
+@@ -700,7 +701,15 @@ export class IsoOfficeScene extends Phaser.Scene {
+           const face = meetingFaceOf(s, chair)
+           const it = fixedItem(chair, x0 + s.gx, s.gy, face)
+           const isNew = isNewMeetingChair(l, s, chair)
+-          this.fixedParts.push(this.placeArt(isNew ? this.itemTexture(chair, face, role) : pixels(`iso-meet-chair-${chair}-r${face}-${role}`, artMeetingChair(chair, face, role)), it))
++          const part = this.placeArt(isNew ? this.itemTexture(chair, face, role) : pixels(`iso-meet-chair-${chair}-r${face}-${role}`, artMeetingChair(chair, face, role)), it)
++          if (MEET_ALT === 'wide-ghost' && !isTableFacingSeat(l, s)) part.img.setAlpha(0.45)
++          if (MEET_ALT === 'wide-cut' && !isTableFacingSeat(l, s)) {
++            const h = part.img.height
++            const fy = part.img.originY * h
++            const cut = Math.max(0, fy - 34 * (h / part.img.displayHeight || 1))
++            part.img.setCrop(0, cut, part.img.width, h - cut)
++          }
++          this.fixedParts.push(part)
+         }
+     }
+   }
+diff --git a/app/src/shared/iso/meeting.ts b/app/src/shared/iso/meeting.ts
+index 4a32f071..eec3330e 100644
+--- a/app/src/shared/iso/meeting.ts
++++ b/app/src/shared/iso/meeting.ts
+@@ -6,7 +6,16 @@ import type { Cell } from './grid.ts'
+ 
+ export type MeetingTier = 'folding' | 'wood' | 'oak' | 'walnut' | 'board' | 'hall'
+ 
+-const GRIDS: Record<MeetingTier, readonly string[]> = {
++// 시안용(커밋 안 함): ?meet=wide 면 둘레에 통로 한 칸
++const MEET_ALT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('meet') ?? '' : ''
++const widen = (g: readonly string[]) => {
++  const body = g.filter((r) => !r.includes('d') && /[cTP]/.test(r))
++  const w = body[0].length + 2
++  const blank = '.'.repeat(w)
++  const door = blank.slice(0, Math.floor(w / 2)) + 'd' + blank.slice(Math.floor(w / 2) + 1)
++  return [blank, ...body.map((r) => '.' + r + '.'), blank, door]
++}
++const GRIDS0: Record<MeetingTier, readonly string[]> = {
+   folding: ['.cc.', 'cTTc', 'cTTc', '.cc.'],
+   wood: ['.cccc.', 'cTTTTc', '.cccc.', '......'],
+   oak: ['.ccccc.', 'cTTTTTc', '.ccccc.', '...d...'],
+@@ -14,6 +23,9 @@ const GRIDS: Record<MeetingTier, readonly string[]> = {
+   board: ['.ccccccc.', 'cTTTTTTTc', '.ccccccc.', '....d....'],
+   hall: ['.PPPPP.', '.......', '.ccccc.', '.ccccc.', '.ccccc.', '.ccccc.', '...d...'],
+ }
++const GRIDS: Record<MeetingTier, readonly string[]> = MEET_ALT.startsWith('wide')
++  ? { ...GRIDS0, oak: widen(GRIDS0.oak), walnut: widen(GRIDS0.walnut), board: widen(GRIDS0.board) }
++  : GRIDS0
+ 
+ export interface MeetingSeat extends Cell {
+   face: Rot
+diff --git a/app/src/shared/iso/zoneLayouts.ts b/app/src/shared/iso/zoneLayouts.ts
+index c75ddf5f..47eadb68 100644
+--- a/app/src/shared/iso/zoneLayouts.ts
++++ b/app/src/shared/iso/zoneLayouts.ts
+@@ -6,6 +6,7 @@
+ 
+ import { cellsOf, spotsOf, type GridPose } from './furniture.ts'
+ import type { ZoneRect } from './grid.ts'
++import { GROW } from '../officeLevel.ts'
+ 
+ export interface ZoneLayout {
+   /** 이 레벨에 도달하면 지급·배치 */
+@@ -14,7 +15,7 @@ export interface ZoneLayout {
+   items: readonly GridPose[]
+ }
+ 
+-const L = (itemId: string, gx: number, gy: number, rot: GridPose['rot'] = 0): GridPose => ({ itemId, gx, gy, rot })
++const L = (itemId: string, gx: number, gy: number, rot: GridPose['rot'] = 0): GridPose => ({ itemId, gx, gy: gy + GROW, rot })
+ 
+ export const ZONE_LAYOUTS: Readonly<Record<string, ZoneLayout>> = {
+   // 1층 앞 왼쪽: 휴게 코너(Lv.3) → 탕비실(Lv.7) → 카페테리아(Lv.15)
+diff --git a/app/src/shared/officeLevel.ts b/app/src/shared/officeLevel.ts
+index 146d043f..e6f60e67 100644
+--- a/app/src/shared/officeLevel.ts
++++ b/app/src/shared/officeLevel.ts
+@@ -41,7 +41,7 @@ const E3 = ['planters', 'canopy', 'landscape'] as const
+ const E4 = ['pylon', 'parking', 'garden'] as const
+ const E5 = ['logo', 'fountain', 'rooftop'] as const
+ 
+-export const LEVEL_TABLE: readonly LevelRow[] = [
++const LEVEL_TABLE0: readonly LevelRow[] = [
+   { xp: 0, title: '차고 창업', unlock: '업무 구역 — 기본 자리 4개', floors: 1, exterior: 1, features: [], grid: 8, material: 1, meetingRoom: 0, elevator: false },
+   { xp: 100, title: '차고 사무실', unlock: '커피 코너', floors: 1, exterior: 1, features: ['sign'], grid: 9, material: 1, meetingRoom: 0, elevator: false },
+   { xp: 300, title: '원룸 사무실', unlock: '트인 회의 테이블', floors: 1, exterior: 2, features: [], grid: 10, material: 2, meetingRoom: 1, elevator: false },
+@@ -63,6 +63,9 @@ export const LEVEL_TABLE: readonly LevelRow[] = [
+   { xp: 340_000, title: '트로피 홀', unlock: '트로피 홀', floors: 5, exterior: 6, features: ['nightLights'], grid: 23, material: 5, meetingRoom: 5, elevator: true },
+   { xp: 460_000, title: '캠퍼스', unlock: '캠퍼스 광장·대표실', floors: 5, exterior: 7, features: ['nightLights'], grid: 24, material: 5, meetingRoom: 5, elevator: true },
+ ]
++// 시안용(커밋 안 함): ?grow=N 이면 레벨마다 바닥 칸 +N
++export const GROW = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('grow') ?? 0) || 0 : 0
++export const LEVEL_TABLE: readonly LevelRow[] = LEVEL_TABLE0.map((r) => ({ ...r, grid: r.grid + GROW }))
+ 
+ export const MAX_LEVEL = LEVEL_TABLE.length
+ export const MAX_FLOORS = Math.max(...LEVEL_TABLE.map((r) => r.floors))

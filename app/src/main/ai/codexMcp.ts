@@ -1,3 +1,5 @@
+import { BROWSER_EQUIPMENT } from '../../shared/browserTools.ts'
+import { COMPUTER_EQUIPMENT } from '../../shared/computerTools.ts'
 import type { RuntimeMcpServer } from './types.ts'
 
 // 직원 장비(MCP) → Codex app-server의 `-c mcp_servers.<이름>.<키>=<TOML 값>` 인자. 프로세스 없이 테스트할 수 있게 순수 함수로 둔다.
@@ -17,6 +19,12 @@ export interface CodexMcpConfig {
   args: string[]
   /** app-server 프로세스 환경에 더할 값 */
   env: Record<string, string>
+}
+
+/** Codex 설정(config.toml)에 있는 MCP 중 이번 세션에서 꺼야 할 이름 — 장비로 고르지 않은 것, 그리고 서비스 연결인데 이 직원 범위 밖이라 지급에서 빠진 것
+ *  (같은 이름이 Codex 설정에 있으면 Codex가 자기 설정으로 직접 띄우므로, 지급 제외만으로는 못 막는다) */
+export function codexDisabledMcp(configNames: string[], selected: string[], supplied: Record<string, unknown>, isService: (name: string) => boolean): string[] {
+  return configNames.filter((n) => !selected.includes(n) || (isService(n) && !Object.hasOwn(supplied, n)))
 }
 
 /** 서버 목록 → 실행 인자·환경. 같은 이름은 뒤의 것이 덮는다 */
@@ -53,6 +61,8 @@ export function codexMcpConfig(servers: Record<string, RuntimeMcpServer>, disabl
     set(name, 'startup_timeout_sec', '60')
     // 사무실 도구는 대표 결재(프로젝트 간 협업 승인)를 기다리며 답을 늦게 줄 수 있다 — 기본 60초에 끊기지 않게 하루까지 기다린다
     if (name === 'office') set(name, 'tool_timeout_sec', '86400')
+    // 보기만 하는 도구도 앱에 먼저 묻게 한다 — 대표가 직접 조작하는 동안 화면을 읽지 못하게 (허용 여부는 앱이 정한다)
+    if (name === BROWSER_EQUIPMENT || name === COMPUTER_EQUIPMENT) set(name, 'default_tools_approval_mode', '"prompt"')
   }
   // 사용자 Codex 설정(config.toml)에 있는 서버 중 직원 장비로 고르지 않은 것은 이 세션에서만 끈다 (설정 파일은 건드리지 않는다)
   for (const name of disable) if (!(name in servers)) args.push('-c', `mcp_servers.${tomlKey(name)}.enabled=false`)

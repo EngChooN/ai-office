@@ -64,7 +64,8 @@ private sealed interface Onboarding {
     data object Start : Onboarding
     data object Scan : Onboarding
     data object Manual : Onboarding
-    data class Connecting(val qr: QrPayload) : Onboarding
+    /** waitingApproval: 새 휴대폰이라 PC 앞 승인을 기다리는 중 (PC가 approval_pending으로 답함) */
+    data class Connecting(val qr: QrPayload, val waitingApproval: Boolean = false) : Onboarding
     data class Failed(val qr: QrPayload, val error: ApiError, val tried: List<com.claudeoffice.remote.net.Endpoint>) : Onboarding
     data object QrNeedsUpdate : Onboarding
     data class Connected(val refreshedName: String?) : Onboarding
@@ -111,13 +112,15 @@ private class PcCtl(
     val onRename: (String, String) -> Unit,
     /** PC 화면(웹)에서 설정(연결 관리)을 여는 길. 웹이 아닌 화면은 null */
     val onSettings: (() -> Unit)? = null,
+    /** PC 고르기 화면이 PC마다 켜져 있는지 물어볼 때 */
+    val probe: (suspend (String) -> Boolean?)? = null,
 ) {
     @Composable
-    fun Bar() = PcBar(pcs, onSwitch, onAdd, onFull, onSettings = onSettings)
+    fun Bar() = PcBar(pcs, onSwitch, onAdd, onFull, onSettings = onSettings, probe = probe)
 
-    /** 제목 줄 안에 얹는 작은 칩 (세로 폰 + 화면이 자리를 비워 주는 경우) */
+    /** 화면 안에 얹는 작은 칩 (폰 제목 줄·태블릿 메뉴판 맨 위 — 화면이 자리를 비워 주는 경우). maxWidth = 화면이 준 폭(dp) */
     @Composable
-    fun Chip(modifier: Modifier, onWidth: (Int) -> Unit) = PcBar(pcs, onSwitch, onAdd, onFull, modifier, onSettings, compact = true, onChipWidth = onWidth)
+    fun Chip(modifier: Modifier, maxWidth: Int?, onWidth: (Int) -> Unit) = PcBar(pcs, onSwitch, onAdd, onFull, modifier, onSettings, compact = true, onChipWidth = onWidth, probe = probe, compactMaxWidth = maxWidth)
 }
 
 @Composable
@@ -132,10 +135,16 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
     var webSettings by remember { mutableStateOf(false) }
     val rootSnackbar = remember { SnackbarHostState() }
 
+    var connectJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun connect(qr: QrPayload) {
+        connectJob?.cancel()
         onboarding = Onboarding.Connecting(qr)
-        scope.launch {
-            onboarding = when (val r = repo.connect(qr)) {
+        connectJob = scope.launch {
+            // 새 휴대폰: 저장소가 PC 앞 승인을 기다리며 다시 묻는 동안 '허락 기다리는 중' 단계를 보인다
+            val r = repo.connect(qr, onWaitingApproval = {
+                if ((onboarding as? Onboarding.Connecting)?.waitingApproval == false) onboarding = Onboarding.Connecting(qr, waitingApproval = true)
+            })
+            onboarding = when (r) {
                 is ConnectResult.Ok -> {
                     tab = null
                     Onboarding.Connected(r.name.takeIf { r.refreshed })
@@ -148,6 +157,13 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
                 is ConnectResult.Failed -> if (r.error is ApiError.Locked) null else Onboarding.Failed(qr, r.error, r.tried)
             }
         }
+    }
+
+    // '연결 그만두기' — 쓰던 연결이 있으면 그 화면으로, 없으면 첫 화면으로
+    fun stopConnecting() {
+        connectJob?.cancel()
+        connectJob = null
+        onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null
     }
 
     // PC 바꾸기·끊기: 이전 PC의 상세 화면·선택은 닫고 직원 탭 첫 화면으로 (화면은 PC id로 key를 걸어 새로 만든다)
@@ -164,6 +180,7 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
         },
         onRename = repo::rename,
         onSettings = { webSettings = true },
+        probe = repo::probe,
     )
 
     // PC 화면 모바일 빌드 (APK에 들어 있을 때). 디버그 빌드는 브리지 시험 페이지로 바꿔 띄울 수 있다
@@ -217,19 +234,36 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: () 
                     onNeedsUpdate = { onboarding = Onboarding.QrNeedsUpdate },
                     onClose = { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null },
                 ).also { BackHandler { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null } }
-                is Onboarding.Connecting -> ConnectingScreen(step.qr.let { if (':' in it.host) "[${it.host}]:${it.port}" else "${it.host}:${it.port}" })
-                is Onboarding.Failed -> ConnectFailedScreen(
+                is Onboarding.Connecting -> ConnectingScreen(
+                    step.qr.let { if (':' in it.host) "[${it.host}]:${it.port}" else "${it.host}:${it.port}" },
+                    waitingApproval = step.waitingApproval,
+                    onStop = ::stopConnecting,
+                ).also { BackHandler { stopConnecting() } }
+                is Onboarding.Failed -> {
+                    BackHandler { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null }
+                    if (isPlainConnectFail(step.error)) ConnectFailScreen(
+                    step.error,
+                    onRetry = { connect(step.qr) },
+                    onScan = { onboarding = Onboarding.Scan },
+                    onClose = { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null },
+                    onBackToPrevious = if (state.gate == null) ({ onboarding = null }) else null,
+                    tried = step.tried,
+                    isLanOnly = step.qr.isLanOnly,
+                    isTailscale = step.qr.isTailscale,
+                ) else ConnectFailedScreen(
                     step.error,
                     onRetry = { connect(step.qr) },
                     onScan = { onboarding = Onboarding.Scan },
                     // 쓰던 연결이 살아 있으면 그대로 두고 돌아갈 수 있게 한다
                     onBackToPrevious = if (state.gate == null) ({ onboarding = null }) else null,
                     tried = step.tried,
-                    isLanOnly = step.qr.isLanOnly,
-                    isTailscale = step.qr.isTailscale,
                 )
+                }
                 Onboarding.QrNeedsUpdate -> GateScreen(Gate.NeedsAppUpdate, 0, onScan = { onboarding = Onboarding.Scan }, onRetry = { onboarding = Onboarding.Scan }, onSettings = null)
+                    .also { BackHandler { onboarding = if (state.gate == Gate.NotConnected) Onboarding.Start else null } }
+                // 연결 완료에서 뒤로 가기는 버튼과 같이 앱으로 들어간다
                 is Onboarding.Connected -> ConnectedScreen(state.address, step.refreshedName) { onboarding = null }
+                    .also { BackHandler { onboarding = null } }
             }
             state.gate == Gate.NotConnected -> StartScreen(onScan = { onboarding = Onboarding.Scan }, onManual = { onboarding = Onboarding.Manual })
             // PC가 바뀌면 key가 달라져 화면(웹·상세·선택)이 새로 만들어진다 — 이전 PC 내용이 남지 않는다
@@ -304,7 +338,7 @@ private fun WebRoot(repo: OfficeRepository, entry: com.claudeoffice.remote.web.W
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         if (!chipInTitle) ctl.Bar()
         Box(Modifier.weight(1f)) {
-            if (ready) com.claudeoffice.remote.web.WebShell(repo, entry, chip = { m, w -> ctl.Chip(m, w) }, onChipMode = { chipInTitle = it })
+            if (ready) com.claudeoffice.remote.web.WebShell(repo, entry, chip = { m, max, w -> ctl.Chip(m, max, w) }, onChipMode = { chipInTitle = it })
         }
     }
 }

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스크롤 잘림 페이드 시안</title>
+<style>
+  :root {
+    --page: #F2F2F7; --surface: #FFFFFF; --surface-2: #EDEDF2; --line: #E3E3E8;
+    --ink: #1C1C1E; --ink-2: #6B6B73; --pend-bg: #FBF6EA; --pend-line: #D9C08A; --pend-ink: #9A6B12;
+    --blue: #2F6BD8; --chip: #E4E4EA; --len: 24px;
+  }
+  [data-mode='dark'] {
+    --page: #111216; --surface: #1C1E24; --surface-2: #292C34; --line: #454A56;
+    --ink: #F2F2F5; --ink-2: #A3A7B3; --pend-bg: #2D2B27; --pend-line: #8A7A57; --pend-ink: #F2C46B;
+    --chip: #3A3C43;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 -apple-system, 'Apple SD Gothic Neo', 'Pretendard', sans-serif; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .lead { color: var(--ink-2); margin: 0 0 16px; max-width: 900px; }
+  .bar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 16px; border-radius: 999px; font: inherit; cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--ink); font-weight: 600; }
+  .label { color: var(--ink-2); font-size: 13px; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(280px, 1fr)); gap: 16px; }
+  .col { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
+  .col h2 { font-size: 16px; margin: 0 0 2px; }
+  .col .sub { color: var(--ink-2); font-size: 13px; margin: 0 0 14px; min-height: 40px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--blue); color: #fff; margin-left: 6px; vertical-align: 2px; }
+  .cap { font-size: 12px; color: var(--ink-2); margin: 14px 0 6px; }
+
+  /* 스크롤 칸 공통 */
+  .box { position: relative; border-radius: 14px; background: var(--page); }
+  .sc { overflow-y: auto; height: 230px; padding: 10px; }
+  .sc.list { height: 190px; padding: 6px 10px; }
+  .hsc { overflow-x: auto; white-space: nowrap; padding: 8px 10px; scrollbar-width: none; }
+  .hsc::-webkit-scrollbar { display: none; }
+
+  /* A안 — 내용이 투명해지며 사라짐 (마스크). 숨은 내용이 있는 쪽만 --ft/--fb 만큼 */
+  .fade-a { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft, 0px), #000 calc(100% - var(--fb, 0px)), transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 var(--ft, 0px), #000 calc(100% - var(--fb, 0px)), transparent 100%); }
+  .hsc.fade-a { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent 100%);
+                mask-image: linear-gradient(to right, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent 100%); }
+
+  /* B안 — 바탕색 덮개 (지금 단체방 위 흐림과 같은 방식) */
+  .cover { position: absolute; left: 0; right: 0; pointer-events: none; height: var(--len); transition: opacity .12s; opacity: 0; z-index: 2; }
+  .cover.t { top: 0; border-radius: 14px 14px 0 0; background: linear-gradient(var(--page), transparent); }
+  .cover.b { bottom: 0; border-radius: 0 0 14px 14px; background: linear-gradient(transparent, var(--page)); }
+  .cover.l, .cover.r { top: 0; bottom: 0; height: auto; width: var(--len); left: auto; right: auto; }
+  .cover.l { left: 0; background: linear-gradient(to right, var(--page), transparent); border-radius: 14px 0 0 14px; }
+  .cover.r { right: 0; background: linear-gradient(to left, var(--page), transparent); border-radius: 0 14px 14px 0; }
+
+  /* 대기 메시지 카드 (대표 사진과 같은 모양) */
+  .pend { background: var(--pend-bg); border: 1.5px solid var(--pend-line); border-radius: 22px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 10px; align-items: center; }
+  .pend .txt { flex: 1; min-width: 0; }
+  .pend .k { color: var(--pend-ink); font-size: 12px; }
+  .pend .k::before { content: '●'; margin-right: 6px; font-size: 9px; vertical-align: 1px; }
+  .pend .m { font-size: 13px; }
+  .pend .btn { border: 0; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 12px; white-space: nowrap; }
+  .pend .go { background: var(--blue); color: #fff; }
+  .pend .no { background: var(--chip); color: var(--ink); }
+
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .av { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); flex: none; display: grid; place-items: center; font-size: 13px; }
+  .row .st { margin-left: auto; color: var(--ink-2); font-size: 12px; }
+  .chip { display: inline-block; padding: 5px 14px; border-radius: 999px; background: var(--surface-2); margin-right: 6px; font-size: 13px; }
+  .chip.on { background: var(--blue); color: #fff; }
+
+  .notes { margin-top: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px; max-width: 1100px; }
+  .notes h3 { margin: 0 0 8px; font-size: 15px; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes li { margin: 4px 0; }
+  .notes b { color: var(--ink); }
+  @media (max-width: 960px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <h1>스크롤 때문에 잘리는 곳 — 페이드(흐려지며 사라지기) 시안</h1>
+  <p class="lead">세 칸 모두 같은 내용입니다. 각 칸을 직접 스크롤해 보세요. 페이드는 <b>숨은 내용이 있는 쪽에만</b> 생기고, 맨 위·맨 아래에 닿으면 사라집니다. 가로로 넘치는 탭 줄도 같은 방식입니다.</p>
+
+  <div class="bar">
+    <span class="label">화면</span>
+    <div class="seg" id="mode"><button data-v="dark" class="on">어둠</button><button data-v="light">밝음</button></div>
+    <span class="label">페이드 길이</span>
+    <div class="seg" id="len"><button data-v="16">짧게 16px</button><button data-v="24" class="on">보통 24px</button><button data-v="40">길게 40px</button></div>
+  </div>
+
+  <div class="cols">
+    <section class="col">
+      <h2>지금</h2>
+      <p class="sub">칸 끝에서 내용이 칼로 자른 듯 끊깁니다(대표님 사진과 같은 상태).</p>
+      <div data-slot="none"></div>
+    </section>
+    <section class="col">
+      <h2>A안 · 내용이 투명해지며 사라짐<span class="tag">추천</span></h2>
+      <p class="sub">글자·카드 자체가 끝으로 갈수록 투명해집니다. 바탕이 유리든 단색이든 똑같이 자연스럽습니다.</p>
+      <div data-slot="a"></div>
+    </section>
+    <section class="col">
+      <h2>B안 · 바탕색으로 덮기</h2>
+      <p class="sub">끝에 바탕색 그라데이션을 얹습니다(지금 단체방 위 흐림과 같은 방식). 단색 바탕에선 비슷해 보입니다.</p>
+      <div data-slot="b"></div>
+    </section>
+  </div>
+
+  <div class="notes">
+    <h3>적용 범위와 차이</h3>
+    <ul>
+      <li><b>적용 범위</b>: 앱 안 스크롤 칸 약 70곳(대기 메시지, 직원 목록, 업무 카드 창, 결재함, 설정, 비서 창, 사진·파일 목록, 결과물 보기, 가로로 넘치는 탭 줄 등)에 공통 규칙 하나로 한 번에 넣습니다.</li>
+      <li><b>빼는 곳</b>: 단체방·빠른 대화·직원 창 대화처럼 이미 위아래 흐림이 있는 대화 화면, 사무실 지도(그림 화면), 글 입력칸.</li>
+      <li><b>A안과 B안 차이</b>: B안은 덮는 색이 바탕과 정확히 같아야 해서, 유리 판·카드 위에 있는 칸에서는 색 띠가 보일 수 있습니다(얼마 전 없앤 입력칸 띠와 같은 문제). A안은 그런 걱정이 없습니다.</li>
+      <li><b>A안의 작은 차이</b>: 스크롤 막대도 끝이 같이 살짝 흐려집니다. 막대는 손으로 잡을 수 있고 동작은 같습니다.</li>
+      <li><b>폰·PC</b>: 같은 규칙을 씁니다. 페이드 길이는 고르신 값 하나로 통일합니다.</li>
+    </ul>
+  </div>
+
+<template id="tpl">
+  <div class="cap">대기 메시지 목록 (세로 스크롤)</div>
+  <div class="box"><div class="sc v">
+    <div class="pend"><div class="txt"><div class="k">대기 메시지 · ai-office 님이 지금 하는 일이 끝나면 보내요</div><div class="m">그리고 탭바 위아래가 너무 타이트해보여</div></div><button class="btn go">지금 보내기</button><button class="btn no">취소</button></div>
+    <div class="pend"><div class="txt"><div class="k">대기 메시지 · ai-office 님이 지금 하는 일이 끝나면 보내요</div><div class="m">그리고 빠른대화 페이지 포맷이 달라서 탭바로 전환할때 어색한거 같은데 빠른대화쪽도 디자인 통일해주고 시안좀 줄래?</div></div><button class="btn go">지금 보내기</button><button class="btn no">취소</button></div>
+    <div class="pend"><div class="txt"><div class="k">대기 메시지 · ai-office 님이 지금 하는 일이 끝나면 보내요</div><div class="m">단체방에서 인풋 백그라운드 없애서 떠있는 느낌으로 해줘</div></div><button class="btn go">지금 보내기</button><button class="btn no">취소</button></div>
+    <div class="pend"><div class="txt"><div class="k">대기 메시지 · ai-office 님이 지금 하는 일이 끝나면 보내요</div><div class="m">스크롤 때문에 잘리는 곳은 페이드 넣어줘</div></div><button class="btn go">지금 보내기</button><button class="btn no">취소</button></div>
+  </div></div>
+  <div class="cap">직원 목록 (세로 스크롤)</div>
+  <div class="box"><div class="sc v list">
+    <div class="row"><div class="av">🧑‍💼</div>ai-office<span class="st">일하는 중</span></div>
+    <div class="row"><div class="av">🎨</div>정리드<span class="st">대기</span></div>
+    <div class="row"><div class="av">🔍</div>최가독<span class="st">일하는 중</span></div>
+    <div class="row"><div class="av">🧪</div>QA 담당<span class="st">쉬는 중</span></div>
+    <div class="row"><div class="av">📝</div>문서 담당<span class="st">대기</span></div>
+    <div class="row"><div class="av">📦</div>배포 담당<span class="st">대기</span></div>
+    <div class="row"><div class="av">🌐</div>번역 담당<span class="st">일하는 중</span></div>
+  </div></div>
+  <div class="cap">구역 탭 줄 (가로로 넘침)</div>
+  <div class="box"><div class="hsc">
+    <span class="chip on">소개</span><span class="chip">바뀐 파일</span><span class="chip">도구</span><span class="chip">일하는 방식</span><span class="chip">사용량</span><span class="chip">기록</span><span class="chip">권한</span><span class="chip">설정</span>
+  </div></div>
+</template>
+
+<script>
+  const tpl = document.getElementById('tpl');
+  document.querySelectorAll('[data-slot]').forEach(slot => {
+    slot.append(tpl.content.cloneNode(true));
+    const kind = slot.dataset.slot;
+    slot.querySelectorAll('.sc, .hsc').forEach(el => {
+      const horiz = el.classList.contains('hsc');
+      let covers = null;
+      if (kind === 'a') el.classList.add('fade-a');
+      if (kind === 'b') {
+        const [c1, c2] = horiz ? ['l', 'r'] : ['t', 'b'];
+        covers = [c1, c2].map(c => { const d = document.createElement('div'); d.className = 'cover ' + c; el.parentElement.append(d); return d; });
+      }
+      const update = () => {
+        const len = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--len'));
+        const pos = horiz ? el.scrollLeft : el.scrollTop;
+        const max = horiz ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+        const s = Math.max(0, Math.min(pos, len));
+        const e = Math.max(0, Math.min(max - pos, len));
+        if (kind === 'a') {
+          el.style.setProperty(horiz ? '--fl' : '--ft', s + 'px');
+          el.style.setProperty(horiz ? '--fr' : '--fb', e + 'px');
+        }
+        if (covers) { covers[0].style.opacity = s / len; covers[1].style.opacity = e / len; }
+      };
+      el.addEventListener('scroll', update, { passive: true });
+      el._u = update;
+      update();
+    });
+    // 처음 상태를 대표님 사진처럼 — 대기 메시지 칸을 조금 내려 둠
+    const v = slot.querySelector('.sc.v'); v.scrollTop = 60; v._u();
+  });
+  const refresh = () => document.querySelectorAll('.sc, .hsc').forEach(el => el._u && el._u());
+  document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    if (seg.id === 'mode') document.documentElement.dataset.mode = b.dataset.v;
+    else document.documentElement.style.setProperty('--len', b.dataset.v + 'px');
+    refresh();
+  }));
+</script>
+</body>
+</html>

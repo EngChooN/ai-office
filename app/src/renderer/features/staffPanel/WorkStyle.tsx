@@ -1,0 +1,137 @@
+import { useState } from 'react'
+import { SquareTerminalIcon, UploadIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
+import { cn } from '@/lib/utils'
+import { showToast } from '@/lib/toast'
+import { t, type TKey } from '@shared/i18n'
+import type { EffortChoice, MemoryLength, Staff } from '@shared/types'
+import { StaffExportDialog } from '../StaffExportDialog'
+import { FailBox, PANE, SETTING_DESC, SettingRow as Row, SwitchRow } from './parts'
+
+// 직원 패널 › 정보 › 도구 맨 위 (시안 staff-tools work-style): '일하는 방식' 카드 + '터미널에서 이어 하기'·설치 오류 상자 + 직원 설정 파일 내보내기.
+// 예전엔 ＋ 메뉴 아래 줄(일하는 방식)과 ⋯ 메뉴(이어 하기·내보내기)에 흩어져 있던 것
+
+/** Codex 프로그램 설치 안내 (OpenAI 공식 문서) */
+const CODEX_INSTALL_URL = 'https://developers.openai.com/codex/cli'
+const CLAUDE_INSTALL_URL = 'https://code.claude.com/docs/en/setup'
+
+/** 생각 깊이 기본 3칸: 보통(모델 기본)·깊게·아주 깊게 */
+const EFFORT_MAIN: { value: EffortChoice; key: TKey }[] = [
+  { value: 'default', key: 'v3tools.effort.normal' },
+  { value: 'high', key: 'v3tools.effort.deep' },
+  { value: 'max', key: 'v3tools.effort.deepest' },
+]
+const MEMORY: MemoryLength[] = ['short', 'normal', 'long', 'full']
+
+/**
+ * '일하는 방식' 카드: 중간 확인 없이 끝까지 · 빠르게 하기 · 생각 깊이 · 대화 기억.
+ * 중간 확인 없이(자율 진행)는 지시 한 번마다 붙는 값이라 패널이 들고 있다가 다음에 보내는 지시에 붙인다.
+ * 나머지는 직원 설정이라 바로 저장된다(일하는 중이면 다음 단계부터)
+ */
+export function WorkStyleCard({ staff, isAutonomous, onAutonomous }: { staff: Staff; isAutonomous: boolean; onAutonomous: (isOn: boolean) => void }) {
+  const effort: EffortChoice = staff.effort ?? 'default'
+  // 예전에 고른 낮게·보통·매우 높게도 지우지 않고 넷째 칸으로 보여 준다
+  const effortOptions = [...EFFORT_MAIN.map((o) => ({ value: o.value, label: t(o.key) })), ...(EFFORT_MAIN.some((o) => o.value === effort) ? [] : [{ value: effort, label: t(`tuning.effort.${effort}` as TKey) }])]
+  const memory = staff.memory ?? 'normal'
+  return (
+    <section aria-label={t('v3tools.ws.title')} className={cn(PANE, 'gap-0')}>
+      <h3 className="m-0 text-base leading-6 font-bold phone:text-lg phone:leading-[26px]">{t('v3tools.ws.title')}</h3>
+      <p className="text-muted-foreground mt-1 mb-2 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v3tools.ws.desc')}</p>
+      {/* 쓸 AI(모델)는 기본 칸 'AI 엔진과 모델'로 옮겼다 (12-16 C안). 설명은 '자세히'로 접지 않고 모두 이름 아래 작은 글씨로 늘 보인다 */}
+      <SwitchRow label={t('v3tools.ws.auto')} desc={t('v3tools.ws.autoDesc')} checked={isAutonomous} onChange={onAutonomous} />
+      <SwitchRow label={t('v3tools.ws.fast')} desc={t('tuning.fast.hint')} checked={staff.fast === true} onChange={(fast) => void window.office.updateStaff(staff.id, { fast })} />
+      <Row label={t('tuning.effort.label')} desc={t('v3tools.ws.effortDesc')}>
+        <Segmented
+          aria-label={t('tuning.effort.label')}
+          value={effort}
+          onValueChange={(v) => void window.office.updateStaff(staff.id, { effort: v })}
+          options={effortOptions}
+          size="sm"
+        />
+      </Row>
+      <Row label={t('memory.label')} desc={t(`memory.${memory}.hint` as TKey)}>
+        <Segmented
+          aria-label={t('memory.label')}
+          value={memory}
+          onValueChange={(v) => void window.office.updateStaff(staff.id, { memory: v })}
+          options={MEMORY.map((m) => ({ value: m, label: t(`memory.${m}` as TKey) }))}
+          size="sm"
+        />
+      </Row>
+    </section>
+  )
+}
+
+/**
+ * 고급 · 터미널에서 이어 하기 (시안 resumeSec): 터미널이 무엇인지 한 줄로 풀고, 못 열면 실패 상자(Codex가 없으면 설치 안내).
+ * 이어서 '직원 설정 파일 내보내기'(예전 ⋯ 메뉴)
+ */
+export function ResumeCard({ staff, isHired }: { staff: Staff; isHired: boolean }) {
+  const [error, setError] = useState('')
+  const [isOpening, setIsOpening] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const isBusy = staff.status === 'working' || staff.status === 'waiting' || staff.status === 'netWait'
+  const engine = staff.provider === 'codex' ? 'Codex' : 'Claude Code'
+  const handleResume = async () => {
+    setIsOpening(true)
+    try {
+      const r = await window.office.resumeInTerminal(staff.id)
+      setError(r)
+      if (!r) showToast({ kind: 'ok', title: t('v3tools.resume.opened'), desc: t('v3tools.resume.openedDesc') })
+    } catch {
+      setError(t('staffPanel.resume.error', { engine }))
+    } finally {
+      setIsOpening(false)
+    }
+  }
+  // 설치 안내가 필요한 실패: Codex는 CLI 없음, Claude는 터미널을 못 연 경우(설치·업데이트 문제)
+  const installUrl = error === t('staffPanel.resume.codexMissing') ? CODEX_INSTALL_URL : staff.provider !== 'codex' && error === t('staffPanel.resume.error', { engine }) ? CLAUDE_INSTALL_URL : null
+  const note = !staff.sessionId ? t('v3tools.resume.noSession') : isBusy ? t('staffPanel.resume.busyTitle') : ''
+  const canExport = isHired && Boolean(window.officePack)
+  return (
+    <section aria-label={t('staffPanel.resume.button')} className={PANE}>
+      <h3 className="m-0 flex flex-wrap items-center gap-2 text-base leading-6 font-bold phone:text-lg phone:leading-[26px]">
+        <span className="bg-(--fill) inline-flex h-[22px] items-center rounded-(--r-pill) px-2 text-xs font-semibold phone:h-auto phone:text-base">{t('v2staff.tab.adv')}</span>
+        {t('staffPanel.resume.button')}
+      </h3>
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="m-0 min-w-[180px] flex-1 text-sm leading-[22px] phone:text-base phone:leading-6">{t('v3tools.resume.desc', { engine })}</p>
+        <Button variant="secondary" disabled={!staff.sessionId || isBusy || isOpening} onClick={() => void handleResume()}>
+          <SquareTerminalIcon />
+          {t('staffPanel.resume.button')}
+        </Button>
+      </div>
+      {note && <p className="text-muted-foreground m-0 text-xs leading-[18px] phone:text-base phone:leading-6">{note}</p>}
+      {error && (
+        <FailBox
+          title={t('v3tools.resume.failTitle')}
+          actions={
+            installUrl ? (
+              <Button size="sm" variant="secondary" onClick={() => window.open(installUrl)}>
+                {t('v3tools.resume.install')}
+              </Button>
+            ) : undefined
+          }
+        >
+          {error}
+          {installUrl === CLAUDE_INSTALL_URL && <span className="block">{t('v3tools.resume.claudeNeed')}</span>}
+        </FailBox>
+      )}
+      <p className="text-muted-foreground m-0 text-xs leading-[18px] phone:text-base phone:leading-6">{t('staffPanel.resume.title', { engine })}</p>
+      {canExport && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-(--line) pt-3">
+          <div className="min-w-[180px] flex-1 text-sm leading-5 font-semibold phone:text-base phone:leading-6">
+            {t('v3tools.export.title')}
+            <span className={SETTING_DESC}>{t('v3tools.export.desc')}</span>
+          </div>
+          <Button variant="secondary" onClick={() => setIsExporting(true)}>
+            <UploadIcon />
+            {t('pack.export.button')}
+          </Button>
+        </div>
+      )}
+      {isExporting && <StaffExportDialog open onOpenChange={(v) => !v && setIsExporting(false)} initialId={staff.id} />}
+    </section>
+  )
+}

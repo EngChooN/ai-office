@@ -61,14 +61,11 @@ export default {
   'chat.room.allName': { ko: '전체 방', en: 'All room', ja: '全体ルーム', zh: '全体群' },
 
   // 6. 예약·반복
-  'chat.side.doing': { ko: '지금 하는 일', en: 'Working on now', ja: 'いまの仕事', zh: '正在做' },
   // 데스크톱 왼쪽 방 목록·56px 띠, 머리 2줄
-  'chat.side.collapse': { ko: '방 목록 접기', en: 'Collapse room list', ja: 'ルーム一覧をたたむ', zh: '收起聊天室列表' },
   'chat.side.expand': { ko: '방 목록 펼치기', en: 'Expand room list', ja: 'ルーム一覧を開く', zh: '展开聊天室列表' },
-  'chat.side.pin': { ko: '펼친 채로 고정', en: 'Keep expanded', ja: '開いたまま固定', zh: '保持展开' },
-  'chat.side.unpin': { ko: '고정 풀기', en: 'Unpin', ja: '固定を解除', zh: '取消固定' },
   'chat.side.meetingPending': { ko: '답 기다리는 회의 결정 {count}건', en: '{count} meeting decisions awaiting your answer', ja: '回答待ちの会議の決定 {count}件', zh: '{count} 项会议决定待答复' },
   'chat.side.tipUnread': { ko: '안 읽은 글 {count}', en: '{count} unread', ja: '未読 {count}', zh: '{count} 条未读' },
+  'chat.side.meetingSub': { ko: '회의 열고 결정 확인하기', en: 'Hold meetings, check decisions', ja: '会議を開いて決定を確認', zh: '召开会议并确认决定' },
   'chat.head.total': { ko: '{total}명', en: '{total} people', ja: '{total}人', zh: '{total} 人' },
   'chat.head.working': { ko: '{working}명 일하는 중', en: '{working} working', ja: '{working}人が作業中', zh: '{working} 人工作中' },
   'chat.head.idle': { ko: '지금 일하는 사람 없음', en: 'No one working now', ja: 'いま作業中の人はいません', zh: '目前没有人在工作' },
@@ -111,13 +108,8 @@ export default {
   'chat.reserve.skip': { ko: '건너뛰기', en: 'Skip', ja: 'スキップ', zh: '跳过' },
   'chat.reserve.sentOnce': { ko: '🕘 예약', en: '🕘 Scheduled', ja: '🕘 予約', zh: '🕘 定时' },
   'chat.reserve.sentRepeat': { ko: '🔁 반복', en: '🔁 Repeat', ja: '🔁 繰り返し', zh: '🔁 重复' },
-  'chat.reserve.missedTitle': { ko: '놓친 예약이 있어요', en: 'You have missed scheduled messages', ja: '送れなかった予約があります', zh: '有错过的定时消息' },
-  'chat.reserve.missedBody': {
-    ko: '앱이 꺼져 있는 동안 보내지 못한 예약 {count}건 — 대화방에서 보낼지 골라 주세요',
-    en: "{count} scheduled message(s) weren't sent while the app was off — choose in the chat room whether to send them",
-    ja: 'アプリが閉じている間に送れなかった予約 {count}件 — チャットで送るか選んでください',
-    zh: '应用关闭期间有 {count} 条定时消息未发送 — 请在聊天室选择是否发送',
-  },
+  'chat.reserve.missedTitle': { ko: '예약한 글을 못 보냈어요', en: 'Scheduled messages were not sent', ja: '予約したメッセージを送れませんでした', zh: '定时消息未能发送' },
+  'chat.reserve.missedBody': { ko: '앱이 꺼져 있었어요 · {count}건 — 대화방에서 보낼지 골라 주세요', en: "The app was off · {count} — choose in the chat room whether to send them", ja: 'アプリが閉じていました · {count}件 — チャットで送るか選んでください', zh: '应用当时已关闭 · {count} 条 — 请在聊天室选择是否发送' },
   'chat.reserve.list': { ko: '대화방 예약', en: 'Chat room schedules', ja: 'チャット予約', zh: '聊天室定时' },
   'chat.reserve.listEmpty': { ko: '대화방 입력칸의 ▾ 버튼으로 예약·반복 보내기를 만들 수 있어요.', en: 'Use the ▾ button next to Send in a chat room to schedule or repeat messages.', ja: 'チャット入力欄の ▾ ボタンで予約・繰り返し送信を作れます。', zh: '在聊天室输入框旁的 ▾ 按钮可创建定时或重复发送。' },
 
@@ -145,7 +137,7 @@ export default {
   'chat.plan.closed': { ko: '닫힘', en: 'Closed', ja: '終了', zh: '已关闭' },
   'chat.plan.meta': { ko: '하위 업무 {count}건 · {names}', en: '{count} subtasks · {names}', ja: 'サブタスク {count}件 · {names}', zh: '{count} 个子任务 · {names}' },
   'chat.plan.namesMore': { ko: '{names} 외 {count}명', en: '{names} +{count}', ja: '{names} ほか{count}人', zh: '{names} 等 {count} 人' },
-  'chat.plan.open': { ko: '결재함에서 보기 →', en: 'Open in Inbox →', ja: '承認箱で見る →', zh: '在审批箱查看 →' },
+  'chat.plan.open': { ko: '결재함에서 보기 →', en: 'Open in Inbox →', ja: '決裁箱で見る →', zh: '在审批箱查看 →' },
   'chat.plan.board': { ko: '업무 보드에서 보기 →', en: 'Open the board →', ja: '業務ボードで見る →', zh: '在任务板查看 →' },
   'chat.plan.feedback': { ko: '의견: {text}', en: 'Feedback: {text}', ja: '意見: {text}', zh: '意见: {text}' },
   'approval.processing': { ko: '처리 중…', en: 'Processing…', ja: '処理中…', zh: '处理中…' },
@@ -159,7 +151,6 @@ export default {
   'chat.group.listHeading': { ko: '단체방', en: 'Group rooms', ja: 'グループルーム', zh: '联合群' },
   'chat.group.tag': { ko: '단체방', en: 'Group', ja: 'グループ', zh: '联合群' },
   'chat.group.title': { ko: '{name} 단체방', en: '{name} group room', ja: '{name}グループルーム', zh: '{name}联合群' },
-  'chat.group.new': { ko: '단체방 만들기', en: 'New group room', ja: 'グループルームを作成', zh: '新建联合群' },
   'chat.group.dialogTitle': { ko: '여러 팀·프로젝트 단체방 만들기', en: 'New room for several teams and projects', ja: '複数のチーム・プロジェクトのルームを作成', zh: '新建多团队·项目联合群' },
   'chat.group.dialogHint': {
     ko: '함께 이야기할 팀·프로젝트를 둘 이상 고르세요. 방이 생겨도 직원마다 권한·결재 규칙은 그대로예요.',
@@ -201,10 +192,10 @@ export default {
     zh: '联合群一次最多可向 {max} 人下达指示。这次有 {count} 人，因此未发送。请按团队·项目或人员拆分后重新发送。',
   },
   'chat.group.overBudget': {
-    ko: '토큰 예산을 이미 다 써서 단체방 지시를 보내지 않았어요. 예산을 늘리거나 각 팀·프로젝트 방에서 지시해 주세요.',
-    en: 'The token budget is used up, so the group instruction was not sent. Raise the budget or instruct from each team or project room.',
-    ja: 'トークン予算を使い切ったため、グループルームの指示は送っていません。予算を増やすか、各チーム・プロジェクトのルームから指示してください。',
-    zh: '令牌预算已用完，联合群指示未发送。请提高预算，或在各团队·项目群中下达指示。',
+    ko: '사용량 한도를 다 써서 단체방 지시를 보내지 않았어요. 한도를 늘리거나 각 팀·프로젝트 방에서 따로 지시해 주세요.',
+    en: 'The usage limit is used up, so the group instruction was not sent. Raise the limit or instruct from each team or project room.',
+    ja: '使用量の上限を使い切ったため、グループルームの指示は送っていません。上限を増やすか、各チーム・プロジェクトのルームから指示してください。',
+    zh: '用量上限已用完，联合群指示未发送。请提高上限，或在各团队·项目群中分别下达指示。',
   },
   'chat.group.sameFolderWarn': {
     ko: '주의: {a}와(과) {b}는 다른 팀·프로젝트지만 같은 작업 폴더({cwd})를 써요. 같은 파일을 동시에 고치지 않게 두 사람에게 알렸어요.',
@@ -224,11 +215,10 @@ export default {
     ja: '{name}グループルームには雇用スタッフがいないため、誰にも届けられませんでした。',
     zh: '{name} 联合群没有雇用员工，消息未送达任何人。',
   },
-  'chat.group.summary': { ko: '[{name} 단체방] 새 글 {count}개', en: '[{name} group] {count} new messages', ja: '[{name}グループ] 新着 {count}件', zh: '[{name}联合群] {count} 条新消息' },
   'chat.group.deleted': { ko: '없어진 단체방', en: 'Deleted group room', ja: '削除されたグループルーム', zh: '已删除的联合群' },
   'chat.group.includes': { ko: '함께 있는 팀·프로젝트', en: 'Teams and projects in this room', ja: '参加しているチーム・プロジェクト', zh: '群内的团队·项目' },
   'chat.group.memberOf': { ko: '소속: {groups}', en: 'Member of: {groups}', ja: '所属: {groups}', zh: '所属：{groups}' },
   'chat.group.delete': { ko: '이 단체방 지우기', en: 'Delete this group room', ja: 'このグループルームを削除', zh: '删除此联合群' },
   'chat.group.confirmDelete': { ko: '{name} 단체방을 지울까요? 대화 기록은 남아요.', en: 'Delete the {name} group room? The conversation history stays.', ja: '{name}グループルームを削除しますか？会話の記録は残ります。', zh: '要删除 {name} 联合群吗？聊天记录会保留。' },
-  'chat.group.deleteFailed': { ko: '단체방을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.', en: 'Could not delete the group room. Please try again in a moment.', ja: 'グループルームを削除できませんでした。しばらくしてからもう一度お試しください。', zh: '无法删除联合群，请稍后再试。' },
+  'chat.group.deleteFailed': { ko: '단체방을 지우지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.', en: 'Could not delete the group room. Check your internet connection, then try again.', ja: 'グループルームを削除できませんでした。 インターネット接続を確認してから、もう一度お試しください。', zh: '无法删除联合群。 请检查网络连接后再试。' },
 } satisfies Record<string, Entry>

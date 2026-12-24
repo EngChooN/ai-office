@@ -1,0 +1,194 @@
+[
+  {
+    "p": "today",
+    "w": 1400,
+    "mode": "normal",
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "today",
+    "w": 1400,
+    "mode": "solid",
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "today",
+    "w": 1400,
+    "mode": "contrast-more",
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "today",
+    "w": 390,
+    "mode": "normal",
+    "count": 50,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "today",
+    "w": 390,
+    "mode": "solid",
+    "count": 50,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "today",
+    "w": 390,
+    "mode": "contrast-more",
+    "count": 50,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 1400,
+    "mode": "normal",
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 1400,
+    "mode": "solid",
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 1400,
+    "mode": "contrast-more",
+    "count": 81,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 390,
+    "mode": "normal",
+    "count": 45,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 390,
+    "mode": "solid",
+    "count": 45,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "inbox",
+    "w": 390,
+    "mode": "contrast-more",
+    "count": 45,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 1400,
+    "mode": "normal",
+    "count": 71,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 1400,
+    "mode": "solid",
+    "count": 71,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 1400,
+    "mode": "contrast-more",
+    "count": 71,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 390,
+    "mode": "normal",
+    "count": 37,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 390,
+    "mode": "solid",
+    "count": 37,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "chat",
+    "w": 390,
+    "mode": "contrast-more",
+    "count": 37,
+    "min": 5.73,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 1400,
+    "mode": "normal",
+    "count": 132,
+    "min": 5.09,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 1400,
+    "mode": "solid",
+    "count": 132,
+    "min": 5.09,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 1400,
+    "mode": "contrast-more",
+    "count": 132,
+    "min": 5.09,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 390,
+    "mode": "normal",
+    "count": 121,
+    "min": 5.09,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 390,
+    "mode": "solid",
+    "count": 121,
+    "min": 5.09,
+    "fails": []
+  },
+  {
+    "p": "board",
+    "w": 390,
+    "mode": "contrast-more",
+    "count": 121,
+    "min": 5.09,
+    "fails": []
+  }
+]

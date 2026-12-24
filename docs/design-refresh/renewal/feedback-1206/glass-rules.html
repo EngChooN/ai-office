@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>유리 어디에 쓰나 — 규칙 시안</title>
+<style>
+  :root { --bg:#1b1d23; --card:#262932; --text:#eef0f4; --sub:#a3a8b5; --blue:#80B6FF; --fill:#1765C1;
+    --lg-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13));
+    --lg-edge: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#111317; color:var(--text); font:15px/1.55 -apple-system, "Apple SD Gothic Neo", "Pretendard", sans-serif; padding:32px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:19px; margin:40px 0 12px; }
+  .lead { color:var(--sub); margin:0 0 20px; }
+  .rule { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .box { background:#1d2027; border-radius:18px; padding:18px 20px; }
+  .box h3 { margin:0 0 10px; font-size:17px; }
+  .yes h3 { color:#7ee2a8; } .no h3 { color:#ff9a94; }
+  .box ul { margin:0; padding-left:20px; } .box li { margin:4px 0; }
+  .why { margin-top:14px; color:var(--sub); font-size:14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:22px; }
+  .lab { font-size:13px; color:var(--sub); margin:0 0 6px; }
+  .lab b { color:var(--text); }
+  .stage { position:relative; height:150px; border-radius:16px; overflow:hidden; background:var(--bg); }
+  /* 머리 밑으로 지나가는 내용(말풍선) — 유리 효과가 보이게 */
+  .under { position:absolute; left:0; right:0; top:34px; padding:0 18px; }
+  .bub { display:inline-block; background:#30343e; border-radius:14px; padding:8px 12px; margin:6px 0; max-width:70%; }
+  .bub.img { width:60%; height:46px; background:linear-gradient(90deg,#ff8a4c,#ff4d8d,#7c5cff,#2ec5ff); }
+  .bar { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:10px; padding:14px 16px; }
+  .sp { flex:1; }
+  .ic { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; color:var(--text); font-size:18px; }
+  .blue { color:var(--blue); }
+  .flat { background:transparent; }
+  .solid { background:#30343e; }
+  .gl { background:var(--lg-bg); box-shadow:var(--lg-edge); backdrop-filter:blur(8px) saturate(1.45); -webkit-backdrop-filter:blur(8px) saturate(1.45); }
+  .search { height:40px; border-radius:20px; padding:0 16px; display:flex; align-items:center; gap:8px; color:var(--sub); width:250px; }
+  .pill { height:40px; border-radius:20px; padding:0 18px; display:flex; align-items:center; font-weight:600; }
+  .cardx { position:absolute; inset:14px; background:var(--card); border-radius:16px; padding:14px; }
+  .cardx .t { font-weight:700; margin-bottom:4px; } .cardx .s { color:var(--sub); font-size:13px; margin-bottom:12px; }
+  .btns { display:flex; gap:10px; }
+  .btns div { flex:1; height:40px; border-radius:20px; display:grid; place-items:center; font-weight:600; }
+  .pri { background:var(--fill); color:#fff; } .sec { background:#383c47; color:var(--blue); }
+  .tag { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:8px; margin-left:6px; }
+  .tag.keep { background:#2b3a31; color:#7ee2a8; } .tag.chg { background:#2a3550; color:#9cc4ff; } .tag.x { background:#47302f; color:#ff9a94; }
+  table { width:100%; border-collapse:collapse; background:#1d2027; border-radius:14px; overflow:hidden; font-size:14px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid #2a2e37; vertical-align:top; }
+  th { color:var(--sub); font-weight:600; background:#20232b; }
+</style>
+</head>
+<body>
+<h1>유리는 어디에 쓰나 — 규칙 시안</h1>
+<p class="lead">애플 기준(재질 안내서)을 그대로 따릅니다. <b>유리는 내용 위에 떠 있는 '조작하는 층'에만 씁니다.</b> 내용 안에 있는 버튼에는 쓰지 않습니다.</p>
+
+<div class="rule">
+  <div class="box yes">
+    <h3>✓ 유리를 씀 — 화면 위에 떠 있는 조작 버튼</h3>
+    <ul>
+      <li>화면·방·패널 <b>머리 막대의 버튼과 검색칸</b> (아이콘만 있는 ⋯·✕·사진 버튼도 포함)</li>
+      <li>아래 탭바, PC 왼쪽 메뉴</li>
+      <li>⋯로 여는 메뉴, 펼침 목록</li>
+      <li>머리 바로 밑의 분류 알약(전체·내 차례)</li>
+      <li>사진 창 도구 막대, 떠 있는 입력줄·떠 있는 버튼</li>
+    </ul>
+  </div>
+  <div class="box no">
+    <h3>✕ 유리를 안 씀 — 내용 안에 있는 것</h3>
+    <ul>
+      <li><b>카드 안 버튼</b> (확인했어요·수정 요청·승인 등)</li>
+      <li>카드, 말풍선, 목록 줄, 설정 칸</li>
+      <li>확인 창 안의 '취소·확인' 버튼</li>
+      <li>머리 가운데 검은 알림 알약 (애플처럼 검정 유지)</li>
+    </ul>
+  </div>
+</div>
+<p class="why">이유: 유리는 '이건 내용이 아니라 누르는 도구'라는 표시입니다. 내용 안까지 쓰면 무엇이 도구인지 헷갈리고, 화면이 번쩍거려 글이 덜 읽힙니다(애플 안내서: "내용 층에는 유리를 쓰지 마세요", "아껴 쓰세요").</p>
+
+<h2>보내 주신 화면 3곳에 적용하면</h2>
+
+<div class="pair">
+  <div><p class="lab"><b>① 대화방 머리 (PC)</b> — 지금</p>
+    <div class="stage"><div class="under"><div class="bub">폰 배치안 작업 시작했어요.</div><br><div class="bub img"></div></div>
+      <div class="bar"><div class="ic flat">🖼</div><div class="search solid">🔍 방에서 검색</div><div class="sp"></div><div class="ic flat">⋯</div></div></div></div>
+  <div><p class="lab"><b>① 대화방 머리 (PC)</b> — 규칙 적용 <span class="tag chg">유리로 바꿈</span></p>
+    <div class="stage"><div class="under"><div class="bub">폰 배치안 작업 시작했어요.</div><br><div class="bub img"></div></div>
+      <div class="bar"><div class="ic gl">🖼</div><div class="search gl">🔍 방에서 검색</div><div class="sp"></div><div class="ic gl">⋯</div></div></div></div>
+</div>
+
+<div class="pair">
+  <div><p class="lab"><b>② 직원 패널 머리</b> — 지금</p>
+    <div class="stage"><div class="under"><div class="bub">지금 하는 일: 시안 검수</div><br><div class="bub img"></div></div>
+      <div class="bar"><div class="sp"></div><div class="pill solid blue">일 시키기</div><div class="ic flat">⋯</div><div class="ic flat blue">✕</div></div></div></div>
+  <div><p class="lab"><b>② 직원 패널 머리</b> — 규칙 적용 <span class="tag chg">유리로 바꿈</span></p>
+    <div class="stage"><div class="under"><div class="bub">지금 하는 일: 시안 검수</div><br><div class="bub img"></div></div>
+      <div class="bar"><div class="sp"></div><div class="pill gl blue">일 시키기</div><div class="ic gl">⋯</div><div class="ic gl">✕</div></div></div></div>
+</div>
+
+<div class="pair">
+  <div><p class="lab"><b>③ 완료 보고 카드 버튼</b> — 지금</p>
+    <div class="stage"><div class="cardx"><div class="t">시안 검수 끝났어요</div><div class="s">이디자 · 결과물 2개</div>
+      <div class="btns"><div class="pri">확인했어요</div><div class="sec">수정 요청</div></div></div></div></div>
+  <div><p class="lab"><b>③ 완료 보고 카드 버튼</b> — 규칙 적용 <span class="tag keep">그대로 둠</span></p>
+    <div class="stage"><div class="cardx"><div class="t">시안 검수 끝났어요</div><div class="s">이디자 · 결과물 2개</div>
+      <div class="btns"><div class="pri">확인했어요</div><div class="sec">수정 요청</div></div></div></div>
+    <p class="why" style="margin-top:6px">카드 안 버튼은 내용의 일부라 유리를 쓰지 않습니다. 애플 메시지·메일도 내용 안 버튼은 평평합니다.</p></div>
+</div>
+
+<h2>한 줄로 정리</h2>
+<table>
+  <tr><th>질문</th><th>예 → 유리</th><th>아니오 → 평평한 색</th></tr>
+  <tr><td>스크롤하면 내용이 그 밑으로 지나가나? (화면 위에 고정돼 떠 있나?)</td><td>머리 버튼, 탭바, 입력줄, 도구 막대</td><td>카드, 목록, 본문 버튼</td></tr>
+  <tr><td>눌러서 잠깐 떴다 사라지는 판인가?</td><td>⋯ 메뉴, 펼침 목록</td><td>확인 창 안의 버튼</td></tr>
+</table>
+</body>
+</html>

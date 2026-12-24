@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>UX 10건 시안 · A부 (1·2·3·8)</title>
+<style>
+  :root {
+    --bg: #f3f5f9; --surface: #fff; --surface-2: #eef1f6; --line: #e2e6ee; --text: #1c2333; --muted: #6b7486;
+    --primary: #0a64d6; --sel: #e6f0fd; --fill: #f0f3f8; --wait: #b4690e; --wait-bg: #fff3dd; --err: #d6433b; --ok: #1f9d55;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 32px 60px; font: 14px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--text); background: var(--bg); }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .lead { margin: 0 0 28px; color: var(--muted); font-size: 13px; }
+  section { margin-bottom: 44px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  h2 .no { display: inline-block; min-width: 26px; height: 26px; margin-right: 8px; border-radius: 13px; background: var(--primary); color: #fff; font-size: 13px; line-height: 26px; text-align: center; }
+  .desc { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .col > .tag { display: inline-block; margin-bottom: 8px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .col.now > .tag { background: #fde8e6; color: var(--err); }
+  .col.after > .tag { background: #e3f4ea; color: var(--ok); }
+  .note { margin: 8px 0 0; padding: 0 0 0 16px; color: var(--muted); font-size: 12.5px; }
+  .note li { margin: 2px 0; }
+  .note b { color: var(--text); }
+
+  /* 앱 창 흉내: 맨 위 44px 끌기 줄 + 왼쪽 메뉴판 176 + 본문 */
+  .win { position: relative; height: 380px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #e9edf4; box-shadow: 0 10px 30px rgba(20,30,60,.08); }
+  .bar { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; }
+  .bar .lights { position: absolute; left: 12px; top: 16px; display: flex; gap: 6px; }
+  .bar .lights i { width: 12px; height: 12px; border-radius: 50%; background: #f45b57; }
+  .bar .lights i:nth-child(2) { background: #f9bd2e; } .bar .lights i:nth-child(3) { background: #3dc54b; }
+  .island { padding: 4px 14px; border-radius: 999px; background: var(--surface); font-size: 11px; color: var(--muted); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .body { position: absolute; inset: 44px 0 0; display: flex; gap: 10px; padding: 0 10px 10px 10px; }
+  .side { display: flex; flex-direction: column; width: 150px; padding: 10px 8px 8px; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 12px; }
+  .side .brand { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 800; }
+  .side .brand i { display: inline-block; width: 22px; height: 22px; border-radius: 7px; background: var(--primary); color: #fff; font-style: normal; font-size: 10px; line-height: 22px; text-align: center; }
+  .side .item { padding: 5px 8px; border-radius: 8px; color: var(--text); }
+  .side .item.on { background: var(--sel); color: var(--primary); font-weight: 700; }
+  .side .spacer { flex: 1; }
+  .side .foot { border-top: 1px solid var(--line); padding-top: 6px; }
+  .side .toggle { display: flex; align-items: center; gap: 6px; padding: 4px 8px; color: var(--muted); font-size: 11px; }
+  .side .toggle i { width: 22px; height: 12px; border-radius: 6px; background: #cfd6e2; }
+  .q { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; color: var(--primary); font-weight: 800; font-size: 12px; }
+  .main { position: relative; flex: 1; display: flex; gap: 10px; min-width: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.06); overflow: hidden; }
+  .pane.list { width: 168px; flex: none; }
+  .pane.room { flex: 1; }
+  .phead { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; font-weight: 700; font-size: 13px; }
+  .phead .plus { margin-left: auto; color: var(--primary); font-size: 11px; font-weight: 700; }
+  .pdesc { padding: 0 12px 6px; color: var(--muted); font-size: 10.5px; line-height: 1.35; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 11.5px; }
+  .row.on { background: var(--sel); }
+  .row .av { width: 24px; height: 24px; border-radius: 50%; background: #dfe6f1; flex: none; }
+  .row .av.icon { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); color: var(--primary); font-size: 12px; }
+  .row .txt { min-width: 0; }
+  .row .txt b { display: block; font-size: 11.5px; }
+  .row .txt span { display: block; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sep { height: 1px; margin: 4px 12px; background: var(--line); }
+  .ghead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .ghead .ico { width: 28px; height: 28px; border-radius: 50%; background: var(--sel); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; }
+  .ghead b { display: block; font-size: 12.5px; }
+  .ghead span { color: var(--muted); font-size: 10px; }
+  .ghead .acts { margin-left: auto; display: flex; gap: 4px; flex: none; }
+  .ghead .acts .btn { height: 22px; padding: 0 7px; font-size: 10px; }
+  .ghead > div:nth-child(2) { min-width: 0; flex: 1; }
+  .ghead b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .btn.pri { background: var(--primary); color: #fff; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); }
+  .msgs { flex: 1; padding: 10px 12px; }
+  .bub { max-width: 70%; margin: 0 0 6px; padding: 6px 10px; border-radius: 12px; background: var(--fill); font-size: 11px; }
+  .bub.me { margin-left: auto; background: var(--sel); }
+  .composer { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; }
+  .composer .circle { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--fill); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+  .composer .circle.send { background: var(--primary); color: #fff; }
+  .composer .field { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; padding: 0 4px 0 12px; border-radius: 16px; background: var(--fill); color: var(--muted); font-size: 11px; }
+  .composer .field .ph { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 10.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .chip.ghosty { background: transparent; box-shadow: none; color: #b7bfcd; border: 1px dashed #d2d8e3; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fill); font-size: 11px; }
+  .seg span { padding: 4px 10px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+  .seg span.on { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+  .callout { position: absolute; padding: 3px 8px; border-radius: 6px; background: #fff7f6; border: 1px solid #f3b6b2; color: var(--err); font-size: 10.5px; font-weight: 700; z-index: 5; white-space: nowrap; }
+  .callout.ok { background: #effaf3; border-color: #a9dcbd; color: var(--ok); }
+  .ring { position: absolute; border: 2px solid var(--err); border-radius: 10px; pointer-events: none; z-index: 4; }
+  .ring.ok { border-color: var(--ok); }
+  .dragband { position: absolute; left: 0; right: 0; top: 0; height: 44px; background: repeating-linear-gradient(135deg, rgba(214,67,59,.12) 0 8px, rgba(214,67,59,.03) 8px 16px); border-bottom: 2px dashed rgba(214,67,59,.6); z-index: 3; pointer-events: none; }
+  .dragband em { position: absolute; left: 110px; top: 4px; font-style: normal; font-size: 10.5px; color: var(--err); font-weight: 700; }
+  /* 도움말 서랍 */
+  .shade { position: absolute; inset: 0; background: rgba(10,15,30,.28); z-index: 2; }
+  .drawer { position: absolute; right: 0; top: 0; bottom: 0; width: 200px; padding: 12px; background: var(--surface); box-shadow: -8px 0 30px rgba(20,30,60,.18); z-index: 4; font-size: 11px; }
+  .drawer .dh { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; font-size: 14px; font-weight: 700; }
+  .drawer .x { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--fill); font-weight: 700; }
+  .drawer .here { margin: 10px 0; padding: 8px; border-radius: 8px; background: var(--surface-2); font-size: 10.5px; color: var(--muted); }
+  .drawer .here b { display: block; color: var(--text); margin-bottom: 2px; }
+  .drawer .li { padding: 6px 6px; border-radius: 6px; }
+  .drawer .li small { display: block; color: var(--muted); font-size: 10px; }
+  .staffpanel { position: absolute; right: 0; top: 0; bottom: 0; width: 230px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); border-radius: 14px 0 0 14px; box-shadow: -8px 0 30px rgba(20,30,60,.12); }
+  .staffpanel .sp-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .staffpanel .sp-head .av { width: 28px; height: 28px; border-radius: 50%; background: #ffd9b3; }
+  .staffpanel .sp-head span { display: block; color: var(--muted); font-size: 10px; }
+  .status { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+  .status.work { background: #e6f7ee; color: var(--ok); }
+  .status.rest { background: var(--fill); color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 72px 1fr 1fr 1fr; gap: 0; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 11.5px; background: var(--surface); }
+  .kv > div { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .kv > div:nth-child(-n+4) { background: var(--surface-2); font-weight: 700; }
+  .kv > div:nth-last-child(-n+4) { border-bottom: 0; }
+  .kv .bad { color: var(--err); }
+  .kv .good { color: var(--ok); font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>UX 개선 시안 · A부 — 대화 오가기 · 도움말 · 입력창 통일</h1>
+<p class="lead">대표 피드백 1·2·3·8번. 왼쪽 "지금"은 현재 코드 그대로, 오른쪽 "바꾼 뒤"는 추천안. 실제 앱 비율만 흉내 낸 단순 목업(라이트 기본).</p>
+
+<!-- ───────────────────────────── 1 ───────────────────────────── -->
+<section>
+  <h2><span class="no">1</span>단체방 ↔ 빠른 대화 오가는 길이 양쪽에서 다르다</h2>
+  <p class="desc">단체방에서는 왼쪽 방 목록 안 "빠른 대화" 줄(방처럼 생김)로 가고, 빠른 대화에서는 오른쪽 위 머리 버튼 "단체방"(동작 버튼처럼 생김)으로 돌아온다. 자리도 모양도 달라 되돌아가는 길을 못 찾는다.</p>
+  <div class="pair">
+    <div class="col now"><span class="tag">지금</span>
+      <div class="win">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item">사무실</div><div class="item on">단체방</div><div class="item">회의</div><div class="item">결재함</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main">
+            <div class="pane list">
+              <div class="phead">방 목록 <span style="color:var(--muted);font-weight:500">4</span><span class="plus">＋ 새 방</span></div>
+              <div class="pdesc">여러 직원이 함께 있는 방이에요. 팀·프로젝트마다 저절로 생기고…</div>
+              <div class="row"><span class="av icon">▣</span><div class="txt"><b>회의실</b><span>회의 열고 결정 확인하기</span></div></div>
+              <div class="row" style="position:relative"><span class="av icon">✦</span><div class="txt"><b>빠른 대화</b><span>임시 직원과 1:1로 가볍게 묻기</span></div></div>
+              <div class="sep"></div>
+              <div class="row on"><span class="av"></span><div class="txt"><b>전체 방</b><span>백서버: 배포 끝났어요 · 14:02</span></div></div>
+              <div class="row"><span class="av"></span><div class="txt"><b>디자인 팀</b><span>채컬러: 시안 올렸어요 · 11:20</span></div></div>
+            </div>
+            <div class="pane room">
+              <div class="ghead"><span class="ico">👥</span><div><b>전체 방</b><span>직원 4명 · 대표</span></div><div class="acts"><span class="btn">🖼 모음</span><span class="btn">🔍 방에서 검색</span></div></div>
+              <div class="msgs"><div class="bub">배포 끝났어요. 결과 보고 올립니다.</div><div class="bub me">고마워요, 다음은 QA 부탁해요</div></div>
+              <div class="composer"><span class="circle">＋</span><div class="field"><span class="ph">방에 메시지 보내기…</span><span class="chip">끝나면 전달 ▾</span></div><span class="circle send">➤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ring" style="left:170px;top:150px;width:166px;height:34px"></div>
+        <div class="callout" style="left:172px;top:118px">가는 길: 목록 안 "방 같은 줄"</div>
+      </div>
+      <div class="win" style="margin-top:12px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item">사무실</div><div class="item on">단체방</div><div class="item">회의</div><div class="item">결재함</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main" style="flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px;padding:4px 6px 0">
+              <div style="flex:1"><b style="font-size:16px">빠른 대화</b><div style="color:var(--muted);font-size:10.5px">임시 직원과 1:1로 가볍게 묻기</div></div>
+              <span class="btn ghost" style="position:relative">💬 단체방</span><span class="btn pri">＋ 새 빠른 대화</span>
+            </div>
+            <div style="display:flex;gap:10px;flex:1;min-height:0">
+              <div class="pane list"><div style="padding:10px 12px 4px"><span class="seg"><span class="on">열린 대화 2</span><span>닫힌 1</span></span></div><div class="row on"><span class="av"></span><div class="txt"><b>로고 문구 다듬기</b><span>Claude · 14:10</span></div></div><div class="row"><span class="av"></span><div class="txt"><b>SQL 한 줄 질문</b><span>Codex · 어제</span></div></div></div>
+              <div class="pane room"><div class="msgs"><div class="bub me">로고 문구 세 가지만 뽑아 줘</div><div class="bub">1. 일을 맡기면 끝까지 …</div></div><div class="composer"><span class="circle">＋</span><div class="field"><span class="ph">편하게 물어보세요</span></div><span class="circle send">➤</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="ring" style="left:396px;top:46px;width:74px;height:32px"></div>
+        <div class="callout" style="left:260px;top:84px">돌아오는 길: 머리 오른쪽 "동작 버튼"</div>
+      </div>
+      <ul class="note">
+        <li>단체방 → 빠른 대화: <b>ChatRoomList.tsx:147</b> ShortcutRow(목록 위 줄) · 접은 띠는 <b>ChatRoomRail.tsx:131</b> 칸</li>
+        <li>빠른 대화 → 단체방: <b>QuickChatPage.tsx:72</b> 머리 보조 버튼 <code>openRoomsTab</code></li>
+        <li>왼쪽 메뉴판에는 "단체방"만 있고 빠른 대화 항목이 없다 (<b>nav.ts:31</b>) — 빠른 대화는 메뉴에서 안 보인다</li>
+      </ul>
+    </div>
+
+    <div class="col after"><span class="tag">바꾼 뒤 (추천 A) — 양쪽 같은 자리에 같은 전환 탭</span>
+      <div class="win">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item">사무실</div><div class="item on">대화</div><div class="item">회의</div><div class="item">결재함</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main">
+            <div class="pane list">
+              <div style="padding:10px 10px 6px;position:relative"><span class="seg" style="width:100%;justify-content:stretch"><span class="on" style="flex:1;text-align:center">단체방</span><span style="flex:1;text-align:center">빠른 대화</span></span></div>
+              <div class="phead" style="padding-top:2px">방 목록 <span style="color:var(--muted);font-weight:500">4</span><span class="plus">＋ 새 방</span></div>
+              <div class="row"><span class="av icon">▣</span><div class="txt"><b>회의실</b><span>회의 열고 결정 확인하기</span></div></div>
+              <div class="sep"></div>
+              <div class="row on"><span class="av"></span><div class="txt"><b>전체 방</b><span>백서버: 배포 끝났어요 · 14:02</span></div></div>
+              <div class="row"><span class="av"></span><div class="txt"><b>디자인 팀</b><span>채컬러: 시안 올렸어요 · 11:20</span></div></div>
+            </div>
+            <div class="pane room">
+              <div class="ghead"><span class="ico">👥</span><div><b>전체 방</b><span>직원 4명 · 대표</span></div><div class="acts"><span class="btn">🖼 모음</span><span class="btn">🔍 방에서 검색</span></div></div>
+              <div class="msgs"><div class="bub">배포 끝났어요. 결과 보고 올립니다.</div><div class="bub me">고마워요, 다음은 QA 부탁해요</div></div>
+              <div class="composer"><span class="circle">＋</span><div class="field"><span class="ph">방에 메시지 보내기…</span></div><span class="circle send">➤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ring ok" style="left:168px;top:50px;width:170px;height:34px"></div>
+        <div class="callout ok" style="left:172px;top:88px">목록 맨 위 전환 탭 (양쪽 공통)</div>
+      </div>
+      <div class="win" style="margin-top:12px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item">사무실</div><div class="item on">대화</div><div class="item">회의</div><div class="item">결재함</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main">
+            <div class="pane list">
+              <div style="padding:10px 10px 6px"><span class="seg" style="width:100%;justify-content:stretch"><span style="flex:1;text-align:center">단체방</span><span class="on" style="flex:1;text-align:center">빠른 대화</span></span></div>
+              <div class="phead" style="padding-top:2px">열린 대화 <span style="color:var(--muted);font-weight:500">2</span><span class="plus">＋ 새 대화</span></div>
+              <div class="row on"><span class="av"></span><div class="txt"><b>로고 문구 다듬기</b><span>Claude · 14:10</span></div></div>
+              <div class="row"><span class="av"></span><div class="txt"><b>SQL 한 줄 질문</b><span>Codex · 어제</span></div></div>
+              <div class="sep"></div>
+              <div class="row"><div class="txt"><span>닫힌 대화 1 ›</span></div></div>
+            </div>
+            <div class="pane room">
+              <div class="ghead"><span class="ico">✦</span><div><b>로고 문구 다듬기</b><span>임시 직원 · Claude</span></div><div class="acts"><span class="btn">업무로 만들기</span></div></div>
+              <div class="msgs"><div class="bub me">로고 문구 세 가지만 뽑아 줘</div><div class="bub">1. 일을 맡기면 끝까지 …</div></div>
+              <div class="composer"><span class="circle">＋</span><div class="field"><span class="ph">편하게 물어보세요</span></div><span class="circle send">➤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ring ok" style="left:168px;top:50px;width:170px;height:34px"></div>
+        <div class="callout ok" style="left:172px;top:88px">같은 탭이 그대로 — 눌러서 돌아간다</div>
+      </div>
+      <ul class="note">
+        <li><b>A(추천)</b> 왼쪽 목록 칸 맨 위에 "단체방 | 빠른 대화" 분할 탭을 두 화면 공통으로. 빠른 대화 머리의 "단체방" 버튼과 방 목록의 "빠른 대화" 줄은 없앤다. 접은 띠(88px)는 맨 위 두 아이콘 칸을 같은 탭 역할로 유지. 메뉴판 이름은 "단체방" → "대화".</li>
+        <li><b>B(차선)</b> 지금 구조 유지하되 빠른 대화 목록 맨 위에도 "💬 단체방" 줄(ShortcutRow와 같은 모양)을 두고 머리 버튼은 뺀다 — 양쪽 다 "목록 맨 위 줄"로 통일.</li>
+        <li>바꿀 파일: ChatRoomList.tsx, ChatRoomRail.tsx, QuickChatPage.tsx(머리·QuickList), chatView.ts(탭 전환은 그대로), nav.ts·i18n(nav.chat 문구), talkKit.tsx(ShortcutIcon)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── 2 ───────────────────────────── -->
+<section>
+  <h2><span class="no">2</span>도움말 버튼이 눈에 안 띈다</h2>
+  <p class="desc">PC는 왼쪽 메뉴판 맨 아래, "업무 모드" 스위치 옆 지름 28~32px "?" 동그라미 하나. 글자 없고 회색 테두리라 장식처럼 보인다. 폰은 "더보기" 시트 맨 아래에 숨어 있다.</p>
+  <div class="pair">
+    <div class="col now"><span class="tag">지금</span>
+      <div class="win" style="height:300px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item" style="background:var(--fill);color:var(--muted)">🔍 찾기</div><div class="item on">사무실</div><div class="item">단체방</div><div class="item">회의</div><div class="item">결재함</div><div class="item">설정</div><div class="spacer"></div>
+            <div style="margin:4px 2px;padding:8px;border-radius:10px;background:rgba(10,100,214,.07);font-size:10px"><b>AI Office 어떠세요?</b><div style="display:flex;gap:4px;margin-top:4px"><span class="btn" style="height:20px;font-size:9.5px;background:#fff">의견</span><span class="btn" style="height:20px;font-size:9.5px;background:#fff">후원</span></div></div>
+            <div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main"><div class="pane room" style="background:#dfe8f3"></div></div>
+        </div>
+        <div class="ring" style="left:128px;top:252px;width:34px;height:34px"></div>
+        <div class="callout" style="left:170px;top:258px">? 하나 · 28px · 글자 없음 · 카드 밑</div>
+      </div>
+      <ul class="note">
+        <li><b>Sidebar.tsx:312–316</b> WorkModeRow 옆 <code>&lt;HelpButton className="size-8 max-[1399px]:size-7"&gt;</code></li>
+        <li><b>HelpMenu.tsx:31–41</b> 버튼 본체: <code>size-[26px] rounded-full border</code> "?" 글자 하나, 라벨 없음</li>
+        <li>바로 위 "AI Office 어떠세요?" 카드(Sidebar.tsx:295)가 더 크고 색이 있어 시선을 가져간다</li>
+      </ul>
+    </div>
+    <div class="col after"><span class="tag">바꾼 뒤 (추천 A) — 메뉴 줄처럼 "도움말" 글자 + 창 위 줄에도</span>
+      <div class="win" style="height:300px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span>
+          <span class="btn ghost" style="position:absolute;right:12px;top:9px;height:26px;background:#fff">? 도움말</span>
+        </div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item" style="background:var(--fill);color:var(--muted)">🔍 찾기</div><div class="item on">사무실</div><div class="item">단체방</div><div class="item">회의</div><div class="item">결재함</div><div class="item">설정</div><div class="spacer"></div>
+            <div class="foot">
+              <div class="item" style="display:flex;align-items:center;gap:6px;color:var(--primary);font-weight:700"><span class="q" style="width:18px;height:18px;font-size:10px">?</span> 도움말 <span style="margin-left:auto;color:var(--muted);font-weight:500;font-size:10px">⌘/</span></div>
+              <div class="toggle"><i></i> 업무 모드</div>
+              <div style="display:flex;gap:8px;padding:2px 8px;color:var(--muted);font-size:10px"><span>의견</span><span>후원</span></div>
+            </div></div>
+          <div class="main"><div class="pane room" style="background:#dfe8f3"></div></div>
+        </div>
+        <div class="ring ok" style="left:16px;top:222px;width:146px;height:26px"></div>
+        <div class="callout ok" style="left:170px;top:226px">메뉴 항목과 같은 줄 · 글자 · 단축키</div>
+        <div class="ring ok" style="left:462px;top:6px;width:72px;height:32px"></div>
+        <div class="callout ok" style="left:330px;top:46px">창 위 줄 오른쪽 끝, 어느 화면이든 같은 자리</div>
+      </div>
+      <ul class="note">
+        <li><b>A(추천)</b> 메뉴판 아래 묶음 첫 줄을 "? 도움말" 글자 줄(메뉴 항목과 같은 높이·글꼴, 파란 글자)로, 단축키 ⌘/ 표시. 의견·후원 카드는 글자 링크 두 개로 줄여 도움말이 가장 위에 오게.</li>
+        <li><b>B(병행)</b> 창 맨 위 44px 줄 오른쪽 끝에 "? 도움말" 알약(no-drag). 직원 패널이 열려도 가려지지 않는 고정 자리. 폰은 위 막대 오른쪽 아이콘 묶음에 ?를 넣는다.</li>
+        <li>바꿀 파일: Sidebar.tsx(아래 묶음 순서·FeedbackDonateCard 축소), HelpMenu.tsx(HelpButton에 글자 변형 prop), App.tsx(DesktopShell 44px 줄), PhoneShell.tsx(PhoneTopBar), index.css(.help-button)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── 3 ───────────────────────────── -->
+<section>
+  <h2><span class="no">3</span>도움말 닫기(X)를 눌러도 안 닫힌다 — 창 끌기 영역에 가려서</h2>
+  <p class="desc">서랍이 창 맨 위(top:0)부터 시작해 제목 줄과 X 버튼이 창 맨 위 44px "끌기 줄"(-webkit-app-region: drag) 위에 놓인다. Electron은 끌기 영역을 사각형으로 OS에 넘기므로 그 위에 그린 버튼이라도 no-drag가 아니면 클릭이 창 끌기로 먹힌다. X(36px, y 16~52)의 위 28px이 끌기 영역이라 아래 8px만 눌러진다.</p>
+  <div class="pair">
+    <div class="col now"><span class="tag">지금</span>
+      <div class="win" style="height:320px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item on">사무실</div><div class="item">단체방</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main"><div class="pane room" style="background:#dfe8f3"></div></div>
+        </div>
+        <div class="shade"></div>
+        <div class="drawer">
+          <div class="dh">도움말 <span class="x">✕</span></div>
+          <div class="here"><b>지금 화면 · 사무실</b>직원들이 일하는 모습을 보는 곳이에요…</div>
+          <div class="li">💬 업무 연습 <small>1분</small></div>
+          <div class="li">🧭 화면 둘러보기 <small>나머지 화면 · 17곳</small></div>
+          <div class="li">💡 처음 힌트 다시 보기</div>
+        </div>
+        <div class="dragband"><em>창 끌기 영역 44px (App.tsx:139) — 여기 눌리면 "창 끌기"</em></div>
+        <div class="ring" style="right:8px;top:12px;width:38px;height:38px"></div>
+        <div class="callout" style="right:52px;top:56px">X의 위 ¾이 끌기 영역 → 눌러도 안 닫힘</div>
+      </div>
+      <ul class="note">
+        <li><b>App.tsx:139</b> <code>&lt;div class="h-11 [-webkit-app-region:drag]"&gt;</code> 창 맨 위 44px 전부 끌기</li>
+        <li><b>HelpMenu.tsx:110</b> 서랍 <code>absolute top-0 right-0 … p-4</code> → 제목 줄·X가 y 16~52px에 그려진다 (no-drag 없음)</li>
+        <li><b>HelpMenu.tsx:115</b> X는 <code>Button size="icon" … glass-field size-9</code> — 유리 동그라미라 "영역이 이상해" 보이고, 실제 눌리는 곳은 아래 8px뿐</li>
+        <li>같은 이유로 바깥 어두운 곳을 눌러 닫기(HelpMenu.tsx:99 onPointerDown)도 맨 위 44px 띠에서는 안 된다. 참고: Sidebar의 ? 버튼은 <code>[-webkit-app-region:no-drag]</code>를 직접 달아 피해 갔다(HelpMenu.tsx:38)</li>
+      </ul>
+    </div>
+    <div class="col after"><span class="tag">바꾼 뒤 (추천) — 서랍을 44px 아래서 시작 + no-drag</span>
+      <div class="win" style="height:320px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 3 · 일하는 중 1</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item on">사무실</div><div class="item">단체방</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main"><div class="pane room" style="background:#dfe8f3"></div></div>
+        </div>
+        <div class="shade" style="top:44px"></div>
+        <div class="drawer" style="top:52px;bottom:10px;right:10px;border-radius:14px">
+          <div class="dh">도움말 <span class="x" style="background:transparent">✕</span></div>
+          <div class="here"><b>지금 화면 · 사무실</b>직원들이 일하는 모습을 보는 곳이에요…</div>
+          <div class="li">💬 업무 연습 <small>1분</small></div>
+          <div class="li">🧭 화면 둘러보기 <small>나머지 화면 · 17곳</small></div>
+          <div class="li">💡 처음 힌트 다시 보기</div>
+        </div>
+        <div class="ring ok" style="right:16px;top:60px;width:38px;height:38px"></div>
+        <div class="callout ok" style="right:60px;top:100px">끌기 줄 밖 · 평면 X · 전체가 눌린다</div>
+        <div class="callout ok" style="left:150px;top:10px">위 44px 줄은 그대로 창 끌기</div>
+      </div>
+      <ul class="note">
+        <li><b>고침 1(필수)</b> HelpMenu.tsx:110 서랍에 PC는 <code>top-11</code>(44px) + <code>[-webkit-app-region:no-drag]</code>, 덮개(99줄)도 no-drag. 다른 떠 있는 판(직원 패널 등)과 같이 창 위 줄 아래에서 시작하고 모서리 둥글게.</li>
+        <li><b>고침 2</b> X를 <code>glass-field</code> 유리 동그라미 대신 평면 ghost(size-9)로 — 다른 서랍·창의 닫기와 같은 모양. 폰은 지금처럼 아래 시트라 영향 없음.</li>
+        <li><b>확인법</b> 서랍 열고 X의 위쪽 절반을 누르면 창이 끌리는지 → 고친 뒤엔 어디를 눌러도 닫혀야 함. 동시에 Esc·바깥 누르기 유지.</li>
+        <li>바꿀 파일: HelpMenu.tsx(서랍 위치·no-drag·X 모양), 필요하면 index.css(.mo-drawer 시작 위치)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── 8 ───────────────────────────── -->
+<section>
+  <h2><span class="no">8</span>단체방 입력창과 직원 패널 입력창이 따로 논다</h2>
+  <p class="desc">같은 뜻의 단추가 단체방은 "끝나면 전달 ▾"(직원이 쉬고 있어도 항상 보임), 직원 패널은 "끝나면 보내기 ▾"(일하는 중일 때만), 빠른 대화는 아예 없음. 문구·보이는 조건·메뉴 항목이 셋 다 다르다.</p>
+  <div class="pair">
+    <div class="col now"><span class="tag">지금</span>
+      <div class="win" style="height:330px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 4</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item">사무실</div><div class="item on">단체방</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main">
+            <div class="pane room" style="margin-right:220px">
+              <div class="ghead"><span class="ico">👥</span><div><b>디자인 팀</b><span>팀 · 리더 채컬러 · 대표</span> <span class="status rest">모두 쉬는 중</span></div></div>
+              <div class="msgs"><div class="bub">시안 올렸어요.</div></div>
+              <div class="composer" style="position:relative"><span class="circle">＋</span><div class="field"><span class="ph">방에 메시지 보내기…</span><span class="chip">끝나면 전달 ▾</span></div><span class="circle send">➤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="staffpanel">
+          <div class="sp-head"><span class="av"></span><div><b>백서버</b><span>백엔드 · 일하는 중 <span class="status work">● 배포 중</span></span></div></div>
+          <div class="msgs"><div class="bub me">배포 끝나면 알려 줘</div><div class="bub">네, 진행 중이에요</div></div>
+          <div class="composer" style="position:relative"><span class="circle">＋</span><div class="field"><span class="ph">백서버에게 지시…</span><span class="chip">끝나면 보내기 ▾</span></div><span class="circle send">➤</span></div>
+        </div>
+        <div class="ring" style="left:234px;top:278px;width:84px;height:28px"></div>
+        <div class="callout" style="left:170px;top:244px">쉬는 중인데도 항상 "끝나면 전달 ▾"</div>
+        <div class="ring" style="left:452px;top:278px;width:84px;height:28px"></div>
+        <div class="callout" style="left:380px;top:244px">여긴 "끝나면 보내기 ▾"</div>
+      </div>
+      <div class="kv">
+        <div></div><div>단체방 (ChatPage)</div><div>직원 패널 (StaffPanel)</div><div>빠른 대화 (QuickChatPage)</div>
+        <div>단추 문구</div><div class="bad">끝나면 전달 / 지금 전달</div><div class="bad">끝나면 보내기 / 지금 끼어들기</div><div>없음</div>
+        <div>보이는 조건</div><div class="bad">항상 (쉬는 중에도)</div><div>일하는 중일 때만</div><div>—</div>
+        <div>메뉴 항목</div><div>지금·끝나면·─·예약…</div><div>끝나면·지금 (예약 없음)</div><div>—</div>
+        <div>보내기 라벨</div><div>보내기</div><div>보내기 / 지금 끼어들기</div><div>보내기</div>
+      </div>
+      <ul class="note">
+        <li><b>ChatPage.tsx:1310–1321</b> 전달 방식 단추가 조건 없이 늘 그려진다 (<code>MODE_LABEL</code> 969줄 → i18n talk.mode.wait "끝나면 전달"). 받는 사람이 일하는 중인지 판단(<code>busy</code>, 1152줄)은 입력칸 위 안내 줄에만 쓴다</li>
+        <li><b>StaffPanel.tsx:1206–1241</b> <code>{isBusy && &lt;PopMenu …&gt;}</code> — 일하는 중일 때만, 문구는 v2staff.composer.after "끝나면 보내기"</li>
+        <li><b>QuickChatPage.tsx:532–584</b> 단추 없음(항상 wait로 보냄) — 이건 맞다</li>
+      </ul>
+    </div>
+    <div class="col after"><span class="tag">바꾼 뒤 (추천) — 입력줄 한 벌 공용 · 문구 "끝나면 전달" 통일 · 일하는 중일 때만</span>
+      <div class="win" style="height:330px">
+        <div class="bar"><div class="lights"><i></i><i></i><i></i></div><span class="island">쉬는 중 4</span></div>
+        <div class="body">
+          <div class="side"><div class="brand"><i>AI</i> AI Office</div><div class="item">사무실</div><div class="item on">단체방</div><div class="spacer"></div><div class="foot"><div class="toggle"><i></i> 업무 모드 <span class="q" style="margin-left:auto">?</span></div></div></div>
+          <div class="main">
+            <div class="pane room" style="margin-right:220px">
+              <div class="ghead"><span class="ico">👥</span><div><b>디자인 팀</b><span>팀 · 리더 채컬러 · 대표</span> <span class="status rest">모두 쉬는 중</span></div></div>
+              <div class="msgs"><div class="bub">시안 올렸어요.</div></div>
+              <div class="composer" style="position:relative"><span class="circle">＋</span><div class="field"><span class="ph">방에 메시지 보내기…</span></div><span class="circle send">➤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="staffpanel">
+          <div class="sp-head"><span class="av"></span><div><b>백서버</b><span>백엔드 · 일하는 중 <span class="status work">● 배포 중</span></span></div></div>
+          <div class="msgs"><div class="bub me">배포 끝나면 알려 줘</div><div class="bub">네, 진행 중이에요</div></div>
+          <div style="margin:0 10px 4px;padding:4px 10px;border-radius:10px;background:var(--fill);font-size:10px;color:var(--muted)">● 백서버 일하는 중 · 끝나면 전달</div>
+          <div class="composer" style="position:relative"><span class="circle">＋</span><div class="field"><span class="ph">백서버에게 지시…</span><span class="chip">끝나면 전달 ▾</span></div><span class="circle send">➤</span></div>
+        </div>
+        <div class="ring ok" style="left:170px;top:270px;width:146px;height:40px"></div>
+        <div class="callout ok" style="left:170px;top:238px">쉬는 중 → 단추 없음, 바로 보냄</div>
+        <div class="ring ok" style="left:452px;top:278px;width:84px;height:28px"></div>
+        <div class="callout ok" style="left:372px;top:244px">일하는 중일 때만 · 같은 문구</div>
+      </div>
+      <div class="kv">
+        <div></div><div>단체방</div><div>직원 패널</div><div>빠른 대화</div>
+        <div>단추 문구</div><div class="good">끝나면 전달 / 지금 전달</div><div class="good">끝나면 전달 / 지금 전달</div><div>없음</div>
+        <div>보이는 조건</div><div class="good">받는 직원이 일하는 중일 때만</div><div class="good">일하는 중일 때만</div><div>—</div>
+        <div>메뉴 항목</div><div class="good">지금 / 끝나면 (예약은 ＋ 메뉴로)</div><div class="good">지금 / 끝나면</div><div>—</div>
+        <div>보내기 라벨</div><div>보내기</div><div>보내기</div><div>보내기</div>
+      </div>
+      <ul class="note">
+        <li><b>추천</b> 세 곳이 쓰는 입력줄을 <code>talkKit.tsx</code>(또는 새 <code>Composer</code> 부품)의 한 벌로: ＋ · 글칸 · [전달 방식 ▾, 일하는 중일 때만] · 보내기. 전달 방식 문구·힌트 i18n 키는 <code>talk.mode.*</code> 하나로 모으고 <code>v2staff.composer.after/now(Hint)</code>는 지운다. 메뉴 힌트는 단체방 쪽(“일하는 직원은 하던 일이 끝나면 받아요”)으로.</li>
+        <li>단체방의 "보이는 조건"은 이미 있는 <code>busy</code>(ChatPage.tsx:1152, 멘션·답장·리더 기준)를 쓰면 된다. 쉬는 중이면 단추 없이 바로 보내고, 모드 상태는 기본 wait 유지.</li>
+        <li>"예약…"은 전달 방식 메뉴가 사라질 때 갈 곳이 없어지므로 ＋ 메뉴 맨 아래 "예약 보내기"로 옮긴다 (ReserveMenu는 그대로 재사용).</li>
+        <li><b>차선</b> 공용 부품까지 안 가면 최소 수정: StaffPanel i18n 문구를 "끝나면 전달/지금 전달"로, ChatPage 단추를 <code>busy.length &gt; 0</code>일 때만 그리기 — 두 줄 고침.</li>
+        <li>바꿀 파일: ChatPage.tsx(Composer·ModeMenu·PlusMenu), StaffPanel.tsx(1192–1253), QuickChatPage.tsx(QuickComposer → 공용), talkKit.tsx, shared/i18n/dict(v2staff.composer.*, talk.mode.*), index.css:888 주석</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</body>
+</html>

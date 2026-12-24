@@ -1,0 +1,263 @@
+{
+ "note": "art px 1x. Room = app artRoom(5,5,finish) with renewal sheets; furniture = artItem + officeItem (same path as drawItem), drawn back (small gx+gy) to front. Coords in floor-scene.png after crop. Front centre~left-bottom cells left empty for big staff+desk.",
+ "size": [
+  200,
+  153
+ ],
+ "room": {
+  "cols": 6,
+  "rows": 6,
+  "floor": "floor-carpet",
+  "wall": "wall-cream",
+  "windows": 1,
+  "windowOn": "right back wall (gy=0)"
+ },
+ "constants": {
+  "HW": 16,
+  "HH": 8,
+  "tileStep": {
+   "gx": [
+    16,
+    8
+   ],
+   "gy": [
+    -16,
+    8
+   ]
+  }
+ },
+ "cell00_topVertex": [
+  99.88,
+  52
+ ],
+ "corners": {
+  "back": [
+   99.88,
+   52
+  ],
+  "right": [
+   195.88,
+   100
+  ],
+  "front": [
+   99.88,
+   148
+  ],
+  "left": [
+   3.88,
+   100
+  ]
+ },
+ "emptyCells": [
+  "1,0",
+  "2,0",
+  "3,0",
+  "4,0",
+  "1,1",
+  "2,1",
+  "3,1",
+  "5,1",
+  "1,2",
+  "2,2",
+  "3,2",
+  "1,3",
+  "2,3",
+  "3,3",
+  "4,3",
+  "5,3",
+  "0,4",
+  "1,4",
+  "2,4",
+  "3,4",
+  "4,4",
+  "0,5",
+  "1,5",
+  "2,5",
+  "3,5",
+  "4,5"
+ ],
+ "items": [
+  {
+   "id": "monstera",
+   "art": "monstera",
+   "newArt": true,
+   "rot": 0,
+   "cell": [
+    0,
+    0
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "drawnAt": [
+    83,
+    5
+   ],
+   "size": [
+    36,
+    64
+   ],
+   "cellTopVertex": [
+    99.88,
+    52
+   ]
+  },
+  {
+   "id": "bookshelf",
+   "art": "bookshelf",
+   "newArt": true,
+   "rot": 3,
+   "cell": [
+    0,
+    1
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "drawnAt": [
+    50,
+    17
+   ],
+   "size": [
+    52,
+    64
+   ],
+   "cellTopVertex": [
+    83.88,
+    60
+   ]
+  },
+  {
+   "id": "floor-lamp",
+   "art": "floor-lamp",
+   "newArt": true,
+   "rot": 0,
+   "cell": [
+    0,
+    3
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "drawnAt": [
+    35,
+    26
+   ],
+   "size": [
+    36,
+    64
+   ],
+   "cellTopVertex": [
+    51.88,
+    76
+   ]
+  },
+  {
+   "id": "prop-cooler",
+   "art": "x-water-cooler",
+   "newArt": true,
+   "rot": 0,
+   "cell": [
+    5,
+    0
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "drawnAt": [
+    148,
+    45
+   ],
+   "size": [
+    64,
+    64
+   ],
+   "cellTopVertex": [
+    179.88,
+    92
+   ]
+  },
+  {
+   "id": "chair",
+   "art": "chair-mesh",
+   "newArt": true,
+   "rot": 0,
+   "cell": [
+    4,
+    1
+   ],
+   "cells": [
+    1,
+    1
+   ],
+   "drawnAt": [
+    130,
+    47
+   ],
+   "size": [
+    36,
+    64
+   ],
+   "cellTopVertex": [
+    147.88,
+    92
+   ]
+  },
+  {
+   "id": "desk",
+   "art": "x-desk-white-2",
+   "newArt": true,
+   "rot": 0,
+   "cell": [
+    4,
+    2
+   ],
+   "cells": [
+    2,
+    1
+   ],
+   "drawnAt": [
+    115,
+    66
+   ],
+   "size": [
+    52,
+    64
+   ],
+   "cellTopVertex": [
+    131.88,
+    100
+   ]
+  },
+  {
+   "id": "sofa-green",
+   "art": "sofa-green",
+   "newArt": true,
+   "rot": 1,
+   "cell": [
+    5,
+    4
+   ],
+   "cells": [
+    1,
+    2
+   ],
+   "drawnAt": [
+    82,
+    93
+   ],
+   "size": [
+    52,
+    64
+   ],
+   "cellTopVertex": [
+    115.88,
+    124
+   ]
+  }
+ ]
+}

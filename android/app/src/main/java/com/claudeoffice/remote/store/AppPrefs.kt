@@ -79,6 +79,15 @@ class AppPrefs(context: Context, var pcId: String = "") {
         get() = prefs.getBoolean("delayBannerPending", false)
         set(v) = prefs.edit().putBoolean("delayBannerPending", v).apply()
 
+    /** 알림 받지 않는 시간 (폰 전체 — PC마다 따로 두지 않는다). 기본 꺼짐 22:00~08:00 */
+    var quietHours: com.claudeoffice.remote.work.QuietHours
+        get() = com.claudeoffice.remote.work.QuietHours(
+            isOn = prefs.getBoolean("quietOn", false),
+            startMin = prefs.getInt("quietStart", com.claudeoffice.remote.work.QuietHours.DEFAULT_START),
+            endMin = prefs.getInt("quietEnd", com.claudeoffice.remote.work.QuietHours.DEFAULT_END),
+        )
+        set(v) = prefs.edit().putBoolean("quietOn", v.isOn).putInt("quietStart", v.startMin).putInt("quietEnd", v.endMin).apply()
+
     var delayBannerDone: Boolean
         get() = prefs.getBoolean("delayBannerDone", false)
         set(v) = prefs.edit().putBoolean("delayBannerDone", v).apply()

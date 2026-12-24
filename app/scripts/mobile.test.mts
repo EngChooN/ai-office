@@ -8,11 +8,11 @@ import { test } from 'node:test'
 import { OFFICE_EVENTS, OFFICE_METHODS } from '../src/shared/officeApiShape.ts'
 import { createBridge, parseShellMessage, type Bridge, type BridgeRequest, type ShellMessage } from '../src/renderer/mobile/bridge.ts'
 import { createRemoteOffice, fillOldSnapshot, normalizeArgs, PC_ONLY_TEXT, pcUpdateFeatureText, pcUpdateText, RemoteCallError, SCREEN_CAPABILITIES, type RemoteHandlers } from '../src/renderer/mobile/remoteOffice.ts'
-import { recentFolders } from '../src/renderer/mobile/recentFolders.ts'
+import { folderName, recentFolderEntries, recentFolders } from '../src/renderer/mobile/recentFolders.ts'
 import { t } from '../src/shared/i18n/index.ts'
 import { ARTIFACT_CDNS } from '../src/shared/artifact.ts'
 import { pinchStep } from '../src/renderer/map/gestures.ts'
-import { createLayoutTracker, decideLayout, getLayoutState, setLayoutState, subscribeLayout } from '../src/renderer/layout/layoutState.ts'
+import { createLayoutTracker, decideLayout, getLayoutState, isTightHeight, setLayoutState, subscribeLayout } from '../src/renderer/layout/layoutState.ts'
 
 const APP = path.resolve(import.meta.dirname, '..')
 const read = (p: string) => fs.readFileSync(path.join(APP, p), 'utf8')
@@ -106,7 +106,7 @@ test('어댑터: confirm_required면 확인창을 한 번 띄우고 동의하면
   const { office } = createRemoteOffice(yes.bridge, y.h)
   assert.deepEqual(await office.regenerateRemoteQr(), { isEnabled: true })
   assert.equal(y.confirms.length, 1)
-  assert.match(y.confirms[0], /이 휴대폰 연결이 바로 끊겨요/)
+  assert.match(y.confirms[0], /새 QR을 만들면/)
   assert.deepEqual(
     yes.sent.map((s) => (s as { confirm?: boolean }).confirm ?? false),
     [false, true],
@@ -137,7 +137,7 @@ test('어댑터: 실패는 RemoteCallError(status·code·method 보존)로 rejec
 
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
-test('어댑터: 예전 PC(remote-autonomy 모름)면 자율 진행·N시간 자동결재 켜기는 보내지 않고 "PC 업데이트" 안내', async () => {
+test('어댑터: 예전 PC(remote-autonomy 모름)면 자율 진행 켜기는 보내지 않고 "PC 업데이트" 안내', async () => {
   const f = fakeBridge((m) => (m.type === 'call' && m.method === 'hello' ? { capabilities: ['iso-office'] } : { ok: true }))
   const { h, notices } = handlers()
   const s = createRemoteOffice(f.bridge, h)
@@ -146,13 +146,12 @@ test('어댑터: 예전 PC(remote-autonomy 모름)면 자율 진행·N시간 자
   const before = f.sent.length
   await assert.rejects(s.office.instruct('kim', 'hi', [], { isAutonomous: true }), (e: { code?: string }) => e.code === 'pc_update_required')
   await assert.rejects(s.office.createTask({ title: 'a', detail: '', teamId: null, isAutonomous: true } as never), (e: { code?: string }) => e.code === 'pc_update_required')
-  await assert.rejects(s.office.setAutoApprove({ mode: 'hours', hours: 4 }), (e: { code?: string }) => e.code === 'pc_update_required')
   await assert.rejects(s.office.updateTask('t1', { isAutonomous: true } as never), (e: { code?: string }) => e.code === 'pc_update_required')
   assert.equal(f.sent.length, before, '서버에 보내지 않는다')
-  assert.equal(notices.length, 4)
+  assert.equal(notices.length, 3)
   // 평소 지시·끄기는 그대로 보낸다
   await s.office.instruct('kim', 'hi')
-  await s.office.setAutoApprove({ mode: 'off' })
+  await s.office.setAutoFull(false)
   await s.office.updateTask('t1', { isAutonomous: false } as never)
   assert.equal(f.sent.length, before + 3)
   assert.equal(f.sent.at(-1)?.method, 'updateTask')
@@ -244,7 +243,7 @@ test('어댑터: 마켓 채용은 /v2/call로 가고, 예전 PC(unknown_method)�
   assert.deepEqual(await createRemoteOffice(old.bridge, handlers().h).office.hireMarket('planner'), { ok: false, message: pcUpdateFeatureText(), staffIds: [] })
   // 가구 전용 문구("가구를 놓을 수 있어요")가 아니라 범용 문구 — 엔진 바꾸기 실패도 같은 문구
   assert.notEqual(pcUpdateFeatureText(), pcUpdateText())
-  assert.match(read('src/renderer/features/StaffPanel.tsx'), /setNote\(t\('shell\.pcUpdateFeature'\)\)/)
+  assert.match(read('src/renderer/features/staffPanel/InfoCards.tsx'), /setNote\(t\('shell\.pcUpdateFeature'\)\)/)
 })
 
 test('설치: 새 PC로 확인되면 스냅샷을 다시 읽고(hello 전에 Lv.10으로 줄어 왔을 수 있음), 예전 PC면 꾸미기 서랍이 "PC를 업데이트" 안내', () => {
@@ -289,6 +288,23 @@ test('PC 전용: 폴더·파일 고르기는 경로 입력 시트, 터미널·�
   const empty = createRemoteOffice(f.bridge, handlers({ enterPath: async () => null }).h).office
   assert.equal(await empty.pickFolder(), null)
   assert.deepEqual(await empty.pickFiles(), [])
+})
+
+test('다른 PC 창: 내려받기 안내가 휴대폰이 아니라 PC 말로 나온다 (휴대폰은 그대로)', async () => {
+  const install = read('src/renderer/remote/install.ts')
+  const saved = /pcOnlyText: \{ saved: '([\w.]+)', generic: '([\w.]+)' \}/.exec(install)
+  assert.ok(saved, '다른 PC 창이 안내를 바꿔 준다')
+  const pcOnlyText = { saved: saved[1], generic: saved[2] } as RemoteHandlers['pcOnlyText']
+  const said = async (over: Partial<RemoteHandlers>) => {
+    const x = handlers(over)
+    const { office } = createRemoteOffice(fakeBridge(() => 'r.pdf').bridge, x.h)
+    await office.openAttachment('11111111-2222-4333-8444-555555555555')
+    await office.artifactReveal('11111111-2222-4333-8444-555555555555')
+    return x.notices
+  }
+  assert.deepEqual(await said({ pcOnlyText }), Array(2).fill(t('workspace.remote.saved')))
+  assert.doesNotMatch(t('workspace.remote.saved') + t('remote.pcOnly.generic'), /휴대폰/)
+  assert.deepEqual(await said({}), Array(2).fill(t('mobile.pcOnly.saved')))
 })
 
 test('첨부: 파일마다 upload(base64) 한 번 → Attachment[] (PC 경로는 비움), 열기는 휴대폰에 저장', async () => {
@@ -369,6 +385,131 @@ test('어댑터: 원격 화면(휴대폰·다른 PC 창)은 결과물을 받아 
   const w = handlers()
   await assert.rejects(createRemoteOffice(gone.bridge, w.h).office.artifactOpenExternal(id), { code: 'file_not_found' })
   assert.deepEqual(w.notices, [t('artifact.downloadFailed')])
+})
+
+// ── 결과물 카드 미리보기 (previewArtifact) ────────────────
+
+const docRef = (n: number, version = 1) => ({ id: `11111111-2222-4333-8444-${String(n).padStart(12, '0')}`, title: `문서 ${n}`, kind: 'md' as const, version, name: `${n}.md`, size: 9 })
+
+/** 결과물 PC: read가 정한 대로 답하고, view는 부를 때마다 새 주소를 준다 */
+function previewPc(onRead: (m: Extract<BridgeRequest, { type: 'read' }>) => unknown = (m) => ({ name: 'a.md', text: `본문 ${m.fileId} v${m.version}` })) {
+  let views = 0
+  const f = fakeBridge((m) => {
+    if (m.type === 'read') return onRead(m)
+    if (m.type === 'view') return { url: `https://appassets.androidplatform.net/artifact-view/${++views}` }
+    if (m.type === 'call' && m.method === 'artifactList') return [{ ...docRef(1), staffId: 's', createdAt: 1 }]
+    if (m.type === 'call' && m.method === 'artifactVersions') return [{ version: 1, name: '1.md', size: 9, createdAt: 1 }]
+    if (m.type === 'call' && m.method === 'hello') return { capabilities: [] }
+    return null
+  })
+  const x = handlers()
+  const count = (type: BridgeRequest['type']) => f.sent.filter((m) => m.type === type).length
+  return { ...f, ...createRemoteOffice(f.bridge, x.h), notices: x.notices, count }
+}
+const fail = (code: string, status = 404) => {
+  throw { status, code, message: '' }
+}
+
+test('카드 미리보기: 문서 100개를 세 번 훑어도 read는 100번, 목록·버전은 한 번도 부르지 않고 주소는 매번 새것', async () => {
+  const p = previewPc()
+  const urls = new Set<string | undefined>()
+  for (let round = 0; round < 3; round++) for (let n = 0; n < 100; n++) urls.add((await p.previewArtifact(docRef(n)))?.url)
+  assert.equal(p.count('read'), 100)
+  assert.equal(p.count('call'), 0)
+  assert.equal(p.count('view'), 300)
+  assert.equal(urls.size, 300)
+  assert.deepEqual(p.sent[0], { type: 'read', fileId: docRef(0).id, version: 1 })
+  const staged = p.sent.find((m) => m.type === 'view') as { html: string } | undefined
+  assert.match(staged?.html ?? '', /Content-Security-Policy[\s\S]*본문/, '맡기는 문서에도 CSP를 넣는다')
+  assert.deepEqual(p.notices, [])
+})
+
+test('카드 미리보기: 같은 문서를 동시에 불러도 read는 한 번, 버전이 오르면 새로 받는다', async () => {
+  const p = previewPc()
+  const both = await Promise.all([p.previewArtifact(docRef(1)), p.previewArtifact(docRef(1))])
+  assert.equal(p.count('read'), 1)
+  assert.equal(p.count('view'), 2)
+  assert.notEqual(both[0]?.url, both[1]?.url)
+  await p.previewArtifact(docRef(1, 2))
+  assert.deepEqual(
+    p.sent.filter((m) => m.type === 'read'),
+    [1, 2].map((version) => ({ type: 'read', fileId: docRef(1).id, version })),
+  )
+  const last = p.sent.filter((m) => m.type === 'view').at(-1) as { html: string }
+  assert.match(last.html, /v2/)
+})
+
+test('카드 미리보기: 없는 파일·너무 큰 파일은 null이고 다시 묻지 않는다, 안내도 없다', async () => {
+  for (const code of ['file_not_found', 'payload_too_large']) {
+    const p = previewPc(() => fail(code))
+    assert.equal(await p.previewArtifact(docRef(1)), null)
+    assert.equal(await p.previewArtifact(docRef(1)), null)
+    assert.equal(p.count('read'), 1, code)
+    assert.equal(await p.previewArtifact(docRef(2)), null)
+    assert.equal(p.count('read'), 2, `${code}: 다른 문서는 물어본다`)
+    assert.equal(p.count('view'), 0)
+    assert.deepEqual(p.notices, [])
+  }
+})
+
+test('카드 미리보기: 연결 실패는 reject되고 다음에 다시 묻는다', async () => {
+  let isDown = true
+  const p = previewPc(() => (isDown ? fail('unreachable', 0) : { name: '1.md', text: '본문' }))
+  await assert.rejects(p.previewArtifact(docRef(1)), { code: 'unreachable' })
+  isDown = false
+  assert.ok((await p.previewArtifact(docRef(1)))?.url)
+  assert.equal(p.count('read'), 2)
+  assert.deepEqual(p.notices, [])
+})
+
+test('카드 미리보기: 예전 PC면 안내 없이 null, 한 번 안 뒤로는 묻지 않다가 다시 연결되면 물어본다', async () => {
+  let isOld = true
+  const p = previewPc(() => (isOld ? fail('not_found') : { name: '1.md', text: '본문' }))
+  for (const n of [1, 2, 3, 1]) assert.equal(await p.previewArtifact(docRef(n)), null)
+  assert.equal(p.count('read'), 1)
+  assert.deepEqual(p.notices, [])
+  // 사용자가 직접 열면 지금처럼 한 번 안내
+  await assert.rejects(p.office.artifactOpen(docRef(1).id), { code: 'pc_update_required' })
+  assert.deepEqual(p.notices, [pcUpdateFeatureText()])
+  // 그사이 PC를 업데이트했을 수 있다
+  isOld = false
+  p.emit({ type: 'connection', state: 'open' })
+  await tick()
+  assert.ok((await p.previewArtifact(docRef(1)))?.url, '예전에 null이던 문서도 다시 받는다')
+  assert.ok((await p.previewArtifact(docRef(2)))?.url)
+  assert.equal(p.notices.length, 1)
+})
+
+test('카드 미리보기: 요청 중 새 PC로 다시 연결된 뒤 이전 not_found가 와도 새 PC를 예전 PC로 보지 않는다', async () => {
+  let isNew = false
+  let release: (() => void) | undefined
+  const gate = new Promise<void>((r) => (release = r))
+  const p = previewPc(async (m) => {
+    if (!isNew && m.fileId === docRef(1).id) {
+      await gate
+      return fail('not_found')
+    }
+    return { name: '1.md', text: `본문 ${m.fileId}` }
+  })
+  const waiting = p.previewArtifact(docRef(1))
+  await tick()
+  isNew = true
+  p.emit({ type: 'connection', state: 'open' })
+  await tick()
+  release?.()
+  await tick()
+  assert.ok((await p.previewArtifact(docRef(2)))?.url, '다른 문서도 새 PC에 요청한다')
+  assert.ok((await waiting)?.url, '기다리던 문서도 새 연결에서 다시 받는다')
+  assert.deepEqual(p.notices, [])
+})
+
+test('카드 미리보기: 이미 받은 원문은 크게 열 때 다시 받지 않는다', async () => {
+  const p = previewPc()
+  const card = await p.previewArtifact(docRef(1))
+  const view = await p.office.artifactOpen(docRef(1).id)
+  assert.equal(view?.source, `본문 ${docRef(1).id} v1`)
+  assert.notEqual(view?.url, card?.url)
+  assert.equal(p.count('read'), 1)
 })
 
 test('어댑터: 예전 PC 스냅샷(shop.grid 없음)은 grid를 빈 배열로 채운다 — 꾸미기·상점이 grid를 읽다가 빈 화면이 되지 않게', async () => {
@@ -468,6 +609,20 @@ test('최근 폴더: 직원 작업 폴더(최근 순) → 랩 폴더, 중복 없
   assert.deepEqual(recentFolders(staff, [{ cwd: '/lab' }, { cwd: null }, { cwd: '/w/b' }]), ['/w/b', '/w/a', '/lab'])
 })
 
+test('폴더 고르기 목록: 폴더 이름 + 가장 최근에 쓴 직원·시각, 랩 폴더만이면 직원 없음', () => {
+  const staff = [
+    { name: '백서버', cwd: '/w/homepage', cwdSource: 'own' as const, statusSince: 3 },
+    { name: '채컬러', cwd: '/w/homepage/', cwdSource: 'own' as const, statusSince: 1 },
+    { name: '표테스트', cwd: '/w/homepage', cwdSource: 'own' as const, statusSince: 7 },
+  ]
+  assert.deepEqual(recentFolderEntries(staff, [{ cwd: 'C:\\work\\site' }]), [
+    { path: '/w/homepage', name: 'homepage', by: '표테스트', at: 7 },
+    { path: '/w/homepage/', name: 'homepage', by: '채컬러', at: 1 },
+    { path: 'C:\\work\\site', name: 'site', by: undefined, at: undefined },
+  ])
+  assert.equal(folderName('/'), '/')
+})
+
 test('두 손가락 확대: 손가락 사이가 2배가 되면 2배, 기준점은 두 손가락의 가운데', () => {
   const r = pinchStep(
     [
@@ -491,6 +646,22 @@ const walk = (dir: string): string[] =>
 test('폰 배치 분기는 틀·UI 부품·phone: 변형에서만 — feature·지도·부품 화면은 useLayout을 쓰지 않는다', () => {
   const offenders = ['src/renderer/features', 'src/renderer/map', 'src/renderer/components'].flatMap(walk).filter((f) => /layout\/useLayout/.test(read(f)))
   assert.deepEqual(offenders, [])
+})
+
+test('말풍선 길게 누르기: 폰 배치가 아니라 휴대폰 앱 표시(data-shell)로 켜져 태블릿에서도 시트가 열리고, 키보드·마우스·PC는 그대로', () => {
+  const kit = read('src/renderer/features/talkKit.tsx')
+  assert.match(kit, /isTouchShellNow = \(\) => [^\n]*matches\('\[data-shell=mobile\]'\)/)
+  // 마우스는 빼고, 태블릿(PC 배치)도 받는다
+  assert.match(kit, /e\.pointerType === 'mouse' \|\| !isTouchShellNow\(\)\) return/)
+  // 손가락으로 열면 늘 시트, 키보드로 열면 폰만 시트 (태블릿·PC는 마우스 올림 버튼에 초점)
+  assert.match(kit, /if \(by === 'press' \|\| isPhoneNow\(\) \|\| !onDesktop\) setOpenedBy\(by\)\n\s*else onDesktop\(\)/)
+  // 화면이 바빠 안드로이드 길게 누름(contextmenu)이 타이머보다 먼저 와도 글 고르기 대신 시트
+  assert.match(kit, /if \(start\.current\) fire\(\)/)
+  // 처음 한 번 안내도 태블릿까지
+  assert.match(kit, /if \(!hasActions \|\| !isTouchShellNow\(\)\) return/)
+  assert.match(kit, /PRESS_SURFACE_CLASS = 'mobile:\[-webkit-touch-callout:none\]'/)
+  // 시트: 넓은 화면은 가운데 480px, 폰은 화면 폭 그대로
+  assert.match(kit, /mo-hold-sheet [^"]*mx-auto[^"]*w-full max-w-\[480px\][^"]*phone:max-w-none/)
 })
 
 test('데스크톱은 그대로: 데스크톱 진입·설정에는 모바일 상수가 없고, phone: 변형은 모바일 빌드 표시(data-shell)가 있어야만 적용', () => {
@@ -618,6 +789,54 @@ test('축소형(slim): 폭 600 미만 세로 폰만 — 폴드 분할·태블릿
   assert.equal(t.update({ width: 390, height: 420, ime: 0, isTyping: true }).isSlim, true)
 })
 
+test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 500 미만이면 tight — 빠른 비서 버튼 줄이 글 칸을 덮지 않게 푼다', () => {
+  const at = (width: number, height: number, ime: number) => isTightHeight(createLayoutTracker({ width, height }).update({ width, height, ime, isTyping: true }), height, ime)
+  assert.equal(at(320, 568, 260), true)
+  assert.equal(at(320, 640, 300), true)
+  assert.equal(at(320, 640, 0), false) // 키보드가 없으면 그대로
+  assert.equal(at(360, 780, 300), true) // 비서가 답하는 중이면 글 칸이 두 줄이라 480에서도 '끝나면 보내기'가 가렸다
+  assert.equal(at(390, 844, 336), false)
+  assert.equal(at(740, 360, 200), false) // 가로로 돌린 폰
+  assert.equal(at(1100, 700, 300), false) // 태블릿(PC 배치)
+  // 예전 셸: ime 대신 WebView 높이가 준다
+  const old = createLayoutTracker({ width: 320, height: 568 })
+  assert.equal(isTightHeight(old.update({ width: 320, height: 308, ime: 0, isTyping: true }), 308, 0), true)
+  assert.match(read('src/renderer/index.css'), /@custom-variant tight \(&:where\(\[data-layout=phone\]\[data-tight\] \*\)\)/)
+  const quick = read('src/renderer/features/secretary/QuickSecretary.tsx')
+  assert.match(quick, /<DialogFooter className="tight:relative tight:bottom-0 /)
+  assert.match(quick, /className="tight:flex-none /)
+  assert.match(read('src/renderer/mobile/install.ts'), /'tight' in root\.dataset[^\n]*selectionEnd === el\.value\.length\) el\.scrollTop = el\.scrollHeight/) // 칸이 낮아져도 마지막 줄이 보인다
+  // 긴 글: 버튼 줄이 있을 때만 남는 높이에 맞춰 줄인다 (비서·단체방·직원 패널 공통 규칙 하나)
+  const css = read('src/renderer/index.css')
+  const rule = css.slice(css.indexOf('.lgx-field:has(.send-mode) {'))
+  assert.match(rule.slice(0, rule.indexOf('\n}')), /& textarea \{ max-height: min\(8rem, calc\(100dvh - var\(--ime, 0px\)/)
+})
+
+test('비서 휴대폰 화면(12-22): 단체방처럼 위 막대·아래 탭 없이 뒤로 버튼, 휴대폰 뒤로 가기도 같은 길(RoomBackButton) — 지난 화면, 없으면 홈', () => {
+  const css = read('src/renderer/index.css')
+  assert.match(css, /\.phone-shell:has\(\[data-phone-full\]\) :is\(\.phone-tabbar, \.phone-room-hide\) \{ display: none; \}/)
+  const page = read('src/renderer/features/secretary/SecretaryPage.tsx')
+  assert.match(page, /<span data-phone-full hidden \/>/)
+  assert.match(page, /<RoomBackButton onClick=\{goPrevView\} \/>/)
+  // 뒤로 버튼은 단체방·빠른 대화와 같은 부품
+  for (const f of ['ChatPage', 'QuickChatPage']) assert.match(read(`src/renderer/features/${f}.tsx`), /<RoomBackButton /)
+  const back = read('src/renderer/mobile/viewHistory.ts')
+  assert.match(back, /moveBack\(history\.at\(-1\) \?\? HOME\)/)
+  assert.match(back, /if \(isGoingBack\) return/) // 되돌아간 것은 기록하지 않는다 (두 화면을 맴돌지 않게)
+})
+
+test('대화 입력칸 모양은 composer-field 한 곳: 비서·단체방·빠른 대화·직원 패널이 같은 부품을 쓴다 (12-22)', () => {
+  for (const f of ['secretary/SecretaryChat', 'ChatPage', 'QuickChatPage', 'StaffPanel']) {
+    const src = read(`src/renderer/features/${f}.tsx`)
+    for (const part of [/<ComposerField/, /<ComposerSend/, /<ComposerPlusMark/, /COMPOSER_PLUS\}/, /className=\{(cn\()?COMPOSER_TEXT/]) assert.match(src, part, f)
+    assert.doesNotMatch(src, /lgx-field|glass-send/, f) // 화면마다 따로 그리지 않는다
+  }
+  // 켜진 보내기 색도 폰에선 모두 비서와 같은 진한 파랑 (기본·올림 두 규칙)
+  assert.equal((read('src/renderer/index.css').match(/\[data-layout='phone'\]:not\(\[data-solid\]\) \.lgx-field \.glass-send\):not\(:disabled\)/g) ?? []).length, 2)
+  // 입력줄 아래 여백도 같은 값
+  for (const f of ['secretary/SecretaryPage', 'ChatPage', 'StaffPanel']) assert.match(read(`src/renderer/features/${f}.tsx`), /cn\(COMPOSER_FOOT, /, f)
+})
+
 test('축소형: isSlim만 바뀌어도 구독한 화면이 다시 그려진다', () => {
   let calls = 0
   const off = subscribeLayout(() => calls++)
@@ -636,15 +855,18 @@ test('축소형: slim: 변형은 data-slim(install.ts)일 때만 — 폴드(data
   assert.match(read('src/renderer/mobile/install.ts'), /if \(next\.isSlim\) root\.dataset\.slim = ''/)
 })
 
-test('축소형: 대화방·직원 패널은 한 벌 마크업에 slim: 클래스만 — 입력칸은 두 벌 만들지 않는다', () => {
+test('축소형: 대화방·직원 패널은 한 벌 마크업 — 입력칸은 두 벌 만들지 않는다 (2.0 대화방은 폭 768 미만에서 방 막대만 바꾼다)', () => {
   const chat = read('src/renderer/features/ChatPage.tsx')
-  assert.match(chat, /<ChatSlimBar /)
+  // 채팅방 상단 A안(90절): 떠 있는 머리 안에서 폰 줄(뒤로 · 제목 알약 · ⋯)과 768+ 줄(제목 알약 · 사진·검색·⋯)이 md:hidden / max-md:hidden으로 갈린다
+  assert.match(chat, /flex min-w-0 items-center gap-2 md:hidden/)
+  assert.match(chat, /@container\/head flex min-w-0 items-center gap-2 max-md:hidden/)
   assert.equal((chat.match(/<MentionTextarea/g) ?? []).length, 1)
-  assert.match(read('src/renderer/features/ChatSlimBar.tsx'), /slim:flex hidden/)
   const panel = read('src/renderer/features/StaffPanel.tsx')
   assert.match(panel, /<ApprovalBand /)
-  assert.equal((panel.match(/<Textarea\n\s+ref=\{composerRef\}/g) ?? []).length, 1)
-  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /slim:h-\[52px\]/)
+  assert.equal((panel.match(/<Textarea\n\s+ref=\{bindComposer\}/g) ?? []).length, 1)
+  // 2.0 틀: 아래 탭은 세로 폰·축소형 모두 같은 떠 있는 유리 알약(62)이라 slim: 높이가 따로 없다
+  // 12-06 7단계: 탭바는 B안 유리(glass-lg)
+  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass glass-lg short:h-\[52px\] grid h-\[62px\]/)
 })
 
 // ── 좌우 분할 (폴드 와이드 커버 624×986 등: 폰 배치 중 폭 600 이상, 가로 폰 아님) ──
@@ -698,12 +920,39 @@ test('분할: <html data-split>은 install.ts만 붙이고, split:·side: 변형
   assert.match(read('src/renderer/mobile/install.ts'), /if \(next\.isSplit\) root\.dataset\.split = ''/)
 })
 
-test('분할: 대화방은 왼쪽 칸(ChatSide)을 키보드가 닫힌 분할에서만 보이고, 직원 패널은 한 벌의 화면을 두 칸으로 나눈다', () => {
+test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 하나만(뒤로 = 목록), 직원 패널은 한 벌의 화면을 두 칸으로 나눈다', () => {
   const chat = read('src/renderer/features/ChatPage.tsx')
-  assert.match(chat, /<ChatSide room=\{room\} [^\n]*className="side:flex hidden" \/>/)
+  // 768+는 펼친 목록(사람이 접으면 띠), 768 미만은 목록 화면과 방 화면 중 하나
+  const side = read('src/renderer/features/ChatRoomSide.tsx')
+  assert.match(side, /className=\{cn\(isFolded \? 'md:hidden' : 'md:flex md:w-60 md:shrink-0 split:md:w-\[296px\]', listClassName\)\}/)
+  assert.match(side, /\{isFolded && \(\s*<div className="flex max-md:hidden">\s*<ChatRoomRail/)
+  assert.match(chat, /<ChatRoomSide\s+current=\{room\?\.room\}\s+isFolded=\{isListFolded\}\s+listClassName=\{cn\(isPhoneList \? 'flex w-full[^']*' : 'max-md:hidden'(, [^)]*)?\)\}/)
+  assert.match(chat, /isPhoneList && 'max-md:hidden'/)
+  assert.match(chat, /onClick=\{\(\) => setPhoneList\(true\)\}/)
   const panel = read('src/renderer/features/StaffPanel.tsx')
-  assert.match(panel, /split:hidden side:flex side:w-\[200px\][^"]* contents/)
-  assert.match(panel, /split:flex split:min-w-0 split:flex-1 split:flex-col contents/)
-  // 미니 뷰는 하나만 (분할용으로 따로 만들지 않는다)
-  assert.equal(panel.match(/<HeaderPortrait /g)?.length, 1)
+  // 직원 패널은 분할에서도 한 줄 쌓기 — 창 변형은 옆 칸/겹침 둘뿐, 안쪽 배치는 같다 (ux10 10번)
+  assert.doesNotMatch(panel, /split:|side:/)
+  // 2.0 머리: 미니 뷰 대신 얼굴 하나 (분할용으로 머리를 따로 만들지 않는다)
+  assert.doesNotMatch(panel, /<LiveMiniView |<HeaderPortrait /)
+  assert.equal(panel.match(/<header /g)?.length, 1)
+})
+
+test('폰 대화 탭(12-11): 아래 탭·단체방 칸은 폰 한 칸이면 목록부터, 밖에서 연 방은 같은 방이어도 방으로, 방 안에선 위 막대 숨김', () => {
+  const view = read('src/renderer/features/chatView.ts')
+  assert.match(view, /export const isPhoneOneColumn = \(\) => getLayoutState\(\)\.isPhone && window\.matchMedia\('\(max-width: 767px\)'\)\.matches/)
+  assert.match(view, /useChatView\.setState\(\{ tab: 'rooms', isPhoneList: isPhoneOneColumn\(\) \}\)/)
+  assert.match(view, /if \(s\.chatRoom === prev\.chatRoom && s\.chatOpenSeq === prev\.chatOpenSeq\) return/)
+  assert.match(read('src/renderer/store.ts'), /openChatRoom: \(chatRoom\) => set\(\(s\) => \(\{ chatRoom, chatOpenSeq: s\.chatOpenSeq \+ 1,/)
+  const shell = read('src/renderer/layout/PhoneShell.tsx')
+  assert.match(shell, /onClick=\{\(\) => \(setView\(v\), v === 'chat' && isPhoneOneColumn\(\) && openRoomsTab\(\), v === 'memo' && isPhoneOneColumn\(\) && askMemoList\(\)\)\}/)
+  assert.match(shell, /<div className="phone-room-hide contents">\n\s+<PhoneTopBar/)
+  const css = read('src/renderer/index.css')
+  assert.match(css, /\.phone-shell:has\(\[data-phone-room\]\) \.phone-room-hide \{ display: none; \}/)
+  assert.match(css, /\.phone-main:has\(\[data-phone-list\]\) \{ padding-bottom: 0; \}/)
+  assert.match(css, /\.talk-tabs > \.mo-thumb \{ background: var\(--glass-sel\); box-shadow: var\(--glass-sel-edge\); \}/)
+  assert.match(read('src/renderer/features/ChatPage.tsx'), /\{isPhoneList \? <span data-phone-list hidden \/> : <span data-phone-room hidden \/>\}/)
+  // 폰 목록은 고른 줄을 칠하지 않는다 (PC는 그대로)
+  const list = read('src/renderer/features/ChatRoomList.tsx')
+  assert.equal((list.match(/'md:bg-sel max-md:hover:bg-fill'/g) ?? []).length, 2)
+  assert.match(read('src/renderer/features/QuickChatPage.tsx'), /isSel \? 'md:bg-sel max-md:hover:bg-fill'/)
 })

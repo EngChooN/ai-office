@@ -1,9 +1,11 @@
 // 놓기 검사 (기술 설계 2-3·2-4절). 화면(꾸미기 미리보기)과 메인(저장 직전 재검사)이 같은 함수를 쓴다
 import { shopItem } from '../economy.ts'
 import { boxOf, cellKey, isInside, type Cell, type Room } from './grid.ts'
+import { ANNEX_ROOMS, passageCellsOf } from './annex.ts'
 import { cellsOf, specOf, spotsOf, type GridItem, type GridPose } from './furniture.ts'
 import { isoLevelOf, roomOf } from './levels.ts'
 import { buildWalkMap, canEnter, reachable, type WalkMap } from './path.ts'
+import { isIndoor } from './plan.ts'
 import { meetingLayoutOfCapacity } from './meeting.ts'
 
 export type BlockReason = 'out_of_bounds' | 'fixed_tile' | 'overlap' | 'not_owned' | 'level_locked' | 'blocks_path'
@@ -11,7 +13,7 @@ export type BlockReason = 'out_of_bounds' | 'fixed_tile' | 'overlap' | 'not_owne
 /** 빨강 이유 한 줄 (김기획 문서 6-3절) — 꾸미기 화면·시제품이 같이 쓴다 */
 export const REASON_TEXT: Record<BlockReason, string> = {
   out_of_bounds: '바닥 밖이에요',
-  fixed_tile: '회의실·계단·문 자리예요',
+  fixed_tile: '회의실·계단·문·복도 자리예요',
   overlap: '다른 가구와 겹쳐요',
   not_owned: '서랍에 남은 게 없어요',
   level_locked: '레벨이 더 올라야 놓을 수 있어요',
@@ -20,9 +22,9 @@ export const REASON_TEXT: Record<BlockReason, string> = {
 
 export type PlaceResult = { ok: true } | { ok: false; reason: BlockReason; tiles: [number, number][] }
 
-/** 고정 칸: 회의실(오른쪽 뒤 구석) · 회의실 문 · 계단·엘리베이터(왼쪽 뒤 2×2, 층이 둘 이상일 때) · 출입구(앞쪽 가운데 1칸) */
+/** 고정 칸: 회의실(오른쪽 뒤 구석) · 회의실 문 · 계단·엘리베이터(왼쪽 뒤 2×2, 층이 둘 이상일 때) · 출입구(앞쪽 가운데 1칸) · 비워 둘 통로(정문 매트 왼쪽 칸, 밖에 붙은 방 복도와 입구 안팎 1칸) */
 export interface FixedTile extends Cell {
-  kind: 'meeting' | 'meetingDoor' | 'stairs' | 'entrance'
+  kind: 'meeting' | 'meetingDoor' | 'stairs' | 'entrance' | 'passage'
   /** 구획 번호(path.ts). 없으면 회의실 칸은 MEETING_REGION, 나머지는 0 — 강당·대표실이 따로 쓸 때 */
   region?: number
   /** 지나갈 수 없는 칸 (회의 테이블·단상) */
@@ -49,7 +51,7 @@ export const meetingSizeOf = (capacity: number) => {
 }
 
 /** 칸 크기와 층 구성으로 고정 칸을 만든다 (fixedTiles의 본체 — 시험·시제품이 방 크기를 바꿔 쓸 때). 회의실은 상자의 오른쪽 뒤(배치표 meeting.ts), 출입구는 room.entrance(없으면 상자 앞 가운데) */
-export function fixedTilesFor(room: Room, opts: { meetingCapacity: number; hasStairs: boolean }): FixedTile[] {
+export function fixedTilesFor(room: Room, opts: { meetingCapacity: number; hasStairs: boolean; hasMeeting?: boolean }): FixedTile[] {
   const out: FixedTile[] = []
   const box = boxOf(room)
   const layout = meetingLayoutOfCapacity(opts.meetingCapacity)
@@ -57,24 +59,39 @@ export function fixedTilesFor(room: Room, opts: { meetingCapacity: number; hasSt
   const solid = new Set(layout.solid.map((c) => `${c.gx},${c.gy}`))
   // 벽 있는 방만 구획으로 닫는다. 트인 자리(접이식·원목)는 구획 0 — 의자·테이블 말고는 바닥과 같다
   const region = layout.isWalled ? undefined : 0
-  for (let y = 0; y < layout.d; y++)
-    for (let x = 0; x < layout.w; x++) {
-      const isDoor = layout.door?.gx === x && layout.door.gy === y
-      const t: FixedTile = { gx: x0 + x, gy: y, kind: isDoor ? 'meetingDoor' : 'meeting' }
-      if (region !== undefined) t.region = region
-      if (solid.has(`${x},${y}`)) t.solid = true
-      out.push(t)
-    }
+  // 회의실이 없는 층(옥상)은 회의실 칸을 건너뛴다
+  if (opts.hasMeeting !== false)
+    for (let y = 0; y < layout.d; y++)
+      for (let x = 0; x < layout.w; x++) {
+        const isDoor = layout.door?.gx === x && layout.door.gy === y
+        const t: FixedTile = { gx: x0 + x, gy: y, kind: isDoor ? 'meetingDoor' : 'meeting' }
+        if (region !== undefined) t.region = region
+        if (solid.has(`${x},${y}`)) t.solid = true
+        out.push(t)
+      }
   if (opts.hasStairs) for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) out.push({ gx: x, gy: y, kind: 'stairs' })
   const entrance = room.entrance ?? { gx: Math.floor(box.cols / 2), gy: room.rows - 1 }
   out.push({ gx: entrance.gx, gy: entrance.gy, kind: 'entrance' })
+  // 1층 정문은 매트 2칸(출입구 칸과 왼쪽 칸, 12-14) — 왼쪽 칸도 비운다
+  if (room.box && isInside(room, entrance.gx - 1, entrance.gy)) out.push({ gx: entrance.gx - 1, gy: entrance.gy, kind: 'passage' })
+  const taken = new Set(out.map((t) => `${t.gx},${t.gy}`))
+  for (const a of ANNEX_ROOMS)
+    if (room.annexes?.includes(a.id))
+      for (const c of passageCellsOf(a))
+        if (isInside(room, c.gx, c.gy) && !taken.has(`${c.gx},${c.gy}`)) {
+          taken.add(`${c.gx},${c.gy}`)
+          out.push({ gx: c.gx, gy: c.gy, kind: 'passage' })
+        }
   return out
 }
 
 /** 레벨·층의 고정 칸. 회의실·계단은 모든 층이 같은 자리(상자 기준), 출입구만 층 평면을 따른다 */
 export function fixedTiles(level: number, floor: number): FixedTile[] {
   const row = isoLevelOf(level)
-  return fixedTilesFor(roomOf(level, floor), { meetingCapacity: row.meetingCapacity, hasStairs: row.floors > 1 })
+  const room = roomOf(level, floor)
+  // 옥상: 회의실 없이 계단실 탑(계단 자리)과 탑 문 앞 출입구만
+  if (room.roof) return fixedTilesFor(room, { meetingCapacity: row.meetingCapacity, hasStairs: true, hasMeeting: false })
+  return fixedTilesFor(room, { meetingCapacity: row.meetingCapacity, hasStairs: row.floors > 1 })
 }
 
 const tilesOf = (cells: Cell[]): [number, number][] => cells.map((c) => [c.gx, c.gy])
@@ -160,14 +177,14 @@ export function canPlace(state: FloorState, item: GridPose, ignoreUid?: string):
   return { ok: true }
 }
 
-/** 한 층의 책상 자리 상한 = 업무 칸(실내 바닥 − 고정 칸) ÷ 8 (office-iso-spaces.md 1-4절). 그 레벨에 없는 층은 0 */
+/** 한 층의 책상 자리 상한 = 업무 칸(사무실 상자 안 실내 바닥 − 고정 칸) ÷ 8 (office-iso-spaces.md 1-4절). 밖에 붙은 방·복도는 세지 않는다. 그 레벨에 없는 층은 0 */
 export function seatCapOf(level: number, floor: number): number {
   if (floor > isoLevelOf(level).floors) return 0
   const room = roomOf(level, floor)
+  const box = boxOf(room)
   const fixed = new Set(fixedTiles(level, floor).map((t) => cellKey(room, t.gx, t.gy)))
   let work = 0
-  for (let gy = 0; gy < room.rows; gy++)
-    for (let gx = 0; gx < room.cols; gx++) if (isInside(room, gx, gy) && !fixed.has(cellKey(room, gx, gy)) && (!room.cells || room.cells[gy * room.cols + gx] === 1)) work++
+  for (let gy = 0; gy < box.rows; gy++) for (let gx = 0; gx < box.cols; gx++) if (isIndoor(room, gx, gy) && !fixed.has(cellKey(room, gx, gy))) work++
   return Math.floor(work / 8)
 }
 

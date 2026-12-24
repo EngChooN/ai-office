@@ -1,6 +1,7 @@
 // 원격 프로토콜 v2 (docs/specs/remote-protocol-v2.md): /v2/call · /v2/events(SSE) · /v2/attachments · /v2/files/{id}
 // 실제 HTTPS 서버(127.0.0.1)와 가짜 사무실로 돌린다. v1 회귀는 remote.test.mts가 그대로 지킨다
 
+import { fileNameOf } from '../src/main/peer/peerTransport.ts'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -25,7 +26,6 @@ import { REMOTE_MARK, remoteMarked, runAsRemote } from '../src/main/remoteContex
 import { BlockedError, InvalidArgsError } from '../src/shared/errors.ts'
 import { acceptHello, clampCompanyLevel, parseCapabilities, shapeFor } from '../src/main/remote/capabilities.ts'
 import { COMPANY_LEVELS } from '../src/shared/officeLevel.ts'
-import { planToConfig } from '../src/shared/autoApprove.ts'
 
 const NOW = 1_800_000_000_000
 const ATT_ID = '11111111-2222-4333-8444-555555555555'
@@ -38,7 +38,23 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   assert.equal(new Set(OFFICE_METHODS).size, OFFICE_METHODS.length)
   const count: Record<string, number> = {}
   for (const s of Object.values(V2_METHODS)) count[s.cls] = (count[s.cls] ?? 0) + 1
-  assert.deepEqual(count, { R: 111, S: 19, P: 34, C: 2, U: 1 })
+  // R +7: scheduleRuns·stopScheduleRun·demoDayPreview·nearestRecordDay·archiveLab·unarchiveLab·releasePlanHoldItem
+  // R +4·P +4: requestRevision·ackScheduleResults·refineInstruction·layoutUndoInfo / layoutSave·layoutPreview·layoutApply·layoutUndo(PC 앞에서만)
+  // P +1: openKnowledgeDoc(지식 연결 문서 열기)
+  // R +1: quitPlan('이 방의 업무' [그만두기] — 폰에서도)
+  // R +1: retryFailed(오류·한도로 멈춘 직원 [다시 맡기기] — 폰에서도)
+  // R +1: moveTaskRequest(말풍선 아래 [바꾸기] 업무 요청 연결 고치기 — 폰에서도)
+  // R +3: quitTask·quitTasks·reopenQuitTasks(일반 업무 [그만두기]·되돌리기 — 폰에서도)
+  // 2.0 새 기능 4가지: R +10(고장 도우미 5·능력 목록 2·서비스 목록·점검·문서 미리보기), P +9(능력 가져오기·서비스 키 저장·문서 저장은 PC에서만)
+  // P +1: revokeRemotePhone(연결된 휴대폰 한 대 끊기 — PC에서만)
+  // R -1: setAutoApprove(자동 승인 기간 고르기 없앰 — 완전 자율만, 12-11)
+  // R +1: findTaskReport(하위 업무 줄 '보고로 가기' — 폰에서도)
+  // P +1: openTailscaleApp(Tailscale 앱 열기 — PC에서만)
+  // P +2: peerHoldViewAsk·peerDecideView(다른 PC의 화면 보기 요청을 창 안에서 묻기 — PC에서만)
+  // R +3: previewChatTarget·taskThread·taskThreadUnread(업무 대화방 — 보내기 전 '받는 업무' 묻기·업무별 글·안 읽은 수, 폰에서도)
+  // R +3: cancelSent·secretaryCancelAsk·secretaryStop(보낸 말 취소·비서 중지 — 폰에서도)
+  // R +1: stopAllWork(모든 일 멈추기 — 비서 카드, 폰에서도)
+  assert.deepEqual(count, { R: 163, S: 19, P: 57, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })
@@ -157,18 +173,16 @@ test('연결이 끊기는 설정은 confirm이 있어야 하고, 응답을 보�
   assert.deepEqual([same.response.status, same.after, same.calls.map((c) => c.method)], [200, undefined, ['setRemoteEnabled']])
 })
 
-test('처리 함수가 InvalidArgsError를 던지면 400 invalid_args (잘못된 setAutoApprove, QA)', async () => {
-  // office.setAutoApprove와 같은 검증: planToConfig가 null이면 InvalidArgsError → 400 (500 아님)
-  const setAutoApprove = (plan: unknown) => {
-    if (!planToConfig(plan as never, 0)) throw new InvalidArgsError('자동결재 기간이 맞지 않아요')
+test('처리 함수가 InvalidArgsError를 던지면 400 invalid_args (휴대폰에서 완전 자율 켜기, QA)', async () => {
+  // office.setAutoFull과 같은 검증: 원격에서 켜기는 InvalidArgsError → 400 (500 아님)
+  const setAutoFull = (isFull: unknown) => {
+    if (isFull) throw new InvalidArgsError('PC에서만 켤 수 있어요')
     return { ok: true }
   }
-  for (const plan of [{ mode: 'hours', hours: 99 }, { mode: 'always' }, { mode: 'daily', start: '25:99', end: 'abc' }]) {
-    const bad = await call({ method: 'setAutoApprove', args: [plan] }, { call: (m, a) => (m === 'setAutoApprove' ? setAutoApprove((a as unknown[])[0]) : null) })
-    assert.deepEqual([bad.response.status, bad.response.body.error], [400, 'invalid_args'], JSON.stringify(plan))
-  }
-  // 맞는 값은 정상 처리
-  const ok = await call({ method: 'setAutoApprove', args: [{ mode: 'hours', hours: 4 }] }, { call: (m, a) => (m === 'setAutoApprove' ? setAutoApprove((a as unknown[])[0]) : null) })
+  const bad = await call({ method: 'setAutoFull', args: [true] }, { call: (m, a) => (m === 'setAutoFull' ? setAutoFull((a as unknown[])[0]) : null) })
+  assert.deepEqual([bad.response.status, bad.response.body.error], [400, 'invalid_args'])
+  // 끄기는 정상 처리
+  const ok = await call({ method: 'setAutoFull', args: [false] }, { call: (m, a) => (m === 'setAutoFull' ? setAutoFull((a as unknown[])[0]) : null) })
   assert.equal(ok.response.status, 200)
   // 일반 예외는 그대로 500 call_failed
   const boom = await call({ method: 'snapshot' }, { call: () => { throw new Error('boom') } })
@@ -306,6 +320,7 @@ function makeV2Service(port: number, saved: Partial<RemoteConfig> = {}, over: Pa
       return { called: method }
     },
     attachment: (id) => store.get(id) ?? null,
+    attachmentsRoot: () => dir,
     saveUpload: (name, mime, data) => {
       const id = crypto.randomUUID()
       const file = path.join(dir, `${id}__${name.replace(/[/\\]/g, '_')}`)
@@ -426,7 +441,7 @@ test('/v2/events: hello → snapshot → remoteStatus, PC 이벤트를 그대로
   }
 })
 
-test('/v2/events: 인증 실패는 401, QR을 다시 만들면 bye(token_revoked)', async () => {
+test('/v2/events: 인증 실패는 401, QR을 다시 만들어도 연결된 휴대폰은 다시 붙고, 그 휴대폰을 끊으면 bye(token_revoked)', async () => {
   const port = await freePort()
   const t = makeV2Service(port)
   try {
@@ -440,8 +455,14 @@ test('/v2/events: 인증 실패는 401, QR을 다시 만들면 bye(token_revoked
     const s = openSse(port, t.token)
     await s.until(() => s.events.length >= 3)
     await t.svc.regenerate()
+    // 서버가 다시 열리며 연결은 끊기지만 열쇠는 그대로다 — 다시 붙는다
     await s.until(() => s.isClosed())
-    assert.equal(s.events.at(-1)!.data.reason, 'token_revoked')
+    assert.equal(snapEvents(s, 'bye').some((e) => e.data.reason === 'token_revoked'), false)
+    const again = openSse(port, t.token)
+    await again.until(() => again.events.length >= 3)
+    t.svc.revokePhoneSlot(t.svc.status().phones[0].id)
+    await again.until(() => again.isClosed())
+    assert.equal(again.events.at(-1)!.data.reason, 'token_revoked')
     // 옛 토큰으로는 다시 못 붙는다
     assert.equal((await v2call(port, t.token, { method: 'snapshot' })).body.error, 'token_revoked')
   } finally {
@@ -528,6 +549,25 @@ test('첨부 올리기·받기: 201로 id를 주고(경로 없음), id로만 받
     }
     assert.equal((await req(port, { path: `/v2/files/${crypto.randomUUID()}`, token: t.token })).body.error, 'file_not_found')
     assert.equal((await req(port, { path: `/v2/files/${a.id}` })).status, 401)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('첨부 받기: 화면에 바로 그리는 종류(PDF·그림·글)도 파일 이름을 싣는다 — 받는 쪽이 그 이름으로 저장한다', async () => {
+  const port = await freePort()
+  const t = makeV2Service(port)
+  try {
+    await t.svc.enable(port)
+    for (const [name, mime, how] of [['분기 보고서 (최종).pdf', 'application/pdf', 'inline'], ['화면.png', 'image/png', 'inline'], ['메모.txt', 'text/plain', 'inline'], ['표.xlsx', 'application/octet-stream', 'attachment']]) {
+      const file = path.join(t.dir, `f-${crypto.randomUUID()}`)
+      fs.writeFileSync(file, 'x')
+      const id = crypto.randomUUID()
+      t.store.set(id, { id, name, path: file, mime, size: 1 })
+      const r = await req(port, { path: `/v2/files/${id}`, token: t.token })
+      const header = String(r.headers['content-disposition'])
+      assert.deepEqual([r.status, header.split(';')[0], fileNameOf(header)], [200, how, name])
+    }
   } finally {
     await t.cleanup()
   }
@@ -660,6 +700,35 @@ test('L1: 파일 받기 — 폴더·지워진 파일·읽을 수 없는 파일�
   }
 })
 
+test('첨부 받기: 실제 위치가 첨부 폴더 밖이면(링크·폴더 링크·바깥 경로) 404 — O_NOFOLLOW가 없는 윈도우에서도', async () => {
+  const port = await freePort()
+  const t = makeV2Service(port)
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'office-v2-out-'))
+  try {
+    await t.svc.enable(port)
+    const secret = path.join(outside, 'secret.txt')
+    fs.writeFileSync(secret, 'secret')
+    fs.symlinkSync(secret, path.join(t.dir, 'link.txt'))
+    // 폴더 링크는 O_NOFOLLOW(마지막 조각만 봄)로 못 막는다 — 실제 위치 검사가 막는지 맥에서도 드러난다
+    fs.symlinkSync(outside, path.join(t.dir, 'dirlink'), 'junction')
+    fs.writeFileSync(path.join(t.dir, 'ok.txt'), 'ok')
+    const get = (file: string) => {
+      const id = crypto.randomUUID()
+      t.store.set(id, { id, name: 'a.txt', path: file, mime: 'text/plain', size: 1 })
+      return req(port, { path: `/v2/files/${id}`, token: t.token })
+    }
+    for (const file of [path.join(t.dir, 'link.txt'), path.join(t.dir, 'dirlink', 'secret.txt'), secret]) {
+      const r = await get(file)
+      assert.deepEqual([r.status, r.body?.error], [404, 'file_not_found'], file)
+    }
+    const ok = await get(path.join(t.dir, 'ok.txt'))
+    assert.deepEqual([ok.status, ok.text], [200, 'ok'])
+  } finally {
+    await t.cleanup()
+    fs.rmSync(outside, { recursive: true, force: true })
+  }
+})
+
 test('L1: 첨부 올리기 — 저장하다 실패하면(디스크 가득 참) 500으로 답하고 경로는 보내지 않는다', async () => {
   const port = await freePort()
   const t = makeV2Service(port, {}, {
@@ -686,7 +755,9 @@ test('L2: 객체 인자는 메서드별 허용 필드만 — updateTask에 id·�
   // 첨부를 받는 자리는 남기되 id로 저장소 값으로 바뀐다
   const task = await call({ method: 'createTask', args: [{ title: 't', detail: '', teamId: null, id: 'x', attachments: [{ id: ATT_ID, path: '/etc/passwd' }] }] })
   assert.deepEqual(task.calls[0].args[0], { title: 't', detail: '', teamId: null, attachments: [ATT] })
-  assert.deepEqual(pickFields('updateSettings', [{ theme: 'dark', remote: { isEnabled: true } }]), [{ theme: 'dark' }])
+  assert.deepEqual(pickFields('updateSettings', [{ dayNight: 'night', remote: { isEnabled: true } }]), [{ dayNight: 'night' }])
+  // 효과 없는 옛 설정(화분·사무실 색·수다)은 폰에서 받지 않는다
+  assert.deepEqual(pickFields('updateSettings', [{ theme: 'night', plants: 2, isChatterOn: false }]), [{}])
   // 객체를 받는 자리는 모두 허용 필드 표가 있다 (answerQuestion은 질문 → 답 표라 제외, PC 전용 P는 폰에서 실행되지 않아 제외)
   for (const [name, spec] of Object.entries(V2_METHODS)) {
     if (spec.cls === 'P') continue
@@ -698,8 +769,8 @@ test('L2: 객체 인자는 메서드별 허용 필드만 — updateTask에 id·�
   // 자율 진행은 휴대폰에서도 켜고 끈다 (켜면 office가 PC에 알린다)
   assert.deepEqual(V2_FIELDS.updateTask![1].sort(), ['assigneeId', 'detail', 'isAutonomous', 'labId', 'status', 'teamId', 'title'])
   assert.ok(V2_FIELDS.createTask![0].includes('isAutonomous'), '카드 만들기에서 자율 켜기')
-  assert.deepEqual(V2_FIELDS.instruct![3], ['isAutonomous'], '지시창 자율 진행')
-  assert.ok(!V2_FIELDS.setAutoApprove![0].includes('isFull'), '완전 자율은 PC에서만')
+  assert.deepEqual([...V2_FIELDS.instruct![3]].sort(), ['isAutonomous', 'replyTo'], '지시창 자율 진행 + 직원 패널 답장')
+  assert.equal(V2_FIELDS.setAutoApprove, undefined, '자동 승인 기간 고르기는 없어졌다 (완전 자율만 — setAutoFull)')
 })
 
 test('L3: remoteStatus도 snapshot처럼 첫 값은 바로, 뒤따르는 값은 500ms로 묶어 마지막 값만 보낸다', async () => {
@@ -1035,7 +1106,7 @@ test('0단계 1·2: 열쇠를 기기마다 따로 끊는다 — 끊으면 그 �
   }
 })
 
-test('0단계 1: 휴대폰 열쇠를 새로 받으면(QR 다시 만들기) 기기 열쇠에는 token_revoked bye가 가지 않는다 (서버가 다시 열리며 연결이 끊기는 것은 예전 그대로)', async () => {
+test('0단계 1: 휴대폰을 끊으면 그 휴대폰에만 token_revoked bye가 가고 기기 열쇠에는 가지 않는다', async () => {
   const port = await freePort()
   const k = ks()
   const t = makeV2Service(port, { peers: [k.viewA.slot] })
@@ -1045,7 +1116,7 @@ test('0단계 1: 휴대폰 열쇠를 새로 받으면(QR 다시 만들기) 기�
     const phone = openSse(port, t.token)
     await a.until(() => snapEvents(a, 'snapshot').length >= 1)
     await phone.until(() => snapEvents(phone, 'snapshot').length >= 1)
-    await t.svc.regenerate()
+    t.svc.revokePhoneSlot(t.svc.status().phones[0].id)
     await phone.until(() => phone.isClosed())
     assert.equal(snapEvents(a, 'bye').some((e) => e.data.reason === 'token_revoked'), false)
     assert.equal(snapEvents(phone, 'bye')[0].data.reason, 'token_revoked')
@@ -1097,6 +1168,9 @@ test('0단계 3: hello가 프로토콜 버전·허락 상태를 준다 — 기�
     assert.deepEqual((await perms(k.viewA.token)).permissions, { key: 'peer', view: 'granted' })
     // 화면 보기 허락을 받은 PC 열쇠는 파일·결과물 받기 길까지 닿는다 (예전엔 허용 목록에 없어 403 → 사진 깨짐·내려받기 실패)
     for (const u of ['/v2/files/11111111-2222-4333-8444-555555555555', '/v2/artifacts/11111111-2222-4333-8444-555555555555']) assert.equal((await req(port, { path: u, token: k.viewA.token })).body.error, 'file_not_found', u)
+    // 첨부 올리기도 (예전엔 허용 목록에 없어 403 → 다른 PC 창에서 사진을 붙이면 보내지지 않음)
+    const pic = Buffer.from('png')
+    assert.equal((await req(port, { method: 'POST', path: '/v2/attachments', token: k.viewA.token, headers: { 'Content-Type': 'image/png', 'Content-Length': pic.length, 'X-File-Name': 'a.png' }, body: pic })).status, 201)
     assert.deepEqual((await perms(k.pcOnly.token)).permissions, { key: 'peer', view: 'none' })
     assert.deepEqual(asked, [])
     assert.deepEqual((await perms(k.pcOnly.token, { requestView: true })).permissions, { key: 'peer', view: 'pending' })
@@ -1115,6 +1189,35 @@ test('0단계 3: hello가 프로토콜 버전·허락 상태를 준다 — 기�
     assert.equal((await v2call(port, k.pcOnly.token, { method: 'snapshot' })).body.error, 'scope_denied')
     // 화면 보기 열쇠로 짝지으면 처음부터 view
     assert.equal(t.svc.setPeerView('nope', true), false)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('화면 보기 요청을 창 안에서 정하기: 요청·결정 때 화면에 알리고, 기다리는 요청만 한 번 정한다', async () => {
+  const port = await freePort()
+  const k = ks()
+  const t = makeV2Service(port, { peers: [k.pcOnly.slot] })
+  let changes = 0
+  try {
+    await t.svc.enable(port)
+    const inner = (t.svc as any).deps
+    const before = inner.changed
+    inner.changed = () => (changes++, before())
+    const ask = () => v2call(port, k.pcOnly.token, { method: 'hello', args: [{ capabilities: [], requestView: true }] })
+    const slot = () => t.svc.peerSlots().find((p) => p.id === 'pc-a')!
+    assert.equal(t.svc.decidePeerView('pc-a', true), false) // 요청 전
+    await ask()
+    assert.ok(changes > 0)
+    assert.deepEqual([slot().view, slot().viewPending], [false, true])
+    for (const bad of [['pc-a', 'yes'], [1, true], ['nope', true]] as never[][]) assert.equal(t.svc.decidePeerView(bad[0], bad[1]), false)
+    assert.equal(slot().viewPending, true)
+    changes = 0
+    assert.equal(t.svc.decidePeerView('pc-a', true), true)
+    assert.ok(changes > 0)
+    assert.deepEqual([slot().view, slot().viewPending], [true, false])
+    assert.equal(t.svc.decidePeerView('pc-a', false), false) // 이미 정했으면 뒤집지 않는다
+    assert.equal(slot().view, true)
   } finally {
     await t.cleanup()
   }
@@ -1154,7 +1257,6 @@ test('0단계 4: 화면 보기 열쇠에도 휴대폰과 같은 서버 허용 �
       const bodies = [
         { method: 'updateSettings', args: [{ defaultCwd: '/etc', isStaffCaptureOn: true, uiMode: 'x', language: 'ko' }] },
         { method: 'hire', args: [{ name: 'k', cwd: '/etc', approvalMode: 'auto-edit' }] },
-        { method: 'setAutoApprove', args: [{ mode: 'hours', hours: 2, isFull: true }] },
       ]
       const out: unknown[] = []
       for (const b of bodies) out.push((await v2call(port, token, b)).status)
@@ -1165,10 +1267,9 @@ test('0단계 4: 화면 보기 열쇠에도 휴대폰과 같은 서버 허용 �
     const view = await run(k.viewA.token)
     assert.deepEqual(view, phone) // 휴대폰과 한 글자도 다르지 않다
     assert.equal(view.pc, 'pc_only')
-    const [upd, hire, auto] = view.forwarded
+    const [upd, hire] = view.forwarded
     assert.deepEqual(upd.args, [{ isStaffCaptureOn: undefined, language: 'ko' }].map(() => ({ language: 'ko' })))
     assert.deepEqual(hire.args, [{ name: 'k', cwd: '/safe/default', approvalMode: 'ask' }])
-    assert.deepEqual(auto.args, [{ mode: 'hours', hours: 2 }])
     assert.ok(view.forwarded.every((c) => c.isRemote))
   } finally {
     await t.cleanup()
@@ -1216,6 +1317,25 @@ test('0단계 5: 재연결 때 같은 요청 id(Idempotency-Key)로 다시 보�
     // 다른 열쇠는 같은 id를 써도 서로 영향이 없다
     assert.equal((await send(t.token, 'req-1')).status, 200)
     assert.equal(t.calls.filter((c) => c.method === 'instruct').length, 2)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('브라우저 상태 소식: 휴대폰에는 모두, 화면 보기를 허락한 다른 PC에는 방 브라우저만', async () => {
+  const port = await freePort()
+  const k = ks()
+  const t = makeV2Service(port, { peers: [k.viewA.slot] })
+  try {
+    await t.svc.enable(port)
+    const peer = openSse(port, k.viewA.token)
+    const phone = openSse(port, t.token)
+    for (const s of [peer, phone]) await s.until(() => snapEvents(s, 'snapshot').length >= 1)
+    t.svc.publish('browserState', [{ staffId: 's1' }, { staffId: 'room:a' }])
+    for (const s of [peer, phone]) await s.until(() => snapEvents(s, 'browserState').length >= 1)
+    const ids = (s: typeof peer) => snapEvents(s, 'browserState').at(-1)!.data.map((b: { staffId: string }) => b.staffId)
+    assert.deepEqual([ids(phone), ids(peer)], [['s1', 'room:a'], ['room:a']])
+    for (const s of [peer, phone]) s.close()
   } finally {
     await t.cleanup()
   }

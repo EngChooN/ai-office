@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { decisionSections } from '../src/shared/meetingDecisions.ts'
-import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, meetingResultCard, pickPlanCard, uniqueById } from '../src/shared/planTasks.ts'
+import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, meetingResultCard, OVERVIEW_TEXT_MAX, pickPlanCard, planOverview, uniqueById } from '../src/shared/planTasks.ts'
 
 const card = (id: string, title: string, status: 'todo' | 'doing' | 'review' | 'done' = 'todo', parentId: string | null = null) => ({ id, title, status, parentId })
 
@@ -105,4 +105,11 @@ test('회의 결과 카드 = 기획안 초안: 결정 세 섹션 → 할 일(담
 
 test('옛 결과 카드의 "## 할 일" 목록도 읽는다', () => {
   assert.deepEqual(meetingCardItems('안내\n\n## 할 일\n1. 옛 할 일 (담당 제안: 김기획)\n\n## 회의록\n결론'), ['옛 할 일'])
+})
+
+test('업무 개요(propose_plan): 공백을 떼고 길면 자르며, 요약·까닭이 다 비면 개요 없음 — 대표가 정한 것은 있을 때만 (12-05 대표 결정)', () => {
+  assert.deepEqual(planOverview({ summary: '  움직임 4가지 ', why: '지도만 봐도 보이게', decided: '' }), { summary: '움직임 4가지', why: '지도만 봐도 보이게' })
+  assert.deepEqual(planOverview({ summary: '요약', why: '', decided: '서류 전달 포함' }), { summary: '요약', why: '', decided: '서류 전달 포함' })
+  assert.equal(planOverview({ summary: ' ', why: '' }), undefined)
+  assert.equal(planOverview({ summary: 'x'.repeat(OVERVIEW_TEXT_MAX + 50), why: 'y' })?.summary.length, OVERVIEW_TEXT_MAX)
 })

@@ -5,7 +5,7 @@ import { roleLabel } from '../src/shared/roleLabel.ts'
 import { ROLE_PRESETS } from '../src/shared/types.ts'
 import { LANGS, setLang, t } from '../src/shared/i18n/index.ts'
 
-test('프리셋 8개는 언어마다 번역되고 ko는 저장값과 같다', () => {
+test('프리셋은 모두 언어마다 번역되고 ko는 저장값과 같다', () => {
   for (const lang of LANGS) {
     setLang(lang)
     for (const r of ROLE_PRESETS) assert.ok(roleLabel(r), `${lang}: ${r}`)
@@ -15,6 +15,7 @@ test('프리셋 8개는 언어마다 번역되고 ko는 저장값과 같다', ()
   }
   setLang('en')
   assert.equal(roleLabel('프론트엔드 개발자'), 'Frontend developer')
+  assert.equal(roleLabel('심부름 직원'), 'Errand assistant')
   setLang('ko')
 })
 

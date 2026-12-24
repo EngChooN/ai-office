@@ -1,0 +1,55 @@
+import type { Entry } from './index.ts'
+
+// 바뀐 파일 쉬운 요약 (shared/changeSummary.ts) — 바뀌는 낱말(종류·이름) 바로 뒤에는 조사를 두지 않는다
+export default {
+  // 파일 종류
+  'cs.kind.image': { ko: '사진', en: 'Image', ja: '画像', zh: '图片' },
+  'cs.kind.video': { ko: '영상', en: 'Video', ja: '動画', zh: '视频' },
+  'cs.kind.audio': { ko: '소리', en: 'Audio', ja: '音声', zh: '音频' },
+  'cs.kind.doc': { ko: '문서', en: 'Document', ja: '文書', zh: '文档' },
+  'cs.kind.pdf': { ko: 'PDF 문서', en: 'PDF', ja: 'PDF文書', zh: 'PDF 文档' },
+  'cs.kind.sheet': { ko: '표', en: 'Spreadsheet', ja: '表', zh: '表格' },
+  'cs.kind.slides': { ko: '발표 자료', en: 'Slides', ja: 'スライド', zh: '演示文稿' },
+  'cs.kind.web': { ko: '웹 페이지', en: 'Web page', ja: 'Webページ', zh: '网页' },
+  'cs.kind.code': { ko: '코드', en: 'Code', ja: 'コード', zh: '代码' },
+  'cs.kind.config': { ko: '설정 파일', en: 'Settings file', ja: '設定ファイル', zh: '配置文件' },
+  'cs.kind.data': { ko: '데이터', en: 'Data', ja: 'データ', zh: '数据' },
+  'cs.kind.archive': { ko: '압축 파일', en: 'Archive', ja: '圧縮ファイル', zh: '压缩文件' },
+  'cs.kind.font': { ko: '글꼴', en: 'Font', ja: 'フォント', zh: '字体' },
+  'cs.kind.folder': { ko: '폴더', en: 'Folder', ja: 'フォルダ', zh: '文件夹' },
+  'cs.kind.other': { ko: '파일', en: 'File', ja: 'ファイル', zh: '文件' },
+  // 쉬운 이름
+  'cs.easyName': { ko: '{kind} · {name}', en: '{kind} · {name}', ja: '{kind} · {name}', zh: '{kind} · {name}' },
+  // 바뀐 점 한 줄
+  'cs.line.added': { ko: '새로 만들었어요', en: 'Newly created', ja: '新しく作りました', zh: '新建' },
+  'cs.line.deleted': { ko: '지웠어요', en: 'Deleted', ja: '削除しました', zh: '已删除' },
+  'cs.line.renamed': { ko: '이름을 바꿨어요', en: 'Renamed', ja: '名前を変えました', zh: '已重命名' },
+  'cs.line.folder': { ko: '새 폴더를 만들었어요', en: 'New folder created', ja: '新しいフォルダを作りました', zh: '新建了文件夹' },
+  'cs.line.changed': { ko: '내용을 바꿨어요', en: 'Content changed', ja: '内容を変えました', zh: '内容已更改' },
+  'cs.line.addedLines': { ko: '{n}줄 더했어요', en: '{n} line(s) added', ja: '{n}行追加しました', zh: '新增 {n} 行' },
+  'cs.line.removedLines': { ko: '{n}줄 지웠어요', en: '{n} line(s) removed', ja: '{n}行削除しました', zh: '删除 {n} 行' },
+  'cs.line.edited': { ko: '{n}줄 고쳤어요', en: '{n} line(s) edited', ja: '{n}行修正しました', zh: '修改 {n} 行' },
+  // 맨 위 요약
+  'cs.none': { ko: '바뀐 파일이 없어요', en: 'No files changed', ja: '変更されたファイルはありません', zh: '没有更改的文件' },
+  'cs.headline': { ko: '파일 {n}개를 바꿨어요: {kinds}', en: 'Changed {n} files: {kinds}', ja: 'ファイル{n}件を変更しました: {kinds}', zh: '更改了 {n} 个文件：{kinds}' },
+  'cs.headlineOne': { ko: '파일 1개를 바꿨어요: {kinds}', en: 'Changed 1 file: {kinds}', ja: 'ファイル1件を変更しました: {kinds}', zh: '更改了 1 个文件：{kinds}' },
+  'cs.kindCount': { ko: '{label} {n}개', en: '{label} ×{n}', ja: '{label} {n}件', zh: '{label} {n} 个' },
+  'cs.kindMore': { ko: '그 밖 {n}개', en: '{n} other(s)', ja: 'その他 {n}件', zh: '其他 {n} 个' },
+  'cs.sep': { ko: ', ', en: ', ', ja: '、', zh: '、' },
+  'cs.act.modified': { ko: '고친 파일 {n}개', en: '{n} edited', ja: '修正したファイル {n}件', zh: '修改的文件 {n} 个' },
+  'cs.act.added': { ko: '새로 만든 파일 {n}개', en: '{n} new', ja: '新しく作ったファイル {n}件', zh: '新建的文件 {n} 个' },
+  'cs.act.deleted': { ko: '지운 파일 {n}개', en: '{n} deleted', ja: '削除したファイル {n}件', zh: '删除的文件 {n} 个' },
+  'cs.act.renamed': { ko: '이름 바꾼 파일 {n}개', en: '{n} renamed', ja: '名前を変えたファイル {n}件', zh: '重命名的文件 {n} 个' },
+  // 되돌리기 확인 창
+  'cs.revert.none': { ko: '되돌릴 파일이 없어요', en: 'Nothing to undo', ja: '元に戻すファイルはありません', zh: '没有可还原的文件' },
+  'cs.revert.headline': { ko: '파일 {n}개를 일을 시작하기 전으로 돌려요: {kinds}', en: 'Restore {n} files to before the work started: {kinds}', ja: 'ファイル{n}件を作業前の状態に戻します: {kinds}', zh: '将 {n} 个文件还原到开始工作前：{kinds}' },
+  'cs.revert.headlineOne': { ko: '파일 1개를 일을 시작하기 전으로 돌려요: {kinds}', en: 'Restore 1 file to before the work started: {kinds}', ja: 'ファイル1件を作業前の状態に戻します: {kinds}', zh: '将 1 个文件还原到开始工作前：{kinds}' },
+  'cs.revert.modified': { ko: '고친 파일 → 원래대로', en: 'Edited → back to original', ja: '修正したファイル → 元どおり', zh: '修改的文件 → 恢复原样' },
+  'cs.revert.added': { ko: '새 파일 → 지움', en: 'New file → deleted', ja: '新しいファイル → 削除', zh: '新文件 → 删除' },
+  'cs.revert.deleted': { ko: '지운 파일 → 다시 살림', en: 'Deleted file → brought back', ja: '削除したファイル → 復元', zh: '已删除的文件 → 恢复' },
+  'cs.revert.renamed': { ko: '이름 바꾼 파일 → 원래 이름', en: 'Renamed → original name', ja: '名前を変えたファイル → 元の名前', zh: '重命名的文件 → 原名' },
+  'cs.revert.act.modified': { ko: '고친 파일 {n}개는 원래 내용으로', en: '{n} edited file(s) go back to the original', ja: '修正したファイル{n}件は元の内容に', zh: '{n} 个修改的文件恢复原内容' },
+  'cs.revert.act.added': { ko: '새로 만든 파일 {n}개는 지워져요', en: '{n} new file(s) will be deleted', ja: '新しく作ったファイル{n}件は削除されます', zh: '{n} 个新建的文件将被删除' },
+  'cs.revert.act.deleted': { ko: '지운 파일 {n}개는 다시 생겨요', en: '{n} deleted file(s) come back', ja: '削除したファイル{n}件は復元されます', zh: '{n} 个已删除的文件将恢复' },
+  'cs.revert.act.renamed': { ko: '이름 바꾼 파일 {n}개는 원래 이름으로', en: '{n} renamed file(s) get their original name', ja: '名前を変えたファイル{n}件は元の名前に', zh: '{n} 个重命名的文件恢复原名' },
+} satisfies Record<string, Entry>

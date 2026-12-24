@@ -1,0 +1,226 @@
+{
+  "seat-x-desk-white-2-chair-mesh": {
+    "file": "seat-x-desk-white-2-chair-mesh.png",
+    "size": [
+      54,
+      68
+    ],
+    "dir": "SW",
+    "flip": {
+      "chair": true,
+      "desk": true
+    },
+    "sitFrame": 6,
+    "layersTopLeft": {
+      "chair": [
+        20,
+        -6
+      ],
+      "staff": [
+        2,
+        -11
+      ],
+      "desk": [
+        -1,
+        10
+      ]
+    },
+    "staffCell": {
+      "size": [
+        72,
+        72
+      ],
+      "topLeft": [
+        2,
+        -11
+      ]
+    },
+    "headBox": {
+      "x": 27,
+      "y": 2,
+      "w": 19,
+      "h": 19
+    },
+    "monitorBox": {
+      "x": 14,
+      "y": 16,
+      "w": 17,
+      "h": 16,
+      "approx": true
+    },
+    "staffHiddenByDesk": {
+      "x": 26,
+      "y": 23,
+      "w": 18,
+      "h": 21
+    }
+  },
+  "seat-desk-walnut-back-chair-mesh": {
+    "file": "seat-desk-walnut-back-chair-mesh.png",
+    "size": [
+      53,
+      67
+    ],
+    "dir": "SW",
+    "flip": {
+      "chair": true,
+      "desk": true
+    },
+    "sitFrame": 6,
+    "layersTopLeft": {
+      "chair": [
+        19,
+        -6
+      ],
+      "staff": [
+        1,
+        -11
+      ],
+      "desk": [
+        -2,
+        11
+      ]
+    },
+    "staffCell": {
+      "size": [
+        72,
+        72
+      ],
+      "topLeft": [
+        1,
+        -11
+      ]
+    },
+    "headBox": {
+      "x": 26,
+      "y": 2,
+      "w": 19,
+      "h": 19
+    },
+    "monitorBox": {
+      "x": 14,
+      "y": 18,
+      "w": 14,
+      "h": 18,
+      "approx": true
+    },
+    "staffHiddenByDesk": {
+      "x": 25,
+      "y": 25,
+      "w": 18,
+      "h": 19
+    }
+  },
+  "seat-desk-bamboo-back-chair-wood": {
+    "file": "seat-desk-bamboo-back-chair-wood.png",
+    "size": [
+      55,
+      67
+    ],
+    "dir": "SW",
+    "flip": {
+      "chair": true,
+      "desk": true
+    },
+    "sitFrame": 6,
+    "layersTopLeft": {
+      "chair": [
+        21,
+        -5
+      ],
+      "staff": [
+        2,
+        -12
+      ],
+      "desk": [
+        -1,
+        10
+      ]
+    },
+    "staffCell": {
+      "size": [
+        72,
+        72
+      ],
+      "topLeft": [
+        2,
+        -12
+      ]
+    },
+    "headBox": {
+      "x": 27,
+      "y": 1,
+      "w": 19,
+      "h": 19
+    },
+    "monitorBox": {
+      "x": 13,
+      "y": 16,
+      "w": 17,
+      "h": 19,
+      "approx": true
+    },
+    "staffHiddenByDesk": {
+      "x": 26,
+      "y": 23,
+      "w": 17,
+      "h": 20
+    }
+  },
+  "seat-desk-gaming-back-chair-gaming": {
+    "file": "seat-desk-gaming-back-chair-gaming.png",
+    "size": [
+      56,
+      76
+    ],
+    "dir": "SW",
+    "flip": {
+      "chair": true,
+      "desk": true
+    },
+    "sitFrame": 6,
+    "layersTopLeft": {
+      "chair": [
+        21,
+        -1
+      ],
+      "staff": [
+        2,
+        -2
+      ],
+      "desk": [
+        -1,
+        18
+      ]
+    },
+    "staffCell": {
+      "size": [
+        72,
+        72
+      ],
+      "topLeft": [
+        2,
+        -2
+      ]
+    },
+    "headBox": {
+      "x": 27,
+      "y": 11,
+      "w": 19,
+      "h": 19
+    },
+    "monitorBox": {
+      "x": 9,
+      "y": 23,
+      "w": 28,
+      "h": 24,
+      "approx": true
+    },
+    "staffHiddenByDesk": {
+      "x": 26,
+      "y": 33,
+      "w": 20,
+      "h": 20
+    }
+  }
+}

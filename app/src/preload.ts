@@ -6,6 +6,7 @@ import type { OfficePackApi } from './shared/staffPack'
 import type { OfficeSceneApi } from './shared/sceneExport'
 import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi, WorkspacesState } from './shared/workspace'
+import type { OfficeBrowserApi } from './shared/browserView'
 
 // 메서드는 office:<이름> invoke, on* 은 같은 이름 채널 구독으로 연결한다 (목록은 shared/officeApiShape — 원격 v2와 같은 목록)
 const METHODS = OFFICE_METHODS
@@ -52,6 +53,7 @@ const update: OfficeUpdateApi = {
   check: () => ipcRenderer.invoke('update:check'),
   download: () => ipcRenderer.invoke('update:download'),
   install: () => ipcRenderer.invoke('update:install'),
+  cancelInstall: () => ipcRenderer.invoke('update:cancelInstall'),
   skip: (version) => ipcRenderer.invoke('update:skip', version),
   onStatus: (cb) => {
     const listener = (_e: IpcRendererEvent, status: UpdateStatus) => cb(status)
@@ -66,8 +68,10 @@ contextBridge.exposeInMainWorld('officeUpdate', update)
 // 직원·랩 파일 내보내기/가져오기 (파일 대화상자가 필요한 PC 전용 pack:* 채널 — OfficeApi 밖에 둔다. 마켓 채용은 OfficeApi.hireMarket)
 const pack: OfficePackApi = {
   importFile: () => ipcRenderer.invoke('pack:import'),
-  exportStaff: (ids) => ipcRenderer.invoke('pack:exportStaff', ids),
-  exportLab: (labId) => ipcRenderer.invoke('pack:exportLab', labId),
+  exportStaff: (ids, target) => ipcRenderer.invoke('pack:exportStaff', ids, target),
+  exportLab: (labId, target) => ipcRenderer.invoke('pack:exportLab', labId, target),
+  exportFolders: () => ipcRenderer.invoke('pack:exportFolders'),
+  pickExportFolder: () => ipcRenderer.invoke('pack:pickExportFolder'),
 }
 contextBridge.exposeInMainWorld('officePack', pack)
 
@@ -104,3 +108,34 @@ const workspaces: OfficeWorkspacesApi = {
   remove: (id) => ipcRenderer.invoke('workspace:remove', id),
 }
 contextBridge.exposeInMainWorld('officeWorkspaces', workspaces)
+
+// 직원 브라우저 보기·직접 조작 (PC 창 전용 browserView:* 채널. 휴대폰은 /v2/browser로 따로)
+const listen = <T>(channel: string) => (cb: (payload: T) => void) => {
+  const listener = (_e: IpcRendererEvent, payload: T) => cb(payload)
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.off(channel, listener)
+  }
+}
+const browser: OfficeBrowserApi = {
+  me: () => 'pc',
+  state: () => ipcRenderer.invoke('browserView:state'),
+  onState: listen('browserView:onState'),
+  onFrame: listen('browserView:onFrame'),
+  onSelect: listen('browserView:onSelect'),
+  watch: (staffId, size) => ipcRenderer.invoke('browserView:watch', staffId, size),
+  open: (staffId) => ipcRenderer.invoke('browserView:open', staffId),
+  give: (staffId, askId) => ipcRenderer.invoke('browserView:give', staffId, askId),
+  close: (staffId) => ipcRenderer.invoke('browserView:close', staffId),
+  move: (staffId, place) => ipcRenderer.invoke('browserView:move', staffId, place),
+  nav: (staffId, nav) => ipcRenderer.invoke('browserView:nav', staffId, nav),
+  tab: (staffId, action) => ipcRenderer.invoke('browserView:tab', staffId, action),
+  look: (staffId, look) => ipcRenderer.invoke('browserView:look', staffId, look),
+  history: (staffId) => ipcRenderer.invoke('browserView:history', staffId),
+  dialog: (staffId, isAccepted, text) => ipcRenderer.invoke('browserView:dialog', staffId, isAccepted, text),
+  choose: (staffId, index) => ipcRenderer.invoke('browserView:choose', staffId, index),
+  element: (staffId, at) => ipcRenderer.invoke('browserView:element', staffId, at),
+  copy: (staffId) => ipcRenderer.invoke('browserView:copy', staffId),
+  input: (staffId, input) => ipcRenderer.send('browserView:input', staffId, input),
+}
+contextBridge.exposeInMainWorld('officeBrowser', browser)

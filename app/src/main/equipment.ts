@@ -1,3 +1,4 @@
+import { serviceById } from '../shared/serviceCatalog'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -10,6 +11,8 @@ import { browserUnavailable } from './browser'
 import { COMPUTER_EQUIPMENT } from '../shared/computerTools.ts'
 import { computerPermissionNotice, computerUnavailable, isSupportedHere } from './computer'
 import * as db from './db'
+import { safeStorage } from 'electron'
+import { migrateMcpRaw, openMcpRaw, rawToBackUp, sealMcpRaw, sealMcpRawStrict, type SecretBox } from './mcpSecret'
 import { codexAssets } from './ai/codexAssets'
 import { readMcpSources, type McpEntry, type McpSourceInput } from './mcpSources'
 
@@ -30,12 +33,34 @@ export function setMcpProbe(probe: McpSourceInput['probe']) {
   probed = probe
 }
 
+/** 접속 키(헤더·환경 변수 값)는 운영체제 보관함으로 암호화해 저장한다 (mcpSecret) */
+const keychain: SecretBox = {
+  available: () => safeStorage.isEncryptionAvailable(),
+  encrypt: (text) => safeStorage.encryptString(text),
+  decrypt: (data) => safeStorage.decryptString(data),
+}
+const secretLog = (msg: string) => console.warn(msg)
+
 export function customMcpList(): CustomMcp[] {
-  return loadCustomMcp(db.loadCustomMcpRaw())
+  return loadCustomMcp(openMcpRaw(db.loadCustomMcpRaw(), keychain, secretLog))
 }
 
-export function saveCustomMcpList(list: CustomMcp[]) {
-  db.saveCustomMcpRaw(JSON.stringify(list))
+/** requireEncrypted: 새 서비스 키를 넣을 때 — 보관함을 못 쓰면 평문 저장 대신 SecretVaultError로 멈춘다 */
+export function saveCustomMcpList(list: CustomMcp[], opts: { requireEncrypted?: boolean } = {}) {
+  // 서비스 연결이 넣은 접속 키가 목록에 있으면 어떤 경로(범위만 바꾸기·다른 연결 도구 저장·지우기)로 저장해도 평문으로 다시 쓰지 않는다
+  const holdsServiceKey = list.some((m) => serviceById(m.name) && 'url' in m.config && m.config.headers?.Authorization)
+  // 암호화할 수 있는지 먼저 확인한 뒤에만 백업·저장을 시작한다 (실패해도 저장소는 그대로)
+  const sealed = opts.requireEncrypted || holdsServiceKey ? sealMcpRawStrict(JSON.stringify(list), keychain, secretLog) : null
+  // 풀 수 없는 암호문이 저장돼 있으면 덮기 전에 백업 (이미 백업이 있으면 saveCustomMcpBackup이 덮지 않는다)
+  const lost = rawToBackUp(db.loadCustomMcpRaw(), keychain, secretLog)
+  if (lost) db.saveCustomMcpBackup(lost)
+  db.saveCustomMcpRaw(sealed ?? sealMcpRaw(JSON.stringify(list), keychain, secretLog))
+}
+
+/** 앱이 켜질 때 한 번 — 예전에 평문으로 저장된 목록을 암호화해 옮긴다 */
+export function migrateCustomMcpSecrets() {
+  const sealed = migrateMcpRaw(db.loadCustomMcpRaw(), keychain, secretLog)
+  if (sealed) db.saveCustomMcpRaw(sealed)
 }
 
 /** 모든 출처의 연결 도구와 상태 */
@@ -48,6 +73,11 @@ export function mcpConfigs(cwd: string) {
   const out = new Map<string, { config: McpConfig; source: McpSourceKind }>()
   for (const e of mcpEntries(cwd)) if (e.config && e.status !== 'unsupported') out.set(e.name, { config: e.config, source: e.kind })
   return out
+}
+
+/** 앱에 직접 저장한 목록 밖에서 불러온 MCP 이름 (Claude 설정·프로젝트·플러그인·Codex 설정) — 서비스 연결과 이름이 겹치는지 볼 때 쓴다 */
+export function importedMcpNames(cwd: string): string[] {
+  return [...mcpEntries(cwd).filter((e) => e.kind !== 'custom' && e.kind !== 'builtin').map((e) => e.name), ...codexAssets.mcp.map((m) => m.name)]
 }
 
 /** Codex 설정(~/.codex/config.toml)의 MCP 서버 — 이름·전송 방식만 (설정 값은 읽지 않는다). Codex 직원에게만 쓸 수 있다: Codex가 자기 설정으로 직접 띄운다 */

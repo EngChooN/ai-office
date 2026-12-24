@@ -1,13 +1,16 @@
+import { codexExitError, limitInputOf } from '../../shared/codexExit.ts'
 import fs from 'node:fs'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import { HIRED_ENV } from '../external'
 import { codexBinaryPath } from './codex'
 import { codexMcpConfig } from './codexMcp'
+import { parseRateLimits } from './codexAssets'
 import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState } from './codexEvents'
 import { codexCostUsd } from './codexPricing'
 import { codexTierModel } from './aiSelect'
-import type { AiBackend, AskOptions, AskResult, RuntimeEvent, RuntimeMcpServer, SecretaryEvent, SecretaryRun, SecretaryRunOpts, AiTier } from './types'
+import { faultInfoOf, StderrRing } from '../../shared/faultTriage.ts'
+import type { AiBackend, AskOptions, AskResult, RateLimitInfo, RuntimeEvent, RuntimeMcpServer, SecretaryEvent, SecretaryRun, SecretaryRunOpts, AiTier } from './types'
 
 // 앱 내부 AI의 Codex 백엔드: 질문 하나 = app-server 프로세스 하나 + 임시 스레드 하나. 읽기 전용·승인 없음(never)으로 돌고 끝나면 프로세스를 닫는다.
 
@@ -25,6 +28,8 @@ export interface OneShotOpts {
   cwd: string
   system: string
   prompt: string
+  /** 질문과 함께 보낼 그림 파일 경로 (비서 첨부) */
+  images?: string[]
   tier: AiTier
   /** 직원의 GPT 모델 id (목록에 있을 때만) */
   modelId?: string
@@ -61,12 +66,15 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
     const binary = codexBinaryPath()
     if (!fs.existsSync(binary)) return reject(new Error('Codex 실행 파일을 찾지 못했습니다'))
     const mcp = codexMcpConfig(o.mcpServers ?? {})
-    let child: ChildProcessByStdio<Writable, Readable, null>
+    let child: ChildProcessByStdio<Writable, Readable, Readable>
     try {
-      child = spawn(binary, [...mcp.args, ...webSearchArgs(o.webSearch), ...noShellArgs(o.noShell)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
+      child = spawn(binary, [...mcp.args, ...webSearchArgs(o.webSearch), ...noShellArgs(o.noShell)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
     } catch (e) {
       return reject(e)
     }
+    const ring = new StderrRing()
+    let lastLimit: RateLimitInfo | null = null
+    child.stderr.on('data', (c: Buffer) => ring.push(c))
     let finished = false
     let threadId = ''
     let turnId = ''
@@ -100,8 +108,11 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
       void call('turn/interrupt', { threadId, turnId })
     }
     child.stdin.on('error', () => {})
-    child.on('error', (e) => end(e))
-    child.on('exit', (code) => end(new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`)))
+    child.on('error', (e) => end(Object.assign(e, { fault: faultInfoOf({ spawnError: e.message, stderrTail: ring.tail() }) })))
+    child.on('exit', (code, signal) => {
+      const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail(), ...limitInputOf(lastLimit) })
+      end(Object.assign(new Error(ex.message), { fault: ex.fault }))
+    })
     let buf = ''
     child.stdout.on('data', (chunk: Buffer) => {
       buf += chunk.toString('utf8')
@@ -144,6 +155,8 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
         })
         return
       }
+      // 마지막 한도 알림 — 오류 출력 없이 꺼졌을 때 꺼짐 문구에 붙인다 (이슈 #23)
+      if (method === 'account/rateLimits/updated') lastLimit = parseRateLimits({ rateLimits: params.rateLimits, ordinaryUsageAllowed: true }) ?? lastLimit
       if (method === 'turn/started') turnId = String((params.turn as Json | undefined)?.id ?? '')
       if (method === 'item/started') {
         const item = params.item as Json | undefined
@@ -174,7 +187,7 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
       const thread = (t.result as { thread?: { id?: string } } | undefined)?.thread
       if (!thread?.id) return end(new Error(t.error?.message ?? '대화를 열지 못했습니다'))
       threadId = thread.id
-      const r = await call('turn/start', { threadId, model, input: [{ type: 'text', text: o.prompt, text_elements: [] }] })
+      const r = await call('turn/start', { threadId, model, input: [{ type: 'text', text: o.prompt, text_elements: [] }, ...(o.images ?? []).map((path) => ({ type: 'localImage', path }))] })
       if (r.error) end(new Error(r.error.message ?? '지시를 보내지 못했습니다'))
     })()
   })
@@ -223,6 +236,7 @@ export class CodexBackend implements AiBackend {
       cwd: o.cwd,
       system: o.system,
       prompt: o.prompt,
+      ...(o.images?.length ? { images: o.images.map((x) => x.path) } : {}),
       tier: o.tier,
       mcpServers: { [o.toolsName]: o.tools },
       allowTool: (name) => name.startsWith(prefix),

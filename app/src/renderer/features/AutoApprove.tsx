@@ -1,87 +1,60 @@
-import { useEffect, useRef, useState } from 'react'
-import { BotIcon, CheckCheckIcon, CheckIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BotIcon, CheckCheckIcon, MessageCircleQuestionIcon, Trash2Icon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { AUTO_DAILY_DEFAULT, AUTO_HOURS, formatRemaining, type AutoApprovePlan } from '@shared/autoApprove'
+import { friendlyError } from '@shared/ipcError'
 import { alwaysApproveConfirm, alwaysApproveOffer, ruleLabel, type ApprovalRule } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import type { Approval, AutoHandled, Staff } from '@shared/types'
-import { useNow } from './status'
 import { fmtDate, t, trOr } from '@shared/i18n'
 import { toolDisplayName } from '@shared/computerTools'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { DuoIcon } from '@/components/duo-icon'
+import { ConfirmButton } from './today/parts'
+import { ErrorDetail } from './ErrorDetail'
+import { askConfirm, ConfirmList } from './settingsKit'
+import { fullConfirmText } from '@shared/autoConfirm'
 
-// 자동결재(대표 부재 중) 화면 3곳: 설정 칸 · 상단 바 표시 · 결재함 "자동 처리됨" 목록
+// 완전 자율(대표 부재 중) 화면 3곳: 설정 칸 · 켜짐 표시(AutoApproveMark: 아일랜드 알약 옆 칩·펼친 카드·폰 본문 첫 줄) · 결재함 "자동 처리됨" 목록
 // + "앞으로 항상 승인" 규칙: 결재 승인 옆 버튼 · 설정의 규칙 목록 (approveAlways·approvalRules·deleteApprovalRule)
-// 상태는 스냅샷 autoApprove, 목록은 autoApproveLog(), 켜고 끄기는 setAutoApprove(plan) — 휴대폰 앱도 같은 컴포넌트
-
-/**
- * 자동결재 범위 안내 — 판정이 모든 변형을 막는다고 확인되기 전까지는 한계를 함께 적는다 (한리뷰 확인)
- * 파일 수정은 경로를 가리지 않고 승인한다는 점도 숨기지 않는다
- */
-export const autoScopeText = () => t('autoApprove.scope')
+// 상태는 스냅샷 autoApprove, 목록은 autoApproveLog(), 켜고 끄기는 setAutoFull(isFull) — 휴대폰 앱도 같은 컴포넌트 (폰은 끄기만)
+// 켤 때만 앱 안 확인 창([맡기기]를 눌러야 켜짐) — 메뉴바와 같은 문구. 켜면 끌 때까지 유지된다 (12-11 '자동 승인' 기간 고르기를 없앴다)
 
 const hhmm = (ts: number) => fmtDate(ts, { hour: '2-digit', minute: '2-digit', hour12: false })
 
 /** 지금 상태 한 줄 */
 function useAutoStatus() {
   const auto = useOffice((s) => s.autoApprove)
-  const now = useNow(30_000)
-  const { config, isActive, endsAt, startsAt } = auto
-  // '완전 자율' 단계면 그 이름으로 보인다
-  const activeLabel = config.isFull ? t('autonomy.fullActive') : t('autoApprove.active')
-  const text = isActive
-    ? activeLabel + (endsAt ? ` · ${t('autoApprove.remaining', { time: formatRemaining(endsAt - now) })}` : '')
-    : config.mode === 'daily'
-      ? t('autoApprove.daily', { start: config.start, end: config.end }) + (startsAt ? ` · ${t('autoApprove.startsAt', { time: hhmm(startsAt) })}` : '')
-      : t('autoApprove.off')
-  return { auto, text, activeLabel, remaining: isActive && endsAt ? formatRemaining(endsAt - now) : null }
+  const text = auto.isActive ? t('autonomy.fullActive') : t('autoApprove.off')
+  return { auto, text }
 }
 
-/** 켜기·끄기 — 실패하면 화면에 알린다 (실패 문구를 돌려준다) */
-async function applyPlan(plan: AutoApprovePlan): Promise<string | null> {
-  try {
-    await window.office.setAutoApprove(plan)
-    return null
-  } catch (e) {
-    const message = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : ''
-    const reason = message ? `: ${message}` : ''
-    return plan.mode === 'off' ? t('autoApprove.error.off', { reason }) : t('autoApprove.error.on', { reason })
-  }
+/** 실패 문구: text = 먼저 보일 쉬운 문장, raw = [자세히]에 접을 원문 */
+type PlanError = { text: string; raw: string }
+
+/** 켜기 전 확인 창 — '위험한 작업도 모두 승인됩니다'를 한 번 알린다. 기본 초점은 먼저 놓인 [취소] */
+function confirmFull(): Promise<boolean> {
+  const text = fullConfirmText()
+  return askConfirm({ title: text.title, confirmLabel: text.confirmLabel, body: <ConfirmList title={text.desc} items={[...text.does, ...text.doesnt]} /> })
 }
 
-function usePlan() {
-  const [error, setError] = useState<string | null>(null)
-  const [isBusy, setIsBusy] = useState(false)
-  const run = async (plan: AutoApprovePlan) => {
-    setIsBusy(true)
-    setError(await applyPlan(plan))
-    setIsBusy(false)
-  }
-  return { error, isBusy, run }
-}
-
-/** 설정 › 자동결재 칸 */
+/** 설정 › 완전 자율 칸 */
 export function AutoApproveSection() {
   const { auto, text } = useAutoStatus()
-  const config = auto.config
-  const [start, setStart] = useState(config.mode === 'daily' ? config.start : AUTO_DAILY_DEFAULT.start)
-  const [end, setEnd] = useState(config.mode === 'daily' ? config.end : AUTO_DAILY_DEFAULT.end)
   const c = auto.counts
   const handled = c.edit + c.command + c.other
-  const { error, isBusy, run: setPlan } = usePlan()
-  const [fullError, setFullError] = useState<string | null>(null)
-  const isFull = Boolean(config.isFull)
-  // 단계 바꾸기: '완전 자율' 켜기·끄기 (기간은 그대로). 휴대폰에서는 끄기만 (자동결재 'N시간' 켜기·끄기는 휴대폰에서도)
+  const [error, setError] = useState<PlanError | null>(null)
+  const isFull = auto.config.mode === 'full'
+  // 켜기·끄기: 휴대폰에서는 끄기만 (켜기는 PC에서만)
   const handleFull = async (next: boolean) => {
+    // 켤 때만 확인 (기본 초점은 먼저 놓인 [취소]). 끌 때는 바로
+    if (next && !(await confirmFull())) return
     try {
       await window.office.setAutoFull(next)
-      setFullError(null)
+      setError(null)
     } catch (e) {
-      setFullError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : t('autonomy.pcOnly'))
+      setError(friendlyError(e, t('common.errorTryAgain'), [t('autonomy.pcOnly')]))
     }
   }
   return (
@@ -100,124 +73,41 @@ export function AutoApproveSection() {
           <input type="checkbox" checked={isFull} disabled={IS_REMOTE_SCREEN && !isFull} onChange={(e) => void handleFull(e.target.checked)} />
           <BotIcon className={cn('size-3.5', isFull && 'text-status-working')} />
           <span className={cn('font-medium', isFull && 'text-status-working')}>{t('autonomy.full')}</span>
-          <span className="text-muted-foreground">· {t('autonomy.hint')}</span>
+          <span className="text-muted-foreground">· {t('autonomy.fullShort')}</span>
         </label>
         <p className="text-muted-foreground pl-5 text-xs">{IS_REMOTE_SCREEN && !isFull ? t('autonomy.pcOnly') : t('autonomy.fullHint')}</p>
-        {fullError && (
-          <p role="alert" className="text-status-error pl-5 text-xs">
-            {fullError}
-          </p>
+        {error && (
+          <div role="alert" className="text-status-error pl-5 text-xs">
+            {error.text}
+            <ErrorDetail raw={error.raw} />
+          </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-muted-foreground w-16 text-xs">{t('autoApprove.fromNow')}</span>
-        {AUTO_HOURS.map((h) => (
-          <Button key={h} size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy} onClick={() => void setPlan({ mode: 'hours', hours: h })}>
-            {t('autoApprove.hours', { n: h })}
-          </Button>
-        ))}
-      </div>
-      {/* 매일 시간대는 PC에서만 — 휴대폰은 '지금부터 N시간'만 (저절로 꺼진다) */}
-      {IS_REMOTE_SCREEN ? (
-        <p className="text-muted-foreground text-xs">{t('autoApprove.dailyPcOnly')}</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-muted-foreground w-16 text-xs">{t('autoApprove.everyDay')}</span>
-          <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="phone:w-32 h-7 w-28 text-xs" aria-label={t('autoApprove.start')} />
-          <span className="text-muted-foreground text-xs">~</span>
-          <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="phone:w-32 h-7 w-28 text-xs" aria-label={t('autoApprove.end')} />
-          <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" disabled={isBusy || !start || !end || start === end} onClick={() => void setPlan({ mode: 'daily', start, end })}>
-            {config.mode === 'daily' && config.start === start && config.end === end ? <CheckIcon /> : null} {t('autoApprove.applyRange')}
-          </Button>
-        </div>
-      )}
-      {config.mode !== 'off' && (
-        <Button size="sm" variant="outline" className="border-destructive/60 w-fit" disabled={isBusy} onClick={() => void setPlan({ mode: 'off' })}>
+      {isFull && (
+        <Button size="sm" variant="outline" className="border-destructive/60 w-fit" onClick={() => void handleFull(false)}>
           {t('autoApprove.turnOff')}
         </Button>
       )}
-      {error && (
-        <p role="alert" className="text-status-error text-xs">
-          {error}
-        </p>
-      )}
-      <p className="text-muted-foreground text-xs">
-        {t('autoApprove.help', { scope: autoScopeText() })}
-      </p>
-      <details className="text-muted-foreground text-[11px]">
-        <summary className="cursor-pointer">{t('common.more')}</summary>
-        <p className="mt-1">{t('autoApprove.scopeDetail')}</p>
-      </details>
+      <p className="text-muted-foreground text-xs">{t('autoApprove.help')}</p>
     </div>
   )
 }
 
-/** 상단 바: 켜져 있을 때만 "🤖 자동결재 중 · 남은 시간", 누르면 끄기·설정 */
-export function AutoApproveBadge({ isCompact = false }: { isCompact?: boolean }) {
-  const { auto, remaining, activeLabel } = useAutoStatus()
-  const setView = useOffice((s) => s.setView)
-  const [isOpen, setIsOpen] = useState(false)
-  const { error, isBusy, run: setPlan } = usePlan()
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!isOpen) return
-    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setIsOpen(false)
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [isOpen])
-  if (!auto.isActive) return null
-  return (
-    <div ref={ref} className="relative [-webkit-app-region:no-drag]">
-      <Button size="sm" variant="outline" className="border-status-working/60 text-status-working shrink-0 px-2" onClick={() => setIsOpen((v) => !v)} aria-label={activeLabel}>
-        <BotIcon />
-        {isCompact ? remaining : activeLabel + (remaining ? ` · ${remaining}` : '')}
-      </Button>
-      {isOpen && (
-        <div className="bg-popover absolute top-full right-0 z-50 mt-1 flex w-56 flex-col gap-1 rounded-lg border p-2 text-xs shadow-lg">
-          <p className="text-muted-foreground px-1 pb-1">{autoScopeText()}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-destructive/60 justify-start"
-            disabled={isBusy}
-            onClick={() => void setPlan({ mode: 'off' })}
-          >
-            {t('autoApprove.turnOff')}
-          </Button>
-          {error && (
-            <p role="alert" className="text-status-error px-1">
-              {error}
-            </p>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            className="justify-start"
-            onClick={() => {
-              setView('settings')
-              setIsOpen(false)
-            }}
-          >
-            {t('autoApprove.changeInSettings')}
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
+// 켜짐 표시(아일랜드 칩·카드 줄·폰 첫 줄)와 설정 칸 id는 AutoApproveMark — 아일랜드가 이 파일(설정 화면 묶음)을 일찍 불러오지 않게
+export { AUTO_APPROVE_SECTION_ID } from './AutoApproveMark'
 
-/** 자동결재가 지금 켜져 있는지(+ staff를 주면 이 직원의 결재 방식) 한 줄 칩 — 결재함 위·직원 프로필. 꺼져 있으면 [켜기]로 설정을 연다 */
+/** 완전 자율이 지금 켜져 있는지(+ staff를 주면 이 직원의 결재 방식) 한 줄 칩 — 결재함 위·직원 프로필. 꺼져 있으면 [켜기]로 설정을 연다 */
 export function ApprovalStatusChips({ staff }: { staff?: Staff }) {
   const { auto, text } = useAutoStatus()
   const isLoaded = useOffice((s) => s.isLoaded)
   const setView = useOffice((s) => s.setView)
   if (!isLoaded) return null
-  const isOff = !auto.isActive && auto.config.mode !== 'daily'
-  // 켜져 있으면 "자동결재 중 · 2시간 남음", 아니면 "자동결재 · 꺼짐" / "자동결재 · 매일 22:00–07:00"
+  const isOff = !auto.isActive
+  // 켜져 있으면 "완전 자율 중", 아니면 "완전 자율 · 꺼짐"
   const autoText = auto.isActive ? text : `${t('approvalStatus.auto')} · ${text}`
   const chip = 'bg-muted inline-flex max-w-full min-w-0 items-center gap-1 rounded-full px-2 py-0.5'
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs phone:text-base">
       {staff?.kind === 'hired' && (
         <span className={chip}>
           <span className="text-muted-foreground shrink-0">{t('approvalStatus.staffMode')}</span>
@@ -265,7 +155,7 @@ export function AutoHandledList() {
                 </>
               ) : (
                 <>
-                  {/* 자율 진행: 건너뛴 위험 작업 · 자동 승인한 기획안 */}
+                  {/* 업무 카드 자율 진행: 건너뛴 위험 작업 · 승인한 기획안 */}
                   {h.kind === 'skipped' && <span className="text-status-waiting mr-1 font-medium">{t('autonomy.skipped')}</span>}
                   {h.kind === 'plan' && <span className="text-status-working mr-1 font-medium">{t('autonomy.planApproved')}</span>}
                   <span className="text-muted-foreground">{toolDisplayName(h.toolName)}</span> {maskSecrets(trOr(h.summaryI18n, h.summary))}
@@ -285,23 +175,24 @@ export function AlwaysApproveButton({ approval, staffName, isDisabled = false }:
   // 브라우저 결재는 '브라우저 자동 허용', 명령 규칙은 PC에서만 — 판단은 바탕화면 비서와 같은 alwaysApproveOffer
   const offer = alwaysApproveOffer(approval, IS_REMOTE_SCREEN)
   if (!offer) return null
-  const handleClick = async () => {
-    if (!window.confirm(alwaysApproveConfirm(offer, staffName))) return
+  const handleConfirm = async () => {
     setIsBusy(true)
     await window.office.approveAlways(approval.id)
     setIsBusy(false)
   }
+  const label = t(offer.kind === 'browser' ? 'browserAuto.button' : 'rule.button')
   return (
-    <Button
+    <ConfirmButton
       size="sm"
-      variant="ghost"
       className="text-xs"
       disabled={isBusy || isDisabled}
-      title={offer.kind === 'browser' ? t('equipment.browserAuto.hint') : t('rule.buttonHint', { name: staffName, rule: offer.rule })}
-      onClick={() => void handleClick()}
-    >
-      <CheckCheckIcon /> {t(offer.kind === 'browser' ? 'browserAuto.button' : 'rule.button')}
-    </Button>
+      buttonTitle={offer.kind === 'browser' ? t('equipment.browserAuto.hint') : t('rule.buttonHint', { name: staffName, rule: offer.rule })}
+      icon={<CheckCheckIcon />}
+      label={label}
+      title={alwaysApproveConfirm(offer, staffName)}
+      confirmLabel={label}
+      onConfirm={handleConfirm}
+    />
   )
 }
 
@@ -313,7 +204,6 @@ export function ApprovalRulesList() {
   useEffect(refresh, [])
   const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? '—'
   const handleDelete = async (r: ApprovalRule) => {
-    if (!window.confirm(t('rule.confirmDelete', { name: nameOf(r.staffId), rule: ruleLabel(r) }))) return
     await window.office.deleteApprovalRule(r.id)
     refresh()
   }
@@ -329,9 +219,16 @@ export function ApprovalRulesList() {
               <span className="w-20 shrink-0 truncate font-medium">{nameOf(r.staffId)}</span>
               <span className="min-w-0 flex-1 font-mono break-all">{ruleLabel(r)}</span>
               <span className="text-muted-foreground shrink-0 tabular-nums">{fmtDate(r.createdAt, { month: 'numeric', day: 'numeric' })}</span>
-              <Button size="icon" variant="ghost" className="size-7" aria-label={t('rule.delete')} onClick={() => void handleDelete(r)}>
-                <Trash2Icon className="size-3.5" />
-              </Button>
+              <ConfirmButton
+                size="icon"
+                className="size-7"
+                ariaLabel={t('rule.delete')}
+                icon={<Trash2Icon className="size-3.5" />}
+                title={t('rule.confirmDelete', { name: nameOf(r.staffId), rule: ruleLabel(r) })}
+                confirmLabel={t('rule.delete')}
+                isDanger
+                onConfirm={() => handleDelete(r)}
+              />
             </li>
           ))}
         </ul>

@@ -1,0 +1,1900 @@
+{
+  "target": "/Users/joonyoung/ai-office/docs/design-refresh/renewal/style/style-v3-glass.html",
+  "thresholds": {
+    "MIN_FONT": 16,
+    "MIN_TAP": 48,
+    "MIN_CONTRAST": 4.5,
+    "PHONE_W": 390,
+    "MIN_OUTLINE": 2
+  },
+  "total": {
+    "font": 0,
+    "tap": 0,
+    "contrast": 0,
+    "unmeasurable": 0,
+    "overflow": 0,
+    "focus": 0,
+    "broken": 0,
+    "external": 0,
+    "solid": 0
+  },
+  "results": [
+    {
+      "theme": "outer",
+      "page": "outer",
+      "title": "style-v3-glass.html",
+      "kind": "pc",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#ffffff",
+          "fg": "#505969",
+          "contrast": 7.06,
+          "count": 7,
+          "sample": "AI OFFICE / 분위기 3차"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 19,
+          "sample": "A안에 떠 있는 유리를 입혀 봤어요"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#3f4757",
+          "contrast": 9.33,
+          "count": 21,
+          "sample": "A안의 밝은 업무 화면과 업무 보드 B안 배치는 그대로 두고, 폰 아래 "
+        },
+        {
+          "bg": "#f5f6f8",
+          "fg": "#3f4757",
+          "contrast": 8.63,
+          "count": 1,
+          "sample": "분위기 시안 · 예시 자료 · 실제 업무에는 반영되지 않습니다 · 웹으로"
+        },
+        {
+          "bg": "#f4f5f7",
+          "fg": "#20242c",
+          "contrast": 14.26,
+          "count": 8,
+          "sample": "애플 공식 자료에서 확인한 6가지"
+        },
+        {
+          "bg": "#f4f5f7",
+          "fg": "#4a5262",
+          "contrast": 7.2,
+          "count": 1,
+          "sample": "공식 문서 본문을 열어 확인했습니다(확인일 2026-12-04). HIG"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 8,
+          "sample": "https://www.apple.com/newsroom/2025/06/a"
+        },
+        {
+          "bg": "#e3f0e0",
+          "fg": "#4a5262",
+          "contrast": 6.66,
+          "count": 1,
+          "sample": "추천(대표 미확인)"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#4a5262",
+          "contrast": 7.85,
+          "count": 2,
+          "sample": "흰색 92% · 흐림 20px · 밝은 테두리 1px · 낮은 그림자"
+        },
+        {
+          "bg": "#f4f5f7",
+          "fg": "#505969",
+          "contrast": 6.47,
+          "count": 3,
+          "sample": "폰 아래 메뉴 확대"
+        },
+        {
+          "bg": "#f4f5f7",
+          "fg": "#3f4757",
+          "contrast": 8.55,
+          "count": 21,
+          "sample": "재질을 비교하려고 사무실 원본 그림을 메뉴 뒤에 깔았습니다(실제 화면에서"
+        },
+        {
+          "bg": "#e3f0e0",
+          "fg": "#24481d",
+          "contrast": 8.82,
+          "count": 1,
+          "sample": "추천(대표 미확인)"
+        },
+        {
+          "bg": "#e9ebef",
+          "fg": "#3f4757",
+          "contrast": 7.82,
+          "count": 3,
+          "sample": "확인한 것과 못 한 것"
+        }
+      ],
+      "scrollWidth": 1400,
+      "focus": [],
+      "focusNote": "button 없음",
+      "px": null,
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "S",
+      "page": "zoom",
+      "title": "은은한 유리 아래 메뉴 확대 폰",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#ebebeb",
+          "fg": "#404a5a",
+          "contrast": 7.48,
+          "count": 4,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 1,
+          "sample": "업무 보드"
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "button 없음",
+      "px": {
+        "그대로": {
+          "n": 8,
+          "worst": {
+            "v": 7.653760093844195,
+            "t": "오늘의 업무",
+            "px": [
+              237,
+              237,
+              238
+            ]
+          }
+        },
+        "검정": {
+          "n": 8,
+          "worst": {
+            "v": 7.511427208161406,
+            "t": "오늘의 업무",
+            "px": [
+              235,
+              235,
+              235
+            ]
+          }
+        },
+        "흰색": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "S",
+      "page": "zoom",
+      "title": "은은한 유리 아래 메뉴 확대 확대",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#ebebeb",
+          "fg": "#404a5a",
+          "contrast": 7.48,
+          "count": 4,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 1,
+          "sample": "업무 보드"
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "button 없음",
+      "px": {
+        "그대로": {
+          "n": 8,
+          "worst": {
+            "v": 7.653760093844195,
+            "t": "오늘의 업무",
+            "px": [
+              237,
+              237,
+              238
+            ]
+          }
+        },
+        "검정": {
+          "n": 8,
+          "worst": {
+            "v": 7.511427208161406,
+            "t": "오늘의 업무",
+            "px": [
+              235,
+              235,
+              235
+            ]
+          }
+        },
+        "흰색": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "V",
+      "page": "zoom",
+      "title": "뚜렷한 유리 아래 메뉴 확대 폰",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#f4f4f4",
+          "fg": "#404a5a",
+          "contrast": 8.11,
+          "count": 4,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 1,
+          "sample": "업무 보드"
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "button 없음",
+      "px": {
+        "그대로": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "검정": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "흰색": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "V",
+      "page": "zoom",
+      "title": "뚜렷한 유리 아래 메뉴 확대 확대",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#f4f4f4",
+          "fg": "#404a5a",
+          "contrast": 8.11,
+          "count": 4,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 1,
+          "sample": "업무 보드"
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "button 없음",
+      "px": {
+        "그대로": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "검정": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "흰색": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 8,
+          "worst": {
+            "v": 8.112349637828798,
+            "t": "업무 보드",
+            "px": [
+              232,
+              237,
+              255
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "S",
+      "page": "board",
+      "title": "은은한 유리 업무 보드 PC",
+      "kind": "pc",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 5,
+          "sample": "AI"
+        },
+        {
+          "bg": "#ebebeb",
+          "fg": "#20242c",
+          "contrast": 13,
+          "count": 9,
+          "sample": "Office"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 4,
+          "sample": "업무 보드"
+        },
+        {
+          "bg": "#ebebeb",
+          "fg": "#404a5a",
+          "contrast": 7.48,
+          "count": 2,
+          "sample": "함께 일하는 사무실"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 4,
+          "sample": "내 차례"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 2,
+          "sample": "대표가 답하거나 확인할 일이에요"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 8,
+          "sample": "출시 준비 기획"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 15,
+          "sample": "채컬러 · 10분 전"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 2,
+          "sample": "＋ 완료 4건 보기"
+        }
+      ],
+      "scrollWidth": 1400,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 15,
+          "worst": {
+            "v": 7.511427208161406,
+            "t": "함께 일하는 사무실",
+            "px": [
+              235,
+              235,
+              235
+            ]
+          }
+        },
+        "흰색": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "S",
+      "page": "office",
+      "title": "은은한 유리 첫 화면 PC",
+      "kind": "pc",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "AI"
+        },
+        {
+          "bg": "#ebebeb",
+          "fg": "#20242c",
+          "contrast": 13,
+          "count": 8,
+          "sample": "Office"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 2,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#ebebeb",
+          "fg": "#404a5a",
+          "contrast": 7.48,
+          "count": 2,
+          "sample": "함께 일하는 사무실"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 5,
+          "sample": "내 확인"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "2건"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 1,
+          "sample": "우리 사무실"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 2,
+          "sample": "직원 8명"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 5,
+          "sample": "사무실 보기"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 1,
+          "sample": "오늘 완료한 일 4건은 보고·결과물에서 볼 수 있어요."
+        }
+      ],
+      "scrollWidth": 1400,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 14,
+          "worst": {
+            "v": 7.511427208161406,
+            "t": "함께 일하는 사무실",
+            "px": [
+              235,
+              235,
+              235
+            ]
+          }
+        },
+        "흰색": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "S",
+      "page": "board",
+      "title": "은은한 유리 업무 보드 폰",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#ebebeb",
+          "fg": "#20242c",
+          "contrast": 13,
+          "count": 3,
+          "sample": "업무 보드"
+        },
+        {
+          "bg": "#ebebeb",
+          "fg": "#404a5a",
+          "contrast": 7.48,
+          "count": 5,
+          "sample": "내 차례는 위, 직원이 하는 일은 아래"
+        },
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 4,
+          "sample": "＋ 새 업무"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 4,
+          "sample": "전체 7"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 4,
+          "sample": "내 차례"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 2,
+          "sample": "대표가 답하거나 확인할 일이에요"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 8,
+          "sample": "출시 준비 기획"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 15,
+          "sample": "채컬러 · 10분 전"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 2,
+          "sample": "＋ 완료 4건 보기"
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 15,
+          "worst": {
+            "v": 7.511427208161406,
+            "t": "내 차례는 위, 직원이 하는 일은 아",
+            "px": [
+              235,
+              235,
+              235
+            ]
+          }
+        },
+        "흰색": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "S",
+      "page": "office",
+      "title": "은은한 유리 첫 화면 폰",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#ebebeb",
+          "fg": "#20242c",
+          "contrast": 13,
+          "count": 2,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#ebebeb",
+          "fg": "#404a5a",
+          "contrast": 7.48,
+          "count": 5,
+          "sample": "우리 사무실은 지금 이렇게 일해요"
+        },
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 2,
+          "sample": "＋ 업무 맡기기"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 5,
+          "sample": "내 확인"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "2건"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 1,
+          "sample": "우리 사무실"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 1,
+          "sample": "직원 8명"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 5,
+          "sample": "사무실 보기"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 2,
+          "sample": "검토"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 1,
+          "sample": "오늘 완료한 일 4건은 보고·결과물에서 볼 수 있어요."
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 14,
+          "worst": {
+            "v": 7.511427208161406,
+            "t": "우리 사무실은 지금 이렇게 일해요",
+            "px": [
+              235,
+              235,
+              235
+            ]
+          }
+        },
+        "흰색": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "V",
+      "page": "board",
+      "title": "뚜렷한 유리 업무 보드 PC",
+      "kind": "pc",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 5,
+          "sample": "AI"
+        },
+        {
+          "bg": "#f4f4f4",
+          "fg": "#20242c",
+          "contrast": 14.08,
+          "count": 9,
+          "sample": "Office"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 4,
+          "sample": "업무 보드"
+        },
+        {
+          "bg": "#f4f4f4",
+          "fg": "#404a5a",
+          "contrast": 8.11,
+          "count": 2,
+          "sample": "함께 일하는 사무실"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 4,
+          "sample": "내 차례"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 2,
+          "sample": "대표가 답하거나 확인할 일이에요"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 8,
+          "sample": "출시 준비 기획"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 15,
+          "sample": "채컬러 · 10분 전"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 2,
+          "sample": "＋ 완료 4건 보기"
+        }
+      ],
+      "scrollWidth": 1400,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "흰색": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "V",
+      "page": "office",
+      "title": "뚜렷한 유리 첫 화면 PC",
+      "kind": "pc",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "AI"
+        },
+        {
+          "bg": "#f4f4f4",
+          "fg": "#20242c",
+          "contrast": 14.08,
+          "count": 8,
+          "sample": "Office"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 2,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#f4f4f4",
+          "fg": "#404a5a",
+          "contrast": 8.11,
+          "count": 2,
+          "sample": "함께 일하는 사무실"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 5,
+          "sample": "내 확인"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "2건"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 1,
+          "sample": "우리 사무실"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 2,
+          "sample": "직원 8명"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 5,
+          "sample": "사무실 보기"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 1,
+          "sample": "오늘 완료한 일 4건은 보고·결과물에서 볼 수 있어요."
+        }
+      ],
+      "scrollWidth": 1400,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "흰색": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "AI",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "V",
+      "page": "board",
+      "title": "뚜렷한 유리 업무 보드 폰",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#f4f4f4",
+          "fg": "#20242c",
+          "contrast": 14.08,
+          "count": 3,
+          "sample": "업무 보드"
+        },
+        {
+          "bg": "#f4f4f4",
+          "fg": "#404a5a",
+          "contrast": 8.11,
+          "count": 5,
+          "sample": "내 차례는 위, 직원이 하는 일은 아래"
+        },
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 4,
+          "sample": "＋ 새 업무"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 4,
+          "sample": "전체 7"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 4,
+          "sample": "내 차례"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 2,
+          "sample": "대표가 답하거나 확인할 일이에요"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 8,
+          "sample": "출시 준비 기획"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 15,
+          "sample": "채컬러 · 10분 전"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 2,
+          "sample": "＋ 완료 4건 보기"
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "흰색": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 15,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 새 업무",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    },
+    {
+      "theme": "V",
+      "page": "office",
+      "title": "뚜렷한 유리 첫 화면 폰",
+      "kind": "phone",
+      "font": [],
+      "tap": [],
+      "contrast": [],
+      "unmeasurable": [],
+      "overflow": [],
+      "broken": [],
+      "pairs": [
+        {
+          "bg": "#f4f4f4",
+          "fg": "#20242c",
+          "contrast": 14.08,
+          "count": 2,
+          "sample": "오늘의 업무"
+        },
+        {
+          "bg": "#f4f4f4",
+          "fg": "#404a5a",
+          "contrast": 8.11,
+          "count": 5,
+          "sample": "우리 사무실은 지금 이렇게 일해요"
+        },
+        {
+          "bg": "#2949b8",
+          "fg": "#ffffff",
+          "contrast": 7.67,
+          "count": 2,
+          "sample": "＋ 업무 맡기기"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#404a5a",
+          "contrast": 8.95,
+          "count": 5,
+          "sample": "내 확인"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#2949b8",
+          "contrast": 7.67,
+          "count": 3,
+          "sample": "2건"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#20242c",
+          "contrast": 13.25,
+          "count": 1,
+          "sample": "우리 사무실"
+        },
+        {
+          "bg": "#e9edf4",
+          "fg": "#404a5a",
+          "contrast": 7.63,
+          "count": 1,
+          "sample": "직원 8명"
+        },
+        {
+          "bg": "#ffffff",
+          "fg": "#20242c",
+          "contrast": 15.55,
+          "count": 5,
+          "sample": "사무실 보기"
+        },
+        {
+          "bg": "#fff0d2",
+          "fg": "#664508",
+          "contrast": 7.71,
+          "count": 1,
+          "sample": "대표 답 기다림"
+        },
+        {
+          "bg": "#e8edff",
+          "fg": "#243e98",
+          "contrast": 8.11,
+          "count": 2,
+          "sample": "검토"
+        },
+        {
+          "bg": "#eceef2",
+          "fg": "#20242c",
+          "contrast": 13.39,
+          "count": 1,
+          "sample": "오늘 완료한 일 4건은 보고·결과물에서 볼 수 있어요."
+        }
+      ],
+      "scrollWidth": 390,
+      "focus": [],
+      "focusNote": "outline 3px solid",
+      "px": {
+        "그대로": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "검정": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "흰색": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        },
+        "줄무늬": {
+          "n": 14,
+          "worst": {
+            "v": 7.6658027471613925,
+            "t": "＋ 업무 맡기기",
+            "px": [
+              41,
+              73,
+              184
+            ]
+          }
+        }
+      },
+      "solid": [],
+      "errors": [],
+      "external": []
+    }
+  ],
+  "pairs": {
+    "outer": [
+      {
+        "bg": "#f4f5f7",
+        "fg": "#505969",
+        "contrast": 6.47,
+        "count": 3,
+        "sample": "폰 아래 메뉴 확대"
+      },
+      {
+        "bg": "#e3f0e0",
+        "fg": "#4a5262",
+        "contrast": 6.66,
+        "count": 1,
+        "sample": "추천(대표 미확인)"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#505969",
+        "contrast": 7.06,
+        "count": 7,
+        "sample": "AI OFFICE / 분위기 3차"
+      },
+      {
+        "bg": "#f4f5f7",
+        "fg": "#4a5262",
+        "contrast": 7.2,
+        "count": 1,
+        "sample": "공식 문서 본문을 열어 확인했습니다(확인일 2026-12-04). HIG"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#2949b8",
+        "contrast": 7.67,
+        "count": 8,
+        "sample": "https://www.apple.com/newsroom/2025/06/a"
+      },
+      {
+        "bg": "#e9ebef",
+        "fg": "#3f4757",
+        "contrast": 7.82,
+        "count": 3,
+        "sample": "확인한 것과 못 한 것"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#4a5262",
+        "contrast": 7.85,
+        "count": 2,
+        "sample": "흰색 92% · 흐림 20px · 밝은 테두리 1px · 낮은 그림자"
+      },
+      {
+        "bg": "#f4f5f7",
+        "fg": "#3f4757",
+        "contrast": 8.55,
+        "count": 21,
+        "sample": "재질을 비교하려고 사무실 원본 그림을 메뉴 뒤에 깔았습니다(실제 화면에서"
+      },
+      {
+        "bg": "#f5f6f8",
+        "fg": "#3f4757",
+        "contrast": 8.63,
+        "count": 1,
+        "sample": "분위기 시안 · 예시 자료 · 실제 업무에는 반영되지 않습니다 · 웹으로"
+      },
+      {
+        "bg": "#e3f0e0",
+        "fg": "#24481d",
+        "contrast": 8.82,
+        "count": 1,
+        "sample": "추천(대표 미확인)"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#3f4757",
+        "contrast": 9.33,
+        "count": 21,
+        "sample": "A안의 밝은 업무 화면과 업무 보드 B안 배치는 그대로 두고, 폰 아래 "
+      },
+      {
+        "bg": "#f4f5f7",
+        "fg": "#20242c",
+        "contrast": 14.26,
+        "count": 8,
+        "sample": "애플 공식 자료에서 확인한 6가지"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#20242c",
+        "contrast": 15.55,
+        "count": 19,
+        "sample": "A안에 떠 있는 유리를 입혀 봤어요"
+      }
+    ],
+    "S": [
+      {
+        "bg": "#ebebeb",
+        "fg": "#404a5a",
+        "contrast": 7.48,
+        "count": 22,
+        "sample": "오늘의 업무"
+      },
+      {
+        "bg": "#e9edf4",
+        "fg": "#404a5a",
+        "contrast": 7.63,
+        "count": 7,
+        "sample": "대표가 답하거나 확인할 일이에요"
+      },
+      {
+        "bg": "#2949b8",
+        "fg": "#ffffff",
+        "contrast": 7.67,
+        "count": 14,
+        "sample": "AI"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#2949b8",
+        "contrast": 7.67,
+        "count": 12,
+        "sample": "대표 답 기다림"
+      },
+      {
+        "bg": "#fff0d2",
+        "fg": "#664508",
+        "contrast": 7.71,
+        "count": 4,
+        "sample": "대표 답 기다림"
+      },
+      {
+        "bg": "#e8edff",
+        "fg": "#243e98",
+        "contrast": 8.11,
+        "count": 14,
+        "sample": "업무 보드"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#404a5a",
+        "contrast": 8.95,
+        "count": 40,
+        "sample": "채컬러 · 10분 전"
+      },
+      {
+        "bg": "#ebebeb",
+        "fg": "#20242c",
+        "contrast": 13,
+        "count": 22,
+        "sample": "Office"
+      },
+      {
+        "bg": "#e9edf4",
+        "fg": "#20242c",
+        "contrast": 13.25,
+        "count": 10,
+        "sample": "내 차례"
+      },
+      {
+        "bg": "#eceef2",
+        "fg": "#20242c",
+        "contrast": 13.39,
+        "count": 6,
+        "sample": "＋ 완료 4건 보기"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#20242c",
+        "contrast": 15.55,
+        "count": 26,
+        "sample": "출시 준비 기획"
+      }
+    ],
+    "V": [
+      {
+        "bg": "#e9edf4",
+        "fg": "#404a5a",
+        "contrast": 7.63,
+        "count": 7,
+        "sample": "대표가 답하거나 확인할 일이에요"
+      },
+      {
+        "bg": "#2949b8",
+        "fg": "#ffffff",
+        "contrast": 7.67,
+        "count": 14,
+        "sample": "AI"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#2949b8",
+        "contrast": 7.67,
+        "count": 12,
+        "sample": "대표 답 기다림"
+      },
+      {
+        "bg": "#fff0d2",
+        "fg": "#664508",
+        "contrast": 7.71,
+        "count": 4,
+        "sample": "대표 답 기다림"
+      },
+      {
+        "bg": "#f4f4f4",
+        "fg": "#404a5a",
+        "contrast": 8.11,
+        "count": 22,
+        "sample": "오늘의 업무"
+      },
+      {
+        "bg": "#e8edff",
+        "fg": "#243e98",
+        "contrast": 8.11,
+        "count": 14,
+        "sample": "업무 보드"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#404a5a",
+        "contrast": 8.95,
+        "count": 40,
+        "sample": "채컬러 · 10분 전"
+      },
+      {
+        "bg": "#e9edf4",
+        "fg": "#20242c",
+        "contrast": 13.25,
+        "count": 10,
+        "sample": "내 차례"
+      },
+      {
+        "bg": "#eceef2",
+        "fg": "#20242c",
+        "contrast": 13.39,
+        "count": 6,
+        "sample": "＋ 완료 4건 보기"
+      },
+      {
+        "bg": "#f4f4f4",
+        "fg": "#20242c",
+        "contrast": 14.08,
+        "count": 22,
+        "sample": "Office"
+      },
+      {
+        "bg": "#ffffff",
+        "fg": "#20242c",
+        "contrast": 15.55,
+        "count": 26,
+        "sample": "출시 준비 기획"
+      }
+    ]
+  }
+}

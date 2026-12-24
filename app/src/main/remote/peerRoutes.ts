@@ -20,6 +20,8 @@ export interface PeerRoutesContext {
   onUnpair(slotId: string): void
   ownName(): string
   now(): number
+  /** 코드가 틀렸다(pair_failed) — 휴대폰 연결 창이면 PC 화면에 연결 실패(wrong_code)로 알린다 */
+  onPairFail?(info: { ip: string; remaining?: number }): void
 }
 
 export type Access = (status: number, error?: string) => void
@@ -104,6 +106,7 @@ export class PeerRoutes {
     }
     const r = await this.ctx.pairing.confirm(body)
     if (!r.ok) {
+      if (r.code === 'pair_failed') this.ctx.onPairFail?.({ ip, ...(r.remaining !== undefined ? { remaining: r.remaining } : {}) })
       const f = v2Fail(r.code)
       return reply({ ...f, body: { ...f.body, ...(r.remaining !== undefined ? { remaining: r.remaining } : {}) } })
     }

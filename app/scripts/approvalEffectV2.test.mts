@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { effectKeepsRawOpen, effectOf } from '../src/shared/approvalEffect.ts'
+import { foldSendText, headlineWithSendText, maskPasswordInput, SEND_TEXT_FOLD, sendTextOf } from '../src/shared/approvalEffectUi.ts'
 import { hintVerbs } from '../src/shared/approvalGuess.ts'
 import { aiGuessInput, aiGuessPrompt, approvalSummaryView, guessLine, mergeGuess, parseAiGuess } from '../src/shared/approvalAiGuess.ts'
 import { createApprovalEffectAi } from '../src/main/approvalEffectAi.ts'
@@ -92,6 +93,79 @@ test('브라우저·컴퓨터 도구 문장', () => {
   assert.equal(key(effectOf(C, { action: 'key', text: 'cmd+q' })), 'pressKey')
   assert.equal(effectOf(C, { action: 'zoom' }), null)
   assert.equal(effectOf(C, {}), null)
+})
+
+test('보낼 글 전문: 긴 글·여러 줄은 전부, 짧은 한 줄은 문장에 이미 있어 없음', () => {
+  const long = '안녕하세요. 주문한 상품이 아직 오지 않았습니다.\n\n주문 번호는 A-102입니다. '.repeat(100)
+  assert.equal(sendTextOf(`${B}browser_type`, { text: long }), long)
+  assert.equal(sendTextOf(`${B}browser_press_sequentially`, { text: 'a\r\nb' }), 'a\nb')
+  assert.equal(sendTextOf(`${B}browser_type`, { text: 'hello' }), undefined)
+  assert.equal(sendTextOf(`${B}browser_type`, {}), undefined)
+  assert.equal(sendTextOf(`${B}browser_click`, { element: '등록' }), undefined)
+  assert.equal(sendTextOf('mcp__other__browser_type', { text: long }), undefined)
+  assert.equal(sendTextOf('Bash', { command: long }), undefined)
+})
+
+test('보낼 글 전문: 폼은 칸 이름과 값을 줄마다, 이상한 입력에도 죽지 않는다', () => {
+  const fields = [{ name: '이름', type: 'textbox', value: '홍길동' }, { name: '문의 내용', value: '첫 줄\n제목: 가짜 칸' }, { name: '동의', type: 'checkbox', value: true }, { value: '이름 없음' }, null]
+  assert.equal(sendTextOf(`${B}browser_fill_form`, { fields }), '이름: 홍길동\n문의 내용: 첫 줄\n    제목: 가짜 칸\n동의: true\n#4: 이름 없음\n#5: ')
+  assert.equal(sendTextOf(`${B}browser_fill_form`, { fields: [] }), undefined)
+  assert.equal(sendTextOf(`${B}browser_fill_form`, {}), undefined)
+})
+
+test('보낼 글 전문: 비밀은 접힌 뒷부분까지 가리고, 비밀번호 칸 값은 문장에도 안 보인다', () => {
+  const key = 'sk-abcdefghijklmnopqrstuvwx'
+  const text = `${'가'.repeat(SEND_TEXT_FOLD + 10)}\nAPI_TOKEN=abc123 ${key}`
+  const shown = sendTextOf(`${B}browser_type`, { text })!
+  assert.ok(!shown.includes(key) && !shown.includes('abc123') && shown.includes('***'))
+  const form = sendTextOf(`${B}browser_fill_form`, { fields: [{ name: '비밀번호', value: 'hunter2!' }, { name: 'Password', value: 'pw 1' }, { name: '메모', value: key }, { name: '비밀번호 문의', value: '로그인이 안 돼요.\n도와주세요' }] })!
+  assert.equal(form, '비밀번호: ***\nPassword: ***\n메모: ***\n비밀번호 문의: 로그인이 안 돼요.\n    도와주세요')
+  for (const text of ['hunter2!', 'x'.repeat(40)]) assert.equal(sendTextOf(`${B}browser_type`, { element: '비밀번호 입력칸', text }), '***')
+  assert.deepEqual(effectOf(`${B}browser_type`, { element: '비밀번호 입력칸', text: 'hunter2!' })?.params, { text: '***' })
+})
+
+test('비밀번호 칸: 65자가 넘어도 공백 없는 영문·숫자·기호면 가리고, 긴 문의 글은 네 언어 모두 보인다', () => {
+  const type = (element: string, text: string) => sendTextOf(`${B}browser_type`, { element, text })
+  for (const n of [64, 65, 300]) assert.equal(type('비밀번호', 'aB3$'.repeat(100).slice(0, n)), '***', `${n}자`)
+  assert.equal(type('비밀번호', `${'aB3$'.repeat(20)}\n`), '***')
+  assert.equal(type('비밀번호', 'hunter2!\n'), '***')
+  for (const text of ['비밀번호를 다시 정하고 싶어요. '.repeat(6), '비밀번호재설정부탁드려요'.repeat(6), 'I forgot my password, please help. '.repeat(3), 'パスワードを再設定したいです。'.repeat(6), '我忘记了密码，请帮我重新设置。'.repeat(6)]) assert.equal(type('비밀번호 재설정 문의', text), text)
+  // 칸 설명(element)에만 비밀번호라고 적혀 있어도, 숫자로 온 값도
+  assert.equal(sendTextOf(`${B}browser_fill_form`, { fields: [{ name: 'field1', element: '비밀번호', value: 'hunter2!' }, { name: 'PIN', value: 1234 }] }), 'field1: ***\nPIN: ***')
+})
+
+test('요약용 비밀번호 가리기: 비밀번호 칸 값만 바꾸고, 가릴 게 없으면 같은 입력을 돌려준다', () => {
+  assert.deepEqual(maskPasswordInput(`${B}browser_type`, { element: '비밀번호', ref: 'e1', text: 'hunter2!' }), { element: '비밀번호', ref: 'e1', text: '***' })
+  const form = { fields: [{ name: '이메일', value: 'a@b.c' }, { name: '비밀번호', value: 'hunter2!' }] }
+  assert.deepEqual(maskPasswordInput(`${B}browser_fill_form`, form), { fields: [{ name: '이메일', value: 'a@b.c' }, { name: '비밀번호', value: '***' }] })
+  assert.equal(form.fields[1].value, 'hunter2!', '실제로 실행할 입력은 바꾸지 않는다')
+  for (const [tool, input] of [[`${B}browser_type`, { element: '제목', text: '안녕' }], [`${B}browser_fill_form`, { fields: [null, { name: '이름', value: '홍' }] }], ['Bash', { command: 'ls' }]] as const) assert.equal(maskPasswordInput(tool, input), input)
+})
+
+test('보낼 글 전문: 안 보이는 글자는 드러내고 이모지는 그대로', () => {
+  assert.equal(sendTextOf(`${B}browser_type`, { text: 'a\u202eb\u200bc' }), 'a[U+202E]b[U+200B]c')
+  const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467} \u2764\ufe0f\u200d\u{1f525}\n'
+  assert.equal(sendTextOf(`${B}browser_type`, { text: family }), family)
+})
+
+test('보낼 글 접기: 2,000자까지는 그대로, 넘으면 앞부분 + 남은 글자 수', () => {
+  assert.deepEqual(foldSendText('x'.repeat(2000)), { head: 'x'.repeat(2000), rest: 0 })
+  assert.deepEqual(foldSendText('x'.repeat(2001)), { head: 'x'.repeat(2000), rest: 1 })
+  const cut = foldSendText(`${'x'.repeat(1999)}\u{1f600}끝`)
+  assert.deepEqual(cut, { head: 'x'.repeat(1999), rest: 3 })
+})
+
+test('전문 블록이 붙는 카드 제목은 "아래 글" — Enter까지 누르는 문장도, 다른 문장은 그대로', () => {
+  const text = 'x'.repeat(31)
+  const of = (input: Record<string, unknown>, tool = 'browser_type') => tr(headlineWithSendText(effectOf(`${B}${tool}`, input)!), 'ko')
+  assert.equal(of({ text }), '웹 페이지에 아래 글을 입력해요')
+  assert.equal(of({ text, submit: true }), '웹 페이지에 아래 글을 입력해요, 그리고 Enter를 눌러요')
+  assert.equal(of({ fields: [{}] }, 'browser_fill_form'), '웹 페이지의 입력칸 1개를 채워요')
+})
+
+test('보낼 글 전문은 앱을 껐다 켜도 남는다', () => {
+  const a = { id: 'a', staffId: 's', toolName: `${B}browser_type`, summary: '{}', sendText: '긴 글', createdAt: 1 } as Approval
+  assert.equal(toRestoredApproval(toPending(a, null)).sendText, '긴 글')
 })
 
 test('새 문장 키는 4개 언어 모두 변수가 채워진다', () => {

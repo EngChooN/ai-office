@@ -36,6 +36,8 @@ interface SceneExportState extends Prefs {
   savePng(): Promise<void>
   startGif(): Promise<void>
   stopGif(): void
+  /** 녹화를 저장하지 않고 그만둔다 (작은 녹화 판 '그만두기') */
+  cancelGif(): void
   pickFolder(): Promise<void>
   /** 실패한 결과를 다른 폴더에 다시 저장 */
   retryInOtherFolder(): Promise<void>
@@ -216,6 +218,19 @@ export const useSceneExport = create<SceneExportState>((set, get) => {
       setSceneExportMode(false, false)
       set({ phase: 'encoding', progress: 0 })
       rec.worker.postMessage({ type: 'finish' } satisfies GifIn)
+    },
+
+    cancelGif() {
+      if (get().phase !== 'recording') return
+      // 녹화 준비(아이콘 받기) 중이면 rec이 아직 없다 — startGif가 phase를 보고 멈춘다
+      if (rec) {
+        rec.off()
+        clearInterval(rec.timer)
+        rec.worker.terminate()
+        rec = null
+      }
+      setSceneExportMode(false, false)
+      set({ phase: 'idle', progress: 0, secondsLeft: 0 })
     },
 
     async pickFolder() {

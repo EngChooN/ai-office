@@ -6,6 +6,7 @@ import type { Manual } from '@shared/types'
 import { manualLabel } from '@shared/manualName'
 import { t } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
+import { useBackLayer, type BackLevel } from '@/mobile/backStack'
 
 /** 자동완성 한 줄 — /명령, 또는 직원 채팅의 개인 매뉴얼·랩·팀 프로세스 */
 export interface SlashItem {
@@ -83,14 +84,19 @@ export function useStaffCommands(staffIds: string[], isOpen: boolean): StaffComm
 
 /**
  * 입력창 키: ↑↓로 옮기고 Enter·Tab으로 고른다. Enter면 isEnter=true — 받는 쪽이 바로 보낼지 정한다(Tab·클릭은 채우기만).
- * 메뉴가 키를 썼으면 true (입력창은 보내기 등을 하지 않는다)
+ * 메뉴가 키를 썼으면 true (입력창은 보내기 등을 하지 않는다).
+ * 휴대폰 뒤로 가기는 목록만 닫는다 — isClosed면 그리지 않는다(글이 바뀌면 다시 연다). onBack이 있으면 닫힘을 받는 쪽이 쥔다
  */
-export function useSlashKeys(count: number, query: string | null, onPick: (index: number, isEnter?: boolean) => void) {
+export function useSlashKeys(count: number, query: string | null, onPick: (index: number, isEnter?: boolean) => void, { level = 'page', onBack }: { level?: BackLevel; onBack?: () => void } = {}) {
   const [active, setActive] = useState(0)
   useEffect(() => setActive(0), [query])
   const current = Math.min(active, count - 1)
+  const [closedQuery, setClosedQuery] = useState<string | null>(null)
+  useEffect(() => setClosedQuery(null), [query])
+  const isClosed = query !== null && closedQuery === query
+  useBackLayer(query !== null && !isClosed, onBack ?? (() => setClosedQuery(query)), level)
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (query === null || count === 0 || e.nativeEvent.isComposing) return false
+    if (query === null || isClosed || count === 0 || e.nativeEvent.isComposing) return false
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((current + (e.key === 'ArrowDown' ? 1 : count - 1)) % count)
@@ -103,7 +109,7 @@ export function useSlashKeys(count: number, query: string | null, onPick: (index
     }
     return false
   }
-  return { active: current, setActive, onKeyDown }
+  return { active: current, setActive, onKeyDown, isClosed }
 }
 
 /** '/' 자동완성 목록. 앱에서 막힌 명령(/login 등)을 다 치면 목록 대신 안내를 보여 준다 */
@@ -116,7 +122,7 @@ export function SlashMenu({ query, items, active, onPick, note, emptyText, class
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
   return (
-    <div ref={listRef} role="listbox" className={cn('bg-popover flex max-h-64 flex-col overflow-y-auto rounded-lg border p-1 text-xs shadow-lg', className)}>
+    <div ref={listRef} role="listbox" className={cn('glass-menu flex max-h-64 flex-col overflow-y-auto rounded-(--r-menu) p-1.5 text-xs', className)}>
       {note && <span className="text-muted-foreground px-2 pt-1 text-[10px]">{note}</span>}
       {blocked && <span className="text-status-waiting p-2">{t('slash.blocked', { name: blocked })}</span>}
       {items === null && <span className="text-muted-foreground p-2">{t('slashMenu.loading')}</span>}
@@ -135,7 +141,7 @@ export function SlashMenu({ query, items, active, onPick, note, emptyText, class
           // 누르는 동안 입력창 포커스를 뺏지 않는다 (고른 뒤 바로 이어 쓰게)
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onPick(i)}
-          className={cn('hover:bg-accent flex flex-col rounded px-2 py-1.5 text-left', i === active && 'bg-accent')}
+          className={cn('hover:bg-accent flex flex-col rounded-(--r-menu-item) px-2 py-1.5 text-left', i === active && 'bg-accent')}
         >
           <span className="flex items-center gap-2">
             <span className="truncate font-medium"><IconText text={item.label} size={13} /></span>

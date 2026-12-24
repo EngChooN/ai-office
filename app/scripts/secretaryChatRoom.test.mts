@@ -14,7 +14,7 @@ const nameOf = (id: string) => names[id] ?? null
 
 test('sendChat 인자 모양은 실제 함수 순서 (text, attachments, room, mode, replyTo)', () => {
   assert.match(SECRETARY_SIGNATURES.sendChat ?? '', /^\(text, attachments: \[\][^,]*, room: [^]*mode: "wait"[^]*\|"now"[^]*replyTo\?/)
-  assert.match(read('src/main/officeHandlers.ts'), /sendChat: async \(text: string, attachments\?: [^,]+, room\?: string, mode\?: string, replyTo\?: number\)/)
+  assert.match(read('src/main/officeHandlers.ts'), /sendChat: async \(text: string, attachments\?: [^,]+, room\?: string, mode\?: string, replyTo\?: number[,)]/)
   assert.match(read('src/main/secretary.ts'), /'sendChat'/)
 })
 
@@ -48,12 +48,14 @@ test('펫 대화방 줄은 원본 ChatMessage를 싣는다 (답장·처리 상�
 })
 
 test('펫: 방에 보낼 때 mode "wait", preload는 방·방식·답장을 버리지 않는다, 답장·처리 상태는 누르지 않는 표시용', () => {
-  const panel = read('src/renderer/deskPet/PetPanel.tsx')
+  const panel = read('src/renderer/deskPet/PetWorkTab.tsx')
   assert.match(panel, /\.sendChat\(text, undefined, current\.room \|\| undefined, "wait"\)/)
-  assert.match(panel, /<ReplyQuote[\s\S]*?isStatic/)
-  assert.match(panel, /<DeliveryLine message=\{m\} isStatic \/>/)
+  const feedRow = read('src/renderer/deskPet/parts/FeedRow.tsx')
+  assert.match(feedRow, /<ReplyQuote[\s\S]*?isStatic/)
+  assert.match(feedRow, /<DeliveryLine message=\{m\} isStatic \/>/)
   assert.match(read('src/petPreload.ts'), /ipcRenderer\.invoke\("office:sendChat", text, undefined, room, mode, replyTo\)/)
   const extras = read('src/renderer/features/ChatExtras.tsx')
-  assert.match(extras, /if \(isStatic\) return <div className=\{cls\}>/)
+  assert.match(extras, /<ReplyQuoteLine[^>]*onJump=\{isStatic \? undefined :/)
+  assert.match(read('src/renderer/features/talkKit.tsx'), /if \(!onJump\)\s+return \(\s+<div className=\{cls\}>/)
   assert.match(extras, /!isStatic && \(/)
 })

@@ -245,6 +245,9 @@ test('기본 직원 마켓 항목은 모두 검증을 통과하고 번역 키가
 test('직무 추천 엔진: 마켓 직무는 모두 추천이 있고, 이유 문구가 4개 언어로 있으며, 고른 엔진으로도 검증을 통과한다', () => {
   for (const role of Object.keys(ROLE_ENGINE)) assert.ok((ROLE_PRESETS as readonly string[]).includes(role), `${role}은 직무 목록에 없어요`)
   assert.equal(recommendedEngine('자유 직무'), null)
+  assert.equal(recommendedEngine('심부름 직원')?.provider, 'claude')
+  // 마켓에 없는 직무도 고용 화면에서 이유를 보여 주므로 추천 표 전체를 본다
+  for (const { slug } of Object.values(ROLE_ENGINE)) assert.ok(`engine.reason.${slug}` in DICT, `engine.reason.${slug} 번역 키가 없어요`)
   for (const tpl of STAFF_MARKET) {
     const rec = recommendedEngine(tpl.role)
     assert.ok(rec, `${tpl.id} 추천 엔진이 없어요`)

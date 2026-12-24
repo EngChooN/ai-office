@@ -1,0 +1,41 @@
+export const slug = 'connect-by-place';
+const openGuide = async (p) => { await p.locator('[data-connect-entry=menu]').first().click(); await p.waitForTimeout(900); };
+export const shots = {
+  'before-pick': async (p, w, ctx) => { await ctx.view(p, 'today'); await openGuide(p); },
+  'before-phone': async (p, w, ctx) => { await ctx.view(p, 'today'); await openGuide(p); await p.locator('[role=dialog]').getByText('휴대폰 연결', { exact: true }).first().click(); await p.waitForTimeout(900); },
+};
+const phone = async (p, ctx) => { await ctx.view(p, 'today'); await openGuide(p); await p.locator('[role=dialog]').getByText('휴대폰 연결', { exact: true }).first().click(); await p.waitForTimeout(900); };
+const PLACE = ([mode, w]) => {
+  const h = [...document.querySelectorAll('*')].filter(e => e.textContent.trim() === '휴대폰으로 사무실을 열어요').pop();
+  const pc = [...document.querySelectorAll('*')].filter(e => e.textContent.trim() === '내 PC').pop();
+  const dlg = h.closest('[role=dialog]') || document.body;
+  let a = h; while (a && !a.contains(pc)) a = a.parentElement;
+  const links = [...dlg.querySelectorAll('button,a')].find(b => b.textContent.includes('집 와이파이에서만'))?.parentElement;
+  const wide = w > 1100;
+  const card = (title, sub, sel) => `<div role="button" style="flex:1 1 0;min-width:0;border-radius:20px;padding:16px 18px;background:${sel ? 'rgba(47,111,224,.08)' : 'rgba(255,255,255,.7)'};border:2px solid ${sel ? '#2f6fe0' : 'rgba(0,0,0,.06)'}"><div style="font-size:17px;font-weight:700;line-height:24px">${title}</div><div style="margin-top:6px;font-size:14px;line-height:21px;color:var(--muted-foreground)">${sub}</div></div>`;
+  const step = (n, t) => `<div style="display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:22px"><span style="flex:none;width:24px;height:24px;border-radius:99px;background:#2f6fe0;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center">${n}</span><span>${t}</span></div>`;
+  let body = `<div style="font-size:22px;font-weight:700;line-height:30px">어디에서 쓰실 건가요?</div><div style="margin-top:6px;font-size:15px;color:var(--muted-foreground)">고른 곳에 맞춰 준비할 일만 보여 드려요. 나중에 바꿀 수 있어요.</div>
+   <div style="display:flex;${wide ? '' : 'flex-direction:column;'}gap:12px;margin-top:16px">${card('📶 지금 같은 와이파이에 있어요', '집·사무실처럼 PC와 폰이 같은 와이파이일 때. 따로 설치할 것 없어요', mode === 'wifi')}${card('🌍 밖에서도 쓸래요', '카페·지하철에서도 결재하고 싶을 때. 연결 도구를 하나 더 깔아요', mode === 'out')}</div>`;
+  if (mode === 'wifi') body += `<div style="margin-top:16px;display:flex;flex-direction:column;gap:10px">${step(1, '폰으로 QR 찍기 <span style="color:var(--muted-foreground);font-size:14px">· QR은 5분 안에 찍어 주세요</span>')}${step(2, 'PC에서 새 폰 허락 <span style="color:var(--muted-foreground);font-size:14px">· 2분 안에 허락해 주세요</span>')}${step(3, '폰에서 사무실 이름 확인')}</div><div style="margin-top:10px;font-size:14px;color:var(--muted-foreground)">PC는 켜 두세요. 와이파이를 벗어나면 폰에서 사무실이 안 보여요.</div>`;
+  if (mode === 'out') body += `<div style="margin-top:16px;border-radius:16px;background:#fff6e5;padding:12px 14px;font-size:14px;line-height:21px;color:#5c3d00"><b>연결 도구가 하나 더 필요해요.</b> PC와 폰에 Tailscale을 설치하고 같은 계정으로 로그인해 주세요. 설치 시간은 환경에 따라 달라요.</div><div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">${step(1, 'PC와 폰에 Tailscale 설치·로그인')}${step(2, '폰으로 QR 찍기')}${step(3, 'PC에서 새 폰 허락')}${step(4, '폰에서 사무실 이름 확인')}</div>`;
+  if (mode === 'expired') body = `<div style="font-size:22px;font-weight:700">QR 찍기</div><div style="margin-top:14px;display:flex;gap:18px;align-items:center;${wide ? '' : 'flex-direction:column;align-items:flex-start'}"><div style="width:180px;height:180px;border-radius:16px;background:repeating-conic-gradient(#ccc 0 25%,#eee 0 50%) 0 0/24px 24px;opacity:.35;display:grid;place-items:center"></div><div><div style="font-size:17px;font-weight:700;color:#c0362c">시간이 지났어요</div><div style="margin-top:4px;font-size:14px;color:var(--muted-foreground)">QR은 5분 동안만 쓸 수 있어요. 새로 만들어 찍어 주세요.</div><div style="margin-top:12px"><span style="display:inline-flex;min-height:44px;align-items:center;padding:0 20px;border-radius:999px;background:#2f6fe0;color:#fff;font-weight:600">QR 다시 만들기</span></div></div></div>`;
+  const btn = (t, primary) => `<span role="button" style="display:inline-flex;min-height:40px;align-items:center;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;${primary ? 'background:#2f6fe0;color:#fff' : 'background:rgba(120,120,128,.14);color:#1f5bd6'}">${t}</span>`;
+  const phoneIco = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+  // 연결 상태 줄: 없음은 한 줄 글, 1대는 상태 판 + [새 폰 연결] (장소 고르기는 누른 뒤)
+  if (mode === 'none') body = `<div style="display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;color:var(--muted-foreground);margin-bottom:14px">${phoneIco}연결된 폰이 없어요</div>` + body;
+  if (mode === 'one') body = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;border-radius:20px;padding:16px 18px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06)"><span style="color:#1d7a3a">${phoneIco}</span><div style="flex:1 1 220px;min-width:0"><div style="font-size:17px;font-weight:700;line-height:24px">연결된 폰 1대</div><div style="margin-top:2px;font-size:14px;line-height:20px;color:var(--muted-foreground)">휴대폰 · 12월 12일 접속</div></div>${btn('새 폰 연결', true)}</div><div style="margin-top:10px;font-size:14px;line-height:20px;color:var(--muted-foreground)">[새 폰 연결]을 누르면 어디에서 쓸지 고르는 화면으로 넘어가요.</div>`;
+  const fail = (place, checks) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted-foreground)"><span style="display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:rgba(47,111,224,.10);color:#1f5bd6;font-weight:600">고른 곳 · ${place}</span></div><div style="margin-top:10px;font-size:22px;font-weight:700;line-height:30px">폰에 ‘PC에 연결하지 못했어요’가 떴나요?</div><div style="margin-top:6px;font-size:15px;line-height:22px;color:var(--muted-foreground)">아래를 차례로 확인한 뒤 [다시 시도]를 눌러 주세요.</div><div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">${checks.map((c, i) => step(i + 1, c)).join('')}</div>`;
+  if (mode === 'failwifi') body = fail('📶 지금 같은 와이파이', ['폰과 PC가 같은 와이파이에 연결돼 있는지 확인해 주세요.', 'PC에서 AI Office가 열려 있고, PC가 잠자기 중이 아닌지 확인해 주세요.', '회사·카페 와이파이는 기기끼리 막혀 있을 수 있어요. 이럴 땐 <span style="color:#1f5bd6;font-weight:600;text-decoration:underline">밖에서도 쓸래요</span>로 바꿔 주세요.']);
+  if (mode === 'failout') body = fail('🌍 밖에서도', ['PC와 폰 모두 Tailscale이 켜져 있는지 확인해 주세요.', 'PC와 폰이 같은 Tailscale 계정으로 로그인돼 있는지 확인해 주세요.', 'PC에서 AI Office가 열려 있고, PC가 잠자기 중이 아닌지 확인해 주세요.']);
+  a.innerHTML = `<div style="grid-column:1/-1;width:100%">${body}</div>`; a.style.display = 'block';
+  if (links) links.style.display = 'none';
+  const start = [...dlg.querySelectorAll('button')].find(b => b.textContent.trim() === '시작하기'); if (start) { if (mode === 'pick' || mode === 'expired') { start.style.opacity = mode === 'pick' ? '.45' : '0'; } start.lastChild && (start.lastChild.textContent = mode === 'out' ? '설치했어요, 다음' : /^fail/.test(mode) ? '다시 시도' : '다음'); if (mode === 'none') start.style.opacity = '.45'; if (mode === 'one') start.style.visibility = 'hidden'; }
+};
+shots['after-pick'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['pick', w]); };
+shots['after-wifi'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['wifi', w]); };
+shots['after-outside'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['out', w]); };
+shots['after-qr-expired'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['expired', w]); };
+shots['after-none'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['none', w]); };
+shots['after-one'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['one', w]); };
+shots['after-fail-wifi'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['failwifi', w]); };
+shots['after-fail-outside'] = async (p, w, ctx) => { await phone(p, ctx); await p.evaluate(PLACE, ['failout', w]); };

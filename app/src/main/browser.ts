@@ -4,6 +4,7 @@ import path from 'node:path'
 import { app } from 'electron'
 import type { McpConfig } from '../shared/customMcp.ts'
 import { t } from '../shared/i18n/index.ts'
+import { SHARED_FOLDER } from './browserLive/share.ts'
 import { IS_WINDOWS, toolEnv } from './platform'
 
 // 브라우저 장비: 직원 전용 크롬 창(Playwright MCP)을 세션에 붙인다. 대표의 크롬·로그인과는 프로필을 나눈다
@@ -66,19 +67,26 @@ export function browserProfileDir(staffId: string) {
 
 /** 브라우저 프로필 폴더 — 기본은 직원별(browser/<staffId>/profile), 공용 로그인을 켜면 모두가 browser/_shared/profile 하나를 쓴다 */
 export function browserProfilePath(userData: string, staffId: string, isShared: boolean) {
-  return path.join(userData, 'browser', isShared ? '_shared' : staffId, 'profile')
+  return path.join(userData, 'browser', isShared ? SHARED_FOLDER : staffId, 'profile')
 }
 
+/** 방 브라우저의 폴더 이름. 방 값의 ':'는 윈도우 폴더 이름에 쓸 수 없다 */
+export const roomBrowserFolder = (room: string) => `_room-${room.replace(/[^\w-]/g, '_') || 'all'}`
+
 /**
- * 공용 프로필 사용 중 표시 (메모리에만). 크롬은 같은 프로필을 동시에 못 열어서 한 번에 한 직원만 붙인다.
+ * 앱 밖 크롬(직원 도구가 스스로 띄운 창)의 공용 프로필 사용 중 표시 (메모리에만). 크롬은 같은 프로필을 동시에 못 열어서 한 번에 한 직원만 붙인다.
+ * 앱이 띄우는 크롬은 하나를 창으로 나눠 쓰므로 잡지 않고, 비어 있는지만 본다 (browserLive/share.ts).
  * 사용 중 직원의 세션이 닫혀 있으면(isAlive=false) 놓은 것으로 보고 다음 직원이 넘겨받는다
  */
 export function createBrowserLock(isAlive: (staffId: string) => boolean = () => true) {
   let holder: string | null = null
+  const isFree = (staffId: string) => !holder || holder === staffId || !isAlive(holder)
   return {
+    /** 다른 직원이 쓰는 중이 아닌가 (잡지는 않는다) */
+    isFree,
     /** 잡았으면 true, 다른 직원이 쓰는 중이면 false */
     claim(staffId: string): boolean {
-      if (holder && holder !== staffId && isAlive(holder)) return false
+      if (!isFree(staffId)) return false
       holder = staffId
       return true
     },
@@ -86,7 +94,21 @@ export function createBrowserLock(isAlive: (staffId: string) => boolean = () => 
       if (holder === staffId) holder = null
     },
     holder: () => holder,
+    /** 쉬는(세션이 닫힌) 직원이 잡고 있는 잠금을 풀어 준다. 일하는 중이면 풀지 않고 false */
+    releaseIfIdle(staffId: string): boolean {
+      if (holder !== staffId) return false
+      if (isAlive(staffId)) return false
+      holder = null
+      return true
+    },
   }
+}
+
+export type BrowserLock = ReturnType<typeof createBrowserLock>
+
+/** 고장 도우미: 쉬고 있는 직원이 잡은 공용 브라우저 잠금을 풀어 준다. 풀었으면 true */
+export function releaseBrowserLockOf(lock: Pick<BrowserLock, 'holder' | 'releaseIfIdle'>, staffId: string): boolean {
+  return lock.holder() === staffId && lock.releaseIfIdle(staffId)
 }
 
 /** 스크린샷이 저장되는 폴더 (보고에 이미지로 붙일 때 이 경로를 쓴다) */
@@ -94,15 +116,28 @@ export function browserOutputDir(staffId: string) {
   return path.join(browserProfileDir(staffId), 'output')
 }
 
-/** 세션 mcpServers에 넣을 Playwright MCP 설정. 실행 환경이 없으면 null */
-export function browserMcpConfig(staffId: string, isShared = false): McpConfig | null {
+/** 크롬에 붙을 주소를 담은 파일 (나만 읽기). 열쇠는 앱을 켤 때마다 새로 만들어 지난 파일로는 못 붙는다 */
+function writeConnectFile(staffId: string, cdpEndpoint: string) {
+  const file = path.join(browserProfileDir(staffId), 'connect.json')
+  fs.writeFileSync(file, JSON.stringify({ browser: { cdpEndpoint } }), { mode: 0o600 })
+  fs.chmodSync(file, 0o600)
+  return file
+}
+
+/**
+ * 세션 mcpServers에 넣을 Playwright MCP 설정. 실행 환경이 없으면 null.
+ * endpoint(로그인 폴더): 앱이 띄운 크롬에 붙을 주소 — 있으면 그 화면이 앱 안에 보인다. 없으면(크롬이 없는 PC 등) 예전처럼 도구가 바깥 창을 띄운다.
+ * 주소에는 비밀 열쇠가 있어 실행 인자·환경 변수(다른 프로그램이 볼 수 있다) 대신 나만 읽는 파일로 넘긴다
+ */
+export function browserMcpConfig(staffId: string, isShared = false, endpoint: (profile: string) => string | null = () => null): McpConfig | null {
   const npx = findNpx()
   if (!npx) return null
   const profile = browserProfilePath(app.getPath('userData'), staffId, isShared)
   const output = browserOutputDir(staffId)
   fs.mkdirSync(profile, { recursive: true })
   fs.mkdirSync(output, { recursive: true })
-  const args = ['-y', PLAYWRIGHT_MCP, '--user-data-dir', profile, '--output-dir', output]
+  const url = endpoint(profile)
+  const args = ['-y', PLAYWRIGHT_MCP, ...(url ? ['--config', writeConnectFile(staffId, url)] : ['--user-data-dir', profile]), '--output-dir', output]
   const env = { ...toolEnv(), PATH: [npx.dir, toolEnv().PATH].filter(Boolean).join(path.delimiter) } as Record<string, string>
   return { type: 'stdio', command: npx.command, args: [...npx.prefix, ...args], env }
 }

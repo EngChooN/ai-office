@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Office 2.0 출시 일감 회의 정리</title>
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#222;--sub:#666;--line:#e4e1d8;--acc:#3b6df0;--ok:#1f9d55;--wait:#d98a00;--todo:#8a8a8a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:24px;margin:0 0 4px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:20px}
+  .hero{background:#1f2a44;color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:20px}
+  .hero b{color:#ffd66b}
+  .hero .lbl{font-size:12px;opacity:.7;letter-spacing:.05em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .card h2 .n{background:var(--acc);color:#fff;border-radius:50%;width:22px;height:22px;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+  ul{margin:0;padding-left:18px}
+  li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+  th{background:#faf9f5;font-weight:600;color:#444}
+  .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;font-weight:600}
+  .t-group{background:#e8efff;color:#2c55c9}
+  .t-alt{background:#fff2dc;color:#a86400}
+  .t-solo{background:#eee;color:#555}
+  .st-done{color:var(--ok);font-weight:600}
+  .st-wait{color:var(--wait);font-weight:600}
+  .st-todo{color:var(--todo);font-weight:600}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+  .flow span{background:#f1efe8;border-radius:8px;padding:6px 10px}
+  .flow i{color:#999;font-style:normal}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .box{border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+  .box b{display:block;margin-bottom:4px}
+  .note{color:var(--sub);font-size:13px;margin-top:8px}
+  @media (max-width:640px){.split{grid-template-columns:1fr}table{font-size:13px}th,td{padding:7px 5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI Office 2.0 출시 일감 회의 정리</h1>
+  <div class="meta">2026-12-03 · 참석: ai-office(리드), 김기획, 이디자, 정리드, 오큐에이</div>
+
+  <div class="hero">
+    <div class="lbl">결론</div>
+    <div style="font-size:17px;margin-top:4px">2.0은 <b>1.10.1에서 다시 시작</b>합니다. <b>화면 개편</b>과 <b>새 기능 추가</b>를 함께 준비합니다.<br>
+    기능 후보와 화면 목록을 표로 모은 뒤, 대표님께 <b>1차 범위 선택</b>을 요청합니다.</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="n">1</span>대표님 결정</h2>
+      <table>
+        <tr><th>질문</th><th>답</th></tr>
+        <tr><td>2.0에서 무엇을 먼저 할까요?</td><td><b>두 갈래 동시에 진행</b><br><span class="note">화면 개편 + 새 기능</span></td></tr>
+        <tr><td>1차 출시 범위는 어디까지?</td><td><b>기능 후보를 더 모은 뒤 다시 결정</b></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2><span class="n">2</span>일하는 방식 (합의)</h2>
+      <ul>
+        <li>모든 작업은 <b>기능별 갈래</b>(feature/)에서 작게 나눠 진행</li>
+        <li>디자인: <b>이디자 비교 시안 → 대표님 선택 → 정리드 구현</b></li>
+        <li>화면 개편 완료 기준: <b>PC(1400폭)와 모바일</b> 둘 다 확인</li>
+        <li>비교 시안은 색 차이보다 <b>“첫 화면에서 할 일을 찾아 끝내기까지”</b> 과정을 보여주기</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2><span class="n">3</span>기능 후보 (현재 4가지)</h2>
+    <table>
+      <tr><th style="width:24%">후보</th><th>무엇이 좋아지나</th><th style="width:30%">검토 방식</th></tr>
+      <tr><td><b>오늘의 업무</b></td><td>앱을 열면 오늘 처리할 일·승인 요청이 한곳에 보임</td><td><span class="tag t-group">묶음 A</span> 임시 저장과 함께 검토</td></tr>
+      <tr><td><b>임시 저장·이어서 하기</b></td><td>하다 만 일을 저장해 두고 나중에 그대로 이어감</td><td><span class="tag t-group">묶음 A</span> 오늘의 업무와 함께 검토</td></tr>
+      <tr><td><b>결과 한곳 보기</b></td><td>직원들이 낸 결과물을 한 화면에서 찾아봄</td><td><span class="tag t-alt">두 안 비교</span> 오늘의 업무와 묶은 안 / 나눈 안 모두 표에 올리고 겹치는 범위 표시</td></tr>
+      <tr><td><b>메뉴·버튼 이름 통일</b></td><td>같은 동작은 어디서나 같은 이름으로</td><td><span class="tag t-solo">단독</span></td></tr>
+    </table>
+    <p class="note">정리드·오큐에이의 추가 후보를 받아 이 표에 더할 예정입니다.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span class="n">4</span>화면 목록 구분</h2>
+      <p style="margin:0 0 8px">‘지금 처리할 일’과 ‘지난 결과 찾기’는 목적이 달라서 나눠 정리합니다.</p>
+      <div class="split">
+        <div class="box"><b>🟠 처리 대기</b>지금 해야 할 일, 승인 요청, 하다 만 일</div>
+        <div class="box"><b>🟢 완료·보관</b>끝난 일, 지난 결과물, 찾아보기</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="n">5</span>비교 시안이 보여줄 흐름</h2>
+      <div class="flow">
+        <span>앱 열기</span><i>→</i><span>오늘의 업무</span><i>→</i><span>할 일 고르기</span><i>→</i><span>작업·임시 저장</span><i>→</i><span>완료</span><i>→</i><span>결과 모음</span>
+      </div>
+      <p class="note">PC·모바일 둘 다, 결과 모음으로 이어지는 안 포함</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2><span class="n">6</span>할 일과 순서</h2>
+    <table>
+      <tr><th style="width:6%">순서</th><th>할 일</th><th style="width:13%">담당</th><th style="width:22%">끝났다는 기준</th><th style="width:10%">상태</th></tr>
+      <tr><td>1</td><td>앱별 화면 목록 표: 할 일·승인 요청이 생기는 위치, 버튼 이름, 저장·완료 표시, 처리 대기·완료·보관 구분</td><td>김기획</td><td>모든 화면이 표 한 장에</td><td class="st-todo">시작 전</td></tr>
+      <tr><td>1</td><td>후보별 하루 사용 횟수, 1.10.1 기준 새로 만들 양</td><td>김기획</td><td>후보 4개 모두 숫자 기입</td><td class="st-todo">시작 전</td></tr>
+      <tr><td>1</td><td>추가 기능 후보 받아 후보표 작성 (담당자·선행 작업·작업량·확인 방법)</td><td>ai-office<br><span class="note">정리드·오큐에이 의견</span></td><td>오늘 안에 표 완성</td><td class="st-todo">시작 전</td></tr>
+      <tr><td>2</td><td>‘오늘의 업무’→완료까지 흐름 비교 시안 (PC·모바일, 결과 모음 연결안 포함)</td><td>이디자</td><td>안 2개 이상, 그림으로 비교</td><td class="st-wait">화면 목록 뒤</td></tr>
+      <tr><td>3</td><td>완성된 후보표를 대표님께 올려 1차 범위 선택 요청</td><td>ai-office</td><td>대표님 선택 완료</td><td class="st-wait">위 일 끝난 뒤</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">7</span>대표님께 다시 여쭐 것</h2>
+    <ul>
+      <li>후보표 완성 후: <b>2.0 1차 출시 범위</b> 선택</li>
+      <li>비교 시안 완성 후: <b>어느 흐름 안</b>으로 갈지 선택</li>
+      <li>‘결과 한곳 보기’를 오늘의 업무와 <b>묶을지 / 나눌지</b></li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

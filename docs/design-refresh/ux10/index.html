@@ -1,0 +1,1124 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>AI Office UX 10건 개선 시안 (2026-12-07)</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;background:#f4f5f7;color:#1f2328}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0 0 6px} .sub{color:#57606a;margin:0 0 18px;font-size:14px}
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #d0d7de;border-radius:8px;overflow:hidden;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #e6e8eb;text-align:left;vertical-align:top} th{background:#f6f8fa;font-weight:600}
+td.n{width:28px;font-weight:700;color:#0969da}
+h2{font-size:17px;margin:34px 0 10px;padding-left:10px;border-left:4px solid #0969da}
+iframe{width:100%;border:1px solid #d0d7de;border-radius:8px;background:#fff;display:block}
+.note{font-size:13px;color:#57606a;margin-top:8px}
+</style>
+<script>
+function fit(f){try{var d=f.contentDocument;f.style.height=(d.documentElement.scrollHeight+24)+'px';}catch(e){f.style.height='1600px';}}
+window.addEventListener('resize',function(){document.querySelectorAll('iframe').forEach(fit)});
+</script></head><body><div class="wrap">
+<h1>AI Office UX 10건 개선 시안</h1>
+<p class="sub">대표 피드백 10건 · 고치기 전 컨펌용 · 각 문제마다 "지금 / 바꾼 뒤"를 나란히 그렸습니다(실제 앱 비율만 흉내 낸 단순 목업).</p>
+<table><tr><th>#</th><th>문제</th><th>추천안(대표 미확인)</th></tr><tr><td class='n'>1</td><td>단체방 ↔ 빠른 대화 오가는 길이 다름</td><td>양쪽 같은 자리에 같은 전환 탭(단체방 | 빠른 대화)을 둔다</td></tr>
+<tr><td class='n'>2</td><td>도움말 버튼이 눈에 안 띔</td><td>왼쪽 메뉴 맨 아래를 &#x27;? 도움말&#x27; 글자 항목으로, 창 위 줄에도 같은 버튼</td></tr>
+<tr><td class='n'>3</td><td>도움말 닫기(X)가 안 눌림</td><td>원인: 창 &#x27;끌기 줄&#x27;(위 44px)이 X를 덮음 → 서랍을 44px 아래서 시작 + 버튼을 끌기 제외</td></tr>
+<tr><td class='n'>4</td><td>직원 패널 열면 화면 틀어짐</td><td>원인 후보: 넓혀 둔 패널 폭을 창이 작아져도 안 줄임 → 창 크기 바뀔 때마다 폭 다시 제한, 본문 최소 560 보장, 못 지키면 겹침 모드</td></tr>
+<tr><td class='n'>5</td><td>단체방 오른쪽 칸에 &#x27;이 방의 직원&#x27;</td><td>&#x27;이 방의 업무&#x27; 아래 새 섹션: 얼굴·이름·상태, 클릭하면 직원 패널</td></tr>
+<tr><td class='n'>6</td><td>결과 화면이 아래로 끝없이 늘어남</td><td>화면 높이에 고정하고 목록·상세 칸 안에서만 스크롤</td></tr>
+<tr><td class='n'>7</td><td>&#x27;더보기&#x27; 버튼 대신 무한 스크롤</td><td>직원 패널 방식(위로 올리면 자동 로딩)을 단체방·빠른 대화·사진·결과물 창에 공용으로 적용. 비서 대화는 선택</td></tr>
+<tr><td class='n'>8</td><td>단체방·직원 패널 입력창 불일치</td><td>입력줄 한 벌로 공용화, 문구 &#x27;끝나면 전달&#x27;로 통일, 일하는 중일 때만 표시</td></tr>
+<tr><td class='n'>9</td><td>단체방 ⋯ → 회의실에 멤버 미선택</td><td>⋯ 메뉴 &#x27;이 방 멤버로 회의 열기&#x27; → 주제·참석자 미리 채움(조직도 &#x27;팀 회의&#x27;와 같은 길 재사용)</td></tr>
+<tr><td class='n'>10</td><td>직원 패널이 상황마다 다른 모양</td><td>탭을 대화 · 결재 · 정보 3개로 고정, 머리줄 항상 같게, 변형은 옆칸/겹침 둘만</td></tr></table>
+<p class="note">아래 세 묶음에 문제별 현재 모습·원인·바꾼 뒤 모습이 있습니다. 4번은 첨부 사진을 볼 수 없어 원인 후보 여러 개를 함께 그렸습니다.</p>
+<h2 id='part-a'>1 · 2 · 3 · 8번 — 대화 오가기 · 도움말 · 입력창</h2>
+<iframe srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot; /&gt;
+&lt;title&gt;UX 10건 시안 · A부 (1·2·3·8)&lt;/title&gt;
+&lt;style&gt;
+  :root {
+    --bg: #f3f5f9; --surface: #fff; --surface-2: #eef1f6; --line: #e2e6ee; --text: #1c2333; --muted: #6b7486;
+    --primary: #0a64d6; --sel: #e6f0fd; --fill: #f0f3f8; --wait: #b4690e; --wait-bg: #fff3dd; --err: #d6433b; --ok: #1f9d55;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 32px 60px; font: 14px/1.5 system-ui, -apple-system, &quot;Apple SD Gothic Neo&quot;, sans-serif; color: var(--text); background: var(--bg); }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .lead { margin: 0 0 28px; color: var(--muted); font-size: 13px; }
+  section { margin-bottom: 44px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  h2 .no { display: inline-block; min-width: 26px; height: 26px; margin-right: 8px; border-radius: 13px; background: var(--primary); color: #fff; font-size: 13px; line-height: 26px; text-align: center; }
+  .desc { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .col &gt; .tag { display: inline-block; margin-bottom: 8px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .col.now &gt; .tag { background: #fde8e6; color: var(--err); }
+  .col.after &gt; .tag { background: #e3f4ea; color: var(--ok); }
+  .note { margin: 8px 0 0; padding: 0 0 0 16px; color: var(--muted); font-size: 12.5px; }
+  .note li { margin: 2px 0; }
+  .note b { color: var(--text); }
+
+  /* 앱 창 흉내: 맨 위 44px 끌기 줄 + 왼쪽 메뉴판 176 + 본문 */
+  .win { position: relative; height: 380px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #e9edf4; box-shadow: 0 10px 30px rgba(20,30,60,.08); }
+  .bar { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; }
+  .bar .lights { position: absolute; left: 12px; top: 16px; display: flex; gap: 6px; }
+  .bar .lights i { width: 12px; height: 12px; border-radius: 50%; background: #f45b57; }
+  .bar .lights i:nth-child(2) { background: #f9bd2e; } .bar .lights i:nth-child(3) { background: #3dc54b; }
+  .island { padding: 4px 14px; border-radius: 999px; background: var(--surface); font-size: 11px; color: var(--muted); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .body { position: absolute; inset: 44px 0 0; display: flex; gap: 10px; padding: 0 10px 10px 10px; }
+  .side { display: flex; flex-direction: column; width: 150px; padding: 10px 8px 8px; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 12px; }
+  .side .brand { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 800; }
+  .side .brand i { display: inline-block; width: 22px; height: 22px; border-radius: 7px; background: var(--primary); color: #fff; font-style: normal; font-size: 10px; line-height: 22px; text-align: center; }
+  .side .item { padding: 5px 8px; border-radius: 8px; color: var(--text); }
+  .side .item.on { background: var(--sel); color: var(--primary); font-weight: 700; }
+  .side .spacer { flex: 1; }
+  .side .foot { border-top: 1px solid var(--line); padding-top: 6px; }
+  .side .toggle { display: flex; align-items: center; gap: 6px; padding: 4px 8px; color: var(--muted); font-size: 11px; }
+  .side .toggle i { width: 22px; height: 12px; border-radius: 6px; background: #cfd6e2; }
+  .q { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; color: var(--primary); font-weight: 800; font-size: 12px; }
+  .main { position: relative; flex: 1; display: flex; gap: 10px; min-width: 0; }
+  .pane { display: flex; flex-direction: column; min-width: 0; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.06); overflow: hidden; }
+  .pane.list { width: 168px; flex: none; }
+  .pane.room { flex: 1; }
+  .phead { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; font-weight: 700; font-size: 13px; }
+  .phead .plus { margin-left: auto; color: var(--primary); font-size: 11px; font-weight: 700; }
+  .pdesc { padding: 0 12px 6px; color: var(--muted); font-size: 10.5px; line-height: 1.35; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 11.5px; }
+  .row.on { background: var(--sel); }
+  .row .av { width: 24px; height: 24px; border-radius: 50%; background: #dfe6f1; flex: none; }
+  .row .av.icon { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); color: var(--primary); font-size: 12px; }
+  .row .txt { min-width: 0; }
+  .row .txt b { display: block; font-size: 11.5px; }
+  .row .txt span { display: block; color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sep { height: 1px; margin: 4px 12px; background: var(--line); }
+  .ghead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .ghead .ico { width: 28px; height: 28px; border-radius: 50%; background: var(--sel); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; }
+  .ghead b { display: block; font-size: 12.5px; }
+  .ghead span { color: var(--muted); font-size: 10px; }
+  .ghead .acts { margin-left: auto; display: flex; gap: 4px; flex: none; }
+  .ghead .acts .btn { height: 22px; padding: 0 7px; font-size: 10px; }
+  .ghead &gt; div:nth-child(2) { min-width: 0; flex: 1; }
+  .ghead b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .btn.pri { background: var(--primary); color: #fff; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); }
+  .msgs { flex: 1; padding: 10px 12px; }
+  .bub { max-width: 70%; margin: 0 0 6px; padding: 6px 10px; border-radius: 12px; background: var(--fill); font-size: 11px; }
+  .bub.me { margin-left: auto; background: var(--sel); }
+  .composer { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; }
+  .composer .circle { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--fill); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+  .composer .circle.send { background: var(--primary); color: #fff; }
+  .composer .field { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; padding: 0 4px 0 12px; border-radius: 16px; background: var(--fill); color: var(--muted); font-size: 11px; }
+  .composer .field .ph { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 10.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .chip.ghosty { background: transparent; box-shadow: none; color: #b7bfcd; border: 1px dashed #d2d8e3; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fill); font-size: 11px; }
+  .seg span { padding: 4px 10px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+  .seg span.on { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+  .callout { position: absolute; padding: 3px 8px; border-radius: 6px; background: #fff7f6; border: 1px solid #f3b6b2; color: var(--err); font-size: 10.5px; font-weight: 700; z-index: 5; white-space: nowrap; }
+  .callout.ok { background: #effaf3; border-color: #a9dcbd; color: var(--ok); }
+  .ring { position: absolute; border: 2px solid var(--err); border-radius: 10px; pointer-events: none; z-index: 4; }
+  .ring.ok { border-color: var(--ok); }
+  .dragband { position: absolute; left: 0; right: 0; top: 0; height: 44px; background: repeating-linear-gradient(135deg, rgba(214,67,59,.12) 0 8px, rgba(214,67,59,.03) 8px 16px); border-bottom: 2px dashed rgba(214,67,59,.6); z-index: 3; pointer-events: none; }
+  .dragband em { position: absolute; left: 110px; top: 4px; font-style: normal; font-size: 10.5px; color: var(--err); font-weight: 700; }
+  /* 도움말 서랍 */
+  .shade { position: absolute; inset: 0; background: rgba(10,15,30,.28); z-index: 2; }
+  .drawer { position: absolute; right: 0; top: 0; bottom: 0; width: 200px; padding: 12px; background: var(--surface); box-shadow: -8px 0 30px rgba(20,30,60,.18); z-index: 4; font-size: 11px; }
+  .drawer .dh { display: flex; align-items: center; justify-content: space-between; padding-left: 6px; font-size: 14px; font-weight: 700; }
+  .drawer .x { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--fill); font-weight: 700; }
+  .drawer .here { margin: 10px 0; padding: 8px; border-radius: 8px; background: var(--surface-2); font-size: 10.5px; color: var(--muted); }
+  .drawer .here b { display: block; color: var(--text); margin-bottom: 2px; }
+  .drawer .li { padding: 6px 6px; border-radius: 6px; }
+  .drawer .li small { display: block; color: var(--muted); font-size: 10px; }
+  .staffpanel { position: absolute; right: 0; top: 0; bottom: 0; width: 230px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); border-radius: 14px 0 0 14px; box-shadow: -8px 0 30px rgba(20,30,60,.12); }
+  .staffpanel .sp-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .staffpanel .sp-head .av { width: 28px; height: 28px; border-radius: 50%; background: #ffd9b3; }
+  .staffpanel .sp-head span { display: block; color: var(--muted); font-size: 10px; }
+  .status { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+  .status.work { background: #e6f7ee; color: var(--ok); }
+  .status.rest { background: var(--fill); color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 72px 1fr 1fr 1fr; gap: 0; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 11.5px; background: var(--surface); }
+  .kv &gt; div { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  .kv &gt; div:nth-child(-n+4) { background: var(--surface-2); font-weight: 700; }
+  .kv &gt; div:nth-last-child(-n+4) { border-bottom: 0; }
+  .kv .bad { color: var(--err); }
+  .kv .good { color: var(--ok); font-weight: 700; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;UX 개선 시안 · A부 — 대화 오가기 · 도움말 · 입력창 통일&lt;/h1&gt;
+&lt;p class=&quot;lead&quot;&gt;대표 피드백 1·2·3·8번. 왼쪽 &quot;지금&quot;은 현재 코드 그대로, 오른쪽 &quot;바꾼 뒤&quot;는 추천안. 실제 앱 비율만 흉내 낸 단순 목업(라이트 기본).&lt;/p&gt;
+
+&lt;!-- ───────────────────────────── 1 ───────────────────────────── --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;1&lt;/span&gt;단체방 ↔ 빠른 대화 오가는 길이 양쪽에서 다르다&lt;/h2&gt;
+  &lt;p class=&quot;desc&quot;&gt;단체방에서는 왼쪽 방 목록 안 &quot;빠른 대화&quot; 줄(방처럼 생김)로 가고, 빠른 대화에서는 오른쪽 위 머리 버튼 &quot;단체방&quot;(동작 버튼처럼 생김)으로 돌아온다. 자리도 모양도 달라 되돌아가는 길을 못 찾는다.&lt;/p&gt;
+  &lt;div class=&quot;pair&quot;&gt;
+    &lt;div class=&quot;col now&quot;&gt;&lt;span class=&quot;tag&quot;&gt;지금&lt;/span&gt;
+      &lt;div class=&quot;win&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;회의&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;결재함&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;
+            &lt;div class=&quot;pane list&quot;&gt;
+              &lt;div class=&quot;phead&quot;&gt;방 목록 &lt;span style=&quot;color:var(--muted);font-weight:500&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;plus&quot;&gt;＋ 새 방&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;pdesc&quot;&gt;여러 직원이 함께 있는 방이에요. 팀·프로젝트마다 저절로 생기고…&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;av icon&quot;&gt;▣&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;회의실&lt;/b&gt;&lt;span&gt;회의 열고 결정 확인하기&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot; style=&quot;position:relative&quot;&gt;&lt;span class=&quot;av icon&quot;&gt;✦&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;빠른 대화&lt;/b&gt;&lt;span&gt;임시 직원과 1:1로 가볍게 묻기&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+              &lt;div class=&quot;row on&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;전체 방&lt;/b&gt;&lt;span&gt;백서버: 배포 끝났어요 · 14:02&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;디자인 팀&lt;/b&gt;&lt;span&gt;채컬러: 시안 올렸어요 · 11:20&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;pane room&quot;&gt;
+              &lt;div class=&quot;ghead&quot;&gt;&lt;span class=&quot;ico&quot;&gt;👥&lt;/span&gt;&lt;div&gt;&lt;b&gt;전체 방&lt;/b&gt;&lt;span&gt;직원 4명 · 대표&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;acts&quot;&gt;&lt;span class=&quot;btn&quot;&gt;🖼 모음&lt;/span&gt;&lt;span class=&quot;btn&quot;&gt;🔍 방에서 검색&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub&quot;&gt;배포 끝났어요. 결과 보고 올립니다.&lt;/div&gt;&lt;div class=&quot;bub me&quot;&gt;고마워요, 다음은 QA 부탁해요&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;composer&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;방에 메시지 보내기…&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;끝나면 전달 ▾&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring&quot; style=&quot;left:170px;top:150px;width:166px;height:34px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout&quot; style=&quot;left:172px;top:118px&quot;&gt;가는 길: 목록 안 &quot;방 같은 줄&quot;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;win&quot; style=&quot;margin-top:12px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;회의&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;결재함&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot; style=&quot;flex-direction:column;gap:8px&quot;&gt;
+            &lt;div style=&quot;display:flex;align-items:center;gap:8px;padding:4px 6px 0&quot;&gt;
+              &lt;div style=&quot;flex:1&quot;&gt;&lt;b style=&quot;font-size:16px&quot;&gt;빠른 대화&lt;/b&gt;&lt;div style=&quot;color:var(--muted);font-size:10.5px&quot;&gt;임시 직원과 1:1로 가볍게 묻기&lt;/div&gt;&lt;/div&gt;
+              &lt;span class=&quot;btn ghost&quot; style=&quot;position:relative&quot;&gt;💬 단체방&lt;/span&gt;&lt;span class=&quot;btn pri&quot;&gt;＋ 새 빠른 대화&lt;/span&gt;
+            &lt;/div&gt;
+            &lt;div style=&quot;display:flex;gap:10px;flex:1;min-height:0&quot;&gt;
+              &lt;div class=&quot;pane list&quot;&gt;&lt;div style=&quot;padding:10px 12px 4px&quot;&gt;&lt;span class=&quot;seg&quot;&gt;&lt;span class=&quot;on&quot;&gt;열린 대화 2&lt;/span&gt;&lt;span&gt;닫힌 1&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;row on&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;로고 문구 다듬기&lt;/b&gt;&lt;span&gt;Claude · 14:10&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;SQL 한 줄 질문&lt;/b&gt;&lt;span&gt;Codex · 어제&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;pane room&quot;&gt;&lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub me&quot;&gt;로고 문구 세 가지만 뽑아 줘&lt;/div&gt;&lt;div class=&quot;bub&quot;&gt;1. 일을 맡기면 끝까지 …&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;composer&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;편하게 물어보세요&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring&quot; style=&quot;left:396px;top:46px;width:74px;height:32px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout&quot; style=&quot;left:260px;top:84px&quot;&gt;돌아오는 길: 머리 오른쪽 &quot;동작 버튼&quot;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;단체방 → 빠른 대화: &lt;b&gt;ChatRoomList.tsx:147&lt;/b&gt; ShortcutRow(목록 위 줄) · 접은 띠는 &lt;b&gt;ChatRoomRail.tsx:131&lt;/b&gt; 칸&lt;/li&gt;
+        &lt;li&gt;빠른 대화 → 단체방: &lt;b&gt;QuickChatPage.tsx:72&lt;/b&gt; 머리 보조 버튼 &lt;code&gt;openRoomsTab&lt;/code&gt;&lt;/li&gt;
+        &lt;li&gt;왼쪽 메뉴판에는 &quot;단체방&quot;만 있고 빠른 대화 항목이 없다 (&lt;b&gt;nav.ts:31&lt;/b&gt;) — 빠른 대화는 메뉴에서 안 보인다&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;col after&quot;&gt;&lt;span class=&quot;tag&quot;&gt;바꾼 뒤 (추천 A) — 양쪽 같은 자리에 같은 전환 탭&lt;/span&gt;
+      &lt;div class=&quot;win&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;대화&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;회의&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;결재함&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;
+            &lt;div class=&quot;pane list&quot;&gt;
+              &lt;div style=&quot;padding:10px 10px 6px;position:relative&quot;&gt;&lt;span class=&quot;seg&quot; style=&quot;width:100%;justify-content:stretch&quot;&gt;&lt;span class=&quot;on&quot; style=&quot;flex:1;text-align:center&quot;&gt;단체방&lt;/span&gt;&lt;span style=&quot;flex:1;text-align:center&quot;&gt;빠른 대화&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;phead&quot; style=&quot;padding-top:2px&quot;&gt;방 목록 &lt;span style=&quot;color:var(--muted);font-weight:500&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;plus&quot;&gt;＋ 새 방&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;av icon&quot;&gt;▣&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;회의실&lt;/b&gt;&lt;span&gt;회의 열고 결정 확인하기&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+              &lt;div class=&quot;row on&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;전체 방&lt;/b&gt;&lt;span&gt;백서버: 배포 끝났어요 · 14:02&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;디자인 팀&lt;/b&gt;&lt;span&gt;채컬러: 시안 올렸어요 · 11:20&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;pane room&quot;&gt;
+              &lt;div class=&quot;ghead&quot;&gt;&lt;span class=&quot;ico&quot;&gt;👥&lt;/span&gt;&lt;div&gt;&lt;b&gt;전체 방&lt;/b&gt;&lt;span&gt;직원 4명 · 대표&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;acts&quot;&gt;&lt;span class=&quot;btn&quot;&gt;🖼 모음&lt;/span&gt;&lt;span class=&quot;btn&quot;&gt;🔍 방에서 검색&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub&quot;&gt;배포 끝났어요. 결과 보고 올립니다.&lt;/div&gt;&lt;div class=&quot;bub me&quot;&gt;고마워요, 다음은 QA 부탁해요&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;composer&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;방에 메시지 보내기…&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;left:168px;top:50px;width:170px;height:34px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:172px;top:88px&quot;&gt;목록 맨 위 전환 탭 (양쪽 공통)&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;win&quot; style=&quot;margin-top:12px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;대화&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;회의&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;결재함&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;
+            &lt;div class=&quot;pane list&quot;&gt;
+              &lt;div style=&quot;padding:10px 10px 6px&quot;&gt;&lt;span class=&quot;seg&quot; style=&quot;width:100%;justify-content:stretch&quot;&gt;&lt;span style=&quot;flex:1;text-align:center&quot;&gt;단체방&lt;/span&gt;&lt;span class=&quot;on&quot; style=&quot;flex:1;text-align:center&quot;&gt;빠른 대화&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;phead&quot; style=&quot;padding-top:2px&quot;&gt;열린 대화 &lt;span style=&quot;color:var(--muted);font-weight:500&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;plus&quot;&gt;＋ 새 대화&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row on&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;로고 문구 다듬기&lt;/b&gt;&lt;span&gt;Claude · 14:10&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div class=&quot;txt&quot;&gt;&lt;b&gt;SQL 한 줄 질문&lt;/b&gt;&lt;span&gt;Codex · 어제&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;div class=&quot;txt&quot;&gt;&lt;span&gt;닫힌 대화 1 ›&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;pane room&quot;&gt;
+              &lt;div class=&quot;ghead&quot;&gt;&lt;span class=&quot;ico&quot;&gt;✦&lt;/span&gt;&lt;div&gt;&lt;b&gt;로고 문구 다듬기&lt;/b&gt;&lt;span&gt;임시 직원 · Claude&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;acts&quot;&gt;&lt;span class=&quot;btn&quot;&gt;업무로 만들기&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub me&quot;&gt;로고 문구 세 가지만 뽑아 줘&lt;/div&gt;&lt;div class=&quot;bub&quot;&gt;1. 일을 맡기면 끝까지 …&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;composer&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;편하게 물어보세요&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;left:168px;top:50px;width:170px;height:34px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:172px;top:88px&quot;&gt;같은 탭이 그대로 — 눌러서 돌아간다&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;A(추천)&lt;/b&gt; 왼쪽 목록 칸 맨 위에 &quot;단체방 | 빠른 대화&quot; 분할 탭을 두 화면 공통으로. 빠른 대화 머리의 &quot;단체방&quot; 버튼과 방 목록의 &quot;빠른 대화&quot; 줄은 없앤다. 접은 띠(88px)는 맨 위 두 아이콘 칸을 같은 탭 역할로 유지. 메뉴판 이름은 &quot;단체방&quot; → &quot;대화&quot;.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;B(차선)&lt;/b&gt; 지금 구조 유지하되 빠른 대화 목록 맨 위에도 &quot;💬 단체방&quot; 줄(ShortcutRow와 같은 모양)을 두고 머리 버튼은 뺀다 — 양쪽 다 &quot;목록 맨 위 줄&quot;로 통일.&lt;/li&gt;
+        &lt;li&gt;바꿀 파일: ChatRoomList.tsx, ChatRoomRail.tsx, QuickChatPage.tsx(머리·QuickList), chatView.ts(탭 전환은 그대로), nav.ts·i18n(nav.chat 문구), talkKit.tsx(ShortcutIcon)&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ───────────────────────────── 2 ───────────────────────────── --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;2&lt;/span&gt;도움말 버튼이 눈에 안 띈다&lt;/h2&gt;
+  &lt;p class=&quot;desc&quot;&gt;PC는 왼쪽 메뉴판 맨 아래, &quot;업무 모드&quot; 스위치 옆 지름 28~32px &quot;?&quot; 동그라미 하나. 글자 없고 회색 테두리라 장식처럼 보인다. 폰은 &quot;더보기&quot; 시트 맨 아래에 숨어 있다.&lt;/p&gt;
+  &lt;div class=&quot;pair&quot;&gt;
+    &lt;div class=&quot;col now&quot;&gt;&lt;span class=&quot;tag&quot;&gt;지금&lt;/span&gt;
+      &lt;div class=&quot;win&quot; style=&quot;height:300px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot; style=&quot;background:var(--fill);color:var(--muted)&quot;&gt;🔍 찾기&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;회의&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;결재함&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;설정&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;
+            &lt;div style=&quot;margin:4px 2px;padding:8px;border-radius:10px;background:rgba(10,100,214,.07);font-size:10px&quot;&gt;&lt;b&gt;AI Office 어떠세요?&lt;/b&gt;&lt;div style=&quot;display:flex;gap:4px;margin-top:4px&quot;&gt;&lt;span class=&quot;btn&quot; style=&quot;height:20px;font-size:9.5px;background:#fff&quot;&gt;의견&lt;/span&gt;&lt;span class=&quot;btn&quot; style=&quot;height:20px;font-size:9.5px;background:#fff&quot;&gt;후원&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;&lt;div class=&quot;pane room&quot; style=&quot;background:#dfe8f3&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring&quot; style=&quot;left:128px;top:252px;width:34px;height:34px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout&quot; style=&quot;left:170px;top:258px&quot;&gt;? 하나 · 28px · 글자 없음 · 카드 밑&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;Sidebar.tsx:312–316&lt;/b&gt; WorkModeRow 옆 &lt;code&gt;&amp;lt;HelpButton className=&quot;size-8 max-[1399px]:size-7&quot;&amp;gt;&lt;/code&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;HelpMenu.tsx:31–41&lt;/b&gt; 버튼 본체: &lt;code&gt;size-[26px] rounded-full border&lt;/code&gt; &quot;?&quot; 글자 하나, 라벨 없음&lt;/li&gt;
+        &lt;li&gt;바로 위 &quot;AI Office 어떠세요?&quot; 카드(Sidebar.tsx:295)가 더 크고 색이 있어 시선을 가져간다&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;col after&quot;&gt;&lt;span class=&quot;tag&quot;&gt;바꾼 뒤 (추천 A) — 메뉴 줄처럼 &quot;도움말&quot; 글자 + 창 위 줄에도&lt;/span&gt;
+      &lt;div class=&quot;win&quot; style=&quot;height:300px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;
+          &lt;span class=&quot;btn ghost&quot; style=&quot;position:absolute;right:12px;top:9px;height:26px;background:#fff&quot;&gt;? 도움말&lt;/span&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot; style=&quot;background:var(--fill);color:var(--muted)&quot;&gt;🔍 찾기&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;회의&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;결재함&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;설정&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;foot&quot;&gt;
+              &lt;div class=&quot;item&quot; style=&quot;display:flex;align-items:center;gap:6px;color:var(--primary);font-weight:700&quot;&gt;&lt;span class=&quot;q&quot; style=&quot;width:18px;height:18px;font-size:10px&quot;&gt;?&lt;/span&gt; 도움말 &lt;span style=&quot;margin-left:auto;color:var(--muted);font-weight:500;font-size:10px&quot;&gt;⌘/&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드&lt;/div&gt;
+              &lt;div style=&quot;display:flex;gap:8px;padding:2px 8px;color:var(--muted);font-size:10px&quot;&gt;&lt;span&gt;의견&lt;/span&gt;&lt;span&gt;후원&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;&lt;div class=&quot;pane room&quot; style=&quot;background:#dfe8f3&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;left:16px;top:222px;width:146px;height:26px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:170px;top:226px&quot;&gt;메뉴 항목과 같은 줄 · 글자 · 단축키&lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;left:462px;top:6px;width:72px;height:32px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:330px;top:46px&quot;&gt;창 위 줄 오른쪽 끝, 어느 화면이든 같은 자리&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;A(추천)&lt;/b&gt; 메뉴판 아래 묶음 첫 줄을 &quot;? 도움말&quot; 글자 줄(메뉴 항목과 같은 높이·글꼴, 파란 글자)로, 단축키 ⌘/ 표시. 의견·후원 카드는 글자 링크 두 개로 줄여 도움말이 가장 위에 오게.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;B(병행)&lt;/b&gt; 창 맨 위 44px 줄 오른쪽 끝에 &quot;? 도움말&quot; 알약(no-drag). 직원 패널이 열려도 가려지지 않는 고정 자리. 폰은 위 막대 오른쪽 아이콘 묶음에 ?를 넣는다.&lt;/li&gt;
+        &lt;li&gt;바꿀 파일: Sidebar.tsx(아래 묶음 순서·FeedbackDonateCard 축소), HelpMenu.tsx(HelpButton에 글자 변형 prop), App.tsx(DesktopShell 44px 줄), PhoneShell.tsx(PhoneTopBar), index.css(.help-button)&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ───────────────────────────── 3 ───────────────────────────── --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;3&lt;/span&gt;도움말 닫기(X)를 눌러도 안 닫힌다 — 창 끌기 영역에 가려서&lt;/h2&gt;
+  &lt;p class=&quot;desc&quot;&gt;서랍이 창 맨 위(top:0)부터 시작해 제목 줄과 X 버튼이 창 맨 위 44px &quot;끌기 줄&quot;(-webkit-app-region: drag) 위에 놓인다. Electron은 끌기 영역을 사각형으로 OS에 넘기므로 그 위에 그린 버튼이라도 no-drag가 아니면 클릭이 창 끌기로 먹힌다. X(36px, y 16~52)의 위 28px이 끌기 영역이라 아래 8px만 눌러진다.&lt;/p&gt;
+  &lt;div class=&quot;pair&quot;&gt;
+    &lt;div class=&quot;col now&quot;&gt;&lt;span class=&quot;tag&quot;&gt;지금&lt;/span&gt;
+      &lt;div class=&quot;win&quot; style=&quot;height:320px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;&lt;div class=&quot;pane room&quot; style=&quot;background:#dfe8f3&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;shade&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;drawer&quot;&gt;
+          &lt;div class=&quot;dh&quot;&gt;도움말 &lt;span class=&quot;x&quot;&gt;✕&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;here&quot;&gt;&lt;b&gt;지금 화면 · 사무실&lt;/b&gt;직원들이 일하는 모습을 보는 곳이에요…&lt;/div&gt;
+          &lt;div class=&quot;li&quot;&gt;💬 업무 연습 &lt;small&gt;1분&lt;/small&gt;&lt;/div&gt;
+          &lt;div class=&quot;li&quot;&gt;🧭 화면 둘러보기 &lt;small&gt;나머지 화면 · 17곳&lt;/small&gt;&lt;/div&gt;
+          &lt;div class=&quot;li&quot;&gt;💡 처음 힌트 다시 보기&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;dragband&quot;&gt;&lt;em&gt;창 끌기 영역 44px (App.tsx:139) — 여기 눌리면 &quot;창 끌기&quot;&lt;/em&gt;&lt;/div&gt;
+        &lt;div class=&quot;ring&quot; style=&quot;right:8px;top:12px;width:38px;height:38px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout&quot; style=&quot;right:52px;top:56px&quot;&gt;X의 위 ¾이 끌기 영역 → 눌러도 안 닫힘&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;App.tsx:139&lt;/b&gt; &lt;code&gt;&amp;lt;div class=&quot;h-11 [-webkit-app-region:drag]&quot;&amp;gt;&lt;/code&gt; 창 맨 위 44px 전부 끌기&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;HelpMenu.tsx:110&lt;/b&gt; 서랍 &lt;code&gt;absolute top-0 right-0 … p-4&lt;/code&gt; → 제목 줄·X가 y 16~52px에 그려진다 (no-drag 없음)&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;HelpMenu.tsx:115&lt;/b&gt; X는 &lt;code&gt;Button size=&quot;icon&quot; … glass-field size-9&lt;/code&gt; — 유리 동그라미라 &quot;영역이 이상해&quot; 보이고, 실제 눌리는 곳은 아래 8px뿐&lt;/li&gt;
+        &lt;li&gt;같은 이유로 바깥 어두운 곳을 눌러 닫기(HelpMenu.tsx:99 onPointerDown)도 맨 위 44px 띠에서는 안 된다. 참고: Sidebar의 ? 버튼은 &lt;code&gt;[-webkit-app-region:no-drag]&lt;/code&gt;를 직접 달아 피해 갔다(HelpMenu.tsx:38)&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;col after&quot;&gt;&lt;span class=&quot;tag&quot;&gt;바꾼 뒤 (추천) — 서랍을 44px 아래서 시작 + no-drag&lt;/span&gt;
+      &lt;div class=&quot;win&quot; style=&quot;height:320px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 3 · 일하는 중 1&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;&lt;div class=&quot;pane room&quot; style=&quot;background:#dfe8f3&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;shade&quot; style=&quot;top:44px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;drawer&quot; style=&quot;top:52px;bottom:10px;right:10px;border-radius:14px&quot;&gt;
+          &lt;div class=&quot;dh&quot;&gt;도움말 &lt;span class=&quot;x&quot; style=&quot;background:transparent&quot;&gt;✕&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;here&quot;&gt;&lt;b&gt;지금 화면 · 사무실&lt;/b&gt;직원들이 일하는 모습을 보는 곳이에요…&lt;/div&gt;
+          &lt;div class=&quot;li&quot;&gt;💬 업무 연습 &lt;small&gt;1분&lt;/small&gt;&lt;/div&gt;
+          &lt;div class=&quot;li&quot;&gt;🧭 화면 둘러보기 &lt;small&gt;나머지 화면 · 17곳&lt;/small&gt;&lt;/div&gt;
+          &lt;div class=&quot;li&quot;&gt;💡 처음 힌트 다시 보기&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;right:16px;top:60px;width:38px;height:38px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;right:60px;top:100px&quot;&gt;끌기 줄 밖 · 평면 X · 전체가 눌린다&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:150px;top:10px&quot;&gt;위 44px 줄은 그대로 창 끌기&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;고침 1(필수)&lt;/b&gt; HelpMenu.tsx:110 서랍에 PC는 &lt;code&gt;top-11&lt;/code&gt;(44px) + &lt;code&gt;[-webkit-app-region:no-drag]&lt;/code&gt;, 덮개(99줄)도 no-drag. 다른 떠 있는 판(직원 패널 등)과 같이 창 위 줄 아래에서 시작하고 모서리 둥글게.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;고침 2&lt;/b&gt; X를 &lt;code&gt;glass-field&lt;/code&gt; 유리 동그라미 대신 평면 ghost(size-9)로 — 다른 서랍·창의 닫기와 같은 모양. 폰은 지금처럼 아래 시트라 영향 없음.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;확인법&lt;/b&gt; 서랍 열고 X의 위쪽 절반을 누르면 창이 끌리는지 → 고친 뒤엔 어디를 눌러도 닫혀야 함. 동시에 Esc·바깥 누르기 유지.&lt;/li&gt;
+        &lt;li&gt;바꿀 파일: HelpMenu.tsx(서랍 위치·no-drag·X 모양), 필요하면 index.css(.mo-drawer 시작 위치)&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ───────────────────────────── 8 ───────────────────────────── --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;8&lt;/span&gt;단체방 입력창과 직원 패널 입력창이 따로 논다&lt;/h2&gt;
+  &lt;p class=&quot;desc&quot;&gt;같은 뜻의 단추가 단체방은 &quot;끝나면 전달 ▾&quot;(직원이 쉬고 있어도 항상 보임), 직원 패널은 &quot;끝나면 보내기 ▾&quot;(일하는 중일 때만), 빠른 대화는 아예 없음. 문구·보이는 조건·메뉴 항목이 셋 다 다르다.&lt;/p&gt;
+  &lt;div class=&quot;pair&quot;&gt;
+    &lt;div class=&quot;col now&quot;&gt;&lt;span class=&quot;tag&quot;&gt;지금&lt;/span&gt;
+      &lt;div class=&quot;win&quot; style=&quot;height:330px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 4&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;
+            &lt;div class=&quot;pane room&quot; style=&quot;margin-right:220px&quot;&gt;
+              &lt;div class=&quot;ghead&quot;&gt;&lt;span class=&quot;ico&quot;&gt;👥&lt;/span&gt;&lt;div&gt;&lt;b&gt;디자인 팀&lt;/b&gt;&lt;span&gt;팀 · 리더 채컬러 · 대표&lt;/span&gt; &lt;span class=&quot;status rest&quot;&gt;모두 쉬는 중&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub&quot;&gt;시안 올렸어요.&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;composer&quot; style=&quot;position:relative&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;방에 메시지 보내기…&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;끝나면 전달 ▾&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;staffpanel&quot;&gt;
+          &lt;div class=&quot;sp-head&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;백서버&lt;/b&gt;&lt;span&gt;백엔드 · 일하는 중 &lt;span class=&quot;status work&quot;&gt;● 배포 중&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub me&quot;&gt;배포 끝나면 알려 줘&lt;/div&gt;&lt;div class=&quot;bub&quot;&gt;네, 진행 중이에요&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;composer&quot; style=&quot;position:relative&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;백서버에게 지시…&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;끝나면 보내기 ▾&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring&quot; style=&quot;left:234px;top:278px;width:84px;height:28px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout&quot; style=&quot;left:170px;top:244px&quot;&gt;쉬는 중인데도 항상 &quot;끝나면 전달 ▾&quot;&lt;/div&gt;
+        &lt;div class=&quot;ring&quot; style=&quot;left:452px;top:278px;width:84px;height:28px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout&quot; style=&quot;left:380px;top:244px&quot;&gt;여긴 &quot;끝나면 보내기 ▾&quot;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;kv&quot;&gt;
+        &lt;div&gt;&lt;/div&gt;&lt;div&gt;단체방 (ChatPage)&lt;/div&gt;&lt;div&gt;직원 패널 (StaffPanel)&lt;/div&gt;&lt;div&gt;빠른 대화 (QuickChatPage)&lt;/div&gt;
+        &lt;div&gt;단추 문구&lt;/div&gt;&lt;div class=&quot;bad&quot;&gt;끝나면 전달 / 지금 전달&lt;/div&gt;&lt;div class=&quot;bad&quot;&gt;끝나면 보내기 / 지금 끼어들기&lt;/div&gt;&lt;div&gt;없음&lt;/div&gt;
+        &lt;div&gt;보이는 조건&lt;/div&gt;&lt;div class=&quot;bad&quot;&gt;항상 (쉬는 중에도)&lt;/div&gt;&lt;div&gt;일하는 중일 때만&lt;/div&gt;&lt;div&gt;—&lt;/div&gt;
+        &lt;div&gt;메뉴 항목&lt;/div&gt;&lt;div&gt;지금·끝나면·─·예약…&lt;/div&gt;&lt;div&gt;끝나면·지금 (예약 없음)&lt;/div&gt;&lt;div&gt;—&lt;/div&gt;
+        &lt;div&gt;보내기 라벨&lt;/div&gt;&lt;div&gt;보내기&lt;/div&gt;&lt;div&gt;보내기 / 지금 끼어들기&lt;/div&gt;&lt;div&gt;보내기&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;ChatPage.tsx:1310–1321&lt;/b&gt; 전달 방식 단추가 조건 없이 늘 그려진다 (&lt;code&gt;MODE_LABEL&lt;/code&gt; 969줄 → i18n talk.mode.wait &quot;끝나면 전달&quot;). 받는 사람이 일하는 중인지 판단(&lt;code&gt;busy&lt;/code&gt;, 1152줄)은 입력칸 위 안내 줄에만 쓴다&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;StaffPanel.tsx:1206–1241&lt;/b&gt; &lt;code&gt;{isBusy &amp;&amp; &amp;lt;PopMenu …&amp;gt;}&lt;/code&gt; — 일하는 중일 때만, 문구는 v2staff.composer.after &quot;끝나면 보내기&quot;&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;QuickChatPage.tsx:532–584&lt;/b&gt; 단추 없음(항상 wait로 보냄) — 이건 맞다&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;col after&quot;&gt;&lt;span class=&quot;tag&quot;&gt;바꾼 뒤 (추천) — 입력줄 한 벌 공용 · 문구 &quot;끝나면 전달&quot; 통일 · 일하는 중일 때만&lt;/span&gt;
+      &lt;div class=&quot;win&quot; style=&quot;height:330px&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;div class=&quot;lights&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;span class=&quot;island&quot;&gt;쉬는 중 4&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;body&quot;&gt;
+          &lt;div class=&quot;side&quot;&gt;&lt;div class=&quot;brand&quot;&gt;&lt;i&gt;AI&lt;/i&gt; AI Office&lt;/div&gt;&lt;div class=&quot;item&quot;&gt;사무실&lt;/div&gt;&lt;div class=&quot;item on&quot;&gt;단체방&lt;/div&gt;&lt;div class=&quot;spacer&quot;&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;div class=&quot;toggle&quot;&gt;&lt;i&gt;&lt;/i&gt; 업무 모드 &lt;span class=&quot;q&quot; style=&quot;margin-left:auto&quot;&gt;?&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;
+            &lt;div class=&quot;pane room&quot; style=&quot;margin-right:220px&quot;&gt;
+              &lt;div class=&quot;ghead&quot;&gt;&lt;span class=&quot;ico&quot;&gt;👥&lt;/span&gt;&lt;div&gt;&lt;b&gt;디자인 팀&lt;/b&gt;&lt;span&gt;팀 · 리더 채컬러 · 대표&lt;/span&gt; &lt;span class=&quot;status rest&quot;&gt;모두 쉬는 중&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub&quot;&gt;시안 올렸어요.&lt;/div&gt;&lt;/div&gt;
+              &lt;div class=&quot;composer&quot; style=&quot;position:relative&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;방에 메시지 보내기…&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;staffpanel&quot;&gt;
+          &lt;div class=&quot;sp-head&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;백서버&lt;/b&gt;&lt;span&gt;백엔드 · 일하는 중 &lt;span class=&quot;status work&quot;&gt;● 배포 중&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;msgs&quot;&gt;&lt;div class=&quot;bub me&quot;&gt;배포 끝나면 알려 줘&lt;/div&gt;&lt;div class=&quot;bub&quot;&gt;네, 진행 중이에요&lt;/div&gt;&lt;/div&gt;
+          &lt;div style=&quot;margin:0 10px 4px;padding:4px 10px;border-radius:10px;background:var(--fill);font-size:10px;color:var(--muted)&quot;&gt;● 백서버 일하는 중 · 끝나면 전달&lt;/div&gt;
+          &lt;div class=&quot;composer&quot; style=&quot;position:relative&quot;&gt;&lt;span class=&quot;circle&quot;&gt;＋&lt;/span&gt;&lt;div class=&quot;field&quot;&gt;&lt;span class=&quot;ph&quot;&gt;백서버에게 지시…&lt;/span&gt;&lt;span class=&quot;chip&quot;&gt;끝나면 전달 ▾&lt;/span&gt;&lt;/div&gt;&lt;span class=&quot;circle send&quot;&gt;➤&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;left:170px;top:270px;width:146px;height:40px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:170px;top:238px&quot;&gt;쉬는 중 → 단추 없음, 바로 보냄&lt;/div&gt;
+        &lt;div class=&quot;ring ok&quot; style=&quot;left:452px;top:278px;width:84px;height:28px&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;callout ok&quot; style=&quot;left:372px;top:244px&quot;&gt;일하는 중일 때만 · 같은 문구&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;kv&quot;&gt;
+        &lt;div&gt;&lt;/div&gt;&lt;div&gt;단체방&lt;/div&gt;&lt;div&gt;직원 패널&lt;/div&gt;&lt;div&gt;빠른 대화&lt;/div&gt;
+        &lt;div&gt;단추 문구&lt;/div&gt;&lt;div class=&quot;good&quot;&gt;끝나면 전달 / 지금 전달&lt;/div&gt;&lt;div class=&quot;good&quot;&gt;끝나면 전달 / 지금 전달&lt;/div&gt;&lt;div&gt;없음&lt;/div&gt;
+        &lt;div&gt;보이는 조건&lt;/div&gt;&lt;div class=&quot;good&quot;&gt;받는 직원이 일하는 중일 때만&lt;/div&gt;&lt;div class=&quot;good&quot;&gt;일하는 중일 때만&lt;/div&gt;&lt;div&gt;—&lt;/div&gt;
+        &lt;div&gt;메뉴 항목&lt;/div&gt;&lt;div class=&quot;good&quot;&gt;지금 / 끝나면 (예약은 ＋ 메뉴로)&lt;/div&gt;&lt;div class=&quot;good&quot;&gt;지금 / 끝나면&lt;/div&gt;&lt;div&gt;—&lt;/div&gt;
+        &lt;div&gt;보내기 라벨&lt;/div&gt;&lt;div&gt;보내기&lt;/div&gt;&lt;div&gt;보내기&lt;/div&gt;&lt;div&gt;보내기&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;추천&lt;/b&gt; 세 곳이 쓰는 입력줄을 &lt;code&gt;talkKit.tsx&lt;/code&gt;(또는 새 &lt;code&gt;Composer&lt;/code&gt; 부품)의 한 벌로: ＋ · 글칸 · [전달 방식 ▾, 일하는 중일 때만] · 보내기. 전달 방식 문구·힌트 i18n 키는 &lt;code&gt;talk.mode.*&lt;/code&gt; 하나로 모으고 &lt;code&gt;v2staff.composer.after/now(Hint)&lt;/code&gt;는 지운다. 메뉴 힌트는 단체방 쪽(“일하는 직원은 하던 일이 끝나면 받아요”)으로.&lt;/li&gt;
+        &lt;li&gt;단체방의 &quot;보이는 조건&quot;은 이미 있는 &lt;code&gt;busy&lt;/code&gt;(ChatPage.tsx:1152, 멘션·답장·리더 기준)를 쓰면 된다. 쉬는 중이면 단추 없이 바로 보내고, 모드 상태는 기본 wait 유지.&lt;/li&gt;
+        &lt;li&gt;&quot;예약…&quot;은 전달 방식 메뉴가 사라질 때 갈 곳이 없어지므로 ＋ 메뉴 맨 아래 &quot;예약 보내기&quot;로 옮긴다 (ReserveMenu는 그대로 재사용).&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;차선&lt;/b&gt; 공용 부품까지 안 가면 최소 수정: StaffPanel i18n 문구를 &quot;끝나면 전달/지금 전달&quot;로, ChatPage 단추를 &lt;code&gt;busy.length &amp;gt; 0&lt;/code&gt;일 때만 그리기 — 두 줄 고침.&lt;/li&gt;
+        &lt;li&gt;바꿀 파일: ChatPage.tsx(Composer·ModeMenu·PlusMenu), StaffPanel.tsx(1192–1253), QuickChatPage.tsx(QuickComposer → 공용), talkKit.tsx, shared/i18n/dict(v2staff.composer.*, talk.mode.*), index.css:888 주석&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" onload="fit(this)"></iframe>
+<h2 id='part-b'>4 · 5 · 9 · 10번 — 직원 패널 · 단체방 오른쪽 칸 · 회의실</h2>
+<iframe srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot; /&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot; /&gt;
+&lt;title&gt;UX 개선 시안 B — 4·5·9·10 (직원 패널·단체방 오른쪽 칸·회의실 진입)&lt;/title&gt;
+&lt;style&gt;
+  :root {
+    --bg: #f4f5f7; --surface: #fff; --surface-2: #eef0f3; --line: #e3e6ea; --text: #1d2024; --text-2: #6b7280; --text-3: #9aa1ab;
+    --primary: #2f6fed; --sel: #e6efff; --fill: #f1f3f6; --ok: #22a06b; --wait: #d99a1c; --wait-bg: #fff6e0; --err: #d64545; --err-bg: #fdecec;
+    --r: 12px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 36px 80px; font: 14px/1.5 system-ui, -apple-system, &#x27;Apple SD Gothic Neo&#x27;, &#x27;Noto Sans KR&#x27;, sans-serif; color: var(--text); background: var(--bg); }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { color: var(--text-2); margin: 0 0 28px; }
+  section { margin: 0 0 44px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  h2 .no { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 13px; margin-right: 8px; }
+  .why { color: var(--text-2); margin: 0 0 14px; font-size: 13px; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .cmp &gt; div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+  .cap { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 0 0 10px; font-size: 13px; }
+  .cap .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--text-2); font-weight: 600; }
+  .cap .tag.after { background: #e3f7ec; color: #1b7a4c; }
+  .note { font-size: 12px; color: var(--text-2); margin: 10px 0 0; }
+  .note b { color: var(--text); }
+  ul.note { padding-left: 18px; }
+  .callout { position: absolute; font-size: 11px; line-height: 1.3; padding: 3px 7px; border-radius: 6px; background: var(--err); color: #fff; font-weight: 700; white-space: nowrap; }
+  .callout.ok { background: var(--ok); }
+
+  /* 앱 창 목업 (가로 1200 창을 0.4 배율로: 480 × 300) */
+  .win { position: relative; width: 100%; max-width: 480px; aspect-ratio: 1200 / 760; background: #e9ecf0; border: 1px solid #cfd4db; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; font-size: 9px; }
+  .win .bar { height: 18px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+  .win .bar i { width: 7px; height: 7px; border-radius: 50%; background: #d9dde3; }
+  .win .bar i:nth-child(1){background:#ff5f57}.win .bar i:nth-child(2){background:#febc2e}.win .bar i:nth-child(3){background:#28c840}
+  .win .row { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .sb { width: 70px; flex: none; margin: 0 0 6px 6px; background: #fff; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .sb i { display: block; height: 7px; border-radius: 4px; background: var(--fill); }
+  .sb i.on { background: var(--sel); }
+  .main { flex: 1; min-width: 0; padding: 6px; display: flex; gap: 6px; overflow: hidden; }
+  .main .list { width: 96px; flex: none; background: #fff; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .main .list i { display: block; height: 10px; border-radius: 4px; background: var(--fill); }
+  .main .list i.on { background: var(--sel); }
+  .main .room { flex: 1; min-width: 0; background: #fff; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+  .room .head { height: 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 4px; padding: 0 6px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+  .room .head .pill { margin-left: auto; height: 10px; width: 60px; border-radius: 999px; background: var(--fill); flex: none; }
+  .room .head .ic { width: 10px; height: 10px; border-radius: 50%; background: var(--fill); flex: none; }
+  .room .msgs { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .room .msgs i { display: block; height: 10px; border-radius: 6px; background: var(--fill); width: 55%; }
+  .room .msgs i.me { background: var(--sel); margin-left: auto; width: 45%; }
+  .room .foot { height: 18px; margin: 4px; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; padding: 0 4px; gap: 3px; }
+  .room .foot i { width: 10px; height: 10px; border-radius: 50%; background: var(--sel); flex: none; }
+  .room .foot i.send { margin-left: auto; background: var(--primary); }
+  .panel { flex: none; background: #fff; border-left: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  .panel .ph { height: 26px; display: flex; align-items: center; gap: 5px; padding: 0 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .panel .ph .av { width: 14px; height: 14px; border-radius: 5px; background: #ffd9a8; flex: none; }
+  .panel .ph .nm { font-weight: 700; }
+  .panel .ph .btn { margin-left: auto; display: flex; gap: 3px; flex: none; }
+  .panel .ph .btn i { width: 12px; height: 12px; border-radius: 50%; background: var(--fill); display: block; }
+  .panel .tabs { display: flex; gap: 3px; padding: 4px 7px; border-bottom: 1px solid var(--line); }
+  .panel .tabs i { height: 10px; width: 22px; border-radius: 999px; background: var(--fill); display: block; }
+  .panel .tabs i.on { background: var(--sel); }
+  .panel .body { flex: 1; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .panel .body i { display: block; height: 10px; border-radius: 6px; background: var(--fill); width: 60%; }
+  .panel .body i.me { background: var(--sel); margin-left: auto; width: 50%; }
+  .panel .foot { height: 16px; margin: 4px; border-radius: 999px; border: 1px solid var(--line); }
+  .clip { position: absolute; inset: 0; pointer-events: none; }
+
+  /* 오른쪽 칸(이 방의 업무 / 직원) 목업 — 실제 폭 280을 1:1 비율로 */
+  .aside { width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; font-size: 13px; }
+  .aside .h { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 6px; font-weight: 800; font-size: 13px; }
+  .aside .h small { color: var(--text-2); font-weight: 500; font-size: 11px; }
+  .aside .ttl { display: flex; gap: 8px; padding: 2px 14px 8px; font-weight: 700; }
+  .aside .ttl .doc { width: 16px; height: 16px; border-radius: 4px; background: var(--sel); flex: none; }
+  .aside .btn { display: inline-block; margin: 0 14px 10px; padding: 3px 9px; border-radius: 999px; background: var(--fill); font-size: 12px; font-weight: 600; }
+  .aside .trow { display: flex; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--line); }
+  .aside .dot { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 10px; font-weight: 800; }
+  .dot.ok { background: var(--ok); color: #fff; } .dot.run { background: var(--sel); color: var(--primary); } .dot.wait { background: var(--wait-bg); color: var(--wait); } .dot.none { background: var(--surface-2); color: var(--text-3); }
+  .aside .trow b { display: block; font-size: 13px; }
+  .aside .trow span { color: var(--text-2); font-size: 11px; }
+  .aside .links { border-top: 1px solid var(--line); padding: 8px 14px 12px; display: flex; flex-direction: column; gap: 4px; color: var(--primary); font-weight: 600; font-size: 12px; }
+  .aside .sec { border-top: 6px solid var(--bg); }
+  .aside .sec .h { padding-top: 10px; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
+  .prow + .prow { border-top: 1px solid var(--line); }
+  .prow .av { width: 28px; height: 28px; border-radius: 9px; flex: none; }
+  .prow .nm { font-weight: 700; font-size: 13px; }
+  .prow .st { color: var(--text-2); font-size: 11px; display: flex; align-items: center; gap: 4px; }
+  .prow .st i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .prow .go { margin-left: auto; color: var(--text-3); font-size: 12px; }
+  .prow:hover { background: var(--fill); }
+
+  /* 메뉴·회의 폼 목업 */
+  .flow { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .arrow { align-self: center; color: var(--text-3); font-size: 18px; }
+  .menu { width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: var(--shadow); font-size: 12px; }
+  .menu .d { color: var(--text-2); font-size: 11px; padding: 2px 6px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .menu .it { padding: 6px 8px; border-radius: 8px; }
+  .menu .it.on { background: var(--sel); color: var(--primary); font-weight: 700; }
+  .menu .it.danger { color: var(--err); }
+  .form { width: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: var(--shadow); font-size: 12px; }
+  .form h4 { margin: 0 0 10px; font-size: 14px; }
+  .form label { display: block; color: var(--text-2); font-size: 11px; margin: 8px 0 4px; }
+  .form .inp { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 30px; color: var(--text-3); }
+  .form .inp.filled { color: var(--text); }
+  .form .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; border-radius: 999px; background: var(--sel); color: var(--text); font-weight: 600; font-size: 11px; }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .chip.ghost { background: var(--fill); color: var(--text-3); font-weight: 500; }
+  .form .go { margin-top: 12px; height: 32px; border-radius: 999px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .form .go.off { background: var(--fill); color: var(--text-3); }
+
+  /* 10번: 직원 패널 실물 비율(폭 400 → 0.6 배율 240) */
+  .pgrid { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .sp { width: 240px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 11px; box-shadow: var(--shadow); }
+  .sp.wide { width: 456px; display: grid; grid-template-columns: 1fr 144px; }
+  .sp.wide .col2 { border-left: 1px solid var(--line); padding: 8px; background: var(--fill); font-size: 10px; }
+  .sp .lbl { background: var(--surface-2); color: var(--text-2); font-size: 10px; font-weight: 700; padding: 4px 10px; text-align: center; letter-spacing: .02em; }
+  .sp .ph { display: flex; align-items: center; gap: 7px; padding: 10px; }
+  .sp .ph .av { width: 28px; height: 28px; border-radius: 9px; background: #ffd9a8; flex: none; }
+  .sp .ph .nm { font-weight: 800; font-size: 12px; }
+  .sp .ph .sub { color: var(--text-2); font-size: 10px; }
+  .sp .ph .r { margin-left: auto; display: flex; gap: 4px; flex: none; }
+  .sp .ph .r i { height: 20px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--fill); display: inline-grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 600; }
+  .sp .ph .r i.pri { background: var(--sel); color: var(--primary); }
+  .sp .tabs { display: flex; gap: 4px; padding: 0 10px 8px; align-items: center; flex-wrap: wrap; }
+  .sp .tabs i { font-style: normal; height: 20px; padding: 0 9px; border-radius: 999px; background: var(--fill); display: inline-grid; place-items: center; font-size: 10px; font-weight: 600; }
+  .sp .tabs i.on { background: var(--sel); color: var(--primary); }
+  .sp .tabs i.adv { margin-left: auto; background: #fff; border: 1px solid var(--line); }
+  .sp .strip { background: var(--sel); color: #1b4fb8; padding: 6px 10px; font-size: 10px; display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--line); }
+  .sp .strip b { background: #fff; padding: 1px 6px; border-radius: 999px; font-size: 9px; }
+  .sp .body { border-top: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 90px; }
+  .sp .body i { display: block; height: 12px; border-radius: 8px; background: var(--fill); width: 65%; }
+  .sp .body i.me { background: var(--sel); margin-left: auto; width: 50%; }
+  .sp .foot { margin: 6px 10px 10px; height: 26px; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; padding: 0 4px; gap: 4px; }
+  .sp .foot i { width: 18px; height: 18px; border-radius: 50%; background: var(--sel); display: block; flex: none; }
+  .sp .foot i.send { margin-left: auto; background: var(--primary); }
+  .sp .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 10px; font-size: 10px; }
+  .sp .phonebar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--bg); }
+  .sp .phonebar i { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid var(--line); flex: none; }
+  .sp .phonebar b { flex: 1; text-align: center; font-size: 11px; }
+  .sp .info { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .sp .info .acc { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: flex; justify-content: space-between; font-weight: 700; font-size: 10px; }
+  .sp .info .acc.off { color: var(--text-3); font-weight: 500; }
+  .sp .info .acc.off small { font-weight: 400; }
+  .table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; background: var(--surface); }
+  .table th, .table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .table th { background: var(--fill); font-weight: 700; }
+  .table td.x { color: var(--text-3); }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;UX 개선 시안 B — 4 · 5 · 9 · 10&lt;/h1&gt;
+&lt;p class=&quot;lead&quot;&gt;직원 패널 레이아웃 깨짐 · 단체방 오른쪽 칸 직원 목록 · 단체방 ⋯ 메뉴 → 회의실 · 직원 패널 모양 통일. 왼쪽이 지금, 오른쪽이 바꾼 뒤. 비율만 흉내 낸 CSS 목업이며 코드는 손대지 않았습니다.&lt;/p&gt;
+
+&lt;!-- ================= 4 ================= --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;4&lt;/span&gt;직원 패널을 열면 화면 레이아웃이 틀어짐&lt;/h2&gt;
+  &lt;p class=&quot;why&quot;&gt;원인 후보: 패널 폭이 저장값(최대 1040 · 창 폭의 70%)으로 고정(shrink-0)되고 창이 줄어도 다시 재지 않아, 본문(min-w-0)이 0 가까이 눌리거나 패널 오른쪽이 잘립니다. 1000~1400 창에서 패널을 열면 대화 화면은 방 목록 240을 빼고 150px 안팎만 남습니다.&lt;/p&gt;
+  &lt;div class=&quot;cmp&quot;&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;지금 &lt;span class=&quot;tag&quot;&gt;창 1200 · 저장된 패널 폭 1040 · 사이드바 176&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;win&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;div class=&quot;row&quot;&gt;
+          &lt;div class=&quot;sb&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot; style=&quot;padding:6px 0 6px 6px&quot;&gt;
+            &lt;div class=&quot;list&quot; style=&quot;width:60px&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;room&quot; style=&quot;width:40px;flex:none&quot;&gt;&lt;div class=&quot;head&quot;&gt;&lt;span class=&quot;ic&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;msgs&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;panel&quot; style=&quot;width:416px&quot;&gt;
+            &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;김하나&lt;/span&gt;&lt;span style=&quot;color:#6b7280&quot;&gt;· 디자이너 · 일하는 중&lt;/span&gt;&lt;span class=&quot;btn&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;tabs&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i style=&quot;margin-left:auto;width:40px&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;foot&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;clip&quot;&gt;
+          &lt;span class=&quot;callout&quot; style=&quot;right:6px;top:30px&quot;&gt;패널 오른쪽 ✕·⋯이 창 밖으로 잘림&lt;/span&gt;
+          &lt;span class=&quot;callout&quot; style=&quot;left:150px;top:120px&quot;&gt;본문이 0에 가깝게 눌림&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;후보 1&lt;/b&gt; 저장된 폭을 앱 시작 때만 창 폭 70%로 자르고(StaffPanel.tsx:105·110), 창을 줄여도 다시 안 잼 → 큰 창에서 넓혀 두고 작은 창으로 오면 본문이 눌리거나 패널이 잘림.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;후보 2&lt;/b&gt; 70% 상한 자체가 큼: 1000 창이면 700 + 사이드바 176 → 본문 124px.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;후보 3&lt;/b&gt; 본문 안 고정 폭(방 목록 240·급여 표 min-w 520·오늘 검색칸 220 등)이 눌린 본문보다 넓어 가로 넘침·겹침.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;후보 4&lt;/b&gt; 1000 미만(compact)에서는 패널이 본문 위에 겹치는데, 999↔1000 경계에서 옆칸↔겹침이 튀며 본문이 요동.&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;바꾼 뒤 &lt;span class=&quot;tag after&quot;&gt;본문 최소 폭을 지키고 못 지키면 겹치기&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;win&quot;&gt;
+        &lt;div class=&quot;bar&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;div class=&quot;row&quot;&gt;
+          &lt;div class=&quot;sb&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;main&quot;&gt;
+            &lt;div class=&quot;list&quot; style=&quot;width:70px&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;room&quot;&gt;&lt;div class=&quot;head&quot;&gt;&lt;span class=&quot;ic&quot;&gt;&lt;/span&gt;디자인팀 방&lt;span class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;msgs&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;div class=&quot;foot&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;send&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;panel&quot; style=&quot;width:176px&quot;&gt;
+            &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;span class=&quot;nm&quot;&gt;김하나&lt;/span&gt;&lt;span class=&quot;btn&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;tabs&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;foot&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;clip&quot;&gt;
+          &lt;span class=&quot;callout ok&quot; style=&quot;right:6px;top:30px&quot;&gt;창 폭 − 사이드바 − 본문 최소 560 으로 자름&lt;/span&gt;
+          &lt;span class=&quot;callout ok&quot; style=&quot;left:120px;top:110px&quot;&gt;본문 ≥ 560 유지&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;추천 A&lt;/b&gt; 폭 상한을 &lt;b&gt;창 폭 − 사이드바 폭 − 본문 최소 560&lt;/b&gt;으로 바꾸고, 창 크기가 바뀔 때(resize)마다 다시 자름. 그래도 340(패널 최소)을 못 지키면 compact처럼 본문 위에 겹치기.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;B&lt;/b&gt; compact 경계를 1000 고정이 아니라 &quot;본문이 560 미만이 되는 순간&quot;으로(패널 폭을 넣어 계산) → 경계 튐 제거.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;C&lt;/b&gt; 본문 쪽: 눌린 폭(narrow)에서 방 목록은 자동으로 띠(rail)로 접고, 표·검색칸은 max-w 100%로. 가로 스크롤 대신 접기.&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ================= 5 ================= --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;5&lt;/span&gt;단체방 오른쪽 칸 — &quot;이 방의 업무&quot; 아래에 &quot;이 방의 직원&quot; 섹션&lt;/h2&gt;
+  &lt;p class=&quot;why&quot;&gt;지금 오른쪽 칸(ChatRoomAside, 1100+ 폭)에는 업무 목록과 링크만 있고, 방 구성원은 방 머리의 한 줄 글자(이름 나열)로만 보입니다. 구성원·상태를 보고 바로 직원 패널로 가는 길이 없습니다.&lt;/p&gt;
+  &lt;div class=&quot;cmp&quot;&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;지금 &lt;span class=&quot;tag&quot;&gt;ChatRoomAside.tsx:275&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;aside&quot;&gt;
+        &lt;div class=&quot;h&quot;&gt;이 방의 업무 &lt;small&gt;8개 중 3개&lt;/small&gt;&lt;/div&gt;
+        &lt;div class=&quot;ttl&quot;&gt;&lt;span class=&quot;doc&quot;&gt;&lt;/span&gt;신규 랜딩 페이지 제작&lt;/div&gt;
+        &lt;span class=&quot;btn&quot;&gt;ⓘ 개요&lt;/span&gt;
+        &lt;div class=&quot;trow&quot;&gt;&lt;span class=&quot;dot ok&quot;&gt;✓&lt;/span&gt;&lt;div&gt;&lt;b&gt;시안 3종&lt;/b&gt;&lt;span&gt;김하나 · 완료&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;trow&quot;&gt;&lt;span class=&quot;dot run&quot;&gt;▶&lt;/span&gt;&lt;div&gt;&lt;b&gt;퍼블리싱&lt;/b&gt;&lt;span&gt;박두리 · 진행 중&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;trow&quot;&gt;&lt;span class=&quot;dot wait&quot;&gt;◔&lt;/span&gt;&lt;div&gt;&lt;b&gt;완료 보고&lt;/b&gt;&lt;span&gt;이세나 · 확인 대기&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;links&quot;&gt;&lt;span&gt;하위 업무 모두 보기 8개 ›&lt;/span&gt;&lt;span&gt;보고로 가기&lt;/span&gt;&lt;span&gt;결재함 열기 ›&lt;/span&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;note&quot;&gt;구성원은 방 머리 밑 &quot;단체방 · 김하나, 박두리, 이세나…&quot; 한 줄 글자뿐(ChatPage.tsx:220). 상태·바로가기 없음.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;바꾼 뒤 &lt;span class=&quot;tag after&quot;&gt;업무 + 직원 두 섹션 (추천)&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;aside&quot;&gt;
+        &lt;div class=&quot;h&quot;&gt;이 방의 업무 &lt;small&gt;8개 중 3개&lt;/small&gt;&lt;/div&gt;
+        &lt;div class=&quot;ttl&quot;&gt;&lt;span class=&quot;doc&quot;&gt;&lt;/span&gt;신규 랜딩 페이지 제작&lt;/div&gt;
+        &lt;span class=&quot;btn&quot;&gt;ⓘ 개요&lt;/span&gt;
+        &lt;div class=&quot;trow&quot;&gt;&lt;span class=&quot;dot ok&quot;&gt;✓&lt;/span&gt;&lt;div&gt;&lt;b&gt;시안 3종&lt;/b&gt;&lt;span&gt;김하나 · 완료&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;trow&quot;&gt;&lt;span class=&quot;dot run&quot;&gt;▶&lt;/span&gt;&lt;div&gt;&lt;b&gt;퍼블리싱&lt;/b&gt;&lt;span&gt;박두리 · 진행 중&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;links&quot;&gt;&lt;span&gt;하위 업무 모두 보기 8개 ›&lt;/span&gt;&lt;span&gt;결재함 열기 ›&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;sec&quot;&gt;
+          &lt;div class=&quot;h&quot;&gt;이 방의 직원 &lt;small&gt;4명 · 일하는 중 2&lt;/small&gt;&lt;/div&gt;
+          &lt;div class=&quot;prow&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#ffd9a8&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;김하나 &lt;small style=&quot;color:#6b7280;font-weight:500&quot;&gt;리더&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;i style=&quot;background:var(--primary)&quot;&gt;&lt;/i&gt;퍼블리싱 검토 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;go&quot;&gt;›&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;prow&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#c9e4ff&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;박두리&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;i style=&quot;background:var(--primary)&quot;&gt;&lt;/i&gt;일하는 중 · 12분째&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;go&quot;&gt;›&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;prow&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#d9f3dd&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;이세나&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;i style=&quot;background:var(--wait)&quot;&gt;&lt;/i&gt;결재 기다림 1&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;go&quot;&gt;›&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;prow&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#eadcff&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;최민&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;i style=&quot;background:#9aa1ab&quot;&gt;&lt;/i&gt;쉬는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;go&quot;&gt;›&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;note&quot;&gt;줄 = 얼굴·이름(리더 표시)·상태 점+글. 누르면 그 직원 패널(select). 정렬은 방 머리와 같은 byShownStatus(일하는 중 → 기다림 → 쉬는 중). 6명 넘으면 &quot;모두 보기 n명 ›&quot;. 1100 미만에서는 요약 줄(RoomSummaryLine) 펼침 안에 같은 목록을 넣는다.&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ================= 9 ================= --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;9&lt;/span&gt;단체방 ⋯ 메뉴 → 회의실로 가면 그 방 멤버가 이미 골라져 있어야&lt;/h2&gt;
+  &lt;p class=&quot;why&quot;&gt;지금 ⋯ 메뉴의 &quot;회의실&quot;은 &lt;code&gt;setView(&#x27;meeting&#x27;)&lt;/code&gt;만 호출(GroupRoomAbout.tsx:94)해 사이드바에서 간 것과 똑같이 빈 폼이 열립니다. 조직도 카드의 &quot;팀 회의&quot;는 이미 &lt;code&gt;setMeetingPreset&lt;/code&gt;으로 주제·참석자를 채워 보내므로(OrgPage.tsx:803 → MeetingPage.tsx:103) 같은 길을 쓰면 됩니다.&lt;/p&gt;
+  &lt;div class=&quot;cmp&quot;&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;지금 &lt;span class=&quot;tag&quot;&gt;빈 새 회의 폼&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;flow&quot;&gt;
+        &lt;div class=&quot;menu&quot;&gt;
+          &lt;div class=&quot;d&quot;&gt;디자인팀 + 마케팅랩이 함께 쓰는 방&lt;/div&gt;
+          &lt;div class=&quot;it&quot;&gt;대화 기록 저장&lt;/div&gt;
+          &lt;div class=&quot;it on&quot;&gt;회의실&lt;/div&gt;
+          &lt;div class=&quot;it&quot;&gt;비서&lt;/div&gt;
+          &lt;div class=&quot;it danger&quot;&gt;방 지우기&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;span class=&quot;arrow&quot;&gt;→&lt;/span&gt;
+        &lt;div class=&quot;form&quot;&gt;
+          &lt;h4&gt;새 회의&lt;/h4&gt;
+          &lt;label&gt;주제&lt;/label&gt;&lt;div class=&quot;inp&quot;&gt;무엇을 논의할까요?&lt;/div&gt;
+          &lt;label&gt;참석자 (0 / 6)&lt;/label&gt;
+          &lt;div class=&quot;inp&quot;&gt;&lt;span class=&quot;chip ghost&quot;&gt;＋ 직원 고르기&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;go off&quot;&gt;회의 시작&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;note&quot;&gt;방에서 넘어왔다는 맥락이 사라져, 대표가 멤버를 하나씩 다시 고른다.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;바꾼 뒤 &lt;span class=&quot;tag after&quot;&gt;방 멤버·주제 미리 채움 (추천)&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;flow&quot;&gt;
+        &lt;div class=&quot;menu&quot;&gt;
+          &lt;div class=&quot;d&quot;&gt;디자인팀 + 마케팅랩이 함께 쓰는 방&lt;/div&gt;
+          &lt;div class=&quot;it&quot;&gt;대화 기록 저장&lt;/div&gt;
+          &lt;div class=&quot;it on&quot;&gt;이 방 멤버로 회의 열기&lt;/div&gt;
+          &lt;div class=&quot;it&quot;&gt;비서&lt;/div&gt;
+          &lt;div class=&quot;it danger&quot;&gt;방 지우기&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;span class=&quot;arrow&quot;&gt;→&lt;/span&gt;
+        &lt;div class=&quot;form&quot;&gt;
+          &lt;h4&gt;새 회의&lt;/h4&gt;
+          &lt;label&gt;주제&lt;/label&gt;&lt;div class=&quot;inp filled&quot;&gt;디자인·마케팅 방 회의&lt;/div&gt;
+          &lt;label&gt;참석자 (4 / 6) · 디자인·마케팅 방에서 가져옴&lt;/label&gt;
+          &lt;div class=&quot;inp chips&quot;&gt;
+            &lt;span class=&quot;chip&quot;&gt;&lt;i style=&quot;background:#ffd9a8&quot;&gt;&lt;/i&gt;김하나&lt;/span&gt;
+            &lt;span class=&quot;chip&quot;&gt;&lt;i style=&quot;background:#c9e4ff&quot;&gt;&lt;/i&gt;박두리&lt;/span&gt;
+            &lt;span class=&quot;chip&quot;&gt;&lt;i style=&quot;background:#d9f3dd&quot;&gt;&lt;/i&gt;이세나&lt;/span&gt;
+            &lt;span class=&quot;chip&quot;&gt;&lt;i style=&quot;background:#eadcff&quot;&gt;&lt;/i&gt;최민&lt;/span&gt;
+            &lt;span class=&quot;chip ghost&quot;&gt;＋&lt;/span&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;go&quot;&gt;회의 시작&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;note&quot;&gt;⋯ 메뉴에서 &lt;code&gt;setMeetingPreset({ topic: &#x27;{방 이름} 회의&#x27;, participantIds: chatRoomMembers(room, hired).map(id) })&lt;/code&gt; 뒤 &lt;code&gt;setView(&#x27;meeting&#x27;)&lt;/code&gt;. 회의실 정원(capacity)을 넘으면 앞에서부터 채우고 &quot;정원 6명이라 n명은 빠졌어요&quot; 안내. 팀 방·랩 방의 ⋯에도 같은 규칙 적용. 메뉴 글귀는 &quot;이 방 멤버로 회의 열기&quot;로 바꿔 무엇이 채워지는지 알린다.&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ================= 10 ================= --&gt;
+&lt;section&gt;
+  &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;10&lt;/span&gt;직원 패널이 상황마다 다른 모양 → 한 가지로 통일&lt;/h2&gt;
+  &lt;p class=&quot;why&quot;&gt;같은 &quot;직원 패널&quot;인데 직원 종류(고용·외부·빠른 대화) × 패널 폭(380·440·460·720·760) × 창 종류(옆칸·겹침·폰·폰 도구탭·폴드 분할) × 탭에 따라 머리·탭 줄·열 수·입력줄이 다 달라집니다. 아래는 지금 PC에서 마주치는 대표 4가지와, 통일한 한 가지입니다.&lt;/p&gt;
+  &lt;div class=&quot;cmp&quot;&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;지금 &lt;span class=&quot;tag&quot;&gt;종류별로 다른 머리·탭·열&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;pgrid&quot;&gt;
+        &lt;div class=&quot;sp&quot;&gt;
+          &lt;div class=&quot;lbl&quot;&gt;① 고용 직원 · 보통 폭 (5탭, 2개는 &quot;고급 ▾&quot; 뒤)&lt;/div&gt;
+          &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;김하나&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;디자이너 · 일하는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;r&quot;&gt;&lt;i class=&quot;pri&quot;&gt;일 시키기&lt;/i&gt;&lt;i&gt;⋯&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;tabs&quot;&gt;&lt;i class=&quot;on&quot;&gt;대화&lt;/i&gt;&lt;i&gt;결재 2&lt;/i&gt;&lt;i&gt;소개&lt;/i&gt;&lt;i class=&quot;adv&quot;&gt;고급 · 도구·바뀐 파일 ▾&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;strip&quot;&gt;&lt;b&gt;진행 중&lt;/b&gt;랜딩 시안 · 12분째 · 멈추기&lt;/div&gt;
+          &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;foot&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;send&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;sp&quot;&gt;
+          &lt;div class=&quot;lbl&quot;&gt;② 외부 세션 (3탭 · 입력줄 대신 &#x27;분신 만들기&#x27; 폼)&lt;/div&gt;
+          &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#dfe3ea&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;터미널 Claude&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;외부 · 보는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;r&quot;&gt;&lt;i&gt;⋯&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;tabs&quot;&gt;&lt;i class=&quot;on&quot;&gt;대화&lt;/i&gt;&lt;i&gt;결재&lt;/i&gt;&lt;i&gt;바뀐 파일&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;card&quot;&gt;사무실로 데려와 일 시키기&lt;br /&gt;&lt;span style=&quot;color:#9aa1ab&quot;&gt;직무 · 모델 · 팀 고르기 → 분신 만들기&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;sp&quot;&gt;
+          &lt;div class=&quot;lbl&quot;&gt;③ 빠른 대화 임시 직원 (2탭 · 일 시키기 없음)&lt;/div&gt;
+          &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#ffe6b8&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;빠른 대화&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;임시 · 쉬는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;r&quot;&gt;&lt;i&gt;⋯&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;tabs&quot;&gt;&lt;i class=&quot;on&quot;&gt;대화&lt;/i&gt;&lt;i&gt;결재&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;foot&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;send&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;sp wide&quot;&gt;
+          &lt;div&gt;
+            &lt;div class=&quot;lbl&quot;&gt;④ 넓은 패널 760+ (오른쪽에 &#x27;지금 하는 일&#x27; 열 추가)&lt;/div&gt;
+            &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;김하나&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;디자이너 · 일하는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;r&quot;&gt;&lt;i class=&quot;pri&quot;&gt;일 시키기&lt;/i&gt;&lt;i&gt;⋯&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;tabs&quot;&gt;&lt;i class=&quot;on&quot;&gt;대화&lt;/i&gt;&lt;i&gt;결재 2&lt;/i&gt;&lt;i&gt;소개&lt;/i&gt;&lt;i class=&quot;adv&quot;&gt;고급 ▾&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+            &lt;div class=&quot;foot&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;send&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;col2&quot;&gt;&lt;b&gt;김하나 · 지금 하는 일&lt;/b&gt;&lt;br /&gt;랜딩 시안 3/5단계&lt;br /&gt;&lt;span style=&quot;display:block;height:5px;border-radius:3px;background:#dfe3ea;margin:4px 0&quot;&gt;&lt;span style=&quot;display:block;width:60%;height:100%;background:var(--primary);border-radius:3px&quot;&gt;&lt;/span&gt;&lt;/span&gt;오늘 · 끝낸 일 2건&lt;br /&gt;보고 1 · 결과물 3&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;sp&quot;&gt;
+          &lt;div class=&quot;lbl&quot;&gt;⑤ 폰 · 소개/도구/바뀐 파일 탭 (머리가 아예 다른 카드형)&lt;/div&gt;
+          &lt;div class=&quot;phonebar&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;b&gt;김하나 · 도구&lt;/b&gt;&lt;/div&gt;
+          &lt;div class=&quot;card&quot; style=&quot;display:flex;gap:6px;align-items:center&quot;&gt;&lt;span style=&quot;width:24px;height:24px;border-radius:50%;background:#ffd9a8&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;김하나&lt;/b&gt;&lt;br /&gt;&lt;span style=&quot;color:#6b7280&quot;&gt;디자이너 · 일하는 중&lt;/span&gt;&lt;/div&gt;&lt;span style=&quot;margin-left:auto&quot;&gt;⋯&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;tabs&quot; style=&quot;padding-top:6px&quot;&gt;&lt;i&gt;대화&lt;/i&gt;&lt;i&gt;결재&lt;/i&gt;&lt;i&gt;소개&lt;/i&gt;&lt;i&gt;바뀐 파일&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;도구&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;body&quot; style=&quot;background:var(--bg)&quot;&gt;&lt;div class=&quot;card&quot; style=&quot;margin:0&quot;&gt;일하는 방식&lt;/div&gt;&lt;div class=&quot;card&quot; style=&quot;margin:0&quot;&gt;장비·MCP&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;p class=&quot;cap&quot;&gt;바꾼 뒤 &lt;span class=&quot;tag after&quot;&gt;한 가지 틀: 머리 → 상태 띠 → 3탭 → 내용 → 입력줄 (추천)&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;pgrid&quot;&gt;
+        &lt;div class=&quot;sp&quot; style=&quot;width:300px&quot;&gt;
+          &lt;div class=&quot;lbl&quot;&gt;통일 패널 — 모든 직원·폭·창에서 같은 순서&lt;/div&gt;
+          &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;김하나&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;디자이너 · 일하는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;r&quot;&gt;&lt;i class=&quot;pri&quot;&gt;＋&lt;/i&gt;&lt;i&gt;⋯&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;strip&quot;&gt;&lt;b&gt;진행 중&lt;/b&gt;랜딩 시안 3/5단계 · 12분째 · 오늘 끝낸 일 2 · &lt;u&gt;멈추기&lt;/u&gt;&lt;/div&gt;
+          &lt;div class=&quot;tabs&quot; style=&quot;padding-top:8px&quot;&gt;&lt;i class=&quot;on&quot;&gt;대화&lt;/i&gt;&lt;i&gt;결재 2&lt;/i&gt;&lt;i&gt;정보&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;body&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;me&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;foot&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;send&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;sp&quot; style=&quot;width:300px&quot;&gt;
+          &lt;div class=&quot;lbl&quot;&gt;&#x27;정보&#x27; 탭 — 소개·도구·바뀐 파일을 접이식 묶음으로&lt;/div&gt;
+          &lt;div class=&quot;ph&quot;&gt;&lt;span class=&quot;av&quot; style=&quot;background:#ffe6b8&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;div class=&quot;nm&quot;&gt;빠른 대화&lt;/div&gt;&lt;div class=&quot;sub&quot;&gt;임시 직원 · 쉬는 중&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;r&quot;&gt;&lt;i&gt;⋯&lt;/i&gt;&lt;i&gt;✕&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;tabs&quot; style=&quot;padding-top:8px&quot;&gt;&lt;i&gt;대화&lt;/i&gt;&lt;i&gt;결재&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;정보&lt;/i&gt;&lt;/div&gt;
+          &lt;div class=&quot;info&quot; style=&quot;border-top:1px solid var(--line)&quot;&gt;
+            &lt;div class=&quot;acc&quot;&gt;소개 · 업무 지침 &lt;span&gt;▾&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;acc&quot;&gt;바뀐 파일 3 &lt;span&gt;›&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;acc off&quot;&gt;도구 · 일하는 방식 &lt;small&gt;— 임시 직원은 정식 고용 뒤 사용&lt;/small&gt;&lt;/div&gt;
+            &lt;div class=&quot;acc off&quot;&gt;장비 · MCP &lt;small&gt;— 정식 고용 뒤 사용&lt;/small&gt;&lt;/div&gt;
+            &lt;div class=&quot;card&quot; style=&quot;margin:4px 0 0;background:var(--sel);border:0&quot;&gt;정식 직원으로 고용하기 →&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;ul class=&quot;note&quot;&gt;
+        &lt;li&gt;&lt;b&gt;탭을 3개로 고정&lt;/b&gt;(대화 · 결재 n · 정보). 종류마다 탭을 빼지 않고, 쓸 수 없는 항목은 정보 탭 안에서 &lt;b&gt;흐리게 + 이유 한 줄&lt;/b&gt;. &quot;고급 ▾&quot; 메뉴·&quot;고급 [바뀐 파일][도구]&quot; 펼침 줄 삭제.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;넓은 패널의 &#x27;지금 하는 일&#x27; 열(760+)을 없애고&lt;/b&gt; 그 내용(단계 n/m · 오늘 끝낸 일)을 진행 띠(RunStrip) 한 줄에 합침 → 폭이 바뀌어도 열 수가 변하지 않음.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;머리 한 가지&lt;/b&gt;: 얼굴 · 이름 · 직무·상태 · [＋] [⋯] [✕]. &quot;일 시키기&quot; 글자 버튼↔＋ 아이콘 전환(440 경계)을 없애고 늘 ＋ 아이콘(툴팁 &#x27;일 시키기&#x27;). 폰 도구탭 전용 머리(⑤) 삭제, 폰도 같은 머리에 ✕ 대신 ‹ 뒤로만.&lt;/li&gt;
+        &lt;li&gt;&lt;b&gt;외부 세션&lt;/b&gt;: 입력줄 자리에 &quot;사무실로 데려오기&quot; 버튼 한 줄만 두고, 폼은 창(Dialog)으로. 패널 뼈대는 같게.&lt;/li&gt;
+        &lt;li&gt;남기는 변형은 둘뿐: &lt;b&gt;옆칸(≥1000) / 본문 위 겹침(&amp;lt;1000)·폰 전체 화면&lt;/b&gt;. 안쪽 배치는 똑같다.&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;table class=&quot;table&quot;&gt;
+    &lt;thead&gt;&lt;tr&gt;&lt;th style=&quot;width:150px&quot;&gt;나뉘는 축&lt;/th&gt;&lt;th&gt;지금 값&lt;/th&gt;&lt;th&gt;어디서 (파일:줄)&lt;/th&gt;&lt;th&gt;통일안&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+    &lt;tbody&gt;
+      &lt;tr&gt;&lt;td&gt;직원 종류&lt;/td&gt;&lt;td&gt;고용 5탭 / 외부 3탭 / 빠른 대화 2탭 · 일 시키기 버튼·입력줄·⋯ 메뉴 항목·검토 줄·NowAside 유무가 각각 다름&lt;/td&gt;&lt;td&gt;StaffPanel.tsx:449-451, 695, 1001, 1144, 1262, 1265 · staffPanel/PanelMenu.tsx:39, 88-101&lt;/td&gt;&lt;td&gt;3탭 고정, 못 쓰는 건 정보 탭 안에서 흐리게&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;패널 폭(컨테이너)&lt;/td&gt;&lt;td&gt;&amp;lt;380 고급 글자 숨김 · &amp;lt;440 일 시키기→＋ · &amp;lt;460 알약 여백 축소 · ≥720 소개 2열 · ≥760 &#x27;지금 하는 일&#x27; 열&lt;/td&gt;&lt;td&gt;StaffPanel.tsx:563, 1003-1007, 510-547, 1337, 1265&lt;/td&gt;&lt;td&gt;경계 1개(＋ 아이콘 상시) · 열 수 고정 1&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;창 종류&lt;/td&gt;&lt;td&gt;옆칸 불투명(≥1000) / 본문 위 유리 겹침(compact) / 폰 전체 화면 / 폰 도구탭 카드형 머리 / 폴드 분할(side: 왼쪽 200 머리+탭)&lt;/td&gt;&lt;td&gt;StaffPanel.tsx:944-947, 953-984 · index.css:26-38&lt;/td&gt;&lt;td&gt;옆칸·겹침 2가지만, 안쪽 배치 동일&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;탭 줄 모양&lt;/td&gt;&lt;td&gt;PC: 주 탭 + &quot;고급 ▾&quot; 메뉴, 고급 탭을 고르면 &quot;고급 [바뀐 파일][도구]&quot; 펼침 · 폰: 5칸 한 줄 가로 스크롤&lt;/td&gt;&lt;td&gt;StaffPanel.tsx:474-586&lt;/td&gt;&lt;td&gt;알약 3개 한 줄, 스크롤·메뉴 없음&lt;/td&gt;&lt;/tr&gt;
+      &lt;tr&gt;&lt;td&gt;상태별 끼워 넣는 띠&lt;/td&gt;&lt;td&gt;결재 띠 · 진행 띠(도우미 펼침 포함) · 빈 기록 예시 칩 · 보내기 실패 상자 · 검토 줄 · 보내는 방식 칩&lt;/td&gt;&lt;td&gt;StaffPanel.tsx:1055-1056, 1076-1096, 1109-1131, 1149-1166, 1206-1241&lt;/td&gt;&lt;td&gt;유지하되 위치 고정: 머리 바로 아래 &#x27;상태 띠&#x27; 한 자리에 결재·진행을 합침&lt;/td&gt;&lt;/tr&gt;
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" onload="fit(this)"></iframe>
+<h2 id='part-c'>6 · 7번 — 결과 화면 스크롤 · 더보기 → 자동 로딩</h2>
+<iframe srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;ko&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot; /&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot; /&gt;
+&lt;title&gt;UX 시안 C — 6. 결과 화면 스크롤 · 7. 더보기 → 무한 스크롤&lt;/title&gt;
+&lt;style&gt;
+  :root {
+    --bg: #f3f4f7; --surface: #fff; --surface-2: #f7f8fa; --line: #e3e5ea; --text: #1b1d22; --text-2: #6b7280;
+    --primary: #2563eb; --sel: #e8efff; --fill: #eef0f4; --ok: #16a34a; --warn: #d97706;
+    --r: 14px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 6px rgba(16,24,40,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 24px 56px; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, &quot;Apple SD Gothic Neo&quot;, &quot;Noto Sans KR&quot;, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.3px; }
+  .sub { margin: 0 0 28px; color: var(--text-2); font-size: 13px; }
+  h2 { margin: 36px 0 6px; font-size: 18px; }
+  h2 small { color: var(--text-2); font-weight: 500; font-size: 13px; margin-left: 8px; }
+  .lead { margin: 0 0 14px; color: var(--text-2); font-size: 13px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
+  .col &gt; .tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .tag.now { background: #fde8e8; color: #b42318; }
+  .tag.after { background: #e3f6e9; color: #167a3a; }
+  .note { margin: 8px 0 0; color: var(--text-2); font-size: 12px; }
+  .note b { color: var(--text); }
+
+  /* 앱 창 흉내 */
+  .win { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); overflow: hidden; box-shadow: var(--shadow); }
+  .win .bar { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #e9ebf0; border-bottom: 1px solid var(--line); }
+  .win .bar i { width: 10px; height: 10px; border-radius: 50%; background: #c9ccd4; }
+  .win .bar span { margin-left: 8px; font-size: 11px; color: var(--text-2); }
+  .shell { display: grid; grid-template-columns: 56px 1fr; }
+  .side { background: #eceef2; border-right: 1px solid var(--line); padding: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .side i { width: 26px; height: 26px; border-radius: 8px; background: #d5d8df; }
+  .side i.on { background: var(--primary); }
+  .main { position: relative; }
+  .phead { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 6px; }
+  .phead b { font-size: 16px; }
+  .phead span { color: var(--text-2); font-size: 11px; }
+  .pane { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; }
+  .row:first-child { border-top: 0; }
+  .row .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .m { color: var(--text-2); font-size: 11px; }
+  .row.sel { background: var(--sel); }
+  .day { padding: 6px 12px 3px; font-size: 10px; font-weight: 700; color: var(--text-2); background: var(--surface-2); border-top: 1px solid var(--line); }
+  .more { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; color: var(--primary); font-weight: 700; font-size: 12px; border-top: 1px solid var(--line); width: 100%; }
+  .scrollbar { position: absolute; right: 3px; width: 6px; border-radius: 3px; background: rgba(0,0,0,.28); }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(to bottom, rgba(243,244,247,0), var(--bg) 85%); pointer-events: none; }
+  .cut { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #b42318; font-weight: 700; background: repeating-linear-gradient(135deg, #fff1f1 0 6px, #ffe1e1 6px 12px); border-top: 2px dashed #e4a3a3; }
+
+  /* 6번: 지금 — 페이지가 통째로 늘어남 */
+  .p6-now .main { height: 360px; overflow: hidden; }
+  .p6-now .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; padding: 0 16px; align-items: start; }
+  .p6-now .detail { padding: 12px; font-size: 12px; }
+  .p6-now .detail p { margin: 6px 0; color: var(--text-2); }
+  /* 6번: 바꾼 뒤 — 화면 높이 안에서 안쪽 스크롤 */
+  .p6-after .main { height: 360px; display: flex; flex-direction: column; }
+  .p6-after .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; padding: 0 16px 14px; flex: 1; min-height: 0; }
+  .p6-after .scrollbox { position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .p6-after .scrollbox .inner { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .p6-after .scrollbox .inner .scrollbar { top: 36px; height: 90px; }
+  .p6-after .detail { padding: 12px; font-size: 12px; }
+  .p6-after .detail p { margin: 6px 0; color: var(--text-2); }
+  .p6-after .detail .scrollbar { top: 60px; height: 140px; }
+  .ptab { display: flex; gap: 6px; padding: 10px 12px 0; }
+  .ptab i { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-style: normal; background: var(--fill); color: var(--text-2); }
+  .ptab i.on { background: var(--sel); color: var(--primary); font-weight: 700; }
+  .ltitle { padding: 10px 12px 4px; font-size: 12px; font-weight: 700; }
+
+  /* 7번 */
+  .chat { position: relative; height: 330px; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
+  .chat .head { padding: 10px 14px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .chat .head span { color: var(--text-2); font-weight: 500; font-size: 11px; }
+  .chat .log { flex: 1; min-height: 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+  .bub { max-width: 72%; padding: 7px 11px; border-radius: 14px; font-size: 12px; background: var(--fill); }
+  .bub.me { align-self: flex-end; background: var(--primary); color: #fff; }
+  .bub .who { display: block; font-size: 10px; color: var(--text-2); margin-bottom: 2px; }
+  .older-btn { align-self: center; color: var(--primary); font-weight: 700; font-size: 12px; padding: 4px 0; }
+  .older-auto { align-self: center; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 11px; padding: 2px 0; }
+  .older-first { align-self: center; color: var(--text-2); font-size: 11px; }
+  .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #cfd3db; border-top-color: var(--primary); animation: sp 1s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .chat .foot { margin: 0 12px 12px; border-radius: 999px; background: var(--fill); padding: 9px 14px; font-size: 12px; color: var(--text-2); display: flex; justify-content: space-between; }
+  .chat .foot i { width: 22px; height: 22px; border-radius: 50%; background: var(--primary); }
+  .cursor { position: absolute; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+  .arrow-up { position: absolute; right: 18px; top: 44px; width: 18px; height: 60px; }
+  .arrow-up:before { content: &quot;&quot;; position: absolute; left: 8px; top: 8px; bottom: 0; border-left: 2px dashed var(--primary); }
+  .arrow-up:after { content: &quot;&quot;; position: absolute; left: 3px; top: 0; border: 6px solid transparent; border-bottom: 9px solid var(--primary); border-top: 0; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 10px; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+  th, td { padding: 7px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); color: var(--text-2); font-weight: 700; border-top: 0; }
+  code { font: 11px/1.4 ui-monospace, Menlo, monospace; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;UX 시안 C&lt;/h1&gt;
+&lt;p class=&quot;sub&quot;&gt;6. 결과(결과물) 화면 스크롤이 끝없이 늘어남 · 7. 여러 대화 창의 &quot;더보기&quot;를 직원 패널처럼 위로 스크롤 자동 로딩으로 통일. 목업은 레이아웃·동작 뜻만 보여 주는 간단한 그림이며, 실제 색·여백은 앱 테마를 따릅니다.&lt;/p&gt;
+
+&lt;!-- ===================== 6 ===================== --&gt;
+&lt;h2&gt;6. 결과 화면 — 페이지가 아래로 끝없이 늘어남 &lt;small&gt;features/results/ResultsPage.tsx · components/ui/page.tsx&lt;/small&gt;&lt;/h2&gt;
+&lt;p class=&quot;lead&quot;&gt;지금은 &lt;code&gt;&amp;lt;Page&amp;gt;&lt;/code&gt;가 기본(fill 아님)이라 페이지 틀 전체가 스크롤 상자이고, 목록 판·상세 판에는 높이 제한이 없어 &quot;n건 더 보기&quot;를 누를수록 페이지 자체가 길어집니다. 바꾼 뒤에는 틀을 화면 높이에 고정(&lt;code&gt;fill&lt;/code&gt;)하고 목록·상세 칸이 각자 안쪽에서 스크롤합니다.&lt;/p&gt;
+&lt;div class=&quot;pair&quot;&gt;
+  &lt;div class=&quot;col&quot;&gt;
+    &lt;span class=&quot;tag now&quot;&gt;지금&lt;/span&gt;
+    &lt;div class=&quot;win p6-now&quot;&gt;
+      &lt;div class=&quot;bar&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;span&gt;AI Office — 결과&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;shell&quot;&gt;
+        &lt;div class=&quot;side&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;div class=&quot;main&quot;&gt;
+          &lt;div class=&quot;phead&quot;&gt;&lt;b&gt;결과&lt;/b&gt;&lt;span&gt;끝난 업무의 보고·결과물&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;grid&quot;&gt;
+            &lt;div class=&quot;pane&quot;&gt;
+              &lt;div class=&quot;ptab&quot;&gt;&lt;i class=&quot;on&quot;&gt;업무별 결과 183&lt;/i&gt;&lt;i&gt;하루 기록&lt;/i&gt;&lt;/div&gt;
+              &lt;div class=&quot;ltitle&quot;&gt;완료·보관 &lt;span style=&quot;color:var(--primary)&quot;&gt;183&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;day&quot;&gt;오늘 · 4건&lt;/div&gt;
+              &lt;div class=&quot;row sel&quot;&gt;&lt;span class=&quot;t&quot;&gt;주간 매출 요약 정리&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;14:02&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;고객 메일 초안 3건&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;11:40&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;랜딩 페이지 문구&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;10:15&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;경쟁사 가격 조사&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;09:02&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;day&quot;&gt;어제 · 7건&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;제품 설명서 번역(일)&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;18:30&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;회의록 정리&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;16:12&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;SNS 글 5개&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;15:40&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;사진 보정 12장&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;14:02&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;FAQ 초안&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;11:08&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;more&quot;&gt;50건 더 보기 (133건 남음) ›&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;pane detail&quot;&gt;
+              &lt;b style=&quot;font-size:14px&quot;&gt;주간 매출 요약 정리&lt;/b&gt;
+              &lt;p&gt;완료 · 김민지 · 14:02 끝남&lt;/p&gt;
+              &lt;p&gt;이번 주 매출은 지난주 대비 12% 늘었고, 신규 고객 비중이 …&lt;/p&gt;
+              &lt;p&gt;1. 채널별 — 온라인 58%, 오프라인 42% …&lt;/p&gt;
+              &lt;p&gt;2. 품목별 — …&lt;/p&gt;
+              &lt;p&gt;3. 다음 주 제안 — …&lt;/p&gt;
+              &lt;p&gt;첨부 3개 · 결과물 2개 …&lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;scrollbar&quot; style=&quot;top:40px;height:40px;right:4px&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;cut&quot;&gt;↓ 페이지 전체가 아래로 계속 늘어남 — &quot;더 보기&quot;마다 +50줄, 창 높이와 무관&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;note&quot;&gt;&lt;b&gt;원인&lt;/b&gt; ① &lt;code&gt;page.tsx:51&lt;/code&gt; 틀이 &lt;code&gt;overflow-y-auto&lt;/code&gt;(페이지째 스크롤) ② &lt;code&gt;page.tsx:75&lt;/code&gt; 본문 &lt;code&gt;flex-[1_0_auto]&lt;/code&gt;(내용만큼 자람) ③ &lt;code&gt;ResultsPage.tsx:181-188&lt;/code&gt; 그리드 &lt;code&gt;items-start&lt;/code&gt;·높이 없음 ④ &lt;code&gt;ResultsPage.tsx:421&lt;/code&gt; 목록 &lt;code&gt;&amp;lt;Pane&amp;gt;&lt;/code&gt;에 &lt;code&gt;min-h-0 / overflow&lt;/code&gt; 없음.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;col&quot;&gt;
+    &lt;span class=&quot;tag after&quot;&gt;바꾼 뒤 (추천)&lt;/span&gt;
+    &lt;div class=&quot;win p6-after&quot;&gt;
+      &lt;div class=&quot;bar&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;span&gt;AI Office — 결과&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;shell&quot;&gt;
+        &lt;div class=&quot;side&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+        &lt;div class=&quot;main&quot;&gt;
+          &lt;div class=&quot;phead&quot;&gt;&lt;b&gt;결과&lt;/b&gt;&lt;span&gt;끝난 업무의 보고·결과물&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;grid&quot;&gt;
+            &lt;div class=&quot;pane scrollbox&quot;&gt;
+              &lt;div class=&quot;ptab&quot;&gt;&lt;i class=&quot;on&quot;&gt;업무별 결과 183&lt;/i&gt;&lt;i&gt;하루 기록&lt;/i&gt;&lt;/div&gt;
+              &lt;div class=&quot;ltitle&quot;&gt;완료·보관 &lt;span style=&quot;color:var(--primary)&quot;&gt;183&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;inner&quot;&gt;
+                &lt;div class=&quot;day&quot;&gt;오늘 · 4건&lt;/div&gt;
+                &lt;div class=&quot;row sel&quot;&gt;&lt;span class=&quot;t&quot;&gt;주간 매출 요약 정리&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;14:02&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;고객 메일 초안 3건&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;11:40&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;랜딩 페이지 문구&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;10:15&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;경쟁사 가격 조사&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;09:02&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;day&quot;&gt;어제 · 7건&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;제품 설명서 번역(일)&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;18:30&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;회의록 정리&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;16:12&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;SNS 글 5개&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;15:40&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;t&quot;&gt;사진 보정 12장&lt;/span&gt;&lt;span class=&quot;m&quot;&gt;14:02&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;scrollbar&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;fade&quot; style=&quot;height:46px&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;older-auto&quot; style=&quot;position:absolute;left:0;right:0;bottom:4px;justify-content:center&quot;&gt;&lt;i class=&quot;spin&quot;&gt;&lt;/i&gt; 아래로 내리면 다음 50건 자동으로&lt;/div&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;pane detail scrollbox&quot; style=&quot;position:relative&quot;&gt;
+              &lt;b style=&quot;font-size:14px&quot;&gt;주간 매출 요약 정리&lt;/b&gt;
+              &lt;p&gt;완료 · 김민지 · 14:02 끝남&lt;/p&gt;
+              &lt;p&gt;이번 주 매출은 지난주 대비 12% 늘었고, 신규 고객 비중이 …&lt;/p&gt;
+              &lt;p&gt;1. 채널별 — 온라인 58%, 오프라인 42% …&lt;/p&gt;
+              &lt;p&gt;2. 품목별 — …&lt;/p&gt;
+              &lt;p&gt;3. 다음 주 제안 — …&lt;/p&gt;
+              &lt;p&gt;첨부 3개 · 결과물 2개 …&lt;/p&gt;
+              &lt;div class=&quot;scrollbar&quot;&gt;&lt;/div&gt;
+              &lt;div class=&quot;fade&quot; style=&quot;height:40px;border-radius:0 0 var(--r) var(--r)&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;note&quot;&gt;&lt;b&gt;바꿀 점&lt;/b&gt; &lt;code&gt;&amp;lt;Page fill&amp;gt;&lt;/code&gt;로 틀 높이 고정 → 그리드 &lt;code&gt;h-full min-h-0&lt;/code&gt;·&lt;code&gt;items-start&lt;/code&gt; 제거 → 목록 칸·상세 칸 각각 &lt;code&gt;flex min-h-0 flex-col&lt;/code&gt; + 안쪽 &lt;code&gt;overflow-y-auto&lt;/code&gt;. 목록의 &quot;50건 더 보기&quot;는 안쪽 스크롤 바닥 감지로 자동 로딩(7번과 같은 방식)으로 바꾸거나 버튼을 유지해도 페이지는 더 이상 안 늘어남. 폰(한 칸 배치)은 현재처럼 페이지 스크롤 유지.&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;!-- ===================== 7 ===================== --&gt;
+&lt;h2&gt;7. 대화·사진 창의 &quot;더보기&quot; → 위로 스크롤하면 자동 로딩 &lt;small&gt;ChatPage.tsx · QuickChatPage.tsx · RoomMedia.tsx · secretary/*&lt;/small&gt;&lt;/h2&gt;
+&lt;p class=&quot;lead&quot;&gt;직원 패널 대화(StaffPanel)는 스크롤이 맨 위 400px 안에 들어오면 이전 기록을 자동으로 붙이고, 보던 줄을 제자리에 둡니다. 단체방·빠른 대화·사진·결과물 창은 아직 &quot;이전 대화 더 보기 (n개)&quot; 버튼입니다. 같은 방식으로 통일하는 시안입니다.&lt;/p&gt;
+&lt;div class=&quot;pair&quot;&gt;
+  &lt;div class=&quot;col&quot;&gt;
+    &lt;span class=&quot;tag now&quot;&gt;지금 — 더보기 버튼&lt;/span&gt;
+    &lt;div class=&quot;chat&quot;&gt;
+      &lt;div class=&quot;head&quot;&gt;전체 방 &lt;span&gt;직원 4명&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;log&quot;&gt;
+        &lt;div class=&quot;older-btn&quot;&gt;이전 대화 더 보기 (1,240개)&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;김민지 · 어제 18:30&lt;/span&gt;제품 설명서 일본어 번역 끝냈어요. 결과물 올립니다.&lt;/div&gt;
+        &lt;div class=&quot;bub me&quot;&gt;고마워요. 표기 통일됐는지 한 번 더 볼게요.&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;박준호 · 오늘 09:10&lt;/span&gt;경쟁사 가격 조사 시작합니다. 3사 기준으로 정리할게요.&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;김민지 · 오늘 11:40&lt;/span&gt;고객 메일 초안 3건 올렸어요. 검토 부탁드려요.&lt;/div&gt;
+        &lt;div class=&quot;bub me&quot;&gt;2번 메일 어조만 조금 부드럽게 바꿔 주세요.&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;김민지 · 오늘 11:52&lt;/span&gt;수정했어요 👍&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;foot&quot;&gt;메시지 입력… &lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;note&quot;&gt;&lt;b&gt;지금&lt;/b&gt; 버튼 누름 → 100개씩 &lt;code&gt;chatPage(beforeId)&lt;/code&gt; → 맨 위에 붙이고 자리 유지(&lt;code&gt;keepPlace&lt;/code&gt;). 사진·결과물 창도 같은 훅으로 &quot;이전 대화에서 더 찾기&quot; 버튼. 매번 손으로 눌러야 해 긴 방은 열 번 넘게 눌러야 함.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;col&quot;&gt;
+    &lt;span class=&quot;tag after&quot;&gt;바꾼 뒤 (추천) — 위로 스크롤하면 자동 로딩&lt;/span&gt;
+    &lt;div class=&quot;chat&quot;&gt;
+      &lt;div class=&quot;head&quot;&gt;전체 방 &lt;span&gt;직원 4명&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;log&quot;&gt;
+        &lt;div class=&quot;older-auto&quot;&gt;&lt;i class=&quot;spin&quot;&gt;&lt;/i&gt; 이전 대화를 불러오는 중…&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;김민지 · 어제 18:30&lt;/span&gt;제품 설명서 일본어 번역 끝냈어요. 결과물 올립니다.&lt;/div&gt;
+        &lt;div class=&quot;bub me&quot;&gt;고마워요. 표기 통일됐는지 한 번 더 볼게요.&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;박준호 · 오늘 09:10&lt;/span&gt;경쟁사 가격 조사 시작합니다. 3사 기준으로 정리할게요.&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;김민지 · 오늘 11:40&lt;/span&gt;고객 메일 초안 3건 올렸어요. 검토 부탁드려요.&lt;/div&gt;
+        &lt;div class=&quot;bub me&quot;&gt;2번 메일 어조만 조금 부드럽게 바꿔 주세요.&lt;/div&gt;
+        &lt;div class=&quot;bub&quot;&gt;&lt;span class=&quot;who&quot;&gt;김민지 · 오늘 11:52&lt;/span&gt;수정했어요 👍&lt;/div&gt;
+        &lt;div class=&quot;arrow-up&quot; title=&quot;위로 스크롤&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;cursor&quot; style=&quot;top:118px&quot;&gt;▲ 위로 스크롤 · 맨 위 400px 안 → 자동 불러오기&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;foot&quot;&gt;메시지 입력… &lt;i&gt;&lt;/i&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;note&quot;&gt;&lt;b&gt;바꾼 뒤&lt;/b&gt; 스크롤 상자 &lt;code&gt;onScroll&lt;/code&gt;에서 &lt;code&gt;scrollTop &amp;lt; 400&lt;/code&gt;이면 &lt;code&gt;older.loadMore(keepPlace)&lt;/code&gt; 자동 호출(직원 패널 &lt;code&gt;maybeLoadOlder&lt;/code&gt;와 같은 규칙). 맨 위에는 버튼 대신 작은 회전 표시 + &quot;이전 대화를 불러오는 중…&quot;, 다 불러오면 &quot;처음 대화예요&quot;. 불러온 뒤에도 화면이 덜 찼으면 한 묶음 더(직원 패널 &lt;code&gt;useEffect&lt;/code&gt;와 동일). 실패하면 그때만 &quot;다시 시도&quot; 버튼.&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;h3 style=&quot;margin:26px 0 4px;font-size:14px&quot;&gt;7번 통일 범위 (대화 창 종류별 맨 위 표시)&lt;/h3&gt;
+&lt;table&gt;
+  &lt;tr&gt;&lt;th&gt;창&lt;/th&gt;&lt;th&gt;지금&lt;/th&gt;&lt;th&gt;바꾼 뒤&lt;/th&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;직원 패널 대화 (StaffPanel)&lt;/td&gt;&lt;td&gt;자동 로딩 — 기준 구현 (&lt;code&gt;scrollTop &amp;lt; 400&lt;/code&gt;, 200줄씩)&lt;/td&gt;&lt;td&gt;그대로. 공용 훅으로 뽑아 다른 창이 쓴다&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;단체방 대화 (ChatPage MessageList)&lt;/td&gt;&lt;td&gt;&quot;이전 대화 더 보기 (n개)&quot; 버튼, 100개씩&lt;/td&gt;&lt;td&gt;자동 로딩 + 상단 작은 로딩 표시 / &quot;처음 대화예요&quot;&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;빠른 대화 (QuickChatPage → MessageList)&lt;/td&gt;&lt;td&gt;단체방과 같은 버튼&lt;/td&gt;&lt;td&gt;MessageList를 바꾸면 같이 바뀜 (추가 작업 없음)&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;사진·결과물 창 (RoomMedia)&lt;/td&gt;&lt;td&gt;&quot;이전 대화에서 더 찾기&quot; 버튼 (대화 100개씩 불러와 그 안의 사진·결과물 모음)&lt;/td&gt;&lt;td&gt;칸 바닥에 닿으면 자동 로딩 + 바닥 작은 로딩 표시 (위가 아니라 아래 — 최신이 위이므로)&lt;/td&gt;&lt;/tr&gt;
+  &lt;tr&gt;&lt;td&gt;비서 대화 (SecretaryMessages)&lt;/td&gt;&lt;td&gt;더보기 없음 — 최근 60개 + &quot;앞 대화 요약&quot; 펼치기/접기만&lt;/td&gt;&lt;td&gt;(선택) &lt;code&gt;secretaryPage(beforeId)&lt;/code&gt; IPC를 새로 만들면 같은 자동 로딩 가능. 없으면 지금 요약 방식 유지&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;div class=&quot;legend&quot;&gt;&lt;span&gt;표시 규칙: 불러오는 중 = 회전 표시 + 한 줄 · 더 없음 = &quot;처음 대화예요&quot; · 실패 = 빨간 한 줄 + [다시 시도]&lt;/span&gt;&lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" onload="fit(this)"></iframe>
+</div></body></html>

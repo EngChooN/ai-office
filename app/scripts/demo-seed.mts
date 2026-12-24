@@ -66,7 +66,7 @@ for (const [id, perDay] of Object.entries(DEMO_TOKENS_PER_DAY))
 // 꾸미기: 칸 배치를 통째로 바꾸고, 산 개수는 놓은 만큼 이상으로 맞춘다 (라운지 기본 가구는 지급 uid를 그대로 써서 다시 지급되지 않게)
 const shopRaw = (db.prepare("SELECT value FROM setting WHERE key = 'shop'").get() as { value: string } | undefined)?.value
 const shop = shopRaw ? JSON.parse(shopRaw) : { owned: {}, surfaces: {}, placed: [], gear: {}, schema: 2 }
-const ZONE_UID: Record<string, string> = { 'zone-low-table,1,8': 'zone:lounge:1', 'lv-studio-sofa,1,9': 'zone:lounge:2' }
+const ZONE_UID: Record<string, string> = { 'zone-low-table,1,12': 'zone:lounge:1', 'lv-studio-sofa,0,12': 'zone:lounge:2' }
 shop.grid = DEMO_DECOR.map(([itemId, gx, gy, rot = 0], i) => ({ uid: ZONE_UID[`${itemId},${gx},${gy}`] ?? `demo:${i}`, itemId, floor: 1, gx, gy, rot }))
 const placed: Record<string, number> = {}
 for (const g of shop.grid) placed[g.itemId] = (placed[g.itemId] ?? 0) + 1
@@ -87,7 +87,7 @@ const live: DemoLiveFile = {
         {
           status: l.status,
           // 앱의 '결재 대기: …'는 한국어로 고정이라, 다른 언어 캡처에 섞이지 않게 도구 이름·질문으로 (휴대폰 미리보기와 같다)
-          activity: l.activity ?? (a ? a.summary[lang] : ''),
+          activity: l.activity?.[lang] ?? (a ? a.summary[lang] : ''),
           ...(a ? { approval: { id: demoApprovalId(id), toolName: a.toolName, summary: a.summary[lang], input: a.input, questions: question, agoMin: chatAgo(id) } } : {}),
         },
       ]

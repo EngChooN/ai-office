@@ -1,0 +1,2273 @@
+{
+ "ai-core": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "AI 코어",
+  "desc": "직원들의 두뇌가 모인 곳",
+  "cat": "furniture"
+ },
+ "air-purifier": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "공기청정기",
+  "desc": "맑은 공기 담당",
+  "cat": "furniture"
+ },
+ "aquarium": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "수족관",
+  "desc": "열대어가 헤엄친다",
+  "cat": "furniture"
+ },
+ "arc-lamp": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "아크 조명",
+  "desc": "곡선 스탠드",
+  "cat": "furniture"
+ },
+ "arcade": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "오락기",
+  "desc": "추억의 레트로 게임기",
+  "cat": "furniture"
+ },
+ "beach-parasol": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "비치 파라솔",
+  "desc": "파랑·하양 줄무늬 파라솔",
+  "cat": "furniture"
+ },
+ "beanbag-blue": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0"
+  ],
+  "name": "빈백 (블루)",
+  "desc": "푹 꺼지는 의자",
+  "cat": "furniture"
+ },
+ "bonsai": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "분재",
+  "desc": "정성껏 가꾼 분재",
+  "cat": "furniture"
+ },
+ "book-stack": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "책 더미",
+  "desc": "읽다 만 책들",
+  "cat": "furniture"
+ },
+ "bookshelf": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "책장",
+  "desc": "직원이 와서 책을 읽어요",
+  "cat": "furniture"
+ },
+ "box-pile": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "택배 상자",
+  "desc": "아직 못 뜯은 상자들",
+  "cat": "furniture"
+ },
+ "cactus": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "선인장 3종",
+  "desc": "작은 선인장 화분 세트",
+  "cat": "furniture"
+ },
+ "cat-tower": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "사무실 고양이",
+  "desc": "캣타워와 고양이 한 마리",
+  "cat": "furniture"
+ },
+ "chair-ball": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "짐볼 의자",
+  "desc": "허리 운동은 덤",
+  "cat": "chair"
+ },
+ "chair-egg": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "에그 체어",
+  "desc": "알 모양 디자인 의자",
+  "cat": "chair"
+ },
+ "chair-ergo": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "인체공학 의자",
+  "desc": "허리를 지켜 줘요",
+  "cat": "chair"
+ },
+ "chair-gaming": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "게이밍 의자",
+  "desc": "빨강·검정 레이싱 시트",
+  "cat": "chair"
+ },
+ "chair-leather": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "가죽 의자",
+  "desc": "갈색 가죽 임원 의자",
+  "cat": "chair"
+ },
+ "chair-mesh": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "메쉬 의자",
+  "desc": "통풍 잘 되는 회색 메쉬",
+  "cat": "chair"
+ },
+ "chair-neon": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "네온 게이밍 의자",
+  "desc": "빛나는 게이밍 의자",
+  "cat": "chair"
+ },
+ "chair-pink": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "파스텔 의자",
+  "desc": "분홍빛 쿠션",
+  "cat": "chair"
+ },
+ "chair-throne": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "왕좌",
+  "desc": "대표님 전용",
+  "cat": "chair"
+ },
+ "chair-wood": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "원목 의자",
+  "desc": "따뜻한 나무 의자",
+  "cat": "chair"
+ },
+ "chandelier": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "샹들리에",
+  "desc": "은은하게 빛나는 조명",
+  "cat": "furniture"
+ },
+ "cherry-tree": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "벚꽃 나무",
+  "desc": "사무실 안 벚꽃",
+  "cat": "furniture"
+ },
+ "claw": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "인형뽑기",
+  "desc": "오늘은 뽑을 수 있을까",
+  "cat": "furniture"
+ },
+ "climbing-wall": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "클라이밍 벽",
+  "desc": "알록달록 홀드를 잡고 올라요",
+  "cat": "furniture"
+ },
+ "clock-tower": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "괘종시계",
+  "desc": "댕~ 댕~",
+  "cat": "furniture"
+ },
+ "coffee-machine": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "에스프레소 머신",
+  "desc": "직원이 와서 커피를 내려요",
+  "cat": "furniture"
+ },
+ "cold-brew": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "콜드브루 타워",
+  "desc": "한 방울씩 내리는 커피",
+  "cat": "furniture"
+ },
+ "cotton-candy": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "솜사탕 기계",
+  "desc": "폭신한 분홍 솜사탕",
+  "cat": "furniture"
+ },
+ "dartboard": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "다트판",
+  "desc": "직원이 다트를 던져요",
+  "cat": "furniture"
+ },
+ "desk-bamboo": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "대나무 책상",
+  "desc": "친환경 대나무",
+  "cat": "desk"
+ },
+ "desk-executive": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "임원 책상",
+  "desc": "원목 + 금장 + 트리플 모니터",
+  "cat": "desk"
+ },
+ "desk-gaming": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "게이밍 책상",
+  "desc": "RGB 조명 + 듀얼 모니터",
+  "cat": "desk"
+ },
+ "desk-glass": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "유리 책상",
+  "desc": "투명 강화유리 상판",
+  "cat": "desk"
+ },
+ "desk-gold": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "황금 책상",
+  "desc": "순금 상판",
+  "cat": "desk"
+ },
+ "desk-hologram": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "홀로그램 책상",
+  "desc": "허공에 뜬 화면",
+  "cat": "desk"
+ },
+ "desk-pastel": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "파스텔 책상",
+  "desc": "민트빛 상판",
+  "cat": "desk"
+ },
+ "desk-standing": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "스탠딩 책상",
+  "desc": "높이 조절 책상",
+  "cat": "desk"
+ },
+ "desk-walnut": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "월넛 책상",
+  "desc": "짙은 원목 상판",
+  "cat": "desk"
+ },
+ "desk-white": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "화이트 책상",
+  "desc": "깔끔한 흰 상판",
+  "cat": "desk"
+ },
+ "diamond": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "거대 다이아몬드",
+  "desc": "회사의 끝판왕 보석",
+  "cat": "furniture"
+ },
+ "dino": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "공룡 화석",
+  "desc": "티라노사우루스 골격",
+  "cat": "furniture"
+ },
+ "dog-bed": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "사무실 강아지",
+  "desc": "꼬리 흔드는 강아지",
+  "cat": "furniture"
+ },
+ "drone-dock": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "드론 거치대",
+  "desc": "배달 드론이 쉬는 곳",
+  "cat": "furniture"
+ },
+ "easel": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "이젤 그림",
+  "desc": "직원이 그림을 그려요",
+  "cat": "furniture"
+ },
+ "fern": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "고사리",
+  "desc": "작은 초록 화분",
+  "cat": "furniture"
+ },
+ "fig-tree": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "떡갈고무나무",
+  "desc": "키 큰 실내 나무",
+  "cat": "furniture"
+ },
+ "fire-pit": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "불멍 화로",
+  "desc": "옥상에서 불멍",
+  "cat": "furniture"
+ },
+ "fireplace": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "벽난로",
+  "desc": "타닥타닥 따뜻한 불",
+  "cat": "furniture"
+ },
+ "fishbowl": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "어항",
+  "desc": "금붕어 한 마리",
+  "cat": "furniture"
+ },
+ "floor-lamp": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "스탠드 조명",
+  "desc": "따뜻한 빛",
+  "cat": "furniture"
+ },
+ "flower-pot": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "꽃 화분",
+  "desc": "알록달록 꽃",
+  "cat": "furniture"
+ },
+ "foosball": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@-1,0f3",
+   "use@2,0f1"
+  ],
+  "name": "테이블 축구",
+  "desc": "두 명이 붙어서 해요",
+  "cat": "furniture"
+ },
+ "gacha": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "뽑기 기계",
+  "desc": "캡슐 장난감 뽑기",
+  "cat": "furniture"
+ },
+ "ghost": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "유령 풍선",
+  "desc": "둥둥 떠 있는 유령",
+  "cat": "furniture"
+ },
+ "globe": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "지구본",
+  "desc": "빙글빙글 지구본",
+  "cat": "furniture"
+ },
+ "gold-bar": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "금괴 금고",
+  "desc": "회사의 금고. 반짝반짝",
+  "cat": "furniture"
+ },
+ "greenhouse": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "미니 온실",
+  "desc": "유리 안의 작은 정원",
+  "cat": "furniture"
+ },
+ "hanji-lamp": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "한지 등",
+  "desc": "창살 무늬 한지 등",
+  "cat": "furniture"
+ },
+ "helipad": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "deco",
+  "layer": "flat",
+  "tall": false,
+  "spots": [],
+  "name": "헬리패드",
+  "desc": "대표님 전용 착륙장",
+  "cat": "furniture"
+ },
+ "holo-globe": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "홀로그램 지구본",
+  "desc": "허공에 뜬 지구",
+  "cat": "furniture"
+ },
+ "icecream": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "아이스크림 냉장고",
+  "desc": "직원이 아이스크림을 꺼내 먹어요",
+  "cat": "furniture"
+ },
+ "jukebox": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "주크박스",
+  "desc": "직원이 와서 춤을 춰요",
+  "cat": "furniture"
+ },
+ "lava-lamp": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "라바 램프",
+  "desc": "몽글몽글 움직이는 조명",
+  "cat": "furniture"
+ },
+ "lunar-lantern": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "청사초롱",
+  "desc": "설날 맞이 등불",
+  "cat": "furniture"
+ },
+ "lv-bar-stool": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0"
+  ],
+  "name": "바 의자",
+  "desc": "카페 바 앞 높은 의자",
+  "cat": "level"
+ },
+ "lv-bbq": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "옥상 바비큐",
+  "desc": "옥상 정원 바비큐 그릴",
+  "cat": "level"
+ },
+ "lv-ceo-desk": {
+  "size": [
+   3,
+   2
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "대표 책상",
+  "desc": "대표실의 큰 책상",
+  "cat": "level"
+ },
+ "lv-cubicle-desk": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "칸막이 책상",
+  "desc": "집중이 잘 되는 칸막이",
+  "cat": "level"
+ },
+ "lv-dumbbell": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "덤벨 랙",
+  "desc": "피트니스룸 덤벨",
+  "cat": "level"
+ },
+ "lv-espresso-bar": {
+  "size": [
+   3,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "에스프레소 바",
+  "desc": "사옥 카페 바",
+  "cat": "level"
+ },
+ "lv-floor-sign": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "층 안내판",
+  "desc": "몇 층에 누가 있는지",
+  "cat": "level"
+ },
+ "lv-folding-chair": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "chair",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0"
+  ],
+  "name": "접이식 의자",
+  "desc": "접었다 폈다 하는 의자",
+  "cat": "level"
+ },
+ "lv-folding-desk": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "접이식 책상",
+  "desc": "창업 첫날의 책상",
+  "cat": "level"
+ },
+ "lv-fountain": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "분수 조형물",
+  "desc": "캠퍼스 광장 분수",
+  "cat": "level"
+ },
+ "lv-fridge": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "냉장고",
+  "desc": "탕비실 냉장고",
+  "cat": "level"
+ },
+ "lv-glass-table": {
+  "size": [
+   3,
+   2
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "유리 회의 테이블",
+  "desc": "유리벽 회의실의 큰 테이블",
+  "cat": "level"
+ },
+ "lv-grass-pot": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "잔디 화분",
+  "desc": "옥상 잔디 화분",
+  "cat": "level"
+ },
+ "lv-hall-bench": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0"
+  ],
+  "name": "엘리베이터 홀 벤치",
+  "desc": "엘리베이터를 기다리는 벤치",
+  "cat": "level"
+ },
+ "lv-hall-of-fame": {
+  "size": [
+   3,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "명예의 전당 벽",
+  "desc": "빛나는 이름들",
+  "cat": "level"
+ },
+ "lv-hall-seats": {
+  "size": [
+   4,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0",
+   "sit@2,0f0",
+   "sit@3,0f0"
+  ],
+  "name": "강당 의자 줄",
+  "desc": "강당 객석 한 줄",
+  "cat": "level"
+ },
+ "lv-hammock": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0"
+  ],
+  "name": "해먹",
+  "desc": "옥상에서 흔들흔들",
+  "cat": "level"
+ },
+ "lv-hanger": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "행거",
+  "desc": "외투를 거는 곳",
+  "cat": "level"
+ },
+ "lv-kettle-shelf": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "커피포트 선반",
+  "desc": "차고 한쪽 커피 코너",
+  "cat": "level"
+ },
+ "lv-long-table": {
+  "size": [
+   4,
+   2
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "카페테리아 긴 테이블",
+  "desc": "다 같이 먹는 긴 테이블",
+  "cat": "level"
+ },
+ "lv-lounge-sofa": {
+  "size": [
+   3,
+   2
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0",
+   "sit@2,0f0"
+  ],
+  "name": "스카이 라운지 소파",
+  "desc": "꼭대기 층 라운지 소파",
+  "cat": "level"
+ },
+ "lv-mailbox": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "우편함",
+  "desc": "회사 앞으로 온 편지",
+  "cat": "level"
+ },
+ "lv-meeting-table": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "회의 테이블",
+  "desc": "모여 앉는 첫 회의 테이블",
+  "cat": "level"
+ },
+ "lv-pingpong": {
+  "size": [
+   3,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@-1,0f3",
+   "use@3,0f1"
+  ],
+  "name": "탁구대",
+  "desc": "게임 존의 탁구대",
+  "cat": "level"
+ },
+ "lv-projector": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "프로젝터",
+  "desc": "발표할 때 화면을 띄워요",
+  "cat": "level"
+ },
+ "lv-reading-chair": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0"
+  ],
+  "name": "독서 의자",
+  "desc": "책 읽기 좋은 의자",
+  "cat": "level"
+ },
+ "lv-reception": {
+  "size": [
+   3,
+   1
+  ],
+  "kind": "desk",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "리셉션 데스크",
+  "desc": "손님을 맞는 로비 데스크",
+  "cat": "level"
+ },
+ "lv-salad-bar": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "샐러드 바",
+  "desc": "카페테리아 샐러드 바",
+  "cat": "level"
+ },
+ "lv-shower": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "샤워 부스",
+  "desc": "야근 뒤 샤워",
+  "cat": "level"
+ },
+ "lv-sleep-pod": {
+  "size": [
+   1,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "수면 캡슐",
+  "desc": "잠깐 눈 붙이는 곳",
+  "cat": "level"
+ },
+ "lv-stage": {
+  "size": [
+   4,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "강당 단상",
+  "desc": "전체 회의 단상",
+  "cat": "level"
+ },
+ "lv-stair-plants": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "계단 앞 화분 세트",
+  "desc": "2층 계단을 반기는 화분",
+  "cat": "level"
+ },
+ "lv-studio-sofa": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0"
+  ],
+  "name": "원룸 소파",
+  "desc": "작지만 푹신한 소파",
+  "cat": "level"
+ },
+ "lv-tall-bookshelf": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "키 큰 책장",
+  "desc": "사내 도서관 책장",
+  "cat": "level"
+ },
+ "lv-telescope": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "망원경",
+  "desc": "스카이 라운지 망원경",
+  "cat": "level"
+ },
+ "lv-tool-shelf": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "공구 벽선반",
+  "desc": "차고 시절의 공구 선반",
+  "cat": "level"
+ },
+ "lv-trophy-case": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "트로피 진열장",
+  "desc": "트로피 홀 진열장",
+  "cat": "level"
+ },
+ "lv-vending": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "자판기",
+  "desc": "음료 한 캔의 여유",
+  "cat": "level"
+ },
+ "lv-waiting-sofa": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0"
+  ],
+  "name": "대기 소파",
+  "desc": "로비 손님용 소파",
+  "cat": "level"
+ },
+ "magazine-rack": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "잡지꽂이",
+  "desc": "도서관 옆 신간 잡지",
+  "cat": "furniture"
+ },
+ "maple-tree": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "단풍나무",
+  "desc": "붉게 물든 단풍",
+  "cat": "furniture"
+ },
+ "massage-chair": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0"
+  ],
+  "name": "안마 의자",
+  "desc": "야근 뒤 꾹꾹 안마",
+  "cat": "furniture"
+ },
+ "mini-desk-plant": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "책상 미니 화분",
+  "desc": "작고 푸른 화분",
+  "cat": "furniture"
+ },
+ "mini-fridge": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "미니 냉장고",
+  "desc": "시원한 음료가 들어 있어요",
+  "cat": "furniture"
+ },
+ "monstera": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "몬스테라 화분",
+  "desc": "큰 잎 관엽식물",
+  "cat": "furniture"
+ },
+ "neon-sign": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "네온사인",
+  "desc": "\"SHIP IT\" 네온",
+  "cat": "furniture"
+ },
+ "parrot": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "앵무새",
+  "desc": "\"커밋해! 커밋해!\"",
+  "cat": "furniture"
+ },
+ "partition-low-fabric": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "낮은 패브릭 파티션",
+  "desc": "책상 사이를 나누는 낮은 천 칸막이",
+  "cat": "furniture"
+ },
+ "partition-low-fabric-1": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "낮은 패브릭 파티션 (1칸)",
+  "desc": "모서리를 꺾을 때 쓰는 1칸 칸막이",
+  "cat": "furniture"
+ },
+ "partition-low-glass": {
+  "size": [
+   3,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "낮은 유리 파티션",
+  "desc": "탁 트인 낮은 유리 칸막이",
+  "cat": "furniture"
+ },
+ "partition-low-wood": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "낮은 원목 파티션",
+  "desc": "나무 결이 따뜻한 낮은 칸막이",
+  "cat": "furniture"
+ },
+ "partition-wall-brick": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": true,
+  "spots": [],
+  "name": "벽돌 가벽",
+  "desc": "붉은 벽돌을 쌓은 가벽",
+  "cat": "furniture"
+ },
+ "partition-wall-glass": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": true,
+  "spots": [],
+  "name": "유리 가벽",
+  "desc": "나무 틀의 키 큰 유리벽",
+  "cat": "furniture"
+ },
+ "partition-wall-green": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": true,
+  "spots": [],
+  "name": "식물 가벽",
+  "desc": "초록 잎이 가득한 벽",
+  "cat": "furniture"
+ },
+ "partition-wall-white": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": true,
+  "spots": [],
+  "name": "화이트 가벽",
+  "desc": "공간을 나누는 흰 벽",
+  "cat": "furniture"
+ },
+ "partition-wall-wood": {
+  "size": [
+   3,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": true,
+  "spots": [],
+  "name": "원목 가벽",
+  "desc": "따뜻한 원목 칸막이 벽",
+  "cat": "furniture"
+ },
+ "partition-wall-wood-1": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": true,
+  "spots": [],
+  "name": "원목 가벽 (1칸)",
+  "desc": "원목 가벽을 ㄱ자로 꺾는 1칸 조각",
+  "cat": "furniture"
+ },
+ "piano": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,2f2"
+  ],
+  "name": "그랜드 피아노",
+  "desc": "직원이 와서 연주해요",
+  "cat": "furniture"
+ },
+ "planetarium": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "플라네타리움",
+  "desc": "사무실 안 별자리",
+  "cat": "furniture"
+ },
+ "pool-table": {
+  "size": [
+   3,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@-1,0f3",
+   "use@3,0f1"
+  ],
+  "name": "당구대",
+  "desc": "직원 둘이 당구를 쳐요",
+  "cat": "furniture"
+ },
+ "popcorn": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "팝콘 기계",
+  "desc": "고소한 팝콘 냄새",
+  "cat": "furniture"
+ },
+ "pumpkin": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "잭오랜턴",
+  "desc": "웃는 호박 등불",
+  "cat": "furniture"
+ },
+ "punching-bag": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "샌드백",
+  "desc": "스트레스 해소용",
+  "cat": "furniture"
+ },
+ "record-shelf": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "LP 선반",
+  "desc": "레코드판 컬렉션",
+  "cat": "furniture"
+ },
+ "red-carpet": {
+  "size": [
+   1,
+   3
+  ],
+  "kind": "deco",
+  "layer": "flat",
+  "tall": false,
+  "spots": [],
+  "name": "레드 카펫",
+  "desc": "명예의 전당으로 가는 길",
+  "cat": "furniture"
+ },
+ "robot": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "로봇 비서",
+  "desc": "사무실을 돌아다니는 로봇",
+  "cat": "furniture"
+ },
+ "rocket": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "우주선 모형",
+  "desc": "실물 크기 로켓",
+  "cat": "furniture"
+ },
+ "rug-persian": {
+  "size": [
+   3,
+   2
+  ],
+  "kind": "deco",
+  "layer": "flat",
+  "tall": false,
+  "spots": [],
+  "name": "페르시안 러그",
+  "desc": "고급스러운 문양 러그",
+  "cat": "furniture"
+ },
+ "rug-round": {
+  "size": [
+   2,
+   2
+  ],
+  "kind": "deco",
+  "layer": "flat",
+  "tall": false,
+  "spots": [],
+  "name": "원형 러그",
+  "desc": "바닥에 까는 동그란 러그",
+  "cat": "furniture"
+ },
+ "sakura-pot": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "벚꽃 화분",
+  "desc": "책상 옆에 놓는 작은 벚꽃",
+  "cat": "furniture"
+ },
+ "snack-basket": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "간식 바구니",
+  "desc": "오후 4시의 구원",
+  "cat": "furniture"
+ },
+ "snowman": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "눈사람",
+  "desc": "당근 코 눈사람",
+  "cat": "furniture"
+ },
+ "sofa-green": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0"
+  ],
+  "name": "그린 소파",
+  "desc": "초록 2인 소파",
+  "cat": "furniture"
+ },
+ "sofa-pink": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "seat",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "sit@0,0f0",
+   "sit@1,0f0"
+  ],
+  "name": "핑크 소파",
+  "desc": "분홍 2인 소파",
+  "cat": "furniture"
+ },
+ "space-console": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "우주 관제 콘솔",
+  "desc": "화면 세 개짜리 관제 책상",
+  "cat": "furniture"
+ },
+ "spotlight": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "무대 조명",
+  "desc": "강당 무대를 비추는 조명",
+  "cat": "furniture"
+ },
+ "statue": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "황금 동상",
+  "desc": "창업자 기념 동상",
+  "cat": "furniture"
+ },
+ "sushi-belt": {
+  "size": [
+   3,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "회전초밥 레일",
+  "desc": "접시가 빙글빙글 돌아요",
+  "cat": "furniture"
+ },
+ "tea-table": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "다도 테이블",
+  "desc": "찻주전자와 방석이 있는 낮은 상",
+  "cat": "furniture"
+ },
+ "treadmill": {
+  "size": [
+   1,
+   2
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,2f2"
+  ],
+  "name": "러닝머신",
+  "desc": "직원이 와서 달려요",
+  "cat": "furniture"
+ },
+ "trophy": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "트로피 장식장",
+  "desc": "회사의 역사",
+  "cat": "furniture"
+ },
+ "trophy-shelf": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "트로피 선반",
+  "desc": "유리 선반 위 반짝이는 트로피",
+  "cat": "furniture"
+ },
+ "tv": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "TV",
+  "desc": "눌러서 켜고 끄는 TV",
+  "cat": "furniture"
+ },
+ "umbrella-stand": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "우산꽂이",
+  "desc": "비 오는 날 필수",
+  "cat": "furniture"
+ },
+ "vr-booth": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "VR 부스",
+  "desc": "가상현실 체험",
+  "cat": "furniture"
+ },
+ "watermelon-bar": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "수박 주스 바",
+  "desc": "시원한 수박 주스 한 잔",
+  "cat": "furniture"
+ },
+ "whiteboard": {
+  "size": [
+   2,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "이동식 화이트보드",
+  "desc": "아이디어를 적는 곳",
+  "cat": "furniture"
+ },
+ "wine-cellar": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [],
+  "name": "와인 셀러",
+  "desc": "라운지의 와인 냉장고",
+  "cat": "furniture"
+ },
+ "x-chair-back": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-desk-white-2": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-door": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-elevator": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-filing": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-printer": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-stairs": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-trash": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "x-water-cooler": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": []
+ },
+ "xmas-tree": {
+  "size": [
+   1,
+   1
+  ],
+  "kind": "deco",
+  "layer": "object",
+  "tall": false,
+  "spots": [
+   "use@0,1f2"
+  ],
+  "name": "크리스마스 트리",
+  "desc": "반짝이는 트리",
+  "cat": "furniture"
+ },
+ "yoga-mat": {
+  "size": [
+   1,
+   2
+  ],
+  "kind": "deco",
+  "layer": "flat",
+  "tall": false,
+  "spots": [],
+  "name": "요가 매트",
+  "desc": "쭉 펴고 숨 고르기",
+  "cat": "furniture"
+ }
+}

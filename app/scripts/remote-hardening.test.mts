@@ -7,7 +7,7 @@ import { AuthGuard, ipKey, newToken } from '../src/main/remote/auth.ts'
 import { createSelfSignedCert } from '../src/main/remote/cert.ts'
 import { AUTHED_RESERVED, MAX_CONNECTIONS_PER_ADDRESS, RemoteServer } from '../src/main/remote/server.ts'
 import { handleV2Call, pickFields, V2_METHODS, type V2CallDeps } from '../src/main/remote/v2.ts'
-import { isRemoteAutoAllowed, isRemoteManualDeleteAllowed, isRemoteManualDirAllowed, isRemoteManualScopeAllowed, isRemoteRuleBlocked, remoteBlockedSettingKeys, restrictRemoteArgs } from '../src/main/remoteGuard.ts'
+import { isRemoteManualDeleteAllowed, isRemoteManualDirAllowed, isRemoteManualScopeAllowed, isRemoteRuleBlocked, remoteBlockedSettingKeys, restrictRemoteArgs } from '../src/main/remoteGuard.ts'
 import { remoteSafeEquipment } from '../src/shared/staffPack.ts'
 import { READ_ONLY_BASH, RISKY_BASH } from '../src/shared/bashPolicy.ts'
 
@@ -50,16 +50,7 @@ test('PC 쪽 방어: 이미 켜 둔 "위험 명령 금지"는 원격이 빼지 �
 
 // ── 2) 규칙·자동결재·매뉴얼 ─────────────────────────────
 
-test('원격 자동결재는 끄기·N시간만, 항상 승인 규칙은 Bash 제외, 매뉴얼은 랩 폴더만', () => {
-  assert.equal(isRemoteAutoAllowed({ mode: 'off' }), true)
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours', hours: 1 }), true, '지금부터 N시간은 휴대폰에서도')
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours', hours: 12 }), true, '12시간까지')
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours', hours: 12.01 }), false, '12시간 넘으면 거절')
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours', hours: 24 }), false, 'PC 최대치 24시간도 원격에선 거절')
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours', hours: 0 }), false)
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours', hours: Number.NaN }), false)
-  assert.equal(isRemoteAutoAllowed({ mode: 'hours' }), false, '시간이 없으면 거절')
-  assert.equal(isRemoteAutoAllowed({ mode: 'daily' }), false, '매일 시간대는 PC에서만')
+test('항상 승인 규칙은 Bash 제외, 매뉴얼은 랩 폴더만 (완전 자율 켜기는 office가 PC에서만 허용)', () => {
   assert.equal(isRemoteRuleBlocked('Bash'), true)
   assert.equal(isRemoteRuleBlocked(' bash '), true)
   assert.equal(isRemoteRuleBlocked('Edit'), false)
@@ -89,11 +80,11 @@ test('기본 작업 폴더는 원격에서 바꾸지 못한다 (다른 설정은
   assert.equal(patch.language, 'ko')
 })
 
-test('화면 모드·색 테마는 원격(휴대폰)에서도 바꾼다 — 모르는 값만 버린다', () => {
+test('화면 모드는 원격(휴대폰)에서도 바꾼다 — 모르는 값과 옛 색 테마(uiTheme)는 조용히 버린다', () => {
   const [kept] = pickFields('updateSettings', [{ uiMode: 'dark', uiTheme: 'retro', isDeskPetOn: true }]) as [Record<string, unknown>]
-  assert.deepEqual(kept, { uiMode: 'dark', uiTheme: 'retro' })
+  assert.deepEqual(kept, { uiMode: 'dark' })
   const ok = restrictRemoteArgs('updateSettings', [{ uiMode: 'light', uiTheme: 'christmas', language: 'ko' }], { defaultCwd: '' })
-  assert.deepEqual(ok, [{ uiMode: 'light', uiTheme: 'christmas', language: 'ko' }])
+  assert.deepEqual(ok, [{ uiMode: 'light', language: 'ko' }])
   const bad = restrictRemoteArgs('updateSettings', [{ uiMode: 'x', uiTheme: 'nope', language: 'ko' }], { defaultCwd: '' })
   assert.deepEqual(bad, [{ language: 'ko' }])
 })

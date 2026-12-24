@@ -3,6 +3,7 @@
 
 import { maskSecrets } from '../shared/redact.ts'
 import type { SecretaryMessage } from '../shared/types.ts'
+import { attachNamesLine } from '../shared/secretaryAttach.ts'
 
 export const CONTEXT_MESSAGES = 8
 export const CONTEXT_TEXT_MAX = 400
@@ -20,17 +21,17 @@ export interface StoredSummary {
   coveredTs: number
 }
 
-type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'approvalIds'>
+type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'approvalIds'> & Partial<Pick<SecretaryMessage, 'attachments' | 'isCanceled' | 'stopped' | 'steps'>>
 
-/** 지금 질문(마지막 메시지)을 뺀 앞 대화 (안내 문구 제외) */
-export const priorMessages = <T extends Msg>(messages: T[]): T[] => messages.slice(0, -1).filter((m) => m.role !== 'notice')
+/** 앞 대화: skip(지금 질문·기다리는 질문의 id)과 안내 문구·취소한 질문·끼어들어 답 없이 멈춘 질문·단계 카드는 뺀다 */
+export const priorMessages = <T extends Msg>(messages: T[], skip: ReadonlySet<number>): T[] => messages.filter((m) => !skip.has(m.id) && m.role !== 'notice' && !m.isCanceled && m.stopped !== 'none' && !m.steps)
 
 /** 대화 한 줄 (카드·결재 카드는 제목·개수만, 글은 CONTEXT_TEXT_MAX까지) */
 export function memoryLine(m: Msg): string {
   if (m.card) return `비서: [카드 "${m.card.title}" — ${m.card.status}]`
   if (m.approvalIds) return `비서: [결재 카드 ${m.approvalIds.length}개]`
   const t = m.text.replace(/\s+/g, ' ')
-  return `${m.role === 'me' ? '대표' : '비서'}: ${t.length > CONTEXT_TEXT_MAX ? `${t.slice(0, CONTEXT_TEXT_MAX)}…` : t}`
+  return `${m.role === 'me' ? '대표' : '비서'}: ${t.length > CONTEXT_TEXT_MAX ? `${t.slice(0, CONTEXT_TEXT_MAX)}…` : t}${attachNamesLine(m.attachments)}${m.stopped ? ' (대표가 끼어들어 답을 멈춘 말 — 다시 시키지 않으면 이어 하지 않는다)' : ''}`
 }
 
 /** 앞 대화를 최근(그대로 넣을 것)과 오래된 것 중 아직 요약에 안 담긴 것(overflow)으로 가른다 */

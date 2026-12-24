@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><title>공유 사무실 시안(가벼운 구상)</title>
+<style>
+body{font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;background:#f4f1ea;margin:0;padding:24px;color:#2b2b2b}
+h1{font-size:20px}h2{font-size:15px;margin:28px 0 8px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px #0002;min-width:230px;flex:1}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;color:#fff;margin-right:4px}
+.a{background:#e0734a}.b{background:#4a8fe0}.c{background:#4ab07a}
+.col{background:#ece8de;border-radius:10px;padding:8px;flex:1;min-width:150px}
+.t{background:#fff;border-radius:8px;padding:8px;margin:6px 0;font-size:13px}
+.small{font-size:12px;color:#777}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.box{background:#fff;border:2px solid #cbbf9f;border-radius:10px;padding:10px 14px}
+</style>
+<h1>여러 명이 함께 쓰는 사무실 — 가벼운 시안</h1>
+
+<h2>1. 어떻게 돌아가나 (구조)</h2>
+<div class="flow">
+<div class="box">대표 PC<br><span class="small">지금처럼 직원이 실제로 일하는 곳</span></div>
+<span>⇄</span>
+<div class="box">공유 사무실 서버<br><span class="small">업무 보드·결재·기록 동기화</span></div>
+<span>⇄</span>
+<div class="box">팀원 A·B<br><span class="small">초대 링크로 입장, 화면으로 함께 보기</span></div>
+</div>
+<p class="small">핵심 결정: 직원(AI)은 누구의 PC에서 돌릴지, 결재는 누가 하는지, 서버를 누가 운영하는지.</p>
+
+<h2>2. 화면 구상 — 같은 업무 보드</h2>
+<div class="row">
+<div class="col"><b>할 일</b><div class="t">이슈 확인 <span class="pill b">민수</span></div><div class="t">문서 정리 <span class="pill c">지은</span></div></div>
+<div class="col"><b>진행 중</b><div class="t">로그인 수정 · 개발 직원 <span class="pill a">대표 배정</span></div></div>
+<div class="col"><b>결재 대기</b><div class="t">배포 승인 요청 🔒<br><span class="small">승인 권한: 대표만</span></div></div>
+</div>
+
+<h2>3. 역할(권한) 구상</h2>
+<div class="row">
+<div class="card"><b>대표(소유자)</b><br><span class="small">모든 결재·초대·직원 고용</span></div>
+<div class="card"><b>팀원(편집)</b><br><span class="small">업무 올리기·직원에게 지시, 위험한 결재는 불가</span></div>
+<div class="card"><b>보기 전용</b><br><span class="small">보드·기록만 보기</span></div>
+</div>
+
+<h2>4. 초대 화면 구상</h2>
+<div class="card" style="max-width:360px">
+<b>팀원 초대</b><br><span class="small">링크나 QR로 초대 · 권한 선택 · 언제든 해제</span>
+<p>🔗 office.invite/ab12-xy · <u>복사</u></p>
+<p><span class="pill a">대표</span><span class="pill b">민수 (편집)</span><span class="pill c">지은 (보기)</span></p>
+</div>
+<p class="small">※ 구상용 스케치입니다. 실제 앱 화면·색과는 다릅니다.</p>
+</html>

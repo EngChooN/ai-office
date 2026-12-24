@@ -470,3 +470,171 @@ test(`Codex: 지시 없이 이어 간 목표 턴이 ${GOAL_AUTO_TURN_MAX}번에 
   for (let i = 1; i < GOAL_AUTO_TURN_MAX; i++) await autoTurn()
   assert.equal(calls.length, 0)
 })
+
+// ── 7) 연결 대기 중 지운·멈춘 일은 연결이 돌아와도 다시 시작하지 않는다 ─────────
+
+type RunT = { id: string; status: string; stepIndex: number; currentStaffId: string | null; taskId: string | null }
+const runsOf = () => (office as unknown as { runs: RunT[] }).runs
+
+/** 카드에 이어진 2단계 절차의 1단계를 직원 a가 하는 중 (세션 init까지) */
+async function startRunStep(a: string) {
+  await settle()
+  const card = office.createTask({ title: '절차 카드', detail: '', teamId: null })
+  const now = Date.now()
+  const run = {
+    id: `run-${a}`,
+    manualName: '검증',
+    manualTitle: '검증',
+    steps: [
+      { id: 's1', title: '하나', role: '개발', instruction: '1단계', needsMyCheck: false, maxLoops: 0 },
+      { id: 's2', title: '둘', role: '개발', instruction: '2단계', needsMyCheck: false, maxLoops: 0 },
+    ],
+    scope: { kind: 'company', id: null, name: '회사' },
+    input: '',
+    taskId: card.id,
+    status: 'running',
+    stepIndex: 0,
+    currentStaffId: a,
+    history: [],
+    loops: {},
+    pendingOutput: '',
+    createdAt: now,
+    updatedAt: now,
+  }
+  runsOf().unshift(run as unknown as RunT)
+  office.instruct(a, '1단계', { kind: 'process', runId: run.id, stepId: 's1' })
+  claude(a).sdk({ type: 'system', subtype: 'init', session_id: `sess-${a}`, terminal_slash_commands: [] })
+  await flush()
+  return { taskId: card.id, run: run as unknown as RunT }
+}
+
+/** 연결이 돌아온 뒤 이어 하라는 지시가 가지 않았고, 직원은 쉬는 중인지 */
+async function assertNotResumed(a: string, before: number) {
+  online = true
+  await tickNet()
+  await tickNet()
+  assert.deepEqual(claude(a).sent.slice(before), [], '지운·멈춘 일은 이어 하라고 보내지 않는다')
+  assert.equal(hasParked(a), false)
+  assert.notEqual(staff(a).status, 'working')
+  assert.notEqual(staff(a).status, 'netWait')
+}
+
+test('7) 연결 대기 중 일반 카드를 지우면 연결이 돌아와도 직원이 다시 하지 않는다', async () => {
+  const a = hire('지움')
+  const card = await startTask(a)
+  online = false
+  await dropClaude(a)
+  const before = claude(a).sent.length
+  office.deleteTask(card)
+  await assertNotResumed(a, before)
+  assert.equal(office.snapshot().tasks.find((x) => x.id === card), undefined)
+})
+
+test('7) 연결 대기 중 일반 카드를 멈추면 카드는 할 일로, 연결이 돌아와도 다시 하지 않는다', async () => {
+  const a = hire('멈춤')
+  const card = await startTask(a)
+  online = false
+  await dropClaude(a)
+  const before = claude(a).sent.length
+  office.stopTask(card)
+  await assertNotResumed(a, before)
+  assert.equal(task(card).status, 'todo')
+  assert.equal(task(card).failure, undefined, '대표가 멈춘 것은 실패가 아니다')
+})
+
+test('7) 연결 대기 중 절차 카드를 지우면 절차는 멈추고, 연결이 돌아와도 그 단계를 다시 하지 않는다', async () => {
+  const a = hire('절차')
+  const { taskId, run } = await startRunStep(a)
+  online = false
+  await dropClaude(a)
+  assert.equal(hasParked(a), true)
+  const before = claude(a).sent.length
+  office.deleteTask(taskId)
+  await assertNotResumed(a, before)
+  assert.equal(run.status, 'stopped')
+  assert.equal(run.stepIndex, 0)
+})
+
+test('7) 연결 대기 중 절차만 멈춰도(카드는 그대로) 복구 때 그 단계를 이어 하지 않는다', async () => {
+  const a = hire('절차멈춤')
+  const { run } = await startRunStep(a)
+  online = false
+  await dropClaude(a)
+  const before = claude(a).sent.length
+  office.stopRun(run.id)
+  await assertNotResumed(a, before)
+  assert.equal(run.status, 'stopped')
+})
+
+test('7) 연결 대기 중 차례를 기다리던 카드를 지우면, 하던 카드만 이어 하고 지운 카드는 시작하지 않는다', async () => {
+  const a = hire('대기열')
+  const first = await startTask(a)
+  const second = office.createTask({ title: '두 번째', detail: '', teamId: null })
+  office.assignTask(second.id, a)
+  online = false
+  await dropClaude(a)
+  assert.equal(hasParked(a), true)
+  office.deleteTask(second.id)
+  const before = claude(a).sent.length
+  online = true
+  await tickNet()
+  assert.deepEqual(claude(a).sent.slice(before), [RESUME()], '하던 카드는 그대로 이어 한다')
+  claude(a).result('첫 번째 끝')
+  await settle()
+  assert.equal(task(first).status, 'review')
+  assert.deepEqual(claude(a).sent.slice(before + 1), [], '지운 카드는 시작하지 않는다')
+  assert.equal(staff(a).status, 'idle')
+})
+
+// ── 8) 연결 대기 중 대표가 직접 지우거나 멈춘 일은 '오류'가 아니라 '멈춤'으로 안내한다 ─────────
+
+/** 대화방 지시로 시작해 카드가 붙은 일을 하다 끊긴 상태 (대화 말풍선 id·카드 id) */
+async function parkedChatWork(a: string) {
+  await settle()
+  const card = office.createTask({ title: '대화로 시작한 일', detail: '', teamId: null })
+  // 대화 지시로 일을 시작하면 카드는 진행 중으로 만들어진다 (cardForChatWork)
+  ;(office as unknown as { saveTask(x: Task): void }).saveTask({ ...task(card.id), status: 'doing' })
+  const mine = (office as unknown as { postChat(from: string, text: string): { id: number } }).postChat('me', '로그인 고쳐 줘')
+  office.instruct(a, '로그인 고쳐 줘', { kind: 'chat', chatId: mine.id, cardId: card.id })
+  claude(a).sdk({ type: 'system', subtype: 'init', session_id: `sess-${a}`, terminal_slash_commands: [] })
+  await flush()
+  online = false
+  await dropClaude(a)
+  assert.equal(hasParked(a), true)
+  return { chatId: mine.id, card: card.id }
+}
+const deliveryOf = (chatId: number, a: string) => db.getChat(chatId)?.deliveries?.find((d) => d.staffId === a)?.state
+const chatsOf = (a: string) => office.chatHistory().filter((m) => m.from === a).map((m) => m.text)
+const RUN_ERROR = t('chat.runError', { error: '' }).split('(')[0].trim()
+
+for (const how of ['지우기', '멈추기'] as const) {
+  test(`8) 연결 대기 중 카드 ${how}: 대화방에 오류 안내 대신 멈춤 안내, 처리 상태도 오류가 아니라 멈춤`, async () => {
+    const a = hire(`안내${how}`)
+    const { chatId, card } = await parkedChatWork(a)
+    const before = chatsOf(a).length
+    if (how === '지우기') office.deleteTask(card)
+    else office.stopTask(card)
+    await settle()
+    const posted = chatsOf(a).slice(before)
+    assert.ok(!posted.some((x) => x.includes(RUN_ERROR)), `오류 안내가 뜨지 않는다: ${posted.join(' / ')}`)
+    assert.deepEqual(posted, [t('officeMsg.stopped')])
+    assert.equal(deliveryOf(chatId, a), 'stopped')
+  })
+}
+
+for (const how of ['지우기', '멈추기'] as const) {
+  test(`8) 연결 대기 중 업무 카드 ${how}: 대화방에 오류 안내 대신 멈춤 안내, 카드에 실패 표시 없음`, async () => {
+    const a = hire(`카드${how}`)
+    const card = await startTask(a)
+    online = false
+    await dropClaude(a)
+    const before = chatsOf(a).length
+    if (how === '지우기') office.deleteTask(card)
+    else office.stopTask(card)
+    await settle()
+    const posted = chatsOf(a).slice(before)
+    assert.ok(!posted.some((x) => x.includes(RUN_ERROR)), `오류 안내가 뜨지 않는다: ${posted.join(' / ')}`)
+    assert.deepEqual(posted, [t('officeMsg.stopped')])
+    if (how === '멈추기') assert.equal(task(card).failure, undefined)
+  })
+}

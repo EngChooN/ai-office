@@ -1,4 +1,4 @@
-import type { Staff, TaskStatus } from './types.ts'
+import type { Staff, StaffStatus, TaskStatus } from './types.ts'
 
 /** 리더가 맡긴 일이 남았는지 볼 재료 (main이 모아 넘긴다) */
 export interface DelegationInput {
@@ -32,9 +32,41 @@ export function hasOpenDelegation(i: DelegationInput): boolean {
 }
 
 /**
- * 화면용: 리더가 자기 차례는 끝났지만(쉬는 중) 맡긴 팀원 일을 기다리는 중.
- * 책상 그림·직원 카드·패널·집계가 모두 이것 하나로 판단한다 (실제 상태 idle은 지시 배정·멘션 정렬이 그대로 쓴다)
+ * 화면용: 자기 차례는 끝났지만(쉬는 중) 맡긴 일을 기다리는 중 — 리더가 맡긴 팀원 일, 또는 띄워 둔 백그라운드 작업(도우미·Bash·Monitor).
+ * 책상 그림·직원 카드·패널·집계가 모두 이것 하나로 '일하는 중'으로 본다 (실제 상태 idle은 지시 배정·멘션 정렬·대기 메시지가 그대로 쓴다)
  */
-export function isAwaitingTeam(s: Pick<Staff, 'status' | 'awaitingTeam'>): boolean {
-  return s.status === 'idle' && Boolean(s.awaitingTeam)
+export function isAwaitingTeam(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): boolean {
+  return s.status === 'idle' && (Boolean(s.awaitingTeam) || isAwaitingBackground(s))
+}
+
+/** 화면용 '일하는 중': 실제로 일하는 중이거나 맡긴 일을 기다리는 중. 상태 점 색·진행 중 목록·작업 중 수가 이것으로 센다 */
+export function isShownWorking(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): boolean {
+  return s.status === 'working' || isAwaitingTeam(s)
+}
+
+/** 화면용 상태: 맡긴 일을 기다리는 직원은 'working'으로 (대화방 구성원 정렬처럼 상태 순서로 줄 세울 때) */
+export function shownStatusOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>): StaffStatus {
+  return isShownWorking(s) ? 'working' : s.status
+}
+
+/** 화면용: 쉬는 중이지만 백그라운드 작업이 남아 기다리는 중 (문구를 팀원 일과 나눌 때) */
+export function isAwaitingBackground(s: Pick<Staff, 'status' | 'backgroundWaiting'>): boolean {
+  return s.status === 'idle' && (s.backgroundWaiting ?? 0) > 0
+}
+
+type CardOrigin = { kind: string; parentCardId?: string; cardId?: string; taskId?: string }
+
+/**
+ * 리더의 카드에서 맡긴 일이 아직 남았나 (대표 지적 12-06 — 맡기자마자 완료 보고가 뜨던 것):
+ * 팀원 쪽 받은 일(처리 중·줄 선 지시·인터넷 보관)에 그 카드에서 온 위임이 있거나,
+ * 리더 쪽에 아직 처리하지 않은 그 카드의 팀원 보고(이어 받은 지시)가 남았으면 그 카드는 아직 끝난 게 아니다
+ */
+export function cardAwaitsTeam(cardId: string, memberOrigins: readonly CardOrigin[], leadPending: readonly CardOrigin[]): boolean {
+  if (memberOrigins.some((o) => o.kind === 'delegate' && o.parentCardId === cardId)) return true
+  return leadPending.some((o) => o.kind !== 'task' && o.kind !== 'delegate' && o.cardId === cardId)
+}
+
+/** 리더의 카드에서 맡겨 아직 안 끝난 팀원 일 수 — 중간 보고 '몇/몇 단계'의 남은 몫 */
+export function openCardDelegations(cardId: string, memberOrigins: readonly CardOrigin[]): number {
+  return memberOrigins.filter((o) => o.kind === 'delegate' && o.parentCardId === cardId).length
 }

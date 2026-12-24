@@ -1,0 +1,584 @@
+/* A 오늘의 데스크 — 보고서 칸 공통 테마. 폭 구간: 폰 <768, 태블릿 768~1023, PC 1024~1399, 넓은 PC 1400+
+   겉모습은 분위기 4차 애플식 시안(style/style-v4-apple.html) 기준: #F2F2F7 바탕, 테두리 없는 흰 카드, 알약 버튼, 떠 있는 유리 막대 */
+:root{
+  --page:#F2F2F7;
+  /* 바탕 은은한 색 번짐(대표 12-04, 애플 기준): 유리 막대 뒤가 비치는 게 보이게. 주 버튼 파랑과 겹치지 않는 하늘·연보라·복숭아를 아주 옅게 */
+  --page-glow:radial-gradient(40vmax 40vmax at 6% 8%,rgba(140,210,255,.18),transparent 70%),radial-gradient(36vmax 36vmax at 96% 26%,rgba(200,175,255,.14),transparent 70%),radial-gradient(44vmax 44vmax at 44% 100%,rgba(255,200,165,.14),transparent 70%); --surface:#FFFFFF; --surface2:#EDEDF2;
+  --text:#1C1C1E; --muted:#545458;
+  --primary:#0A64D6; --hover:#0957BC; --press:#0A55B5;
+  --on-primary:#FFFFFF; --sel:#E5EEFB;
+  --line:#E3E3E8; --input:#8A8A8E;
+  --fill:rgba(118,118,128,.12); /* 보조 버튼·세그먼트 트랙·칩: 반투명 회색이라 유리 위에서도 흰 받침이 되지 않음 */
+  --ok:#1B7A34; --okbg:#E3F5E7; --wait:#7A4300; --waitbg:#FFEFD9; --err:#C0231B; --errbg:#FDE8E6;
+  --focus:#0A64D6;
+  --shadow-card:0 1px 3px rgba(0,0,0,.04);
+  --shadow-win:0 16px 48px rgba(0,0,0,.18);
+  /* 모서리 3단계(대표 12-04 '곡률 다 맞추기'). 큰 판(카드·창·목록 묶음·완료/실패/알림 상자·폰 시트) = --r-card,
+     그 안 작은 판·여러 줄 입력 = --r-in(= 큰 판 − 안쪽 여백 16, 애플식 동심원), 버튼·칩·한 줄 입력 = --r-pill */
+  --r-card:36px; --r-in:20px; --r-pill:999px;
+  /* 여백 없는 판(.pane)에 바로 든 알약 묶음·칩 줄의 여백 = 카드 모서리 − 알약 트랙 반지름(PC 트랙 46 → 13, 폰 52 → 10) */
+  --tab-track:46px; --tab-inset:calc(var(--r-card) - var(--tab-track) / 2);
+  --blurpx:14px;
+  --font:-apple-system,'SF Pro','Apple SD Gothic Neo',BlinkMacSystemFont,'Noto Sans KR',sans-serif;
+  --fs-min:0px; --lh-min:0px; /* 폰에서 글자 16px·줄 24px 아래로 내려가지 않게(아래 @media) */
+}
+@media (max-width:767px){ :root{--fs-min:16px; --lh-min:24px} }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{word-break:keep-all;overflow-wrap:break-word;background:var(--page-glow),var(--page);background-attachment:fixed;color:var(--text);font-family:var(--font);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);letter-spacing:-.2px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;letter-spacing:inherit}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* ===== 유리: 떠 있는 막대(폰 제목 막대·아래 메뉴·＋ 버튼·행동 막대, 태블릿·PC 왼쪽 메뉴판, PC 머리 막대)에만 =====
+   판 자체는 투명. ::before = 흐림·채도·농도(+크롬 굴절), ::after = 안쪽 반사·테두리 빛·그림자. 글자·아이콘은 그 위.
+   유리 위에는 흰 받침·흰 알약을 올리지 않는다. 선택 표시는 .gsel(반투명 회색 유리 알약) */
+.glass{isolation:isolate;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--text);--muted:#3C3C43}
+.glass::before,.glass::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+.glass::before{background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(var(--blurpx)) saturate(1.8);backdrop-filter:blur(var(--blurpx)) saturate(1.8)}
+html.refract .glass::before{filter:url(#lg-refract);clip-path:inset(0 round var(--gr,24px))}
+.glass::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1px 1px -.5px rgba(255,255,255,.7),inset 10px 10px 20px rgba(153,192,255,.08),inset -10px -10px 20px rgba(229,253,190,.08),0 0 0 .5px rgba(0,0,0,.1),0 8px 28px rgba(0,0,0,.12)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass::before{background:#FFFFFF;filter:none}}
+@media (prefers-reduced-transparency:reduce){.glass::before{background:#FFFFFF;backdrop-filter:none;-webkit-backdrop-filter:none;filter:none}}
+html.noblur .glass::before,html.solid .glass::before{background:#FFFFFF;backdrop-filter:none;-webkit-backdrop-filter:none;filter:none}
+.gsel{background:rgba(118,118,128,.16)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1px 1px rgba(255,255,255,.9)!important}
+/* 유리 위 파랑은 뒤가 가장 어두울 때도 글자 4.5·아이콘 3 이상이 되게 진한 파랑(이디자 4차 검수) */
+.glass{--primary:#003F94;--hover:#003480;--press:#002D70}
+/* 유리 위 버튼은 유리: 불투명 파랑 대신 반투명 유리 버튼 + 파란 글자. 입력·보조 버튼은 반투명 회색 */
+/* 떠 있는 층(막대·떠 있는 버튼)의 주 버튼만 파랑을 입힌 유리(애플 prominent, 대표 12-04). 카드·창 안 주 버튼은 꽉 찬 파랑 그대로 */
+.glass .btn.primary,.btn.primary.glass{color:#fff;background:rgba(10,85,181,.9)!important;-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.3),0 2px 10px rgba(10,85,181,.25)!important}
+.btn.primary.glass::before{display:none}
+.glass .btn.primary:hover,.glass .btn.primary.is-hover{background:rgba(9,74,160,.92)!important}
+/* 막대 위 기호·글자는 단색(선택 탭만 파랑) */
+.glass .iconbtn,.backbtn.glass{color:var(--text)}
+.glass .inp{background:var(--fill)}
+.glass .btn.secondary{background:var(--fill)}
+/* 유리 위 흐린 글자(못 누르는 버튼·저장 상태)도 뒤가 가장 어두울 때 4.5 이상: 유리 안에서만 진하게 */
+.glass .btn:disabled,.glass .btn.is-disabled{color:#3A3A3C}
+.glass .saved{color:#0B4A1C}
+.glass .saved.fail{color:#8A140E}
+
+/* ===== 부품 ===== */
+/* 버튼: 알약. 주 버튼 파랑, 보조 버튼 옅은 회색 + 파란 글자, 위험 빨강, 글자 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 18px;border-radius:999px;border:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600;cursor:pointer;text-decoration:none;white-space:normal;text-align:center;transition:background-color .12s}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.btn.primary:hover,.btn.primary.is-hover{background:var(--hover)}
+.btn.primary:active,.btn.primary.is-active{background:var(--press)}
+.btn.secondary{background:var(--fill);color:var(--primary)}
+.btn.secondary:hover,.btn.secondary.is-hover{background:rgba(118,118,128,.2)}
+.btn.secondary:active,.btn.secondary.is-active{background:rgba(118,118,128,.26)}
+.btn.danger{background:var(--err);color:#fff}
+.btn.ghost{background:transparent;color:var(--primary);padding-left:10px;padding-right:10px}
+.btn.ghost:hover,.btn.ghost.is-hover{background:var(--fill)}
+.btn:focus-visible,.btn.is-focus,.focusable.is-focus{outline:3px solid var(--focus);outline-offset:2px}
+.btn:disabled,.btn.is-disabled{background:var(--fill);color:#636366;cursor:not-allowed;box-shadow:none}
+.btn.is-busy{cursor:progress}
+.btn.lg{min-height:48px;padding:13px 16px}
+.btn.block{width:100%}
+.btn .ic{flex:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;flex:none}
+.why{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);margin-top:4px}
+
+.field{display:flex;flex-direction:column;min-width:0}
+.field label{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:600;margin-bottom:8px}
+/* 입력칸(대표 12-04): 테두리 없이 애플 검색칸처럼 옅은 회색 채움(유리 아님 — 애플 기준, 유리는 떠 있는 막대에만). 한 줄 = 알약, 여러 줄(.inp.area·textarea) = --r-in.
+   누르고 있는 칸은 파란 링, 잘못된 칸은 빨간 링. 반투명이라 유리 위에서도 흰 받침이 되지 않음 */
+.inp,.win textarea{height:44px;border:0;border-radius:var(--r-pill);padding:0 16px;background:var(--fill);font:inherit;font-size:max(var(--fs-min),14px);color:var(--text);width:100%;display:flex;align-items:center;gap:8px;min-width:0}
+.inp.area,.win textarea{height:auto;min-height:96px;align-items:flex-start;padding:12px 16px;border-radius:var(--r-in)}
+.inp.is-focus,.inp:focus-visible,.win textarea:focus-visible{outline:0;box-shadow:0 0 0 2px var(--focus),0 0 0 5px rgba(10,100,214,.18)}
+.inp.is-error{box-shadow:0 0 0 2px var(--err)}
+.inp.is-disabled{background:rgba(118,118,128,.06);color:var(--muted)}
+.inp .ph{color:var(--muted)}
+.help{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);margin-top:4px}
+.help.err{color:var(--err);font-weight:600}
+.caret{display:inline-block;width:1px;height:18px;background:var(--text)}
+
+.card{background:var(--surface);border:0;border-radius:var(--r-card);padding:16px;min-width:0;box-shadow:var(--shadow-card)}
+.card.sel{box-shadow:inset 0 0 0 2px var(--primary)}
+.card h4{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);margin:0 0 8px}
+.card .act{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:var(--r-pill);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:600;white-space:nowrap;flex:none}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.wait{background:var(--waitbg);color:var(--wait)}
+.badge.err{background:var(--errbg);color:var(--err)}
+.badge.info{background:var(--sel);color:var(--press)}
+.badge.neutral{background:var(--fill);color:var(--muted)}
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--primary);color:#fff;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);font-weight:700}
+
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:flex-start;gap:12px;min-height:64px;padding:12px 16px;border-top:0;background:var(--surface);min-width:0;position:relative}
+/* inset grouped 목록: 줄 사이 구분선은 왼쪽을 16 들여 긋는다 */
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.row.sel{background:var(--sel)}
+.row.sel::before,.row.sel+.row::before{display:none}
+.row .rm{flex:1;min-width:0}
+.row .rt{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
+.row .rt b{font-weight:650}
+.row .rt .k{color:var(--muted)}
+.row .rmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.row .go{color:var(--muted);flex:none;margin-top:6px}
+.row.ph-row{min-height:88px;padding:14px 16px}
+.row.ph-row .rt{font-size:16px;line-height:24px}
+
+/* 세그먼트(iOS): 회색 트랙 + 흰 선택 알약. 트랙 여백 3이라 바깥 반지름 = 안 반지름 + 3 (둘 다 알약) */
+.tabs,.seg{display:flex;gap:0;width:max-content;max-width:100%;padding:3px;border:0;border-radius:999px;background:var(--fill);min-width:0}
+.tab{height:40px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);font-weight:500;color:var(--text);border:0;border-radius:999px;white-space:nowrap;background:none;cursor:pointer}
+.tab.on,.seg [aria-pressed=true]{background:var(--surface);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.tab .n{font-weight:600;color:var(--muted)}
+.tab.is-hover{background:rgba(255,255,255,.5)}
+.tabs.tph{width:100%}
+/* 여백 없는 판(.pane) 맨 위에 바로 든 알약 묶음·칩 줄: 가장자리에서 --tab-inset 띄워 알약과 판 모서리를 동심원으로(대표 12-04) */
+.pane>:is(.tabs,.seg,.chips,.chiprow):first-child{margin:var(--tab-inset) var(--tab-inset) 0}
+.pane>:is(.tabs,.seg,.chips,.chiprow):first-child+*{margin-top:12px}
+.tabs.tph .tab{height:48px;flex:1;justify-content:center}
+
+.bub{max-width:560px;min-width:0}
+.bub .who{display:flex;align-items:center;gap:8px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);margin-bottom:4px}
+.bub .who b{color:var(--text);font-weight:650}
+.bub .body{padding:8px 12px;border-radius:18px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);overflow-wrap:anywhere}
+.bub.staff .body{background:var(--fill);border-top-left-radius:4px} /* 단체방 말풍선과 같게(대표 12-04): 남의 글 연회색, 내 글 연파랑 */
+.bub.me{margin-left:auto}
+.bub.me .who{justify-content:flex-end}
+.bub.me .body{background:var(--sel);color:var(--text);border-top-right-radius:4px}
+.bub .att{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.chip-file{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:0;border-radius:999px;background:var(--fill);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--text);max-width:100%;overflow-wrap:anywhere}
+
+.empty{padding:32px;text-align:center;display:flex;flex-direction:column;align-items:center;background:var(--surface);border:0;border-radius:var(--r-card)}
+.empty h4{font-size:18px;line-height:26px;margin:12px 0 4px}
+.empty p{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);color:var(--muted);margin:0}
+.empty .btn{margin-top:16px}
+
+.toast{width:360px;max-width:100%;background:var(--surface);border:0;border-radius:var(--r-card);padding:12px;display:flex;gap:10px;align-items:flex-start;box-shadow:var(--shadow-win)}
+.toast .ti{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:800;color:#fff;background:var(--ok);margin-top:1px}
+.toast.err .ti{background:var(--err)}
+.toast .tb{flex:1;min-width:0;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+.toast .tb b{display:block;font-weight:650}
+.toast .tb span{color:var(--muted);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
+.toast .ta{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.toast .x{flex:none;width:40px;height:40px;margin:-8px -8px 0 0;border:0;background:none;color:var(--muted);font-size:18px;border-radius:999px}
+
+.backdrop{background:rgba(0,0,0,.36);padding:40px 24px;border-radius:var(--r-card);display:flex;justify-content:center}
+.win{width:560px;max-width:100%;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-win);padding:24px}
+.win h4{font-size:20px;line-height:28px;margin:0 0 4px}
+.win .wd{color:var(--muted);margin:0 0 16px}
+.win .wa{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;flex-wrap:wrap}
+.win textarea{display:block;line-height:max(var(--lh-min),22px);resize:none}
+.sheet{width:358px;background:var(--surface);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--shadow-win);padding:8px 16px 34px}
+.grab{width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 12px}
+
+.av{display:inline-block;flex:none;border-radius:999px;overflow:hidden;background:var(--surface2);border:0}
+.av img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%;image-rendering:pixelated}
+.faces{display:flex}
+.faces .av{margin-left:-6px;border:2px solid #fff}
+.faces .av:first-child{margin-left:0}
+
+/* 미리보기(결과 화면 모형: 사각형만) */
+.pvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pv{border:0;border-radius:var(--r-in);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;background:var(--surface);min-width:0}
+.pv-shot{aspect-ratio:16/10;background:var(--surface2);padding:8px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid var(--line)}
+.pv-shot i{display:block;border-radius:2px}
+.pv-shot .n{height:8%;background:#1C1C1E;opacity:.85}
+.pv-shot .h{flex:1;background:linear-gradient(120deg,#0A64D6,#7DB2F5)}
+.pv-shot .l{height:6%;background:#D1D1D6;width:80%}
+.pv-shot .l.s{width:55%}
+.pv-shot .b{height:10%;width:30%;background:#0A64D6;border-radius:999px}
+.pv-shot.m{align-items:center}
+.pv-shot.m .frame{height:100%;aspect-ratio:9/16;background:#fff;border:1px solid #D1D1D6;border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:3px}
+.pv-cap{padding:8px 10px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);min-width:0}
+.pv-cap b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);overflow-wrap:anywhere}
+.pv-cap span{color:var(--muted)}
+
+.pane{background:var(--surface);border:0;border-radius:var(--r-card);box-shadow:var(--shadow-card);min-width:0;overflow:hidden}
+.pane-pad{padding:16px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:16px 16px 4px;min-width:0;flex-wrap:wrap}
+.sh h2{font-size:max(var(--fs-min),15px);line-height:max(var(--lh-min),22px);font-weight:700;margin:0}
+.sh h2 .n{color:var(--primary)}
+.sh .note{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.rule{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);padding:0 16px 8px}
+.rule b{color:var(--text);font-weight:600}
+.ctitle{font-size:18px;line-height:26px;font-weight:650;margin:0}
+.lbl-s{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);font-weight:600;margin:0 0 6px}
+.muted{color:var(--muted)}
+.small{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px)}
+.hint{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted);background:var(--surface2);border-radius:var(--r-in);padding:10px 12px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+.mrow:first-child{border-top:0}
+.mrow .mm{flex:1;min-width:0}
+.mrow .mm b{display:block;font-weight:600;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);overflow-wrap:anywhere}
+.mrow .mm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.collapse{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border:0;border-radius:var(--r-card);background:var(--surface);min-width:0}
+.collapse .cm{flex:1;min-width:0}
+.collapse .cm b{display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+.collapse .cm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+
+/* 상세 */
+.det{padding:20px;display:flex;flex-direction:column;gap:20px}
+.screen[data-w="768"] .det{padding:16px;gap:16px}
+.crumb{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dt{font-size:20px;line-height:28px;font-weight:700;margin:6px 0 4px}
+.dmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.dmeta b{color:var(--text);font-weight:600}
+.dact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.quote{background:var(--surface2);border-radius:var(--r-in);padding:12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);max-width:720px}
+.dsec h3{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:700;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tl{list-style:none;margin:0;padding:0;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
+.tl li{display:flex;gap:10px;padding:4px 0}
+.tl time{width:44px;flex:none;color:var(--muted)}
+.tl li.now{font-weight:650;color:var(--ok)}
+.donebox{background:var(--okbg);border:0;border-radius:var(--r-card);padding:16px;color:var(--text)}
+.donebox .dh{color:var(--ok);font-weight:700;font-size:16px;line-height:24px}
+.donebox .dd{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);margin-top:4px}
+.donebox .dact{margin-top:12px}
+.proposal{display:inline-flex;align-items:center;gap:6px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--wait);background:var(--waitbg);border-radius:999px;padding:2px 10px}
+.fileline{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:var(--surface2);border-radius:var(--r-in);min-width:0}
+.fileline .fm{flex:1;min-width:0}
+.fileline .fm b{display:block;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;overflow-wrap:anywhere}
+.fileline .fm span{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.dev{display:inline-flex;align-items:center;gap:4px;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.dev::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.dev.off::before{background:var(--err)}
+.map{display:block;width:100%;height:160px;object-fit:cover;border-radius:var(--r-in);border:0;background:#1E2230}
+.toast-pos{position:absolute;right:24px;bottom:24px}
+.screen[data-w="768"] .toast-pos{right:16px;bottom:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.fchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--fill);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;color:var(--text);white-space:nowrap}
+.fchip.on{background:var(--text);color:#fff}
+.failbox{background:var(--errbg);border:0;border-radius:var(--r-card);padding:12px}
+.failbox b{color:var(--err);display:block;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+
+
+/* ===================================================================
+   보고서 칸 틀 (R.shell) — 폭에 따라 메뉴 모양이 바뀐다
+   =================================================================== */
+.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+.side{display:none}
+/* 폰 제목 막대: 막대는 알약 없이 흰 바탕 띠(대표 12-04: 아래 흰 줄과 이어지게)(높이 64 = 버튼 48 + 위아래 8). 화면 좌우 16
+   왼쪽 뒤로(48 원)·오른쪽 아이콘(48 원, 여러 개면 한 알약)만 유리 버튼 */
+.appbar{position:sticky;top:0;z-index:20;height:64px;margin:0;padding:8px 16px;display:flex;align-items:center;gap:8px;background:var(--surface)}
+.appbar h1{flex:1;font-size:20px;line-height:28px;font-weight:700;margin:0 0 0 4px;min-width:0;overflow-wrap:anywhere}
+.appbar.has-back h1{font-size:17px;line-height:24px;font-weight:600;text-align:center;margin:0}
+.abtns{--gr:24px;position:relative;display:flex;gap:8px;flex:none;border-radius:24px}
+.backbtn.glass{--gr:24px;width:48px;padding:0;justify-content:center;position:relative}
+.iconbtn{width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--primary);flex:none;border:0;background:none;position:relative}
+.iconbtn .count{position:absolute;top:4px;right:2px;min-width:18px;height:18px;font-size:max(var(--fs-min),11px);padding:0 5px}
+.backbtn{display:inline-flex;align-items:center;gap:2px;height:48px;padding:0 12px 0 6px;border-radius:999px;font-size:17px;font-weight:500;color:var(--primary);flex:none;border:0;background:none;white-space:nowrap}
+/* 아래쪽 여백 = 아래 메뉴 62 + 화면 끝 16 + 마지막 칸과 띄우기 34 */
+.main{padding:16px 16px calc(62px + 16px + 34px);display:flex;flex-direction:column;gap:16px;min-width:0}
+.app.has-actbar .main{padding-bottom:calc(64px + 16px + 34px)}
+.phead{display:none}
+/* 폰 아래 메뉴: 아이콘만 있는 떠 있는 유리 알약(62, 메뉴 5개) + 따로 떨어진 둥근 ＋ 버튼(새 업무). 화면 좌·우·아래 16 */
+.bnav{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;gap:10px;align-items:center}
+.tabbar{--gr:31px;position:relative;flex:1;min-width:0;height:62px;padding:5px;border-radius:31px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.bn{display:flex;align-items:center;justify-content:center;height:52px;border-radius:26px;border:0;background:none;padding:0;color:var(--text);position:relative;min-width:0;cursor:pointer}
+.bn .ic{width:27px;height:27px}
+.bn.on{color:var(--primary)}
+.bn .count{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;font-size:max(var(--fs-min),11px);line-height:18px;padding:0 5px}
+.fab{--gr:31px;position:relative;width:62px;height:62px;flex:none;border-radius:31px;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--primary);cursor:pointer}
+.fab .ic{width:27px;height:27px}
+/* 폰 아래 고정 행동 막대: 같은 유리 알약(높이 64 = 버튼 48 + 위아래 8, 반지름 32 = 버튼 24 + 8) */
+.actbar{--gr:32px;position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:21;border-radius:32px;padding:8px;display:flex;gap:8px}
+.actbar .btn{flex:1;min-height:48px}
+.app.has-actbar .bnav{display:none}
+.banner{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-radius:var(--r-card);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);min-width:0}
+.banner .bm{flex:1;min-width:0}
+.banner .bm b{display:block}
+.banner.wait{background:var(--waitbg);color:var(--wait)}
+.banner.err{background:var(--errbg);color:var(--err)}
+.banner.info{background:var(--sel);color:var(--press)}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.banner .ba{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 메뉴(태블릿: 아이콘 줄 72 / PC: 글자 메뉴 176·208). 왼쪽 위·아래 12 띄운 유리 메뉴판(반지름 24, 안 여백 8 → 메뉴 반지름 16) */
+.side .brand .nm,.side .mi .lbl-short{display:none}
+.mi{border:0;background:none;width:100%;text-align:left;font-family:inherit}
+.mi .ic{flex:none}
+.mi .count{flex:none}
+
+@media (min-width:768px){
+  .app{grid-template-columns:84px minmax(0,1fr)}
+  .appbar,.bnav,.actbar{display:none}
+  .side::before{background:rgba(255,255,255,.8)!important} /* 큰 판은 조금 더 불투명(애플 Materials) */
+  .side{--gr:var(--r-card);display:flex;flex-direction:column;gap:4px;position:sticky;top:12px;z-index:20;height:calc(100vh - 24px);margin:12px 0 12px 12px;border-radius:var(--r-card);overflow:hidden;padding:12px 8px}
+  .side .brand{justify-content:center;padding:0;margin-bottom:8px}
+  .side .mi{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:6px 0;border-radius:var(--r-pill);font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);font-weight:500;color:var(--text);text-align:center}
+  .side .mi .ic{color:var(--primary)}
+  .side .mi.on{color:var(--text);font-weight:600;background:rgba(118,118,128,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1px 1px rgba(255,255,255,.9)}
+  .side .mi .lbl-long{display:none}
+  .side .mi .lbl-short{display:block}
+  .side .mi .count{position:absolute;top:2px;right:4px;min-width:18px;height:18px;font-size:max(var(--fs-min),11px);padding:0 5px}
+  .side .mi.sub,.side .mgrp,.side .mdiv{display:none}
+  .side .mi.more{display:flex}
+  .main{padding:16px;gap:16px}
+  .app.has-actbar .main{padding-bottom:16px}
+  /* PC 머리 막대: 떠 있는 유리(최소 높이 56 = 버튼 40 + 위아래 8, 반지름 28 = 버튼 20 + 8) */
+  /* 머리: 알약 없이 바탕에 바로(바탕색이 아래로 옅어지는 띠). 검색칸·버튼만 하나씩 유리 */
+  .phead{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap;position:sticky;top:0;z-index:15;min-height:56px;padding:8px 0 8px 4px;background:linear-gradient(var(--page) 80%,transparent)}
+  .phead .pa>.glass{--gr:999px;position:relative}
+  .phead .pa>.inp.glass{border-radius:999px}
+  .phead .pa>.btn.glass{color:var(--text)}
+  .phead .pa>.btn.primary.glass{font-weight:700;color:#fff}
+  .phead .pt{flex:1;min-width:0}
+  .phead h1{font-size:24px;line-height:32px;font-weight:700;letter-spacing:-.4px;margin:0;overflow-wrap:anywhere}
+  .phead .sub{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);color:var(--muted);margin-top:2px} /* 설명은 제목 아래(대표 12-04) */
+  .phead .pa{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ph-only{display:none!important}
+}
+@media (max-width:767px){ .pc-only{display:none!important} }
+@media (min-width:1024px){
+  .app{grid-template-columns:188px minmax(0,1fr)}
+  .side{padding:16px 8px 8px;gap:2px}
+  .side .brand{justify-content:flex-start;padding:0 12px;margin-bottom:12px}
+  .side .brand .nm{display:inline}
+  .side .mi{flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 12px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);text-align:left}
+  .side .mi .lbl-long{display:block;flex:1;min-width:0}
+  .side .mi .lbl-short{display:none}
+  .side .mi .count{position:static}
+  .side.open .mi.sub{display:flex;min-height:40px;font-weight:500;color:var(--muted);padding-left:12px}
+  .side .mi.sub.on{color:var(--text);font-weight:600}
+  .side.open .mgrp,.side.open .mdiv{display:block}
+  .side.open .mi.more{display:none}
+  .side .mi.more{flex-direction:row;justify-content:flex-start}
+  .main{padding:24px;gap:20px}
+  .tab-only{display:none!important}
+}
+@media (max-width:1023px){ .pc-wide-only{display:none!important} }
+@media (min-width:1400px){ .app{grid-template-columns:220px minmax(0,1fr)} }
+@media (max-width:1399px){ .wide-only{display:none!important} }
+
+/* ===== 본문 배치 ===== */
+/* 목록+상세: 폰 1칸(상세는 .show-detail 일 때만) / 태블릿 42% / PC 320 / 넓은 PC 320 + 상세 + 현황240 */
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.split>.list,.split>.detail,.split>.aside{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:767px){
+  .split>.detail{display:none}
+  .split.show-detail>.list{display:none}
+  .split.show-detail>.detail{display:flex}
+  .split.show-detail>.aside{display:none}
+}
+@media (min-width:768px){ .split{grid-template-columns:minmax(260px,42%) minmax(0,1fr)} .split>.aside{grid-column:1/-1} }
+@media (min-width:1024px){ .split{grid-template-columns:320px minmax(0,1fr);gap:24px} }
+@media (min-width:1400px){ .split.has-aside{grid-template-columns:320px minmax(0,1fr) 240px} .split.has-aside>.aside{grid-column:auto} }
+.read{max-width:720px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.cards.sm{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.hstack{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.between{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0}
+.grow{flex:1;min-width:0}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:768px){ .cols2{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.hscroll{overflow-x:auto;max-width:100%}
+/* 대화방 틀(단체방·빠른 대화 공통, 대표 12-04): 폰은 제목 막대 아래 화면 전체·흰 바탕, 최신 글이 입력창 바로 위, 입력창은 맨 아래.
+   768+ 는 제자리 칸(높이는 각 페이지가 정함). 안쪽: .room-scroll(흰 대화 목록) + .room-foot(입력창 줄) */
+.room{position:fixed;top:64px;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.room-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse;background:var(--surface)}
+.room-foot{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 12px 34px;border-top:1px solid var(--line);background:var(--surface)}
+@media (max-width:767px){ .room.pane{border:0;border-radius:0;box-shadow:none} .app:has(.room:not(.split:not(.show-detail) .room):not(.secretary-main)) .bnav{display:none!important} }
+@media (min-width:768px){ .room{position:static;z-index:auto;min-height:0} .room-foot{padding:12px 16px} }
+@media (max-width:767px){ .main:has(.room)>.toast-band{position:fixed;top:72px;left:16px;right:16px;z-index:25} .main:has(.room)>.toast-band .toast{box-shadow:var(--shadow-win)} } /* 방 화면에서도 알림 띠가 가려지지 않게 */
+/* 대화방 입력 줄(R.roomInput): ＋ 원 · 입력칸(안 오른쪽 전달 방식) · 보내기 원 */
+.chat-comp{display:flex;align-items:center;gap:8px;min-width:0}
+.chat-comp .iconbtn{width:44px;height:44px;border:0;border-radius:50%;background:var(--fill)}
+.chat-inp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px 4px 16px;border:0;border-radius:var(--r-pill);background:var(--fill)}
+.chat-inp .ph{flex:1;min-width:0;color:var(--muted);font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px)}
+.chat-mode{flex:none;display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 10px;border:0;border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:max(var(--fs-min),12px);font-weight:600;white-space:nowrap}
+.chat-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--primary);color:var(--on-primary);display:inline-flex;align-items:center;justify-content:center}
+.chat-send:disabled{background:var(--surface2);color:var(--muted)}
+.chat-comp .iconbtn.on{background:var(--sel);color:var(--press);box-shadow:inset 0 0 0 2px var(--primary)}
+.chat-keys{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);color:var(--muted);padding:0 4px 0 52px}
+@media (max-width:767px){
+  .chat-comp .iconbtn{width:48px;height:48px}
+  .chat-send{width:48px;height:48px}
+  .chat-inp{min-height:48px}
+  .chat-inp .ph{font-size:16px;line-height:24px}
+  .chat-inp{padding:0 0 0 14px}
+  .chat-inp .chat-mode{height:48px;margin:0;padding:0 12px 0 8px;border-radius:0 var(--r-pill) var(--r-pill) 0;background:none;font-size:max(var(--fs-min),14px);color:var(--muted)}
+  .chat-keys{font-size:16px;line-height:24px;padding-left:4px}
+}
+.app.has-actbar .room{bottom:calc(64px + 16px + 12px)} .app.has-actbar .room-foot{padding-bottom:12px} /* 아래 행동 막대가 입력 줄을 가리지 않게 */
+/* 가로 스크롤 줄(대표 12-04): 내용이 더 있는 쪽 끝만 서서히 사라지게(스크롤 위치로 --fl·--fr이 바뀜, 넘치지 않으면 페이드 없음) */
+@property --fl{syntax:'<length>';inherits:false;initial-value:0px}
+@property --fr{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes hscroll-fade{from{--fl:0px;--fr:28px}2%{--fl:28px}98%{--fr:28px}to{--fl:28px;--fr:0px}}
+.hscroll{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);animation:hscroll-fade linear both;animation-timeline:scroll(self inline)}
+.hscroll::-webkit-scrollbar{display:none}
+/* 스크롤되는 탭 줄은 회색 트랙 알약 대신 하나씩 떨어진 유리 버튼(잘려도 어색하지 않게) */
+.hscroll>.tabs{background:none;padding:0;gap:8px;width:max-content;max-width:none}
+.hscroll>.tabs .tab{background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(var(--blurpx)) saturate(1.8);backdrop-filter:blur(var(--blurpx)) saturate(1.8);box-shadow:var(--glass-edge)}
+.hscroll>.tabs .tab.on{background:rgba(118,118,128,.18);font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1px 1px rgba(255,255,255,.9)} /* 선택은 .gsel 과 같은 회색 유리(흰 받침 아님) */
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.more-link{font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:600;color:var(--primary);background:none;border:0;padding:8px 0;cursor:pointer}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px)}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.divider{height:1px;background:var(--line);border:0;margin:0}
+.big-num{font-size:24px;line-height:32px;font-weight:700}
+.stat{background:var(--surface);border:0;border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:12px 16px;min-width:0}
+.stat span{display:block;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
+.progress{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--primary)}
+.saved{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--ok);font-weight:600}
+.saved.busy{color:var(--muted)}
+.saved.fail{color:var(--err)}
+.mark{background:#FFF3A3;border-radius:2px}
+.composer{display:flex;gap:8px;align-items:flex-end;background:var(--fill);border:0;border-radius:var(--r-pill);padding:8px;min-width:0}
+.composer .ta{flex:1;min-width:0;min-height:40px;padding:9px 8px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px);color:var(--muted)}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap}
+.table{width:100%;border-collapse:collapse;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);background:var(--surface)}
+.table th,.table td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+.table th{background:var(--page);font-weight:650;white-space:nowrap}
+.table td.num,.table th.num{text-align:right;white-space:nowrap}
+
+/* 불러오는 중: 회색 막대(깜빡임 없음) + 글자 */
+.sk{display:block;background:var(--surface2);border-radius:6px;height:14px}
+.sk.t{height:20px;width:45%}
+.sk.l{width:80%}
+.sk.s{width:55%}
+.sk.av{width:32px;height:32px;border-radius:999px;flex:none}
+.loading-note{display:flex;align-items:center;gap:8px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--muted)}
+.loading-note::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--primary);flex:none}
+
+/* 알림 위치: 폰은 아래 메뉴 위 12, 그 외 오른쪽 아래 */
+.toast-host{position:fixed;z-index:40;left:16px;right:16px;bottom:calc(16px + 62px + 12px);display:flex;flex-direction:column;gap:8px;align-items:center}
+.app.has-actbar~.toast-host{bottom:calc(16px + 64px + 12px)}
+.toast-host .toast{width:100%;max-width:358px}
+@media (min-width:768px){ .toast-host{left:auto;right:24px;bottom:24px;align-items:flex-end} .toast-host .toast{max-width:360px} .app.has-actbar~.toast-host{bottom:24px} }
+/* 오른쪽 칸(240px)이 있는 넓은 화면: 알림을 그 칸 폭에 맞춰 가운데 내용(접기 화살표 등)에 걸치지 않게 */
+@media (min-width:1400px){ .app:has(.split.has-aside)~.toast-host .toast{max-width:240px} }
+
+/* 창: 폰은 아래 시트(최대 92%), 그 외 가운데(560/800, 최대 85%) */
+.overlay{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.36);display:flex;align-items:flex-end;justify-content:center}
+.dlg{background:var(--surface);width:100%;max-height:92vh;border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--shadow-win);display:flex;flex-direction:column;min-width:0}
+.dlg .dh{padding:8px 16px 0}
+.dlg .dh .grab{width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 12px}
+.dlg .dh h2{font-size:20px;line-height:28px;margin:0 0 4px;overflow-wrap:anywhere}
+.dlg .dh p{color:var(--muted);margin:0 0 8px;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
+.dlg .steps{display:flex;gap:6px;align-items:center;font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);margin:0 0 8px;flex-wrap:wrap}
+.dlg .steps i{display:inline-block;width:24px;height:6px;border-radius:3px;background:rgba(118,118,128,.2)}
+.dlg .steps i.on{background:var(--primary)}
+.dlg .db{padding:8px 16px 16px;overflow:auto;display:flex;flex-direction:column;gap:16px;min-height:0}
+.dlg .da{display:flex;gap:8px;padding:12px 16px 34px;border-top:0;flex-wrap:wrap;justify-content:flex-end}
+.dlg .da .btn{flex:1 1 auto;min-height:48px}
+.dlg .da .sp{flex:1 0 100%;height:0}
+@media (min-width:768px){
+  .overlay{align-items:center;padding:24px}
+  .dlg{width:560px;max-width:calc(100vw - 32px);max-height:85vh;border-radius:var(--r-card)}
+  .dlg.wide{width:800px}
+  .dlg .dh{padding:24px 24px 0}
+  .dlg .dh .grab{display:none}
+  .dlg .db{padding:8px 24px 16px}
+  .dlg .da{padding:16px 24px 24px}
+  .dlg .da .btn{flex:0 0 auto;min-height:40px}
+  .dlg .da .sp{flex:1 1 auto;height:auto}
+}
+/* 옆 서랍(도움말·꾸미기 등): 폰은 아래 시트, PC는 오른쪽 */
+.drawer{position:fixed;z-index:30;left:0;right:0;bottom:0;max-height:80vh;background:var(--surface);border-radius:var(--r-card) var(--r-card) 0 0;box-shadow:var(--shadow-win);display:flex;flex-direction:column;padding:8px 16px 34px;gap:12px;overflow:auto}
+@media (min-width:768px){ .drawer{left:auto;top:0;bottom:0;width:360px;max-height:none;border-radius:0;padding:24px} }
+
+/* 직원 얼굴: 기존 앱 그림 */
+.av{display:inline-block;flex:none;border-radius:999px;overflow:hidden;background:var(--surface2);border:0}
+.av img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%;image-rendering:pixelated}
+.map{display:block;width:100%;height:160px;object-fit:cover;border-radius:var(--r-in);border:0;background:#1E2230}
+.map.tall{height:auto;aspect-ratio:16/10}
+.draft-tag{display:inline-flex;align-items:center;gap:4px;font-size:max(var(--fs-min),11px);line-height:max(var(--lh-min),16px);color:var(--wait);background:var(--waitbg);border-radius:999px;padding:1px 8px;font-weight:600}
+
+/* 메뉴 기본 */
+.brand{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;margin-bottom:12px;font-weight:700;font-size:max(var(--fs-min),15px)}
+.brand .lg{width:28px;height:28px;border-radius:9px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:max(var(--fs-min),12px);font-weight:800;flex:none}
+.mi{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:var(--r-pill);color:var(--text);font-weight:600;font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),20px);position:relative}
+.mi.on{font-weight:600}
+.mi .lbl{flex:1;min-width:0}
+.mi.sub{min-height:40px;font-weight:500;color:var(--muted);padding-left:12px}
+.mgrp{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),18px);color:var(--muted);padding:16px 10px 4px;font-weight:600}
+.mdiv{height:1px;background:rgba(60,60,67,.18);margin:8px 12px}
+
+/* ===== 처음 쓰는 사람용: 고급·자세히 접기, 영향 줄 ===== */
+.adv{border:0;border-radius:var(--r-card);background:var(--surface);min-width:0}
+.adv>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;cursor:pointer;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);font-weight:650;color:var(--muted)}
+.adv>summary::-webkit-details-marker{display:none}
+.adv>summary::after{content:'';margin-left:auto;flex:none;width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translate(-2px,-2px)}
+.adv[open]>summary::after{transform:rotate(-135deg)}
+.adv .al{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:999px;background:var(--fill);color:var(--text);font-size:max(var(--fs-min),12px)}
+.adv .an{min-width:0;overflow-wrap:anywhere}
+.adv:not([open])>.adv-b{display:none}
+.adv-b{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.impact{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),20px);color:var(--text);min-width:0}
+.impact span{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;background:var(--fill);overflow-wrap:anywhere}
+
+/* ===== 폰: 본문 16/24, 누르는 칸 48 (directions §5) ===== */
+@media (max-width:767px){
+  body{font-size:16px;line-height:24px}
+  .btn{min-height:48px;font-size:16px;line-height:max(var(--lh-min),22px)}
+  .inp{height:48px;font-size:16px}
+  .tab{height:48px;font-size:max(var(--fs-min),15px)}
+  :root{--tab-track:52px} .tabs,.seg{padding:2px}
+  .fchip{min-height:48px;font-size:max(var(--fs-min),14px)}
+  .row .rt{font-size:16px;line-height:24px}
+  .bub .body,.quote,.empty p,.dlg .dh p,.win textarea,.composer .ta{font-size:16px;line-height:24px}
+  .banner,.field label,.failbox b,.mrow .mm b,.collapse .cm b{font-size:16px;line-height:24px}
+  .collapse .cm span,.impact,.adv>summary{font-size:max(var(--fs-min),14px);line-height:max(var(--lh-min),22px)}
+  .adv>summary{min-height:48px}
+  .more-link{min-height:48px;font-size:max(var(--fs-min),14px)}
+}
+/* 폰: 알림 닫기 48px, 판단에 필요한 영향 설명은 본문 크기 (처음 쓰는 사람 기준) */
+@media (max-width:767px){
+  .toast .x{width:48px;height:48px}
+  .impact{font-size:16px;line-height:24px}
+}
+
+/* 입력창 ＋ 버튼, 왼쪽 메뉴 맨 아래 줄 (fill-spec §2·B6) */
+.composer .cplus{width:40px;height:40px;color:var(--muted)}
+.composer .cplus.on{background:var(--sel);color:var(--press)}
+@media (max-width:767px){ .composer .cplus{width:48px;height:48px} }
+.side .sfoot{display:none}
+@media (min-width:1024px){ .side .sfoot{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding:8px 4px 0;border-top:1px solid var(--line);font-size:max(var(--fs-min),13px);line-height:max(var(--lh-min),18px);color:var(--muted)} }
+
+/* 입력창 아래 키 안내 (fill-spec §4-4) */
+.composer-wrap{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ckeys{font-size:max(var(--fs-min),12px);line-height:max(var(--lh-min),16px);color:var(--muted);padding:0 4px}
+@media (max-width:767px){ .ckeys{font-size:16px;line-height:24px} }
+
+/* ===== 폰 재수정(이디자 §14): 알림 띠·누르는 칸 48·간격 8 ===== */
+/* 폰·태블릿 알림: 떠서 가리지 않고 본문(창이면 창 본문) 맨 위에 자리를 차지하는 띠. 닫기 48px. 넓은 PC는 뜨는 알림 */
+@media (min-width:1024px){ .toast-band{display:none!important} }
+.toast-band .toast{width:100%;max-width:none;box-shadow:var(--shadow-card);padding:4px 4px 8px 12px;align-items:flex-start}
+.toast-band .toast-band .toast .ti{width:24px;height:24px;margin-top:12px}
+.toast-band .toast .tb{padding:12px 0 4px}
+.toast-band .toast .tb span{display:block}
+.toast-band .toast .ta{gap:8px;margin-top:8px}
+.toast-band .toast .x{width:48px;height:48px;margin:0}
+@media (max-width:767px){
+  .appbar{gap:8px}
+  .btn{min-width:48px}
+  .btn.ghost{padding-left:12px;padding-right:12px}
+  .more-link{min-width:48px;display:inline-flex;align-items:center}
+  .fchip{min-width:48px;justify-content:center}
+  .tab{min-width:48px;justify-content:center}
+  .chips,.chiprow{gap:8px}
+}
+
+/* ===== 애플 기준 유리 마무리(대표 12-04 '애플 기준대로', HIG Materials·Buttons·Tab bars) =====
+   유리 = 떠 있는 막대·버튼만. 카드 안 보조 버튼·입력칸·세그먼트·칩은 일반 재질 그대로 */
+:root{--glass-edge:inset 0 0 0 1px rgba(255,255,255,.7),inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1px 1px -.5px rgba(255,255,255,.7),0 0 0 .5px rgba(0,0,0,.1),0 2px 8px rgba(0,0,0,.1)}
+/* 가로 스크롤 칩 줄도 떨어진 유리 버튼(선택 칩은 진한 색 그대로) */
+.hscroll .chips .fchip:not(.on){background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(var(--blurpx)) saturate(1.8);backdrop-filter:blur(var(--blurpx)) saturate(1.8);box-shadow:var(--glass-edge)}
+/* 스위치: 누르는 동안만 손잡이가 커진 유리 */
+:is(.dlg-knowhow-sw,.dlg-work-sw,.stafftools-sw):is(:active,.is-active)::after,:is(.settings-sw,.schedule-sw,.shell-msw):is(:active,.is-active) i::after{transform:scale(1.3);background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:var(--glass-edge)}
+/* 스크롤 가장자리 흐려짐(scroll edge effect): 내용이 위 막대 밑으로 들어갈 때. 한 화면에 하나(위쪽만) */
+/* 폰 머리: PC 머리(.phead::before)와 같은 흐림 + 아래로 서서히 사라짐. 흰 바탕 대화 화면(.room)만 흰 머리 + 아래 흰 페이드 */
+.appbar{background:none;isolation:isolate}
+.appbar::before{content:'';position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:rgba(242,242,247,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+.app:has(.room) .appbar{background:var(--surface)} .app:has(.room) .appbar::before{display:none}
+.app:has(.room) .appbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--surface),rgba(255,255,255,0));pointer-events:none}
+@media (min-width:768px){
+  .phead{background:none;isolation:isolate}
+  .phead::before{content:'';position:absolute;inset:0 0 -12px;z-index:-1;pointer-events:none;background:rgba(242,242,247,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+}
+/* 대체: 흐림 미지원·투명도 줄이기·유리 끔 → 불투명 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.appbar::before,.phead::before{background:var(--page);-webkit-mask-image:none;mask-image:none;bottom:0} .glass .btn.primary,.btn.primary.glass{background:var(--primary)!important} .hscroll>.tabs .tab{background:#fff}}
+@media (prefers-reduced-transparency:reduce){.appbar::before,.phead::before{background:var(--page);backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;bottom:0} body{background:var(--page)} .glass .btn.primary,.btn.primary.glass{background:var(--primary)!important;backdrop-filter:none;-webkit-backdrop-filter:none} .hscroll>.tabs .tab{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none} .side::before{background:#fff!important}}
+html.noblur .appbar::before,html.noblur .phead::before,html.solid .appbar::before,html.solid .phead::before{background:var(--page);backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;bottom:0} html.solid body{background:var(--page)} html.solid .glass .btn.primary,html.solid .btn.primary.glass{background:var(--primary)!important} html.solid .hscroll>.tabs .tab,html.solid .hscroll .chips .fchip:not(.on){background:#fff}
+/* 대비 높이기 설정: 유리를 불투명 흰색 + 테두리로 */
+@media (prefers-contrast:more){.appbar::before,.phead::before{background:var(--page)!important;backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;bottom:0} .glass::before{background:#fff!important;backdrop-filter:none;-webkit-backdrop-filter:none} .glass::after{box-shadow:inset 0 0 0 1.5px var(--text)!important} body{background:var(--page)} .hscroll>.tabs .tab,.hscroll .chips .fchip:not(.on){background:#fff;box-shadow:inset 0 0 0 1.5px var(--text)}}

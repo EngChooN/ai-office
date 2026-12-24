@@ -3,16 +3,24 @@ import os from 'node:os'
 import { acquireDataLock, quitForDataLock } from './dataLock'
 import { cancelClaudeLogin } from './ai/claudeLogin'
 import { cancelCodexLogin } from './ai/codexLogin'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, safeStorage } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, powerSaveBlocker, safeStorage } from 'electron'
+import { KeepAwake } from './keepAwake'
 import path from 'node:path'
 import { artifactFileFor, serveArtifacts } from './artifacts'
+import { migrateCustomMcpSecrets } from './equipment'
+import { sweepImportTmp } from './skillImport'
 import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRemoteConfig } from './db'
-import { attachmentById, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
+import { attachmentById, attachmentsRoot, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
+import { registerBrowserView } from './browserView'
+import type { PhoneRelay } from './browserLive/phoneRelay'
 import { OfficeTray } from './tray'
+import { quickTaskDialog, stopAllDialog, stopAllResult, updateDialog } from './desktopText'
 import { PetWindows } from './petWindow'
+import { createPetSource } from './petSource'
 import { openLinksInBrowser } from './externalLinks'
 import { isPetPlatform } from './petPlatform'
+import { petOpenFocus } from '../shared/deskPet'
 import { createOfficeHandlers, type OfficeHandlers } from './officeHandlers'
 import { runAsRemote } from './remoteContext'
 import { restrictRemoteArgs } from './remoteGuard'
@@ -20,12 +28,15 @@ import { IS_WINDOWS } from './platform'
 import { RemoteService } from './remote/service.ts'
 import { loadPairingCode, loadRemoteKeys, savePairingCode, saveRemoteKeys } from './remote/keystore.ts'
 import * as upnp from './remote/upnp.ts'
+import { ViewAsk } from './remote/viewAsk.ts'
 import { PeerManager } from './peer/peerManager'
 import { fileTokenVault } from './peer/peerRegistry'
 import { createOpenStream, createPairTransport, createPeerHttp } from './peer/peerTransport'
 import { Secretary } from './secretary'
-import { SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
+import { PLAN_FOCUS_PREFIX, SECRETARY_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
 import { t } from '../shared/i18n/index.ts'
+import { ipcErrorText } from '../shared/ipcError'
+import { isInvalidArgs } from '../shared/errors'
 import { registerUpdates, type UpdateChecker } from './updates'
 import { registerPack } from './staffPack'
 import { registerSceneExport } from './sceneExport'
@@ -35,7 +46,7 @@ import { configureAi } from './ai'
 import { codexBinaryPath } from './ai/codex'
 import { refreshCodexAssets } from './ai/codexAssets'
 import { lastProviderStatus, providerStatus } from './setup'
-import { DEFAULT_UI_THEME, themeMode, windowBg, type UiMode, type UiThemeId } from '../shared/uiTheme'
+import { effectiveMode, MAC_TRAFFIC_LIGHTS, WINDOW_BG, type UiMode, type UiSkin } from '../shared/uiTheme'
 import { errorLog } from './errorLog'
 import { createWorkspaces, type Workspaces } from './workspace/index.ts'
 
@@ -52,6 +63,13 @@ let win: BrowserWindow | null = null
 
 // 원격 접속(휴대폰): 기본 꺼짐. 설정에서 켤 때만 HTTPS 포트를 연다 (DB를 연 뒤에 만든다)
 let remote: RemoteService | null = null
+// 휴대폰에서 브라우저 보기·조작 (직원 세션보다 먼저 만든다)
+let phoneBrowser: PhoneRelay | null = null
+/** 폰 연결이 켜진 동안만 PC가 잠들지 않게 (설정 isKeepAwakeOn) */
+const keepAwake = new KeepAwake(powerSaveBlocker)
+const syncKeepAwake = () => {
+  if (office) keepAwake.sync(office.snapshot().settings.isKeepAwakeOn === true, remote?.status() ?? null)
+}
 // PC 화면(IPC)과 원격 v2가 같은 처리 함수 표를 쓴다
 let handlers: OfficeHandlers | null = null
 // 비서: 처리 함수 표로 카드 단계를 실행하고, 자동결재 중 직원 질문에 대신 답한다 (DB를 연 뒤에 만든다)
@@ -78,8 +96,10 @@ const peerApi = () => {
 function createRemote() {
   return new RemoteService({
     office: office.remotePort(),
-    peer: { ownName: () => os.hostname().replace(/\.local$/, '') || 'Mac', onViewRequest: (slot) => void askViewGrant(slot) },
+    peer: { ownName: () => os.hostname().replace(/\.local$/, '') || 'Mac', onViewRequest: (slot) => viewAsk.request(slot) },
     serverVersion: app.getVersion(),
+    // 새 휴대폰은 PC 앞에서 허락해야 처음 연결된다 + QR 5분 만료
+    phoneApproval: true,
     loadConfig: loadRemoteConfig,
     saveConfig: saveRemoteConfig,
     loadKeys: loadRemoteKeys,
@@ -89,6 +109,7 @@ function createRemote() {
     alert: (title, body) => new Notification({ title, body }).show(),
     changed: () => {
       if (remote) win?.webContents.send('office:onRemoteStatus', remote.status())
+      syncKeepAwake()
       tray.refresh()
     },
     upnp: { find: upnp.findGateway, add: upnp.addPortMapping, remove: upnp.deletePortMapping, external: upnp.externalAddress },
@@ -97,27 +118,34 @@ function createRemote() {
       call: (method, args) => runAsRemote(() => (handlers![method] as (...a: unknown[]) => unknown)(...args)),
       restrict: (method, args) => restrictRemoteArgs(method, args, { defaultCwd: office.snapshot().settings.defaultCwd ?? '' }),
       attachment: attachmentById,
+      attachmentsRoot,
       saveUpload,
       artifactFile: artifactFileFor,
+      browser: (deviceId, method, args, isPeer) => runAsRemote(() => phoneBrowser?.call(deviceId, method, args, isPeer)),
     },
   })
 }
-/** 짝지은 다른 PC가 이 PC 화면 보기를 요청했다 — 이 PC 앞의 사람에게 묻고 결과를 열쇠에 적는다 (닫으면 거절) */
-async function askViewGrant(slot: { id: string; label: string }) {
-  const name = slot.label || 'PC'
-  new Notification({ title: t('peer.view.askTitle', { name }), body: t('peer.view.askDetail') }).show()
-  const options = { type: 'question' as const, buttons: [t('peer.view.allow'), t('peer.view.deny')], defaultId: 1, cancelId: 1, message: t('peer.view.askTitle', { name }), detail: t('peer.view.askDetail') }
-  // 숨기거나 내린 창에 붙이면 허락 창도 함께 안 보인다 — 창이 보일 때만 붙이고, 아니면 단독 창으로 띄운다
-  const parent = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() ? win : null
-  const r = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
-  remote?.setPeerView(slot.id, r.response === 0)
-}
+/** 짝지은 다른 PC가 이 PC 화면 보기를 요청했다 — 이 PC 앞의 사람에게 묻고 결과를 열쇠에 적는다 (닫으면 거절).
+ *  연결 안내 창이 열려 있으면(peerHoldViewAsk) 상자 대신 창 안에서 묻는다 */
+const viewAsk = new ViewAsk({
+  isPending: (slotId) => remote?.isPeerViewPending(slotId) ?? false,
+  // 창을 놓쳤을 때를 위한 같은 내용의 알림 (시안 desktop peer-view)
+  notify: (slot) => new Notification({ title: t('peer.view.askTitle', { name: slot.label || 'PC' }), body: t('peer.view.notifyBody') }).show(),
+  ask: async (slot) => {
+    const name = slot.label || 'PC'
+    // 맥은 첫 버튼이 오른쪽 — [거절] [허락] 순으로 보이고, 기본(Enter·닫기)은 거절
+    const options = { type: 'question' as const, buttons: [t('peer.view.allow'), t('peer.view.deny')], defaultId: 1, cancelId: 1, message: t('peer.view.askTitle', { name }), detail: t('peer.view.askDetail', { name }) }
+    // 숨기거나 내린 창에 붙이면 허락 창도 함께 안 보인다 — 창이 보일 때만 붙이고, 아니면 단독 창으로 띄운다
+    const parent = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() ? win : null
+    const r = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
+    return r.response === 0
+  },
+  decide: (slotId, isAllowed) => void remote?.setPeerView(slotId, isAllowed),
+})
 const remoteApi = () => {
   if (!remote) throw new Error('remote not ready')
   return remote
 }
-const QUICK_TASK_TITLE_MAX = 80
-const QUICK_TASK_DETAIL_MAX = 4000
 /** 앱 창을 띄우고(없으면 만들고) focus가 있으면 그 직원·비서를 연다 — 새로 연 창은 화면이 뜬 뒤에 보낸다 */
 function showWindow(focus?: string) {
   const isNew = !win
@@ -131,6 +159,16 @@ function showWindow(focus?: string) {
   else win?.webContents.send('office:onFocus', focus)
 }
 
+/** 메뉴에서 완전 자율을 켜고 끈다 — 저장 실패 같은 일이 생기면 알림으로 알린다 */
+function setAutoFullFromTray(isFull: boolean) {
+  try {
+    office.setAutoFull(isFull)
+  } catch (e) {
+    console.error('[tray] setAutoFull', e)
+    new Notification({ title: t('tray.autoErrorTitle'), body: t('tray.autoErrorBody') }).show()
+  }
+}
+
 const tray = new OfficeTray(
   {
     open: (staffId) => {
@@ -142,41 +180,50 @@ const tray = new OfficeTray(
     installUpdate: () => {
       const version = updates?.status().latest?.version
       if (!version) return
+      const text = updateDialog(version, app.getVersion(), office.snapshot(), Boolean(remote?.status().isEnabled))
       void dialog
-        .showMessageBox({ type: 'question', buttons: [t('dialog.cancel'), t('dialog.updateNow')], defaultId: 0, cancelId: 0, message: t('dialog.updateAsk', { version }), detail: t('dialog.updateWarn') })
+        .showMessageBox({ type: 'question', buttons: [t('dialog.later'), t('dialog.updateNow')], defaultId: 0, cancelId: 0, message: text.message, detail: text.detail })
         .then(({ response }) => {
           if (response === 1) void updates?.installNow()
         })
     },
-    decide: (approvalId, allow) => office.decide(approvalId, allow),
-    setAutoApprove: (plan) => office.setAutoApprove(plan),
-    setAutoFull: (isFull) => office.setAutoFull(isFull),
+    // 막힌 결재(받는 사람 미확인·생략 있음)의 허락은 던져진다 — 결재는 대기로 남고, 호출부(trayMenu safeDecide)가 잡아 사무실을 연다
+    decide: (approvalId, allow) => {
+      office.decide(approvalId, allow)
+    },
+    setAutoFull: (isFull) => setAutoFullFromTray(isFull),
+    // '완전 자율 켜기…': 위험한 작업도 모두 승인되므로 항상 한 번 확인한다 (취소가 기본)
+    askAutoFull: () => {
+      void dialog
+        .showMessageBox({ type: 'warning', buttons: [t('dialog.cancel'), t('dialog.autoFullNow')], defaultId: 0, cancelId: 0, message: t('dialog.autoFullAsk'), detail: t('dialog.autoFullWarn') })
+        .then(({ response }) => {
+          if (response === 1) setAutoFullFromTray(true)
+        })
+    },
     // 모든 일이 끊기고 자동결재도 꺼지므로 항상 한 번 확인한다 (취소가 기본)
     stopAll: () => {
+      const text = stopAllDialog(office.snapshot())
       void dialog
-        .showMessageBox({ type: 'warning', buttons: [t('dialog.cancel'), t('dialog.stopAllNow')], defaultId: 0, cancelId: 0, message: t('dialog.stopAllAsk'), detail: t('dialog.stopAllWarn') })
+        .showMessageBox({ type: 'warning', buttons: [t('dialog.cancel'), t('dialog.stopAllNow')], defaultId: 0, cancelId: 0, message: text.message, detail: text.detail })
         .then(({ response }) => {
           if (response !== 1) return
           const { stopped, autoWasOn } = office.stopAllWork()
           // 비상 정지는 자동결재도 함께 끈다 (M4) — 알림에 그 사실을 알린다
-          const body = (stopped ? t('notify.stopped', { n: stopped }) : t('notify.nothingToStop')) + (autoWasOn ? t('notify.autoAlsoOff') : '')
-          new Notification({ title: t('notify.stopAllTitle'), body }).show()
+          new Notification(stopAllResult(stopped, autoWasOn)).show()
         })
     },
     // 메뉴에서는 글을 받을 수 없어 클립보드 글로 만든다 (첫 줄 = 제목, 나머지 = 내용). 그대로 만들지 않고 확인 창을 띄운다 (M5)
     quickTask: async () => {
-      const text = (await clipboard.readText()).trim()
-      const [first = '', ...rest] = text.split('\n')
-      if (!first.trim()) return void new Notification({ title: t('notify.addTaskTitle'), body: t('notify.copyFirst') }).show()
-      const title = first.trim().slice(0, QUICK_TASK_TITLE_MAX)
-      const detail = rest.join('\n').trim().slice(0, QUICK_TASK_DETAIL_MAX)
+      const q = quickTaskDialog(await clipboard.readText())
+      if (!q) return void new Notification({ title: t('notify.addTaskTitle'), body: t('notify.copyFirst') }).show()
+      const { title, detail } = q
       const { response } = await dialog.showMessageBox({
         type: 'question',
         buttons: [t('dialog.add'), t('dialog.cancel')],
         defaultId: 0,
         cancelId: 1,
-        message: t('dialog.clipboardTask'),
-        detail: `${t('dialog.taskTitle', { title })}${detail ? `\n\n${detail.slice(0, 600)}${detail.length > 600 ? '…' : ''}` : ''}`,
+        message: q.message,
+        detail: q.dialogDetail,
       })
       if (response !== 0) return
       office.createTask({ title, detail, teamId: null })
@@ -215,45 +262,53 @@ const tray = new OfficeTray(
 
 // 바탕화면 비서 캐릭터 (맥, 설정에서 켠다) — 결재는 앱 화면과 같은 처리 함수 표(handlers.decide)로
 const pet = new PetWindows({
-  snapshot: () => office.snapshot(),
-  decide: (approvalId, allow) => (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow),
-  answerQuestion: (approvalId, answers) => (handlers!.answerQuestion as (id: string, answers: Record<string, string>) => boolean)(approvalId, answers),
-  approveAlways: (approvalId) => (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId),
-  interrupt: (staffId) => (handlers!.interrupt as (id: string) => Promise<void>)(staffId),
-  openApp: (target) => showWindow(target.kind === 'secretary' ? SECRETARY_PAGE_FOCUS : target.kind === 'staff' ? target.staffId : undefined),
+  // 다른 PC 화면을 보는 동안은 그 PC의 스냅샷·결재·질문으로 (petSource) — 캐릭터 켜기·크기 같은 설정은 늘 이 PC 것
+  snapshot: () => petSource.snapshot(),
+  // 막힌 결재의 허락(BlockedError·원격 422 blocked)은 던져진 채 petDecide로 간다 — 거기서 'blocked'+까닭으로 바뀌고 결재는 대기로 남는다
+  decide: (approvalId, allow) => (petSource.isRemote() ? (petSource.call('decide', [approvalId, allow]) as Promise<boolean>) : (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow)),
+  answerQuestion: (approvalId, answers) => (petSource.isRemote() ? (petSource.call('answerQuestion', [approvalId, answers]) as Promise<boolean>) : (handlers!.answerQuestion as (id: string, answers: Record<string, string>) => boolean)(approvalId, answers)),
+  approveAlways: (approvalId) => (petSource.isRemote() ? (petSource.call('approveAlways', [approvalId]) as Promise<boolean>) : (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId)),
+  interrupt: (staffId) => (petSource.isRemote() ? (petSource.call('interrupt', [staffId]) as Promise<void>) : (handlers!.interrupt as (id: string) => Promise<void>)(staffId)),
+  // 다른 PC를 보는 중이면 그 PC 창을 앞으로 (이 PC 창이 겹쳐 뜨지 않게)
+  openApp: (target) => (petSource.isRemote() && workspaces?.showCurrent() ? undefined : showWindow(petOpenFocus(target))),
   setOn: (isOn) => office.updateSettings({ isDeskPetOn: isOn }),
   load: (w, view) => {
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) void w.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}?view=${view}`)
     else void w.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`), { query: { view } })
   },
   preloadPath: path.join(__dirname, 'petPreload.cjs'),
-  background: () => windowColors().background,
 })
 
-/** 스냅샷처럼 앱 창과 비서 창이 함께 받는 이벤트 */
+const petSource = createPetSource({
+  target: () => workspaces?.current() ?? 'self',
+  localSnapshot: () => office.snapshot(),
+  call: (workspaceId, method, args) => workspaces!.callRemote(workspaceId, method, args),
+  sendToPet: (channel, payload) => {
+    for (const w of pet.windows()) if (!w.isDestroyed()) w.webContents.send(channel, payload)
+  },
+})
+
+/** 스냅샷처럼 앱 창과 비서 창이 함께 받는 이벤트 (비서 창은 다른 PC를 보는 동안 이 PC 것을 받지 않는다) */
 function broadcast(channel: string, payload: unknown) {
-  for (const w of [win, ...pet.windows()]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
+  for (const w of [win, ...(petSource.isRemote() ? [] : pet.windows())]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
 }
 
-/** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다 */
-function syncNativeTheme(mode: UiMode) {
-  if (nativeTheme.themeSource !== mode) nativeTheme.themeSource = mode
+/** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다.
+ *  shared/uiTheme.ts DARK_COLORS_READY(2026-12-04부터 true)를 거친다 — 켜져 있으면 저장된 모드 그대로(system·light·dark), 끄면 늘 라이트.
+ *  창 바탕·윈도우 제목 표시줄 색은 nativeTheme 'updated' 때 paintWindowChrome이 WINDOW_BG로 다시 칠한다 */
+let paintedSkin: UiSkin | null = null
+function syncNativeTheme(mode: UiMode, skin: UiSkin) {
+  const source = effectiveMode(mode)
+  if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source
+  // 화면 테마만 바꿨을 때는 nativeTheme 'updated'가 안 오니 창 색을 직접 다시 칠한다
+  if (paintedSkin !== null && paintedSkin !== skin) paintWindowChrome()
+  paintedSkin = skin
 }
 
-/** 지금 색 테마 — 창 배경색이 테마마다 다를 수 있다 (레트로) */
-let windowTheme: UiThemeId = DEFAULT_UI_THEME
-
-function syncWindowTheme(theme: UiThemeId) {
-  if (windowTheme === theme) return
-  windowTheme = theme
-  paintWindowChrome()
-}
-
-/** 지금 모드·테마의 창 배경색 (첫 페인트 전·크기 바꿀 때 보이는 색) */
-const windowColors = () => windowBg(windowTheme, nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
+/** 지금 모드의 창 배경색 (첫 페인트 전·크기 바꿀 때 보이는 색) */
+const windowColors = () => WINDOW_BG[office.snapshot().settings.uiSkin][nativeTheme.shouldUseDarkColors ? 'dark' : 'light']
 
 function paintWindowChrome() {
-  pet.repaint()
   if (!win) return
   const c = windowColors()
   win.setBackgroundColor(c.background)
@@ -269,8 +324,8 @@ function createWindow(isHidden = false) {
     minHeight: 680,
     title: 'AI Office',
     show: !isHidden,
-    // 맥은 신호등만 남기고, 윈도우는 오른쪽 위 창 버튼을 상단 바(App.tsx header h-[44px], 테마 간격과 무관한 고정값) 위에 겹쳐 그린다 (색은 지금 모드·테마의 --background, shared/uiTheme.ts windowBg)
-    ...(IS_WINDOWS ? { titleBarStyle: 'hidden', titleBarOverlay: { color: windowColors().background, symbolColor: windowColors().symbol, height: 44 } } : { titleBarStyle: 'hiddenInset' }),
+    // 맥은 신호등만 남기고(창 맨 위 44px 줄 가운데), 윈도우는 오른쪽 위 창 버튼을 맨 위 줄(App.tsx h-11, 테마 간격과 무관한 고정값) 위에 겹쳐 그린다 (색은 지금 모드의 --background, shared/uiTheme.ts WINDOW_BG)
+    ...(IS_WINDOWS ? { titleBarStyle: 'hidden', titleBarOverlay: { color: windowColors().background, symbolColor: windowColors().symbol, height: 44 } } : { titleBarStyle: 'hiddenInset', trafficLightPosition: MAC_TRAFFIC_LIGHTS }),
     backgroundColor: windowColors().background,
     // 다른 창에 가려져도 사무실 애니메이션·상태 갱신이 멈추지 않게 한다
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false },
@@ -279,6 +334,16 @@ function createWindow(isHidden = false) {
   else win.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`))
   // 화면 안 외부 링크(설치 안내·직원 메시지 속 주소 등)는 기본 브라우저로 연다
   openLinksInBrowser(win.webContents)
+  // 화면이 사라지거나 새로 불러와지면 안내 창도 없다 — 화면 보기 요청을 다시 네이티브 상자로 묻는다 (끝내는 중에는 상자를 띄우지 않는다)
+  // did-start-loading은 화면 안 iframe(결과물 미리보기)에도 와서, 이 창 자체를 다시 부를 때만 오는 이동 이벤트로 본다
+  const releaseViewAsk = () => {
+    if (!isQuitting) viewAsk.hold(false)
+  }
+  win.webContents.on('did-start-navigation', (e) => {
+    if (e.isMainFrame && !e.isSameDocument) releaseViewAsk()
+  })
+  win.webContents.on('render-process-gone', releaseViewAsk)
+  win.webContents.on('destroyed', releaseViewAsk)
   win.on('closed', () => {
     win = null
     // 원격 창만 남아 앱이 안 꺼지거나 Dock으로 다시 열 창이 꼬이지 않게 함께 닫는다
@@ -297,14 +362,17 @@ function createWindow(isHidden = false) {
 }
 
 /** 이 PC의 창(앱 창·바탕화면 비서 창)이 보낸 IPC인지 — 원격 창(다른 PC 화면)이 이 PC 사무실을 움직이지 못하게 한다 */
-const isLocalSender = (sender: Electron.WebContents) => sender === win?.webContents || pet.windows().some((w) => w.webContents === sender)
+const isPetSender = (sender: Electron.WebContents) => pet.windows().some((w) => w.webContents === sender)
+const isLocalSender = (sender: Electron.WebContents) => sender === win?.webContents || isPetSender(sender)
 
 /** renderer가 부르는 사무실 API — 채널 이름 = office:<메서드>. 이 PC 창이 보낸 것만 처리한다 */
 function registerIpc() {
-  handlers = createOfficeHandlers(office, remoteApi, () => secretary!, peerApi)
+  handlers = createOfficeHandlers(office, remoteApi, () => secretary!, peerApi, viewAsk)
   for (const [name, fn] of Object.entries(handlers))
     ipcMain.handle(`office:${name}`, (e, ...args) => {
       if (!isLocalSender(e.sender)) throw new Error('not_local_window')
+      // 바탕화면 비서 창은 다른 PC를 보는 동안 그 PC에 묻고 시킨다 (앱 창은 늘 이 PC 것 — 원격 창이 따로 있다)
+      if (isPetSender(e.sender) && petSource.isRemote()) return petSource.call(name, args)
       return (fn as (...a: unknown[]) => unknown)(...args)
     })
   // 화면을 다시 불러오면 지난 window:shown을 모른다 — 시작할 때 지금 값을 묻는다
@@ -320,13 +388,12 @@ function registerIpc() {
   })
 
   office.on('snapshot', (s) => {
-    // 다크 전용 테마(레트로)면 창·기본 부품도 다크로
-    syncNativeTheme(themeMode(s.settings.uiTheme, s.settings.uiMode))
-    syncWindowTheme(s.settings.uiTheme)
+    syncNativeTheme(s.settings.uiMode, s.settings.uiSkin)
     syncLoginItem(s.settings.launchAtLogin)
     broadcast('office:onSnapshot', s)
     tray.update(s)
     pet.update(s)
+    keepAwake.sync(s.settings.isKeepAwakeOn === true, remote?.status() ?? null)
     remote?.publish('snapshot', s)
   })
   // 휴대폰(원격 v2 이벤트 스트림)에도 PC 화면이 받는 이벤트를 그대로 보낸다
@@ -340,6 +407,7 @@ function registerIpc() {
   office.on('approvalRecord', (r) => win?.webContents.send('office:onApprovalRecord', r))
   // 바탕화면 비서 창도 단체방 글을 받는다 (앱에서 보낸 글·직원의 중간 글을 펼침 창이 곧바로 다시 읽게)
   const sendChatToPet = (m: unknown) => {
+    if (petSource.isRemote()) return
     for (const w of pet.windows()) w.webContents.send('office:onChat', m)
   }
   office.on('chat', (m) => {
@@ -353,10 +421,16 @@ function registerIpc() {
     sendChatToPet(m)
   })
   office.on('galleryChanged', () => win?.webContents.send('office:onGalleryChanged'))
-  office.on('notify', ({ title, body, staffId }) => {
+  // 메모: 본문 없이 '노트 n이 바뀜'만 PC 화면과 휴대폰에 (9-6)
+  office.on('memoChanged', (e) => {
+    win?.webContents.send('office:onMemoChanged', e)
+    remote?.publish('memoChanged', e)
+  })
+  office.on('notify', ({ title, body, staffId, taskId }) => {
     const n = new Notification({ title, body })
     n.on('click', () => {
-      showWindow(staffId)
+      // 업무가 실린 알림("계획은 그대로예요")은 그 업무의 계획 카드를 연다
+      showWindow(taskId ? PLAN_FOCUS_PREFIX + taskId : staffId)
       if (staffId) remote?.publish('focus', staffId)
     })
     n.show()
@@ -373,6 +447,12 @@ app.whenReady().then(async () => {
   // 개발 실행 때도 Dock에 앱 아이콘을 보여 준다 (설치본은 번들 아이콘을 쓴다)
   if (!app.isPackaged) app.dock?.setIcon(path.join(app.getAppPath(), 'build', 'icon.png'))
   openDb()
+  try {
+    sweepImportTmp(os.tmpdir(), Date.now()) // 앱이 꺼진 사이 남은 능력 가져오기 임시 폴더 정리
+  } catch {
+    /* 정리 실패는 시작을 막지 않는다 */
+  }
+  migrateCustomMcpSecrets() // 평문으로 저장된 연결 도구 접속 키를 암호화로 옮김 (되풀이해도 안전)
   // 다른 PC 직원 빌려주기·데려오기(1.3.1까지)의 옛 데이터 — 사무실이 직원·랩을 읽기 전에, 연결을 시작하기 전에
   const retired = cleanupLegacyPeer(app.getPath('userData'))
   for (const e of retired.errors) errorLog.record('main', `legacy peer cleanup ${e}`)
@@ -386,6 +466,7 @@ app.whenReady().then(async () => {
   serveArtifacts()
   secretary = new Secretary(office, () => handlers!)
   office.secretaryState = () => secretary?.state()
+  office.suggestState = (snap) => secretary?.suggestions(snap)
   office.answerWhileAway = (staff, questions) => secretary!.answerWhileAway(staff, questions)
   createPeer()
   remote = createRemote()
@@ -406,7 +487,11 @@ app.whenReady().then(async () => {
     preloadPath: path.join(__dirname, 'remotePreload.cjs'),
     background: () => windowColors().background,
     isWindows: IS_WINDOWS,
+    onCurrent: () => petSource.onSwitch(),
+    tap: (workspaceId, msg) => petSource.onMessage(workspaceId, msg),
   })
+  // 첫 직원 세션보다 먼저 — 세션을 열 때 브라우저 도구가 붙을 주소를 정한다
+  phoneBrowser = registerBrowserView(office, () => win, (states) => remote?.publish('browserState', states))
   office.start()
   void remote.init()
   peerManager?.start()
@@ -417,8 +502,7 @@ app.whenReady().then(async () => {
   registerSceneExport(() => win)
   // 로그인으로 켜졌으면 창을 띄우지 않는다 — 윈도우는 트레이를 끈 경우 보일 곳이 없어 띄운다
   const isHidden = startedHidden() && (process.platform === 'darwin' || office.snapshot().settings.isTrayOn)
-  windowTheme = office.snapshot().settings.uiTheme
-  syncNativeTheme(themeMode(windowTheme, office.snapshot().settings.uiMode))
+  syncNativeTheme(office.snapshot().settings.uiMode, office.snapshot().settings.uiSkin)
   // 기기 모드가 바뀌거나 themeSource를 바꾸면 창 배경·제목 표시줄 색도 바꾼다
   nativeTheme.on('updated', paintWindowChrome)
   createWindow(isHidden)
@@ -442,6 +526,7 @@ app.on('before-quit', (e) => {
   secretary?.stop()
   updates?.stop()
   office.stop()
+  office.browserLive?.dispose()
   peerManager?.dispose()
   stopLocalMcp()
   if (!remote) return
@@ -450,7 +535,10 @@ app.on('before-quit', (e) => {
   void remote.shutdown().finally(() => app.quit())
 })
 // 모든 정리(원격 닫기 포함)가 끝나고 앱이 꺼지기 직전에 DB 연결을 닫는다
-app.on('will-quit', closeDb)
+app.on('will-quit', () => {
+  keepAwake.dispose()
+  closeDb()
+})
 // 맥은 창을 닫아도 Dock에 남고, 윈도우는 트레이를 켜 두었으면 트레이에 남아 결재 알림을 계속 받는다
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' && !office.snapshot().settings.isTrayOn) app.quit()

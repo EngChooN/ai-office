@@ -4,6 +4,9 @@
 export const MANUAL_NAME_RE = /^[a-z0-9][a-z0-9-]{1,62}$/
 export const isValidManualName = (name: string) => MANUAL_NAME_RE.test(name)
 
+/** 영문(ASCII) 밖 글자(한글·일본어·중국어·악센트 등)가 섞였는지 — 편집 창 파일 이름 칸 안내용. 이런 이름은 저장할 때 slugFromTitle로 자동 이름이 된다 */
+export const hasNonLatin = (name: string) => /[^\x00-\x7f]/.test(name)
+
 /** SKILL.md frontmatter에서 표시 이름을 담는 키 — Claude Code·Codex가 이 키를 문제 삼으면 여기만 바꾼다 */
 export const TITLE_KEY = 'title'
 export const TITLE_MAX = 100

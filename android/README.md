@@ -30,6 +30,7 @@ SHA-256: 0d0c4c7953462e5850b9d0c4a5281dbab25db806a062cfc5e602f52e10818f76
 PC 화면 모바일 빌드가 있으면 먼저 만듭니다(없으면 기존 네이티브 화면만 들어갑니다).
 ```bash
 (cd app && npm run build:mobile)   # → app/dist-mobile/ — 안드로이드 빌드가 assets/web/ 으로 복사
+# 메모 쓰기를 켠 시험용: (cd app && MEMO_PHONE_WRITE=1 npm run build:mobile) — 내보내는 앱에는 쓰지 않는다. 정식으로 켤 때는 app/src/renderer/features/memo/phoneMemo.ts의 IS_PHONE_WRITE_READY
 cd android
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export CLAUDE_OFFICE_STORE_PASSWORD="$(security find-generic-password -a claude-office-release -s claude-office-android-signing -w)"

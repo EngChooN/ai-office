@@ -1,71 +1,98 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import {
+  BriefcaseIcon,
+  CalendarDaysIcon,
+  CameraIcon,
+  ChevronRightIcon,
+  FlagIcon,
+  GlobeIcon,
+  HeartIcon,
+  InfoIcon,
+  LeafIcon,
+  ListChecksIcon,
+  MessageSquareTextIcon,
+  MoonIcon,
+  NewspaperIcon,
+  PaletteIcon,
+  PanelTopIcon,
+  PowerIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  SunIcon,
+  SunMoonIcon,
+  TerminalIcon,
+  UserRoundIcon,
+  WrenchIcon,
+  ZapIcon,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Page } from '@/components/ui/page'
+import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
-import { HAS_DESK_PET, IS_WINDOWS, osText, trayPlace } from '@/lib/platform'
+import { hasDeskPet, isWindows, trayPlace } from '@/lib/platform'
+import { notifiableVersion, updateActions, useUpdateStore } from '@/lib/update'
 import { PcOnlyState } from '@/components/pc-only-state'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import { ConnectSection } from './connect/ConnectSection'
-import { SECTION_ID } from './settingsSections'
+import { ConnectCards } from './connect/ConnectSection'
+import { FOLD_SECTIONS, SECTION_ID, SIMPLE_SECTIONS, simpleHiddenRows } from './settingsSections'
+import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
-import { PROVIDER_SECTION_ID, ProviderSection } from './ProviderCards'
-import { COMPANY_LEVELS, type DayNight, type HooksStatus, type Settings, type ThemeId } from '@shared/types'
-import { DARK_ONLY_THEMES, DEFAULT_UI_THEME, swatchBackground, UI_THEME_GROUPS, type UiMode } from '@shared/uiTheme'
-import { CheckIcon } from 'lucide-react'
+import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
+import { COMPANY_LEVELS, type HooksStatus, type RemoteStatus } from '@shared/types'
+import { claudeModelLabel } from '@shared/modelNames'
+import type { UiMode } from '@shared/uiTheme'
+import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
 import { moreTourCount } from './CoachTour'
 import { showToast } from '@/lib/toast'
-import { ChristmasThemePreview } from './ChristmasThemePreview'
-import { RetroThemePreview } from './RetroThemePreview'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
-import { ApprovalRulesList, AutoApproveSection } from './AutoApprove'
-import { UpdateSection } from './AppUpdate'
-import { updateActions } from '@/lib/update'
+import { AUTO_APPROVE_SECTION_ID, ApprovalRulesList, AutoApproveSection } from './AutoApprove'
+import { AppVersionRow } from './AppUpdate'
+import { DemoDaySettings } from './results/DemoDaySettings'
+import { FeedbackButton } from './FeedbackButton'
+import { DonateButton } from './DonateButton'
+import { CompanySection } from './CompanySection'
+import { FoldProvider, FoldRow, Hint, More, SavedProvider, SavedStatus, SetFoot, SetGroup, SetRow, SwitchRow, useMarkSaved, useSaveSetting, type RowIconDef } from './settingsKit'
+import { APP_VERSION } from '@/lib/changelog'
 import { LANG_NAMES, LANGS, t, type LangSetting, type TKey } from '@shared/i18n'
 
-const THEMES: { value: ThemeId; labelKey: TKey; swatch: string[] }[] = [
-  { value: 'wood', labelKey: 'settingsPage.theme.wood', swatch: ['#e8e8ee', '#d8b48a', '#a9b4cc'] },
-  { value: 'mint', labelKey: 'settingsPage.theme.mint', swatch: ['#e2f0ec', '#cfb894', '#9cc4bc'] },
-  { value: 'pastel', labelKey: 'settingsPage.theme.pastel', swatch: ['#f4ecf2', '#e8c8a8', '#c8b8dc'] },
-  { value: 'night', labelKey: 'settingsPage.theme.night', swatch: ['#3a3e52', '#6a5240', '#4a4a6a'] },
-]
-const DAY_NIGHT: { value: DayNight; labelKey: TKey }[] = [
-  { value: 'auto', labelKey: 'settingsPage.dayNight.auto' },
-  { value: 'day', labelKey: 'settingsPage.dayNight.day' },
-  { value: 'evening', labelKey: 'settingsPage.dayNight.evening' },
-  { value: 'night', labelKey: 'settingsPage.dayNight.night' },
-  { value: 'off', labelKey: 'settingsPage.dayNight.off' },
-]
-const MAX_PLANTS = 6
+// 설정 (E안 '간단히 | 모두 보기', 대표 결정 12-06 — docs/design-refresh/renewal/settings/mockup-e.html, dev-reference §40).
+// 위: 제목 '설정' + 머리 버튼(업데이트 소식 · 간단히|모두 보기) → '지금 상태' 한 줄 → 한 열 목록(분류는 묶음 제목만).
+// 처음엔 '간단히'(꼭 필요한 10개 안팎), '모두 보기'엔 모든 설정이 한 번씩. 고른 보기는 기억한다.
+// 상세가 긴 칸(자동 승인·연결 방식·바탕화면 비서 등)은 '›' 접는 줄 아래에 펼친다. 바꾸면 그 줄에 "✓ 저장했어요 · 14:20".
+
 const UI_MODES: { value: UiMode; labelKey: TKey }[] = [
   { value: 'system', labelKey: 'settingsPage.uiMode.system' },
   { value: 'light', labelKey: 'settingsPage.uiMode.light' },
   { value: 'dark', labelKey: 'settingsPage.uiMode.dark' },
 ]
 
-type Category = 'general' | 'ai' | 'office' | 'connect'
-const CATEGORIES: { id: Category; labelKey: TKey }[] = [
-  { id: 'general', labelKey: 'settingsPage.cat.general' },
-  { id: 'ai', labelKey: 'settingsPage.cat.ai' },
-  { id: 'office', labelKey: 'settingsPage.cat.office' },
-  { id: 'connect', labelKey: 'settingsPage.cat.connect' },
-]
-/** 바로가기로 여는 섹션 → 그 섹션이 있는 분류 (섹션을 다른 분류로 옮기면 여기도 같이) */
-const SECTION_CATEGORY: Record<string, Category> = {
-  [PROVIDER_SECTION_ID]: 'ai',
-  [SECTION_ID.workMode]: 'general',
-  [SECTION_ID.tray]: 'general',
-  [SECTION_ID.workHours]: 'ai',
-  [SECTION_ID.deskPet]: 'office',
-  [SECTION_ID.remote]: 'connect',
-  [SECTION_ID.hooks]: 'connect',
+/** 줄 앞 색 아이콘 (시안 E .c-* 색) */
+const BLUE = '#3478F6'
+const INDIGO = '#5E5CE6'
+const GRAY = '#8E8E93'
+const GREEN = '#30B158'
+const ORANGE = '#FF9500'
+const TEAL = '#30A9C9'
+const PINK = '#F2577A'
+const PURPLE = '#AF52DE'
+const DARK = '#3A3A3C'
+const ic = (Icon: RowIconDef['Icon'], color: string): RowIconDef => ({ Icon, color })
+
+type SettingsView = 'simple' | 'all'
+const VIEW_KEY = 'ai-office.settingsView'
+const readView = (): SettingsView => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'all' ? 'all' : 'simple'
+  } catch {
+    return 'simple'
+  }
 }
 
-/** 다른 화면에서 설정의 특정 섹션을 열 때 — 분류를 바꾼 뒤 그 섹션으로 스크롤한다 (설정 화면이 열려 있지 않으면 다음에 열릴 때) */
+/** 다른 화면에서 설정의 특정 칸을 열 때 — '간단히'에 없는 칸이면 '모두 보기'로 바꾸고, 접는 줄이면 펼친 뒤 스크롤한다 (설정 화면이 열려 있지 않으면 다음에 열릴 때) */
 let pendingSection: string | null = null
 const sectionListeners = new Set<() => void>()
 export function requestSettingsSection(id: string) {
@@ -76,35 +103,13 @@ export function requestSettingsSection(id: string) {
 /** 개발 서버(http://localhost)로 띄운 개발 빌드인지 — 설치본은 file://로 열린다 */
 const IS_DEV_BUILD = window.location.protocol === 'http:'
 
-/** 개발용: 사무실을 다른 레벨로 그려 본다. 회사 경험치·자금은 그대로다 */
-function LevelPreview() {
+const IX_PREVIEWS = ['handoff', 'review', 'help', 'celebrate', 'chat', 'coffee', 'wave'] as const
+
+/** 개발용: 사무실을 다른 레벨로 그려 보기 · 직원 상호작용 7종 실행 (회사 경험치·업무에는 영향 없음) */
+function DevPreviewRows() {
   const company = useOffice((s) => s.company)
   const previewLevel = useOffice((s) => s.previewLevel)
   const setPreviewLevel = useOffice((s) => s.setPreviewLevel)
-  return (
-    <Section title={t('settingsPage.levelPreview.title')} description={t('settingsPage.levelPreview.desc', { level: company.level })}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {/* 20단계라 버튼 대신 선택 상자 */}
-        <NativeSelect value={previewLevel ?? ''} onChange={(e) => setPreviewLevel(e.target.value ? Number(e.target.value) : null)} className="h-8 text-xs" aria-label={t('settingsPage.levelPreview.label')}>
-          <option value="">{t('settingsPage.levelPreview.real', { level: company.level })}</option>
-          {COMPANY_LEVELS.map((l, i) => (
-            <option key={l.title} value={i + 1}>
-              {t('settingsPage.levelPreview.option', { level: i + 1, title: l.title, floors: officeOf(i + 1).floors })}
-            </option>
-          ))}
-        </NativeSelect>
-        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setPreviewLevel(null)} disabled={previewLevel === null}>
-          {t('settingsPage.levelPreview.reset')}
-        </Button>
-      </div>
-    </Section>
-  )
-}
-
-const IX_PREVIEWS = ['handoff', 'review', 'help', 'celebrate', 'chat', 'coffee', 'wave'] as const
-
-/** 개발용: 직원 상호작용 7종을 지도에서 바로 실행해 본다 (쿨다운 무시, 업무·저장에는 영향 없음) */
-function InteractionPreview() {
   const setView = useOffice((s) => s.setView)
   const [isMissing, setMissing] = useState(false)
   const run = (kind: (typeof IX_PREVIEWS)[number]) => {
@@ -119,423 +124,691 @@ function InteractionPreview() {
     )
   }
   return (
-    <Section title={t('settingsPage.ixPreview.title')} description={t('settingsPage.ixPreview.desc')}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {IX_PREVIEWS.map((kind) => (
-          <Button key={kind} size="sm" variant="outline" className="h-8 text-xs" onClick={() => run(kind)}>
-            {t(`settingsPage.ixPreview.${kind}`)}
-          </Button>
-        ))}
-      </div>
-      {isMissing && <p className="text-muted-foreground text-xs">{t('settingsPage.ixPreview.missing')}</p>}
-    </Section>
+    <>
+      <SetRow icon={ic(WrenchIcon, DARK)} label={t('v3set.e.levelPreview.label')} desc={t('settingsPage.levelPreview.desc', { level: company.level })}>
+        {/* 20단계라 버튼 대신 선택 상자 */}
+        <NativeSelect value={previewLevel ?? ''} onChange={(e) => setPreviewLevel(e.target.value ? Number(e.target.value) : null)} aria-label={t('settingsPage.levelPreview.label')}>
+          <option value="">{t('settingsPage.levelPreview.real', { level: company.level })}</option>
+          {COMPANY_LEVELS.map((l, i) => (
+            <option key={l.title} value={i + 1}>
+              {t('settingsPage.levelPreview.option', { level: i + 1, title: l.title, floors: officeOf(i + 1).floors })}
+            </option>
+          ))}
+        </NativeSelect>
+        <Button size="sm" variant="outline" onClick={() => setPreviewLevel(null)} disabled={previewLevel === null}>
+          {t('settingsPage.levelPreview.reset')}
+        </Button>
+      </SetRow>
+      <SetRow
+        icon={ic(WrenchIcon, DARK)}
+        label={t('v3set.e.ixPreview.label')}
+        desc={t('settingsPage.ixPreview.desc')}
+        after={
+          <div className="flex flex-wrap gap-2">
+            {IX_PREVIEWS.map((kind) => (
+              <Button key={kind} size="sm" variant="outline" onClick={() => run(kind)}>
+                {t(`settingsPage.ixPreview.${kind}`)}
+              </Button>
+            ))}
+            {isMissing && <Hint className="basis-full">{t('settingsPage.ixPreview.missing')}</Hint>}
+          </div>
+        }
+      />
+    </>
   )
 }
 
-function Section({ id, title, description, detail, children }: { id?: string; title: string; description?: string; detail?: string; children: React.ReactNode }) {
+// ── 화면 ──
+
+function LanguageRow() {
+  const language = useOffice((s) => s.settings.language)
+  const save = useSaveSetting()
   return (
-    <section id={id} className="bg-card flex max-w-3xl scroll-mt-4 flex-col gap-3 rounded-xl border p-4">
-      <div>
-        <h2 className="font-semibold">{title}</h2>
-        {description && <p className="text-muted-foreground text-xs">{description}</p>}
-        {detail && (
-          <details className="text-muted-foreground mt-1 text-[11px]">
-            <summary className="cursor-pointer">{t('settingsPage.detailTitle')}</summary>
-            <p className="mt-1">{detail}</p>
-          </details>
-        )}
-      </div>
-      {children}
-    </section>
+    <SetRow id={SECTION_ID.language} rowKey="language" icon={ic(GlobeIcon, BLUE)} label={t('settings.language.title')} desc={t('v3set.e.language.desc')}>
+      <NativeSelect value={language} onChange={(e) => save('language', { language: e.target.value as LangSetting })} aria-label={t('settings.language.label')}>
+        <option value="auto">{t('settings.language.auto')}</option>
+        {LANGS.map((l) => (
+          <option key={l} value={l}>
+            {LANG_NAMES[l]}
+          </option>
+        ))}
+      </NativeSelect>
+    </SetRow>
   )
 }
 
-/** 설정·꾸미기: 왼쪽 분류(일반·AI·업무·사무실·연결) → 오른쪽엔 고른 분류의 항목만 */
-export function SettingsPage() {
+function UiModeRow() {
+  const uiMode = useOffice((s) => s.settings.uiMode)
+  const save = useSaveSetting()
+  // 화면 모드는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts)
+  return (
+    <SetRow id={SECTION_ID.uiMode} rowKey="uiMode" icon={ic(MoonIcon, INDIGO)} label={t('settingsPage.uiMode.title')} desc={IS_REMOTE_SCREEN ? t('settingsPage.uiMode.sharedWithPc') : t('v3set.e.uiMode.desc')}>
+      <Segmented aria-label={t('settingsPage.uiMode.title')} value={uiMode} onValueChange={(v) => save('uiMode', { uiMode: v })} options={UI_MODES.map((m) => ({ value: m.value, label: t(m.labelKey) }))} />
+    </SetRow>
+  )
+}
+
+/** 투명도 줄이기 — 유리(리퀴드 글래스)·흐림을 빼고 평면 단색으로 (114절, 12-11 대표 지시 — 도트 게임 테마 줄 자리).
+ *  화면 겉모양이라 이 기기(PC·휴대폰 따로)에만 저장한다(lib/uiTheme). 기기 설정의 투명도 줄이기·대비 높이기가 켜져 있으면 이 스위치와 상관없이 단색 */
+function ReduceTransparencyRow() {
+  const isOn = useReduceTransparency()
+  const markSaved = useMarkSaved()
+  return (
+    <SwitchRow
+      id={SECTION_ID.transparency}
+      rowKey="reduceTransparency"
+      icon={ic(PaletteIcon, INDIGO)}
+      label={t('settingsPage.reduceTransparency.title')}
+      desc={t('settingsPage.reduceTransparency.desc')}
+      checked={isOn}
+      onChange={(v) => void markSaved('reduceTransparency', async () => setReduceTransparency(v))}
+    />
+  )
+}
+
+function WorkModeRow() {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  const save = useSaveSetting()
+  return <SwitchRow id={SECTION_ID.workMode} rowKey="isWorkMode" icon={ic(BriefcaseIcon, GRAY)} label={t('settingsPage.workMode.title')} desc={t('v3set.e.workMode.desc')} checked={isWorkMode} onChange={(v) => save('isWorkMode', { isWorkMode: v })} />
+}
+
+const screenRows = (
+  <>
+    <LanguageRow />
+    <UiModeRow />
+    <ReduceTransparencyRow />
+    <WorkModeRow />
+  </>
+)
+
+// ── AI ──
+
+function ProvidersFold() {
+  return (
+    <FoldRow id={PROVIDER_SECTION_ID} icon={ic(SparklesIcon, DARK)} label={t('provider.section.title')} desc={t('v3set.e.ai.desc')} value={<ProviderBadges />}>
+      <ProviderAccountRows />
+    </FoldRow>
+  )
+}
+
+function ReportStyleRow() {
+  const reportStyle = useOffice((s) => s.settings.reportStyle)
+  const save = useSaveSetting()
+  return (
+    <SetRow id={SECTION_ID.reportStyle} rowKey="reportStyle" icon={ic(MessageSquareTextIcon, TEAL)} label={t('settingsPage.reportStyle.title')} desc={t('v3set.e.reportStyle.desc')}>
+      <Segmented
+        aria-label={t('settingsPage.reportStyle.title')}
+        value={reportStyle ?? 'easy'}
+        onValueChange={(v) => save('reportStyle', { reportStyle: v })}
+        options={[
+          { value: 'easy', label: t('v3set.reportStyle.easy') },
+          { value: 'expert', label: t('v3set.reportStyle.expert') },
+        ]}
+      />
+    </SetRow>
+  )
+}
+
+/** 완전 자율: 지금 값(꺼짐·켜짐) + › 상세(켜기·끄기·자세히) */
+function AutoApproveFold() {
+  const auto = useOffice((s) => s.autoApprove)
+  const { isActive } = auto
+  const value = isActive ? t('v3set.e.auto.full') : t('v3set.e.auto.off')
+  return (
+    <FoldRow id={AUTO_APPROVE_SECTION_ID} icon={ic(ShieldCheckIcon, ORANGE)} label={t('v3set.card.auto')} desc={t('v3set.e.auto.desc')} value={value}>
+      <div className="px-4 py-3">
+        <Hint className="mb-2">{t('v3set.card.autoDesc')}</Hint>
+        <AutoApproveSection />
+      </div>
+    </FoldRow>
+  )
+}
+
+function SecretaryRows() {
   const settings = useOffice((s) => s.settings)
+  const save = useSaveSetting()
+  return (
+    <>
+      <SwitchRow
+        id={SECTION_ID.secretary}
+        rowKey="isSecretaryBriefOn"
+        icon={ic(SunIcon, ORANGE)}
+        label={t('settingsPage.secretaryBrief.title')}
+        desc={t('v3set.e.brief.desc')}
+        checked={settings.isSecretaryBriefOn}
+        onChange={(v) => save('isSecretaryBriefOn', { isSecretaryBriefOn: v })}
+        after={<More><p>{t('settingsPage.secretaryBrief.desc')}</p></More>}
+      />
+      <SwitchRow rowKey="isSecretaryWebOn" icon={ic(SearchIcon, BLUE)} label={t('v3set.web.label')} desc={t('v3set.e.web.desc')} checked={settings.isSecretaryWebOn} onChange={(v) => save('isSecretaryWebOn', { isSecretaryWebOn: v })} />
+    </>
+  )
+}
+
+// ── 직원 일하는 방식 ──
+
+function ApprovalRulesFold() {
+  return (
+    <FoldRow id={SECTION_ID.approvalRules} icon={ic(ListChecksIcon, ORANGE)} label={t('rule.title')} desc={t('v3set.e.rules.desc')}>
+      <div className="px-4 py-3">
+        <Hint className="mb-2">{t('rule.desc')}</Hint>
+        <ApprovalRulesList />
+      </div>
+    </FoldRow>
+  )
+}
+
+function CaptureRow() {
+  const isStaffCaptureOn = useOffice((s) => s.settings.isStaffCaptureOn)
+  const save = useSaveSetting()
+  const more = <More><p>{t('v3set.capture.desc')}</p></More>
+  // 화면 찍기 허용은 PC에서만 (PC가 휴대폰에서 온 값을 버린다)
+  if (IS_REMOTE_SCREEN)
+    return (
+      <SetRow id={SECTION_ID.capture} icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} after={more}>
+        <PcOnlyState isOn={isStaffCaptureOn} />
+      </SetRow>
+    )
+  return <SwitchRow id={SECTION_ID.capture} rowKey="isStaffCaptureOn" icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} checked={isStaffCaptureOn} onChange={(v) => save('isStaffCaptureOn', { isStaffCaptureOn: v })} after={more} />
+}
+
+function SaverRow() {
+  const claudeInfos = useProviders(false).status?.claude.modelInfos
+  const tokenSaverMode = useOffice((s) => s.settings.tokenSaverMode)
+  const save = useSaveSetting()
+  return (
+    <SwitchRow
+      id={SECTION_ID.saver}
+      rowKey="tokenSaverMode"
+      icon={ic(LeafIcon, GREEN)}
+      label={t('v3set.saver.label')}
+      desc={t('v3set.e.saver.desc')}
+      checked={tokenSaverMode === true}
+      onChange={(v) => save('tokenSaverMode', { tokenSaverMode: v })}
+      after={
+        <More>
+          <p>{t('v3set.saver.desc')}</p>
+          <p>{t('settingsPage.tokenSaver.desc', { model: claudeModelLabel('haiku', claudeInfos) })}</p>
+        </More>
+      }
+    />
+  )
+}
+
+/** 빠른 대화 시작 창의 '파일 고칠 때' 기본값 (휴대폰은 1차에서 빠른 대화가 없다) */
+function QuickApprovalRow() {
+  const quickApproval = useOffice((s) => s.settings.quickApproval)
+  const save = useSaveSetting()
+  if (IS_REMOTE_SCREEN) return null
+  return (
+    <SetRow id={SECTION_ID.quickApproval} rowKey="quickApproval" icon={ic(ZapIcon, BLUE)} label={t('v3set.e.quick.label')} desc={t('quick.settings.desc')}>
+      <QuickApprovalToggle value={quickApproval ?? 'ask'} onChange={(v) => save('quickApproval', { quickApproval: v })} />
+    </SetRow>
+  )
+}
+
+// ── 사무실 (업무 모드에선 묶음째 숨김) ──
+// 사무실 그림에만 쓰이는 설정(낮·밤·근무시간 속 출퇴근·꾸미기)은 사무실 보기의 '사무실 설정'으로 옮겼다 (12-06 대표 지시, dev-reference §40).
+// 화분 개수·사무실 색·직원 수다는 지금 사무실 그림에 효과가 없어 뺐다 (값은 옛 데이터 옮기기용으로 남김)
+
+function OfficeMoveRow() {
+  return (
+    <SetRow icon={ic(SunMoonIcon, INDIGO)} label={t('v3set.e.officeMove.label')} desc={t('v3set.e.officeMove.desc')}>
+      <Button size="sm" variant="secondary" onClick={openOfficeSettings}>
+        {t('v3set.e.officeMove.open')}
+      </Button>
+    </SetRow>
+  )
+}
+
+/** 데모데이는 결과물 화면 기능이라 사무실 묶음에서 '일하는 방식'으로 옮겼다 — 업무 모드에선 결과물 화면처럼 숨긴다 */
+function DemoDayFold() {
+  const demoDay = useOffice((s) => s.settings.demoDay)
+  return (
+    <FoldRow id={SECTION_ID.demoDay} icon={ic(CalendarDaysIcon, ORANGE)} label={t('gallery.demo.title')} desc={t('v3set.e.demo.desc')} value={demoDay.isEnabled ? t('v3set.e.on') : t('v3set.e.off')}>
+      <div className="phone:[&_*]:text-base px-4 py-3">
+        <Hint className="mb-2">{t('v2results.demoSettingsDesc')}</Hint>
+        <DemoDaySettings />
+      </div>
+    </FoldRow>
+  )
+}
+
+/** 슬라이더 (시안 .settings-range): 손잡이 누름 칸 40(PC)·48(폰) + 오른쪽 값 */
+function RangeInput({ min, max, step = 1, value, onChange, label, valueText }: { min: number; max: number; step?: number; value: number; onChange: (v: number) => void; label: string; valueText: string }) {
+  return (
+    <span className="flex w-[260px] max-w-full items-center gap-3">
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} aria-valuetext={valueText} className="accent-primary phone:h-12 h-10 min-w-0 flex-1 cursor-pointer" />
+      <output className="phone:text-base min-w-12 text-right text-sm font-bold tabular-nums">{valueText}</output>
+    </span>
+  )
+}
+
+// ── 이 컴퓨터 (PC 데스크톱 기능이라 휴대폰·원격 화면에선 숨긴다. 로그인 켜기는 설치본만 등록된다) ──
+
+function LoginRow() {
+  const launchAtLogin = useOffice((s) => s.settings.launchAtLogin)
+  const save = useSaveSetting()
+  return <SwitchRow id={SECTION_ID.login} rowKey="launchAtLogin" icon={ic(PowerIcon, GREEN)} label={t('v3set.login.label')} desc={t('v3set.e.login.desc')} checked={launchAtLogin} onChange={(v) => save('launchAtLogin', { launchAtLogin: v })} />
+}
+
+function TrayRow() {
+  const isTrayOn = useOffice((s) => s.settings.isTrayOn)
+  const save = useSaveSetting()
+  return <SwitchRow id={SECTION_ID.tray} rowKey="isTrayOn" icon={ic(PanelTopIcon, GRAY)} label={t('v3set.tray.label', { place: trayPlace() })} desc={t('v3set.e.tray.desc', { place: trayPlace() })} checked={isTrayOn} onChange={(v) => save('isTrayOn', { isTrayOn: v })} />
+}
+
+/** 바탕화면 비서: 켜기 + 미리 보기 + 크기·투명도를 › 상세 한 곳에 */
+function DeskPetFold() {
+  const settings = useOffice((s) => s.settings)
+  const save = useSaveSetting()
+  if (!hasDeskPet()) return null
+  return (
+    <FoldRow id={SECTION_ID.deskPet} icon={ic(UserRoundIcon, PURPLE)} label={t('v3set.pet.label')} desc={t('v3set.e.pet.desc')} value={settings.isDeskPetOn ? t('v3set.e.on') : t('v3set.e.off')}>
+      <SwitchRow
+        rowKey="isDeskPetOn"
+        label={t('v3set.pet.label')}
+        desc={t('v3set.pet.desc')}
+        checked={settings.isDeskPetOn}
+        onChange={(v) => save('isDeskPetOn', { isDeskPetOn: v })}
+        extra={
+          window.officeDeskPet && (
+            <Button size="sm" variant="ghost" onClick={() => void window.officeDeskPet?.summon()} title={t('deskPet.summonHint')}>
+              {t('v3set.pet.preview')}
+            </Button>
+          )
+        }
+      />
+      <SetRow rowKey="deskPetSize" label={t('deskPet.size')} desc={t('deskPet.settingHint')}>
+        <RangeInput min={PET_SIZE_RANGE.min} max={PET_SIZE_RANGE.max} step={PET_SIZE_RANGE.step} value={petSize(settings.deskPetSize)} onChange={(v) => save('deskPetSize', { deskPetSize: v })} label={t('deskPet.size')} valueText={`${petSize(settings.deskPetSize)}px`} />
+      </SetRow>
+      <SetRow rowKey="deskPetOpacity" label={t('deskPet.opacity')}>
+        <RangeInput min={PET_OPACITY_RANGE.min} max={PET_OPACITY_RANGE.max} step={PET_OPACITY_RANGE.step} value={petOpacity(settings.deskPetOpacity)} onChange={(v) => save('deskPetOpacity', { deskPetOpacity: v })} label={t('deskPet.opacity')} valueText={`${petOpacity(settings.deskPetOpacity)}%`} />
+      </SetRow>
+    </FoldRow>
+  )
+}
+
+// ── 연결 › 앱 밖에서 일하는 직원 (이 PC의 다른 프로그램에서 일하는 AI — 다른 PC와는 상관없다) ──
+
+function OutsideStaffRows() {
   const [hooks, setHooks] = useState<HooksStatus | null>(null)
   const [isBusy, setIsBusy] = useState(false)
-  const update = (patch: Partial<Settings>) => void window.office.updateSettings(patch)
+  const markSaved = useMarkSaved()
+  useEffect(() => {
+    void window.office.hooksStatus().then(setHooks)
+  }, [])
+  const toggle = (key: 'hooks' | 'askHook', isOn: boolean) =>
+    void markSaved(key, async () => {
+      setIsBusy(true)
+      try {
+        setHooks(key === 'hooks' ? await window.office.setHooksInstalled(isOn) : await window.office.setAskHookInstalled(isOn))
+      } finally {
+        setIsBusy(false)
+      }
+    })
+  const more = (
+    <More>
+      <p>{t('v3set.e.outsideNote')}</p>
+      <p>{t('settingsPage.hooks.desc')}</p>
+      <p>{t('settingsPage.hooks.detail')}</p>
+      <p>{t('settingsPage.askHook.detail')}</p>
+      {isWindows() && <p>{t('settingsPage.notOnWindows')}</p>}
+    </More>
+  )
+  const notifyIcon = ic(TerminalIcon, DARK)
+  if (IS_REMOTE_SCREEN)
+    return (
+      <>
+        <SetRow id={SECTION_ID.hooks} icon={notifyIcon} label={t('v3set.outside.notify')} desc={t('v3set.e.notify.desc')}>
+          <PcOnlyState isOn={hooks?.installed} />
+        </SetRow>
+        <SetRow icon={notifyIcon} label={t('v3set.outside.ask')} desc={t('v3set.e.ask.desc')} after={more}>
+          <PcOnlyState isOn={hooks?.isAskInstalled} />
+        </SetRow>
+      </>
+    )
+  return (
+    <>
+      <SwitchRow id={SECTION_ID.hooks} rowKey="hooks" icon={notifyIcon} label={t('v3set.outside.notify')} desc={t('v3set.e.notify.desc')} checked={!!hooks?.installed} disabled={!hooks || isBusy} onChange={(v) => toggle('hooks', v)} />
+      <SwitchRow rowKey="askHook" icon={notifyIcon} label={t('v3set.outside.ask')} desc={t('v3set.e.ask.desc')} checked={!!hooks?.isAskInstalled} disabled={!hooks || isBusy} onChange={(v) => toggle('askHook', v)} after={more} />
+    </>
+  )
+}
+
+// ── 앱 정보 ──
+
+/** 처음 안내 다시 보기: 처음 안내 · 나머지 화면 둘러보기 · 연습 · 힌트 (처음 안내·연습은 PC에서만 — 휴대폰·원격 화면은 둘러보기·힌트만) */
+function GuideFold() {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   const requestTour = useOffice((s) => s.requestTour)
   const requestPractice = useOffice((s) => s.requestPractice)
   const hasPractice = useOffice((s) => Boolean(s.tutorial?.hasPractice))
-  const [category, setCategory] = useState<Category>('general')
-  const [scrollTo, setScrollTo] = useState<string | null>(null)
+  const update = (patch: Parameters<typeof window.office.updateSettings>[0]) => void window.office.updateSettings(patch)
+  return (
+    <FoldRow id={SECTION_ID.guide} icon={ic(FlagIcon, BLUE)} label={t('settingsPage.guide.onboarding')} desc={t('v3set.e.guide.desc')}>
+      <SetFoot>
+        {!IS_REMOTE_SCREEN && (
+          <Button variant="outline" size="sm" onClick={() => update({ isOnboarded: false })}>
+            {t('settingsPage.guide.onboarding')}
+          </Button>
+        )}
+        <Button variant="outline" size="sm" onClick={requestTour}>
+          {t('helpMenu.tour', { n: moreTourCount(isWorkMode) })}
+        </Button>
+        {!IS_REMOTE_SCREEN && (
+          <Button variant="outline" size="sm" onClick={requestPractice}>
+            {t('settingsPage.guide.practice')}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            update({ seenHints: [], isHintsOff: false })
+            showToast(t('helpMenu.hintsResetToast'))
+          }}
+        >
+          {t('helpMenu.hintsReset')}
+        </Button>
+        {hasPractice && !IS_REMOTE_SCREEN && (
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => void window.office.tutorialCleanup()}>
+            {t('tutorial.done.cleanup')}
+          </Button>
+        )}
+      </SetFoot>
+    </FoldRow>
+  )
+}
 
-  // 바로가기(requestSettingsSection): 그 섹션의 분류로 바꾸고, 그려진 뒤 스크롤
+/** 의견·후원은 휴대폰·원격 화면에도 (대표 결정 12-06). 원격은 PC 오류 기록을 못 읽어 확인 창 없이 바로 피드백 페이지로 */
+function FeedbackFold() {
+  return (
+    <FoldRow id="settings-feedback" icon={ic(HeartIcon, PINK)} label={t('v3set.e.feedback.label')}>
+      <SetFoot>
+        <span className="phone:text-base contents [&>button]:min-h-10 [&>button]:text-[13px] [&>button]:font-semibold phone:[&>button]:min-h-12 phone:[&>button]:text-base">
+          <FeedbackButton />
+          <DonateButton />
+        </span>
+      </SetFoot>
+    </FoldRow>
+  )
+}
+
+const versionRow = <AppVersionRow id={SECTION_ID.version} icon={ic(InfoIcon, GRAY)} />
+
+// ── 지금 상태 한 줄 ──
+
+/** 휴대폰 연결 켜짐 여부만 가볍게 (연결 묶음의 자세한 상태는 ConnectCards가 따로 읽는다) */
+function useRemoteOn(): boolean | null {
+  const [status, setStatus] = useState<RemoteStatus | null>(null)
+  useEffect(() => {
+    void window.office.remoteStatus().then(setStatus)
+    return window.office.onRemoteStatus(setStatus)
+  }, [])
+  return status ? status.isEnabled : null
+}
+
+function StatusChip({ isOn, label, onClick }: { isOn: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mat-plate focus-ring phone:h-[30px] phone:text-[13px] inline-flex h-[34px] shrink-0 items-center gap-[7px] rounded-full bg-(--surface) pr-2.5 pl-3 text-sm whitespace-nowrap shadow-(--shadow-card) hover:bg-(--fill)"
+    >
+      <i aria-hidden className={cn('size-2 rounded-full', isOn ? 'bg-[#34C759]' : 'bg-[#AEAEB2]')} />
+      {label}
+      <ChevronRightIcon aria-hidden className="phone:hidden size-3.5 text-(--text-3)" />
+    </button>
+  )
+}
+
+/** 맨 위 '지금 상태' (시안 E .status): AI 연결 수 · 자동 승인 · 업무 모드 · 휴대폰 · 버전. 누르면 그 설정으로 */
+function StatusLine({ view, onGo }: { view: SettingsView; onGo: (id: string) => void }) {
+  const { status: providers } = useProviders()
+  const auto = useOffice((s) => s.autoApprove)
+  const isAutoOn = auto.isActive
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  const isRemoteOn = useRemoteOn()
+  const update = useUpdateStore((s) => s.status)
+  const aiN = providers ? PROVIDERS.filter((p) => providers[p].state === 'ready').length : null
+  const newVersion = notifiableVersion(update)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-muted-foreground phone:hidden mr-0.5 text-[13px] font-semibold">{t('v3set.e.status')}</span>
+      <StatusChip isOn={!!aiN} label={aiN === null ? t('v3set.e.st.aiChecking') : aiN > 0 ? t('v3set.e.st.ai', { n: aiN }) : t('v3set.e.st.aiNone')} onClick={() => onGo(PROVIDER_SECTION_ID)} />
+      <StatusChip isOn={isAutoOn} label={isAutoOn ? t('v3set.e.st.autoOn') : t('v3set.e.st.autoOff')} onClick={() => onGo(AUTO_APPROVE_SECTION_ID)} />
+      <StatusChip isOn={isWorkMode} label={isWorkMode ? t('v3set.e.st.workOn') : t('v3set.e.st.workOff')} onClick={() => onGo(SECTION_ID.workMode)} />
+      {isRemoteOn !== null && <StatusChip isOn={isRemoteOn} label={isRemoteOn ? t('v3set.e.st.phoneOn') : t('v3set.e.st.phoneOff')} onClick={() => onGo(view === 'simple' ? SECTION_ID.phone : SECTION_ID.remote)} />}
+      <StatusChip
+        isOn={!!update && update.state !== 'failed'}
+        label={newVersion ? t('v3set.e.st.newVersion', { version: newVersion }) : update?.state === 'upToDate' ? t('v3set.e.st.latest') : t('v3set.e.st.version', { version: update?.current ?? APP_VERSION })}
+        onClick={() => onGo(SECTION_ID.version)}
+      />
+    </div>
+  )
+}
+
+/** 머리 막대 '업데이트 소식' (버튼만 유리 — .page-actions). 새 버전이 있으면 배지 + 안내 창 */
+function UpdatesButton() {
+  const setView = useOffice((s) => s.setView)
+  const newVersion = notifiableVersion(useUpdateStore((s) => s.status))
+  return (
+    <Button
+      variant="outline"
+      data-tour="nav-updates"
+      onClick={() => {
+        setView('updates')
+        // 새 버전이 있으면 안내 창을 다시 연다 (옛 '업데이트 소식' 탭과 같게)
+        if (newVersion) updateActions.openNotice()
+      }}
+    >
+      <NewspaperIcon />
+      {t('nav.updates')}
+      {newVersion && (
+        <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-xs leading-5 font-bold" title={t('update.badge', { version: newVersion })}>
+          {t('update.badgeShort')}
+        </span>
+      )}
+    </Button>
+  )
+}
+
+// ── 두 보기 ──
+
+const HIDDEN_ROW_ICONS: Record<string, RowIconDef> = { [SECTION_ID.approvalRules]: ic(ListChecksIcon, ORANGE), [SECTION_ID.capture]: ic(CameraIcon, PINK), [SECTION_ID.quickApproval]: ic(ZapIcon, BLUE) }
+
+/** '간단히'에서 빠진 설정: 이름·한 줄 설명만 남기고, 누르면 '모두 보기'의 그 칸으로 (C5 — settingsSections SIMPLE_HIDDEN_ROWS) */
+function HiddenSettingsRows() {
+  return simpleHiddenRows(IS_REMOTE_SCREEN).map((r) => (
+    <SetRow key={r.id} icon={HIDDEN_ROW_ICONS[r.id]} label={t(r.label)} desc={t(r.desc)}>
+      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => requestSettingsSection(r.id)}>
+        {t('uxd.settings.hidden.open')}
+        <ChevronRightIcon aria-hidden />
+      </Button>
+    </SetRow>
+  ))
+}
+
+function SimpleList({ onShowAll }: { onShowAll: () => void }) {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  return (
+    <>
+      <SetGroup title={t('v3set.e.group.screen')}>{screenRows}</SetGroup>
+      <SetGroup title={t('v3set.e.group.ai')}>
+        <ProvidersFold />
+        <ReportStyleRow />
+        <AutoApproveFold />
+        <HiddenSettingsRows />
+      </SetGroup>
+      <SetGroup title={IS_REMOTE_SCREEN ? t('v3set.e.group.connect') : t('v3set.e.group.computerPhone')}>
+        {!IS_REMOTE_SCREEN && (
+          <>
+            <LoginRow />
+            <TrayRow />
+          </>
+        )}
+        <ConnectCards part="simple" />
+      </SetGroup>
+      <SetGroup title={t('v3set.e.group.appInfo')}>{versionRow}</SetGroup>
+      <div className="phone:flex-col phone:items-start flex items-center gap-3 rounded-(--r-card) border border-dashed border-(--line-strong,rgba(60,60,67,.25)) px-[18px] py-3">
+        <p className="text-muted-foreground phone:text-base m-0 min-w-0 flex-1 text-sm">{t(isWorkMode ? 'v3set.e.moreWork' : 'v3set.e.more')}</p>
+        <Button size="sm" variant="secondary" onClick={onShowAll}>
+          {t('v3set.e.all')}
+        </Button>
+      </div>
+    </>
+  )
+}
+
+function AllList() {
+  const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  return (
+    <>
+      <SetGroup title={t('v3set.e.group.screen')}>{screenRows}</SetGroup>
+      {/* 시안 12번 '우리 회사' — 휴대폰에서는 못 바꿔서 PC 화면에만 */}
+      {!IS_REMOTE_SCREEN && <CompanySection />}
+      <SetGroup title={t('v3set.e.group.aiAll')}>
+        <ProvidersFold />
+        <ReportStyleRow />
+        <SecretaryRows />
+        <InternalAiRow id={SECTION_ID.internalAi} icon={ic(SparklesIcon, DARK)} />
+      </SetGroup>
+      <SetGroup title={t('v3set.e.group.work')}>
+        <AutoApproveFold />
+        <ApprovalRulesFold />
+        <CaptureRow />
+        <SaverRow />
+        <QuickApprovalRow />
+        {!isWorkMode && <DemoDayFold />}
+      </SetGroup>
+      {/* 업무 모드에서는 사무실 묶음을 숨긴다 (시안 cat-office) */}
+      {!isWorkMode && (
+        <SetGroup title={t('v3set.e.group.office')} note={t('v3set.e.officeNote')}>
+          <OfficeMoveRow />
+        </SetGroup>
+      )}
+      {!IS_REMOTE_SCREEN && (
+        <SetGroup title={t('v3set.e.group.computer')}>
+          <LoginRow />
+          <TrayRow />
+          <DeskPetFold />
+        </SetGroup>
+      )}
+      <ConnectCards part="all" outsideRows={<OutsideStaffRows />} />
+      <SetGroup title={t('v3set.e.group.appInfo')}>
+        {versionRow}
+        <GuideFold />
+        <FeedbackFold />
+      </SetGroup>
+      {IS_DEV_BUILD && (
+        <SetGroup title={t('v3set.e.group.dev')} note={t('v3set.e.devNote')}>
+          <DevPreviewRows />
+        </SetGroup>
+      )}
+    </>
+  )
+}
+
+/** 설정: 머리(업데이트 소식 · 간단히|모두 보기) → 지금 상태 → 고른 보기의 한 열 목록 */
+export function SettingsPage() {
+  const [view, setView] = useState<SettingsView>(readView)
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(() => new Set())
+  const [scrollTo, setScrollTo] = useState<string | null>(null)
+  const pick = (v: SettingsView) => {
+    setView(v)
+    try {
+      localStorage.setItem(VIEW_KEY, v)
+    } catch {
+      // 저장소를 못 쓰면 이번에만
+    }
+  }
+  const setFold = useCallback((id: string, isOpen: boolean) => {
+    setOpenFolds((s) => {
+      const next = new Set(s)
+      if (isOpen) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  // 바로가기·지금 상태: '간단히'에 없는 칸이면 '모두 보기'로 바꾸고(고른 보기 기억은 그대로 — 사용자가 직접 고른 보기만 기억), 접는 줄이면 펼친 뒤 스크롤
+  const go = useCallback(
+    (id: string) => {
+      if (!SIMPLE_SECTIONS.has(id)) setView('all')
+      if (FOLD_SECTIONS.has(id)) setFold(id, true)
+      setScrollTo(id)
+    },
+    [setFold],
+  )
+
   useEffect(() => {
     const take = () => {
       if (!pendingSection) return
       const id = pendingSection
       pendingSection = null
-      setCategory(SECTION_CATEGORY[id] ?? 'general')
-      setScrollTo(id)
+      go(id)
     }
     take()
     sectionListeners.add(take)
     return () => void sectionListeners.delete(take)
-  }, [])
-  useLayoutEffect(() => {
-    if (!scrollTo) return
-    document.getElementById(scrollTo)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-    setScrollTo(null)
-  }, [scrollTo, category])
-
+  }, [go])
   useEffect(() => {
-    void window.office.hooksStatus().then(setHooks)
-  }, [])
+    if (!scrollTo) return
+    // 연결 줄은 상태를 읽은 뒤에 그려진다 — 칸이 생길 때까지 0.1초마다 찾고(최대 3초), 찾으면 스크롤 + 위 칸이 늦게 그려져 밀린 만큼 0.4초 뒤 한 번 더
+    let tries = 0
+    let timer = 0
+    const find = () => {
+      const el = document.getElementById(scrollTo)
+      if (el) {
+        el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+        timer = window.setTimeout(() => {
+          const target = document.getElementById(scrollTo)
+          target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+          // 어느 칸으로 왔는지 잠깐 테두리로 알린다 (움직임 없이 색만)
+          target?.animate([{ boxShadow: 'inset 0 0 0 2px var(--primary)' }, { boxShadow: 'inset 0 0 0 2px var(--primary)', offset: 0.7 }, { boxShadow: 'inset 0 0 0 2px transparent' }], { duration: 1600 })
+          setScrollTo(null)
+        }, 400)
+      } else if (++tries < 30) timer = window.setTimeout(find, 100)
+      else setScrollTo(null)
+    }
+    timer = window.setTimeout(find, 0)
+    return () => clearTimeout(timer)
+  }, [scrollTo])
 
-  const handleHooks = async () => {
-    if (!hooks) return
-    setIsBusy(true)
-    setHooks(await window.office.setHooksInstalled(!hooks.installed))
-    setIsBusy(false)
-  }
-
-  const handleAskHook = async () => {
-    if (!hooks) return
-    setIsBusy(true)
-    setHooks(await window.office.setAskHookInstalled(!hooks.isAskInstalled))
-    setIsBusy(false)
-  }
-
+  const viewSwitch: ReactNode = (
+    <Segmented
+      aria-label={t('v3set.e.viewSwitch')}
+      value={view}
+      onValueChange={pick}
+      options={[
+        { value: 'simple', label: t('v3set.e.simple') },
+        { value: 'all', label: t('v3set.e.all') },
+      ]}
+    />
+  )
   return (
-    <Page title={t('nav.settings')} className="phone:flex-col narrow:flex-col narrow:gap-4 flex gap-6">
-      {/* 슬랙·디스코드처럼 왼쪽 분류 → 오른쪽엔 고른 분류만. 폰·좁은 본문은 위쪽 가로 탭(넘치면 가로로 밀어 본다) */}
-      <nav className="phone:static phone:w-auto phone:flex-row phone:overflow-x-auto narrow:static narrow:w-auto narrow:max-w-full narrow:flex-row narrow:overflow-x-auto narrow:p-1 narrow:-m-1 sticky top-0 flex w-40 shrink-0 flex-col gap-1 self-start" aria-label={t('nav.settings')}>
-        {CATEGORIES.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => setCategory(c.id)}
-            aria-current={category === c.id ? 'page' : undefined}
-            className={cn('text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 rounded-full px-3 py-1.5 text-left text-sm whitespace-nowrap', category === c.id && 'bg-accent text-foreground font-semibold')}
-          >
-            {t(c.labelKey)}
-          </button>
-        ))}
-      </nav>
-      {/* h-fit: 스크롤 영역 높이로 늘어나면 카드가 열 밖으로 넘쳐 아래 여백이 스크롤 끝에 안 잡힌다 */}
-      <div className="flex h-fit min-w-0 flex-1 flex-col gap-4">
-        {category === 'general' && (
-          <>
-            <Section title={t('settings.language.title')} description={t('settings.language.desc')}>
-              <NativeSelect value={settings.language} onChange={(e) => update({ language: e.target.value as LangSetting })} className="h-8 w-full max-w-56 text-xs" aria-label={t('settings.language.label')}>
-                <option value="auto">{t('settings.language.auto')}</option>
-                {LANGS.map((l) => (
-                  <option key={l} value={l}>
-                    {LANG_NAMES[l]}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Section>
-            <Section title={t('settingsPage.uiMode.title')} description={t('settingsPage.uiMode.desc')}>
-              <div className="bg-muted flex w-fit max-w-full flex-wrap gap-1 rounded-[1.25rem] p-1" role="radiogroup" aria-label={t('settingsPage.uiMode.title')}>
-                {UI_MODES.map((m) => (
-                  <button
-                    key={m.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.uiMode === m.value}
-                    onClick={() => update({ uiMode: m.value })}
-                    className={cn('text-muted-foreground focus-ring rounded-full px-4 py-1.5 text-xs whitespace-nowrap disabled:opacity-60', settings.uiMode === m.value && 'bg-card text-foreground font-semibold shadow-sm')}
-                  >
-                    {t(m.labelKey)}
-                  </button>
-                ))}
-              </div>
-              {/* 화면 모드·색 테마는 휴대폰에서도 바꾼다 — PC 설정 하나를 같이 쓴다 (main/remoteGuard.ts) */}
-            </Section>
-            <Section title={t('settingsPage.uiTheme.title')} description={t('settingsPage.uiTheme.desc')}>
-              {UI_THEME_GROUPS.map((g) => (
-                <div key={g.id} className="flex flex-col gap-2">
-                  {/* 묶음이 하나면 제목 없이 */}
-                  {UI_THEME_GROUPS.length > 1 && g.titleKey && <h3 className="text-sm font-semibold">{t(g.titleKey)}</h3>}
-                  {g.id === 'special' && <p className="text-muted-foreground text-xs">{t('uiTheme.special.desc')}</p>}
-                  <div className="phone:grid-cols-2 narrow:grid-cols-2 @max-xs/page:grid-cols-1 grid grid-cols-3 gap-3" role="radiogroup" aria-label={t('settingsPage.uiTheme.title')}>
-                    {g.themes.map((theme) => {
-                      const isOn = settings.uiTheme === theme.id
-                      // 특별 테마는 이름만으로 알기 어려워 줄을 다 쓰고 미리보기 그림·한 줄 설명·사용 중 표시를 함께 둔다
-                      if (theme.descKey)
-                        return (
-                          <button
-                            key={theme.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={isOn}
-                            onClick={() => update({ uiTheme: theme.id })}
-                            className={cn('enabled:hover:bg-accent/50 focus-ring col-span-full flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-60', isOn && 'border-ring ring-ring ring-2')}
-                          >
-                            {theme.id === 'christmas' ? <ChristmasThemePreview /> : <RetroThemePreview />}
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="text-sm font-semibold">{t(theme.labelKey)}</span>
-                              <span className="text-muted-foreground text-xs">{t(theme.descKey)}</span>
-                              {DARK_ONLY_THEMES.includes(theme.id) && <span className="text-muted-foreground text-xs">{t('uiTheme.darkOnly')}</span>}
-                            </span>
-                            {isOn && (
-                              <span className="bg-primary text-primary-foreground flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
-                                <CheckIcon className="size-3.5" />
-                                {t('uiTheme.inUse')}
-                              </span>
-                            )}
-                          </button>
-                        )
-                      return (
-                        <button
-                          key={theme.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={isOn}
-                          onClick={() => update({ uiTheme: theme.id })}
-                          className={cn('enabled:hover:bg-accent/50 focus-ring flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-60', isOn && 'border-ring ring-ring ring-2')}
-                        >
-                          <span className="size-10 shrink-0 rounded-full border border-black/10" style={{ background: swatchBackground(theme) }} />
-                          <span className="truncate text-sm font-medium">{t(theme.labelKey)}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {/* 갈무리 글꼴 라이선스(SIL OFL 1.1) 표기 — 원문은 fonts/galmuri/OFL.md와 글꼴 파일 안에 함께 있다 */}
-                  {/* 특별 테마를 쓰는 중이면 기본 테마로 한 번에 돌아가는 버튼 */}
-                  {g.id === 'special' && g.themes.some((x) => x.id === settings.uiTheme) && (
-                    <Button variant="outline" size="sm" className="self-start" onClick={() => update({ uiTheme: DEFAULT_UI_THEME })}>
-                      {t('uiTheme.backToDefault')}
-                    </Button>
-                  )}
-                  {g.id === 'special' && <p className="text-muted-foreground text-[11px]">{t('uiTheme.retro.fontCredit')}</p>}
-                </div>
-              ))}
-              {IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.uiTheme.sharedWithPc')}</p>}
-            </Section>
-            <Section id={SECTION_ID.workMode} title={t('settingsPage.workMode.title')} description={t('settingsPage.workMode.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <Switch checked={settings.isWorkMode} onCheckedChange={(v) => update({ isWorkMode: v })} /> {t('settingsPage.workMode.toggle')}
-              </label>
-              {/* 왼쪽 메뉴 스위치(Sidebar WorkModeRow)는 PC 창에만 있다 */}
-              {!IS_REMOTE_SCREEN && <p className="text-muted-foreground text-xs">{t('settingsPage.workMode.sidebarHint')}</p>}
-            </Section>
-            {/* 로그인 시 자동 실행·메뉴 막대(트레이)는 PC 데스크톱 기능이라 휴대폰·원격 화면에선 숨긴다 */}
-            {!IS_REMOTE_SCREEN && (
-              <>
-                {/* 개발 실행에서는 등록되지 않는다 (설치본만 로그인 항목에 들어간다) */}
-                <Section title={t('settingsPage.login.title')} description={t('settingsPage.login.desc')}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} /> {t('settingsPage.login.toggle')}
-                  </label>
-                </Section>
-                <Section id={SECTION_ID.tray} title={trayPlace()} description={osText(t('settingsPage.tray.desc.mac'), t('settingsPage.tray.desc.win'))}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={settings.isTrayOn} onChange={(e) => update({ isTrayOn: e.target.checked })} /> {t('settingsPage.tray.toggle', { place: trayPlace() })}
-                  </label>
-                </Section>
-              </>
-            )}
-            {updateActions.isAvailable && (
-              <Section title={t('update.section.title')} description={t('update.section.desc')}>
-                <UpdateSection />
-              </Section>
-            )}
-            <Section title={t('settingsPage.guide.title')} description={t('settingsPage.guide.desc')}>
-              <div className="flex flex-wrap gap-2">
-                {/* 처음 안내·연습은 PC에서만 (휴대폰·원격 화면은 둘러보기·힌트만) */}
-                {!IS_REMOTE_SCREEN && (
-                  <Button variant="outline" size="sm" onClick={() => update({ isOnboarded: false })}>
-                    {t('settingsPage.guide.onboarding')}
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" onClick={requestTour}>
-                  {t('helpMenu.tour', { n: moreTourCount(settings.isWorkMode) })}
-                </Button>
-                {!IS_REMOTE_SCREEN && (
-                  <Button variant="outline" size="sm" onClick={requestPractice}>
-                    {t('settingsPage.guide.practice')}
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" onClick={() => {
-                  update({ seenHints: [], isHintsOff: false })
-                  showToast(t('helpMenu.hintsResetToast'))
-                }}>
-                  {t('helpMenu.hintsReset')}
-                </Button>
-                {hasPractice && !IS_REMOTE_SCREEN && (
-                  <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => void window.office.tutorialCleanup()}>
-                    {t('tutorial.done.cleanup')}
-                  </Button>
-                )}
-              </div>
-            </Section>
-          </>
-        )}
-        {category === 'ai' && (
-          <>
-            <Section id={PROVIDER_SECTION_ID} title={t('provider.section.title')} description={t('provider.section.desc')}>
-              <ProviderSection />
-            </Section>
-            <Section title={t('settingsPage.autoApprove.title')} description={t('settingsPage.autoApprove.desc')}>
-              <AutoApproveSection />
-            </Section>
-            <Section title={t('rule.title')} description={t('rule.desc')}>
-              <ApprovalRulesList />
-            </Section>
-            <Section id={SECTION_ID.workHours} title={t('settingsPage.workHours.title')} description={t('settingsPage.workHours.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.workHours.isEnabled} onChange={(e) => update({ workHours: { ...settings.workHours, isEnabled: e.target.checked } })} /> {t('settingsPage.workHours.toggle')}
-              </label>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Input type="time" value={settings.workHours.start} onChange={(e) => update({ workHours: { ...settings.workHours, start: e.target.value } })} className="w-28" disabled={!settings.workHours.isEnabled} />
-                ~
-                <Input type="time" value={settings.workHours.end} onChange={(e) => update({ workHours: { ...settings.workHours, end: e.target.value } })} className="w-28" disabled={!settings.workHours.isEnabled} />
-              </div>
-            </Section>
-            <Section title={t('settingsPage.staffCapture.title')} description={t('settingsPage.staffCapture.desc')}>
-              {/* 화면 캡처 허용은 PC에서만 (PC가 휴대폰에서 온 값을 버린다) */}
-              {IS_REMOTE_SCREEN ? (
-                <PcOnlyState isOn={settings.isStaffCaptureOn} />
-              ) : (
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={settings.isStaffCaptureOn} onChange={(e) => update({ isStaffCaptureOn: e.target.checked })} /> {t('settingsPage.staffCapture.toggle')}
-                </label>
-              )}
-            </Section>
-            <Section title={t('settingsPage.secretaryBrief.title')} description={t('settingsPage.secretaryBrief.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isSecretaryBriefOn} onChange={(e) => update({ isSecretaryBriefOn: e.target.checked })} /> {t('settingsPage.secretaryBrief.toggle')}
-              </label>
-            </Section>
-            <Section title={t('settingsPage.secretaryWeb.title')} description={t('settingsPage.secretaryWeb.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isSecretaryWebOn} onChange={(e) => update({ isSecretaryWebOn: e.target.checked })} /> {t('settingsPage.secretaryWeb.toggle')}
-              </label>
-            </Section>
-            <Section title={t('settingsPage.tokenSaver.title')} description={t('settingsPage.tokenSaver.desc')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.tokenSaverMode === true} onChange={(e) => update({ tokenSaverMode: e.target.checked })} /> {t('settingsPage.tokenSaver.toggle')}
-              </label>
-            </Section>
-            {/* 빠른 대화 시작 창의 '파일 고칠 때' 기본값 (휴대폰은 1차에서 빠른 대화가 없다) */}
-            {!IS_REMOTE_SCREEN && (
-              <Section title={t('quick.settings.title')} description={t('quick.settings.desc')}>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm">{t('quick.approval.label')}</span>
-                  <QuickApprovalToggle value={settings.quickApproval ?? 'ask'} onChange={(quickApproval) => update({ quickApproval })} />
-                </div>
-              </Section>
-            )}
-            <Section title={t('settingsPage.reportStyle.title')} description={t('settingsPage.reportStyle.desc')}>
-              <div className="space-y-1.5">
-                {(['easy', 'expert'] as const).map((style) => (
-                  <label key={style} className="flex items-center gap-2 text-sm">
-                    <input type="radio" name="reportStyle" checked={(settings.reportStyle ?? 'easy') === style} onChange={() => update({ reportStyle: style })} /> {t(`settingsPage.reportStyle.${style}`)}
-                  </label>
-                ))}
-                <p className="text-muted-foreground text-xs">{t('settingsPage.reportStyle.note')}</p>
-              </div>
-            </Section>
-          </>
-        )}
-        {category === 'office' && (
-          <>
-            <Section title={t('settingsPage.theme.title')}>
-              <div className="flex flex-wrap gap-3">
-                {THEMES.map((theme) => (
-                  <button
-                    key={theme.value}
-                    type="button"
-                    onClick={() => update({ theme: theme.value })}
-                    className={cn('flex flex-col gap-2 rounded-lg border-2 p-2', settings.theme === theme.value ? 'border-primary' : 'border-transparent bg-muted/40')}
-                  >
-                    <div className="flex overflow-hidden rounded">
-                      {theme.swatch.map((c) => (
-                        <span key={c} className="h-8 w-8" style={{ background: c }} />
-                      ))}
-                    </div>
-                    <span className="text-xs">{t(theme.labelKey)}</span>
-                  </button>
-                ))}
-              </div>
-            </Section>
-            <Section title={t('settingsPage.dayNight.title')}>
-              <div className="flex flex-wrap gap-2">
-                {DAY_NIGHT.map((d) => (
-                  <button key={d.value} type="button" onClick={() => update({ dayNight: d.value })} className={cn('rounded-md border px-3 py-1 text-xs', settings.dayNight === d.value && 'border-primary bg-accent')}>
-                    {t(d.labelKey)}
-                  </button>
-                ))}
-              </div>
-            </Section>
-            <Section title={t('settingsPage.props.title')}>
-              <label className="flex items-center gap-3 text-sm">
-                {t('settingsPage.props.plants', { n: settings.plants })}
-                <input type="range" min={0} max={MAX_PLANTS} value={settings.plants} onChange={(e) => update({ plants: Number(e.target.value) })} className="w-full max-w-48" />
-              </label>
-            </Section>
-            <Section title={t('settingsPage.chatter.title')}>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={settings.isChatterOn} onChange={(e) => update({ isChatterOn: e.target.checked })} /> {t('settingsPage.props.chatter')}
-              </label>
-            </Section>
-            <Section title={t('settingsPage.layout.title')} description={t('settingsPage.layout.desc')}>
-              <Button variant="outline" size="sm" className="w-fit" onClick={() => update({ layout: {} })} disabled={Object.keys(settings.layout).length === 0}>
-                {t('settingsPage.layout.reset')}
-              </Button>
-            </Section>
-            {!IS_REMOTE_SCREEN && HAS_DESK_PET && (
-              <Section id={SECTION_ID.deskPet} title={t('deskPet.setting')} description={t('deskPet.settingHint')}>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={settings.isDeskPetOn} onChange={(e) => update({ isDeskPetOn: e.target.checked })} /> {t('deskPet.setting')}
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0">{t('deskPet.size')}</span>
-                  <input type="range" min={PET_SIZE_RANGE.min} max={PET_SIZE_RANGE.max} step={PET_SIZE_RANGE.step} value={petSize(settings.deskPetSize)} onChange={(e) => update({ deskPetSize: Number(e.target.value) })} className="w-full max-w-48" />
-                  <span className="text-muted-foreground w-14 tabular-nums">{petSize(settings.deskPetSize)}px</span>
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                  <span className="w-28 shrink-0">{t('deskPet.opacity')}</span>
-                  <input type="range" min={PET_OPACITY_RANGE.min} max={PET_OPACITY_RANGE.max} step={PET_OPACITY_RANGE.step} value={petOpacity(settings.deskPetOpacity)} onChange={(e) => update({ deskPetOpacity: Number(e.target.value) })} className="w-full max-w-48" />
-                  <span className="text-muted-foreground w-14 tabular-nums">{petOpacity(settings.deskPetOpacity)}%</span>
-                </label>
-                {window.officeDeskPet && (
-                  <div className="flex items-center gap-3 text-sm">
-                    <Button size="sm" variant="outline" onClick={() => void window.officeDeskPet?.summon()}>
-                      {t('deskPet.summon')}
-                    </Button>
-                    <span className="text-muted-foreground text-xs">{t('deskPet.summonHint')}</span>
-                  </div>
-                )}
-              </Section>
-            )}
-            {IS_DEV_BUILD && <LevelPreview />}
-            {IS_DEV_BUILD && <InteractionPreview />}
-          </>
-        )}
-        {category === 'connect' && (
-          <>
-            <Section id={SECTION_ID.remote} title={t('settingsPage.remote.title')} description={t('settingsPage.remote.desc')}>
-              <ConnectSection />
-            </Section>
-            <Section id={SECTION_ID.hooks} title={t('settingsPage.hooks.title')} description={t('settingsPage.hooks.desc')} detail={t('settingsPage.hooks.detail')}>
-              {IS_WINDOWS && <p className="text-muted-foreground text-xs">{t('settingsPage.notOnWindows')}</p>}
-              {IS_REMOTE_SCREEN ? (
-                <PcOnlyState isOn={hooks?.installed} />
-              ) : (
-                <Button onClick={handleHooks} disabled={!hooks || isBusy} variant={hooks?.installed ? 'outline' : 'default'} className="w-fit">
-                  {hooks?.installed ? t('settingsPage.hooks.off') : t('settingsPage.hooks.on')}
-                </Button>
-              )}
-            </Section>
-            <Section title={t('settingsPage.askHook.title')} description={t('settingsPage.askHook.desc')} detail={t('settingsPage.askHook.detail')}>
-              {IS_WINDOWS && <p className="text-muted-foreground text-xs">{t('settingsPage.notOnWindows')}</p>}
-              {IS_REMOTE_SCREEN ? (
-                <PcOnlyState isOn={hooks?.isAskInstalled} />
-              ) : (
-                <Button onClick={handleAskHook} disabled={!hooks || isBusy} variant={hooks?.isAskInstalled ? 'outline' : 'default'} className="w-fit">
-                  {hooks?.isAskInstalled ? t('settingsPage.askHook.off') : t('settingsPage.askHook.on')}
-                </Button>
-              )}
-            </Section>
-          </>
-        )}
-      </div>
-    </Page>
+    // 저장 상태는 제목 아래 설명 끝에 (시안 E .sub). 폰은 위 막대가 제목을 맡고, 줄마다 "✓ 저장했어요"가 있다
+    <SavedProvider>
+      <FoldProvider open={openFolds} setOpen={setFold}>
+        <Page
+          title={t('navGroup.config')}
+          description={
+            <>
+              {t('v3set.desc')} · <SavedStatus />
+            </>
+          }
+          actions={
+            <>
+              <UpdatesButton />
+              {viewSwitch}
+            </>
+          }
+        >
+          <div className="mx-auto flex w-full max-w-[780px] flex-col gap-4">
+            <StatusLine view={view} onGo={go} />
+            {view === 'simple' ? <SimpleList onShowAll={() => pick('all')} /> : <AllList />}
+          </div>
+        </Page>
+      </FoldProvider>
+    </SavedProvider>
   )
 }

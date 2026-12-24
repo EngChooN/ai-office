@@ -22,10 +22,11 @@ export const STATUS_META: Record<StaffStatus, { readonly label: string; dot: str
 }
 
 const AWAITING_TEAM = meta('status.awaitingTeam', 'bg-status-working', 'text-status-working')
+const AWAITING_BACKGROUND = meta('status.awaitingBackground', 'bg-status-working', 'text-status-working')
 
 /** 직원 한 명의 상태 점·글자. 팀원 일을 기다리는 리더는 쉬는 중이 아니라 '팀원 기다리는 중'(작업 중 색)으로 보인다 */
-export function statusMetaOf(s: Pick<Staff, 'status' | 'awaitingTeam'>) {
-  return isAwaitingTeam(s) ? AWAITING_TEAM : STATUS_META[s.status]
+export function statusMetaOf(s: Pick<Staff, 'status' | 'awaitingTeam' | 'backgroundWaiting'>) {
+  return isAwaitingTeam(s) ? (s.awaitingTeam ? AWAITING_TEAM : AWAITING_BACKGROUND) : STATUS_META[s.status]
 }
 
 export function formatCost(usd: number) {

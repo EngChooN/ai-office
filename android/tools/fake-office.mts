@@ -96,6 +96,12 @@ const slip = {
 export const reads: Record<string, (...args: any[]) => unknown> = {
   snapshot,
   chatHistory: () => chat,
+  // 지식 화면(거르기 단추·+ 버튼) 확인용 — 없으면 폰에서 '열지 못했어요'
+  knowledgeList: () => [
+    { id: 'kn1', kind: 'decision', title: '환불 문구는 법무 확인 뒤에 쓴다', body: '법무팀 확인을 받은 문구만 써요.', tags: ['환불', '법무'], staffId: null, staffName: '', docPath: null, createdAt: now - 3 * 1440 * min, updatedAt: now - 120 * min },
+    { id: 'kn2', kind: 'feedback', title: '안내 메일은 첫 줄에 결론부터', body: '첫 줄에 결론, 둘째 줄에 날짜를 써요.', tags: ['메일'], staffId: null, staffName: '', docPath: null, createdAt: now - 4 * 1440 * min, updatedAt: now - 300 * min },
+    { id: 'kn3', kind: 'learning', title: '문의는 월요일 오전에 몰린다', body: '월요일 9~11시에 문의가 세 배예요.', tags: ['고객'], staffId: staff[1]?.id ?? null, staffName: staff[1]?.name ?? '', docPath: null, createdAt: now - 5 * 1440 * min, updatedAt: now - 1440 * min },
+  ],
   listManuals: () => [{ name: 'work-flow', description: '기획→디자인→개발→리뷰→QA', kind: 'process', scope: 'user', projectDir: null, path: '/x', body: '', steps: [] }],
   timeline: () => staff.slice(0, 5).map((s, i) => ({ id: i, staffId: s.id, ts: now - i * 7 * min, type: 'result', text: `${s.name}: 작업을 마쳤어요` })),
   getRecord: (id: string) => ({ staffId: id, logs: [{ id: 1, staffId: id, ts: now - 20 * min, type: 'instruction', text: '📱 원격 폰 배치안을 만들어 주세요' }], costUsd: 1.2, tokensIn: 800_000, tokensOut: 60_000 }),

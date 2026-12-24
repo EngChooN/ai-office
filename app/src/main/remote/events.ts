@@ -1,18 +1,19 @@
 // 원격 v2 이벤트 스트림 (SSE, 규격 8절): PC 화면이 받는 이벤트(snapshot·log·chat·focus·remoteStatus)를 휴대폰에 그대로 보낸다
 // 연결되면 hello → 지금 snapshot → remoteStatus. 다시 붙으면 Last-Event-ID로 놓친 log·chat·focus를 따라잡는다
 
+import { isRoomBrowser, type BrowserViewState } from '../../shared/browserView.ts'
 import crypto from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 import { NO_CAPABILITIES, type Capabilities } from './capabilities.ts'
 import { stripAttachmentPaths, V2_PROTOCOL_VERSION } from './v2.ts'
 
-export type HubEvent = 'snapshot' | 'log' | 'chat' | 'focus' | 'remoteStatus'
+export type HubEvent = 'snapshot' | 'log' | 'chat' | 'focus' | 'remoteStatus' | 'memoChanged' | 'browserState'
 export type ByeReason = 'token_revoked' | 'remote_disabled' | 'shutdown' | 'replaced' | 'slow_consumer' | 'permission_changed'
 
 /** 다시 붙을 때 보내 줄 이벤트 (snapshot·remoteStatus는 마지막 값만 의미가 있어 쌓지 않는다) */
 const REPLAYED: ReadonlySet<HubEvent> = new Set(['log', 'chat', 'focus'])
 /** 마지막 값만 의미가 있어 묶어 보내는 이벤트 (remoteStatus는 요청마다 접속 기록이 바뀌어 호출마다 나가던 것을 묶는다) */
-const COALESCED: ReadonlySet<HubEvent> = new Set(['snapshot', 'remoteStatus'])
+const COALESCED: ReadonlySet<HubEvent> = new Set(['snapshot', 'remoteStatus', 'browserState'])
 export const SSE_LIMITS = {
   /** 쌓아 둘 이벤트 수·시간 (먼저 차는 쪽) */
   bufferMax: 500,
@@ -21,8 +22,8 @@ export const SSE_LIMITS = {
   /** snapshot·remoteStatus는 첫 값을 바로 보낸 뒤 이 간격으로 묶어 마지막 값만 보낸다 */
   coalesceMs: 500,
   perToken: 2,
-  /** 휴대폰 1~2 + 피어 슬롯(8개까지: 일반 짝은 슬롯당 1개, '화면 보기' 열쇠는 휴대폰처럼 2개)을 합쳐. 열쇠 하나가 다른 열쇠 자리를 밀어내지 않게 모두 열 수 있는 수 */
-  total: 18,
+  /** 휴대폰 8대(각 2개까지) + 피어 슬롯(8개까지: 일반 짝은 슬롯당 1개, '화면 보기' 열쇠는 휴대폰처럼 2개)을 합쳐. 열쇠 하나가 다른 열쇠 자리를 밀어내지 않게 모두 열 수 있는 수 */
+  total: 26,
   /** 쓰기 대기가 이만큼 쌓인 채로 slowMs가 지나면 끊는다 */
   slowBytes: 1024 * 1024,
   slowMs: 10_000,
@@ -116,19 +117,26 @@ export class EventHub {
     const snap = this.shaped('snapshot', this.source.snapshot(), client)
     if (snap !== null) this.writeRaw(client, 'snapshot', JSON.stringify(stripAttachmentPaths(snap)), this.nextId())
     // 접속 기록이 든 remoteStatus는 휴대폰에만
-    if (!slot || view) this.writeRaw(client, 'remoteStatus', JSON.stringify(this.source.remoteStatus()), this.nextId())
+    if (!slot || view) this.writeRaw(client, 'remoteStatus', JSON.stringify(stripAttachmentPaths(this.source.remoteStatus())), this.nextId())
     this.startTimer()
   }
 
   private shaped(event: HubEvent, data: unknown, c: Client): unknown | null {
     // 짝만 지은 PC 열쇠(화면 보기 권한 없음)에는 hello·keep-alive만 — 연결 상태만 알 수 있다
     if (c.slot && !c.view) return null
+    // 직원 브라우저는 내 휴대폰에만 — 다른 PC에는 화면 보기를 허락했어도 방 브라우저만 보낸다
+    if (c.slot && event === 'browserState') return (data as BrowserViewState[]).filter((b) => isRoomBrowser(b.staffId))
     return this.source.shape ? this.source.shape(event, data, c.capabilities) : data
   }
 
   /** 이 슬롯의 연결을 닫는다 (해제) */
   closeSlot(slotId: string, reason: ByeReason) {
     for (const c of [...this.clients]) if (c.slot === slotId) this.close(c, reason)
+  }
+
+  /** 이 토큰의 연결을 닫는다 (휴대폰 한 대 끊기 — 다른 휴대폰·PC 연결은 그대로) */
+  closeToken(tokenHash: string, reason: ByeReason) {
+    for (const c of [...this.clients]) if (c.tokenHash === tokenHash) this.close(c, reason)
   }
 
   /** Last-Event-ID 뒤로 놓친 log·chat·focus (모두 보관 범위 안이면 그 목록, 아니면 null = 앱이 다시 읽어야 함) */

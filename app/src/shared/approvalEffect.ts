@@ -7,6 +7,8 @@ import { maskSecrets } from './redact.ts'
 import { uiEffect } from './approvalEffectUi.ts'
 import { hintVerbs, verbList } from './approvalGuess.ts'
 import type { Approval } from './types'
+import type { ApprovalDetail } from './approvalDetail.ts'
+import { detailHeadline } from './approvalDetailUi.ts'
 
 /** 이보다 긴 경로는 문장으로 만들지 않는다 (잘라 놓은 경로는 다른 파일처럼 읽힌다) */
 const PATH_MAX = 200
@@ -49,8 +51,12 @@ export const effectKeepsRawOpen = (e: I18nText) => e.key.startsWith(UNKNOWN_PREF
 /** 비밀이 들어 있을 수 있는 파일 경로 (읽기 결재에서 따로 알린다) */
 const SECRET_PATH = /(^|\/)\.env(\.|$)|(^|\/)\.(ssh|aws|gnupg|kube|docker)\/|(^|\/)(id_rsa|id_ed25519|id_ecdsa)|(^|\/)\.(npmrc|netrc|pgpass)$|\.(pem|key|p12|pfx)$|credentials|secrets?\.(json|ya?ml|toml)$/i
 
-/** 한 줄 글만 들어가는 곳(알림 제목·펫 말풍선)의 제목: 효과 문장 → 번역 원문 → 원문 */
-export const approvalHeadline = (a: Pick<Approval, 'summary' | 'summaryI18n' | 'effectI18n'>) => (a.effectI18n ? tr(a.effectI18n) : trOr(a.summaryI18n, a.summary))
+/**
+ * 한 줄 글만 들어가는 곳(알림 제목·펫 말풍선)의 제목: 메일 정리본(사람 말 제목) → 효과 문장 → 번역 원문 → 원문.
+ * 정리본이 있으면 컴퓨터용 글(JSON) 앞부분 대신 '휴무 안내 · 3명에게 메일 발송'처럼 (시안 12개 1번)
+ */
+export const approvalHeadline = (a: Pick<Approval, 'summary' | 'summaryI18n' | 'effectI18n'> & { detail?: ApprovalDetail }) =>
+  a.detail ? detailHeadline(a.detail) : a.effectI18n ? tr(a.effectI18n) : trOr(a.summaryI18n, a.summary)
 
 const fileEffect = (key: 'approval.effect.fileWrite' | 'approval.effect.fileEdit', path: unknown) => (isPath(path) ? tk(key, { path: maskSecrets(path) }) : null)
 
@@ -87,6 +93,14 @@ export function unquoted(cmd: string): string | null {
     } else out += c
   }
   return out
+}
+
+/** 첫 명령의 실행 파일 이름 (/usr/bin/wget → wget). 앞말·치환이 없는 한 토막일 때만, 아니면 null */
+export function commandName(command: string): string | null {
+  const segs = lexSegments(command)
+  if (segs.length !== 1 || segs[0].hasSubst) return null
+  const { cmd, via, assigns } = resolveCommand(segs[0])
+  return cmd && !via.length && !assigns.length ? base(cmd) : null
 }
 
 /** 규칙 문장 → (못 풀면) 글자에서 찾은 위험 동작 줄 → null */

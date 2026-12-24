@@ -3,8 +3,13 @@
 // main.tsx보다 먼저 실행돼야 한다 (remote/main.tsx가 이 파일을 먼저 import)
 
 import { loadChatHistory, useOffice } from '@/store'
+import { setPreviewArtifact } from '@/lib/artifactPreview'
+import { copyText } from '@/lib/copyText'
+import { showToast } from '@/lib/toast'
+import { tellResync } from '@/lib/resync'
 import { t } from '@shared/i18n'
 import { createBridge, type BridgePort } from '../mobile/bridge'
+import { createRemoteBrowser } from '../mobile/remoteBrowser'
 import { createRemoteOffice, SCREEN_CAPABILITIES } from '../mobile/remoteOffice'
 import { useRemoteUi } from './ui'
 
@@ -31,10 +36,12 @@ const bridge = createBridge(port)
 const session = createRemoteOffice(bridge, {
   // 원격에서는 그 PC의 폴더·파일을 고르지 않는다 (작업 폴더는 그 PC에서만 정한다)
   enterPath: async () => {
-    useRemoteUi.getState().showNotice(t('workspace.remote.pcOnly'))
+    showToast(t('workspace.remote.pcOnly'))
     return null
   },
-  notice: (text) => useRemoteUi.getState().showNotice(text),
+  notice: (text) => showToast(text),
+  // 이 창은 휴대폰이 아니라 PC라 안내도 PC 말로
+  pcOnlyText: { saved: 'workspace.remote.saved', generic: 'remote.pcOnly.generic' },
   confirm: (message) => window.confirm(message),
   pcChecked: (isoOffice) => {
     useRemoteUi.setState({ isPcOutdated: !isoOffice })
@@ -43,9 +50,15 @@ const session = createRemoteOffice(bridge, {
 })
 // 화면 틀(신호등·창 버튼 자리)은 이 PC의 OS를 따른다
 window.office = { ...session.office, platform: window.officeRemoteShell?.platform ?? 'darwin' }
+setPreviewArtifact(session.previewArtifact)
+// 그 PC의 방 브라우저만 — 직원 브라우저는 그 PC와 내 휴대폰에서만 보인다
+const browser = createRemoteBrowser(bridge, { notice: (text) => showToast(text), copyText, isRoomsOnly: true })
+window.officeBrowser = browser.api
+document.addEventListener('visibilitychange', () => browser.setShown(!document.hidden))
 
 // 놓친 이벤트: 스냅샷·단체방·최근 기록을 다시 읽는다 (휴대폰과 같은 순서)
 session.onResync(() => {
+  tellResync()
   const { setSnapshot, liveLogs } = useOffice.getState()
   void window.office.snapshot().then(setSnapshot)
   loadChatHistory()

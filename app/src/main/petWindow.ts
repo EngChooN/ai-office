@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { app, BrowserWindow, dialog, ipcMain, powerMonitor, screen, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { alwaysApproveConfirm } from '../shared/approvalRules'
 import { t } from '../shared/i18n/index.ts'
 import type { OfficeSnapshot } from '../shared/types'
 import { openLinksInBrowser } from './externalLinks'
-import { isPetPlatform, needsBoundsRetry, petAllWorkspaces, petPanelType, petTopLevel } from './petPlatform'
+import { isPetPlatform, needsBoundsRetry, petAllWorkspaces, petPanelGlass, petPanelType, petTopLevel } from './petPlatform'
 import {
   clampToArea,
   defaultPetBounds,
@@ -44,9 +45,9 @@ import {
 export interface PetDeps {
   snapshot(): OfficeSnapshot
   /** 앱 화면·휴대폰과 같은 결재 처리 함수 */
-  decide(approvalId: string, allow: boolean): boolean
+  decide(approvalId: string, allow: boolean): boolean | Promise<boolean>
   /** 앱 화면·휴대폰과 같은 질문 답 처리 함수 */
-  answerQuestion(approvalId: string, answers: Record<string, string>): boolean
+  answerQuestion(approvalId: string, answers: Record<string, string>): boolean | Promise<boolean>
   /** 앱 화면과 같은 "앞으로 자동 승인"·일 멈추기 처리 함수 */
   approveAlways(approvalId: string): Promise<boolean>
   interrupt(staffId: string): Promise<void>
@@ -56,7 +57,6 @@ export interface PetDeps {
   /** 창에 화면을 불러온다 (?view=pet|panel) */
   load(win: BrowserWindow, view: 'pet' | 'panel'): void
   preloadPath: string
-  background(): string
 }
 
 const POS_FILE = () => path.join(app.getPath('userData'), 'desk-pet.json')
@@ -86,7 +86,7 @@ function savePos(b: Rect, align: PetAlign) {
 const areaOf = (b: Rect): Rect => screen.getDisplayMatching(b).workArea
 /** 잠자기·모니터 변경 직후에는 화면 정보가 늦게 바뀌는 일이 있어 한 번 더 맞춘다 */
 const REFIT_AGAIN_MS = 800
-const PET_CHANNELS = ['pet:interactive', 'pet:dragStart', 'pet:dragMove', 'pet:dragEnd', 'pet:togglePanel', 'pet:closePanel', 'pet:openApp', 'pet:hide']
+const PET_CHANNELS = ['pet:interactive', 'pet:dragStart', 'pet:dragMove', 'pet:dragEnd', 'pet:togglePanel', 'pet:closePanel', 'pet:panelHeight', 'pet:openApp', 'pet:hide']
 
 const PET_HANDLERS = ['pet:decide', 'pet:answer', 'pet:skip', 'pet:approveAlways', 'pet:stopWork']
 
@@ -96,6 +96,8 @@ export class PetWindows {
   /** 펼침 창을 보여 줘야 하는지 — 화면을 불러오는 중에 열고 닫아도 다 불러온 뒤 이 값대로만 보인다 */
   private isPanelWanted = false
   private dragFrom: Rect | null = null
+  /** 펼침 창 내용이 알려 준 높이 (모르면 최대 높이) */
+  private panelHeight: number | undefined
   private align: PetAlign = 'right'
   private size = petSize(undefined)
   private opacity = petOpacity(undefined)
@@ -243,11 +245,12 @@ export class PetWindows {
 
   private panelBounds(): Rect {
     const b = this.pet!.getBounds()
-    return placePanel(petCharRect(b, this.size, this.align), areaOf(b))
+    return placePanel(petCharRect(b, this.size, this.align), areaOf(b), this.panelHeight)
   }
 
   private ensurePanel(): BrowserWindow {
     if (this.panel && !this.panel.isDestroyed()) return this.panel
+    const glass = petPanelGlass(process.platform, os.release())
     const panel = new BrowserWindow({
       width: PANEL_SIZE.width,
       height: PANEL_SIZE.maxHeight,
@@ -261,8 +264,10 @@ export class PetWindows {
       type: petPanelType(process.platform),
       show: false,
       title: 'AI Office',
-      backgroundColor: this.deps.background(),
-      roundedCorners: true,
+      // 맥·윈도우: 운영체제 유리 창(바탕화면이 흐리게 비침) — 모서리·그림자는 운영체제가, 판 색은 화면(PetPanel .pet-panel-glass)이 반투명으로.
+      // 그 밖: 투명 창 — 모서리는 화면이 앱 큰 판 규칙(--r-card)대로 둥글린다
+      ...(glass ?? { transparent: true }),
+      backgroundColor: '#00000000',
       webPreferences: { preload: this.deps.preloadPath, backgroundThrottling: false },
     })
     this.floatAbove(panel)
@@ -336,11 +341,6 @@ export class PetWindows {
     return response === 0
   }
 
-  /** 테마를 바꾸면 펼침 창 바탕(첫 페인트·크기 바꿀 때 보이는 색)을 다시 칠한다 — 캐릭터 창은 투명이라 대상 아님 */
-  repaint() {
-    if (this.panel && !this.panel.isDestroyed()) this.panel.setBackgroundColor(this.deps.background())
-  }
-
   /** 보낸 창이 캐릭터·펼침 창일 때만 받는다 (앱 창·다른 창이 pet:* 를 부르지 못하게) */
   private isMine(e: IpcMainEvent | IpcMainInvokeEvent) {
     return this.windows().some((w) => w.webContents === e.sender)
@@ -386,6 +386,11 @@ export class PetWindows {
     })
     this.on('pet:togglePanel', () => (this.isPanelWanted ? this.hidePanel() : this.showPanel()))
     this.on('pet:closePanel', () => this.hidePanel())
+    this.on('pet:panelHeight', (height) => {
+      if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0) return
+      this.panelHeight = height
+      if (this.isPanelWanted && this.panel?.isVisible()) this.setBoundsFit(this.panel, this.panelBounds())
+    })
     this.on('pet:openApp', (target) => {
       this.hidePanel()
       this.deps.openApp(target as PetOpenTarget)

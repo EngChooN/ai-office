@@ -12,7 +12,7 @@ const running: TutorialSnapshot = {
   scenario: 'task',
   step: 'p2',
   stepAt: 1,
-  hint: 'tutorial.task.p2.hint' as TutorialSnapshot['hint'],
+  hint: 'tutorial.task.x1.hint' as TutorialSnapshot['hint'],
   note: null,
   until: 'act' as TutorialSnapshot['until'],
   view: null,
@@ -56,11 +56,14 @@ test('원격 프로토콜: 연습 시작·진행·정리는 PC 전용(pc_only)',
 })
 
 test('원격 화면: 처음 안내·연습 입구는 숨기고 둘러보기·힌트 다시 보기는 남긴다', () => {
-  assert.match(src('src/renderer/features/Onboarding.tsx'), /step === 'practice' \|\| IS_REMOTE_SCREEN\) return null/)
+  assert.match(src('src/renderer/features/Onboarding.tsx'), /step !== 'practice' && !IS_REMOTE_SCREEN\n[^]*?if \(!isShown\) return null/)
   const help = src('src/renderer/features/HelpMenu.tsx')
   assert.match(help, /IS_REMOTE_SCREEN && <p[^>]*>\{t\('helpMenu\.practicePcOnly'\)\}/)
-  assert.match(help, /!IS_REMOTE_SCREEN && <div className=\{heading\}>\{t\('helpMenu\.practice'\)\}/)
-  assert.match(help, /!IS_REMOTE_SCREEN && \(\['task', 'meeting'\] as const\)\.map/)
+  // 연습 제목·연습 줄은 한 묶음(div)으로 !IS_REMOTE_SCREEN 안에 있고, 그 묶음은 '더 보기'(둘러보기·힌트) 묶음 앞에서 닫힌다
+  assert.match(
+    help,
+    /!IS_REMOTE_SCREEN && \(\s*<div className="[^"]*">\s*<div className=\{label\}>\{t\('v3desk\.help\.practice'\)\}<\/div>\s*\{\(\['task', 'meeting'\] as const\)\.map\([^]*?<\/div>\s*\)\}\s*<div className="[^"]*">\s*<div className=\{label\}>\{t\('helpMenu\.more'\)\}/,
+  )
   assert.match(help, /!IS_REMOTE_SCREEN && \(\s*<button[^>]*onClick=\{run\(\(\) => void window\.office\.updateSettings\(\{ isOnboarded: false \}\)\)\}/)
   assert.match(help, /requestTour\(\)/)
   assert.match(help, /resetHints/)

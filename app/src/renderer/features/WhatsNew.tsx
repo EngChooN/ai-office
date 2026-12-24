@@ -1,14 +1,18 @@
-import { useEffect } from 'react'
-import { create } from 'zustand'
+// 새로워진 점 창 — 업데이트 뒤 처음 켜면 한 번 뜬다.
+// 1.x에서 2.x로 올라온 사람은 여덟 항목을 눌러 보는 2.0 창(WhatsNew20), 그 밖의 업데이트는 그 버전의 소식 글 (시안 report/a/dlg-system.js whats-new)
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { APP_VERSION, releasesFor } from '@/lib/changelog'
+import { isNewPhoneSession } from '@/lib/phoneIntro'
 import { useLang } from '@/lib/i18n'
-import { whatsNewAction } from '@/lib/whatsNew'
+import { cn } from '@/lib/utils'
+import { isFromV1, whatsNewAction } from '@/lib/whatsNew'
 import { useOffice } from '@/store'
-import { t } from '@shared/i18n'
+import { fmtDate, t } from '@shared/i18n'
 import { ReleaseNotes } from './UpdatesPage'
-import { DuoIcon } from '@/components/duo-icon'
+import { WhatsNew20 } from './WhatsNew20'
+import { closeWhatsNew, openWhatsNew, useWhatsNewStore } from './whatsNewStore'
 
 const SEEN_KEY = 'office:lastSeenVersion'
 
@@ -29,15 +33,15 @@ function writeSeen() {
   }
 }
 
-// 열림 여부를 밖에서도 본다 — 새 버전 안내 창이 이 창과 겹쳐 뜨지 않고 닫힌 뒤에 뜨도록
-const useWhatsNewStore = create<{ isOpen: boolean }>(() => ({ isOpen: false }))
-const setIsOpen = (isOpen: boolean) => useWhatsNewStore.setState({ isOpen })
-
-/** 업데이트 소식 창이 지금 열려 있는지 */
-export const useIsWhatsNewOpen = () => useWhatsNewStore((s) => s.isOpen)
+/** 창이 저절로 뜰 때 첫 버튼에 초점을 주면 마우스로 쓰는 사람에게도 포커스 테두리가 보인다 → 창 자체에 초점을 두고, Tab부터 버튼에 테두리가 보이게 */
+function focusDialogItself(e: Event) {
+  e.preventDefault()
+  ;(e.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+}
 
 /**
  * 업데이트 뒤 처음 켜면 이번 버전의 새로워진 점을 한 번 보여 준다 (처음 설치한 사람은 첫 실행 안내가 대신한다).
+ * '업데이트 소식'의 다시 보기(openWhatsNewAgain)로도 열린다 — 그때는 본 버전 기록을 쓰지 않는다.
  * isBusy: 코치마크·튜토리얼 선택이 떠 있으면 닫힌 뒤로 미룬다 (튜토리얼 진행 중인지는 여기서 본다)
  */
 export function WhatsNew({ isBusy }: { isBusy: boolean }) {
@@ -45,40 +49,57 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
   const isOnboarded = useOffice((s) => s.settings.isOnboarded)
   const isTutorialOn = useOffice((s) => Boolean(s.tutorial?.scenario))
   const setView = useOffice((s) => s.setView)
-  const isOpen = useIsWhatsNewOpen()
+  const { isOpen, isReplay, openSeq } = useWhatsNewStore()
   const lang = useLang()
   const release = releasesFor(lang).find((r) => r.version === APP_VERSION)
+  // 켤 때 본 버전 — 닫으면 바로 지금 버전으로 적히므로, 닫히는 동안 내용이 바뀌지 않게 처음 값을 쓴다
+  const [seenAtStart] = useState(readSeen)
 
   useEffect(() => {
     if (isOpen) return
-    const action = whatsNewAction({ isLoaded, isOnboarded, isBusy: isBusy || isTutorialOn, seen: readSeen(), version: APP_VERSION, hasRelease: Boolean(release) })
-    if (action === 'open') setIsOpen(true)
+    const action = whatsNewAction({ isLoaded, isOnboarded, isBusy: isBusy || isTutorialOn, seen: readSeen(), version: APP_VERSION, hasRelease: Boolean(release), isNewPhone: isNewPhoneSession() })
+    if (action === 'open') openWhatsNew()
     else if (action === 'markSeen') writeSeen()
   }, [isOpen, isLoaded, isOnboarded, isBusy, isTutorialOn, release])
 
   const close = () => {
-    writeSeen()
-    setIsOpen(false)
+    if (!isReplay) writeSeen()
+    closeWhatsNew()
   }
   const handleHistory = () => {
     close()
     setView('updates')
   }
 
+  if (isReplay || isFromV1(seenAtStart, APP_VERSION)) {
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+        <WhatsNew20 key={openSeq} isReplay={isReplay} onClose={close} onHistory={handleHistory} />
+      </Dialog>
+    )
+  }
   if (!release) return null
+  // CHANGELOG 날짜는 'YYYY-MM-DD' — 읽히면 '12월 3일 업데이트 · …', 못 읽으면 안내만
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(release.date) ? new Date(`${release.date}T00:00:00`) : null
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle><DuoIcon name="party" size={18} className="mr-1.5" />{t('whatsNew.title', { version: APP_VERSION })}</DialogTitle>
-          <DialogDescription>{t('whatsNew.desc')}</DialogDescription>
+      {/* 긴 글 창: PC 800 (시안 R.win wide) / 폰은 아래 시트 */}
+      {/* 앱 전체는 한국어에 맞춘 keep-all — 띄어쓰기 없는 일본어·중국어는 칸 끝에서 '。'만 넘어가는 등 억지로 꺾이니 그 언어 규칙대로 */}
+      <DialogContent className={cn('max-w-[min(800px,calc(100vw-32px))]', (lang === 'ja' || lang === 'zh') && '[word-break:normal]')} onOpenAutoFocus={focusDialogItself}>
+        <DialogHeader className="pr-8">
+          <DialogTitle>{t('v3lvl.news.title', { version: APP_VERSION })}</DialogTitle>
+          <DialogDescription>{day ? t('v3lvl.news.descDate', { date: fmtDate(day, { month: 'long', day: 'numeric' }) }) : t('v3lvl.news.desc')}</DialogDescription>
         </DialogHeader>
-        <ReleaseNotes release={release} />
-        <DialogFooter>
-          <Button variant="outline" onClick={handleHistory}>
+        {/* 길면 창 전체가 스크롤되고 버튼 줄은 아래에 붙어 있다 (DialogFooter) */}
+        <div className="phone:[&_li]:text-base phone:[&_li]:leading-6 flex min-w-0 flex-col gap-3">
+          <ReleaseNotes release={release} />
+        </div>
+        <DialogFooter className="items-center">
+          <Button variant="ghost" onClick={handleHistory}>
             {t('whatsNew.history')}
           </Button>
-          <Button onClick={close}>{t('common.confirm')}</Button>
+          <span aria-hidden className="phone:hidden flex-1" />
+          <Button onClick={close}>{t('v3lvl.news.start')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

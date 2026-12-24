@@ -5,21 +5,25 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { OfficeMethod } from '../../shared/officeApiShape'
+import { isInvalidArgs } from '../../shared/errors.ts'
 import { ARTIFACT_MAX_BYTES } from '../../shared/artifact.ts'
 import type { Attachment } from '../../shared/types'
+import { realPathInside } from '../docPreview.ts'
 import { bearerToken, hashToken, type AuthGuard } from './auth.ts'
-import { acceptHello, CAPABILITIES_HEADER, helloRequestsView, HELLO_METHOD, NO_CAPABILITIES, parseCapabilities, shapeFor } from './capabilities.ts'
+import { acceptHello, CAPABILITIES_HEADER, CLAIM_TOKEN_METHOD, helloRequestsView, HELLO_METHOD, NO_CAPABILITIES, parseCapabilities, shapeFor } from './capabilities.ts'
 import type { EventHub } from './events.ts'
 import { PeerRoutes } from './peerRoutes.ts'
-import { preflight, type RemoteRequest } from './handler.ts'
-import type { RemoteResponse } from './protocol.ts'
+import { BROWSER_PATH, preflight, type RemoteRequest } from './handler.ts'
+import { fail, type RemoteResponse } from './protocol.ts'
 import type { AccessLogger, HandledResponse } from './server.ts'
-import { encodeV2Response, handleV2Call, IdempotencyStore, stripAttachmentPaths, V2_CALL_BODY_MAX, V2_CONCURRENT_MAX, V2_PROTOCOL_VERSION, v2Fail, type AttachmentLookup } from './v2.ts'
+import { encodeV2Response, handleV2Call, IdempotencyStore, safeErrorMessage, stripAttachmentPaths, V2_CALL_BODY_MAX, V2_CONCURRENT_MAX, V2_PROTOCOL_VERSION, v2Fail, type AttachmentLookup } from './v2.ts'
 
 /** 첨부 한 개 올리기 상한 */
 export const V2_UPLOAD_MAX = 20 * 1024 * 1024
 /** 결과물 한 개 받기 상한 (저장 한도와 같은 5MB) */
 export const V2_ARTIFACT_MAX = ARTIFACT_MAX_BYTES
+/** 브라우저 조작 한 번의 본문 상한 (긴 붙여넣기는 휴대폰이 나눠 보낸다) */
+export const V2_BROWSER_BODY_MAX = 128 * 1024
 const FILE_NAME_MAX = 200
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const FILE_PATH = /^\/v2\/files\/([^/]+)$/
@@ -37,10 +41,14 @@ export interface V2Office {
   restrict?(method: OfficeMethod, args: unknown[]): unknown[]
   /** 첨부 저장소에서 id로 찾기 (PC 화면이 올린 것과 같은 곳) */
   attachment: AttachmentLookup
+  /** 첨부 저장소 폴더 — 받기는 실제 위치가 이 안인 파일만 내준다 */
+  attachmentsRoot(): string
   /** 첨부 저장소에 새 파일 넣기 (이름·mime은 PC 화면과 같은 규칙으로 고친다) */
   saveUpload(name: string, mime: string, data: Buffer): Attachment
   /** 결과물 저장소에서 id·버전(생략=최신)의 파일 찾기 — 저장소 밖·링크·5MB 초과는 null. 없으면 이 경로는 404 */
   artifactFile?(id: string, version?: number): { file: string; name: string; size: number } | null
+  /** 브라우저 보기·조작 (browserLive/phoneRelay.ts). deviceId는 열쇠로 정한 이 기기의 이름, isPeer면 다른 PC라 방 브라우저만. 없으면 이 경로는 404 */
+  browser?(deviceId: string, method: string, args: unknown[], isPeer: boolean): unknown
 }
 
 /** hello 답에 넣는 전용 모드 필드 (lan은 모를 때 생략) */
@@ -76,6 +84,8 @@ const tokenHashOf = (authorization: string | undefined) => {
 export class V2Routes {
   private ctx: V2RouteContext
   private idempotency = new IdempotencyStore()
+  /** 누르기·글자를 두 번 넣지 않게. 잦아서 다른 요청의 자리를 밀어내지 않도록 따로 둔다 */
+  private browserKeys = new IdempotencyStore()
   private running = 0
 
   constructor(ctx: V2RouteContext) {
@@ -91,7 +101,7 @@ export class V2Routes {
   /** 서버가 /v2/call 본문을 읽기 전에 부른다 (버전·잠금·인증·속도): 막히면 본문을 읽지 않고 거절, 통과해야 1MB까지 읽는다 (인증 전에는 한 바이트도 받지 않는다) */
   precheck(req: Pick<RemoteRequest, 'url' | 'authorization' | 'ip'>): { blocked: RemoteResponse } | { bodyLimit: number } {
     const blocked = this.preflight(req)
-    return blocked ? { blocked } : { bodyLimit: V2_CALL_BODY_MAX }
+    return blocked ? { blocked } : { bodyLimit: req.url.split('?')[0] === BROWSER_PATH ? V2_BROWSER_BODY_MAX : V2_CALL_BODY_MAX }
   }
 
   /** 본문을 직접 다루는 경로를 맡는다 (SSE·파일 받기·첨부 올리기). /v2/call과 v1은 false → 서버의 JSON 처리로 */
@@ -174,10 +184,14 @@ export class V2Routes {
     if (!UUID.test(id)) return reply(v2Fail('invalid_request'))
     const found = this.ctx.office.attachment(id)
     if (!found?.path) return reply(v2Fail('file_not_found'))
+    // 저장소 밖을 가리키는 링크는 거부한다 — 윈도우에는 O_NOFOLLOW가 없어 streamFile만으로는 못 막는다
+    const real = realPathInside(found.path, [this.ctx.office.attachmentsRoot()])
+    if (!real) return reply(v2Fail('file_not_found'))
     const isInline = INLINE_MIME.test(found.mime)
-    this.streamFile(found.path, {
+    this.streamFile(real, {
       'Content-Type': isInline || /^(text\/(markdown|csv)|application\/json)$/.test(found.mime) ? found.mime : 'application/octet-stream',
-      'Content-Disposition': isInline ? 'inline' : `attachment; filename*=UTF-8''${encodeURIComponent(found.name)}`,
+      // 화면에 바로 그리는 종류도 이름은 싣는다 — 받는 쪽(다른 PC·휴대폰)이 이 이름으로 저장한다
+      'Content-Disposition': `${isInline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(found.name)}`,
       'Cache-Control': CACHE_LONG,
     }, res, reply, access)
   }
@@ -274,6 +288,35 @@ export class V2Routes {
     })
   }
 
+  // ── /v2/browser ──────────────────────────────────────
+
+  /** 본문은 /v2/call과 같은 { method, args }. 그림이 1초에 여러 번 나가므로 접속 기록·응답 보관·동시 호출 세기를 거치지 않는다 */
+  private async browser(req: RemoteRequest): Promise<HandledResponse> {
+    if (req.method !== 'POST') return v2Fail('method_not_allowed', { allow: 'POST' })
+    if (!/^application\/json\b/i.test(req.contentType ?? '')) return v2Fail('unsupported_media_type')
+    let body: { method?: unknown; args?: unknown } | null
+    try {
+      body = JSON.parse(req.body?.toString('utf8') || '')
+    } catch {
+      return v2Fail('invalid_request')
+    }
+    const { method, args = [] } = body ?? {}
+    if (typeof method !== 'string' || !Array.isArray(args)) return v2Fail('invalid_request')
+    const tokenHash = tokenHashOf(req.authorization)
+    const peer = this.ctx.guard.peerSlotOf(tokenHash)
+    if (peer && !peer.view) return v2Fail('scope_denied', { method })
+    const key = method === 'input' && req.idempotencyKey ? `${tokenHash}:${req.idempotencyKey.slice(0, 100)}` : null
+    if (key && this.browserKeys.begin(key, '', this.ctx.now()) !== 'new') return v2Fail('duplicate_call', { method })
+    try {
+      const result = await this.ctx.office.browser!(tokenHash.slice(0, 12), method, args, Boolean(peer))
+      // 새 그림을 기다리는 사이 이 휴대폰을 끊었으면 주지 않는다
+      if (!this.ctx.guard.isValidHash(tokenHash)) return fail('token_revoked')
+      return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: result ?? null }, isQuiet: true }
+    } catch (e) {
+      return v2Fail(isInvalidArgs(e) ? 'invalid_args' : 'call_failed', { method, message: safeErrorMessage(e) })
+    }
+  }
+
   // ── /v2/call (서버의 JSON 처리에서 부른다) ─────────────
 
   async call(req: RemoteRequest): Promise<HandledResponse> {
@@ -281,6 +324,7 @@ export class V2Routes {
     const blocked = req.isPrechecked ? null : this.preflight(req)
     if (blocked) return blocked
     const path = req.url.split('?')[0]
+    if (path === BROWSER_PATH && this.ctx.office.browser) return this.browser(req)
     if (path !== '/v2/call') return v2Fail('not_found')
     if (req.method !== 'POST') return v2Fail('method_not_allowed', { allow: 'POST' })
     if (!/^application\/json\b/i.test(req.contentType ?? '')) return v2Fail('unsupported_media_type')
@@ -296,6 +340,8 @@ export class V2Routes {
     // 단 '화면 보기' 열쇠는 저쪽이 허락한 뒤부터 휴대폰과 같은 길(분류표·인자 제한·원격 표시)로 부른다
     const peerSlot = this.ctx.guard.peerSlotOf(tokenHash)
     if (peerSlot && !peerSlot.view && method !== HELLO_METHOD) return v2Fail('scope_denied', method ? { method } : {})
+    // 바꿔 준 QR 토큰(응답이 끊긴 휴대폰)은 claimDeviceToken 다시 받기만 — 그 밖의 메서드는 폐기된 토큰처럼 token_revoked
+    if (method !== CLAIM_TOKEN_METHOD && this.ctx.guard.isClaimRetry(tokenHash, req.ip, this.ctx.now())) return fail('token_revoked')
 
     // 연결 메시지 hello: 화면이 쓸 능력을 서버가 아는지 확인한다 (OfficeApi 메서드가 아님, 아무것도 저장하지 않음 — 능력은 요청 헤더로 판정).
     // 같은 내용을 몇 번 보내도 결과가 같아 요청 키를 보지 않는다
@@ -307,6 +353,14 @@ export class V2Routes {
       if (peerSlot && helloRequestsView(rawArgs as unknown[]) && this.ctx.guard.requestView(peerSlot.id)) this.ctx.onViewRequest?.({ id: peerSlot.id, label: peerSlot.label })
       const view = peerSlot ? this.ctx.guard.viewState(peerSlot.id) : 'granted'
       return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: { protocol: V2_PROTOCOL_VERSION, permissions: { key: peerSlot ? 'peer' : 'phone', view }, capabilities: accepted, ...(this.ctx.lanInfo ? lanFields(this.ctx.lanInfo()) : {}) } } }
+    }
+
+    // 기기 토큰 받기: 승인받은 휴대폰이 QR 토큰을 내고 이 휴대폰만의 새 토큰을 받는다. QR 토큰은 그 자리에서 폐기 —
+    // 응답이 끊긴 경우만 예외: 기기 토큰이 처음 쓰이기 전 2분 안에 같은 주소가 다시 물으면 같은 기기 토큰을 다시 준다 (다른 메서드는 위에서 막는다)
+    if (method === CLAIM_TOKEN_METHOD) {
+      const token = peerSlot ? null : this.ctx.guard.claimPhoneToken(bearerToken(req.authorization), req.ip, this.ctx.now())
+      if (!token) return v2Fail('scope_denied', { method })
+      return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: { token } } }
     }
 
     // 같은 요청 다시 보내기: (토큰, 키)마다 한 번만 처리

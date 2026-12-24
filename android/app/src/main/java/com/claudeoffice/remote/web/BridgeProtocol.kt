@@ -43,10 +43,16 @@ sealed interface BridgeRequest {
      * "iso-office" 등 SCREEN_CAPABILITIES에 있는 값은 /v2/call·/v2/events 요청 헤더로 PC에 알린다
      */
     data class Ready(val features: Set<String> = emptySet()) : BridgeRequest
-    /** 화면이 "칩 자리 비울 수 있고 지금 제목 줄이 맨 위에 보인다"를 알림 (직원 패널·팝업·안내가 위를 덮으면 false) */
-    data class Chip(val show: Boolean) : BridgeRequest
+    /** 화면이 "칩 자리 비울 수 있고 지금 제목 줄이 맨 위에 보인다"를 알림 (직원 패널·팝업·안내가 위를 덮으면 false).
+     *  place: 칩을 놓을 자리(CSS px = dp) — 옛 화면은 보내지 않아 null(왼쪽 위 예전 자리).
+     *  dark: 화면의 라이트/다크 — 칩 글자색을 화면 바탕에 맞춘다(12-21: 폰 다크·앱 라이트면 흰 글자가 묻혔다). 옛 화면은 null(폰 시스템 테마) */
+    data class Chip(val show: Boolean, val place: ChipPlace? = null, val dark: Boolean? = null) : BridgeRequest
     /** window.office.<method>(...args) — POST /v2/call */
     data class Call(val id: String, val method: String, val args: JsonArray, val confirm: Boolean) : BridgeRequest
+    /** 직원 브라우저 보기·조작 — POST /v2/browser. args에 입력한 글이 들어 있을 수 있어 기록에 남기지 않는다 */
+    data class Browser(val id: String, val method: String, val args: JsonArray) : BridgeRequest {
+        override fun toString() = "Browser(id=$id, method=$method)"
+    }
     /** saveAttachments의 파일 하나 — POST /v2/attachments */
     data class Upload(val id: String, val name: String, val mime: String, val base64: String) : BridgeRequest
     /**
@@ -65,6 +71,19 @@ sealed interface BridgeRequest {
 }
 
 private fun JsonObject.str(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+private fun JsonObject.num(key: String) = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
+
+/** 화면이 알려 준 PC 칩 자리 (dp). x = 칩 왼쪽 끝, y = 칩 세로 가운데, w = 쓸 수 있는 폭.
+ *  pad = 제목 줄처럼 칩 폭만큼 글자를 비켜야 하는 자리인지 (태블릿 메뉴판 맨 위 칸은 칩만 놓여 false) */
+data class ChipPlace(val x: Int, val y: Int, val w: Int, val pad: Boolean)
+
+private fun JsonObject.chipPlace(): ChipPlace? {
+    val x = num("x") ?: return null
+    val y = num("y") ?: return null
+    val w = num("w") ?: return null
+    if (x < 0 || y < 0 || w <= 0 || x > 4000 || y > 4000 || w > 4000) return null
+    return ChipPlace(x.toInt(), y.toInt(), w.toInt(), (this["pad"] as? JsonPrimitive)?.content != "false")
+}
 
 /** 결과물 버전: 없으면 Ok(null) = 최신, 1~999999 정수가 아니면 null (요청을 거절한다 — PC의 /v2/artifacts 주소 모양과 같게) */
 private fun JsonObject.version(): Result<Int?>? = when (val v = this["version"]) {
@@ -85,7 +104,7 @@ fun parseBridge(text: String): BridgeRequest {
         "ready" -> BridgeRequest.Ready(
             ((o["features"] as? JsonArray).orEmpty()).mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.toSet(),
         )
-        "call" -> {
+        "call", "browser" -> {
             val method = o.str("method")?.takeIf { METHOD_NAME.matches(it) }
             val args = when (val a = o["args"]) {
                 null, JsonNull -> JsonArray(emptyList())
@@ -93,6 +112,7 @@ fun parseBridge(text: String): BridgeRequest {
                 else -> null
             }
             if (id == null || method == null || args == null) BridgeRequest.Invalid(id, "bad_call")
+            else if (o.str("type") == "browser") BridgeRequest.Browser(id, method, args)
             else BridgeRequest.Call(id, method, args, (o["confirm"] as? JsonPrimitive)?.content == "true")
         }
         "upload" -> {
@@ -117,7 +137,7 @@ fun parseBridge(text: String): BridgeRequest {
             val html = o.str("html")?.takeIf { it.length <= ARTIFACT_VIEW_MAX }
             if (id == null || html == null) BridgeRequest.Invalid(id, "bad_view") else BridgeRequest.View(id, html)
         }
-        "chip" -> BridgeRequest.Chip((o["show"] as? JsonPrimitive)?.content == "true")
+        "chip" -> BridgeRequest.Chip((o["show"] as? JsonPrimitive)?.content == "true", o.chipPlace(), (o["dark"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull())
         "backResult" -> BridgeRequest.BackResult((o["handled"] as? JsonPrimitive)?.content == "true")
         else -> BridgeRequest.Invalid(id, "unknown_type")
     }
@@ -234,6 +254,14 @@ object BridgeOut {
     fun resync(): String = """{"type":"resync"}"""
 
     fun back(): String = """{"type":"back"}"""
+
+    /** 알림 받지 않는 시간 (시안 6번 폰) — 화면 첫 화면이 '쉬는 동안 기다리는 일'을 셀 때 쓴다. start·end는 하루 중 분 */
+    fun quiet(on: Boolean, start: Int, end: Int): String = buildJsonObject {
+        put("type", "quiet")
+        put("on", on)
+        put("start", start)
+        put("end", end)
+    }.toString()
 
     /** 키보드·시스템 바가 WebView를 가리는 높이 (CSS px). 화면이 features에 "ime"를 알렸을 때만 보낸다 */
     fun insets(ime: Int): String = buildJsonObject {

@@ -1,4 +1,4 @@
-import type { Meeting, MeetingOutcome, MeetingOutcomeChoice, PlanSubtask } from './types.ts'
+import type { Meeting, MeetingOutcome, MeetingOutcomeChoice, MeetingOutcomeFailReason, PlanSubtask } from './types.ts'
 
 // 회의 결과 고르기 (종료 선택 창): 회의록이 나온 뒤 대표가 결재 올리기·결과물 내기·건너뛰기 중 하나를 고른다
 
@@ -14,6 +14,19 @@ export const needsOutcome = (m: Pick<Meeting, 'status' | 'outcome'>) => m.status
 
 /** 지난 회의 카드의 '결과 보기'가 열 업무 카드 id: 결재 올림(기획안 카드)·결과물 맡김(업무 카드)만 */
 export const outcomeTaskId = (o: MeetingOutcome | undefined) => (o && (o.state === 'plan' || o.state === 'artifact') ? (o.ref ?? null) : null)
+
+/** 결과 처리 실패: 다시 고를 수 있게 pending으로 돌리고 원인을 남긴다 (오류 원문은 길면 자른다) */
+export function failedOutcome(reason: MeetingOutcomeFailReason, detail = '', at = Date.now()): MeetingOutcome {
+  const text = detail.trim().slice(0, 500)
+  return { state: 'pending', at, failedAt: at, failReason: reason, ...(text ? { failDetail: text } : {}) }
+}
+
+/** 고르기 전인데 지난번 처리에 실패한 회의면 그 원인 (실패 상자·'! 결과 처리 실패' 배지). 아니면 null */
+export function outcomeFailure(m: Pick<Meeting, 'status' | 'outcome'>): { at: number; reason: MeetingOutcomeFailReason; detail: string } | null {
+  const o = m.outcome
+  if (!needsOutcome(m) || !o?.failedAt) return null
+  return { at: o.failedAt, reason: o.failReason === 'noChair' ? 'noChair' : 'error', detail: o.failDetail ?? '' }
+}
 
 /** 원격·비서로 들어온 고르기 값 검사: 정해진 세 종류와 문서 형식(md·html)만. 틀리면 상태를 바꾸지 않고 거절한다 */
 export function isOutcomeChoice(v: unknown): v is MeetingOutcomeChoice {

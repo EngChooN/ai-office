@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { countsAsStaff, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
-import { chatLines, findRoom, parseRoom } from '../src/shared/chatRooms.ts'
+import { countsAsStaff, isLongAnswer, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom, sortQuickChats, QUICK_TITLE_MAX } from '../src/shared/quickChat.ts'
+import { findRoom, messagesInRoom, parseRoom } from '../src/shared/chatRooms.ts'
 import { deleteSessionFile } from '../src/main/quickSession.ts'
 import type { ChatMessage } from '../src/shared/types.ts'
 
@@ -45,13 +45,11 @@ test('목록 순서: 빠른 대화만, 진행 중 먼저 · 그 안에서 최근
   assert.deepEqual(list.map((s) => s.id), ['open2', 'open1', 'new', 'old'])
 })
 
-test('전체 방: 빠른 대화 글은 요약 줄로도 나오지 않는다 (빠른 대화 방 안에서는 보인다)', () => {
+test('전체 방: 빠른 대화 글은 나오지 않는다 (빠른 대화 방 안에서는 보인다)', () => {
   const m = (id: number, room?: string) => ({ id, ts: id, from: 'me', text: String(id), ...(room ? { room } : {}) }) as ChatMessage
   const msgs = [m(1), m(2, quickRoomId('x')), m(3, 'team-1'), m(4, quickRoomId('x'))]
-  const all = chatLines(msgs, undefined)
-  assert.equal(all.length, 2)
-  assert.ok(all.every((l) => l.kind === 'message' || l.room === 'team-1'))
-  assert.deepEqual(chatLines(msgs, quickRoomId('x')).map((l) => (l.kind === 'message' ? l.message.id : 0)), [2, 4])
+  assert.deepEqual(messagesInRoom(msgs, undefined).map((x) => x.id), [1])
+  assert.deepEqual(messagesInRoom(msgs, quickRoomId('x')).map((x) => x.id), [2, 4])
 })
 
 test('세션 파일 삭제: Claude·Codex 기록 폴더 안 파일만 지우고, 없으면 오류 없이 missing', () => {
@@ -142,4 +140,31 @@ test('세션 파일 삭제: 프로젝트 폴더를 못 열면 없는 것으로 �
     if (fs.existsSync(dir)) fs.chmodSync(dir, 0o700)
     fs.rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('빠른 대화 시작 모델: 엔진에 맞는 값만, 아니면 default', () => {
+  assert.equal(quickModel('claude', 'opus'), 'opus')
+  assert.equal(quickModel('claude', undefined), 'default')
+  assert.equal(quickModel('claude', 'gpt-5'), 'default')
+  assert.equal(quickModel('codex', 'gpt-5'), 'gpt-5')
+  assert.equal(quickModel('codex', 'opus'), 'default')
+  assert.equal(quickModel('claude', 42), 'default')
+})
+
+test('isLongAnswer: 8줄 또는 800자를 넘으면 긴 답 — 앞뒤 빈칸은 세지 않는다', () => {
+  assert.equal(isLongAnswer('짧은 답'), false)
+  assert.equal(isLongAnswer(Array(8).fill('줄').join('\n')), false)
+  assert.equal(isLongAnswer(Array(9).fill('줄').join('\n')), true)
+  assert.equal(isLongAnswer('가'.repeat(800)), false)
+  assert.equal(isLongAnswer('가'.repeat(801)), true)
+  assert.equal(isLongAnswer(`\n\n\n${'a'.repeat(10)}\n\n\n\n\n\n\n`), false)
+})
+
+test('빠른 대화 목록은 별도 모두 보기·관리 창 없이 전체를 스크롤하고, 닫힌 대화는 그 자리에서 지운다', () => {
+  const page = fs.readFileSync(new URL('../src/renderer/features/QuickChatPage.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(page, /QuickManageDialog|ROWS_MAX|talk\.quick\.manageAll/)
+  assert.match(page, /groups\.map/)
+  assert.match(page, /rows\.map/)
+  assert.match(page, /deleteQuickChat/)
+  assert.match(page, /quick\.confirmDelete/)
 })

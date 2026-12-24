@@ -1,0 +1,65 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'SF Pro',BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased}
+.stage{position:relative;overflow:hidden;background-repeat:no-repeat;image-rendering:pixelated}
+.abs{position:absolute}
+.chip{display:inline-flex;align-items:center;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:5px;white-space:nowrap}
+.shared{background:#0A64D6;color:#fff}
+.personal{background:#E4E6EC;color:#3a3d45}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.g{background:#30B15A}.gray{background:#A0A4AD}.blue{background:#0A64D6}.red{background:#E5484D}
+.cap{position:absolute;background:#1b1c21;color:#fff;font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.cap b{color:#8EC5FF}
+.pop{position:absolute;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(20,30,60,.22),0 0 0 1px rgba(20,30,60,.06);padding:12px}
+.pop h4{font-size:15px;font-weight:700;margin:2px 6px 10px}
+.row{display:flex;gap:10px;align-items:center;padding:10px;border-radius:11px}
+.row.sel{background:#EAF1FC}
+.ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.ico.p{background:#EEF0F4}.ico.s{background:#DCE9FB}
+.nm{font-size:14px;font-weight:700;display:flex;gap:6px;align-items:center}
+.sub{font-size:12px;color:#6b6f78;margin-top:3px;display:flex;gap:5px;align-items:center}
+.chk{margin-left:auto;color:#0A64D6;font-weight:800;font-size:16px}
+.sep{height:1px;background:#ECEDF1;margin:8px 4px}
+.act{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#0A64D6;padding:9px 10px;border-radius:10px}
+.act.btn{border:1.5px solid #0A64D6;justify-content:center;margin-top:4px}
+.tog{margin-left:auto;width:38px;height:22px;border-radius:11px;background:#30B15A;position:relative;flex:none}
+.tog:after{content:'';position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.note{font-size:11.5px;color:#8a5a00;background:#FFF5DB;border-radius:8px;padding:6px 8px;margin:6px 4px 0;line-height:1.4}
+.sw{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;height:100%;padding-left:8px}
+.lt{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;flex:none}
+.c1{background:#E8833A}.c2{background:#3A8FE8}.c3{background:#9B5DE5}
+.pres{position:relative}
+.pres i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;border:2px solid #fff;background:#30B15A}
+</style>
+<body style="background:transparent"><div class="stage" style="width:1400px;height:900px"><div class="abs" style="left:28px;top:60px;width:160px;height:32px;background:rgb(243,245,252);"><div class="sw"><span class="dot" style="background:#1d1d1f"></span>내 사무실 <span class="chip personal">개인</span><span style="color:#8a8f99;font-size:11px">⌄</span></div></div><div class="abs" style="inset:0;background:rgba(18,22,32,.42)"></div>
+<div class="abs" style="left:230px;top:150px;width:940px;height:600px;background:#fff;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 30px;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:10px"><div style="font-size:21px;font-weight:800">공용 사무실 만들기</div><span class="chip shared">공용</span><div style="margin-left:auto;font-size:20px;color:#9a9ea7">✕</div></div>
+<div style="font-size:13px;color:#6b6f78;margin-top:6px">여러 사람이 함께 쓰는 사무실이에요. 내 사무실(개인)은 그대로 남아요.</div>
+<div style="display:flex;gap:26px;margin-top:20px;flex:1">
+ <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+  <div style="font-size:12px;font-weight:700;color:#0A64D6">1단계 · 만들기</div>
+  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">사무실 이름</div><div style="border:1.5px solid #0A64D6;border-radius:11px;padding:11px 13px;font-size:14px">마케팅팀</div></div>
+  <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">작업 폴더 <span style="color:#E5484D">*꼭 골라야 해요</span></div>
+   <div style="display:flex;gap:8px"><div style="flex:1;background:#F4F5F8;border-radius:11px;padding:11px 13px;font-size:13.5px">📁 문서 › 마케팅팀 공용</div><div style="border:1px solid #D6D9E0;border-radius:11px;padding:11px 14px;font-size:13px;font-weight:600">바꾸기</div></div>
+   <div style="font-size:12px;color:#6b6f78;margin-top:6px;line-height:1.45">공용 직원은 이 폴더 안에서만 일해요. 폴더가 없으면 만들 수 없어요.</div></div>
+  <div style="background:#FFF5DB;border-radius:12px;padding:11px 13px;font-size:12.5px;color:#7a5200;line-height:1.5">💻 이 사무실은 <b>내 PC(민지)</b>에서 돌아가요.<br>PC를 끄면 멤버들의 일도 쉬어요. AI 사용료도 내 계정에서 나가요.</div>
+  <div style="margin-top:auto;background:#0A64D6;color:#fff;border-radius:12px;padding:13px;text-align:center;font-weight:700;font-size:14.5px">만들기</div>
+ </div>
+ <div style="width:1px;background:#ECEDF1"></div>
+ <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+  <div style="font-size:12px;font-weight:700;color:#0A64D6">2단계 · 사람 모으기 <span style="color:#8a8f99;font-weight:500">(만든 뒤)</span></div>
+  <div style="background:#F4F7FD;border-radius:14px;padding:16px">
+   <div style="font-size:12.5px;color:#55595f">초대 코드 · 7일 동안 쓸 수 있어요</div>
+   <div style="font-size:30px;font-weight:800;letter-spacing:3px;margin:6px 0 12px">MKT-4829</div>
+   <div style="display:flex;gap:8px"><div style="flex:1;background:#0A64D6;color:#fff;border-radius:10px;padding:10px;text-align:center;font-weight:700;font-size:13px">코드 복사</div><div style="flex:1;border:1px solid #C9D6EE;color:#0A64D6;border-radius:10px;padding:10px;text-align:center;font-weight:700;font-size:13px">링크 복사</div></div>
+   <div style="font-size:12px;color:#6b6f78;margin-top:9px">메신저로 보내 주세요. 받은 사람이 앱에서 코드를 넣으면 들어오기 요청이 와요.</div>
+  </div>
+  <div style="font-size:13px;font-weight:700">들어오려는 사람 <span style="color:#0A64D6">1</span></div>
+  <div style="display:flex;align-items:center;gap:10px;border:1px solid #E4E7ED;border-radius:13px;padding:12px">
+   <span class="lt c2" style="width:34px;height:34px;font-size:14px">철</span>
+   <div><div style="font-size:14px;font-weight:700">철수 님이 들어오려 해요</div><div style="font-size:12px;color:#6b6f78;margin-top:2px">방금 · 코드 MKT-4829</div></div>
+   <div style="margin-left:auto;display:flex;gap:6px"><div style="background:#0A64D6;color:#fff;border-radius:9px;padding:8px 13px;font-size:13px;font-weight:700">허락</div><div style="background:#F1F2F5;border-radius:9px;padding:8px 13px;font-size:13px;font-weight:600">거절</div></div>
+  </div>
+  <div style="font-size:12px;color:#6b6f78;line-height:1.45">허락해야만 들어와요. 들어온 사람은 '멤버'가 되고, 직원 고용과 설정은 만든 사람만 바꿀 수 있어요.</div>
+ </div>
+</div></div><div class="cap" style="left:252px;top:12px">그림 2 · 공용 사무실 만들기 — <b>만든 사람(민지)</b> 화면</div></div></body></html>

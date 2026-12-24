@@ -1,25 +1,23 @@
 <div align="center">
 
-<img src="site/assets/icon.png" width="96" alt="AI Office">
+<img src="site/assets/icon.png" width="64" alt="AI Office">
 
 # AI Office
 
 **一句话交代，AI 员工就开工的专属办公室。**
-
-雇用 Claude 和 GPT 员工来分配工作，只审批重要的事，完成后收到汇报的免费开源应用。<br>无需命令行，无需复杂设置。
-
-<a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=最新版本"></a>
-<a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="下载量" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=下载量"></a>
-<img alt="platform" src="https://img.shields.io/badge/Mac%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
-<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
 </div>
 
 <p align="center">
-  <img src="docs/launch/gif/office-1.0.gif" width="800" alt="AI Office 实际画面 — 员工在工位工作、审批请求与汇报">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/zh/today-readme-dark.webp">
+    <img src="site/assets/screens/zh/today-readme.webp" width="800" alt="AI Office 2.0 “今日任务” — 员工整理支出明细时发来的提问和可选的回答">
+  </picture>
 </p>
+
+<p align="center">员工在整理支出明细时，遇到需要确认的事会先问你。选好答案，员工就接着干活。 · <a href="site/assets/screens/zh/today.webp">查看完整画面</a></p>
 
 ## ⬇️ 下载
 
@@ -29,37 +27,55 @@
   <a href="https://github.com/EngChooN/ai-office/releases/latest/download/AI-Office-android.apk"><img alt="Android" src="https://img.shields.io/badge/Android-Download-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
 </p>
 
-免费。只要电脑上登录了 **Claude** 或 **GPT（ChatGPT）** 其中一个账户即可开始，无需另外注册或 API 密钥。
+<p align="center">
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/EngChooN/ai-office?include_prereleases&style=flat-square&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>
+  <a href="https://github.com/EngChooN/ai-office/releases/latest"><img alt="下载量" src="https://img.shields.io/github/downloads/EngChooN/ai-office/total?style=flat-square&label=%E4%B8%8B%E8%BD%BD%E9%87%8F"></a>
+  <img alt="platform" src="https://img.shields.io/badge/Mac%20%C2%B7%20Windows%20%C2%B7%20Android-555?style=flat-square">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+  <a href="https://fairy.hada.io/@ai-office"><img alt="赞助支持" src="https://img.shields.io/badge/💛%20%E8%B5%9E%E5%8A%A9%E6%94%AF%E6%8C%81-ff5e5b?style=flat-square"></a>
+</p>
 
-> 首次打开的提示、前提条件以及 Windows、手机的说明见 [安装前请阅读](#安装前请阅读)。
+用说话把事情交出去，AI 员工会分工去做。重要的事先问你，做完用通俗的话告诉你。不用输命令，也没有复杂设置。
 
-## ✨ 你可以做什么
+完全免费。只要电脑上登录了 **Claude** 或 **GPT（ChatGPT）** 其中一个账号就行，无需另外注册，也不用创建 API 密钥。
+
+> 首次打开时的提示、前提条件以及 Windows、手机的说明见 [安装前请阅读](#安装前请阅读)。
+
+## 💡 能帮你做什么
 
 | | 功能 | 说明 |
 |:-:|---|---|
-| 🧑‍💼 | **先对秘书说** | 秘书直接在回复里的卡片中接收审批，汇总夜里发生的事，长对话也能接着聊。员工做出的文件也能帮你找。 |
-| 👥 | **Claude 与 GPT 员工一起用** | 每位员工可选择用 Claude 还是 GPT 工作。只有其中一个也能开始。 |
-| 💬 | **像聊天软件一样的对话室** | 下达指令后能看到“已收到 → 进行中 → 完成”。回复、定时、插话也都可以。 |
-| ✅ | **重要的事走审批** | 有风险的操作会用一行字说明要做什么，并先征求你的同意。改过的文件可以撤回。 |
-| 🧭 | **组长分工推进** | 把大任务交给组长，它会拆分计划，经你确认后执行并汇报。 |
-| 📱 | **手机上也能用** | 连接安卓应用后，不在座位上也能审批、对话。点一下就会立刻变成“处理中”。 |
-| 🎮 | **按你的喜好** | 10 种配色主题、复古办公室游戏主题，以及越用越大的办公室。 |
+| 📣 | **开口交代，就有汇报** | 在群聊里说出要做的事，员工会依次发来开工、每一步和完成的报告。在群聊旁的“本群任务”里点开任务，就只看这项任务的对话。 |
+| 📋 | **在“今日任务”里一目了然** | 打开应用，我要做的事、AI 正在做的事、已完成的事都在一个画面里。屏幕上方的“办公室提醒”会告诉你谁在工作，以及需要批准、有提问、已完成的事。 |
+| 🌐 | **在应用里和员工一起看网页** | 员工正在看的页面会显示在对话旁边。可以直接点击、输入，也能在页面上做标记后放进对话。*请留意：电脑上需要安装 Chrome，要让员工使用，需开启该员工的“浏览器”装备。选择文件和在窗口中打开仅限电脑。手机上也能查看和操作。* |
+| 📊 | **成果以 Excel、PPT、Word 交付** | 成果可以拿到文档文件。在任务卡片上直接预览，也能打开或下载。*请留意：手机上可以预览和下载。* |
+| 📝 | **写着备忘录就能交办** | 写笔记时，把选中的文字或待办行直接交给员工或群聊。*请留意：备忘录要在电脑上写。手机上可以查看、勾选和交办。* |
+| 🛒 | **生活琐事和“关注页面变化”** | 机票比价、找最低价、整理订阅这类跑腿的事都能交办。“关注页面变化”会在工作日早上用 3 行告诉你指定页面有哪些更新。*请留意：付款和确认预订，员工不会去做。“关注页面变化”需要电脑端应用保持运行。* |
+| ✨ | **通透的界面，员工忙碌的办公室** | 半透明的界面，可选浅色或深色。在办公室画面里，能看到员工在工位上工作。*请留意：办公室在“更多 › 查看办公室”里。* |
+| 📱 | **出门在外，用手机查看** | 在电脑的设置里扫二维码连接手机。在外面也能用手机看计划，批准或要求重做。*请留意：第一次连接的手机需要在电脑上批准。最多可连接 8 部手机。* |
 
-## 🚀 快速开始
+更多细节请看[更新动态](CHANGELOG.zh.md)。
 
-1. **安装并登录** — 从上方下载适合你电脑的版本并打开。该电脑上需要已登录 Claude 或 GPT（ChatGPT）。
-2. **雇第一位员工** — 选择职位，并决定用 Claude 还是 GPT 工作。
-3. **交办工作并审批** — 在群聊或对秘书用说话的方式下达指令，审批，完成后收到汇报。
+## 🚀 三步开始
+
+1. **安装并打开** — 从上方下载适合你电脑的文件并打开。这台电脑上需要登录了 Claude 或 GPT（ChatGPT）。
+2. **招第一位员工** — 选好职务，再决定让 TA 用 Claude 还是 GPT 工作。
+3. **用说话交代工作** — 在群聊里或对秘书说要做的事。重要的事只要点批准，做完就会收到汇报。
+   > 把这个月的支出整理成 Excel
+
+   → 先收到开工和进度报告，完成后拿到 Excel 表格。
+
+## 💛 赞助支持
+
+AI Office 是免费开源的。如果它帮到了你，欢迎赞助支持我们。你的赞助是我们持续开发和改进的最大动力。
+
+**[去赞助 →](https://fairy.hada.io/@ai-office)**
 
 ## 🔗 链接
 
-[介绍网站](https://engchoon.github.io/ai-office/) · [反馈问题 / 意见](https://github.com/EngChooN/ai-office/issues/new) · [所有版本](https://github.com/EngChooN/ai-office/releases/latest) · [更新动态](CHANGELOG.zh.md) · [赞助支持](https://fairy.hada.io/@ai-office)
+[介绍网站](https://engchoon.github.io/ai-office/) · [反馈问题 / 意见](https://github.com/EngChooN/ai-office/issues/new) · [所有版本](https://github.com/EngChooN/ai-office/releases) · [更新动态](CHANGELOG.zh.md) · [赞助支持](https://fairy.hada.io/@ai-office)
 
 ---
-
-## 关于本项目
-
-同时**雇用** Claude 员工和 GPT 员工，像一间办公室一样分配工作、审批、接收汇报的免费开源桌面应用（Electron）。员工是 Claude Code 或 Codex（GPT）会话。旧名称为 Claude Office，首次启动时会自动复制已有数据（旧文件夹保持不动）。
 
 ## 安装前请阅读
 
@@ -68,21 +84,26 @@
 - 仅限 Apple Silicon，未签名/未公证。首次打开时若出现“无法验证开发者”提示，请前往 系统设置 › 隐私与安全性 › “仍要打开”。
 
 **Windows**
+- 已支持 Windows，但部分功能还没在 Windows 真机上验证。
 - 下载并运行 `AI-Office-win-x64-Setup.exe`，会安装到用户文件夹，并在开始菜单和桌面创建快捷方式（无需管理员权限）。之后的更新在应用内进行。
-- 未签名。首次打开 Setup.exe 时若出现 SmartScreen“Windows 已保护你的电脑”窗口，请点击“更多信息 › 仍要运行”。
+- 因为未签名，首次打开时若出现 SmartScreen“Windows 已保护你的电脑”窗口，请点击“更多信息 › 仍要运行”。
 - 以前解压 zip 使用的用户：用 Setup.exe 安装后删除旧文件夹即可（设置和记录会保留）。
 - 数据位于 `%APPDATA%\AI Office\office.db`。
 - Windows 上的屏幕截图、电脑操作以及在应用外启动的员工的通知与提问接收（hooks）自 1.4.4 起支持，但尚未在 Windows 真机上验证，如有问题请通过 issue 告诉我们。审查任务结果（提交 · PR）需要 Git for Windows 和 GitHub CLI，尚未实际验证。
 
 **共同前提条件**
-- 该电脑上已登录 Claude（Claude Code）或 GPT（ChatGPT · Codex）中的至少一个。两者都连接时可按员工选择。员工使用该账户工作，费用也计入该账户。
+- 该电脑上已登录 Claude（Claude Code）或 GPT（ChatGPT · Codex）中的至少一个。两者都连接时可按员工选择。员工使用该账号工作，费用也计入该账号。
 
 ## 手机连接
 
-- 在 设置 › 手机连接 中开启，并用二维码连接安卓应用。**默认关闭。** 开启后默认仅通过 Tailscale 地址连接，也可选择仅限同一网络或路由器端口转发。端口转发会让这台电脑的端口（默认 47900）对互联网开放，不用时请关闭。
+- 在 设置 › 手机连接 中开启，并用二维码连接安卓应用。**默认关闭。** 开启后默认仅通过 Tailscale 地址连接，也可选择仅限同一网络或路由器端口转发。端口转发会让这台电脑的端口（默认 47900）对互联网开放，不用时请关闭。新手机需要在电脑上批准才能连接，最多可连接 8 部手机。
 - 手机上的审批和指令，权限与在电脑上直接操作相同。手机丢失时请点“重新生成二维码”。
-- 通知约每 15 分钟检查一次，可能延迟数十分钟。电脑的远程密钥改变后，请重新生成二维码并重新连接。
-- 手机应用请使用与电脑相同的版本。应用构建与签名指纹见 `android/README.md`。
+- 通知约每 15 分钟检查一次，可能延迟数十分钟。手机应用关闭时收不到用量提醒，打开应用后会显示在屏幕上方和“AI使用费用”页面的“最近通知”里。电脑的远程密钥改变后，请重新生成二维码并重新连接。
+- 请同时更新电脑和手机应用，使用相同的版本。应用构建与签名指纹见 `android/README.md`。
+
+## 关于本项目
+
+同时**雇用** Claude 员工和 GPT 员工，像一间办公室一样分配工作、审批、接收汇报的免费开源桌面应用（Electron）。员工是 Claude Code 或 Codex（GPT）会话。旧名称为 Claude Office，首次启动时会自动复制已有数据（旧文件夹保持不动）。
 
 ## 开发者
 

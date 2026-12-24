@@ -4,8 +4,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, ipcMain, nativeTheme, webContents } from 'electron'
+import { PDF_HEADERS } from '../attachments'
 import { openLinksInBrowser } from '../externalLinks'
 import { WORKSPACE_COLOR_HEX } from '../../shared/workspace.ts'
+import { MAC_TRAFFIC_LIGHTS } from '../../shared/uiTheme.ts'
 import { createWorkspaceStore } from './workspaceStore.ts'
 import { createWindowHub, type HubWindow } from './workspaceWindows.ts'
 import { createArtifactViews } from './artifactViews.ts'
@@ -25,6 +27,10 @@ export interface WorkspacesDeps {
   peers: LinkPeers
   /** 원격 창 화면(remote.html)을 불러온다 */
   load(win: BrowserWindow): void
+  /** 보고 있는 PC가 바뀌었다 ('self' 또는 워크스페이스 id) */
+  onCurrent?(target: 'self' | string): void
+  /** 저쪽 PC가 보낸 이벤트·연결 글 (보는 PC가 아니어도 온다 — 받는 쪽이 거른다) */
+  tap?(workspaceId: string, msg: unknown): void
   preloadPath: string
   background(): string
   isWindows: boolean
@@ -70,6 +76,7 @@ export function createWorkspaces(deps: WorkspacesDeps) {
       return w && !w.isDestroyed() ? wrap(w) : null
     },
     showLocal: deps.showLocal,
+    onCurrent: deps.onCurrent,
     create: (workspaceId, partition, onClosed) => {
       const color = WORKSPACE_COLOR_HEX[store.get(workspaceId)?.color ?? 'teal'][nativeTheme.shouldUseDarkColors ? 'dark' : 'light']
       const w = new BrowserWindow({
@@ -80,7 +87,7 @@ export function createWorkspaces(deps: WorkspacesDeps) {
         title: store.get(workspaceId)?.name ?? 'AI Office',
         show: false,
         // 윈도우 창 버튼 영역도 그 PC 색으로 (이 PC 창과 구분)
-        ...(deps.isWindows ? { titleBarStyle: 'hidden', titleBarOverlay: { color, symbolColor: '#ffffff', height: 44 } } : { titleBarStyle: 'hiddenInset' }),
+        ...(deps.isWindows ? { titleBarStyle: 'hidden', titleBarOverlay: { color, symbolColor: '#ffffff', height: 44 } } : { titleBarStyle: 'hiddenInset', trafficLightPosition: MAC_TRAFFIC_LIGHTS }),
         backgroundColor: deps.background(),
         // 숨은 원격 창은 그림을 멈춰 CPU를 아낀다 (이 PC 창은 사무실 애니메이션 때문에 끈다)
         webPreferences: { preload: deps.preloadPath, partition, backgroundThrottling: true, contextIsolation: true, sandbox: true },
@@ -93,7 +100,8 @@ export function createWorkspaces(deps: WorkspacesDeps) {
       // 같은 저장 영역(persist:ws-<id>)의 창을 다시 만들어도 한 번만 등록한다
       handleOnce(w.webContents.session, w.webContents.session.protocol, 'office-file', async (req) => {
         const found = await links.readFile?.(workspaceId, new URL(req.url).pathname.replace(/^\//, ''))
-        return found ? new Response(new Uint8Array(found.data), { headers: { 'content-type': found.mime, 'x-content-type-options': 'nosniff' } }) : new Response('not found', { status: 404 })
+        if (!found || found === 'too-large') return new Response(null, { status: found ? 413 : 404 })
+        return new Response(new Uint8Array(found.data), { headers: found.mime === PDF_HEADERS['content-type'] ? PDF_HEADERS : { 'content-type': found.mime, 'x-content-type-options': 'nosniff' } })
       })
       // 결과물 미리보기 주소(office-artifact://view/<토큰>)는 이 창이 맡긴 문서만 — 이 PC의 결과물 저장소는 열지 않는다
       const ses = w.webContents.session
@@ -135,6 +143,7 @@ export function createWorkspaces(deps: WorkspacesDeps) {
     peerName: deps.peerName,
     emit: (senderId, state) => webContents.fromId(senderId)?.send('workspace:onChange', state),
     stageView: artifactViews.stage,
+    tap: deps.tap,
   })
 
   ipcMain.handle('workspace:state', (e) => service.state(e.sender.id))
@@ -152,6 +161,10 @@ export function createWorkspaces(deps: WorkspacesDeps) {
     showCurrent: () => hub.showCurrent(),
     /** 이 PC 창을 띄웠다 — 보던 원격 창은 숨긴다 */
     localShown: () => hub.localShown(),
+    /** 지금 보고 있는 PC ('self' = 이 PC) */
+    current: () => hub.current(),
+    /** 보고 있는 PC에 호출 보내기 (바탕화면 비서용 — 끊김·허락 전이면 쓰기는 거절) */
+    callRemote: (workspaceId: string, method: string, args: unknown[]) => service.callRemote(workspaceId, method, args),
     /** 이 PC 창이 닫히면 원격 창도 닫는다 (원격 창만 남아 앱이 안 꺼지는 일이 없게) */
     closeAll: () => hub.closeAll(),
   }

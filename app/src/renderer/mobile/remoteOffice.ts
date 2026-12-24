@@ -7,7 +7,8 @@
 
 import { OFFICE_EVENTS, OFFICE_METHODS, type OfficeEvent, type OfficeMethod } from '../../shared/officeApiShape.ts'
 import { artifactDocument, artifactKindOf, withCspMeta } from '../../shared/artifact.ts'
-import type { AiProvider, ArtifactInfo, ArtifactVersionInfo, ArtifactView, Attachment, LogEntry, OfficeApi, UploadFile } from '../../shared/types.ts'
+import { createLoadCache } from '../lib/loadCache.ts'
+import type { AiProvider, ArtifactInfo, ArtifactRef, ArtifactVersionInfo, ArtifactView, Attachment, LogEntry, OfficeApi, UploadFile } from '../../shared/types.ts'
 import type { PackResult } from '../../shared/staffPack.ts'
 import type { Bridge, BridgeError } from './bridge.ts'
 import { t, type TKey } from '../../shared/i18n/index.ts'
@@ -38,6 +39,8 @@ export interface RemoteHandlers {
   notice(message: string): void
   /** 연결이 끊기는 설정 변경 확인 (셸이 window.confirm을 네이티브 창으로 보여 준다) */
   confirm(message: string): boolean | Promise<boolean>
+  /** 휴대폰에 맞춘 안내를 바꿔 쓸 화면(다른 PC 창)만 — 없는 것은 휴대폰 문구 그대로 */
+  pcOnlyText?: Partial<Record<keyof typeof PC_ONLY_TEXT, TKey>>
   /** PC 알림 클릭(focus)을 화면에 넘길지 — 폰 배치에서는 화면이 갑자기 바뀌지 않게 넘기지 않는다 */
   shouldDeliverFocus?(): boolean
   /** PC가 아이소 사무실을 아는지 판정됐을 때 (hello 응답·칸 배치 404) — true면 hello 전에 줄어 온 스냅샷을 다시 읽는다 */
@@ -75,7 +78,7 @@ const confirmText = (method: OfficeMethod, fallback: string) => {
   return key ? t(key) : fallback
 }
 
-const EVENT_NAME: Record<OfficeEvent, string> = { onSnapshot: 'snapshot', onLog: 'log', onDraft: 'draft', onApprovalRecord: 'approvalRecord', onChat: 'chat', onFocus: 'focus', onRemoteStatus: 'remoteStatus', onGalleryChanged: 'galleryChanged' }
+const EVENT_NAME: Record<OfficeEvent, string> = { onSnapshot: 'snapshot', onLog: 'log', onDraft: 'draft', onApprovalRecord: 'approvalRecord', onChat: 'chat', onFocus: 'focus', onRemoteStatus: 'remoteStatus', onGalleryChanged: 'galleryChanged', onMemoChanged: 'memoChanged' }
 
 /** JSON으로 보낼 인자: 끝에 붙은 undefined는 빼고(PC가 남는 인자를 거절), 중간 undefined는 null */
 export function normalizeArgs(args: unknown[]): unknown[] {
@@ -96,6 +99,13 @@ const downloadFailText = (e: BridgeError) => t(e.code === 'payload_too_large' ? 
 /** 결과물 받기(/v2/artifacts)를 모르는 예전 PC(1.4.5 전)는 모르는 주소라 not_found로 답한다 — 없는 결과물은 file_not_found */
 const isOldPcArtifact = (e: BridgeError) => e.code === 'not_found'
 
+/** 받아 둔 결과물 원문의 상한. 셸은 맡긴 문서를 최근 4개만 들고 있어 주소는 보관할 수 없고, 원문을 두었다가 다시 맡긴다 */
+const ARTIFACT_TEXTS_MAX_BYTES = 32 * 1024 * 1024
+/** 문자열은 글자마다 최대 2바이트. 못 여는 것(null)도 조금은 차지하는 것으로 센다 */
+const textBytes = (text: string | null) => (text?.length ?? 0) * 2 + 200
+/** 다시 물어도 같은 답인 실패: 파일이 없거나 너무 크다 */
+const isGoneOrTooBig = (e: BridgeError) => e.code === 'file_not_found' || e.code === 'payload_too_large'
+
 export function toBase64(data: ArrayBuffer): string {
   const bytes = new Uint8Array(data)
   let bin = ''
@@ -107,11 +117,14 @@ export interface RemoteSession {
   office: OfficeApi
   /** 셸이 resync(이벤트를 놓침)를 알리면 */
   onResync(cb: () => void): () => void
+  /** 카드의 작은 그림: 카드가 아는 정보로 원문만 받아 맡긴다. 못 만들면 안내 없이 null */
+  previewArtifact(ref: ArtifactRef): Promise<{ url: string } | null>
   /** PC가 아이소 사무실(칸 배치)을 아는지: null = 아직 확인 전 (연결될 때마다 hello로 다시 확인) */
   isoOffice(): boolean | null
 }
 
 export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSession {
+  const pcOnly = (key: keyof typeof PC_ONLY_TEXT) => t(h.pcOnlyText?.[key] ?? PC_ONLY_TEXT[key])
   const call = async (method: OfficeMethod | 'hello', args: unknown[], confirm = false): Promise<unknown> => {
     try {
       return await bridge.request({ type: 'call', method, args: normalizeArgs(args), ...(confirm ? { confirm: true } : {}) })
@@ -122,7 +135,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
         throw new RemoteCallError(method, { status: 0, code: 'confirm_cancelled', message: t('mobile.cancelled') })
       }
       // PC만 할 수 있는 기능을 서버가 막았으면(어댑터가 모르는 새 기능 포함) 안내를 띄운다
-      if (e.code === 'pc_only') h.notice(t(PC_ONLY_TEXT.generic))
+      if (e.code === 'pc_only') h.notice(pcOnly('generic'))
       throw new RemoteCallError(method, e)
     }
   }
@@ -183,6 +196,46 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
     h.notice(pcUpdateFeatureText())
     return new RemoteCallError(method, { status: 0, code: 'pc_update_required', message: pcUpdateFeatureText() })
   }
+  // 결과물 원문: 같은 결과물의 같은 버전은 내용이 바뀌지 않는다. null = 미리보기로는 열 수 없는 것
+  const artifactTexts = createLoadCache<string | null>(ARTIFACT_TEXTS_MAX_BYTES, textBytes)
+  const textKey = (id: string, version: number) => `${id}@${version}`
+  // 결과물 받기를 모르는 예전 PC인지 — 알고 나면 미리보기는 묻지 않는다. 다시 연결되면 처음부터
+  let isArtifactPcOld = false
+  // 연결 `open`마다 1씩 는다 — 요청 중 다시 연결되면 이전 연결의 늦은 답이 새 연결의 상태를 바꾸지 못하게
+  let connectionEpoch = 0
+  const readArtifact = async (id: string, version: number): Promise<string> => {
+    const epoch = connectionEpoch
+    try {
+      const { text } = (await bridge.request({ type: 'read', fileId: id, version })) as { text: string }
+      if (epoch === connectionEpoch) isArtifactPcOld = false
+      return text
+    } catch (e) {
+      if (isOldPcArtifact(e as BridgeError)) {
+        // 이전 연결의 실패는 새 PC에 해당하지 않는다 — 새 연결에서 다시 읽는다
+        if (epoch !== connectionEpoch) return readArtifact(id, version)
+        isArtifactPcOld = true
+      }
+      throw e
+    }
+  }
+  const stageArtifact = async (kind: ArtifactRef['kind'], text: string, title: string) => (await bridge.request({ type: 'view', html: withCspMeta(artifactDocument(kind, text, title)) })) as { url: string }
+
+  const previewArtifact = async (ref: ArtifactRef): Promise<{ url: string } | null> => {
+    const key = textKey(ref.id, ref.version)
+    if (isArtifactPcOld && !artifactTexts.get(key)) return null
+    try {
+      const text = await artifactTexts.load(key, () =>
+        readArtifact(ref.id, ref.version).catch((e: BridgeError) => {
+          if (isGoneOrTooBig(e)) return null
+          throw e
+        }),
+      )
+      return text === null ? null : await stageArtifact(ref.kind, text, ref.title)
+    } catch (e) {
+      if (isOldPcArtifact(e as BridgeError)) return null
+      throw new RemoteCallError('artifactOpen', e as BridgeError)
+    }
+  }
   /** 원격 화면의 결과물 크게 보기: 목록·버전은 평소 호출로, 원본은 read로 받아 문서로 만든 뒤 셸에 맡겨(view) 받은 전용 주소를 격리 틀에 연다 */
   const openArtifact = async (id: string, version?: number): Promise<ArtifactView | null> => {
     const latest = ((await call('artifactList', [])) as ArtifactInfo[]).find((a) => a.id === id)
@@ -191,12 +244,17 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
     const shown = version === undefined ? versions.at(-1) : versions.find((v) => v.version === version)
     const kind = shown && artifactKindOf(shown.name)
     if (!shown || !kind) return null
-    const { text } = (await bridge.request({ type: 'read', fileId: id, version: shown.version }).catch((e: BridgeError) => {
-      throw artifactError('artifactOpen', e)
-    })) as { text: string }
-    const { url } = (await bridge.request({ type: 'view', html: withCspMeta(artifactDocument(kind, text, latest.title)) }).catch((e: BridgeError) => {
+    const key = textKey(id, shown.version)
+    let text = (await artifactTexts.get(key)?.catch(() => null)) ?? null
+    if (text === null) {
+      text = await readArtifact(id, shown.version).catch((e: BridgeError) => {
+        throw artifactError('artifactOpen', e)
+      })
+      artifactTexts.put(key, text)
+    }
+    const { url } = await stageArtifact(kind, text, latest.title).catch((e: BridgeError) => {
       throw new RemoteCallError('artifactOpen', e)
-    })) as { url: string }
+    })
     return { id, title: latest.title, kind, version: shown.version, name: shown.name, size: shown.size, url, source: text, versions }
   }
   const downloadArtifact = async (id: string, version?: number) => {
@@ -204,7 +262,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
       if (!isOldPcArtifact(e)) h.notice(downloadFailText(e))
       throw artifactError('artifactOpenExternal', e)
     })
-    h.notice(t(PC_ONLY_TEXT.saved))
+    h.notice(pcOnly('saved'))
   }
 
   // PC 전용 동작은 서버에 보내지 않고 같은 모양의 값을 돌려준다 (서버도 같은 것을 422 pc_only로 막는다)
@@ -225,7 +283,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
         h.notice(downloadFailText(e))
         throw new RemoteCallError('openAttachment', e)
       })
-      h.notice(t(PC_ONLY_TEXT.saved))
+      h.notice(pcOnly('saved'))
     },
     // 원격 화면의 '밖에서 열기'·'폴더에서 보기'는 의미가 없어 내려받기로 바꾼다 (화면은 같은 메서드를 부른다)
     artifactOpen: openArtifact,
@@ -272,17 +330,22 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
     snapshot: async (...args: unknown[]) => fillOldSnapshot(await call('snapshot', args)),
     // 서버는 처리된 결재의 결과를 비워(null) 돌려주고 이미 처리된 건 409로 막는다 — 화면이 PC처럼 true로 받게 한다
     decide: async (...args: unknown[]) => (await call('decide', args)) !== false,
+    answerQuestion: async (...args: unknown[]) => (await call('answerQuestion', args)) !== false,
+    reviewPlan: async (...args: unknown[]) => (await call('reviewPlan', args)) !== false,
     instruct: autonomyCall('instruct', (a) => Boolean(flag(a[3], 'isAutonomous'))),
     createTask: autonomyCall('createTask', (a) => Boolean(flag(a[0], 'isAutonomous'))),
     updateTask: autonomyCall('updateTask', (a) => flag(a[1], 'isAutonomous') === true),
-    setAutoApprove: autonomyCall('setAutoApprove', (a) => flag(a[0], 'mode') === 'hours'),
   }
 
   const listeners = new Map<string, Set<(payload: unknown) => void>>()
   const resyncs = new Set<() => void>()
   bridge.on((msg) => {
     // 연결될 때마다(처음·재연결) PC를 다시 확인한다 — 그사이 PC가 업데이트됐거나 다른 PC일 수 있다
-    if (msg.type === 'connection' && msg.state === 'open') return void checkPc()
+    if (msg.type === 'connection' && msg.state === 'open') {
+      isArtifactPcOld = false
+      connectionEpoch++
+      return void checkPc()
+    }
     if (msg.type === 'resync') {
       void checkPc()
       return resyncs.forEach((cb) => cb())
@@ -312,6 +375,7 @@ export function createRemoteOffice(bridge: Bridge, h: RemoteHandlers): RemoteSes
       resyncs.add(cb)
       return () => void resyncs.delete(cb)
     },
+    previewArtifact,
     isoOffice: () => isoOffice,
   }
 }

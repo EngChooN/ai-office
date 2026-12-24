@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1520">
+<title>리퀴드 모양 · 채팅방 입력칸·상단 시안 (12-10)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E6E6EB;color:#1C1C1E;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.doc{width:1480px;margin:0 auto;padding:0 0 100px}
+.ctl{position:sticky;top:0;z-index:100;display:flex;gap:22px;align-items:center;padding:12px 18px;margin:0 -18px;background:rgba(230,230,235,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid rgba(0,0,0,.08);font-size:14px}
+.ctl b{margin-right:6px}
+.seg{display:inline-flex;background:rgba(118,118,128,.14);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;font:inherit;font-weight:600;padding:6px 14px;border-radius:999px;color:#3C3C43;cursor:pointer}
+.seg button.on{background:#fff;color:#0A64D6;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+h1.dt{font-size:30px;margin:30px 0 8px;letter-spacing:-.02em}
+.sum{font-size:15px;line-height:1.65;color:#3C3C43;margin:0 0 6px;max-width:1100px}
+.rec{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.rec span{background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.rec span em{font-style:normal;color:#0A64D6}
+.sec{margin-top:56px}
+.sec>h2{font-size:23px;margin:0 0 8px;letter-spacing:-.01em}
+.sec>h2 .no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1C1C1E;color:#fff;font-size:15px;margin-right:8px;vertical-align:2px}
+.lead{font-size:15px;color:#3C3C43;margin:0 0 20px;line-height:1.6;max-width:1150px}
+.cap{font-size:15px;font-weight:700;margin:0 0 10px;color:#1C1C1E}
+.cap small{font-weight:500;color:#636366;margin-left:6px;font-size:13px}
+.row{display:flex;gap:40px;align-items:flex-start}
+.box{background:#fff;border-radius:22px;padding:20px 22px;font-size:15px;line-height:1.65;color:#3C3C43}
+.box h3{margin:0 0 8px;font-size:17px;color:#1C1C1E}
+.box ul{margin:0;padding-left:18px}
+.box li{margin:3px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#E5EEFB;color:#0A64D6;margin-left:6px;vertical-align:2px}
+.tag.gray{background:#E9E9EE;color:#545458}
+.verdict{background:#1C1C1E;color:#fff;border-radius:18px;padding:16px 20px;font-size:15px;line-height:1.65;margin:18px 0 0}
+.verdict b{color:#9CC8FF}
+
+/* ── 테마 ── */
+.t-light{--page:#F2F2F7;--surface:#fff;--srgb:255,255,255;--text:#1C1C1E;--text-2:#545458;--text-3:#636366;--fill:rgba(118,118,128,.12);--sel:#E5EEFB;--primary:#0A64D6;--line:#E3E3E8;
+ --glass-bg:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.24) 52%,rgba(255,255,255,.44));
+ --glass-blur:blur(8px) saturate(1.45);
+ --glass-edge:inset 0 0 0 1px rgba(255,255,255,.72),inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 4px rgba(70,80,101,.08),0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(40,50,66,.05),0 3px 10px rgba(40,50,66,.06);
+ --rim1:rgba(255,255,255,.98);--rim2:rgba(255,255,255,.72);--rim3:rgba(255,255,255,.6);--hair:rgba(0,0,0,.09);--shc:rgba(40,50,66,.13);
+ --plate-bg:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.76) 52%,rgba(255,255,255,.84));
+ --send-bg:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%),linear-gradient(160deg,rgba(0,66,172,.62),rgba(0,56,152,.68) 55%,rgba(0,46,130,.76));
+ --send-edge:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 2px rgba(255,255,255,.7),0 1px 2px rgba(10,85,181,.05),0 3px 10px rgba(10,85,181,.08);
+ --dk-bg:rgba(52,52,58,.74);
+ --on-bg:rgba(255,255,255,.8);--on-edge:inset 0 1px 1px #fff,0 1px 2px rgba(40,50,66,.05),0 3px 10px rgba(40,50,66,.06);
+ --menu-bg:linear-gradient(160deg,rgba(255,255,255,.94),rgba(255,255,255,.88) 52%,rgba(255,255,255,.92));
+ --faint-bg:rgba(118,118,128,.13);
+ color:var(--text)}
+.t-dark{--page:#111216;--surface:#1C1E24;--srgb:28,30,36;--text:#F2F3F7;--text-2:#C2C5CF;--text-3:#A5AAB8;--fill:rgba(190,197,215,.12);--sel:#263B58;--primary:#80B6FF;--line:#454A56;
+ --glass-bg:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07) 52%,rgba(255,255,255,.13));
+ --glass-blur:blur(8px) saturate(1.45);
+ --glass-edge:inset 0 0 0 1px rgba(255,255,255,.26),inset 0 1px 2px rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.5),0 4px 10px rgba(0,0,0,.45);
+ --rim1:rgba(255,255,255,.46);--rim2:rgba(255,255,255,.22);--rim3:rgba(255,255,255,.26);--hair:rgba(0,0,0,.45);--shc:rgba(0,0,0,.5);
+ --plate-bg:linear-gradient(160deg,rgba(60,64,76,.8),rgba(40,43,52,.72) 52%,rgba(50,54,64,.76));
+ --send-bg:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%),linear-gradient(160deg,rgba(30,112,206,.6),rgba(23,101,193,.66) 55%,rgba(16,82,166,.74));
+ --send-edge:inset 0 0 0 1px rgba(255,255,255,.26),inset 0 1px 2px rgba(255,255,255,.5),inset 0 -2px 4px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.4);
+ --dk-bg:rgba(255,255,255,.2);
+ --on-bg:rgba(255,255,255,.2);--on-edge:inset 0 1px 1px rgba(255,255,255,.35);
+ --menu-bg:linear-gradient(160deg,rgba(52,56,66,.9),rgba(36,39,47,.86) 52%,rgba(46,50,60,.88));
+ --faint-bg:rgba(190,197,215,.14);
+ color:var(--text)}
+
+/* ── 유리 부품 (모양은 스크립트가 그림) ── */
+.sq{position:relative;isolation:isolate;flex-shrink:0}
+.sq>.sq-gl{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--m-bg);-webkit-backdrop-filter:var(--m-blur);backdrop-filter:var(--m-blur)}
+.sq>.sq-sh,.sq>.sq-rim{position:absolute;pointer-events:none;overflow:visible}
+.sq>.sq-sh{z-index:-2}
+.sq>.sq-rim{z-index:0;left:0;top:0}
+.sq>:not(.sq-gl):not(.sq-sh):not(.sq-rim){position:relative;z-index:1}
+.sq[data-m=glass]{--m-bg:var(--glass-bg);--m-blur:var(--glass-blur);--m-edge:var(--glass-edge);--m-r1:var(--rim1);--m-r2:var(--rim2);--m-r3:var(--rim3);--m-hair:var(--hair);--m-sh:var(--shc)}
+.sq[data-m=plate]{--m-bg:var(--plate-bg);--m-blur:blur(12px) saturate(1.5);--m-edge:var(--glass-edge);--m-r1:var(--rim1);--m-r2:var(--rim2);--m-r3:var(--rim3);--m-hair:var(--hair);--m-sh:var(--shc)}
+.sq[data-m=menu]{--m-bg:var(--menu-bg);--m-blur:blur(18px) saturate(1.45);--m-edge:var(--glass-edge);--m-r1:var(--rim1);--m-r2:var(--rim2);--m-r3:var(--rim3);--m-hair:var(--hair);--m-sh:var(--shc)}
+.sq[data-m=send]{--m-bg:var(--send-bg);--m-blur:blur(2px) saturate(1.6);--m-edge:var(--send-edge);--m-r1:rgba(255,255,255,.72);--m-r2:rgba(255,255,255,.3);--m-r3:rgba(255,255,255,.34);--m-hair:transparent;--m-sh:rgba(10,85,181,.16);color:#fff}
+.sq[data-m=dk]{--m-bg:var(--dk-bg);--m-blur:blur(4px);--m-edge:inset 0 0 0 1px rgba(255,255,255,.14);--m-r1:rgba(255,255,255,.34);--m-r2:rgba(255,255,255,.1);--m-r3:rgba(255,255,255,.14);--m-hair:transparent;--m-sh:transparent;color:#fff}
+.sq[data-m=on]{--m-bg:var(--on-bg);--m-blur:none;--m-edge:var(--on-edge);--m-r1:rgba(255,255,255,.95);--m-r2:rgba(255,255,255,.4);--m-r3:rgba(255,255,255,.3);--m-hair:transparent;--m-sh:rgba(40,50,66,.08)}
+.t-dark .sq[data-m=on]{--m-r1:rgba(255,255,255,.4);--m-r2:rgba(255,255,255,.1);--m-r3:rgba(255,255,255,.1);--m-sh:transparent}
+.sq[data-m=faint]{--m-bg:var(--faint-bg);--m-blur:none;--m-edge:none;--m-r1:transparent;--m-r2:transparent;--m-r3:transparent;--m-hair:transparent;--m-sh:transparent}
+.ib{display:inline-grid;place-items:center;flex-shrink:0}
+.ic{display:block;flex-shrink:0}
+
+/* ── 폰 ── */
+.phone{position:relative;width:390px;height:844px;border-radius:50px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 9px #141416,0 0 0 10px #3a3a3e,0 18px 40px rgba(0,0,0,.25);flex-shrink:0;margin:10px}
+.sb{position:absolute;left:0;right:0;top:0;height:47px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:16px;font-weight:600;z-index:40;color:var(--text)}
+.sbi{display:flex;gap:6px;align-items:center}
+.sbi i{display:block;background:currentColor;border-radius:2px}
+.hi{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--text);z-index:45}
+.ph-col{position:absolute;inset:0;padding-top:47px;display:flex;flex-direction:column}
+.ph-head-now{display:flex;align-items:center;gap:8px;height:64px;padding:0 8px;flex-shrink:0}
+.ph-head-now h1{flex:1;margin:0;font-size:17px;line-height:22px;font-weight:700;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ph-members{border-bottom:1px solid var(--line);padding:8px 16px;font-size:14px;line-height:22px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.ph-members b{color:var(--text)}
+.scr{overflow-y:auto;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.ph-col .scr{flex:1;padding:14px 16px 120px}
+.scr.over{position:absolute;inset:0}
+.phone .scr.over{padding:114px 16px 124px}
+.fade-t,.fade-b{position:absolute;left:0;right:0;pointer-events:none;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.fade-t{top:0;height:136px;z-index:15;background:linear-gradient(rgba(var(--srgb),.9),rgba(var(--srgb),.6) 60%,rgba(var(--srgb),0));-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+.fade-b{bottom:0;height:120px;z-index:15;background:linear-gradient(rgba(var(--srgb),0),rgba(var(--srgb),.55) 45%,rgba(var(--srgb),.88));-webkit-mask:linear-gradient(transparent,#000 45%);mask:linear-gradient(transparent,#000 45%)}
+.ph-top{position:absolute;top:52px;left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:20}
+.ph-foot{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 30px;z-index:20}
+.tp{display:flex;align-items:center;gap:9px;height:46px;padding:0 16px 0 7px;min-width:0}
+.tp .ri{width:32px;height:32px;border-radius:50%;background:var(--sel);color:var(--primary);display:grid;place-items:center;flex-shrink:0}
+.tp .tt{min-width:0;display:flex;flex-direction:column}
+.tp .tt b{font-size:15px;line-height:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp .tt span{font-size:12px;line-height:15px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.itxt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.itxt.ph{color:var(--text-3)}
+.sz-ph .itxt{font-size:16px}
+.sz-pc .itxt{font-size:14px}
+
+/* ── 대화 ── */
+.list{display:flex;flex-direction:column;gap:14px}
+.dsep{display:flex;justify-content:center}
+.dsep span{background:var(--fill);border-radius:999px;padding:2px 10px;font-size:12px;line-height:20px;color:var(--text-2);font-weight:600}
+.mrow{display:flex;gap:8px;align-items:flex-start}
+.mrow.cont{margin-top:-10px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
+.mrow.cont .av{visibility:hidden}
+.mcol{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:92%}
+.sz-pc .mcol{max-width:640px}
+.mrow.me{justify-content:flex-end}
+.mrow.me .mcol{align-items:flex-end}
+.nb{display:flex;gap:6px;align-items:center;color:var(--text-3)}
+.nb b{color:var(--text);font-weight:700}
+.nb .ld{background:var(--sel);color:var(--primary);border-radius:999px;padding:0 7px;font-size:11px;line-height:18px;font-weight:700}
+.sz-ph .nb{font-size:13px}.sz-ph .nb b{font-size:15px}
+.sz-pc .nb{font-size:12px}.sz-pc .nb b{font-size:13px}
+.bub{background:var(--fill);border-radius:4px 18px 18px 18px;padding:8px 12px;color:var(--text)}
+.mrow.cont .bub{border-radius:18px}
+.bub.me{background:var(--sel);border-radius:18px 4px 18px 18px}
+.sz-ph .bub{font-size:16px;line-height:24px}
+.sz-pc .bub{font-size:14px;line-height:22px}
+.imgc{border-radius:16px;overflow:hidden;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;gap:2px}
+.sz-ph .imgc{width:250px;height:150px}
+.sz-pc .imgc{width:320px;height:180px}
+.imgc b{font-size:16px;line-height:20px;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.imgc span{font-size:12px;opacity:.92}
+.imgc.g1{background:radial-gradient(circle at 22% 30%,#FFD166 0 26px,transparent 27px),radial-gradient(circle at 70% 40%,#06D6A0 0 34px,transparent 35px),linear-gradient(135deg,#EF476F,#7B2CBF 60%,#118AB2)}
+.imgc.g2{background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 18px,transparent 18px 36px),linear-gradient(120deg,#0A64D6,#00B4D8 45%,#F9C74F 80%,#F3722C)}
+.imgc.g3{background:radial-gradient(circle at 80% 25%,#fff 0 18px,transparent 19px),linear-gradient(160deg,#2A9D8F,#264653 55%,#E9C46A)}
+
+/* ── PC ── */
+.pc{width:1400px;height:860px;border-radius:14px;overflow:hidden;background:var(--page);position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.16),0 20px 50px rgba(0,0,0,.18);flex-shrink:0}
+.pc-top{height:44px;display:flex;align-items:center;gap:8px;padding:0 18px}
+.pc-top i{width:12px;height:12px;border-radius:50%;display:block}
+.pc-body{position:absolute;top:44px;left:0;right:0;bottom:0;display:flex}
+.pc-nav{width:220px;padding:4px 12px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.pc-nav .brand{font-size:17px;font-weight:800;padding:6px 12px 14px}
+.pc-nav .ni{display:flex;align-items:center;gap:12px;height:42px;padding:0 14px;border-radius:21px;font-size:15px;font-weight:600;color:var(--text-2)}
+.pc-nav .ni.on{background:var(--surface);color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.pc-main{flex:1;display:flex;gap:16px;padding:4px 22px 22px 4px;min-width:0}
+.pc-rooms{width:250px;background:var(--surface);border-radius:28px;padding:16px 10px;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
+.pc-rooms h4{margin:0 10px 10px;font-size:20px}
+.rm{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:18px}
+.rm.on{background:var(--sel)}
+.rm .ra{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0}
+.rm div{min-width:0}
+.rm b{display:block;font-size:14px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm span{display:block;font-size:12.5px;line-height:17px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-pane{flex:1;background:var(--surface);border-radius:28px;position:relative;overflow:hidden;min-width:0}
+.pc-col{position:absolute;inset:0;display:flex;flex-direction:column}
+.pc-head-now{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
+.pc-head-now .ri{width:40px;height:40px;border-radius:50%;background:var(--sel);color:var(--primary);display:grid;place-items:center;flex-shrink:0}
+.pc-head-now .tt{flex:1;min-width:0}
+.pc-head-now .tt>b{display:block;font-size:16px;line-height:24px}
+.pc-head-now .tt>span{display:block;font-size:12px;line-height:18px;color:var(--text-2)}
+.acts{display:flex;gap:8px;align-items:center}
+.pill-btn{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;font-size:14px;font-weight:600}
+.pill-search{display:flex;align-items:center;gap:8px;height:40px;width:200px;padding:0 14px;font-size:14px;color:var(--text-3);font-weight:500}
+.pc-col .scr{flex:1;padding:16px 16px 100px}
+.pc-pane .scr.over{padding:86px 20px 104px}
+.pc-pane .fade-t{height:108px}
+.pc-pane .fade-b{height:110px}
+.pc-float{position:absolute;top:14px;left:16px;right:14px;display:flex;align-items:center;gap:8px;z-index:20}
+.pc-float .tp{height:52px;padding:0 20px 0 7px;gap:10px}
+.pc-float .tp .ri{width:38px;height:38px}
+.pc-float .tp .tt b{font-size:16px;line-height:20px}
+.pc-float .tp .tt span{font-size:12px;line-height:16px}
+.pc-float .pill-btn,.pc-float .pill-search{height:44px}
+.pc-foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 16px;z-index:20}
+.pc-foot.now{padding:12px 16px}
+.spacer{flex:1}
+
+/* ── 모양 단계 표 ── */
+.sgrid{display:grid;grid-template-columns:96px repeat(4,1fr);gap:10px;align-items:stretch}
+.sgrid .hd{font-size:14px;font-weight:700;text-align:center;padding:4px 0;color:#1C1C1E}
+.sgrid .hd small{display:block;font-weight:500;color:#636366;font-size:12px}
+.sgrid .rl{font-size:14px;font-weight:700;display:flex;align-items:center;color:#1C1C1E}
+.busy{position:relative;border-radius:18px;overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center;padding:20px 14px;min-height:96px}
+.busy .bg{position:absolute;inset:0;pointer-events:none;padding:6px 8px;font-weight:800;font-size:17px;line-height:25px;overflow:hidden}
+.busy .cellin{position:relative;display:flex;gap:12px;align-items:center}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;height:54px;color:var(--text)}
+.tab.on{color:var(--primary)}
+.mi{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:22px;font-size:15px;font-weight:500}
+.mi.hv{background:var(--fill)}
+.mi.red{color:#E5484D}
+.theme-block{border-radius:26px;padding:20px;margin-bottom:22px}
+.theme-block.t-light{background:#F2F2F7}
+.theme-block.t-dark{background:#0B0C0F}
+.theme-block>.cap{color:var(--text)}
+.theme-block .sgrid .hd,.theme-block .sgrid .rl{color:var(--text)}
+.theme-block .sgrid .hd small{color:var(--text-3)}
+.outl{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.outl figure{margin:0;background:#fff;border-radius:18px;padding:14px 16px}
+.outl figcaption{font-size:14px;font-weight:700;margin-bottom:8px}
+.lgd{display:flex;gap:16px;font-size:13px;color:#3C3C43;margin:0 0 12px}
+.lgd i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:4px;margin-right:6px}
+
+/* ── 입력칸 안 ── */
+.strip{position:relative;width:340px;height:178px;border-radius:22px;overflow:hidden;background:var(--surface);flex-shrink:0}
+.strip.pcw{width:698px;height:170px}
+.strip.t-light{box-shadow:inset 0 0 0 1px #E3E3E8}
+.strip .scr{position:absolute;inset:0;padding:12px 14px 90px;overflow:hidden}
+.strip .foot{position:absolute;left:0;right:0;bottom:0;padding:8px 12px 14px;z-index:20}
+.strip .lab{position:absolute;top:8px;right:10px;z-index:25;font-size:11px;font-weight:700;background:var(--text);color:var(--surface);border-radius:999px;padding:2px 8px}
+.anrow{display:flex;gap:20px;margin-bottom:14px}
+.an{background:#fff;border-radius:26px;padding:20px 22px;margin-bottom:22px}
+.an h3{margin:0 0 4px;font-size:18px}
+.an p{margin:0 0 14px;font-size:15px;color:#3C3C43;line-height:1.55}
+.ref{width:390px;height:845px;border-radius:50px;overflow:hidden;margin:10px;box-shadow:0 0 0 9px #141416,0 0 0 10px #3a3a3e,0 18px 40px rgba(0,0,0,.25);flex-shrink:0}
+.ref img{display:block;width:390px;height:845px}
+.colcap{text-align:center;font-size:15px;font-weight:700;margin:6px 0 10px}
+.colcap small{display:block;font-weight:500;font-size:13px;color:#636366}
+#cap-phone,#cap-pc{background:#E6E6EB;padding:16px 10px}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="ctl">
+    <span><b>모양 단계</b><span class="seg" id="seg-lv"><button data-v="1">약</button><button data-v="2">중</button><button data-v="3">강</button></span></span>
+    <span><b>그리는 방법</b><span class="seg" id="seg-mode"><button data-v="svg">SVG 모양</button><button data-v="cs">corner-shape만</button></span></span>
+    <span><b>대화 자동 스크롤</b><span class="seg" id="seg-auto"><button data-v="1">켜기</button><button data-v="0">끄기</button></span></span>
+    <span style="color:#636366;font-size:13px">'바뀐 뒤' 화면과 안 비교에 바로 적용됩니다. 대화 목록은 마우스로 직접 굴려도 됩니다.</span>
+  </div>
+
+  <h1 class="dt">리퀴드 유리 모양 · 채팅방 입력칸·상단 시안</h1>
+  <p class="sum">슬랙 iOS 사진처럼 유리 부품을 끝만 둥근 알약에서 <b>모서리와 긴 변이 끊김 없이 이어지고 위아래가 살짝 볼록한 모양</b>으로 바꾸고, 채팅방 입력칸을 한 덩어리로, 상단을 떠 있는 버튼으로 바꾼 시안입니다. 색·흐림 정도는 지금 앱 그대로이고 <b>모양과 배치만</b> 바꿨습니다. 앱 코드는 고치지 않았습니다.</p>
+  <div class="rec"><span>추천 조합 <em>모양 '중'</em> + <em>입력칸 2안</em> + <em>상단 A안</em></span><span>폰 390폭 · PC 1400폭</span><span>밝음 · 어둠</span></div>
+
+  <!-- 1. 전후 + 사진 -->
+  <section class="sec">
+    <h2><span class="no">1</span>폰 전후 비교 — 대표 사진과 나란히</h2>
+    <p class="lead">왼쪽은 대표가 주신 슬랙 사진, 가운데는 지금 우리 채팅방, 오른쪽은 바뀐 뒤(추천 조합)입니다. 바뀐 뒤 화면은 대화가 머리 버튼과 입력칸 밑으로 흐려지며 지나갑니다.</p>
+    <div id="cap-phone">
+      <div class="row" style="gap:28px;margin-bottom:22px">
+        <div><div class="colcap">대표 사진 · 어둠<small>슬랙 iOS</small></div><div class="ref"><img src="__REF_DARK__" alt="슬랙 어둠"></div></div>
+        <div><div class="colcap">지금 · 어둠<small>상단이 따로 칸, 입력칸 세 덩어리</small></div><div id="p-now-d"></div></div>
+        <div><div class="colcap">바뀐 뒤 · 어둠<small>상단 A안 + 입력칸 2안 + 모양 중</small></div><div id="p-new-d"></div></div>
+      </div>
+      <div class="row" style="gap:28px">
+        <div><div class="colcap">대표 사진 · 밝음<small>슬랙 iOS</small></div><div class="ref"><img src="__REF_LIGHT__" alt="슬랙 밝음"></div></div>
+        <div><div class="colcap">지금 · 밝음</div><div id="p-now-l"></div></div>
+        <div><div class="colcap">바뀐 뒤 · 밝음</div><div id="p-new-l"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PC 전후 -->
+  <section class="sec">
+    <h2><span class="no">2</span>PC 1400폭 전후 비교</h2>
+    <p class="lead">PC는 방 목록이 옆에 있어 뒤로 버튼은 없습니다. 머리 줄의 선을 없애고 제목 알약과 오른쪽 버튼을 각각 띄웠습니다. 입력칸은 폰과 같은 한 덩어리 알약입니다.</p>
+    <div id="cap-pc">
+      <div class="cap">지금 · 밝음</div><div id="pc-now-l" style="margin-bottom:28px"></div>
+      <div class="cap">바뀐 뒤 · 밝음 <small>상단 A안 + 입력칸 2안 + 모양 중</small></div><div id="pc-new-l"></div>
+    </div>
+    <div class="cap" style="margin-top:28px">바뀐 뒤 · 어둠</div><div id="pc-new-d" style="margin-bottom:28px"></div>
+    <div class="cap">지금 · 어둠</div><div id="pc-now-d"></div>
+  </section>
+
+  <!-- 3. 모양 단계 -->
+  <section class="sec">
+    <h2><span class="no">3</span>모양 단계 비교 — 지금 / 약 / 중 / 강</h2>
+    <p class="lead">같은 부품을 네 단계로 나란히 놓았습니다. 뒤에 일부러 알록달록한 글자를 깔아 흐림이 모양대로 잘리는지도 보이게 했습니다. 위쪽 두 판은 <b>corner-shape만</b> 쓴 것(모서리만 바뀌고 긴 변은 곧음), 아래 두 판은 <b>SVG 모양</b>(긴 변까지 살짝 볼록)입니다. <span id="cs-support"></span></p>
+    <div id="shape-blocks"></div>
+    <div class="cap" style="margin-top:8px">윤곽만 겹쳐 보기 <small>탭바(300×62)를 2배로 키움 · 위아래 변의 볼록함과 모서리 이어짐</small></div>
+    <div class="lgd"><span><i style="border-color:#A0A0A8;border-top-style:dashed"></i>지금(끝만 반원)</span><span><i style="border-color:#F08C00"></i>corner-shape만</span><span><i style="border-color:#0A64D6"></i>SVG 모양</span></div>
+    <div class="outl" id="outl"></div>
+    <div class="verdict">앱에 넣을 때는 <b>SVG 모양(clip-path: path)</b>이 맞습니다. 위아래 긴 변까지 볼록하게 되는 건 이 방법뿐이고, 이 시안(크롬 계열)에서 흐림(backdrop-filter)을 같이 써도 흐림이 모양대로 깨끗이 잘렸습니다. 다만 테두리 빛·그림자는 clip-path에 잘려서 SVG로 따로 그려야 하고, 입력칸처럼 크기가 변하는 부품은 크기가 바뀔 때마다 모양을 다시 계산해야 합니다. corner-shape는 CSS 한 줄이라 쉽고 흐림과도 문제없지만 긴 변이 곧게 남아 사진과는 '약' 정도까지만 비슷합니다.</div>
+  </section>
+
+  <!-- 4. 입력칸 -->
+  <section class="sec">
+    <h2><span class="no">4</span>채팅방 입력칸 3안</h2>
+    <p class="lead">세 안 모두 ＋ 동그라미가 칸 안 왼쪽에, 보내기가 칸 안 오른쪽에 들어간 한 덩어리 알약입니다. 위 줄은 폰(비었을 때 / 글을 썼을 때), 아래 줄은 PC입니다. 비교를 위해 맨 앞에 지금 모양을 두었습니다.</p>
+    <div id="inputs"></div>
+  </section>
+
+  <!-- 5. 상단 -->
+  <section class="sec">
+    <h2><span class="no">5</span>채팅방 상단 2안</h2>
+    <p class="lead">뒤로 동그라미 · 제목 알약(방 이름 + 한 줄 부제) · 오른쪽 동그라미가 각각 떠 있고, 대화가 그 밑으로 흐려지며 지나갑니다. 대화 목록은 자동으로 천천히 오르내리고, 마우스로 굴려 볼 수도 있습니다.</p>
+    <div id="tops"></div>
+  </section>
+
+  <section class="sec">
+    <h2><span class="no">6</span>정해 주실 것</h2>
+    <div class="box">
+      <ul>
+        <li><b>모양 단계</b>: 약 / <b>중(추천)</b> / 강 — 중이 사진의 탭바·입력칸과 가장 비슷합니다. 강은 버튼이 네모에 가까워 보입니다.</li>
+        <li><b>입력칸</b>: 1안(사진 그대로) / <b>2안(추천, 보내기 항상 보임)</b> / 3안(가장 넓게) — AI를 처음 쓰는 분에게는 보내기 버튼이 늘 보이는 2안이 덜 헷갈립니다.</li>
+        <li><b>상단</b>: <b>A안(추천, 긴 제목 알약)</b> / B안(짧은 알약 + 버튼 둘) — A안은 긴 방 이름과 부제가 덜 잘리고, B안은 대화가 더 많이 비쳐 보입니다.</li>
+        <li>정해 주시면 정리드가 앱에 구현하고 오큐에이가 확인하는 개발 계획을 따로 올리겠습니다.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+const G={lv:2,mode:'svg',auto:true};
+const Q=new URLSearchParams(location.search);
+if(Q.has('lv'))G.lv=+Q.get('lv');
+if(Q.get('mode'))G.mode=Q.get('mode');
+if(Q.get('auto')==='0')G.auto=false;
+if(Q.get('cap')==='1')document.write('<style>.ctl{display:none}</style>');
+
+/* ── 아이콘 ── */
+const IC={
+ chev:'<path d="M15 5l-7 7 7 7"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ send:'<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+ more:'<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ images:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+ users:'<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/>',
+ home:'<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/>',
+ board:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 4v16M14.5 4v16"/>',
+ chat:'<path d="M5 19V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8z"/>',
+ inbox:'<path d="M4 13h4l2 3h4l2-3h4"/><path d="M6 5h12l2 8v6H4v-6z"/>',
+ person:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ folder:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+ reply:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+ pin:'<path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/>',
+ trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+};
+const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+const sq=(k,m,style,inner,at='')=>`<div class="sq" data-k="${k}" data-m="${m}" style="${style}" ${at}>${inner}</div>`;
+const circ=(m,s,n,is,at='',color='')=>sq('circle',m,`width:${s}px;height:${s}px;display:grid;place-items:center;${color?'color:'+color:''}`,ic(n,is),at);
+const L0='data-lv="0"';
+
+/* ── 대화 내용 ── */
+const PE={'정리드':'#0A64D6','김기획':'#E8833A','이디자':'#C2459A','한리뷰':'#2E9E6B','오큐에이':'#7A5AF8'};
+const MSGS=[
+ {d:'12월 9일 화요일'},
+ {p:'정리드',t:'오전 9:12',x:'오늘 할 일은 채팅방 입력칸과 상단을 리퀴드 유리로 바꾸는 시안입니다. 김기획님, 요구사항부터 정리 부탁드려요.'},
+ {p:'김기획',t:'오전 9:15',x:'네. 슬랙 사진 기준으로 ① 입력칸 한 덩어리 ② 떠 있는 상단 ③ 모양 단계 비교, 세 가지로 나눴어요.'},
+ {p:'이디자',t:'오전 9:31',x:'사진에서 색이랑 크기를 재 봤어요.',img:['g1','참고 사진 분석','탭바 62 · 입력칸 54 · 버튼 40']},
+ {p:'나',t:'오전 9:40',x:'좋아요. 밝음이랑 어둠 둘 다 보여 주세요.'},
+ {p:'한리뷰',t:'오전 9:52',x:'지금 입력칸은 ＋, 입력, 보내기가 세 덩어리라 폰에서 좁아 보여요. 한 덩어리로 묶는 쪽에 찬성합니다.'},
+ {p:'오큐에이',t:'오전 10:05',x:'390폭에서 글자 꺾임을 볼게요. 긴 방 이름도 넣어서 확인하겠습니다.'},
+ {d:'오늘'},
+ {p:'정리드',t:'오전 10:20',x:'모양은 \'중\'을 추천합니다. 탭바 위아래가 살짝 볼록해서 사진과 가장 비슷해요.'},
+ {p:'정리드',t:'오전 10:21',x:'',img:['g2','모양 단계 비교','지금 · 약 · 중 · 강']},
+ {p:'이디자',t:'오전 10:24',x:'어둠에서는 테두리 빛을 조금 낮췄어요. 글자가 더 잘 읽혀요.'},
+ {p:'나',t:'오전 10:30',x:'확인했어요. 시안 올려 주세요.'},
+ {p:'정리드',t:'오전 10:31',x:'올렸습니다. 결재함에서 안을 골라 주세요.',img:['g3','채팅방 상단 A안','뒤로 · 제목 알약 · 더보기']}
+];
+function msgs(){
+ let h='<div class="list">',prev=null;
+ for(const m of MSGS){
+  if(m.d){h+=`<div class="dsep"><span>${m.d}</span></div>`;prev=null;continue}
+  const me=m.p==='나',cont=prev===m.p;prev=m.p;
+  const nb=cont?'':`<div class="nb"><b>${me?'나':m.p}</b>${m.p==='정리드'?'<span class="ld">리더</span>':''}<span>${m.t}</span></div>`;
+  const body=(m.x?`<div class="bub${me?' me':''}">${m.x}</div>`:'')+(m.img?`<div class="imgc ${m.img[0]}"><b>${m.img[1]}</b><span>${m.img[2]}</span></div>`:'');
+  if(me)h+=`<div class="mrow me"><div class="mcol">${nb}${body}</div></div>`;
+  else h+=`<div class="mrow${cont?' cont':''}"><div class="av" style="background:${PE[m.p]}">${m.p[0]}</div><div class="mcol">${nb}${body}</div></div>`;
+ }
+ return h+'</div>';
+}
+
+/* ── 입력칸 ── */
+function inputNow(sz,typed){
+ const S=sz==='ph'?48:44;
+ const txt=typed?'<span class="itxt">좋아요, 2안으로 진행해 주세요</span>':'<span class="itxt ph">메시지 보내기</span>';
+ return `<div style="display:flex;align-items:flex-end;gap:8px">${circ('glass',S,'plus',20,L0,'var(--primary)')}${sq('pill','glass',`flex:1;min-height:${S}px;display:flex;align-items:center;padding:0 16px`,txt,L0)}${typed?circ('send',S,'send',20,L0):circ('glass',S,'send',20,L0,'var(--text-3)')}</div>`;
+}
+function inputV(v,sz,typed,at=''){
+ const ph=sz==='ph',H=ph?54:50,C=ph?40:38,I=ph?20:19,pad=(H-C)/2;
+ const plus=v==1?circ('dk',C,'plus',I,at):v==2?circ('on',C,'plus',I,at,'var(--primary)'):circ('faint',C,'plus',I,at,'var(--text-2)');
+ let right='';
+ if(typed)right=circ('send',C,'send',I-1,at);
+ else if(v==1)right=`<span class="ib" style="width:${C}px;height:${C}px;color:var(--text-3)">${ic('send',I-1)}</span>`;
+ else if(v==2)right=circ('faint',C,'send',I-1,at,'var(--text-3)');
+ const txt=typed?'<span class="itxt">좋아요, 2안으로 진행해 주세요</span>':'<span class="itxt ph">메시지 보내기</span>';
+ return sq('pill','glass',`display:flex;align-items:center;gap:10px;min-height:${H}px;padding:0 ${pad}px`,plus+txt+right,at);
+}
+
+/* ── 머리 ── */
+const ROOM='ai-office 전담 랩',SUB='프로젝트 · 6명 · 정리드 리더';
+function phoneNowHead(){
+ const b=n=>`<span class="ib" style="width:48px;height:48px">${ic(n,20)}</span>`;
+ return `<div class="ph-head-now">${circ('glass',48,'chev',24,L0)}<h1>${ROOM}</h1>${sq('pill','glass','display:flex;height:48px',b('images')+b('search')+b('more'),L0)}</div><div class="ph-members"><b>프로젝트</b> · 정리드, 김기획, 이디자, 한리뷰, 오큐에이, 나</div>`;
+}
+const titlePill=(style,sub=SUB)=>sq('pill','plate',style+';display:flex;min-width:0',`<span class="tp" style="flex:1;min-width:0"><span class="ri">${ic('users',17)}</span><span class="tt"><b>${ROOM}</b><span>${sub}</span></span></span>`,'');
+function phoneTop(v){
+ if(v==='A')return circ('glass',46,'chev',22)+`<div class="tpw" style="flex:1;min-width:0;display:flex">${titlePill('flex:1')}</div>`+circ('glass',46,'more',20);
+ return circ('glass',46,'chev',22)+`<div style="min-width:0;display:flex">${titlePill('',' 6명')}</div><span class="spacer"></span>`+circ('glass',46,'images',20)+circ('glass',46,'more',20);
+}
+function pcTop(v){
+ const tp=titlePill('max-width:420px');
+ if(v==='A')return `<div style="min-width:0;display:flex">${tp}</div><span class="spacer"></span>`+sq('pill','glass','',`<span class="pill-btn">${ic('images',17)}사진·파일</span>`)+sq('pill','glass','',`<span class="pill-search">${ic('search',17)}방에서 검색</span>`)+circ('glass',44,'more',20);
+ return `<div style="min-width:0;display:flex">${tp}</div><span class="spacer"></span>`+circ('glass',44,'images',20)+circ('glass',44,'search',20)+circ('glass',44,'more',20);
+}
+function pcNowHead(){
+ return `<div class="pc-head-now"><span class="ri">${ic('users',20)}</span><div class="tt"><b>${ROOM}</b><span><b style="color:var(--text)">프로젝트</b> · 정리드, 김기획, 이디자, 한리뷰, 오큐에이, 나</span></div><div class="acts">${sq('pill','glass','',`<span class="pill-btn">${ic('images',16)}사진·파일</span>`,L0)}${sq('pill','glass','',`<span class="pill-search">${ic('search',16)}방에서 검색</span>`,L0)}${circ('glass',40,'more',20,L0)}</div></div>`;
+}
+
+/* ── 화면 틀 ── */
+const SB=`<span>09:24</span><span class="sbi"><i style="width:17px;height:11px;border-radius:2px;clip-path:polygon(0 100%,100% 0,100% 100%)"></i><i style="width:15px;height:11px;border-radius:50% 50% 2px 2px"></i><i style="width:25px;height:12px;border-radius:4px"></i></span>`;
+function phone(theme,o={}){
+ const {top='A',input=2,typed=false}=o;
+ if(top==='now')return `<div class="phone t-${theme} sz-ph"><div class="sb">${SB}</div><div class="ph-col">${phoneNowHead()}<div class="scr">${msgs()}</div></div><div class="ph-foot">${inputNow('ph',typed)}</div><div class="hi"></div></div>`;
+ return `<div class="phone t-${theme} sz-ph"><div class="scr over">${msgs()}</div><div class="fade-t"></div><div class="fade-b"></div><div class="sb">${SB}</div><div class="ph-top">${phoneTop(top)}</div><div class="ph-foot">${inputV(input,'ph',typed)}</div><div class="hi"></div></div>`;
+}
+function paneInner(top,input,typed){
+ if(top==='now')return `<div class="pc-col">${pcNowHead()}<div class="scr">${msgs()}</div></div><div class="pc-foot now">${inputNow('pc',typed)}</div>`;
+ return `<div class="scr over">${msgs()}</div><div class="fade-t"></div><div class="fade-b"></div><div class="pc-float">${pcTop(top)}</div><div class="pc-foot">${inputV(input,'pc',typed)}</div>`;
+}
+function pc(theme,o={}){
+ const {top='A',input=2}=o;
+ const nav=[['home','사무실'],['board','업무 보드'],['chat','채팅',1],['inbox','결재함'],['person','직원'],['folder','프로젝트'],['gear','설정']].map(([i,t,on])=>`<div class="ni${on?' on':''}">${ic(i,20)}${t}</div>`).join('');
+ const rooms=[['ai-office 전담 랩','정리드: 올렸습니다. 결재함에서…','#0A64D6',1],['디자인 팀','이디자: 시안 2장 올렸어요','#C2459A'],['정리드','네, 바로 확인할게요','#0A64D6'],['김기획','기획서 초안 보냈어요','#E8833A'],['한리뷰','검토 끝났습니다','#2E9E6B'],['오큐에이','390폭 확인 완료','#7A5AF8']].map(([n,s,c,on])=>`<div class="rm${on?' on':''}"><span class="ra" style="background:${c}">${n[0]==='a'?ic('users',18):n[0]}</span><div><b>${n}</b><span>${s}</span></div></div>`).join('');
+ return `<div class="pc t-${theme} sz-pc"><div class="pc-top"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></div><div class="pc-body"><nav class="pc-nav"><div class="brand">AI Office</div>${nav}</nav><div class="pc-main"><div class="pc-rooms"><h4>채팅</h4>${rooms}</div><div class="pc-pane">${paneInner(top,input,false)}</div></div></div></div>`;
+}
+
+/* ── 1·2 전후 ── */
+const put=(id,h)=>{document.getElementById(id).innerHTML=h};
+put('p-now-d',phone('dark',{top:'now'}));put('p-new-d',phone('dark'));
+put('p-now-l',phone('light',{top:'now'}));put('p-new-l',phone('light'));
+put('pc-now-l',pc('light',{top:'now'}));put('pc-new-l',pc('light'));
+put('pc-new-d',pc('dark'));put('pc-now-d',pc('dark',{top:'now'}));
+
+/* ── 3 모양 단계 ── */
+const WORDS=['회의록','디자인 시안','업무 보드','결재함','정리드','김기획','이디자','채팅방','오늘 할 일','완료 보고','한리뷰','오큐에이'];
+const COLS=['#E5484D','#0A64D6','#F08C00','#2E9E6B','#7A5AF8','#C2459A','#00A3C4'];
+function busyBg(seed){let h='';for(let r=0;r<9;r++){h+='<div style="white-space:nowrap">';for(let c=0;c<6;c++){const k=(seed*7+r*5+c*3)%WORDS.length;h+=`<span style="color:${COLS[(seed+r+c)%COLS.length]};margin-right:12px">${WORDS[k]}</span>`}h+='</div>'}return `<div class="bg">${h}</div>`}
+const PARTS=[
+ ['탭바',at=>sq('pill','glass','width:300px;height:62px;display:flex;align-items:center;padding:0 4px',`<span class="tab">${ic('home',22)}사무실</span><span class="tab">${ic('board',22)}업무</span>`+sq('pill','on','flex:1;height:54px;display:flex',`<span class="tab on">${ic('chat',22)}채팅</span>`,at)+`<span class="tab">${ic('more',22)}더보기</span>`,at)],
+ ['입력칸',at=>`<div style="width:300px">${inputV(2,'ph',false,at)}</div>`],
+ ['동그라미 버튼',at=>circ('glass',46,'chev',22,at)+circ('glass',46,'more',20,at)+circ('dk',40,'plus',20,at)],
+ ['제목 알약',at=>sq('pill','plate','width:230px',`<span class="tp" style="width:230px"><span class="ri">${ic('users',17)}</span><span class="tt"><b>${ROOM}</b><span>${SUB}</span></span></span>`,at)],
+ ['보내기',at=>circ('send',46,'send',20,at)+circ('send',40,'send',19,at)],
+ ['메뉴 판',at=>sq('panel','menu','width:210px;padding:6px',`<div class="mi hv">${ic('reply',18)}답장</div><div class="mi">${ic('copy',18)}복사</div><div class="mi">${ic('pin',18)}위에 고정</div><div class="mi red">${ic('trash',18)}삭제</div>`,at+' data-r="28"')]
+];
+const LVN=['지금','약','중','강'],LVS=['끝만 반원','모서리 조금 길게','추천','가장 각지게'];
+function shapeGrid(theme,mode){
+ let h=`<div class="sgrid"><div></div>`+LVN.map((n,i)=>`<div class="hd">${n}<small>${LVS[i]}</small></div>`).join('');
+ PARTS.forEach(([name,f],pi)=>{h+=`<div class="rl">${name}</div>`;for(let lv=0;lv<4;lv++){h+=`<div class="busy">${busyBg(pi+lv)}<div class="cellin">${f(`data-lv="${lv}" data-mode="${mode}"`)}</div></div>`}});
+ return h+'</div>';
+}
+put('shape-blocks',[['cs','A. corner-shape만'],['svg','B. SVG 모양']].map(([mode,t])=>['light','dark'].map(th=>`<div class="theme-block t-${th}"><div class="cap">${t} · ${th==='light'?'밝음':'어둠'}</div>${shapeGrid(th,mode)}</div>`).join('')).join(''));
+document.getElementById('cs-support').textContent=CSS.supports('corner-shape','superellipse(2)')?'(이 브라우저는 corner-shape를 지원합니다.)':'(이 브라우저는 corner-shape를 지원하지 않아 A판의 모서리가 지금과 같게 보입니다. 크롬 139 이상·일렉트론 44에서 보세요.)';
+
+/* ── 4 입력칸 ── */
+const STRIP_MSGS=`<div class="list"><div class="mrow"><div class="av" style="background:#C2459A">이</div><div class="mcol"><div class="nb"><b>이디자</b><span>오전 10:24</span></div><div class="imgc g1" style="width:220px;height:120px"><b>입력칸 시안</b><span>한 덩어리 알약</span></div></div></div></div>`;
+function strip(theme,sz,label,inner){return `<div class="strip t-${theme} sz-${sz}${sz==='pc'?' pcw':''}"><span class="lab">${label}</span><div class="scr">${STRIP_MSGS}</div><div class="fade-b" style="height:90px"></div><div class="foot">${inner}</div></div>`}
+const AN=[
+ ['now','지금','＋ 동그라미 · 입력칸 · 보내기가 세 덩어리로 나뉘어 있습니다.'],
+ [1,'1안 · 사진 그대로','＋는 진한 동그라미로 눈에 띄게, 보내기는 비었을 땐 흐린 아이콘만 있다가 글을 쓰면 파란 동그라미로 바뀝니다.'],
+ [2,'2안 · 보내기 항상 보임 (추천)','＋는 밝은 동그라미, 보내기 동그라미가 늘 같은 자리에 있습니다(비었을 땐 회색). 처음 쓰는 분이 보내기를 찾기 쉽습니다.'],
+ [3,'3안 · 가장 넓게','＋는 연한 동그라미, 보내기는 글을 쓸 때만 나타납니다. 비었을 때 글 자리가 가장 넓고 가장 조용해 보입니다.']
+];
+put('inputs',AN.map(([v,t,d])=>{
+ const f=(sz,typed)=>v==='now'?inputNow(sz,typed):inputV(v,sz,typed);
+ return `<div class="an"><h3>${t}</h3><p>${d}</p><div class="anrow">${strip('light','ph','폰 · 비었을 때',f('ph',false))}${strip('light','ph','폰 · 글 씀',f('ph',true))}${strip('dark','ph','폰 · 비었을 때',f('ph',false))}${strip('dark','ph','폰 · 글 씀',f('ph',true))}</div><div class="anrow" style="margin:0">${strip('light','pc','PC',f('pc',false))}${strip('dark','pc','PC · 글 씀',f('pc',true))}</div></div>`;
+}).join(''));
+
+/* ── 5 상단 ── */
+const TOPS=[
+ ['A','A안 · 긴 제목 알약 (추천)',['뒤로 ○ · 가운데를 채우는 제목 알약 · ○ 더보기.','방 이름과 부제(종류·인원·리더)가 길게 다 보입니다. 오른쪽 버튼이 하나라 덜 복잡합니다.','사진의 슬랙과 가장 같은 배치입니다.','PC는 제목 알약 왼쪽, 사진·파일 알약 · 검색 알약 · 더보기가 오른쪽에 각각 뜹니다.']],
+ ['B','B안 · 짧은 알약 + 버튼 둘',['뒤로 ○ · 글 길이만큼의 제목 알약 · (빈 곳) · ○ 사진·파일 · ○ 더보기.','알약이 짧아 대화가 더 많이 비쳐 보이고, 사진·파일을 한 번에 열 수 있습니다.','부제는 인원만 짧게 씁니다. 긴 방 이름은 줄임표로 잘립니다.','PC는 오른쪽이 모두 동그라미(사진·검색·더보기)입니다.']]
+];
+put('tops',TOPS.map(([v,t,ds])=>`<div class="an"><h3>${t}</h3><div class="row" style="gap:28px;margin-top:10px"><div>${phone('light',{top:v})}</div><div>${phone('dark',{top:v})}</div><div class="box" style="flex:1;background:#F2F2F7"><h3>이렇게 다릅니다</h3><ul>${ds.map(d=>`<li>${d}</li>`).join('')}</ul></div></div><div class="cap" style="margin-top:22px">PC 채팅 칸 <small>밝음 · 어둠</small></div><div class="row" style="gap:20px"><div class="pc-pane t-light sz-pc" style="flex:none;width:698px;height:420px">${paneInner(v,2,false)}</div><div class="pc-pane t-dark sz-pc" style="flex:none;width:698px;height:420px">${paneInner(v,2,false)}</div></div></div>`).join(''));
+
+/* ── 윤곽 겹쳐 보기 ── */
+/* ── 모양 계산 ── */
+const PRM={
+ pill:[null,{rxm:1.25,n:2.3,b:.6},{rxm:1.6,n:2.6,b:1.2},{rxm:2.1,n:3,b:2}],
+ circle:[null,{n:2.25},{n:2.5},{n:2.85}],
+ panel:[null,{rxm:1.2,n:3,b:.8,sb:.5},{rxm:1.5,n:3.6,b:1.6,sb:1},{rxm:1.9,n:4.4,b:2.6,sb:1.6}]
+};
+function geo(w,h,k,lv,r0,noBulge){
+ const p=PRM[k][lv],a=w/2,b=h/2,B=noBulge?0:(p.b||0),Bx=noBulge?0:(p.sb||0),a0=a-Bx,b0=b-B;let rx,ry;
+ if(k==='pill'){ry=b0;rx=Math.min(a0,b0*p.rxm)}
+ else if(k==='circle'){rx=a0;ry=b0}
+ else{const r=r0*p.rxm;rx=Math.min(a0,r);ry=Math.min(b0,r)}
+ return {a,b,a0,b0,B,Bx,rx,ry,n:p.n};
+}
+function pathD(w,h,k,lv,r0=28,noBulge=false){
+ const g=geo(w,h,k,lv,r0,noBulge),{a,b,a0,b0,B,Bx,rx,ry,n}=g,N=36,e=2/n;
+ const cor=(sx,sy,rev)=>{const o=[];for(let i=0;i<=N;i++){const t=i/N*Math.PI/2;o.push([(a0-rx+rx*Math.pow(Math.cos(t),e))*sx,(b0-ry+ry*Math.pow(Math.sin(t),e))*sy])}return rev?o.reverse():o};
+ const segs=[cor(1,1,false),cor(-1,1,true),cor(-1,-1,false),cor(1,-1,true)];
+ const pts=[];
+ for(let s=0;s<4;s++){const cur=segs[s],nx=segs[(s+1)%4][0];pts.push(...cur);const l=cur[cur.length-1],M=24;for(let j=1;j<M;j++)pts.push([l[0]+(nx[0]-l[0])*j/M,l[1]+(nx[1]-l[1])*j/M])}
+ return 'M'+pts.map(([x,y])=>{const X=x*(1+(Bx/a0)*(1-Math.min(1,(y/b0)**2))),Y=y*(1+(B/b0)*(1-Math.min(1,(x/a0)**2)));return (a+X).toFixed(2)+' '+(b-Y).toFixed(2)}).join('L')+'Z';
+}
+let UID=0;
+function render(el){
+ const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h)return;
+ const lv=el.dataset.lv!=null?+el.dataset.lv:G.lv,mode=lv===0?'now':(el.dataset.mode||G.mode),k=el.dataset.k,r0=+(el.dataset.r||28);
+ const key=[w,h,lv,mode].join();if(el._key===key)return;el._key=key;
+ let gl=el.querySelector(':scope>.sq-gl');
+ if(!gl){gl=document.createElement('div');gl.className='sq-gl';el.prepend(gl);el._id=++UID}
+ el.querySelectorAll(':scope>.sq-sh,:scope>.sq-rim').forEach(x=>x.remove());
+ gl.style.clipPath='';gl.style.borderRadius='';gl.style.cornerShape='';gl.style.boxShadow='';
+ if(mode==='svg'){
+  const d=pathD(w,h,k,lv,r0),id='s'+el._id,P=18;
+  gl.style.clipPath=`path('${d}')`;
+  el.insertAdjacentHTML('beforeend',`<svg class="sq-sh" width="${w+P*2}" height="${h+P*2}" style="left:${-P}px;top:${-P}px"><defs><filter id="f${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><mask id="m${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w+P*2}" height="${h+P*2}"><rect width="${w+P*2}" height="${h+P*2}" fill="#fff"/><path d="${d}" transform="translate(${P} ${P})" fill="#000"/></mask></defs><g mask="url(#m${id})"><path d="${d}" transform="translate(${P} ${P+3})" style="fill:var(--m-sh)" filter="url(#f${id})"/><path d="${d}" transform="translate(${P} ${P})" fill="none" style="stroke:var(--m-hair)" stroke-width="1.2"/></g></svg>`+
+  `<svg class="sq-rim" width="${w}" height="${h}"><defs><clipPath id="c${id}"><path d="${d}"/></clipPath><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--m-r1)"/><stop offset=".5" style="stop-color:var(--m-r2)"/><stop offset="1" style="stop-color:var(--m-r3)"/></linearGradient></defs><path d="${d}" fill="none" stroke="url(#g${id})" stroke-width="2" clip-path="url(#c${id})"/></svg>`);
+ }else{
+  gl.style.boxShadow='var(--m-edge)';
+  if(mode==='now'){gl.style.borderRadius=k==='panel'?r0+'px':'999px'}
+  else{const g=geo(w,h,k,lv,r0,true);gl.style.borderRadius=k==='circle'?'50%':`${g.rx}px / ${g.ry}px`;gl.style.cornerShape=`superellipse(${Math.log2(g.n).toFixed(3)})`}
+ }
+}
+function outlines(){
+ const W=300,H=62,S=2;
+ put('outl',[1,2,3].map(lv=>{
+  const g=geo(W,H,'pill',lv,28,true);
+  return `<figure><figcaption>${LVN[lv]} <span class="tag gray">모서리 가로 ${Math.round(g.rx)}px · 지수 ${PRM.pill[lv].n} · 위아래 볼록 ${PRM.pill[lv].b}px</span></figcaption><svg width="${W*S+12}" height="${H*S+12}" viewBox="-6 -6 ${W*S+12} ${H*S+12}"><g transform="scale(${S})" fill="none" vector-effect="non-scaling-stroke"><rect width="${W}" height="${H}" rx="31" stroke="#A0A0A8" stroke-dasharray="3 3" stroke-width=".9"/><path d="${pathD(W,H,'pill',lv,28,true)}" stroke="#F08C00" stroke-width=".9"/><path d="${pathD(W,H,'pill',lv)}" stroke="#0A64D6" stroke-width="1.1"/></g></svg></figure>`;
+ }).join('')+`<figure><figcaption>읽는 법</figcaption><div style="font-size:14px;line-height:1.7;color:#3C3C43">회색 점선(지금)은 끝만 반원이고 위아래가 곧은 줄입니다. 주황(corner-shape)은 모서리가 길게 이어지지만 위아래는 여전히 곧습니다. 파랑(SVG)은 모서리가 길게 이어지고 위아래 변 가운데가 살짝 솟아, 사진의 탭바처럼 한 줄로 부드럽게 이어집니다.</div></figure>`);
+}
+outlines();
+
+/* ── 그리기·다시 그리기 ── */
+const ro=new ResizeObserver(es=>es.forEach(e=>render(e.target)));
+document.querySelectorAll('.sq').forEach(el=>{render(el);ro.observe(el)});
+const rerender=()=>document.querySelectorAll('.sq').forEach(el=>{if(el.dataset.lv==null){el._key='';render(el)}});
+function seg(id,cur,fn){const s=document.getElementById(id);const set=v=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(v)));set(cur);s.onclick=e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset.v);set(b.dataset.v)}}
+seg('seg-lv',G.lv,v=>{G.lv=+v;rerender()});
+seg('seg-mode',G.mode,v=>{G.mode=v;rerender()});
+seg('seg-auto',G.auto?1:0,v=>{G.auto=v==='1'});
+
+/* ── 대화 스크롤 ── */
+const scrs=[...document.querySelectorAll('.phone .scr,.pc-pane .scr')];
+scrs.forEach(s=>{s.scrollTop=s.classList.contains('over')?150:0;s._p=s.scrollTop;s._d=1;s.addEventListener('wheel',()=>{s._p=null})});
+(function loop(){
+ if(G.auto)scrs.forEach(s=>{if(s.matches(':hover')){s._p=null;return}const max=s.scrollHeight-s.clientHeight;if(max<=0)return;if(s._p==null)s._p=s.scrollTop;s._p+=s._d*.4;if(s._p>=max){s._p=max;s._d=-1}if(s._p<=0){s._p=0;s._d=1}s.scrollTop=s._p});
+ requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -38,6 +38,15 @@ export function validateSteps(v: unknown): string | null {
   return null
 }
 
+/** 파일을 마지막으로 고친 시각(ms) — 화면의 "12월 1일 고침". 읽지 못하면 null */
+function mtimeOf(file: string): number | null {
+  try {
+    return Math.round(fs.statSync(file).mtimeMs)
+  } catch {
+    return null
+  }
+}
+
 function parse(file: string, scope: Manual['scope'], projectDir: string | null): Manual | null {
   const raw = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n') // CRLF로 저장된 파일도 읽는다
   const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
@@ -75,8 +84,12 @@ function parse(file: string, scope: Manual['scope'], projectDir: string | null):
     body = body.replace(fence[0], '')
   }
   const title = cleanTitle(meta[TITLE_KEY])
-  return { name, ...(title ? { title } : {}), description: meta.description ?? '', kind: meta.kind === 'process' ? 'process' : 'personal', scope, projectDir, path: file, body: body.trim(), steps, ...(error ? { error } : {}) }
+  const updatedAt = mtimeOf(file)
+  return { name, ...(title ? { title } : {}), description: meta.description ?? '', kind: meta.kind === 'process' ? 'process' : 'personal', scope, projectDir, path: file, body: body.trim(), steps, ...(error ? { error } : {}), ...(updatedAt !== null ? { updatedAt } : {}) }
 }
+
+/** SKILL.md 한 파일 읽기 — 가져오기 살펴보기가 같은 파싱을 쓴다 */
+export { parse as parseManualFile }
 
 function listIn(dir: string, scope: Manual['scope'], projectDir: string | null): Manual[] {
   let entries: fs.Dirent[]

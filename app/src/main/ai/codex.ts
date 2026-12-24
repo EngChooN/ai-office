@@ -1,20 +1,25 @@
+import { codexExitError, limitInputOf } from '../../shared/codexExit.ts'
 import path from 'node:path'
 import { withLanguageTail, withLanguageTurn } from './languageRule.ts'
 import fs from 'node:fs'
 import { spawn, type ChildProcessByStdio } from 'node:child_process'
 import type { Readable, Writable } from 'node:stream'
 import { app } from 'electron'
-import type { Attachment } from '../../shared/types'
+import type { Attachment, HelperRun } from '../../shared/types'
 import type { RawCommand } from '../../shared/slashCommands.ts'
 import { HIRED_ENV } from '../external'
 import { exeName } from '../platform'
-import { codexMcpConfig } from './codexMcp'
+import { codexDisabledMcp, codexMcpConfig } from './codexMcp'
 import { codexAssets, codexQuery, codexSlash, type CodexSlash, codexSkillRoots, parseRateLimits, parseSkills, skillsAsCommands } from './codexAssets'
 import { codexCostUsd } from './codexPricing'
-import { approvalResponse, approvalSettings, approvalTool, newCodexState, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
+import { approvalResponse, approvalSettings, approvalTool, isHelperThread, newCodexState, noteHelperUsage, totalUsage, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, PLAN_TOOL_ARGS, NATIVE_ASK_OFF_ARGS, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
+import { codexHelperActivity, pruneEnded } from '../../shared/helpers.ts'
+import { BROWSER_EQUIPMENT, browserToolError } from '../../shared/browserTools.ts'
 import { t } from '../../shared/i18n/index.ts'
+import { serviceById } from '../../shared/serviceCatalog.ts'
+import { faultInfoOf, StderrRing, type FaultInfo } from '../../shared/faultTriage.ts'
 import { editNeedsAsk } from '../../shared/autoApprove.ts'
-import type { AgentRuntime, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
+import type { AgentRuntime, CancelQueued, RateLimitInfo, RuntimeEvent, RuntimeStartOpts, RuntimeTuning } from './types'
 
 /** Codex app-server 패키지 폴더 (bin/codex-app-server + bin/codex-code-mode-host + codex-path/rg).
  * 설치본: Resources/codex. 개발: AI_OFFICE_CODEX_DIR 또는 app/vendor/codex/<플랫폼>-<arch> (scripts/fetch-codex.mts 가 받는다) */
@@ -52,10 +57,12 @@ export function toCodexInput(text: string, attachments: Attachment[]) {
 /** 직원 1명 = app-server 프로세스 1개 + 스레드 1개. 지시는 큐에 쌓고 턴이 끝나면 다음을 보낸다 */
 export class CodexRuntime implements AgentRuntime {
   readonly provider = 'codex' as const
-  private child: ChildProcessByStdio<Writable, Readable, null> | null = null
-  private inbox: { text: string; attachments: Attachment[]; slash?: CodexSlash }[] = []
+  private child: ChildProcessByStdio<Writable, Readable, Readable> | null = null
+  private inbox: { id: string; text: string; attachments: Attachment[]; slash?: CodexSlash }[] = []
   private opts: RuntimeStartOpts | null = null
   private modelId: string | undefined
+  /** state.model을 고를 때 요청했던 모델 (undefined = Codex 기본) — 요청이 바뀌면 다시 고른다 */
+  private modelAsked: string | undefined
   private tuning: RuntimeTuning = { fast: false }
   /** 지금 모델의 기본 생각 깊이 ('기본'으로 되돌릴 때 명시해 보낸다) */
   private defaultEffort: string | undefined
@@ -79,6 +86,12 @@ export class CodexRuntime implements AgentRuntime {
   private autoTurns = 0
   /** 한도를 넘어 Codex가 연 목표 턴을 끊는 중 — 그 턴의 알림은 버린다 */
   private quietStop = false
+  /** 마지막 한도 알림 — 오류 출력 없이 꺼졌을 때 꺼짐 문구에 붙인다 (이슈 #23) */
+  private lastLimit: RateLimitInfo | null = null
+  /** 지금 도는 도우미(하위 에이전트) — 직원 대화의 subAgentActivity로 고친다 */
+  private helpers: HelperRun[] = []
+  /** 도우미 대화 → 진행 중인 턴 (막아야 하는 도구를 쓰면 그 도우미 턴만 끊는다) */
+  private helperTurns = new Map<string, string>()
 
   constructor(private onEvent: (e: RuntimeEvent) => void) {}
 
@@ -91,14 +104,24 @@ export class CodexRuntime implements AgentRuntime {
   get backlog() {
     return this.inbox.length
   }
+  get isBusy() {
+    return this.turnActive || this.inbox.length > 0
+  }
 
   dropQueued() {
     this.inbox = []
   }
 
-  send(text: string, attachments: Attachment[]) {
+  async cancelQueued(id: string): Promise<CancelQueued> {
+    const at = this.inbox.findIndex((x) => x.id === id)
+    if (at < 0) return 'running'
+    this.inbox.splice(at, 1)
+    return this.isBusy ? 'behind' : 'idle'
+  }
+
+  send(text: string, attachments: Attachment[], id: string = crypto.randomUUID()) {
     this.autoTurns = 0
-    this.inbox.push({ text, attachments, slash: codexSlash(text) ?? undefined })
+    this.inbox.push({ id, text, attachments, slash: codexSlash(text) ?? undefined })
     void this.pump()
   }
 
@@ -133,8 +156,16 @@ export class CodexRuntime implements AgentRuntime {
     this.turnActive = false
     this.interruptPending = false
     this.quietStop = false
+    this.helperTurns.clear()
+    this.setHelpers([]) // 세션과 함께 도우미도 끝난다
     for (const r of this.pending.values()) r({ error: { message: 'closed' } })
     this.pending.clear()
+  }
+
+  private setHelpers(next: HelperRun[]) {
+    if (next === this.helpers || (next.length === 0 && this.helpers.length === 0)) return
+    this.helpers = next
+    this.onEvent({ type: 'helpers', helpers: next })
   }
 
   private abortApprovals() {
@@ -169,7 +200,7 @@ export class CodexRuntime implements AgentRuntime {
       if (!fs.existsSync(binary)) throw new Error('Codex 실행 파일을 찾지 못했습니다')
       // 장비·office MCP는 -c 인자로 넘기고 비밀 값은 환경 변수로 (사용자 config.toml의 MCP는 Codex가 따로 읽는다)
       // 사용자 Codex 설정의 MCP 서버는 장비로 고른 것만 켠다
-      const mcp = codexMcpConfig(o.mcpServers, codexAssets.mcp.filter((m) => !o.selectedMcp.includes(m.name)).map((m) => m.name))
+      const mcp = codexMcpConfig(o.mcpServers, codexDisabledMcp(codexAssets.mcp.map((m) => m.name), o.selectedMcp, o.mcpServers, (n) => serviceById(n) !== undefined))
       // 장비의 Claude 형식 스킬을 Codex가 읽도록 (open에서 skills/extraRoots/set)
       this.skillCleanup?.()
       const skills = codexSkillRoots(o.cwd, o.skills)
@@ -177,8 +208,11 @@ export class CodexRuntime implements AgentRuntime {
       this.skillCleanup = skills.cleanup
       // 장비에서 웹을 막았으면 Codex 웹 검색을 끈다. 내장 앱 도구(codex_apps)의 web_run으로도 검색이 되므로 features.apps도 함께 끈다 (실제 Codex 0.164로 확인)
       const noWeb = o.disallowedTools.some((x) => x === 'WebSearch' || x === 'WebFetch')
-      const child = spawn(binary, [...mcp.args, ...(noWeb ? ['-c', 'web_search="disabled"', '-c', 'features.apps=false'] : []), ...shellNetworkArgs(o.shellNetwork)], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
+      const child = spawn(binary, [...mcp.args, ...(noWeb ? ['-c', 'web_search="disabled"', '-c', 'features.apps=false'] : []), ...shellNetworkArgs(o.shellNetwork), ...PLAN_TOOL_ARGS, ...NATIVE_ASK_OFF_ARGS], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
       this.child = child
+      const ring = new StderrRing()
+      child.stderr.on('data', (c: Buffer) => ring.push(c))
+      const startedAt = Date.now()
       let buf = ''
       child.stdout.on('data', (chunk: Buffer) => {
         buf += chunk.toString('utf8')
@@ -194,20 +228,27 @@ export class CodexRuntime implements AgentRuntime {
         }
       })
       child.stdin.on('error', () => {})
-      child.on('error', (e) => this.failed(gen, e))
-      child.on('exit', (code) => this.failed(gen, new Error(`Codex가 종료됐습니다 (${code ?? '신호'})`)))
+      child.on('error', (e) => this.failed(gen, e, faultInfoOf({ spawnError: e.message, stderrTail: ring.tail() })))
+      child.on('exit', (code, signal) => {
+        // 시작 후 5초 안에 끝나는 일이 이어지면 '시작하자마자 죽음'으로 본다
+        this.quickExits = Date.now() - startedAt < 5000 ? this.quickExits + 1 : 0
+        const ex = codexExitError({ exitCode: code, signal, stderrTail: ring.tail(), quickRepeat: this.quickExits, ...limitInputOf(this.lastLimit) })
+        this.failed(gen, new Error(ex.message), ex.fault)
+      })
     } catch (e) {
-      this.failed(gen, e)
+      this.failed(gen, e, faultInfoOf({ spawnError: e instanceof Error ? e.message : String(e) }))
       return
     }
     void this.open(o, gen)
   }
 
   /** 프로세스가 죽으면 세션을 닫고 오류를 알린다 (닫은 뒤의 종료는 무시) */
-  private failed(gen: number, e: unknown) {
+  private quickExits = 0
+
+  private failed(gen: number, e: unknown, fault?: FaultInfo) {
     if (gen !== this.generation || !this.child) return
     this.close()
-    this.onEvent({ type: 'error', error: e instanceof Error ? e.message : e })
+    this.onEvent({ type: 'error', error: e instanceof Error ? e.message : e, ...(fault ? { fault } : {}) })
   }
 
   private write(o: object) {
@@ -248,6 +289,7 @@ export class CodexRuntime implements AgentRuntime {
 
   /** model/list에서 모델을 골라 항상 명시한다 (목록을 못 받으면 요청값 그대로, 없으면 Codex 기본) */
   private async resolveModel(wanted: string | undefined) {
+    this.modelAsked = wanted
     const r = await this.call('model/list', {})
     const data = (r.result as { data?: { id: string; isDefault?: boolean; hidden?: boolean; defaultReasoningEffort?: string }[] } | undefined)?.data
     const model = data?.length ? pickModel(data, wanted) : wanted
@@ -260,12 +302,13 @@ export class CodexRuntime implements AgentRuntime {
     const next = this.inbox.shift()!
     this.turnActive = true
     const gen = this.generation
-    const model = this.modelId && this.modelId !== this.state.model ? await this.resolveModel(this.modelId) : this.state.model
+    // 요청 모델이 바뀌었으면 다시 고른다 — 쉬운 일에 가벼운 모델로 갔다가 기본(undefined)으로 돌아올 때도
+    const model = this.modelId !== this.modelAsked ? await this.resolveModel(this.modelId) : this.state.model
     if (gen !== this.generation) return
     this.state.model = model
     const r = next.slash
       ? await this.call(next.slash.method, { threadId: this.threadId, ...next.slash.params })
-      : await this.call('turn/start', { threadId: this.threadId, model, ...tuningParams(this.tuning, this.defaultEffort), input: toCodexInput(withLanguageTurn(next.text), next.attachments) })
+      : await this.call('turn/start', { threadId: this.threadId, model, ...tuningParams(this.tuning, this.defaultEffort), input: toCodexInput(withLanguageTurn(next.text, this.opts?.turnNote), next.attachments) })
     if (gen !== this.generation) return
     if (next.slash && !r.error) return this.afterSlash(next.slash, r)
     if (r.error) {
@@ -287,7 +330,8 @@ export class CodexRuntime implements AgentRuntime {
       slash.method === 'thread/goal/clear' ? t('codex.goal.cleared') : slash.arg === 'pause' ? t('codex.goal.paused') : slash.arg === 'resume' ? t('codex.goal.resumed') : t('codex.goal.set', { goal: slash.arg })
     this.turnActive = false
     this.onEvent({ type: 'text', text })
-    this.onEvent({ type: 'result', ok: true, subtype: 'success', text, numTurns: 1, costUsd: codexCostUsd(this.state.model, this.state.usage), tokensIn: this.state.usage.inputTokens, tokensOut: this.state.usage.outputTokens })
+    const usage = totalUsage(this.state)
+    this.onEvent({ type: 'result', ok: true, subtype: 'success', text, numTurns: 1, costUsd: codexCostUsd(this.state.model, usage), tokensIn: usage.inputTokens, tokensOut: usage.outputTokens })
     void this.pump()
   }
 
@@ -309,6 +353,7 @@ export class CodexRuntime implements AgentRuntime {
     const method = m.method ?? ''
     const params = m.params ?? {}
     if (m.id !== undefined) return void this.onRequest(m.id, method, params, gen)
+    if (isHelperThread(params, this.threadId)) return this.onHelperMessage(method, params)
     if (method === 'turn/started') {
       // 보낸 지시가 없는데 열린 턴 — 목표(/goal)를 이어 가려고 Codex가 스스로 연 것
       if (!this.turnActive) {
@@ -332,9 +377,17 @@ export class CodexRuntime implements AgentRuntime {
     // 계정 사용량이 바뀌면 알려 준다 (app-server가 보내는 알림 — 없으면 새로 고침 때 읽는다)
     if (method === 'account/rateLimits/updated') {
       const info = parseRateLimits({ rateLimits: params.rateLimits, ordinaryUsageAllowed: true })
-      if (info) this.onEvent({ type: 'rateLimit', info })
+      if (info) {
+        this.lastLimit = info
+        this.onEvent({ type: 'rateLimit', info })
+      }
     }
-    if (method === 'item/started') this.onItemStarted(params.item as Json | undefined)
+    if (method === 'item/started') {
+      const item = params.item as Json | undefined
+      if (item?.type === 'subAgentActivity') this.setHelpers(codexHelperActivity(this.helpers, item, Date.now()))
+      else this.onItemStarted(item)
+    }
+    if (method === 'item/completed') this.onItemDone(params.item as Json | undefined)
     // 한도를 넘어 끊은 턴은 사용량 외에는 앱에 알리지 않는다 (업무로 받지 않았다)
     const events = translateNotification(method, params, this.state)
     if (!this.quietStop) for (const e of events) this.onEvent(e)
@@ -346,23 +399,53 @@ export class CodexRuntime implements AgentRuntime {
       this.abortApprovals()
       this.denied.clear()
       this.asked.clear()
+      this.setHelpers(pruneEnded(this.helpers))
       void this.pump()
     }
   }
 
-  /** 도구 실행 시작: 활동 표시·위험 명령 판정 (결재 전에 한 번) */
-  private onItemStarted(item: Json | undefined) {
+  /**
+   * 도우미 대화의 알림: 토큰은 비용에 더하고, 도구 시작은 도우미 도구 막기에, 턴 번호는 끊을 때 쓴다. 파일 변경은 직원이 바꾼 파일로 알린다.
+   * 답 글·턴 시작/끝·오류는 직원 대화로 넘기지 않는다 (도우미 결과는 직원이 받아 정리한다)
+   */
+  private onHelperMessage(method: string, params: Json) {
+    const thread = String(params.threadId)
+    noteHelperUsage(method, params, this.state)
+    if (method === 'turn/started') this.helperTurns.set(thread, String((params.turn as Json | undefined)?.id ?? ''))
+    if (method === 'turn/completed') this.helperTurns.delete(thread)
+    if (method === 'item/started') this.onItemStarted(params.item as Json | undefined, thread)
+    if (method === 'item/completed') this.onItemDone(params.item as Json | undefined)
+    if (method === 'item/started' || method === 'item/completed') {
+      // 파일 변경 경로만 받는다 — '최종 답 없이 멈춤' 판정은 직원 대화 것이라 되돌린다
+      const awaiting = this.state.awaitingFinal
+      for (const e of translateNotification(method, params, this.state)) if (e.type === 'fileTouched') this.onEvent(e)
+      this.state.awaitingFinal = awaiting
+    }
+  }
+
+  /** 도구 실행 시작: 활동 표시·위험 명령 판정 (결재 전에 한 번). helperThread = 도우미 대화에서 부른 도구 */
+  private onItemStarted(item: Json | undefined, helperThread?: string) {
     const tool = item ? toolOfItem(item) : null
     if (!item || !tool || !this.opts) return
-    const verdict = this.opts.onToolUse(tool.toolName, tool.input, false)
+    const verdict = this.opts.onToolUse(tool.toolName, tool.input, helperThread !== undefined, String(item.id))
     if (!verdict || 'ask' in verdict) return // ask는 승인 요청 쪽(onRequest)이 결재로 돌린다
     const id = String(item.id)
     this.denied.set(id, verdict.deny)
     // 승인 정책상 묻지 않고 도는 도구(읽기 명령·웹 검색 등)는 승인 응답으로 막을 수 없으니, 요청이 오지 않으면 턴을 끊는다
     const gen = this.generation
     setTimeout(() => {
-      if (gen === this.generation && this.turnActive && this.denied.has(id) && !this.asked.has(id)) void this.interrupt()
+      if (gen !== this.generation || !this.turnActive || !this.denied.has(id) || this.asked.has(id)) return
+      // 도우미 도구면 그 도우미 턴만 끊는다 (직원은 도우미가 멈춘 것을 받아 이어 간다)
+      const helperTurn = helperThread && this.helperTurns.get(helperThread)
+      if (helperThread) return void (helperTurn && this.call('turn/interrupt', { threadId: helperThread, turnId: helperTurn }).catch(() => {}))
+      void this.interrupt()
     }, 1500)
+  }
+
+  /** 브라우저 도구가 끝났다 — 화면을 실제로 봤는지 알린다 */
+  private onItemDone(item: Json | undefined) {
+    if (item?.type !== 'mcpToolCall' || item.server !== BROWSER_EQUIPMENT) return
+    this.opts?.onBrowserToolDone(String(item.id), item.status === 'completed' && !item.error ? browserToolError(item.result) : JSON.stringify(item.error ?? item.result ?? item.status))
   }
 
   /** 서버→클라이언트 요청: 승인은 결재 흐름으로, 모르는 요청은 오류로 돌려준다 */
@@ -382,7 +465,7 @@ export class CodexRuntime implements AgentRuntime {
     const ac = new AbortController()
     this.aborts.add(ac)
     try {
-      reply(approvalResponse(await this.opts.canUseTool(tool.toolName, tool.input, ac.signal), method))
+      reply(approvalResponse(await this.opts.canUseTool(tool.toolName, tool.input, ac.signal, params.itemId == null ? undefined : String(params.itemId)), method))
     } catch {
       reply(approvalResponse({ behavior: 'deny', message: '결재를 처리하지 못했습니다' }, method))
     } finally {

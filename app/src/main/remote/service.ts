@@ -1,20 +1,22 @@
 // 원격 접속 묶음: 켜기·끄기, 키·토큰, HTTPS 서버, 공유기 포트(UPnP), 잠금 알림, 화면에 보낼 상태
 // electron에 기대지 않는다 — 저장(DB·키 파일)·PC 알림은 밖에서 넣어 준다 (index.ts). 그래서 테스트가 그대로 띄워 볼 수 있다
 
+import net from 'node:net'
 import os from 'node:os'
-import { AuthGuard, type AuthState } from './auth.ts'
+import { t } from '../../shared/i18n/index.ts'
+import { adoptConnectedPhone, APPROVAL_TIMEOUT_MS, AuthGuard, type AuthState, type PhoneGateEvent } from './auth.ts'
 import { createSelfSignedCert, spkiFingerprint } from './cert.ts'
 import { handleRequest, type RemoteOfficePort } from './handler.ts'
 import { isValidQrPayload, lanForQr, peerQrImage, qrImage } from './qr.ts'
-import { detectTailscale, isAllowedClient, isTailscaleClient, pickLanAddress, readDefaultGateway, readTailscaleCli, type TsCliResult, type TsInfo } from './lan.ts'
+import { detectTailscale, isAllowedClient, parseTailscaleDevices, type TsDevices, isTailscaleClient, pickLanAddress, readDefaultGateway, readTailscaleCli, type TsCliResult, type TsInfo } from './lan.ts'
 import { RemoteServer } from './server.ts'
 import { shapeFor } from './capabilities.ts'
 import { EventHub, type HubEvent } from './events.ts'
 import { V2Routes, type V2Office } from './v2routes.ts'
 import { PeerRoutes } from './peerRoutes.ts'
 import { PairingWindow, type PairingInfo } from '../peer/pairing.ts'
-import type { PairKind, PairWindowView, PeerSlotView } from '../../shared/peerProtocol'
-import type { AccessEntry, RemoteMode, RemoteQr, RemoteStatus, UpnpState } from '../../shared/types'
+import type { PairKind, PairWindowView, PeerSlotView, PhoneSlotView } from '../../shared/peerProtocol'
+import type { AccessEntry, RemoteAutoFixResult, RemoteConnectFail, RemoteDeviceRequest, RemoteMode, RemoteQr, RemoteStatus, UpnpState } from '../../shared/types'
 import * as upnp from './upnp.ts'
 
 /** 기본 포트 (규격 8절 예시값 · 기획서 D4 확정 전 임시) */
@@ -42,7 +44,31 @@ export interface RemoteConfig extends AuthState {
   isTsNoticeSeen: boolean
 }
 
-export const DEFAULT_REMOTE_CONFIG: RemoteConfig = { isEnabled: false, port: DEFAULT_REMOTE_PORT, host: '', tokenHash: null, revoked: [], peers: [], isTokenUsed: false, lanOnly: false, isLanNoticeSeen: false, isTsNoticeSeen: false }
+export const DEFAULT_REMOTE_CONFIG: RemoteConfig = { isEnabled: false, port: DEFAULT_REMOTE_PORT, host: '', tokenHash: null, revoked: [], peers: [], phones: [], isTokenUsed: false, lanOnly: false, isLanNoticeSeen: false, isTsNoticeSeen: false }
+/** 통로 자동 고치기가 찾아보는 번호 범위 (기본 포트부터 100개) */
+export const AUTO_PORT_RANGE = { from: DEFAULT_REMOTE_PORT, to: DEFAULT_REMOTE_PORT + 99 }
+
+/** 통로 자동 고치기 후보 (순수 함수): 지금 번호 다음부터 범위 끝까지, 그다음 범위 처음부터 — 지금 번호와 skip은 뺀다 */
+export function portCandidates(current: number, range = AUTO_PORT_RANGE, skip: ReadonlySet<number> = new Set()): number[] {
+  const out: number[] = []
+  const size = range.to - range.from + 1
+  const start = current >= range.from && current <= range.to ? current - range.from + 1 : 0
+  for (let i = 0; i < size; i++) {
+    const p = range.from + ((start + i) % size)
+    if (p !== current && !skip.has(p)) out.push(p)
+  }
+  return out
+}
+
+/** 이 번호로 실제로 귀를 열 수 있는지 잠깐 열어 보고 닫는다 */
+export function isPortFree(port: number, host?: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const srv = net.createServer()
+    srv.once('error', () => resolve(false))
+    srv.listen({ port, host, exclusive: true }, () => srv.close(() => resolve(true)))
+  })
+}
+
 /** 앱을 끝낼 때 공유기 매핑 해제를 기다리는 최대 시간 */
 export const SHUTDOWN_WAIT_MS = 3000
 
@@ -79,6 +105,11 @@ export interface RemoteDeps {
   v2?: V2Office | null
   /** 다른 PC 연결(B컴 쪽): 짝짓기·해제·화면 보기 허락 요청 (없으면 /v2/pair·/v2/peer는 404) */
   peer?: { ownName(): string; onViewRequest?(slot: { id: string; label: string }): void } | null
+  /** 새 휴대폰이 처음 연결할 때 PC 앞의 승인을 받는다 + QR 5분 만료 (앱은 켠다. 없으면 예전처럼 토큰이 맞으면 바로 연결 — 기존 테스트) */
+  phoneApproval?: { qrTtlMs?: number; approvalTimeoutMs?: number } | boolean
+  /** 통로 비었는지 확인·찾아볼 번호 범위 (테스트가 가짜를 넣는다) */
+  isPortFree?: (port: number, host?: string) => Promise<boolean>
+  portRange?: { from: number; to: number }
 }
 
 function isUsableCert(certPem: string) {
@@ -113,7 +144,13 @@ export class RemoteService {
   private isGatewayWarned = false
   /** Tailscale 모드: 마지막으로 읽은 상태·지금 귀를 연 Tailscale 주소 */
   private ts: TsInfo = { state: 'notInstalled', address: null, name: null }
+  /** 이 PC 화면 전용 — 계정·같은 계정 기기 (RemoteStatus.tsAccount·tsDevices). 로그·휴대폰 응답에는 나가지 않는다 */
+  private tsDevices: TsDevices = { account: null, devices: null }
   private boundTs: string | null = null
+  /** 새 휴대폰 승인: 지금 휴대폰 토큰을 어떻게 받았는지(QR·연결 코드)·코드로 받았으면 휴대폰 이름, 승인 창 시간 초과 타이머, 마지막 연결 실패 */
+  private phoneVia: { via: 'qr' | 'code'; label: string | null } = { via: 'qr', label: null }
+  private approvalTimer: ReturnType<typeof setTimeout> | null = null
+  private lastConnectFail: RemoteConnectFail | null = null
 
   /** v2 이벤트 스트림 (SSE) */
   private hub: EventHub
@@ -131,6 +168,13 @@ export class RemoteService {
     const isKnownMode = saved.mode === 'tailscale' || saved.mode === 'lan' || saved.mode === 'router'
     const mode: RemoteMode = (isKnownMode ? saved.mode : undefined) ?? (isFresh ? 'tailscale' : saved.lanOnly ? 'lan' : 'router')
     this.config = { ...DEFAULT_REMOTE_CONFIG, ...saved, mode, lanOnly: mode === 'lan', isLanNoticeSeen: saved.isLanNoticeSeen ?? isFresh, isTsNoticeSeen: saved.isTsNoticeSeen ?? isFresh }
+    // 1.x에서 연결한 휴대폰은 휴대폰 슬롯으로 옮기고 바로 저장한다 (새 QR을 내도 끊기지 않게, 다시 켜도 같은 슬롯이게)
+    const adopted = adoptConnectedPhone(this.config, this.config.isTokenUsed)
+    if (adopted !== this.config) {
+      const { isDeviceToken: _moved, ...rest } = this.config
+      this.config = { ...rest, ...adopted }
+      deps.saveConfig(this.config)
+    }
     this.guard = this.newGuard()
     const v2 = deps.v2
     this.hub = new EventHub({
@@ -151,7 +195,11 @@ export class RemoteService {
           now: () => this.now(),
           isReady: () => this.isReady,
           currentPort: () => this.config.port,
-          onViewRequest: (slot) => this.deps.peer?.onViewRequest?.(slot),
+          onViewRequest: (slot) => {
+            this.deps.peer?.onViewRequest?.(slot)
+            // 화면이 peerSlots()의 viewPending을 다시 읽게
+            this.deps.changed()
+          },
           lanInfo: () => ({ lo: this.config.lanOnly, lan: this.lanHost(), ...(this.isTailscale ? { ts: true, tsHost: this.ts.address } : {}) }),
           peer: deps.peer
             ? new PeerRoutes({
@@ -159,6 +207,9 @@ export class RemoteService {
                 ownName: () => deps.peer!.ownName(),
                 now: () => this.now(),
                 onPaired: (r) => this.finishPairing(r),
+                onPairFail: ({ ip, remaining }) => {
+                  if (this.pairing.kind === 'phone') this.connectFailed({ reason: 'wrong_code', at: this.now(), ip, ...(remaining !== undefined ? { remaining } : {}) })
+                },
                 onUnpair: (slotId) => void this.revokePeerSlot(slotId),
               })
             : undefined,
@@ -204,14 +255,11 @@ export class RemoteService {
     if (saved && (saved.kind === 'peer' || saved.kind === 'phone' || saved.kind === 'view') && typeof saved.code === 'string') this.pairing.open(saved.kind, info, saved.code)
   }
 
-  /** 짝짓기 창 열기 (시간 제한 없음 — 사용자가 끌 때까지 같은 코드가 유지되고, 연결이 성공해도 닫히지 않는다). 같은 종류가 이미 열려 있으면 코드를 바꾸지 않고 그대로 돌려준다. 서버가 떠 있고 이 PC의 주소를 알아야 한다. 휴대폰용은 QR과 같은 토큰을 쓰므로 QR이 없으면 새로 만든다 */
+  /** 짝짓기 창 열기 (시간 제한 없음 — 사용자가 끌 때까지 같은 코드가 유지되고, 연결이 성공해도 닫히지 않는다). 같은 종류가 이미 열려 있으면 코드를 바꾸지 않고 그대로 돌려준다. 서버가 떠 있고 이 PC의 주소를 알아야 한다. 휴대폰용은 짝지을 때 새 토큰을 내므로 창을 여는 것만으로는 지금 휴대폰을 끊지 않는다 */
   async openPairing(kind: PairKind): Promise<PairWindowView | null> {
     if (!this.server.isListening || !this.keys) return null
     const host = this.connectHost()?.host
     if (!host) return null
-    if (kind === 'phone' && !this.shownToken) await this.regenerate()
-    // 새 인증서·포트로 다시 열렸을 수 있으니 열기 전에 서버 상태를 다시 확인한다
-    if (!this.server.isListening || !this.keys) return null
     const spki = spkiFingerprint(this.keys.certPem)
     const info = { host, port: this.config.port, spki }
     if (this.pairing.kind !== kind) this.pairing.open(kind, info)
@@ -232,15 +280,14 @@ export class RemoteService {
     return this.pairing.view()
   }
 
-  /** 짝짓기 성공: 피어면 새 슬롯, 휴대폰이면 지금 QR의 토큰 */
+  /** 짝짓기 성공: 피어면 새 슬롯, 휴대폰이면 새 휴대폰 토큰 */
   private finishPairing(r: { kind: PairKind; label: string }): { token: string; slotId?: string } | null {
     if (r.kind === 'phone') {
-      // 휴대폰 열쇠는 한 개뿐이다. 코드가 계속 유지되므로 QR이 이미 거둬졌으면(휴대폰이 한 번 붙은 뒤·앱을 다시 켠 뒤) 새 열쇠를 내고, 전에 붙어 있던 휴대폰은 끊긴다
-      if (!this.shownToken) {
-        this.issueToken()
-        this.save()
-        this.hub.closeAll('token_revoked', { phonesOnly: true })
-      }
+      // 휴대폰 열쇠는 한 개뿐이다. 코드로 짝지으면 늘 새 열쇠를 낸다 — 지금 QR의 열쇠를 함께 쓰면 QR로 온 휴대폰이 '코드로 온 휴대폰'으로 보이고,
+      // 남은 시간이 짧은(곧 만료될) 열쇠를 줄 수도 있다. 전에 붙어 있던 휴대폰은 끊기고 PC의 QR도 새것으로 바뀐다
+      this.replacePendingToken()
+      this.save()
+      this.phoneVia = { via: 'code', label: r.label && r.label !== 'phone' ? r.label : null }
       return { token: this.shownToken!.token }
     }
     const made = this.guard.addPeerSlot(r.label, this.now(), { view: r.kind === 'view' })
@@ -273,6 +320,16 @@ export class RemoteService {
     return true
   }
 
+  isPeerViewPending(slotId: string) {
+    return this.guard.viewState(slotId) === 'pending'
+  }
+
+  /** 이 PC 화면 안에서 '화면 보기' 요청을 허락(true)·거절(false). 기다리는 요청이 아니면 false (이미 정한 것을 뒤집지 않는다) */
+  decidePeerView(slotId: string, isAllowed: boolean): boolean {
+    if (typeof slotId !== 'string' || typeof isAllowed !== 'boolean') return false
+    return this.isPeerViewPending(slotId) && this.setPeerView(slotId, isAllowed)
+  }
+
   /** PC에서 일어난 이벤트를 열린 v2 이벤트 스트림에 보낸다 (원격이 켜져 있을 때만) */
   publish(event: HubEvent, data: unknown) {
     if (!this.server.isListening) return
@@ -284,18 +341,102 @@ export class RemoteService {
   }
 
   private newGuard() {
+    const pa = this.deps.phoneApproval
+    const gate = pa ? { isApproved: this.config.isTokenUsed, ...(typeof pa === 'object' ? pa : {}), onEvent: (e: PhoneGateEvent) => this.onPhoneGate(e) } : null
     // 알림은 종류마다 10분에 한 번 (AuthGuard가 합쳐서 부른다) — count는 그 사이 합친 횟수
-    return new AuthGuard({ tokenHash: this.config.tokenHash, revoked: this.config.revoked, peers: this.config.peers ?? [] }, (scope, until, count) => {
+    // 기기 토큰으로 바뀐 사실도 넘긴다 — 빠지면 앱을 다시 켠 뒤 이미 바뀐 기기 토큰을 claim으로 또 바꿀 수 있다
+    return new AuthGuard({ tokenHash: this.config.tokenHash, revoked: this.config.revoked, peers: this.config.peers ?? [], phones: this.config.phones ?? [], ...(this.config.isDeviceToken ? { isDeviceToken: true } : {}) }, (scope, until, count) => {
       const at = new Date(until).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
       if (scope === 'global')
         this.deps.alert('⚠️ 원격 접속 실패가 많아요', `여러 곳에서 틀린 열쇠로 ${count}번 이상 연결하려 했어요. 내가 한 일이 아니라면 휴대폰 연결을 끄거나 QR을 다시 만들어 주세요.`)
       else this.deps.alert('🔒 원격 접속을 잠갔어요', count > 1 ? `연결 실패가 많은 ${count}곳을 15분씩 막았어요 (마지막은 ${at}까지).` : `한 곳에서 연결 실패가 많아 ${at}까지 그곳을 막아요.`)
       this.deps.changed()
-    })
+    }, gate)
+  }
+
+  // ── 새 휴대폰 승인 (PC 앞에서 허락해야 처음 연결된다) ──
+
+  private onPhoneGate(e: PhoneGateEvent) {
+    if (e.type === 'request') {
+      this.clearApprovalTimer()
+      const wait = e.request.expiresAt - e.request.requestedAt
+      // 휴대폰이 다시 묻지 않아도 시간이 지나면 거절로 끝내고 PC 화면에 알린다
+      this.approvalTimer = setTimeout(() => {
+        this.approvalTimer = null
+        this.guard.expirePhoneRequest(Math.max(this.now(), e.request.expiresAt))
+      }, wait)
+      this.approvalTimer.unref?.()
+      this.deps.alert(t('connect.device.askTitle'), t('connect.device.askBody', { sec: Math.round(wait / 1000) }))
+      this.deps.changed()
+      return
+    }
+    if (e.type === 'claimed') {
+      // 승인받은 휴대폰이 기기 토큰으로 바꿔 받았다 — QR 토큰은 폐기됐으니 QR도 거두고 새 휴대폰 슬롯을 저장한다 (다른 휴대폰은 그대로)
+      this.shownToken = null
+      if (this.guard.claimedPhoneId && this.phoneVia.label) this.guard.labelPhoneSlot(this.guard.claimedPhoneId, this.phoneVia.label)
+      this.save()
+      return
+    }
+    this.clearApprovalTimer()
+    // 반려·시간 초과로 끝난 QR은 다시 쓸 수 없다 — 새 QR을 바로 만들어 PC 화면이 끝난 QR·남은 시간을 계속 보이지 않게 한다
+    // (그 휴대폰이 다시 물으면 auth가 끝난 이유를 그대로 알려 준다)
+    if (e.reason !== 'qr_expired') {
+      this.issueToken({ keepLimits: true })
+      this.save()
+    }
+    this.connectFailed({ reason: e.reason === 'approval_denied' ? 'denied' : e.reason, at: e.at, ip: e.ip })
+  }
+
+  private clearApprovalTimer() {
+    if (this.approvalTimer) clearTimeout(this.approvalTimer)
+    this.approvalTimer = null
+  }
+
+  /** PC 화면에 연결 실패를 알린다 (RemoteStatus.lastConnectFail — at이 바뀌면 새 실패) */
+  private connectFailed(fail: RemoteConnectFail) {
+    this.lastConnectFail = fail
+    this.deps.changed()
+  }
+
+  /** 승인 창에 보일 요청 */
+  private deviceRequest(): RemoteDeviceRequest | null {
+    const p = this.guard.phoneRequest
+    return p ? { id: p.id, ip: p.ip, label: this.phoneVia.label, via: this.phoneVia.via, requestedAt: p.requestedAt, expiresAt: p.expiresAt } : null
+  }
+
+  /** PC 앞에서 새 휴대폰 승인(true)·반려(false). 기다리는 요청이 아니면 false. 승인하면 휴대폰의 다음 요청부터 연결된다 */
+  decideDevice(id: string, isApproved: boolean): boolean {
+    if (typeof id !== 'string' || typeof isApproved !== 'boolean') return false
+    const done = this.guard.decidePhone(id, isApproved, this.now())
+    if (!done) return false
+    this.clearApprovalTimer()
+    this.deps.changed()
+    return true
+  }
+
+  // ── 연결 통로 자동으로 고치기 ──
+
+  /** 통로 충돌(port_in_use) 등으로 못 켰을 때: 빈 번호를 찾아 설정을 바꾸고 다시 켠다. 새 번호로도 겹치면 다음 후보로 (3번까지) */
+  async autoFixPort(): Promise<RemoteAutoFixResult> {
+    if (!this.config.isEnabled) return { ok: false, reason: 'not_enabled', status: this.status() }
+    const check = this.deps.isPortFree ?? isPortFree
+    const host = this.deps.listenHost
+    let attempts = 0
+    for (const port of portCandidates(this.config.port, this.deps.portRange ?? AUTO_PORT_RANGE)) {
+      if (attempts >= 3) break
+      if (!(await check(port, host))) continue
+      attempts++
+      await this.enable(port)
+      if (this.server.isListening && this.error === null) return { ok: true, port, status: this.status() }
+      if (this.error !== 'port_in_use') return { ok: false, reason: 'start_failed', status: this.status() }
+    }
+    return { ok: false, reason: attempts > 0 ? 'start_failed' : 'no_free_port', status: this.status() }
   }
 
   private save() {
-    this.config = { ...this.config, ...this.guard.current, isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed }
+    // isDeviceToken은 guard 상태 그대로 — 새 QR(rotate)은 그 값을 빼므로, 예전 config의 true가 펼치기로 남지 않게 먼저 뺀다
+    const { isDeviceToken: _stale, ...rest } = this.config
+    this.config = { ...rest, ...this.guard.current, isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed }
     this.deps.saveConfig(this.config)
     this.deps.changed()
   }
@@ -330,6 +471,8 @@ export class RemoteService {
       tsState: this.ts.state,
       tsAddress: this.ts.address,
       tsName: this.ts.name,
+      tsAccount: this.tsDevices.account,
+      tsDevices: this.tsDevices.devices,
       isTsNoticePending: !this.isTailscale && !this.config.isTsNoticeSeen,
       fingerprint: this.keys ? spkiFingerprint(this.keys.certPem) : null,
       upnp: this.upnpState,
@@ -339,7 +482,11 @@ export class RemoteService {
       isQrReady: Boolean(this.shownToken),
       pairOpen: this.pairing.kind,
       pairRotatedAt: this.pairing.rotatedAt,
-      isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed,
+      qrExpiresAt: this.shownToken ? this.guard.qrExpiresAt : null,
+      deviceRequest: this.deviceRequest(),
+      lastConnectFail: this.lastConnectFail,
+      isTokenUsed: this.config.isTokenUsed || this.guard.isTokenUsed || (this.guard.current.phones ?? []).length > 0,
+      phones: this.phoneSlots(),
       phoneSeenAt: this.guard.phoneSeenAt,
       isFullAccess: true,
       isKeyRegenerated: this.isKeyRegenerated,
@@ -380,31 +527,49 @@ export class RemoteService {
     return pickLanAddress((this.deps.networkInterfaces ?? os.networkInterfaces)())
   }
 
+  /**
+   * 통로를 열고 닫는 일은 한 줄로 세워 차례로 한다. 켜기·자동으로 고치기와 5초 점검이 겹치면
+   * 늦은 쪽이 'already started'로 실패해, 켜져 있는데도 start_failed가 남았다.
+   * 안에서 enable·disable 등 줄을 서는 함수를 다시 부르면 서로 기다리므로 부르지 않는다
+   */
+  private inTurn<T>(run: () => Promise<T>): Promise<T> {
+    const mine = this.lastTurn.then(run)
+    this.lastTurn = mine.then(() => {}, () => {})
+    return mine
+  }
+  private lastTurn: Promise<void> = Promise.resolve()
+
   /** 원격 켜기. 처음이면 인증서 키쌍과 토큰을 만들고 QR을 보여 줄 수 있게 한다 */
   async enable(port = this.config.port) {
     if (!Number.isInteger(port) || port < 1024 || port > 65535) return this.status()
-    // 이미 켜져 있으면: 포트가 같으면 공유기 설정만 다시 시도, 다르면 닫고 새 포트로 연다
-    const isSamePort = port === this.config.port
-    if (this.server.isListening && isSamePort) {
-      if (this.mode === 'router' && this.upnpState.state !== 'ok' && this.upnpState.state !== 'trying') await this.mapPort()
-      return this.status()
-    }
+    const isAlreadyOn = await this.inTurn(() => this.turnOn(port))
+    // 공유기 답은 오래 걸릴 수 있어 줄 밖에서 기다린다 (그동안에도 끌 수 있게)
+    if (isAlreadyOn && this.mode === 'router' && this.upnpState.state !== 'ok' && this.upnpState.state !== 'trying') await this.mapPort()
+    return this.status()
+  }
+
+  /** 이미 같은 포트로 켜져 있었으면 true. 포트가 다르면 닫고 새 포트로 연다 */
+  private async turnOn(port: number): Promise<boolean> {
+    if (this.server.isListening && port === this.config.port) return true
     if (this.server.isListening) await this.close()
     this.config = { ...this.config, port, isEnabled: true }
     // 처음이거나, 지금 토큰으로 붙은 휴대폰이 없으면 새 토큰을 내서 QR을 바로 보여 준다 (끊을 휴대폰이 없으니 안전).
     // 이미 붙은 휴대폰이 있으면 토큰을 그대로 둬서 그 휴대폰이 계속 붙게 한다 (원문이 없어 QR은 다시 만들어야 보인다)
-    if (!this.config.tokenHash || (!this.config.isTokenUsed && !this.guard.isTokenUsed && !this.shownToken)) this.issueToken()
+    // 연결된 휴대폰이 있으면 대표 열쇠 자리가 비어 있어도 QR을 새로 내지 않는다 (새 휴대폰은 [휴대폰 추가]에서 QR 다시 만들기)
+    if ((!this.config.tokenHash && !(this.guard.current.phones ?? []).length) || (!this.config.isTokenUsed && !this.guard.isTokenUsed && !this.shownToken)) this.issueToken()
     this.save()
     await this.open()
-    return this.status()
+    return false
   }
 
   /** 원격 끄기: 포트·남은 연결·공유기 매핑을 모두 닫는다. 토큰은 그대로 (다시 켜면 같은 QR로 붙는다) */
   async disable() {
-    this.config = { ...this.config, isEnabled: false }
-    this.save()
-    this.hub.closeAll('remote_disabled')
-    await this.close()
+    await this.inTurn(async () => {
+      this.config = { ...this.config, isEnabled: false }
+      this.save()
+      this.hub.closeAll('remote_disabled')
+      await this.close()
+    })
     return this.status()
   }
 
@@ -413,14 +578,17 @@ export class RemoteService {
    * lan·tailscale은 열린 공유기 매핑을 닫고, router는 모든 주소에 열고 공유기 포트를 다시 시도한다
    */
   async setMode(mode: RemoteMode) {
-    if (!['tailscale', 'lan', 'router'].includes(mode) || this.mode === mode) return this.status()
-    this.config = { ...this.config, mode, lanOnly: mode === 'lan', isLanNoticeSeen: true, isTsNoticeSeen: true }
-    this.save()
-    if (this.server.isListening || this.error === 'no_network') {
-      this.hub.closeAll('remote_disabled')
-      await this.close()
-      await this.open()
-    }
+    if (!['tailscale', 'lan', 'router'].includes(mode)) return this.status()
+    await this.inTurn(async () => {
+      if (this.mode === mode) return
+      this.config = { ...this.config, mode, lanOnly: mode === 'lan', isLanNoticeSeen: true, isTsNoticeSeen: true }
+      this.save()
+      if (this.server.isListening || this.error === 'no_network') {
+        this.hub.closeAll('remote_disabled')
+        await this.close()
+        await this.open()
+      }
+    })
     return this.status()
   }
 
@@ -432,8 +600,8 @@ export class RemoteService {
 
   /** Tailscale 상태를 지금 다시 읽는다. 서버가 켜져 있고 주소가 바뀌었으면 다시 연다. 화면이 3초마다 부른다 */
   async refreshTailscale() {
-    if (!this.isTailscale) return this.status()
-    if (this.config.isEnabled) await this.checkNetwork()
+    // 다른 방식이면 상태만 읽는다 — 연결 안내 창이 방식을 바꾸기 전에(열린 연결을 끊기 전에) 이 PC의 Tailscale을 볼 수 있게. 화면이 물을 때만 온다
+    if (this.isTailscale && this.config.isEnabled) await this.checkNetwork()
     else await this.readTailscale()
     return this.status()
   }
@@ -450,8 +618,11 @@ export class RemoteService {
   private async readTailscale() {
     const cli = await (this.deps.tailscaleCli ?? readTailscaleCli)().catch((): TsCliResult => ({ kind: 'failed' }))
     const next = detectTailscale((this.deps.networkInterfaces ?? os.networkInterfaces)(), cli)
-    const isChanged = next.state !== this.ts.state || next.address !== this.ts.address || next.name !== this.ts.name
+    // 계정·기기 이름은 켜져 있을 때만 의미가 있다 — 꺼짐·로그인 필요·못 읽음이면 '모름'
+    const devices: TsDevices = next.state === 'running' && cli.kind === 'ok' ? parseTailscaleDevices(cli.out) : { account: null, devices: null }
+    const isChanged = next.state !== this.ts.state || next.address !== this.ts.address || next.name !== this.ts.name || JSON.stringify(devices) !== JSON.stringify(this.tsDevices)
     this.ts = next
+    this.tsDevices = devices
     if (isChanged) this.deps.changed()
   }
 
@@ -466,13 +637,13 @@ export class RemoteService {
 
   /** QR 다시 만들기: 새 토큰, 이전 토큰은 즉시 폐기, 열린 연결은 끊는다 */
   async regenerate() {
-    this.issueToken()
+    this.replacePendingToken()
     this.save()
-    this.hub.closeAll('token_revoked', { phonesOnly: true })
-    if (this.server.isListening) {
+    await this.inTurn(async () => {
+      if (!this.server.isListening) return
       await this.server.stop()
       await this.listen()
-    }
+    })
     return this.status()
   }
 
@@ -496,7 +667,7 @@ export class RemoteService {
     // pv = 이 PC가 아는 가장 높은 프로토콜 (v2 규격 2-1절). v는 1.0.x 앱이 거부하지 않게 계속 1
     const payload = { v: 1, host, port: this.config.port, token: shown.token, spki: spkiFingerprint(this.keys.certPem), ...(lan ? { lan } : {}), ...(this.v2 ? { pv: 2 } : {}), ...(this.config.lanOnly ? { lo: true } : {}), ...(isTs ? { ts: true } : {}) }
     if (!isValidQrPayload(payload)) return null
-    return { image: qrImage(payload), host, lan: lan ?? null, port: payload.port }
+    return { image: qrImage(payload), host, lan: lan ?? null, port: payload.port, expiresAt: this.guard.qrExpiresAt }
   }
 
   /** 앱이 끝나는 중이면 503으로 답하고 포트를 닫는다 (공유기 매핑도 지운다) */
@@ -507,9 +678,34 @@ export class RemoteService {
     await Promise.race([this.close(), new Promise<void>((resolve) => setTimeout(resolve, waitMs).unref?.())])
   }
 
-  private issueToken() {
+  /** 새 QR: 아직 짝짓기를 기다리는 열쇠만 바꾼다. 이미 연결된 휴대폰(휴대폰 슬롯)은 끊지 않는다 */
+  private replacePendingToken() {
+    const old = this.guard.current.tokenHash
+    this.issueToken()
+    if (old) this.hub.closeToken(old, 'token_revoked')
+  }
+
+  /** 연결된 휴대폰 목록 */
+  phoneSlots(): PhoneSlotView[] {
+    return (this.guard.current.phones ?? []).map((p) => ({ id: p.id, label: p.label, createdAt: p.createdAt, lastSeenAt: p.lastSeenAt }))
+  }
+
+  /** 휴대폰 한 대 끊기: 그 열쇠만 폐기하고 그 휴대폰의 연결을 바로 닫는다 */
+  revokePhoneSlot(phoneId: string) {
+    const removed = this.guard.removePhoneSlot(phoneId)
+    if (removed) {
+      this.save()
+      this.hub.closeToken(removed.tokenHash, 'token_revoked')
+    }
+    return this.status()
+  }
+
+  private issueToken(opts: { keepLimits?: boolean } = {}) {
     this.ensureKeys()
-    const { token } = this.guard.rotate()
+    const { token } = this.guard.rotate(this.now(), opts)
+    // 새 QR: 기다리던 승인 요청은 사라지고, 다시 QR로 받은 것으로 친다
+    this.clearApprovalTimer()
+    this.phoneVia = { via: 'qr', label: null }
     this.config = { ...this.config, isTokenUsed: false }
     this.shownToken = { token }
   }
@@ -566,18 +762,18 @@ export class RemoteService {
     if (this.mode === 'router' || !this.config.isEnabled || this.isChecking) return
     this.isChecking = true
     try {
-      let now: string | null
-      if (this.isTailscale) {
-        await this.readTailscale()
-        now = this.ts.address
-        if (now === this.boundTs && (this.server.isListening || !now)) return
-      } else {
-        now = this.pickLan()
-        if (now === this.boundLan && this.server.isListening) return
-      }
-      this.hub.closeAll('remote_disabled')
-      await this.server.stop()
-      await this.listen()
+      // 상태 읽기는 몇 초 걸릴 수 있어 줄 밖에서 — 다시 열지는 차례가 왔을 때의 상태로 정한다 (그 사이에 껐거나 방식을 바꿨을 수 있다)
+      if (this.isTailscale) await this.readTailscale()
+      await this.inTurn(async () => {
+        if (this.mode === 'router' || !this.config.isEnabled) return
+        if (this.isTailscale) {
+          const now = this.ts.address
+          if (now === this.boundTs && (this.server.isListening || !now)) return
+        } else if (this.pickLan() === this.boundLan && this.server.isListening) return
+        this.hub.closeAll('remote_disabled')
+        await this.server.stop()
+        await this.listen()
+      })
     } finally {
       this.isChecking = false
     }

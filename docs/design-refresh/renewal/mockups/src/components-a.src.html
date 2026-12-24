@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A안 오늘의 데스크 · 부품과 핵심 화면 (비교용 시안)</title>
+<style>
+:root{
+  --page:#F4F6FA; --surface:#FFFFFF; --surface2:#EAF0F8;
+  --text:#172033; --muted:#526078;
+  --primary:#3156C8; --hover:#2948AA; --press:#203A8C;
+  --on-primary:#FFFFFF; --sel:#E8EDFF;
+  --line:#DCE2EC; --input:#748299;
+  --ok:#166534; --okbg:#DCFCE7; --wait:#854D0E; --waitbg:#FEF3C7; --err:#B42318; --errbg:#FEE4E2;
+  --focus:#1D4ED8;
+  --shadow-win:0 12px 40px rgba(0,0,0,.14);
+  --font:Pretendard,-apple-system,BlinkMacSystemFont,'Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{word-break:keep-all;overflow-wrap:break-word;background:#E3E8F0;color:var(--text);font-family:var(--font);font-size:14px;line-height:22px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* ---------- 문서 틀 ---------- */
+.draft{background:#172033;color:#fff;padding:10px 24px;font-size:13px;line-height:20px;font-weight:600}
+.draft b{background:#FEF3C7;color:#854D0E;border-radius:4px;padding:2px 8px;margin-right:8px;display:inline-block}
+.doc{max-width:1440px;margin:0 auto;padding:24px}
+.doc-title{font-size:28px;line-height:36px;font-weight:700;margin:8px 0 4px}
+.doc-sub{color:var(--muted);margin:0 0 8px;max-width:900px}
+.sec{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:24px;margin:24px 0}
+.sec>h2,.shots-head h2{font-size:22px;line-height:30px;margin:0 0 4px}
+.sec>p.lead{color:var(--muted);margin:0 0 16px}
+.xs{overflow-x:auto;max-width:100%}
+.grid-demos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.demo.wide{grid-column:1/-1}
+.demo h3{font-size:16px;line-height:24px;margin:0 0 4px}
+.demo .spec{font-size:12px;line-height:18px;color:var(--muted);margin:0 0 12px}
+.states{display:flex;flex-wrap:wrap;gap:16px 16px;align-items:flex-start}
+.state{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.cap{font-size:12px;line-height:18px;color:var(--muted)}
+table.t{border-collapse:collapse;width:100%;min-width:560px;background:var(--surface);font-size:13px;line-height:20px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:middle}
+table.t th{background:var(--surface2);font-weight:650;color:var(--text)}
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.sw i{display:block;height:48px;border-bottom:1px solid var(--line)}
+.sw div{padding:8px 10px;font-size:12px;line-height:18px}
+.sw b{display:block;font-size:13px}
+.sw code{color:var(--muted)}
+.bar{display:inline-block;height:12px;background:var(--primary);border-radius:2px;vertical-align:middle}
+.rad{display:inline-block;width:40px;height:28px;border:2px solid var(--primary);background:var(--sel);vertical-align:middle}
+.shots{margin:32px 0 0}
+.shots-head{max-width:1440px;margin:0 auto;padding:0 24px}
+.shots-head p{color:var(--muted);margin:0 0 8px}
+.shot-label{max-width:1440px;margin:20px auto 8px;padding:0 24px;font-size:13px;line-height:20px;font-weight:650;color:var(--muted)}
+.screen-wrap{overflow-x:auto;width:100%;padding:0 0 8px}
+
+/* ---------- A안 부품 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 16px;border-radius:8px;border:1px solid transparent;font-size:14px;line-height:20px;font-weight:600;cursor:pointer;text-decoration:none;white-space:normal;text-align:center;transition:background-color .12s}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.btn.primary:hover,.btn.primary.is-hover{background:var(--hover)}
+.btn.primary:active,.btn.primary.is-active{background:var(--press)}
+.btn.secondary{background:var(--surface);color:var(--text);border-color:var(--input)}
+.btn.secondary:hover,.btn.secondary.is-hover{background:var(--sel)}
+.btn.secondary:active,.btn.secondary.is-active{background:var(--surface2)}
+.btn.danger{background:var(--err);color:#fff}
+.btn.ghost{background:transparent;color:var(--primary);padding-left:8px;padding-right:8px}
+.btn.ghost:hover,.btn.ghost.is-hover{background:var(--sel)}
+.btn:focus-visible,.btn.is-focus,.focusable.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.btn:disabled,.btn.is-disabled{background:var(--surface2);color:var(--muted);border-color:var(--input);cursor:not-allowed;box-shadow:none}
+.btn.is-busy{cursor:progress}
+.btn.lg{min-height:48px;padding:13px 16px}
+.btn.block{width:100%}
+.btn .ic{flex:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;flex:none}
+.why{font-size:12px;line-height:18px;color:var(--muted);margin-top:4px}
+
+.field{display:flex;flex-direction:column;min-width:0}
+.field label{font-size:14px;line-height:20px;font-weight:600;margin-bottom:8px}
+.inp{height:44px;border:1px solid var(--input);border-radius:8px;padding:0 12px;background:var(--surface);font:inherit;font-size:14px;color:var(--text);width:100%;display:flex;align-items:center;gap:8px;min-width:0}
+.inp.is-focus{border-color:var(--primary);outline:2px solid var(--focus);outline-offset:2px}
+.inp.is-error{border:2px solid var(--err);padding:0 11px}
+.inp.is-disabled{background:var(--surface2);color:var(--muted)}
+.inp .ph{color:var(--muted)}
+.help{font-size:12px;line-height:18px;color:var(--muted);margin-top:4px}
+.help.err{color:var(--err);font-weight:600}
+.caret{display:inline-block;width:1px;height:18px;background:var(--text)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card.sel{box-shadow:inset 0 0 0 2px var(--primary);border-color:var(--primary)}
+.card h4{font-size:15px;line-height:22px;margin:0 0 8px}
+.card .act{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+
+.badge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:4px;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap;flex:none}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.wait{background:var(--waitbg);color:var(--wait)}
+.badge.err{background:var(--errbg);color:var(--err)}
+.badge.info{background:var(--sel);color:var(--press)}
+.badge.neutral{background:var(--surface2);color:var(--muted)}
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--primary);color:#fff;font-size:12px;line-height:18px;font-weight:700}
+
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:flex-start;gap:12px;min-height:64px;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface);min-width:0;position:relative}
+.row:first-child{border-top:0}
+.row.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--primary)}
+.row .rm{flex:1;min-width:0}
+.row .rt{font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.row .rt b{font-weight:650}
+.row .rt .k{color:var(--muted)}
+.row .rmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;font-size:12px;line-height:18px;color:var(--muted)}
+.row .go{color:var(--muted);flex:none;margin-top:6px}
+.row.ph-row{min-height:88px;padding:14px 16px}
+.row.ph-row .rt{font-size:16px;line-height:24px}
+
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);padding:0 8px;min-width:0}
+.tab{height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;background:none;border-top:0;border-left:0;border-right:0}
+.tab.on{color:var(--text);font-weight:700;border-bottom-color:var(--primary)}
+.tab .n{font-weight:700}
+.tab.is-hover{background:var(--surface2)}
+.tabs.tph .tab{height:48px;flex:1;justify-content:center}
+
+.bub{max-width:560px;min-width:0}
+.bub .who{display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--muted);margin-bottom:4px}
+.bub .who b{color:var(--text);font-weight:650}
+.bub .body{padding:12px;border-radius:12px;font-size:14px;line-height:22px;overflow-wrap:anywhere}
+.bub.staff .body{background:var(--surface);border:1px solid var(--line);border-top-left-radius:4px}
+.bub.me{margin-left:auto}
+.bub.me .who{justify-content:flex-end}
+.bub.me .body{background:var(--sel);border-top-right-radius:4px}
+.bub .att{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.chip-file{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:12px;line-height:18px;color:var(--text);max-width:100%;overflow-wrap:anywhere}
+
+.empty{padding:32px;text-align:center;display:flex;flex-direction:column;align-items:center;background:var(--surface);border:1px dashed var(--input);border-radius:12px}
+.empty h4{font-size:18px;line-height:26px;margin:12px 0 4px}
+.empty p{font-size:14px;line-height:22px;color:var(--muted);margin:0}
+.empty .btn{margin-top:16px}
+
+.toast{width:360px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start;box-shadow:var(--shadow-win)}
+.toast.err{border-left-color:var(--err)}
+.toast .ti{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;background:var(--ok);margin-top:1px}
+.toast.err .ti{background:var(--err)}
+.toast .tb{flex:1;min-width:0;font-size:14px;line-height:20px}
+.toast .tb b{display:block;font-weight:650}
+.toast .tb span{color:var(--muted);font-size:12px;line-height:18px}
+.toast .ta{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.toast .x{flex:none;width:40px;height:40px;margin:-8px -8px 0 0;border:0;background:none;color:var(--muted);font-size:18px;border-radius:8px}
+
+.backdrop{background:rgba(0,0,0,.36);padding:40px 24px;border-radius:12px;display:flex;justify-content:center}
+.win{width:560px;max-width:100%;background:var(--surface);border-radius:12px;box-shadow:var(--shadow-win);padding:24px}
+.win h4{font-size:20px;line-height:28px;margin:0 0 4px}
+.win .wd{color:var(--muted);margin:0 0 16px}
+.win .wa{display:flex;justify-content:flex-end;gap:8px;margin-top:24px;flex-wrap:wrap}
+.win textarea{width:100%;min-height:96px;border:1px solid var(--input);border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;line-height:22px;resize:none;color:var(--text)}
+.sheet{width:358px;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:var(--shadow-win);padding:8px 16px 34px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+
+.av{display:inline-block;flex:none;border-radius:8px;overflow:hidden;background:var(--surface2);border:1px solid var(--line)}
+.av img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%;image-rendering:pixelated}
+.faces{display:flex}
+.faces .av{margin-left:-6px;border:2px solid #fff}
+.faces .av:first-child{margin-left:0}
+
+/* 미리보기(결과 화면 모형: 사각형만) */
+.pvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pv{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);min-width:0}
+.pv-shot{aspect-ratio:16/10;background:var(--surface2);padding:8px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid var(--line)}
+.pv-shot i{display:block;border-radius:2px}
+.pv-shot .n{height:8%;background:#172033;opacity:.85}
+.pv-shot .h{flex:1;background:linear-gradient(120deg,#3156C8,#7C9BF0)}
+.pv-shot .l{height:6%;background:#C5CEDC;width:80%}
+.pv-shot .l.s{width:55%}
+.pv-shot .b{height:10%;width:30%;background:#3156C8}
+.pv-shot.m{align-items:center}
+.pv-shot.m .frame{height:100%;aspect-ratio:9/16;background:#fff;border:1px solid #C5CEDC;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px}
+.pv-cap{padding:8px 10px;font-size:12px;line-height:18px;min-width:0}
+.pv-cap b{display:block;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.pv-cap span{color:var(--muted)}
+
+/* ---------- 화면 공통 ---------- */
+.screen{position:relative;background:var(--page);color:var(--text);margin:0 auto;overflow:hidden;font-size:14px;line-height:22px}
+.screen[data-w="390"]{width:390px;height:844px;font-size:16px;line-height:24px;border-radius:0}
+.screen[data-w="768"]{width:768px;min-height:900px}
+.screen[data-w="1024"]{width:1024px;min-height:900px}
+.screen[data-w="1440"]{width:1440px;min-height:900px}
+
+.dk{display:grid;min-height:900px}
+.screen[data-w="768"] .dk{grid-template-columns:72px minmax(0,1fr)}
+.screen[data-w="1024"] .dk{grid-template-columns:176px minmax(0,1fr)}
+.screen[data-w="1440"] .dk{grid-template-columns:208px minmax(0,1fr)}
+.main{padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.screen[data-w="768"] .main{padding:16px;gap:16px}
+.cols{display:grid;align-items:start}
+.screen[data-w="768"] .cols{grid-template-columns:272px 376px;gap:16px}
+.screen[data-w="1024"] .cols{grid-template-columns:320px 456px;gap:24px}
+.screen[data-w="1440"] .cols{grid-template-columns:320px 576px 240px;gap:24px}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.phead{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}
+.phead .pt{flex:1;min-width:0}
+.phead h1{font-size:24px;line-height:32px;font-weight:700;margin:0}
+.phead .date{font-size:12px;line-height:18px;color:var(--muted)}
+.phead .srch{width:240px}
+.screen[data-w="768"] .phead .srch{width:180px}
+
+/* 왼쪽 메뉴 */
+.menu{background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;margin-bottom:12px;font-weight:700;font-size:15px}
+.brand .lg{width:28px;height:28px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none}
+.mi{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:8px;color:var(--text);font-weight:600;font-size:14px;line-height:20px;position:relative}
+.mi.on{background:var(--sel);color:var(--press);font-weight:700;box-shadow:inset 3px 0 0 var(--primary)}
+.mi .lbl{flex:1;min-width:0}
+.mi.sub{min-height:40px;font-weight:500;color:var(--muted);padding-left:12px}
+.mgrp{font-size:12px;line-height:18px;color:var(--muted);padding:16px 10px 4px;font-weight:600}
+.mdiv{height:1px;background:var(--line);margin:8px 4px}
+.rail{background:var(--surface);border-right:1px solid var(--line);padding:12px 4px;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.rail .brand{justify-content:center;padding:0;margin-bottom:8px}
+.ri{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;padding:6px 0;border-radius:8px;font-size:12px;line-height:16px;font-weight:600;color:var(--muted);position:relative;text-align:center}
+.ri.on{background:var(--sel);color:var(--press);font-weight:700}
+.ri .count{position:absolute;top:2px;right:8px;min-width:18px;height:18px;font-size:11px;padding:0 5px}
+
+/* 판 */
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.pane-pad{padding:16px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:16px 16px 4px;min-width:0;flex-wrap:wrap}
+.sh h2{font-size:15px;line-height:22px;font-weight:700;margin:0}
+.sh h2 .n{color:var(--primary)}
+.sh .note{font-size:12px;line-height:18px;color:var(--muted)}
+.rule{font-size:12px;line-height:18px;color:var(--muted);padding:0 16px 8px}
+.rule b{color:var(--text);font-weight:600}
+.ctitle{font-size:18px;line-height:26px;font-weight:650;margin:0}
+.lbl-s{font-size:12px;line-height:18px;color:var(--muted);font-weight:600;margin:0 0 6px}
+.muted{color:var(--muted)}
+.small{font-size:12px;line-height:18px}
+.hint{font-size:13px;line-height:20px;color:var(--muted);background:var(--surface2);border-radius:8px;padding:10px 12px}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);min-width:0}
+.mrow:first-child{border-top:0}
+.mrow .mm{flex:1;min-width:0}
+.mrow .mm b{display:block;font-weight:600;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.mrow .mm span{font-size:12px;line-height:18px;color:var(--muted)}
+.collapse{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.collapse .cm{flex:1;min-width:0}
+.collapse .cm b{display:block;font-size:14px;line-height:20px}
+.collapse .cm span{font-size:12px;line-height:18px;color:var(--muted)}
+
+/* 상세 */
+.det{padding:20px;display:flex;flex-direction:column;gap:20px}
+.screen[data-w="768"] .det{padding:16px;gap:16px}
+.crumb{font-size:12px;line-height:18px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dt{font-size:20px;line-height:28px;font-weight:700;margin:6px 0 4px}
+.dmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;line-height:18px;color:var(--muted)}
+.dmeta b{color:var(--text);font-weight:600}
+.dact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.quote{background:var(--surface2);border-radius:8px;padding:12px;font-size:14px;line-height:22px;max-width:720px}
+.dsec h3{font-size:13px;line-height:20px;font-weight:700;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tl{list-style:none;margin:0;padding:0;font-size:13px;line-height:20px}
+.tl li{display:flex;gap:10px;padding:4px 0}
+.tl time{width:44px;flex:none;color:var(--muted)}
+.tl li.now{font-weight:650;color:var(--ok)}
+.donebox{background:var(--okbg);border:1px solid #A7E3BC;border-radius:12px;padding:16px;color:var(--text)}
+.donebox .dh{color:var(--ok);font-weight:700;font-size:16px;line-height:24px}
+.donebox .dd{font-size:13px;line-height:20px;margin-top:4px}
+.donebox .dact{margin-top:12px}
+.proposal{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--wait);background:var(--waitbg);border-radius:4px;padding:2px 8px}
+.fileline{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.fileline .fm{flex:1;min-width:0}
+.fileline .fm b{display:block;font-size:13px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.fileline .fm span{font-size:12px;line-height:18px;color:var(--muted)}
+.dev{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:18px;color:var(--muted)}
+.dev::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.dev.off::before{background:var(--err)}
+.map{display:block;width:100%;height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#1E2230}
+.toast-pos{position:absolute;right:24px;bottom:24px}
+.screen[data-w="768"] .toast-pos{right:16px;bottom:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.fchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:13px;line-height:20px;font-weight:600;color:var(--text);white-space:nowrap}
+.fchip.on{background:var(--sel);border-color:var(--primary);color:var(--press)}
+.failbox{background:var(--errbg);border:1px solid #F5B5AE;border-radius:12px;padding:12px}
+.failbox b{color:var(--err);display:block;font-size:14px;line-height:20px}
+
+/* ---------- 폰 ---------- */
+.phone{display:flex;flex-direction:column;height:844px;position:relative}
+.appbar{height:56px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;padding:0 4px 0 16px}
+.appbar h1{flex:1;font-size:20px;line-height:28px;font-weight:700;margin:0;min-width:0}
+.appbar.back{padding-left:0}
+.iconbtn{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--text);flex:none}
+.backbtn{display:flex;align-items:center;gap:2px;height:48px;padding:0 8px 0 8px;font-size:16px;font-weight:600;color:var(--primary);flex:none}
+.appbar .ttl{flex:1;font-size:16px;line-height:24px;font-weight:700;text-align:center;margin-right:48px;min-width:0}
+.pbody{flex:1;overflow:hidden;padding:16px 16px 0;display:flex;flex-direction:column;gap:16px;min-height:0}
+.pbody>*{flex:none}
+.bnav{flex:none;height:98px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:34px}
+.bn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:16px;font-weight:600;color:var(--muted);position:relative;min-width:0}
+.bn.on{color:var(--press);font-weight:700}
+.bn.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--primary)}
+.bn .count{position:absolute;top:6px;left:calc(50% + 4px);min-width:18px;height:18px;font-size:11px;padding:0 5px}
+.actbar{flex:none;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px 34px;display:flex;gap:8px}
+.actbar .btn{flex:1}
+.phone .toast{position:absolute;left:16px;bottom:118px;width:358px}
+.phone .card{padding:16px}
+.phone .row .rmeta{font-size:13px;line-height:20px}
+.phone .dt{font-size:24px;line-height:32px}
+.phone .quote,.phone .bub .body{font-size:16px;line-height:24px}
+.phone .pvs{gap:8px}
+.qlinks{display:flex;gap:8px}
+.qlinks .fchip{min-height:48px;flex:1;justify-content:center;font-size:14px}
+.phone .tabs{padding:0}
+.phone .pane .rule{padding:0 16px 8px}
+.phone .scrollhint{position:absolute;left:0;right:0;bottom:98px;height:32px;background:linear-gradient(rgba(244,246,250,0),var(--page));pointer-events:none}
+</style>
+</head>
+<body>
+<div class="draft"><b>비교용 시안 · 대표 미확정 · 예시 자료</b>A안 “오늘의 데스크” — 이름·시간·건수는 시연용 가짜 예시이며 실제 업무 현황이 아닙니다.</div>
+
+<div class="doc">
+  <div class="doc-title">A안 · 오늘의 데스크</div>
+  <p class="doc-sub">빠른 확인·일괄 검토가 우선인 안. 왼쪽 글자 메뉴(208) + 업무 목록 + 상세 + 작은 현황. 밀도 높은 줄 목록, 꾸밈은 낮게 두고 직원 얼굴은 이름 옆, 사무실은 접을 수 있는 작은 요약으로 둡니다. 기준 문서: directions.md 4·5·6·9·11·12장.</p>
+
+  <!-- ===================== 토큰 ===================== -->
+  <section id="tokens" class="sec">
+    <h2>팔레트 · 글꼴 · 간격</h2>
+    <p class="lead">색은 directions.md 6장 값 그대로. 대비 수치는 같은 문서 5장의 계산값(지정 색 조합 기준, 화면 전체 통과를 뜻하지 않음).</p>
+    <div class="sw-grid" id="swatches"></div>
+
+    <h3 style="font-size:16px;margin:24px 0 8px">글꼴</h3>
+    <p class="cap" style="margin:0 0 8px">Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif · 외부 글꼴 불러오기 없음 · 숫자는 폭 일정(tabular-nums)</p>
+    <div class="xs"><table class="t">
+      <tr><th style="width:120px">역할</th><th style="width:140px">크기/줄높이 · 굵기</th><th>보기</th></tr>
+      <tr><td>화면 제목</td><td>24/32 · 700</td><td style="font-size:24px;line-height:32px;font-weight:700">오늘의 업무</td></tr>
+      <tr><td>구역 제목</td><td>18/26 · 650</td><td style="font-size:18px;line-height:26px;font-weight:650">처리 대기 3건</td></tr>
+      <tr><td>본문</td><td>14/22 · 400</td><td>첫 화면 문구를 바꾸고 390·1440 폭에서 확인했어요.</td></tr>
+      <tr><td>보조문</td><td>12/18 · 400</td><td style="font-size:12px;line-height:18px;color:var(--muted)">백서버 · 마감 오늘 18:00</td></tr>
+      <tr><td>버튼·탭</td><td>14/20 · 600</td><td style="font-weight:600;line-height:20px">검토 완료 · 처리 대기 3</td></tr>
+      <tr><td>폰 본문</td><td>16/24 · 400</td><td style="font-size:16px;line-height:24px">홈페이지 검토 · 결과 검토</td></tr>
+    </table></div>
+
+    <h3 style="font-size:16px;margin:24px 0 8px">간격 · 모서리 · 선 · 그림자</h3>
+    <div class="xs"><table class="t">
+      <tr><th style="width:180px">항목</th><th style="width:120px">값</th><th>보기</th></tr>
+      <tr><td>기본 단위</td><td>4</td><td><span class="bar" style="width:4px"></span></td></tr>
+      <tr><td>부품 내부</td><td>8 / 12</td><td><span class="bar" style="width:8px"></span> <span class="bar" style="width:12px"></span></td></tr>
+      <tr><td>카드 안쪽</td><td>16</td><td><span class="bar" style="width:16px"></span></td></tr>
+      <tr><td>구역 사이 · PC 바깥</td><td>24</td><td><span class="bar" style="width:24px"></span></td></tr>
+      <tr><td>폰 바깥 · 768 바깥/간격</td><td>16</td><td><span class="bar" style="width:16px"></span></td></tr>
+      <tr><td>모서리 버튼·입력</td><td>8</td><td><span class="rad" style="border-radius:8px"></span></td></tr>
+      <tr><td>모서리 카드·창</td><td>12</td><td><span class="rad" style="border-radius:12px"></span></td></tr>
+      <tr><td>모서리 배지</td><td>4</td><td><span class="rad" style="border-radius:4px;height:24px"></span></td></tr>
+      <tr><td>테두리</td><td>1px</td><td>구분선 #DCE2EC(장식) · 입력 경계 #748299(조작)</td></tr>
+      <tr><td>그림자</td><td>창·떠 있는 알림만</td><td>0 12px 40px 검정 14% · 카드는 선으로 구분</td></tr>
+      <tr><td>초점 고리</td><td>#1D4ED8</td><td>2px 고리 + 2px 띄움 · 모든 조작 부품 공통</td></tr>
+      <tr><td>폭별 칸</td><td>메뉴/칸</td><td>390: 바깥16·본문358 · 768: 메뉴72·목록272·상세376 · 1024: 메뉴176·목록320·상세456 · 1440: 메뉴208·목록320·상세576·현황240</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ===================== 부품 ===================== -->
+  <section id="components" class="sec">
+    <h2>부품 10종 · 실제 크기</h2>
+    <p class="lead">상태는 클래스(.is-hover, .is-active, .is-focus, .is-disabled, .is-busy, .is-error)로 강제 표시했습니다.</p>
+    <div class="grid-demos">
+
+      <div class="demo wide">
+        <h3>1. 버튼</h3>
+        <p class="spec">높이 40(폰 48) · 좌우 16 · 아이콘 16+간격 8 · 모서리 8 · 14/20 600. 주요 파랑, 보조 흰 면+입력 경계, 위험 오류색. 처리 중은 폭 유지·중복 누름 막음.</p>
+        <div class="states">
+          <div class="state"><button class="btn primary">검토 완료</button><span class="cap">주요 · 기본</span></div>
+          <div class="state"><button class="btn primary is-hover">검토 완료</button><span class="cap">올림 #2948AA</span></div>
+          <div class="state"><button class="btn primary is-active">검토 완료</button><span class="cap">누름 #203A8C</span></div>
+          <div class="state"><button class="btn primary is-focus">검토 완료</button><span class="cap">초점 고리</span></div>
+          <div class="state"><div><button class="btn primary is-disabled" disabled>업무 맡기기</button><div class="why">직원을 먼저 골라 주세요</div></div><span class="cap">비활성 + 이유</span></div>
+          <div class="state"><button class="btn primary is-busy" aria-busy="true" style="min-width:104px"><span class="spin"></span>처리 중…</button><span class="cap">처리 중(폭 유지)</span></div>
+        </div>
+        <div class="states" style="margin-top:16px">
+          <div class="state"><button class="btn secondary">다시 요청</button><span class="cap">보조 · 기본</span></div>
+          <div class="state"><button class="btn secondary is-hover">다시 요청</button><span class="cap">보조 올림(선택 배경)</span></div>
+          <div class="state"><button class="btn secondary is-active">다시 요청</button><span class="cap">보조 누름(보조 면)</span></div>
+          <div class="state"><button class="btn secondary is-focus">다시 요청</button><span class="cap">보조 초점</span></div>
+          <div class="state"><button class="btn danger">반려</button><span class="cap">위험</span></div>
+          <div class="state"><button class="btn ghost">결과 보기 <span aria-hidden="true">›</span></button><span class="cap">글자 버튼</span></div>
+          <div class="state"><button class="btn primary lg" style="width:200px">검토 완료</button><span class="cap">폰 48 · 아래 고정용</span></div>
+        </div>
+      </div>
+
+      <div class="demo wide">
+        <h3>2. 입력</h3>
+        <p class="spec">높이 44(폰 48) · 좌우 12 · 라벨 14/20 위 8 · 도움말 12/18 아래 4. 라벨은 항상 보이고, 필수는 (필수) 표기. 오류는 경계+행동을 알려 주는 문구.</p>
+        <div class="states" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px">
+          <div class="field"><label>업무 제목 (필수)</label><div class="inp"><span class="ph">예: 홈페이지 첫 화면 문구 바꾸기</span></div><div class="help">대표가 목록에서 찾을 이름이에요</div></div>
+          <div class="field"><label>업무 제목 (필수)</label><div class="inp is-focus">주간 보고서 정리<span class="caret"></span></div><div class="help">초점 · 고리 + 주요색 경계</div></div>
+          <div class="field"><label>업무 제목 (필수)</label><div class="inp is-error"></div><div class="help err">! 업무 제목을 적어 주세요</div></div>
+          <div class="field"><label>맡길 직원</label><div class="inp is-disabled">사용할 수 없음</div><div class="help">사용할 수 없음 · 프로젝트를 먼저 골라 주세요</div></div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <h3>3. 카드</h3>
+        <p class="spec">안쪽 16 · 제목/내용 8 · 행동 위 16 · 최소폭 280 · 선택은 주요색 2px 안쪽선.</p>
+        <div class="states">
+          <div class="card" style="width:300px"><div class="lbl-s">작성하던 업무 지시</div><h4>주간 보고서 정리 요청</h4><div class="small muted">류데이터에게 · 임시 저장됨 · 14:20</div><div class="act"><button class="btn secondary">이어서 하기</button></div></div>
+          <div class="card sel" style="width:300px"><div class="lbl-s">선택됨</div><h4>홈페이지 검토</h4><div class="small muted">백서버 · 결과 3건</div><div class="act"><button class="btn primary">결과 보기</button></div></div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <h3>4. 목록 줄</h3>
+        <p class="spec">PC 최소 64 · 폰 88 · 좌우 16 · 얼굴 32. 제목 · 상태 기호+이름 · 담당 · 시간. 선택은 배경+왼쪽 3px.</p>
+        <div class="pane" style="max-width:380px" id="demo-rows"></div>
+      </div>
+
+      <div class="demo">
+        <h3>5. 탭</h3>
+        <p class="spec">높이 44(폰 48) · 좌우 16 · 사이 8 · 선택은 주요색 2px 밑줄+굵기.</p>
+        <div class="tabs" style="padding:0"><button class="tab on">처리 대기 <span class="n">3</span></button><button class="tab is-hover">진행 중 <span class="n">2</span></button><button class="tab">완료·보관 <span class="n">12</span></button></div>
+        <p class="cap" style="margin-top:8px">왼쪽부터 선택 · 올림 · 기본</p>
+      </div>
+
+      <div class="demo">
+        <h3>6. 배지</h3>
+        <p class="spec">높이 24 · 좌우 8 · 12/18 · 모서리 4 · 기호+상태명(색만으로 구분하지 않음).</p>
+        <div class="states" style="gap:8px">
+          <span class="badge err">! 실패</span><span class="badge wait">⏳ 승인 대기</span><span class="badge info">◎ 검토 대기</span><span class="badge info">▶ 진행 중</span><span class="badge ok">✓ 완료</span><span class="badge neutral">보고</span><span class="badge neutral">화면</span>
+          <span class="mi" style="min-height:40px;border:1px solid var(--line)">결재함 <span class="count" aria-label="미처리 1건">1</span></span>
+          <span class="mi" style="min-height:40px;border:1px solid var(--line)">오늘 <span class="count" aria-label="99건 이상">99+</span></span>
+        </div>
+        <p class="cap" style="margin-top:8px">메뉴 숫자는 미처리 건수. 99+는 화면 읽기에 “99건 이상”.</p>
+      </div>
+
+      <div class="demo">
+        <h3>7. 말풍선</h3>
+        <p class="spec">14/22 · 안쪽 12 · 최대 560(폰 85%) · 이름·시각 위 4 · 첨부 아래 8. 12줄 넘으면 더 보기.</p>
+        <div id="demo-bubbles" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+
+      <div class="demo">
+        <h3>8. 빈 상태</h3>
+        <p class="spec">안쪽 32 · 기존 얼굴 48 · 제목 18 · 설명 14 · 버튼 위 16.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px" id="demo-empty"></div>
+      </div>
+
+      <div class="demo">
+        <h3>9. 알림</h3>
+        <p class="spec">폭 360(폰 358) · 안쪽 12 · 아이콘 20. 성공은 4초+기록 연결, 오류는 닫을 때까지. 폰은 아래 메뉴/행동 막대 위 12.</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="toast" role="status"><span class="ti">✓</span><div class="tb"><b>홈페이지 검토를 완료했어요</b><span>완료·보관으로 옮겼어요 · 14:32</span><div class="ta"><button class="btn ghost" style="min-height:32px;padding:4px 8px">기록 보기</button></div></div><button class="x" aria-label="닫기">×</button></div>
+          <div class="toast err" role="alert"><span class="ti">!</span><div class="tb"><b>결과를 열지 못했어요</b><span>집 PC 연결 끊김 · 마지막 연결 09:12</span><div class="ta"><button class="btn secondary" style="min-height:32px;padding:4px 10px">다시 시도</button></div></div><button class="x" aria-label="닫기">×</button></div>
+        </div>
+      </div>
+
+      <div class="demo wide">
+        <h3>10. 창 (정적 모양)</h3>
+        <p class="spec">기본 560 · 긴 편집 800 · 안쪽 24 · 제목 20 · 행동 간격 8 · 바깥 검정 36% · 그림자 0 12 40 검정 14%. 폰은 위쪽만 둥근 아래 시트(안전 여백 포함).</p>
+        <div class="xs"><div style="display:flex;gap:24px;align-items:flex-end;min-width:1000px">
+          <div class="backdrop" style="flex:1">
+            <div class="win" role="dialog" aria-label="다시 요청">
+              <h4>다시 요청</h4>
+              <p class="wd">홈페이지 검토 · 백서버에게 고칠 점을 보냅니다.</p>
+              <div class="field"><label>고칠 점 (필수)</label><textarea>휴대폰 첫 화면에서 버튼이 너무 아래에 있어요. 첫 화면 안에 보이게 올려 주세요.</textarea><div class="help">임시 저장됨 · 14:20</div></div>
+              <div class="wa"><button class="btn secondary">닫기</button><button class="btn primary">다시 요청</button></div>
+            </div>
+          </div>
+          <div class="backdrop" style="padding:40px 16px 0;align-items:flex-end;border-radius:12px 12px 0 0">
+            <div class="sheet" role="dialog" aria-label="폰 아래 시트">
+              <div class="grab"></div>
+              <div style="font-size:18px;line-height:26px;font-weight:700">상태 변경</div>
+              <p class="small muted" style="margin:4px 0 12px">드래그 대신 메뉴로 옮겨요</p>
+              <div class="rows" style="border:1px solid var(--line);border-radius:8px;overflow:hidden">
+                <div class="row" style="min-height:48px;align-items:center">처리 대기</div>
+                <div class="row sel" style="min-height:48px;align-items:center">진행 중 ✓</div>
+                <div class="row" style="min-height:48px;align-items:center">완료·보관</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:16px"><button class="btn secondary lg" style="flex:1">닫기</button><button class="btn primary lg" style="flex:1">저장</button></div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ===================== 핵심 화면 16개 ===================== -->
+<div class="shots" id="screens"></div>
+
+<script>
+const FACE = {
+  baek: 'assets/face-baek.png',
+  chae: 'assets/face-chae.png',
+  pyo: 'assets/face-pyo.png',
+  ryu: 'assets/face-ryu.png'
+};
+const MAP = 'assets/office-map.webp';
+const NAME = { baek: '백서버', chae: '채컬러', pyo: '표테스트', ryu: '류데이터' };
+
+const IC = {
+  today: '<path d="M3.5 9.5 10 4l6.5 5.5V16a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5z"/><path d="M8 16.5v-4h4v4"/>',
+  chat: '<path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z"/>',
+  board: '<rect x="3.5" y="4.5" width="3.5" height="11" rx=".5"/><rect x="8.25" y="4.5" width="3.5" height="7.5" rx=".5"/><rect x="13" y="4.5" width="3.5" height="9.5" rx=".5"/>',
+  approve: '<rect x="3.5" y="3.5" width="13" height="13" rx="2"/><path d="m6.5 10 2.5 2.5 4.5-5"/>',
+  result: '<path d="M3.5 5.5h4.5l1.5 1.5h7v9h-13z"/>',
+  more: '<circle cx="5" cy="10" r="1.2" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/>',
+  search: '<circle cx="9" cy="9" r="5"/><path d="m13 13 3.5 3.5"/>',
+  back: '<path d="M12.5 4.5 7 10l5.5 5.5"/>',
+  file: '<path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M11.5 3.5v3h3"/>',
+  chev: '<path d="m8 5 5 5-5 5"/>',
+  down: '<path d="m5 8 5 5 5-5"/>',
+  plus: '<path d="M10 4.5v11M4.5 10h11"/>'
+};
+const ic = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const face = (k, s = 32) => `<span class="av" style="width:${s}px;height:${s}px"><img src="${FACE[k]}" alt="${NAME[k]}" width="${s}" height="${s}"></span>`;
+const badge = (c, t) => `<span class="badge ${c}">${t}</span>`;
+
+/* ---------- 예시 자료 ---------- */
+const PENDING = [
+  { id: 'mail', f: 'ryu', t: '고객 안내 메일 발송', k: '다시 시도', b: ['err', '! 실패'], m: '25분 전 실패' },
+  { id: 'pay', f: 'pyo', t: '결제 모듈 설치', k: '권한 승인', b: ['wait', '⏳ 승인 대기'], m: '1시간 12분 기다림' },
+  { id: 'home', f: 'baek', t: '홈페이지 검토', k: '결과 검토', b: ['info', '◎ 검토 대기'], m: '마감 오늘 18:00' }
+];
+const RUNNING = [
+  { f: 'chae', t: '랜딩 시안 정리', m: '12분째 · 최근 14:05' },
+  { f: 'pyo', t: '출시 준비 기획', m: '2/3단계 · 최근 13:58' }
+];
+const RESULTS = [
+  { f: 'baek', t: '홈페이지 검토', kind: '화면 2 · 문서 1 · 보고', when: '오늘 14:32', b: ['ok', '✓ 완료'], dev: '사무실 맥북' },
+  { f: 'ryu', t: '주간 매출 요약', kind: '보고 · 첨부 파일 없음', when: '오늘 11:40', b: ['neutral', '보고'], dev: '사무실 맥북' },
+  { f: 'chae', t: '로그인 화면 수정', kind: '화면 2', when: '어제 17:20', b: ['neutral', '화면'], dev: '사무실 맥북' },
+  { f: 'pyo', t: '고객 문의 분류', kind: '파일 1', when: '어제 15:05', b: ['err', '! 열지 못함'], dev: '집 PC', off: true }
+];
+
+/* ---------- 부품 칸 채우기 ---------- */
+function row(p, o = {}) {
+  return `<div class="row${o.sel ? ' sel' : ''}${o.phone ? ' ph-row' : ''}" role="button" tabindex="0" aria-label="${p.t} · ${p.k || ''} 열기">
+    ${face(p.f, 32)}
+    <div class="rm"><div class="rt"><b>${p.t}</b>${p.k ? `<span class="k"> · ${p.k}</span>` : ''}</div>
+      <div class="rmeta">${badge(p.b[0], p.b[1])}<span>${NAME[p.f]} · ${p.m}</span></div></div>
+    <span class="go">${ic('chev', 16)}</span></div>`;
+}
+document.getElementById('demo-rows').innerHTML =
+  `<div class="rows">${row(PENDING[0])}${row(PENDING[2], { sel: true })}</div>`;
+
+document.getElementById('demo-bubbles').innerHTML = `
+  <div class="bub staff"><div class="who">${face('baek', 24)}<b>백서버</b><span>14:02</span></div>
+    <div class="body">첫 화면 문구를 바꾸고 390·1440 폭에서 확인했어요. 바뀐 화면 2장을 첨부합니다.</div>
+    <div class="att"><span class="chip-file">${ic('file', 16)}home-1440.png</span><span class="chip-file">${ic('file', 16)}home-390.png</span></div></div>
+  <div class="bub me" style="max-width:85%"><div class="who"><span>14:10</span><b>나</b></div>
+    <div class="body">버튼 위치만 한 번 더 봐 주세요.</div></div>`;
+
+document.getElementById('demo-empty').innerHTML = `
+  <div class="empty">${face('chae', 48)}<h4>아직 맡긴 일이 없어요</h4><p>직원에게 첫 업무를 맡겨 보세요.</p><button class="btn primary">${ic('plus', 16)}새 업무</button></div>
+  <div class="empty">${face('pyo', 48)}<h4>조건에 맞는 일이 없어요</h4><p>담당: 류데이터 · 기간: 오늘</p><button class="btn secondary">필터 지우기</button></div>`;
+
+const SW = [
+  ['페이지', '#F4F6FA'], ['면', '#FFFFFF'], ['보조 면', '#EAF0F8'], ['본문', '#172033', '15.04:1 (페이지)'], ['보조 글자', '#526078', '6.36:1 (흰 면)'],
+  ['주요', '#3156C8', '흰 글자 6.37:1'], ['올림', '#2948AA'], ['누름', '#203A8C'], ['주요 버튼 글자', '#FFFFFF'], ['선택 배경', '#E8EDFF'],
+  ['구분선', '#DCE2EC', '장식용'], ['입력 경계', '#748299', '3.89:1 (흰 면)'], ['초점 고리', '#1D4ED8'],
+  ['성공 글자', '#166534'], ['성공 면', '#DCFCE7'], ['대기 글자', '#854D0E'], ['대기 면', '#FEF3C7'], ['오류 글자', '#B42318'], ['오류 면', '#FEE4E2']
+];
+document.getElementById('swatches').innerHTML = SW.map(([n, c, note]) =>
+  `<div class="sw"><i style="background:${c}"></i><div><b>${n}</b><code>${c}</code>${note ? `<br><span class="muted">${note}</span>` : ''}</div></div>`).join('');
+
+/* ---------- 화면 조각 ---------- */
+const MENU_MAIN = [['today', '오늘', '오늘', 3], ['chat', '대화', '대화'], ['board', '업무 보드', '업무'], ['approve', '결재함', '결재', 1], ['result', '보고·결과물', '결과물']];
+const MENU_SUB = ['회의', '직원·조직', '일정', '매뉴얼·지식', '상점·급여', '설정', '비서'];
+
+function menu(w, active) {
+  if (w === 768) {
+    return `<nav class="rail" aria-label="주요 메뉴"><div class="brand"><span class="lg">AI</span></div>
+      ${MENU_MAIN.map(([k, , s, n]) => `<div class="ri${k === active ? ' on' : ''}">${ic(k, 22)}<span>${s}</span>${n ? `<span class="count" aria-label="미처리 ${n}건">${n}</span>` : ''}</div>`).join('')}
+      <div class="ri">${ic('more', 22)}<span>더보기</span></div></nav>`;
+  }
+  return `<nav class="menu" aria-label="주요 메뉴"><div class="brand"><span class="lg">AI</span>AI Office</div>
+    ${MENU_MAIN.map(([k, l, , n]) => `<div class="mi${k === active ? ' on' : ''}">${ic(k)}<span class="lbl">${l}</span>${n ? `<span class="count" aria-label="미처리 ${n}건">${n}</span>` : ''}</div>`).join('')}
+    <div class="mdiv"></div><div class="mgrp">더 보기</div>
+    ${MENU_SUB.map(l => `<div class="mi sub">${l}</div>`).join('')}</nav>`;
+}
+
+function phead(w, title) {
+  return `<header class="phead"><div class="pt"><div class="date">12월 3일 목요일 · 예시 자료</div><h1>${title}</h1></div>
+    <div class="srch"><div class="inp" style="height:40px">${ic('search', 16)}<span class="ph">업무·직원 찾기</span></div></div>
+    <button class="btn primary">${ic('plus', 16)}새 업무</button></header>`;
+}
+
+function todayList(w, step) {
+  const done = step === '3-done';
+  const pend = done ? PENDING.filter(p => p.id !== 'home') : PENDING;
+  const sel = step === '2-detail' ? 'home' : null;
+  return `<section class="pane" aria-label="오늘 할 일">
+    <div class="tabs" role="tablist"><button class="tab on" role="tab">오늘 할 일 <span class="n">${pend.length + RUNNING.length}</span></button><button class="tab" role="tab">완료·보관 <span class="n">${done ? 13 : 12}</span></button></div>
+    <div class="sh"><h2>처리 대기 <span class="n">${pend.length}</span></h2><span class="note">내가 할 일</span></div>
+    <div class="rule"><b>정렬</b> 실패·재검토 → 승인·질문(오래된 순) → 마감 가까운 순</div>
+    <div class="rows" style="border-top:1px solid var(--line)">${pend.map(p => row(p, { sel: p.id === sel })).join('')}</div>
+    <div class="sh" style="border-top:1px solid var(--line)"><h2>진행 중 <span class="n">${RUNNING.length}</span></h2><span class="note">AI가 하는 일</span></div>
+    <div class="rows" style="border-top:1px solid var(--line)">${RUNNING.map(r => row({ ...r, b: ['info', '▶ 진행 중'] })).join('')}</div>
+  </section>`;
+}
+
+function continueCard() {
+  return `<div class="card"><div class="lbl-s">작성하던 업무 지시 · 이어서 하기</div><h4>주간 보고서 정리 요청</h4>
+    <div class="small muted">류데이터에게 · 임시 저장됨 · 14:20</div><div class="act"><button class="btn secondary">이어서 하기</button></div></div>`;
+}
+function recentCard(n = 2) {
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px"><h3 class="ctitle" style="font-size:15px;line-height:22px">최근 결과</h3><span class="small muted">오늘 4건</span></div>
+    ${RESULTS.slice(0, n).map(r => `<div class="mrow">${face(r.f, 32)}<div class="mm"><b>${r.t}</b><span>${r.kind} · ${r.when}</span></div>${badge(r.b[0], r.b[1])}</div>`).join('')}
+    <div class="act" style="margin-top:12px"><button class="btn ghost">보고·결과물 모두 보기 ${ic('chev', 16)}</button></div></div>`;
+}
+function officeCollapsed(label = '사무실 요약') {
+  return `<div class="collapse"><div class="faces">${['baek', 'chae', 'pyo', 'ryu'].map(k => face(k, 28)).join('')}</div>
+    <div class="cm"><b>${label}</b><span>일하는 중 2 · 기다림 2 · 지도는 접힘</span></div>
+    <button class="btn secondary" aria-expanded="false">펼치기 ${ic('down', 16)}</button></div>`;
+}
+function statusLines(step) {
+  const L = [
+    ['baek', step === '3-done' ? '✓ 검토 끝 · 다음 일 기다림' : '◎ 결과 보고 · 검토 기다림'],
+    ['chae', '▶ 랜딩 시안 정리 · 12분째'],
+    ['pyo', '⏳ 결제 모듈 승인 기다림'],
+    ['ryu', '! 메일 발송 실패 · 다시 시도 필요']
+  ];
+  return L.map(([k, s]) => `<div class="mrow">${face(k, 32)}<div class="mm"><b>${NAME[k]}</b><span>${s}</span></div></div>`).join('');
+}
+function statusCol(step) {
+  return `<aside class="col" aria-label="직원 현황">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 class="ctitle" style="font-size:15px;line-height:22px">사무실</h3><span class="small muted">5명</span></div>
+      <img class="map" src="${MAP}" alt="사무실 지도: 직원 자리와 말풍선이 보이는 요약 그림">
+      <div class="small muted" style="margin-top:8px">일하는 중 2 · 기다림 2 · 쉬는 중 1</div>
+      <div class="act" style="margin-top:12px"><button class="btn secondary block">사무실 보기</button></div></div>
+    <div class="card"><h3 class="ctitle" style="font-size:15px;line-height:22px;margin-bottom:4px">직원 현황</h3>${statusLines(step)}</div>
+  </aside>`;
+}
+
+function todaySummary(w) {
+  return `<div class="col">
+    <div class="hint">왼쪽 목록에서 업무를 고르면 이 칸에 상세가 열려요. 행 전체를 누르면 같은 업무로 갑니다.</div>
+    ${continueCard()}
+    ${recentCard(w === 768 ? 2 : 3)}
+    ${w === 1440 ? '' : officeCollapsed(w === 1024 ? '직원 현황 · 사무실' : '사무실 요약')}
+  </div>`;
+}
+
+function previews() {
+  return `<div class="pvs">
+    <div class="pv"><div class="pv-shot" aria-hidden="true"><i class="n"></i><i class="h"></i><i class="l"></i><i class="l s"></i><i class="b"></i></div><div class="pv-cap"><b>home-1440.png</b><span>화면 · 사무실 맥북</span></div></div>
+    <div class="pv"><div class="pv-shot m" aria-hidden="true"><div class="frame"><i class="n"></i><i class="h"></i><i class="l"></i><i class="b" style="width:60%"></i></div></div><div class="pv-cap"><b>home-390.png</b><span>화면 · 사무실 맥북</span></div></div>
+  </div>
+  <div class="fileline" style="margin-top:8px">${ic('file')}<div class="fm"><b>변경 내용 요약.md</b><span>문서 · 4KB · 사무실 맥북</span></div><button class="btn ghost">열기</button></div>`;
+}
+
+function taskDetail(w, done, phone) {
+  const hist = [['10:12', '대표가 업무 요청'], ['10:15', '백서버 시작'], ['14:02', '백서버 결과 보고 · 첨부 3']];
+  if (done) hist.push(['14:32', '대표 검토 완료 → 완료·보관']);
+  const actions = phone ? '' : (done
+    ? ''
+    : `<div class="dact"><button class="btn primary">검토 완료</button><button class="btn secondary">다시 요청</button></div>`);
+  const doneBox = done ? `<div class="donebox" role="status"><div class="dh">✓ 검토 완료 · 오늘 14:32</div>
+      <div class="dd">담당 <b>백서버</b> · 확인 대표 · 결과 3건(화면 2, 문서 1) · 완료·보관으로 옮겼어요</div>
+      ${phone ? '' : `<div class="dact"><button class="btn primary">보고·결과물에서 보기 ${ic('chev', 16)}</button><button class="btn ghost">결과 보기</button></div>`}</div>` : '';
+  return `<article class="${phone ? '' : 'pane '}det-wrap" aria-label="업무 상세"><div class="det">
+    <div>
+      <div class="crumb">${done ? '오늘 › 완료·보관' : '오늘 › 처리 대기'} ${done ? badge('ok', '✓ 완료') : badge('info', '◎ 검토 대기')}</div>
+      <h2 class="dt">홈페이지 검토</h2>
+      <div class="dmeta">${face('baek', 24)}<b>백서버</b><span>· 요청 오늘 10:12 · ${done ? '완료 14:32' : '마감 오늘 18:00'}</span></div>
+      ${actions}
+    </div>
+    ${doneBox}
+    <div class="dsec"><h3>업무 원문</h3><div class="quote">회사 소개 홈페이지 첫 화면을 새 문구로 바꾸고, 휴대폰에서 깨지는 곳이 없는지 확인해 주세요.</div></div>
+    <div class="dsec"><h3>최근 보고</h3><div class="bub staff" style="max-width:${phone ? '100%' : '560px'}"><div class="who">${face('baek', 24)}<b>백서버</b><span>14:02</span></div>
+      <div class="body">첫 화면 문구를 바꾸고 390·1440 폭에서 확인했어요. 바뀐 화면 2장과 변경 요약을 첨부합니다.</div></div></div>
+    <div class="dsec"><h3>첨부 · 결과 미리보기 <span class="small" style="font-weight:600">3건</span></h3>${previews()}</div>
+    <div class="dsec"><h3>관련 대화</h3><div class="fileline">${ic('chat')}<div class="fm"><b>백서버와의 대화</b><span>메시지 6개 · 최근 14:02</span></div><button class="btn ghost">대화 열기</button></div></div>
+    <div class="dsec"><h3>처리 이력</h3><ul class="tl">${hist.map(([t, s], i) => `<li class="${done && i === hist.length - 1 ? 'now' : ''}"><time>${t}</time><span>${s}</span></li>`).join('')}</ul></div>
+    ${w === 1024 ? officeCollapsed('직원 현황 · 접힘') : ''}
+  </div></article>`;
+}
+
+function toast(phone) {
+  return `<div class="toast${phone ? '' : ' toast-pos'}" role="status"><span class="ti">✓</span><div class="tb"><b>홈페이지 검토를 완료했어요</b><span>완료·보관으로 옮겼어요 · 14:32</span>
+    <div class="ta"><button class="btn ghost" style="min-height:32px;padding:4px 8px">${phone ? "완료·보관 기록 보기" : "보고·결과물에서 보기"}</button></div></div><button class="x" aria-label="알림 닫기">×</button></div>`;
+}
+
+/* 보고·결과물 */
+function reportList(w) {
+  return `<section class="pane" aria-label="결과 묶음 목록">
+    <div class="pane-pad" style="display:flex;flex-direction:column;gap:12px;padding-bottom:12px">
+      <div class="field"><label>결과 찾기</label><div class="inp">${ic('search', 16)}<span class="ph">제목·담당으로 찾기</span></div></div>
+      <div class="chips"><span class="fchip on">기간: 이번 주 ${ic('down', 14)}</span><span class="fchip">종류: 전체 ${ic('down', 14)}</span><span class="fchip">프로젝트: 전체 ${ic('down', 14)}</span></div>
+      <div class="small muted">업무별 묶음 4건 · 최근 완료 순</div>
+    </div>
+    <div class="rows" style="border-top:1px solid var(--line)">
+      ${RESULTS.map((r, i) => `<div class="row${i === 0 ? ' sel' : ''}">${face(r.f, 32)}<div class="rm"><div class="rt"><b>${r.t}</b></div>
+        <div class="rmeta">${badge(r.b[0], r.b[1])}<span>${NAME[r.f]} · ${r.when}</span></div>
+        <div class="rmeta" style="margin-top:2px"><span>${r.kind}</span><span class="dev${r.off ? ' off' : ''}">${r.dev}${r.off ? ' 연결 끊김' : ''}</span></div></div><span class="go">${ic('chev', 16)}</span></div>`).join('')}
+    </div></section>`;
+}
+function reportDetail(w, phone) {
+  return `<article class="${phone ? '' : 'pane '}" aria-label="결과 묶음 상세"><div class="det">
+    <div>
+      <div class="crumb">보고·결과물 › 업무별 묶음 ${badge('ok', '✓ 완료')}</div>
+      <h2 class="dt">홈페이지 검토</h2>
+      <div class="dmeta">${face('baek', 24)}<b>백서버</b><span>· 완료 오늘 14:32 · 확인 대표</span></div>
+      <div class="dact"><button class="btn secondary">관련 업무 ${ic('chev', 16)}</button><button class="btn secondary">관련 대화 ${ic('chev', 16)}</button></div>
+      <div style="margin-top:12px"><span class="proposal">목업 제안 · 업무별 묶음은 현재 앱에 없는 화면</span></div>
+    </div>
+    <div class="dsec"><h3>결과 <span class="small" style="font-weight:600">화면 2</span></h3>
+      <div class="pvs">
+        <div class="pv"><div class="pv-shot" aria-hidden="true"><i class="n"></i><i class="h"></i><i class="l"></i><i class="l s"></i><i class="b"></i></div><div class="pv-cap"><b>home-1440.png</b><span class="dev">사무실 맥북 · 연결됨</span></div></div>
+        <div class="pv"><div class="pv-shot m" aria-hidden="true"><div class="frame"><i class="n"></i><i class="h"></i><i class="l"></i><i class="b" style="width:60%"></i></div></div><div class="pv-cap"><b>home-390.png</b><span class="dev">사무실 맥북 · 연결됨</span></div></div>
+      </div></div>
+    <div class="dsec"><h3>보고</h3><div class="quote" style="background:var(--surface);border:1px solid var(--line)"><b>백서버 · 14:02</b><br>첫 화면 문구를 바꾸고 390·1440 폭에서 확인했어요. 바뀐 화면 2장과 변경 요약을 첨부합니다.</div></div>
+    <div class="dsec"><h3>첨부</h3>
+      <div class="fileline">${ic('file')}<div class="fm"><b>변경 내용 요약.md</b><span>문서 · 4KB · 출처 ~/projects/homepage/notes</span></div><span class="dev">사무실 맥북</span></div></div>
+    <div class="dsec"><h3>관련 대화</h3>
+      <div class="bub me" style="max-width:85%"><div class="who"><span>14:10</span><b>나</b></div><div class="body">버튼 위치만 한 번 더 봐 주세요.</div></div>
+      <div class="bub staff" style="max-width:85%;margin-top:8px"><div class="who">${face('baek', 24)}<b>백서버</b><span>14:12</span></div><div class="body">확인했어요. 첫 화면 안에 보여요.</div></div></div>
+  </div></article>`;
+}
+function reportSide() {
+  return `<aside class="col" aria-label="연결 기기">
+    <div class="card"><h3 class="ctitle" style="font-size:15px;line-height:22px;margin-bottom:4px">파일 출처 기기</h3>
+      <div class="mrow"><div class="mm"><b>사무실 맥북</b><span class="dev">연결됨 · 결과 9건</span></div></div>
+      <div class="mrow"><div class="mm"><b>집 PC</b><span class="dev off">연결 끊김 · 마지막 09:12</span></div></div></div>
+    <div class="failbox"><b>! 결과를 열지 못했어요</b><div class="small" style="margin:4px 0 10px">고객 문의 분류 · 분류표.xlsx<br>집 PC 연결이 끊겨 있어요. 업무 완료 상태는 그대로예요.</div><button class="btn secondary block">다시 시도</button></div>
+    <div class="card"><h3 class="ctitle" style="font-size:15px;line-height:22px;margin-bottom:4px">결과 종류</h3>
+      <div class="mrow"><div class="mm"><b>화면</b></div><span class="small muted">4</span></div>
+      <div class="mrow"><div class="mm"><b>문서</b></div><span class="small muted">1</span></div>
+      <div class="mrow"><div class="mm"><b>파일</b></div><span class="small muted">1</span></div>
+      <div class="mrow"><div class="mm"><b>보고(파일 없음)</b></div><span class="small muted">1</span></div></div>
+  </aside>`;
+}
+
+function desk(w, step) {
+  const active = step === '4-reports' ? 'result' : 'today';
+  let cols;
+  if (step === '4-reports') {
+    cols = reportList(w) + reportDetail(w) + (w === 1440 ? reportSide() : '');
+  } else {
+    const mid = step === '1-today' ? todaySummary(w) : taskDetail(w, step === '3-done');
+    cols = todayList(w, step) + mid + (w === 1440 ? statusCol(step) : '');
+  }
+  return `<div class="dk">${menu(w, active)}<main class="main">${phead(w, step === '4-reports' ? '보고·결과물' : '오늘의 업무')}<div class="cols">${cols}</div></main></div>
+    ${step === '3-done' ? toast(false) : ''}`;
+}
+
+/* 폰 */
+function bnav(active) {
+  const items = [['today', '오늘', 3], ['chat', '대화'], ['board', '업무'], ['approve', '결재', 1], ['more', '더보기']];
+  return `<nav class="bnav" aria-label="아래 메뉴">${items.map(([k, l, n]) => `<div class="bn${k === active ? ' on' : ''}">${ic(k, 24)}<span>${l}</span>${n ? `<span class="count" aria-label="미처리 ${n}건">${n}</span>` : ''}</div>`).join('')}</nav>`;
+}
+function phone(step) {
+  if (step === '1-today') {
+    return `<div class="phone"><header class="appbar"><h1>오늘의 업무</h1><span class="iconbtn" aria-label="찾기">${ic('search', 24)}</span></header>
+      <div class="pbody">
+        <div class="small muted" style="margin-bottom:-8px">12월 3일 목요일 · 예시 자료</div>
+        <div class="qlinks"><span class="fchip">${ic('result', 20)}보고·결과물</span><span class="fchip">${ic('today', 20)}사무실 보기</span></div>
+        <section class="pane">
+          <div class="tabs tph" role="tablist"><button class="tab on">오늘 할 일 <span class="n">5</span></button><button class="tab">완료·보관 <span class="n">12</span></button></div>
+          <div class="sh"><h2 style="font-size:18px;line-height:26px">처리 대기 <span class="n">3</span></h2></div>
+          <div class="rule"><b>정렬</b> 실패 → 승인·질문(오래된 순) → 마감 순</div>
+          <div class="rows" style="border-top:1px solid var(--line)">${PENDING.map(p => row(p, { phone: true })).join('')}</div>
+        </section>
+        ${continueCard()}
+        <section class="pane"><div class="sh"><h2 style="font-size:18px;line-height:26px">진행 중 <span class="n">2</span></h2><span class="note">AI가 하는 일</span></div>
+          <div class="rows" style="border-top:1px solid var(--line)">${RUNNING.map(r => row({ ...r, b: ['info', '▶ 진행 중'] }, { phone: true })).join('')}</div></section>
+        ${recentCard(2)}
+        ${officeCollapsed('사무실 요약')}
+      </div>
+      <div class="scrollhint"></div>
+      ${bnav('today')}</div>`;
+  }
+  if (step === '2-detail' || step === '3-done') {
+    const done = step === '3-done';
+    return `<div class="phone"><header class="appbar back"><span class="backbtn">${ic('back', 24)}오늘</span><span class="ttl">업무 상세</span></header>
+      <div class="pbody" style="padding:0">${taskDetail(390, done, true)}</div>
+      ${done ? toast(true) : ''}
+      <div class="actbar">${done
+        ? `<button class="btn primary lg">보고·결과물에서 보기 ${ic('chev', 16)}</button>`
+        : `<button class="btn secondary lg">다시 요청</button><button class="btn primary lg">검토 완료</button>`}</div></div>`;
+  }
+  return `<div class="phone"><header class="appbar back"><span class="backbtn">${ic('back', 24)}결과물</span><span class="ttl">보고·결과물</span></header>
+    <div class="pbody" style="padding:0">${reportDetail(390, true)}</div>
+    <div class="scrollhint"></div>
+    ${bnav('more')}</div>`;
+}
+
+/* ---------- 화면 16개 그리기 ---------- */
+const STEPS = [
+  ['1-today', '1 · 오늘 첫 화면', '처리 대기 3건(정렬 규칙 표시) → 진행 중 → 이어서 하기 → 최근 결과·보고·결과물 바로가기 → 사무실 요약.'],
+  ['2-detail', '2 · 업무 상세 · 결과 미리보기', '`홈페이지 검토 · 결과 검토` 줄을 누르면 같은 업무 상세. 첨부 미리보기가 상세 안에 있어 2회 단계를 생략. `검토 완료`는 승인과 다른 버튼.'],
+  ['3-done', '3 · 검토 완료 직후', '같은 상세가 완료 상태로 바뀜(완료 시각·담당·결과 링크). 처리 대기에서 빠지고 완료·보관 12→13. 알림은 행동 막대/화면 아래 위에.'],
+  ['4-reports', '4 · 보고·결과물', '업무별로 결과·보고·첨부·관련 대화를 묶고 파일 출처 기기를 표시. 열지 못한 결과는 실패와 기기 연결 상태를 따로 표시.']
+];
+const WS = [[390, '폰 390 · 아래 메뉴 / 아래 고정 행동'], [768, '태블릿 768 · 메뉴72 + 목록272 + 상세376'], [1024, '노트북 1024 · 메뉴176 + 목록320 + 상세456'], [1440, 'PC 1440 · 메뉴208 + 목록320 + 상세576 + 현황240']];
+let html = `<div class="shots-head"><h2>핵심 화면 16개 (4폭 × 4단계)</h2><p>각 화면은 실제 폭 그대로입니다. 넓은 화면은 이 칸 안에서 가로로 넘겨 보세요.</p></div>`;
+for (const [step, title, desc] of STEPS) {
+  html += `<div class="shots-head" style="margin-top:32px"><h2 style="font-size:20px">${title}</h2><p>${desc.replace(/`([^`]+)`/g, '<b>$1</b>')}</p></div>`;
+  for (const [w, label] of WS) {
+    html += `<div class="shot-label">${label}</div><div class="screen-wrap"><div class="screen" data-w="${w}" data-step="${step}">${w === 390 ? phone(step) : desk(w, step)}</div></div>`;
+  }
+}
+document.getElementById('screens').innerHTML = html;
+</script>
+</body>
+</html>

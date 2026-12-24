@@ -14,7 +14,7 @@ export interface BridgeError {
   code: string
   message: string
   alternative?: string
-  /** 422 blocked일 때 막힌 이유 (out_of_bounds·overlap·blocks_path 등, 새 셸만 넘긴다) */
+  /** 422 blocked일 때 막힌 이유 (칸 배치 out_of_bounds·overlap·blocks_path 등, 결재 승인 recipient_unknown·detail_truncated — 새 셸만 넘긴다) */
   reason?: string
 }
 
@@ -30,6 +30,8 @@ export type ShellMessage =
   | { type: 'back' }
   /** 키보드가 WebView 아래를 가리는 높이(CSS px, 0 = 닫힘). ready에 features:['ime']를 보낸 화면에만 온다 (셸은 WebView를 줄이지 않는다) */
   | { type: 'insets'; ime: number }
+  /** 알림 받지 않는 시간 (시안 6번 폰): start·end는 하루 중 분. ready 때와 설정이 바뀔 때 온다 */
+  | { type: 'quiet'; on: boolean; start: number; end: number }
 
 /** id가 붙는 요청 (셸이 꼭 한 번 result로 답한다) */
 export type BridgeRequest =
@@ -41,14 +43,16 @@ export type BridgeRequest =
   | { type: 'read'; fileId: string; version?: number }
   /** 미리보기 문서를 셸에 맡기고 전용 주소({url})를 받는다 — srcDoc은 화면 CSP를 물려받아 결과물 스크립트가 막힌다 */
   | { type: 'view'; html: string }
+  /** 직원 브라우저 보기·조작 — 셸이 따로 된 통로(POST /v2/browser)로 보낸다 */
+  | { type: 'browser'; method: string; args: unknown[] }
 
 /** 답이 없는 알림 */
-export type BridgeNotice = { type: 'ready'; features?: string[] } | { type: 'backResult'; handled: boolean } | { type: 'chip'; show: boolean }
+export type BridgeNotice = { type: 'ready'; features?: string[] } | { type: 'backResult'; handled: boolean } | { type: 'chip'; show: boolean; x?: number; y?: number; w?: number; pad?: boolean; dark?: boolean }
 
 /** 셸 응답을 기다리는 시간: PC 처리 상한 120초 + 여유 */
 export const BRIDGE_TIMEOUT_MS = 130_000
 
-const TYPES = new Set(['hello', 'result', 'event', 'resync', 'connection', 'back', 'insets'])
+const TYPES = new Set(['hello', 'result', 'event', 'resync', 'connection', 'back', 'insets', 'quiet'])
 
 /** 셸이 보낸 문자열을 읽는다. 모양이 틀리거나 모르는 종류면 null (버린다) */
 export function parseShellMessage(text: unknown): ShellMessage | null {
@@ -65,6 +69,8 @@ export function parseShellMessage(text: unknown): ShellMessage | null {
   if (m.type === 'result' && m.ok === false && (typeof m.error !== 'object' || m.error === null)) return null
   if (m.type === 'event' && typeof m.name !== 'string') return null
   if (m.type === 'insets' && !(typeof m.ime === 'number' && Number.isFinite(m.ime) && m.ime >= 0)) return null
+  const isMinute = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1440
+  if (m.type === 'quiet' && !(typeof m.on === 'boolean' && isMinute(m.start) && isMinute(m.end))) return null
   return msg as ShellMessage
 }
 
@@ -88,7 +94,7 @@ export function createBridge(port: BridgePort, { timeoutMs = BRIDGE_TIMEOUT_MS }
       pending.delete(msg.id)
       clearTimeout(p.timer)
       if (msg.ok) p.resolve(msg.result)
-      else p.reject({ status: Number(msg.error.status) || 0, code: String(msg.error.code ?? 'app_error'), message: String(msg.error.message ?? ''), ...(msg.error.alternative ? { alternative: String(msg.error.alternative) } : {}) })
+      else p.reject({ status: Number(msg.error.status) || 0, code: String(msg.error.code ?? 'app_error'), message: String(msg.error.message ?? ''), ...(msg.error.alternative ? { alternative: String(msg.error.alternative) } : {}), ...(msg.error.reason ? { reason: String(msg.error.reason) } : {}) })
       return
     }
     for (const h of [...handlers]) h(msg)

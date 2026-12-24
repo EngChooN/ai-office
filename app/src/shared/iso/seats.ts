@@ -2,7 +2,7 @@
 // 자리 = 의자(kind 'chair'의 앉는 자리). 의자가 보는 칸에 책상이 붙어 있으면 책상 자리
 // 직전 배정(SeatMemory, 장면 메모리에만)을 받으면 그 의자가 남아 있는 직원은 그대로 두고, 새로 온·쫓겨난 직원만 앉힌다 (박패턴 A2 리뷰 1번)
 import type { Staff, Team } from '../types'
-import type { Cell } from './grid.ts'
+import { boxOf, type Cell } from './grid.ts'
 import { cellsOf, FACE_STEP, specOf, spotsOf, type GridItem, type Rot } from './furniture.ts'
 import { roomOf } from './levels.ts'
 import { isIndoor } from './plan.ts'
@@ -182,7 +182,7 @@ export function autoSeats(state: FloorState, need: number, prev: readonly GridIt
     const id = `${AUTO_SEAT_PREFIX}${state.floor}:${gx},${gy}`
     const chair: GridItem = { uid: `${id}c`, itemId: 'chair', floor: state.floor, gx, gy, rot: 0 }
     const desk: GridItem = { uid: `${id}d`, itemId: 'desk', floor: state.floor, gx, gy: gy + 1, rot: 0 }
-    // 야외 칸(테라스·현관 앞·옥상 정원)에는 기본 자리를 깔지 않는다
+    // 야외 칸(테라스·현관 앞·하늘 정원)에는 기본 자리를 깔지 않는다
     if (![chair, desk].every((it) => cellsOf(it).every((c) => isIndoor(room, c.gx, c.gy)))) return
     if (!canPlace(view, desk).ok) return
     const withDesk: FloorState = { ...view, items: [...view.items, desk] }
@@ -191,7 +191,8 @@ export function autoSeats(state: FloorState, need: number, prev: readonly GridIt
     out.push(desk, chair)
   }
   for (const c of prev) if (c.itemId === 'chair' && isAutoSeat(c.uid) && out.length < need * 2) tryPut(c.gx, c.gy)
-  const { cols, rows } = room
+  // 사무실 상자 안에만 (밖에 붙은 방·복도에는 깔지 않는다)
+  const { cols, rows } = boxOf(room)
   for (let gy = 0; gy < rows - 1 && out.length < need * 2; gy++) for (let gx = 0; gx < cols - 1 && out.length < need * 2; gx++) if (isAisleSlot(gx, gy)) tryPut(gx, gy)
   for (let gy = 0; gy < rows - 1 && out.length < need * 2; gy++) for (let gx = 0; gx < cols - 1 && out.length < need * 2; gx++) tryPut(gx, gy)
   return out
@@ -204,17 +205,48 @@ export function autoSeats(state: FloorState, need: number, prev: readonly GridIt
 export function seatSetOf(items: readonly GridItem[], uid: string): GridItem[] {
   const it = items.find((g) => g.uid === uid)
   if (!it) return []
-  const facing = (chair: GridItem) => {
-    const s = spotsOf(chair).find((p) => p.use === 'sit')
-    if (!s) return null
-    const [dx, dy] = FACE_STEP[s.face]
-    return items.find((d) => d.floor === chair.floor && specOf(d.itemId).kind === 'desk' && cellsOf(d).some((c) => c.gx === s.gx + dx && c.gy === s.gy + dy)) ?? null
-  }
+  const facing = (chair: GridItem) => facingDeskOf(items, chair)
   const kind = specOf(it.itemId).kind
   const desk = kind === 'desk' ? it : kind === 'chair' ? facing(it) : null
   if (!desk) return [it]
   const chairs = items.filter((c) => c.floor === desk.floor && specOf(c.itemId).kind === 'chair' && facing(c)?.uid === desk.uid)
   return chairs.length === 1 && cellsOf(desk).length === 2 ? [desk, chairs[0]] : [it]
+}
+
+/** 의자가 보고 앉는 책상 (의자 앉는 자리 바로 앞 칸을 차지한 책상) */
+function facingDeskOf(items: readonly GridItem[], chair: GridItem): GridItem | null {
+  const s = spotsOf(chair).find((p) => p.use === 'sit')
+  if (!s) return null
+  const [dx, dy] = FACE_STEP[s.face]
+  return items.find((d) => d.floor === chair.floor && specOf(d.itemId).kind === 'desk' && cellsOf(d).some((c) => c.gx === s.gx + dx && c.gy === s.gy + dy)) ?? null
+}
+
+/** 세트 의자를 그리는 자리: 책상 가운데에서 의자 쪽으로 이만큼(칸) — 1이면 원래 줄, 작을수록 책상에 붙는다 */
+const SEAT_BACK = 1
+/** 책상 긴 변을 따라 옮기는 몫 — 1이면 화면에서 책상 가운데 바로 위(모니터 왼쪽 뒤로 보였다), 0.5면 모니터 바로 앞, 0.25·0.125로 조금씩 더 오른쪽 (12-08 대표 요청 세 번) */
+const SEAT_ALONG = 0.125
+/** 돌려서 의자가 책상 앞(화면 쪽, 보는 방향 ↖·↗)에 올 때의 몫 — 반대쪽 책상 그림은 모니터·키보드가 긴 변 가운데라
+ *  SEAT_ALONG을 그대로 쓰면 의자가 책상 끝 빈자리 앞에 앉는다. 키보드 바로 앞이 되게 더 민다 (12-09 대표 지적, 73절) */
+const SEAT_ALONG_FRONT = 0.625
+
+/**
+ * 책상 세트 의자·앉은 직원을 옮겨 그리는 칸 거리 [gx, gy] — 모니터 바로 앞(화면에서 모니터 뒷면 바로 뒤)에 오게 한다.
+ * 의자 칸은 2칸 책상의 한쪽 끝이라 그대로 그리면 화면에서 모니터 옆으로 비껴 보인다. 목표 = 책상 가운데 + 의자 쪽 SEAT_BACK칸,
+ * 긴 변 방향은 그 SEAT_ALONG배. 세트가 아니면(책상 없음·의자 여럿) [0, 0].
+ * 그리기만 옮기고 칸·길·자리 배정·깊이 순서는 그대로 (12-08 이디자 재검수)
+ */
+export function seatNudgeOf(items: readonly GridItem[], chair: GridItem): [number, number] {
+  const desk = facingDeskOf(items, chair)
+  if (!desk || seatSetOf(items, chair.uid).length !== 2) return [0, 0]
+  const s = spotsOf(chair).find((p) => p.use === 'sit')!
+  const [fx, fy] = FACE_STEP[s.face]
+  const cells = cellsOf(desk)
+  const mid = (k: 'gx' | 'gy') => cells.reduce((a, c) => a + c[k], 0) / cells.length
+  // 의자 쪽 = −(보는 방향). 보는 축은 SEAT_BACK칸 뒤로, 긴 변 축은 그 SEAT_ALONG배 (1이면 화면 x가 책상 가운데와 같다)
+  const k = -(fx + fy) * SEAT_BACK
+  const share = s.face === 1 || s.face === 2 ? SEAT_ALONG_FRONT : SEAT_ALONG
+  const along = (axis: number) => (axis ? k : k * share)
+  return [mid('gx') + along(fx) - s.gx, mid('gy') + along(fy) - s.gy]
 }
 
 type SetPose = Pick<GridItem, 'itemId' | 'gx' | 'gy' | 'rot'>

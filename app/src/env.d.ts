@@ -7,6 +7,7 @@ import type { OfficeSceneApi } from './shared/sceneExport'
 import type { OfficePetApi } from './shared/deskPet'
 import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi } from './shared/workspace'
+import type { OfficeBrowserApi } from './shared/browserView'
 
 declare global {
   interface Window {
@@ -23,6 +24,8 @@ declare global {
     officeScene?: OfficeSceneApi
     /** 피드백에 붙일 최근 오류 기록 (preload — 모바일 빌드에는 없다: 휴대폰은 PC 오류를 보내지 않는다) */
     officeErrors?: OfficeErrorsApi
+    /** 직원 브라우저 보기·직접 조작 (preload — 이 PC의 앱 창에만 있다) */
+    officeBrowser?: OfficeBrowserApi
     /** 바탕화면 비서 창 통로 (petPreload — 비서 창에만 있다) */
     officePet?: OfficePetApi
     /** 안드로이드 셸이 넣는 메시지 통로 (모바일 빌드만, docs/specs/android-bridge.md) */

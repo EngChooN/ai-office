@@ -19,6 +19,7 @@ import java.net.SocketTimeoutException
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -125,6 +126,43 @@ class LanFallbackTest {
         assertTrue(client(memory, lanServer.port, deadExternal).status() is ApiResult.Ok)
         assertEquals(Route.LAN, memory.preferred)
         assertEquals(1, lanServer.requestCount)
+    }
+
+    @Test fun reachSendsNoTokenAndAnyAnswerMeansOn() = runBlocking {
+        // PC 고르기의 켜짐 확인: 토큰 없이 묻는다 — 무효 토큰 PC가 이 폰 IP를 잠그지 않게. 401이어도 켜져 있음
+        lanServer.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized"}"""))
+        assertTrue(client(InMemoryRoute(), lanServer.port, externalServer.port).reach() is ApiResult.Ok)
+        assertNull(lanServer.takeRequest().getHeader("Authorization"))
+        val off = client(InMemoryRoute(), closedPort(), closedPort()).reach() as ApiResult.Fail
+        assertEquals(ApiError.RemoteOff, off.error)
+    }
+
+    @Test fun claimDeviceTokenSwapsQrTokenOnceOrKeepsIt() = runBlocking {
+        // 승인 뒤 QR 토큰으로 claimDeviceToken → result.token(43자)을 받는다. 예전 PC·이미 기기 토큰이면 실패 → null(받은 토큰 그대로)
+        val device = "D".repeat(42) + "z"
+        lanServer.enqueue(MockResponse().setBody("""{"protocolVersion":2,"serverTime":1,"ok":true,"result":{"token":"$device"}}"""))
+        assertEquals(device, client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+        val req = lanServer.takeRequest()
+        assertEquals("Bearer $token", req.getHeader("Authorization"))
+        assertTrue(req.body.readUtf8().contains("\"method\":\"claimDeviceToken\""))
+        lanServer.enqueue(MockResponse().setResponseCode(403).setBody("""{"ok":false,"error":"scope_denied"}"""))
+        assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+        lanServer.enqueue(MockResponse().setBody("""{"ok":true,"result":{"token":"short"}}"""))
+        assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken())
+    }
+
+    @Test fun claimDeviceTokenAsksAgainWhenPcAnswerIsLost() = runBlocking {
+        // PC는 2분 안의 같은 claimDeviceToken에 같은 기기 토큰을 다시 준다 → 답을 못 받았거나 잠깐 바쁘면 다시 묻는다
+        val device = "E".repeat(42) + "y"
+        val ok = """{"protocolVersion":2,"serverTime":1,"ok":true,"result":{"token":"$device"}}"""
+        lanServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"ok":false,"error":"office_unavailable","retryAfterSec":1}"""))
+        lanServer.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        lanServer.enqueue(MockResponse().setBody(ok))
+        externalServer.enqueue(MockResponse().setBody(ok))
+        assertEquals(device, client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken(listOf(1L, 1L, 1L)))
+        // 다시 묻는 횟수를 다 쓰면 null (받은 토큰 그대로)
+        repeat(2) { lanServer.enqueue(MockResponse().setResponseCode(503).setBody("""{"ok":false,"error":"office_unavailable"}""")) }
+        assertNull(client(InMemoryRoute(), lanServer.port, externalServer.port).claimDeviceToken(listOf(1L)))
     }
 
     @Test fun bothAddressesAreReportedWhenNeitherAnswers() = runBlocking {

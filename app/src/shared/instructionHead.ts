@@ -2,6 +2,7 @@
 // 머리말([X의 도움 요청]·[X의 지시]·[업무 매뉴얼: X]) · 제목 · 보고 안내 줄을 떼어 본문만 남긴다.
 // 형식은 사전(staff.msg.helpRequest·delegated)에서 정규식을 만들어 사전 문구가 바뀌어도 따라간다.
 import staff from './i18n/dict/staff.ts'
+import { t } from './i18n/index.ts'
 
 export type InstructionSourceKind = 'help' | 'delegated' | 'manual'
 export type InstructionParts = {
@@ -88,4 +89,48 @@ export function splitInstruction(text: string): InstructionParts {
   } catch {
     return { body: text }
   }
+}
+
+// ── 앱이 직원에게 보낸 안내문 → 화면용 쉬운 이름 (대표가 쓴 글은 undefined) ──
+export type InternalKey = 'autoCheck' | 'memberReport' | 'withdrawn' | 'textAnswer' | 'helpFailed' | 'helpDeclined' | 'rework' | 'board'
+export type InternalLabel = { key: InternalKey; name?: string }
+
+const LINE_NAME = '([^\\n]+?)'
+/** 사전 틀 앞부분 → 정규식: 이름 자리({name}·{title})만 잡고 다른 자리표시자는 없어야 한다 */
+const namePattern = (tpl: string) => tpl.split(/(\{\w+\})/).map((p) => (/^\{\w+\}$/.test(p) ? LINE_NAME : escape(p))).join('')
+/** 머리 꼬리표 '[자동 점검]'만 — 뒤 문구가 바뀐 옛 기록도 잡는다 */
+const bracketOf = (tpl: string) => escape(/^\[[^\]\n]+\]/.exec(tpl)?.[0] ?? tpl)
+type Internal = { key: InternalKey; re: RegExp }
+const internal = (key: InternalKey, tplKey: keyof typeof staff, head: (tpl: string) => string, tail = ''): Internal[] =>
+  LANG_KEYS.map((l) => ({ key, re: new RegExp(`^${head(staff[tplKey][l])}${tail}`) }))
+const INTERNALS: Internal[] = [
+  ...internal('autoCheck', 'staff.msg.leadNudge', bracketOf),
+  ...internal('autoCheck', 'staff.msg.backgroundNudge', bracketOf),
+  ...internal('withdrawn', 'staff.msg.withdrawn', bracketOf),
+  ...internal('textAnswer', 'staff.msg.textAnswer', bracketOf),
+  ...internal('rework', 'staff.msg.reworkFeedback', bracketOf),
+  // 이름까지: '{role}' 앞(팀원 보고·협업 거절), 첫 줄 끝(업무 보드), 첫 문장 전체(도움 못 끝냄 — 꼬리표가 없다)
+  ...internal('memberReport', 'staff.msg.memberReport', (s) => namePattern(s.split('{role}')[0])),
+  ...internal('helpDeclined', 'staff.msg.helpDeclined', (s) => namePattern(s.split('{role}')[0])),
+  ...internal('board', 'staff.msg.board', namePattern, '(?=\\n|$)'),
+  ...internal('helpFailed', 'staff.msg.helpFailed.error', namePattern),
+  ...internal('helpFailed', 'staff.msg.helpFailed.stopped', namePattern),
+]
+
+/** 앱이 만든 안내문이면 종류와 이름, 대표가 쓴 글이면 undefined */
+export function internalLabel(text: string): InternalLabel | undefined {
+  if (typeof text !== 'string') return undefined
+  for (const it of INTERNALS) {
+    const m = it.re.exec(text)
+    if (!m) continue
+    const name = m[1]?.trim()
+    return name ? { key: it.key, name } : { key: it.key }
+  }
+  return undefined
+}
+
+/** 글자만 필요할 때: 쉬운 이름(현재 앱 언어), 대표가 쓴 글이면 undefined */
+export function internalName(text: string): string | undefined {
+  const label = internalLabel(text)
+  return label && t(`staffPanel.internal.${label.key}`, { name: label.name ?? '' })
 }

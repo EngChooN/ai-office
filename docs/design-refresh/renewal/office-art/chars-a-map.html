@@ -1,0 +1,1967 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직원 캐릭터 시트 · 점 지도로 손으로 그리기</title>
+<style>
+  :root { --bg:#f4f5f8; --card:#ffffff; --line:#e4e6ec; --ink:#1c1c22; --sub:#6a6f7e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system, "Apple SD Gothic Neo", sans-serif; word-break:keep-all; line-height:1.6; }
+  .wrap { max-width:1400px; margin:0 auto; padding:28px 16px 64px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px 24px; margin-bottom:18px; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-0.3px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .lead { margin:0 0 14px; color:#3a3d48; font-size:15px; }
+  .keys { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+  .keys li { background:#f1f3f8; border-radius:999px; padding:6px 14px; font-size:14px; }
+  canvas { display:block; image-rendering:pixelated; }
+  .cmp { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+  .cmp figure { margin:0; }
+  .cmp figcaption { font-size:13px; color:var(--sub); margin-top:6px; max-width:230px; }
+  .wall { background:#e1c3a4; border-radius:14px; padding:8px; display:inline-block; }
+  .cmp img { display:block; width:760px; height:880px; image-rendering:pixelated; }
+  .seg { display:inline-flex; background:#eef0f4; border-radius:999px; padding:3px; margin-bottom:12px; }
+  .seg button { border:0; background:transparent; font:inherit; font-size:14px; padding:6px 16px; border-radius:999px; cursor:pointer; color:#40434f; }
+  .seg button.on { background:#ffffff; color:#111; font-weight:600; box-shadow:0 0 0 1px #d9dce4; }
+  table.sheet { border-collapse:separate; border-spacing:6px; }
+  table.sheet th { font-size:13px; color:var(--sub); font-weight:600; text-align:center; padding:2px 4px; }
+  table.sheet th.rowh { text-align:right; white-space:nowrap; padding-right:8px; }
+  table.sheet td { background:#e1c3a4; border-radius:10px; padding:4px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; }
+  .muted { color:var(--sub); font-size:13px; }
+  .pal { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 14px; }
+  .sw { width:26px; height:26px; border-radius:7px; border:1px solid #00000014; }
+  .memo { margin:0; padding-left:20px; }
+  .memo li { margin:4px 0; }
+  .stage { background:#877063; border-radius:16px; padding:12px; display:inline-block; }
+  .anim { display:flex; gap:24px; align-items:flex-end; flex-wrap:wrap; }
+  .lbl { font-size:13px; color:var(--sub); text-align:center; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <h1>직원 캐릭터 시트 · 점 지도로 손으로 그리기</h1>
+    <p class="lead">대표님 지적("사람같이는 보여야지", "방향은 네 가지")에 맞춰 캐릭터만 다시 그렸어요. 글자 한 개가 점 한 개인 <b>점 지도</b>를 손으로 찍고, 그 지도를 읽어 정수 네모로 그리는 함수 하나로 화면에 옮겨요. 머리·옷 색은 글자→색 표만 바꿔 끼워요.</p>
+    <ul class="keys">
+      <li>① 키 116점 · 약 5.3등신 · 3/4로 돌린 몸, 한쪽 다리에 무게</li>
+      <li>② 방향 4개 (오른쪽 아래·왼쪽 아래·오른쪽 위·왼쪽 위)</li>
+      <li>③ 서기 · 걷기 4장 · 의자에 앉아 타자 2장 — 방향마다</li>
+      <li>④ 인물 3명 = 같은 지도 + 색표/머리 지도만 바꿈</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>참고 캐릭터 ↔ 내 캐릭터 (오른쪽 아래 SE, 서 있는 모습)</h2>
+    <div class="cmp">
+      <figure><img id="refImg" src="ref/ref-chars-crop-4x.png" alt="참고 캐릭터 4배"><figcaption>참고 그림 4배 (비교용으로만 띄움 · 그리기에는 안 씀)</figcaption></figure>
+      <figure><div class="wall"><canvas id="cmpSE"></canvas></div><figcaption>내 캐릭터 · SE 서기 · 4× (점 1개 = 화면 4×4)</figcaption></figure>
+      <figure><div class="wall"><canvas id="cmpSW"></canvas></div><figcaption>같은 캐릭터 SW(참고와 같은 방향) · 키를 참고 그림과 비슷하게 키운 5×</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4방향 × 동작 (3×)</h2>
+    <div class="seg" id="segChar"></div>
+    <div id="sheetWrap"></div>
+    <p class="muted">SE는 SW 지도를, NW는 NE 지도를 좌우로 뒤집는 함수(flipMap)로 만들어요. 걷기는 4장(앞발 닿음 → 지나감 → 반대 발 닿음 → 지나감), 지나가는 장면은 몸이 1점 올라가요. 타자 2장은 손가락 위치만 바뀌어요.</p>
+  </div>
+
+  <div class="card">
+    <h2>움직이는 미리보기 — 4방향 걷기를 돌아가며</h2>
+    <div class="anim" id="animWrap"></div>
+  </div>
+
+  <div class="card">
+    <h2>나무 바닥 위에서 — 4방향으로 선 모습</h2>
+    <div class="stage"><canvas id="floorCv"></canvas></div>
+    <p class="muted">바닥 마름모 한 칸 = 64×32점(앱 규격). 그림자는 반투명 대신 체크무늬 점으로 찍었어요.</p>
+  </div>
+
+  <div class="card">
+    <h2>인물 3명 · 색 바꿔 끼우기</h2>
+    <div class="row" id="lineup" style="gap:22px"></div>
+    <p class="muted">③은 ①·②와 같은 몸 지도에 셔츠 색표를 끼우고 머리 지도만 짧은 머리로 바꾼 것이에요(재킷 옷깃 자리는 셔츠 앞섶·넥타이로 보이게 색만 바꿈).</p>
+  </div>
+
+  <div class="card">
+    <h2>쓴 색 (노을 낮 색표에서 가져옴)</h2>
+    <div class="muted" id="palT"></div><div class="pal" id="pal"></div>
+    <h2 style="margin-top:8px">개발 메모</h2>
+    <ul class="memo" id="memo"></ul>
+  </div>
+
+</div>
+<script>
+// =====================================================================
+//  팔레트 — style-ref-sunset.html 의 노을 낮 색표(PAL_DAY) 이름·색을 그대로 가져오고,
+//  캐릭터에 꼭 필요한 몇 색(nvH, shW)만 더함
+// =====================================================================
+const PAL = {
+  ol:'#251a18', ol2:'#3a251d',
+  sk:'#f9cfae', skS:'#d6a283', skD:'#9e6a54', skB:'#eea893',
+  hb1:'#4a2519', hb2:'#633827', hb3:'#8d5a42', hbL:'#b88466',
+  hk1:'#1f1d24', hk2:'#2d2b30', hk3:'#48454f', gy3:'#625e69',
+  wcut:'#4f3d37', base:'#7d5340', frm:'#a28b76',
+  nv2:'#2b2f3a', nv3:'#3a3e4a', nvL:'#555863', nvH:'#737684',
+  wh:'#fbe6c4', bs:'#a9b6c0', bsS:'#7e8b97', bsL:'#d4dcdf', shW:'#e9eef0',
+  rd:'#a8342b', rdD:'#6e2418',
+  mtA:'#2d2b30', mtB:'#3c3b3d', mtL:'#aa9e8e', lgA:'#6a5f5b',
+  flA:'#b47a52', flB:'#a66a45', flC:'#966048', flS:'#7d5340', flD:'#5c3c2e', wdE:'#d6935c', Lfa:'#e19a5c', wL:'#e1c3a4'
+};
+
+// 글자 → 색 이름. 모든 인물이 같이 쓰는 글자
+const CH_COMMON = {
+  o:'ol', s:'sk', t:'skS', u:'skD', b:'skB', m:'skD', w:'wh',
+  C:'mtA', D:'mtB', E:'lgA', F:'mtL', G:'mtA', T:'rd'
+};
+// 인물마다 바꿔 끼우는 글자 (머리 1~4, 눈 e/i/I, 옷 N n v V g W x r R, 다리 P p q A a c, 치마 K k j, 신발 z Z y)
+const CHARS = {
+  girl: { name:'① 긴 갈색 머리 · 남색 재킷 · 빨간 리본 · 치마', hair:'LONG', skirt:true, ch:{
+    '1':'hb1','2':'hb2','3':'hb3','4':'hbL', e:'hb1', i:'hb2', I:'hbL',
+    N:'nv2', n:'nv3', v:'nvL', V:'nvH', g:'gy3', W:'wh', x:'bs', r:'rd', R:'rdD',
+    P:'skS', p:'sk', q:'sk', A:'hk1', a:'nv2', c:'nv3', K:'nv2', k:'nv3', j:'nvL',
+    z:'hb1', Z:'hb2', y:'hb3' } },
+  pony: { name:'② 검은 포니테일 · 남색 정장 · 바지', hair:'PONY', skirt:false, ch:{
+    '1':'hk1','2':'hk2','3':'hk3','4':'gy3', e:'hk1', i:'hk3', I:'bsS',
+    N:'nv2', n:'nv3', v:'nvL', V:'nvH', g:'gy3', W:'bsL', x:'bs', r:'bsL', R:'bs',
+    P:'hk1', p:'nv2', q:'nv3', A:'hk1', a:'nv2', c:'nv3', K:'nv2', k:'nv3', j:'nvL',
+    z:'hk1', Z:'mtB', y:'gy3' } },
+  shirt:{ name:'③ 짧은 머리 · 하늘색 셔츠 (색 바꿔 끼우기)', hair:'SHORT', skirt:false, ch:{
+    '1':'ol2','2':'wcut','3':'base','4':'frm', e:'ol', i:'wcut', I:'base',
+    N:'bsS', n:'bs', v:'bsL', V:'shW', g:'shW', W:'bsL', x:'bs', r:'nv3', R:'nv2',
+    P:'hk2', p:'hk3', q:'gy3', A:'hk2', a:'hk3', c:'gy3', K:'hk3', k:'gy3', j:'gy3',
+    z:'hb1', Z:'hb2', y:'hb3' } },
+};
+
+// =====================================================================
+//  점 지도 — 한 글자 = 점 1개, '.' = 빈칸. x,y = 48×124 캐릭터 칸 안에서 지도 왼쪽 위 자리
+//  (SW·NE 두 방향만 손으로 그리고, SE·NW 는 flipMap 으로 뒤집음)
+// =====================================================================
+const M = {};
+// 얼굴·귀·목 (아래-왼쪽 SW). 3/4 얼굴: 위 속눈썹 굵게, 눈동자+빛 점, 눈썹, 코 그늘, 작은 입, 턱·목 그늘
+M.FACE_SW = { x:10, y:12, map:[
+  "....ossssssssssss",
+  "...os22sss2222sss",
+  "...osssssssssssss",
+  "..osooossooooosss",
+  "..osoewssoeewossso",
+  "..osseissieeiosstso",
+  "..ossIIssiiIIssstto",
+  "..osssssssIItsssso",
+  ".ossssssssttsssso",
+  "..otbssssbbbssouo",
+  "..osssssssssstouo",
+  "...osmtssssstouuo",
+  "....osssssttouuto",
+  ".....ossstoutssto",
+  "......ooootssssto",
+  ".........otssssto",
+  ".........osssssto",
+  ".........osssssto",
+]};
+// ① 긴 머리 앞쪽 — 정수리 빛 띠, 앞머리 가닥, 어깨 앞으로 흘러내리는 머리
+M.HAIR_LONG_F_SW = { x:10, y:4, map:[
+  ".........oooooooo..........",
+  ".......oo33333322oo........",
+  "......o333333332222o.......",
+  ".....o33444443332221o......",
+  "....o4443333344442221o.....",
+  "...o3323332313324433221o...",
+  "...o3223321313213323221o...",
+  "..o33213221213213223321o...",
+  "..o321.221.212213213221o...",
+  ".o321...1...12213213221o...",
+  ".o31..........213213221o...",
+  ".o2............13212221o...",
+  ".o3.............3212211o...",
+  ".o2.............3122211o...",
+  ".o1.............3212221o...",
+  "................3212211o...",
+  "................3212221o...",
+  "...............o3212221o...",
+  "...............o3212211o...",
+  "..............o322322211o..",
+  "..............o322322221o..",
+  "..............o432322221o..",
+  "..............o432332221o..",
+  "..............o322332221o..",
+  "..............o322322221o..",
+  "..............o232232221o..",
+  "...............o32232221o..",
+  "...............o32243221o..",
+  "...............o32243221o..",
+  "...............o32232221o..",
+  "...............o23223221o..",
+  "................o3223221o..",
+  "................o3223221o..",
+  "................o3223211o..",
+  "................o2322321o..",
+  ".................o322321o..",
+  ".................o32o321o..",
+  ".................o2o.o2o...",
+  "..................o...o....",
+]};
+// ① 긴 머리 뒤쪽 — 몸 뒤로 늘어진 머리(몸보다 먼저 그림)
+M.HAIR_LONG_B_SW = { x:6, y:12, map:[
+  "......................221221o",
+  "......................2212212o",
+  "......................2212212o",
+  "......................22122121o",
+  "......................22122121o",
+  "......................22122121o",
+  "......................22122121o",
+  "......................221221212o",
+  ".....o21..............221221212o",
+  "....o221..............221221212o",
+  "...o3221..............221221212o",
+  "...o3221..............221221212o",
+  "...o3221..............221221212o",
+  "...o2321..............2212212121o",
+  "..o32121..............2212212121o",
+  "..o32121..............2212212121o",
+  "..o32121..............2212212121o",
+  "..o32121..............2212212121o",
+  "..o32121..............2212212121o",
+  "..o32121..............2212212121o",
+  ".o232121..............2212212121o",
+  ".o232121..............2212212121o",
+  ".o232121..............2212212121o",
+  ".o232121..............2212212121o",
+  ".o232121..............2212212121o",
+  ".o232121..............2212212121o",
+  "..o2121...............2212212121o",
+  "..o2121...............2212212121o",
+  "..o2121...............2212212121o",
+  "..o2121...............2212212121o",
+  "..o21o................2212212121o",
+  "..o1o.................2212212121o",
+  "...o..................2212212121o",
+  "......................221221212o",
+  "......................221221212o",
+  "......................22122121o",
+  "......................2121o21o",
+  "......................21o.2o",
+  "......................o...o",
+]};
+// ② 포니테일 앞쪽 — 앞머리, 얇은 옆머리, 귀 보임, 머리끈
+M.HAIR_PONY_F_SW = { x:10, y:4, map:[
+  ".........oooooooo..........",
+  ".......oo33333322oo........",
+  "......o333333332222o.......",
+  ".....o33444443332221o......",
+  "....o4443333344442221TT....",
+  "...o3323332313324432221TT..",
+  "...o3223321313213322211TT..",
+  "..o33213221213213223211o...",
+  "..o321.221.212213213221o...",
+  ".o321...1...12213213221o...",
+  ".o31..........213212221o...",
+  ".o2............13o122211o..",
+  ".o3............3..12211o...",
+  ".o2............2...2211o...",
+  ".o1............3...2121o...",
+  "...............2...2211o...",
+  "...............1..12211o...",
+  "................o12211o....",
+  "................oooooo.....",
+]};
+// ② 포니테일 꼬리 — 머리 뒤로 늘어짐(몸보다 먼저)
+M.HAIR_PONY_B_SW = { x:33, y:8, map:[
+  ".oo",
+  ".33oo",
+  ".333o",
+  "o2332o",
+  "o12332o",
+  ".o23321o",
+  ".o123321o",
+  ".o123321o",
+  ".o122321o",
+  ".o123221o",
+  "..o23321o",
+  "..o23221o",
+  "..o22321o",
+  "..o23221o",
+  "..o12321o",
+  "..o12321o",
+  "..o12221o",
+  "..o21321o",
+  "..o21321o",
+  "..o12321o",
+  "...o2321o",
+  "...o2321o",
+  "...o3221o",
+  "...o2321o",
+  "...o2321o",
+  "....o321o",
+  "....o221o",
+  "....o2o1o",
+  "....o.o1o",
+  "......oo",
+]};
+// ③ 짧은 머리 — 삐친 앞머리, 구레나룻, 귀 보임
+M.HAIR_SHORT_F_SW = { x:10, y:4, map:[
+  "..........ooooooo.........",
+  "........oo3333332oo.......",
+  ".......o33333333222o......",
+  "......o3444443332221o.....",
+  ".....o443333344442221o....",
+  "....o332333231332443221o...",
+  "...o3223321313213323221o..",
+  "...o3213213213213223221o...",
+  "...o21.21.21.21.213221o....",
+  "...o1..1...1...23212211o...",
+  "...............23212211o...",
+  "...............2o.122211o..",
+  "...............2...12211o..",
+  "...............1...2211o...",
+  "...............1...2211o...",
+  "...................2211o...",
+  "..................12211o...",
+  ".................o1211o....",
+  ".................oooo......",
+]};
+// 재킷 몸통 앞면 — 옷깃·셔츠 깃·리본·단추·주머니 덮개·밑단
+M.TORSO_SW_STAND = { x:8, y:28, map:[
+  "...........oWWtssstWWo..........",
+  ".........oonWWxtstxWWnoo........",
+  ".......oonvVWrrWRWrrWVnnoo......",
+  ".....oonvvvVrrrRRRrrrVnnnoo.....",
+  "....onvvvvnVrRRrRrRRrVnnnNoo....",
+  "...onvvvvnnVWrWRrRWrxVnnNnvno...",
+  "...ovvvnNvnnVWWrWrWxVnnnnNnvnNo.",
+  "...ovvnnNvnnnnVrWrVnnnnnNovnNo..",
+  "........ovnnnnnVWVnnnnnNN.......",
+  "........ovnnnnnnVnnnnnnNN.......",
+  "........ovnnnnnnonnnnnnNN.......",
+  "........ovnnnnnnNnnnnnnNN.......",
+  "........ovnnnnnnNgnnnnnNN.......",
+  "........ovnnnnnnNnnnnnnNN.......",
+  "........ovnnnnnnNnnnnnnNNo......",
+  "........ovnnnnnnNnnnnnnNNo......",
+  "........ovnnnnnnNnnnnnnNNo......",
+  "........ovnnnnnnNnnnnnNNNo......",
+  ".........onnnnnnNgnnnnNNNo......",
+  "..........onnnnnNnnnnnNNNo......",
+  "..........ovnnnnNnnnnnNNNo......",
+  "..........onnnnnNnnnnNNNNo......",
+  "..........onnnnnNnnnnnNNNo......",
+  "..........onnnnnNnnnnnNNNo......",
+  "..........onnnnnNnnnnnNNNo......",
+  "..........oNNNNnNnNNNNNNNo......",
+  "..........ovnnnnNnnnnnNNNo......",
+  ".........ovnnnnnNnnnnnnNNo......",
+  ".........ovnnnnnNnnnnnnNNNo.....",
+  "........ovnnnnnnNnnnnnnNNNo.....",
+  "........ovnnnnnnNnnnnnnNNNo.....",
+  "........ovnnnnnnoNnnnnnNNNo.....",
+  "........oNNNNNNo.oNNNNNNNNo.....",
+  ".........oooooo...ooooooooo.....",
+]};
+// 먼 팔(화면 왼쪽) 늘어뜨림 — 팔꿈치 주름, 셔츠 소매 끝, 손
+M.FARARM_SW_STAND = { x:8, y:36, map:[
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovNnNo",
+  "...onvnNo",
+  "...ovnNNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...oNNNNo",
+  "...oxWWxo",
+  "...osssto",
+  "...osssto",
+  "...osstto",
+  "...otssto",
+  "...ostsuo",
+  "....otso.",
+  ".....oo..",
+]};
+// 가까운 팔 — 손을 허리에 (서 있을 때 한쪽에 무게)
+M.NEARARM_SW_STAND = { x:8, y:36, map:[
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................onvNNo",
+  "..........................oNnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  "........................ovnNNo",
+  "........................ovnNNo",
+  ".......................ovnNNo",
+  ".......................ovnNNo",
+  "......................oxWWxo",
+  ".....................ossstto",
+  ".....................otssto.",
+  ".....................ostto..",
+  "......................ooo...",
+]};
+// 가까운 팔 늘어뜨림 (걷기 중간 자세)
+M.NEARARM_SW_HANG = { x:8, y:36, map:[
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................onvNNo",
+  ".........................oNnNNo",
+  ".........................ovNnNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................oNNNNo",
+  ".........................oxWWxo",
+  ".........................ossstt",
+  ".........................osstto",
+  ".........................otssto",
+  ".........................ostsuo",
+  "..........................otso.",
+  "...........................oo..",
+]};
+// 가까운 팔 앞으로 흔듦
+M.NEARARM_SW_FWD = { x:8, y:36, map:[
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  "........................ovnNNo",
+  "........................ovnNNo",
+  "........................ovnNNo",
+  "........................onvNNo",
+  "........................oNnNNo",
+  ".......................ovnNNo",
+  ".......................ovnNNo",
+  ".......................ovnNNo",
+  "......................ovnNNo",
+  "......................ovnNNo",
+  "......................ovnNNo",
+  ".....................ovnNNo",
+  ".....................ovnNNo",
+  ".....................ovnNNo",
+  "....................oNNNNo",
+  "....................oxWWxo",
+  "....................osssto",
+  "....................osstto",
+  "....................otssto",
+  "....................ostsuo",
+  ".....................otso.",
+  "......................oo..",
+]};
+// 가까운 팔 뒤로 흔듦
+M.NEARARM_SW_BACK = { x:8, y:36, map:[
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  ".........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................ovnNNo",
+  "..........................onvNNo",
+  "..........................oNnNNo",
+  "...........................ovnNNo",
+  "...........................ovnNNo",
+  "...........................ovnNNo",
+  "...........................ovnNNo",
+  "............................ovnNNo",
+  "............................ovnNNo",
+  "............................ovnNNo",
+  "............................ovnNNo",
+  "............................oNNNNo",
+  "............................oxWWxo",
+  "............................osssto",
+  "............................osstto",
+  "............................otssto",
+  "............................ostsuo",
+  ".............................otso.",
+  "..............................oo..",
+]};
+// 먼 팔 앞으로 흔듦
+M.FARARM_SW_FWD = { x:4, y:36, map:[
+  ".......ovnnNo",
+  ".......ovnnNo",
+  ".......ovnnNo",
+  ".......ovnnNo",
+  ".......ovnnNo",
+  "......ovnnNo",
+  "......ovnnNo",
+  "......ovnnNo",
+  "......ovnnNo",
+  "......ovnnNo",
+  ".....ovNnNo",
+  ".....onvnNo",
+  ".....ovnNNo",
+  ".....ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...oNNNNo",
+  "...oxWWxo",
+  "...osssto",
+  "...osstto",
+  "...otssto",
+  "...ostsuo",
+  "....otso.",
+  ".....oo..",
+]};
+// 먼 팔 뒤로 — 몸 뒤로 숨음
+M.FARARM_SW_BACK = { x:8, y:36, map:[
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "...ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  "....ovnnNo",
+  ".....ovnNNo",
+  ".....ovnNNo",
+  ".....ovnNNo",
+  ".....ovnNNo",
+  "......ovnNo",
+  "......ovnNo",
+]};
+// 다리 서기 — 가까운 다리에 무게, 먼 다리 무릎 살짝 굽힘
+M.LEGS_SW_STAND = { x:12, y:60, map:[
+  ".....oqppppppppppppPPo..",
+  ".....oqppppppppppppPPo..",
+  ".....oqppppppppppppPPo..",
+  ".....oqppppppppppppPPo..",
+  ".....oqppppPoqpqppPPo...",
+  ".....oqppppPoqpqppPPo...",
+  ".....oqppppPoqpqppPPo...",
+  ".....oqppppPoqpqppPPo...",
+  ".....oqppppPoqpqppPPo...",
+  ".....oqppppPoqpqppPPo...",
+  "......oqpppPoqpqppPPo...",
+  "......oqpppPoqpqppPPo...",
+  "......oqpppPoqpqppPPo...",
+  "......oqpppPoqpqppPPo...",
+  "......oqpppPoqpqppPPo...",
+  "......oqpppPoqpqppPPo...",
+  "......oqppppPoqpqpPPo...",
+  "......oqppppPoqpqpPPo...",
+  ".......oqpppPoqpqpPPo...",
+  ".......oqpppPoqpqpPPo...",
+  ".......oqpppPoqpqpPPo...",
+  ".......oqpppPoqpqpPPo...",
+  ".......oqpppPoqpqpPo....",
+  ".......oqpppPoqpqpPo....",
+  ".......oqpppPoqpqpPo....",
+  ".......oqpppPoqpqpPo....",
+  "........oqqpPoqqqpPo....",
+  "........oqqpPoqqqpPo....",
+  "........oqppPoqqppPo....",
+  "........oqppPoqqppPo....",
+  ".......occccAoccccAo....",
+  ".......ocaaaAocaaaAo....",
+  ".......ocaaAAocaaaAo....",
+  ".......ocaaAAocaaaAo....",
+  ".......ocaaAAocaaaAAo...",
+  ".......ocaaAAocaaaAAo...",
+  ".......ocaaAAocaaaAAo...",
+  ".......ocaaAAocaaaAAo...",
+  "......ocaaAAoocaaaAAo...",
+  "......ocaaAAoocaaaAAo...",
+  "......ocaaAAoocaaaAAo...",
+  "......ocaaAAoocaaaAAo...",
+  "......ocaAAo.ocaaAAo....",
+  "......ocaAAo.ocaaAAo....",
+  "......ocaAAo.ocaaAAo....",
+  "......ocaAAo.ocaaAAo....",
+  ".....ocaAAo...ocaAAo....",
+  ".....ocaAAo...ocaAAo....",
+  ".....ocaAAo...ocaAAo....",
+  ".....ocaAAo...ocaAAo....",
+  ".....ocaAo....ocaAo.....",
+  ".....ocaAo....ocaAo.....",
+  ".....ocaAo....ocaAo.....",
+  ".....oZzzo....oZzzo.....",
+  "...ooZZzzo..ooZZzzo.....",
+  "..oyZZZzzo.oyZZZzzzo....",
+  ".oyZZZZzzooyZZZZzzzo....",
+  ".oyZZZZzzzozzzzzzzzo....",
+  ".ozzzzzzzzooooooooo.....",
+  "..oooooooo..............",
+]};
+// ① 주름 치마 (서기·걷기 공용)
+M.SKIRT_SW_STAND = { x:12, y:60, map:[
+  ".....ojkkKkkKkkKkkKKo...",
+  ".....ojkkKkkKkkKkkKKo...",
+  ".....ojkkKjkKjkkKjKKo...",
+  "....ojkkKjkKjkkKjkKKo...",
+  "....ojkkKjkKjkkKjkKKKo..",
+  "....ojkkKjkkKjkKjkKKKo..",
+  "....ojkkKjkkKjkKjkKKKo..",
+  "...ojkkKjkkKjkkKjkKKKo..",
+  "...ojkkKjkkKjkkKjkKKKo..",
+  "...ojkkKjkkKjkkKjkKKKKo.",
+  "...ojkkKjkkKjkkKjkKKKKo.",
+  "...oKjkKKjkKKjkKKjKKKKo.",
+  "...ooKooKooKooKooKoooo..",
+]};
+// 걷기 1 — 가까운 다리 앞
+M.LEGS_SW_WALK0 = { x:10, y:60, map:[
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  "........oppppPoqppppPPo",
+  "........oppppPoqppppPPo",
+  ".........oppppoqppppPPo",
+  ".........oppppoqppppPPo",
+  ".........opppoqppppPPo",
+  "..........oppoqppppPPo",
+  "..........oppoqppppPPo",
+  "..........oppoqppppPPo",
+  "...........opoqppppPPo",
+  "...........ooqppppPPo",
+  "...........ooqppppPPo",
+  "............oqppppPPo",
+  "............oqppppPPo",
+  "............oqppppPPo",
+  "............oqpppPPo",
+  "............oqpppPPo",
+  "...........oqppppPPo",
+  "...........oqpppPPoo",
+  "...........oqpppPPoo",
+  "...........oqpppPPoo",
+  "..........oqpppPPoPPo",
+  "..........oqppPPoqPPo",
+  "..........oqqqPPoqPPo",
+  "..........oqqqPPoaAAo",
+  "..........ocaaAAoaAAo",
+  "..........ocaaAAoaAAo",
+  ".........ocaaaAAoaaAAo",
+  ".........ocaaaAAoaaAAo",
+  ".........ocaaaAAoaaAAo",
+  ".........ocaaaAAoaaAAo",
+  ".........ocaaaAAoaaaAAo",
+  ".........ocaaaAAoaaaAAo",
+  ".........ocaaaAAoaaaAAo",
+  ".........ocaaaAAooaaaAAo",
+  ".........ocaaaAAooaaaAAo",
+  ".........ocaaaAAooaaaAAo",
+  ".........ocaaAAo.oaaaAAo",
+  "........ocaaaAAo..oaaAAo",
+  "........ocaaaAAo..oaaAAo",
+  "........ocaaAAo...oaaAAo",
+  "........ocaaAAo...oaaAAo",
+  "........ocaaAAo...oaaAAo",
+  "........ocaaAAo....oaaAo",
+  "........ocaAAo.....oaaAo",
+  "........ocaAAo....oZzzzo",
+  "........ocaAAo...oZZzzzo",
+  "........ocaAo...oyZZzzo",
+  "........ocaAo..oyZZzzo",
+  "........ocaAo..ozzzzo",
+  "........oZzzo...oooo",
+  "......ooZZzzo",
+  "....ooyZZZzzo",
+  "...oyZZZZZzzo",
+  "...ozzzzzzzzo",
+  "....ooooooooo",
+  ".",
+]};
+// 걷기 2 — 먼 다리 들어 올림
+M.LEGS_SW_WALK1 = { x:10, y:60, map:[
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  "........oppppPoqppppPPo",
+  "........oppppPoqppppPPo",
+  "........oppppPoqppppPPo",
+  "........opppPPoqppppPPo",
+  ".......oppppPPoqppppPPo",
+  ".......oppppPPoqppppPPo",
+  ".......oppppPPoqppppPPo",
+  ".......oppppPPooqpppPPo",
+  ".......oppppPPooqpppPPo",
+  ".......oppppPPooqpppPPo",
+  "......opppppPPooqpppPPo",
+  "......oppppPPo.oqpppPPo",
+  "......oppppPPo.oqpppPPo",
+  "......oppppPPo.oqpppPPo",
+  "......oppppPPo.oqpppPPo",
+  "......oppppPPo.oqpppPPo",
+  "......oppppPPo.oqppPPo",
+  "......opppPPo..oqppPPo",
+  "......opppPPo..oqppPPo",
+  "......opppPPo..oqppPPo",
+  "......oqqqPPo..oqppPPo",
+  "......oqqqPPo..oqppPPo",
+  "......oaaaAAo..oqqqPPo",
+  "......oaaaAAo..oqqqPPo",
+  ".......oaaaAAo.ocaaAAo",
+  ".......oaaaAAo.ocaaAAo",
+  ".......oaaaAAo.ocaaaAAo",
+  ".......oaaaAAo.ocaaaAAo",
+  ".......oaaaAAo.ocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  "........oaaaAAoocaaaAAo",
+  ".........oaaAAoocaaaAAo",
+  ".........oaaAAoocaaaAAo",
+  ".........oaaAAoocaaaAAo",
+  ".........oaaAAoocaaAAo",
+  "..........oaaAoocaaAAo",
+  "..........oaaAoocaaAAo",
+  ".........oZzzo..ocaAAo",
+  ".......ooZZzzo..ocaAAo",
+  ".......oyZZZzzo.ocaAAo",
+  ".......ozzzzzzo.ocaAAo",
+  "........oooooo..ocaAo",
+  "................ocaAo",
+  "................ocaAo",
+  "...............oZzzo",
+  ".............ooZZzzo",
+  "............oyZZZzzzo",
+  "...........oyZZZZzzzo",
+  "...........ozzzzzzzzo",
+  "............oooooooo",
+  ".",
+]};
+// 걷기 3 — 먼 다리 앞
+M.LEGS_SW_WALK2 = { x:10, y:60, map:[
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  "........oqpppPopppppPPo",
+  "........oqpppPopppppPPo",
+  "........oqpppPopppppPPo",
+  "........oqppPPopppppPPo",
+  ".......oqpppPPoopppppPPo",
+  ".......oqpppPPoopppppPPo",
+  ".......oqpppPPoopppppPPo",
+  ".......oqpppPPoopppppPPo",
+  ".......oqpppPPoopppppPPo",
+  "......oqppppPPo.opppppPPo",
+  "......oqpppPPo..opppppPPo",
+  "......oqpppPPo..opppppPPo",
+  "......oqpppPPo..opppppPPo",
+  "......oqpppPPo..opppppPPo",
+  "......oqpppPPo..opppppPPo",
+  "......oqppPPo...opppppPPo",
+  ".....oqpppPPo....oppppPPo",
+  ".....oqpppPPo....oppppPPo",
+  ".....oqpppPPo....oppppPPo",
+  ".....oqpppPPo....oppppPPo",
+  ".....oqpppPPo.....opppPPo",
+  ".....oqqqPPo......oqqqPPo",
+  ".....oqqqPPo......oqqqPPo",
+  ".....ocaaAAo......oaaaAAo",
+  ".....ocaaAAo......oaaaAAo",
+  "....ocaaaAAo......oaaaAAo",
+  "....ocaaaAAo.......oaaaAAo",
+  "....ocaaaAAo.......oaaaAAo",
+  "....ocaaaAAo.......oaaaAAo",
+  "....ocaaaAAo.......oaaaAAo",
+  "....ocaaaAAo.......oaaaAAo",
+  "....ocaaaAAo........oaaaAAo",
+  "....ocaaaAAo........oaaaAAo",
+  "....ocaaaAAo........oaaaAAo",
+  "....ocaaaAAo........oaaaAAo",
+  "....ocaaaAAo........oaaaAAo",
+  "....ocaaaAAo........oaaaAAo",
+  "....ocaaAAo.........oaaaAAo",
+  "....ocaaAAo..........oaaAAo",
+  "....ocaaAAo..........oaaAAo",
+  "....ocaaAAo..........oaaAAo",
+  "....ocaaAAo..........oaaAAo",
+  "....ocaaAAo...........oaaAo",
+  "....ocaAAo............oaaAo",
+  "....ocaAAo...........oZzzzo",
+  "....ocaAAo..........oZZzzzo",
+  "....ocaAo..........oyZZzzo",
+  "....ocaAo.........oyZZzzo",
+  "....ocaAo.........ozzzzo",
+  "....oZzzo..........oooo",
+  "..ooZZzzo",
+  "ooyZZZzzo",
+  "yZZZZZzzo",
+  "zzzzzzzzo",
+  "ooooooooo",
+  ".",
+]};
+// 걷기 4 — 가까운 다리 들어 올림
+M.LEGS_SW_WALK3 = { x:10, y:60, map:[
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  ".......oqppppppppppppPPo",
+  "........oqpppPoqppppPPo",
+  "........oqpppPoqppppPPo",
+  "........oqpppPoqppppPPo",
+  "........oqpppPoqppppPPo",
+  "........oqpppoqppppPPo",
+  "........oqpppoqppppPPo",
+  "........oqppPoqppppPPo",
+  "........oqppPoqppppPPo",
+  "........oqppoqppppPPo",
+  "........oqppoqppppPPo",
+  "........oqppoqppppPPo",
+  "........oqppoqpppPPo",
+  "........oqppoqpppPPo",
+  "........oqpoqpppPPo",
+  "........oqpoqpppPPo",
+  "........oqpoqpppPPo",
+  "........oqpoqpppPPo",
+  "........oqoqppppPPo",
+  "........oqoqpppPPo",
+  "........oqoqpppPPo",
+  "........oqoqqqqPPo",
+  "........oqoqqqqPPo",
+  "........oqocaaaAAo",
+  "........ococaaaAAo",
+  "........ocaocaaAAo",
+  "........ocaocaaAAo",
+  "........ocaocaaAAo",
+  "........ocaocaaAAo",
+  "........ocaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaocaaAAo",
+  "........ocaaaocaAAo",
+  "........ocaaaocaAAo",
+  "........ocaaaocaAAo",
+  "........ocaaAocaAAo",
+  ".........ocaAAocaAo",
+  ".........ocaAAocaAo",
+  ".........ocaAAoZzzo",
+  ".........ocaooZZzzo",
+  ".........ocaoyZZZzzo",
+  ".........ocaozzzzzzo",
+  ".........ocaAoooooo",
+  ".........ocaAo",
+  ".........ocaAo",
+  "........oZzzo",
+  "......ooZZzzo",
+  ".....oyZZZzzzo",
+  "....oyZZZZzzzo",
+  "....ozzzzzzzzo",
+  ".....oooooooo",
+  ".",
+]};
+// 앉은 다리 — 허벅지는 앞(왼쪽 아래)으로, 정강이는 수직
+M.LEGS_SW_SIT = { x:0, y:81, map:[
+  "..........................ooo",
+  "........................ooppp",
+  "......................ooppPPP....ooo",
+  "....................ooppPPPPP..ooqqq",
+  "..................ooppppPPPPPooqqqpp",
+  "................ooppppppPPPooqqqpppp",
+  "..............ooppppppPPPooqqqppppPP",
+  "............ooppppppPPPooqqqppppPPPP",
+  "..........ooppppppPPPooqqqppppPPPPoo",
+  "........ooppppppPPPooqqqppppPPPPoo",
+  "......ooppppppPPPooqqqppppPPPPoo",
+  ".....oppppppPPPooqqqppppPPPPoo",
+  ".....oppppppPooqqqppppPPPPoo",
+  ".....opppPPoqqqqppppPPPPoo",
+  ".....ocaaaAoqqqpppPPPPoo",
+  ".....oaaaAAoqppPPPPPoo",
+  ".....oaaaAAocaaaAAoo",
+  ".....oaaaaAocaaaAo",
+  ".....oaaaaAocaaaAo",
+  ".....oaaaaAocaaaAAo",
+  ".....oaaaaAocaaaAAo",
+  ".....oaaaaAocaaaAAo",
+  ".....oaaaaAocaaaAAo",
+  ".....oaaaaAocaaaAAo",
+  ".....oaaAAoocaaaAAo",
+  ".....oaaAAoocaaaAAo",
+  ".....oaaAAoocaaAo",
+  ".....oaaAAoocaaAo",
+  ".....oaaAAoocaaAo",
+  ".....oaaAAoocaaAo",
+  ".....oZzzzoocaaAo",
+  "...ooZZzzzoocaaAo",
+  ".oyZZZZzzzooZzzzo",
+  "oyZZZZZzzooZZzzzo",
+  "ozzzzzzoyZZZZzzzo",
+  ".ooooooyZZZZZzzzo",
+  "......ozzzzzzzzzo",
+  ".......ooooooooo",
+]};
+// ① 앉았을 때 무릎 위 치마
+M.SKIRT_SW_SIT = { x:17, y:79, map:[
+  "...........ojkkKjkkKo",
+  ".........ojkkKjkkKkKo",
+  ".......ojkkKjkkKjkKKo",
+  ".....ojjkkKjkkKjkKKo",
+  "...ojjkkKjjkkKjkkKKo",
+  ".ojjkkKjjkkKjjkkKKKo",
+  "ojjkkKjjkkKjjkkKKKKo",
+  "oojkkKjjkkKjjkkKKKKo",
+  "..oojkKjjkkKjkkKKKo",
+  "....ookKjjkkKjkKKKo",
+  "......ooKjkkKjkKKKo",
+  "........ooKkKjkKKo",
+  "..........ooKKKKo",
+  "............ooo",
+]};
+// 타자 치는 먼 팔
+M.FARARM_SW_TYPE = { x:2, y:58, map:[
+  "...........ovnnNo",
+  "...........ovnnNo",
+  "...........ovnnNo",
+  "...........ovnnNo",
+  "...........ovnnNo",
+  "...........ovnnNo",
+  "..........ovnnNo",
+  "..........ovnnNo",
+  "..........ovnnNo",
+  "..........ovnnNo",
+  "..........ovnnNo",
+  "..........ovnnNo",
+  ".........ovnnNNo",
+  ".......ovvnnNNo",
+  ".....ovvnnnNNo",
+  "...oxWnnnNNoo",
+  ".osWxNNNoo",
+  "osstoooo",
+  "otsto",
+  ".ooo",
+]};
+// 타자 치는 가까운 팔
+M.NEARARM_SW_TYPE = { x:23, y:58, map:[
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "............ovnNNo",
+  "...........ovnNNo",
+  ".........ovvnNNNo",
+  ".......ovvnnNNNo",
+  ".....ovvnnnNNoo",
+  "...oxWnnNNoo",
+  ".ossWxooo",
+  "osstto",
+  "otssto",
+  ".ooo",
+]};
+// 타자 2번째 그림 — 손가락 위치만 바뀜
+M.HANDS_SW_TYPE2 = { x:2, y:75, map:[
+  "osst",
+  "ostto................osstto",
+  "oooo.................ostsuo",
+  ".....................otssto",
+  "......................ooo",
+]};
+// 사무 의자 (SW) — 등받이(몸 뒤), 방석, 가스 기둥, 다섯 갈래 받침·바퀴
+M.CHAIR_SW = { x:13, y:56, map:[
+  "....................oo",
+  "....................oEoo",
+  "....................oEEDoo",
+  "....................oEDDDDoo",
+  "....................oEDDDDDDoo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEEEEEEEEECo",
+  "....................oEEEEEEEEECo",
+  "....................oECCCCCCCCCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................oEDDDDDDDDCo",
+  "....................ooDDDDDDDDCo",
+  "......................ooDDDDDDCo",
+  ".................o......ooDDDDCo",
+  "...............oEEEo......ooDDCo",
+  ".............oEEEEEEEo....oGFoCo",
+  "...........oEEEEEEEEEEEo..oGFooo",
+  ".........oEEEEEEEEEEEEEEEooGFo",
+  ".......oEEEEEEEEEEEEEEEEEEEo",
+  ".....oDEEEEEEEEEEEEEEEEEEEEEDo",
+  "...oDDEEEEEEEEEEEEEEEEEEEEEEDDo",
+  "...oCoDDDDDDDDDDDDDDDDDDDDDDDoGo",
+  "....oCCoDDDDDDDDDDDDDDDDDDDoGGo",
+  ".....oCCCoDDDDDDDDDDDDDDDoGGGo",
+  ".......oCCCoDDDDDDDDDDDoGGGo",
+  ".........oCCCoDDDDDDDoGGGo",
+  "...........oCCCoDDDoGGGo",
+  ".............oCCCoGGGo",
+  "...............ooooo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  ".........ooooooGFGGoooooo",
+  "....oooooGGGGGGFGGGGGGGooooo",
+  "..ooGGGCCCooGGGGGGooCCCCGGoo",
+  ".oGCCoo..oGGCCCCGGo...ooCCGo",
+  "oCCo....oGCCooCCGo.....oCCo",
+  "oCCo...oGCo....oCGo....oCCo",
+  "oFGo...oFGo....oFGo....oFGo",
+  ".oo...oCCo......oCCo....oo",
+  "......oFGo......oFGo",
+  ".......oo........oo",
+]};
+// 재킷 뒷면 (위-오른쪽 NE) — 뒷깃, 등 솔기, 어깨뼈 빛, 허리 주름, 뒤트임
+M.TORSO_NE = { x:0, y:28, map:[
+  "...................oxWWWWWWxo",
+  "...............oovvvVVVVVvvvvoo",
+  "...............oovvvvvvvnnnnnnnoo",
+  ".............oNvvvvnnnnnnnnnNNNNNoo",
+  "............ooNvvvvnnnnnnnnnNNNNNNNo",
+  "...........ovvvvvvvnnnnnnnnnNNNNNNNNo",
+  "..........ovvvvvvvvnnnnnnnnnNNNNNNNNo",
+  "..........ovvvovvvvnnnnnnnnnNNNNNNNNo",
+  "...............vvvnnnNnnvnnnNNNo",
+  "...............vvvnnnNnnvnnnNNNo",
+  "...............vvvnnnNnnvnnnNNNo",
+  "...............vvvnnnNnnvnnnNNNo",
+  "...............vvvnnnNnnvnnnNNNo",
+  "...............vvnnnnNnnnnnnNNNo",
+  "..............ovvnnnnNnnnnnnNNNo",
+  "..............ovvnnnnNnnnnnnNNNo",
+  "..............ovvnnnnNnnnnnnNNNo",
+  "..............ovvnnnnNnnnnnnNNNo",
+  "..............ovvnnnnNnnnnnnNNo",
+  "..............ovvnnnnNnnnnnnNo",
+  "..............ovvnnnnNnnnnnnNo",
+  "..............ovvnNvnNnnnNnnNo",
+  "..............ovvnNnnNnnnNvnNo",
+  "..............ovvnnnnNnnnnnnNo",
+  "..............ovvnnnnNnnnnnnNo",
+  "..............ovvnnnnNnnnnnnNo",
+  "..............ovvnnnnNnnnnnnNo",
+  "..............ovvnnnnNnnnnnnNNo",
+  ".............ovvvnnnnonnnnnnNNo",
+  ".............ovvvnnnnonnnnnnNNNo",
+  ".............ovvvnnnnonnnnnnNNNo",
+  ".............ovvvnnnnononnnnNNNo",
+  ".............ovvvnnnnoo.onnnNNNo",
+  ".............ooooooooo...oooooo",
+]};
+// 뒷모습 얼굴 — 오른쪽 귀, 뺨 윤곽 살짝, 속눈썹 끝 한 점, 뒷목
+M.FACE_NE = { x:21, y:15, map:[
+  "..........ooo",
+  ".........ostsso",
+  ".........ostosso",
+  ".........otsossso",
+  ".........ostossso",
+  "..........oosssso",
+  "ouuuuuuuo.otsssso",
+  "outtttutoottsso",
+  "otsssssstoutso",
+  "otssssstouo",
+  "otsssssto",
+  "otsssssto",
+  "otsssssto",
+  "otsssssto",
+  "otsssssto",
+]};
+// ① 긴 머리 뒷모습 — 정수리 빛 띠(아래로 휜 호), 등으로 흐르는 가닥, 갈라진 끝
+M.HAIR_LONG_NE = { x:14, y:4, map:[
+  ".......oooooooo",
+  ".....oo33333322oo",
+  "....o333333322222o",
+  "...o33333333222222o",
+  "..o4433333332222232o",
+  ".o334443333222333221o",
+  ".o233334444444222211o",
+  "o32213213212222121111o",
+  "o42214214212222121111o",
+  "o42142214212222121111o",
+  "o32132213221222121111o",
+  "o32132213221222121111o",
+  "o3213221322122221211o",
+  "o3213222132122221211o",
+  "o3213222132122221211o",
+  "o3213222132212221211o",
+  "o3221322132212221211o",
+  "o3221322132212221211o",
+  "o3221322213212221211o",
+  "o3221322213212212111o",
+  "o32213222132122121o",
+  "o32221322132122121o",
+  "o32221322131222121o",
+  ".o4421442131222121o",
+  ".o4421442131222121o",
+  ".o3221321321221211o",
+  ".o3221321321221211o",
+  ".o3221321321221211o",
+  ".o3213221312221211o",
+  ".o3213221312221211o",
+  ".o3213221312221211o",
+  ".o3213213212221211o",
+  ".o3213213212222121o",
+  "..o313213212222121o",
+  "..o33221321222212o",
+  "..o33221322122212o",
+  "..o33221322122212o",
+  "..o33221322122221o",
+  "..o33222132122221o",
+  "..o33222132122221o",
+  "..o33222132212221o",
+  "..o21o321o221o21o",
+  "...oo.o2o.o1o.oo",
+  ".......o...o",
+]};
+// ② 포니테일 뒷모습 — 머리끈, 등에 늘어진 꼬리, 목덜미 보임
+M.HAIR_PONY_NE = { x:14, y:4, map:[
+  ".......oooooooo",
+  ".....oo33322233oo",
+  "....o3332222333o2o",
+  "...o3333222233222o",
+  "..o443333222333332o",
+  ".o33444332TT3333221o",
+  ".o2333344TTTT4222211o",
+  "o332133o2TT32o212121o",
+  "o33213o323332o212121o",
+  "o33213o3233321o12121o",
+  "o33213o3233221o12121o",
+  "o33213o32332211o2121o",
+  "o33213o2322321o12121o",
+  "o33213o232232111o",
+  "o33213o322322111o",
+  "o33213o322322111o",
+  ".o3213o322322111o",
+  "..o121o2322321o",
+  "....ooo2322321o",
+  "......o2322321o",
+  "......o3243221o",
+  "......o3243221o",
+  "......o3223221o",
+  "......o2322321o",
+  "......o2322321o",
+  "......o2322321o",
+  ".......o3223221o",
+  ".......o3223221o",
+  ".......o3223221o",
+  ".......o2322321o",
+  ".......o322321o",
+  ".......o322321o",
+  ".......o322321o",
+  ".......o322321o",
+  ".......o322321o",
+  ".......o322321o",
+  ".......o32o21o",
+  ".......o2o.o1o",
+  "........o...o",
+]};
+// ③ 짧은 머리 뒷모습 — 뒤통수, 목덜미 끝 삐침
+M.HAIR_SHORT_NE = { x:15, y:5, map:[
+  ".......ooooooo",
+  ".....oo3333322oo",
+  "....o3333332222o",
+  "...o44333332222232o",
+  "..o3344433332223321o",
+  ".o233334444442222211o",
+  "o33213321322122121o",
+  "o33213321322122121o",
+  "o33213321322122121o",
+  "o33213321322122121o",
+  "o33213321322122121o",
+  "o3321332132212111o",
+  "o3321332132212111o",
+  ".o3213321322121o",
+  ".o3213321322121o",
+  ".o3213321322121o",
+  "..o21121121o",
+  "...o1o1o1o1o",
+  "....o.o.o.o",
+]};
+// 뒷모습 먼 팔 — 허리에 손(손은 몸에 가려 팔꿈치만 보임)
+M.FARARM_NE_HIP = { x:8, y:36, map:[
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  "ovnnNo",
+  "ovnNNo",
+  "onvNNo",
+  ".oNnNNo",
+  "..oNNNNo",
+  "....oNNNo",
+  ".....oNNo",
+]};
+// 뒷모습 다리 서기 (SW 다리 좌우 반전 + 빛 방향 맞춤)
+M.LEGS_NE_STAND = { x:14, y:60, map:[
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  ".oqpppppPoqpppPPo",
+  ".oqpppppPoqpppPPo",
+  ".oqpppppPoqpppPPo",
+  ".oqppppPPoqpppPPo",
+  ".oqppppPPoqpppPPo",
+  ".oqppppPPoqpppPPo",
+  ".oqppppPPoqppPPo",
+  ".oqppppPPoqppPPo",
+  ".oqppppPPoqppPPo",
+  ".oqppppPPoqppPPo",
+  ".oqpppPPooqppPPo",
+  ".oqpppPPooqppPPo",
+  ".oqpppPPooqppPPo",
+  ".oqpppPPooqppPPo",
+  ".oqpppPPooqppPPo",
+  ".oqpppPPooqppPPo",
+  "..oqppPPoqppPPo",
+  "..oqppPPoqppPPo",
+  "..oqppPPoqppPPo",
+  "..oqppPPoqppPPo",
+  "..oqppPPoqpPPo",
+  "..oqppPPoqpPPo",
+  "..oqqqPPoqqPPo",
+  "..oqqqPPoqqPPo",
+  "..ocaaAAocaAAo",
+  "..ocaaAAocaaAAo",
+  ".ocaaaAAocaaAAo",
+  ".ocaaaAAocaaAAo",
+  ".ocaaaAAocaaAAo",
+  ".ocaaaAAocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAoocaaAAo",
+  ".ocaaaAAo.ocaAAo",
+  "..ocaaAAo.ocaAAo",
+  "..ocaaAAo.ocaAAo",
+  "..ocaaAAo.ocaAAo",
+  "..ocaAAo...ocaAo",
+  "..ocaAAo...ocaAAo",
+  "..ocaAAo...ocaAAo",
+  "..ocaAAo...ocaAAo",
+  "...ocaAo...ocaAAo",
+  "...ocaAo....ocaAo",
+  "...ocaAo....ocaAo",
+  "....ozzZo..ozzZo",
+  "....ozzZZooozzZZoo",
+  "...ozzzZZZozzzZZZZo",
+  "...ozzzzZZozzzzZZZZo",
+  "...ozzzzzzozzzzzzzzo",
+  "....ooooooooooooooo",
+  ".",
+]};
+// 뒷모습 걷기 1
+M.LEGS_NE_WALK0 = { x:17, y:60, map:[
+  "oqppppppppppppPPo",
+  "oqppppppppppppPPo",
+  "oqppppppppppppPPo",
+  "oqppppppppppppPPo",
+  ".oppppPoqppppPPo",
+  ".oppppPoqppppPPo",
+  "..oppppoqppppPPo",
+  "..oppppoqppppPPo",
+  "..opppoqppppPPo",
+  "...oppoqppppPPo",
+  "...oppoqppppPPo",
+  "...oppoqppppPPo",
+  "....opoqppppPPo",
+  "....ooqppppPPo",
+  "....ooqppppPPo",
+  ".....oqppppPPo",
+  ".....oqppppPPo",
+  ".....oqppppPPo",
+  ".....oqpppPPo",
+  ".....oqpppPPo",
+  "....oqppppPPo",
+  "....oqpppPPoo",
+  "....oqpppPPoo",
+  "....oqpppPPoo",
+  "...oqpppPPoPPo",
+  "...oqppPPoqPPo",
+  "...oqqqPPoqPPo",
+  "...oqqqPPoaAAo",
+  "...ocaaAAoaAAo",
+  "...ocaaAAoaAAo",
+  "..ocaaaAAoaaAAo",
+  "..ocaaaAAoaaAAo",
+  "..ocaaaAAoaaAAo",
+  "..ocaaaAAoaaAAo",
+  "..ocaaaAAoaaaAAo",
+  "..ocaaaAAoaaaAAo",
+  "..ocaaaAAoaaaAAo",
+  "..ocaaaAAooaaaAAo",
+  "..ocaaaAAooaaaAAo",
+  "..ocaaaAAooaaaAAo",
+  "..ocaaAAo.oaaaAAo",
+  ".ocaaaAAo..oaaAAo",
+  ".ocaaaAAo..oaaAAo",
+  ".ocaaAAo...oaaAAo",
+  ".ocaaAAo...oaaAAo",
+  ".ocaaAAo...oaaAAo",
+  ".ocaaAAo....oaaAo",
+  ".ocaAAo.....oaaAo",
+  ".ocaAAo.....ozzZo",
+  ".ocaAAo.....ozzZZoo",
+  ".ocaAo......ozzzZZZoo",
+  ".ocaAo......ozzzzZZZZo",
+  ".ocaAo......ozzzzzzzzo",
+  ".ozzzZo.....ooooooooo",
+  ".ozzzZZo",
+  "..ozzzZZo",
+  "...ozzzZZo",
+  "....ozzzzo",
+  ".....oooo",
+  ".",
+]};
+// 뒷모습 걷기 2
+M.LEGS_NE_WALK1 = { x:14, y:60, map:[
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  ".opppppPoqpppPPo",
+  ".opppppPoqpppPPo",
+  ".opppppPoqpppPPo",
+  ".opppppPPoqppPPo",
+  ".opppppPPoqpppPPo",
+  ".opppppPPoqpppPPo",
+  ".opppppPPoqpppPPo",
+  ".oppppPPooqpppPPo",
+  ".oppppPPooqpppPPo",
+  ".oppppPPooqpppPPo",
+  ".oppppPPooqppppPPo",
+  ".oppppPPo.oqpppPPo",
+  ".oppppPPo.oqpppPPo",
+  ".oppppPPo.oqpppPPo",
+  ".oppppPPo.oqpppPPo",
+  ".oppppPPo.oqpppPPo",
+  "..opppPPo.oqpppPPo",
+  "..opppPPo..oqppPPo",
+  "..opppPPo..oqppPPo",
+  "..opppPPo..oqppPPo",
+  "..opppPPo..oqqqPPo",
+  "..opppPPo..oqqqPPo",
+  "..oqqqPPo..ocaaAAo",
+  "..oqqqPPo..ocaaAAo",
+  "..oaaaAAo.ocaaAAo",
+  "..oaaaAAo.ocaaAAo",
+  ".oaaaaAAo.ocaaAAo",
+  ".oaaaaAAo.ocaaAAo",
+  ".oaaaaAAo.ocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaaAAo",
+  ".oaaaaAAoocaAAo",
+  ".oaaaaAAoocaAAo",
+  ".oaaaaAAoocaAAo",
+  "..oaaaAAoocaAAo",
+  "..oaaaAAoocaAo",
+  "..oaaaAAoocaAo",
+  "..oaaAAo..ozzZo",
+  "..oaaAAo..ozzZZoo",
+  "..oaaAAo.ozzzZZZo",
+  "..oaaAAo.ozzzzzzo",
+  "...oaaAo..oooooo",
+  "...oaaAo",
+  "...oaaAo",
+  "....ozzZo",
+  "....ozzZZoo",
+  "...ozzzZZZZo",
+  "...ozzzzZZZZo",
+  "...ozzzzzzzzo",
+  "....oooooooo",
+  ".",
+]};
+// 뒷모습 걷기 3
+M.LEGS_NE_WALK2 = { x:14, y:60, map:[
+  "...oqppppppppppppPPo",
+  "...oqppppppppppppPPo",
+  "...oqppppppppppppPPo",
+  "...oqppppppppppppPPo",
+  "....oppppPoqppppPPo",
+  "....oppppPoqppppPPo",
+  "....oppppPoqppppPPo",
+  "....opppPPoqppppPPo",
+  "...oppppPPooqppppPPo",
+  "...oppppPPooqppppPPo",
+  "...oppppPPooqppppPPo",
+  "...oppppPPooqppppPPo",
+  "...oppppPPooqppppPPo",
+  "..opppppPPo.oqppppPPo",
+  "..oppppPPo..oqppppPPo",
+  "..oppppPPo..oqppppPPo",
+  "..oppppPPo..oqppppPPo",
+  "..oppppPPo..oqppppPPo",
+  "..oppppPPo..oqppppPPo",
+  "..opppPPo...oqppppPPo",
+  ".oppppPPo....oqpppPPo",
+  ".oppppPPo....oqpppPPo",
+  ".oppppPPo....oqpppPPo",
+  ".oppppPPo....oqpppPPo",
+  ".oppppPPo.....oqppPPo",
+  ".oqqqPPo......oqqqPPo",
+  ".oqqqPPo......oqqqPPo",
+  ".oaaaAAo......ocaaAAo",
+  ".oaaaAAo......ocaaAAo",
+  "oaaaaAAo......ocaaAAo",
+  "oaaaaAAo.......ocaaAAo",
+  "oaaaaAAo.......ocaaAAo",
+  "oaaaaAAo.......ocaaAAo",
+  "oaaaaAAo.......ocaaAAo",
+  "oaaaaAAo.......ocaaAAo",
+  "oaaaaAAo........ocaaAAo",
+  "oaaaaAAo........ocaaAAo",
+  "oaaaaAAo........ocaaAAo",
+  "oaaaaAAo........ocaaAAo",
+  "oaaaaAAo........ocaaAAo",
+  "oaaaaAAo........ocaaAAo",
+  "oaaaAAo.........ocaaAAo",
+  "oaaaAAo..........ocaAAo",
+  "oaaaAAo..........ocaAAo",
+  "oaaaAAo..........ocaAAo",
+  "oaaaAAo..........ocaAAo",
+  "oaaaAAo...........ocaAo",
+  "oaaAAo............ocaAo",
+  "oaaAAo............ozzZo",
+  "oaaAAo............ozzZZoo",
+  "oaaAo.............ozzzZZZoo",
+  "oaaAo.............ozzzzZZZZo",
+  "oaaAo.............ozzzzzzzzo",
+  "ozzzZo............ooooooooo",
+  "ozzzZZo",
+  ".ozzzZZo",
+  "..ozzzZZo",
+  "...ozzzzo",
+  "....oooo",
+  ".",
+]};
+// 뒷모습 걷기 4
+M.LEGS_NE_WALK3 = { x:14, y:60, map:[
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  "oqqppppppppppppPo",
+  ".oqppppPoppppPPo",
+  ".oqppppPoppppPPo",
+  ".oqppppPoppppPPo",
+  ".oqppppPoppppPPo",
+  "..oqppppoppppPPo",
+  "..oqppppoppppPPo",
+  "..oqppppPopppPPo",
+  "..oqppppPopppPPo",
+  "...oqppppopppPPo",
+  "...oqppppopppPPo",
+  "...oqppppopppPPo",
+  "....oqpppopppPPo",
+  "....oqpppopppPPo",
+  ".....oqppopppPPo",
+  ".....oqppopppPPo",
+  ".....oqppopppPPo",
+  ".....oqppopppPPo",
+  ".....oqppopppPPo",
+  "......oqpopppPPo",
+  "......oqpopppPPo",
+  "......oqqopppPPo",
+  "......oqqoqqqPPo",
+  "......ocaoqqqPPo",
+  "......ocaoaaaAAo",
+  "......ocaoaaaAAo",
+  "......ocaoaaaAAo",
+  "......ocaoaaaAAo",
+  "......ocoaaaaAAo",
+  "......ocoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaoaaaaAAo",
+  ".....ocaAoaaaAAo",
+  ".....ocaAoaaAAo",
+  ".....ocaAoaaAAo",
+  ".....ozzZoaaAAo",
+  ".....ozzZoaaAAo",
+  "....ozzzZoaaAAo",
+  "....ozzzzoaaAAo",
+  ".....ooooooaaAo",
+  "..........oaaAo",
+  "..........oaaAo",
+  "...........ozzZo",
+  "...........ozzZZoo",
+  "..........ozzzZZZZo",
+  "..........ozzzzZZZZo",
+  "..........ozzzzzzzzo",
+  "...........oooooooo",
+  ".",
+]};
+// 뒷모습 앉은 다리 — 허벅지는 위-오른쪽으로
+M.LEGS_NE_SIT = { x:20, y:72, map:[
+  "................oo",
+  "..............ooPo",
+  "............ooppPo",
+  "..........ooppppPo..oo",
+  "........ooppppPPo.ooqo",
+  "......ooppppPPPoooqqpo",
+  "....ooppppPPPPooqqqppo",
+  "..ooppppPPPPooqqqpppo",
+  "ooppppPPPPooqqqppppo",
+  "oppppPPPooqqqppppPo",
+  "opppPPooqqqppppPPocaAo",
+  "....ooqqqppppPPPoccaAo",
+  "..ooqqqppppPPPoaocaaAo",
+  "oqqqqppppPPPooaaocaaAo",
+  "oqqqppppPPoooaaaocaaAo",
+  "oqqpppPPoo..oaaaocaaAo",
+  "oqppPPoo....oaaocaaaAo",
+  "oPPoo.......oaaocaaaAo",
+  "ooo.........oaaocaaaAo",
+  "............oaaocaaaAo",
+  "............oaaocaaaAo",
+  "............oaaocaaaAo",
+  "............oaaocaaaAo",
+  "............oaaocaaaAo",
+  "............oaaaocaAo",
+  "............oaaaocaAo",
+  ".............oaaocaAo",
+  ".............oaaocaAo",
+  ".............oaaocaAo",
+  ".............oZzocaAo",
+  ".............oZZoZzzo",
+  ".............ozZoZZzzoo",
+  "..............ozoyZZZzzo",
+  "...............ooozzzzzzo",
+  "..................oooooo",
+]};
+// ① 뒷모습 앉은 치마
+M.SKIRT_NE_SIT = { x:12, y:78, map:[
+  "..........oo",
+  "......ooojjo",
+  "..oojjkkKjko",
+  "ojjkkKjjkkKo",
+  "ojkkKjjkkKjkko",
+  "ojkkKjjkkKjkkKko",
+  "okkKjjkkKjkkKKoo",
+  "okKKjkkKjkKKoo",
+  "oKKKkKKKKKoo",
+  ".oooooooooo",
+]};
+// 의자 방석·받침 (NE)
+M.CHAIR_NE_SEAT = { x:0, y:82, map:[
+  ".................o",
+  "...............oEEEo",
+  ".............oEEEEEEEo",
+  "...........oEEEEEEEEEEEo",
+  ".........oEEEEEEEEEEEEEEEo",
+  ".......oEEEEEEEEEEEEEEEEEEEo",
+  ".....oDEEEEEEEEEEEEEEEEEEEEEDo",
+  "...oDDEEEEEEEEEEEEEEEEEEEEEEDDo",
+  "...oCoDDDDDDDDDDDDDDDDDDDDDDDoGo",
+  "....oCCoDDDDDDDDDDDDDDDDDDDoGGo",
+  ".....oCCCoDDDDDDDDDDDDDDDoGGGo",
+  ".......oCCCoDDDDDDDDDDDoGGGo",
+  ".........oCCCoDDDDDDDoGGGo",
+  "...........oCCCoDDDoGGGo",
+  ".............oCCCoGGGo",
+  "...............ooooo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  "................oFGo",
+  ".........ooooooGFGGoooooo",
+  "....oooooGGGGGGFGGGGGGGooooo",
+  "..ooGGCCCCooGGGGGGooCCCGGGoo",
+  ".oGCCoo...oGGCCCCGGo..ooCCGo",
+  "oCCo.....oGCCooCCGo....oCCo",
+  "oCCo....oGCo....oCGo...oCCo",
+  "oFGo....oFGo....oFGo...oFGo",
+  ".oo....oCCo......oCCo...oo",
+  "......oFGo......oFGo",
+  ".......oo........oo",
+]};
+// 의자 등받이 뒷면 — 사람 앞에 그림(가림)
+M.CHAIR_NE_BACK = { x:12, y:60, map:[
+  "oo",
+  "oEoo",
+  "oEEEoo",
+  "oEDDEEoo",
+  "oEDDDDEEoo",
+  "oEDDDDDDEEoo",
+  "oEDDDDDDDDEEoo",
+  "oEDDDDDDDDDDEEoo",
+  "oEDDDDDDDDDDDDEEoo",
+  "oEDDDDDDDDDDDDDDEEo",
+  "oEDDDDDDDDDDDDDDCCo",
+  "oEDDDDDDDDDDDDDDCCo",
+  "oECCDDDDDDDDDDDDCCo",
+  "oECCCCDDDDDDDDDDCCo",
+  "oEDDCCCCDDDDDDDDCCo",
+  "oEDDDDCCCCDDDDDDCCo",
+  "oEDDDDDDCCCCDDDDCCo",
+  "oEDDDDDDDDCCCCDDCCo",
+  "oEDDDDDDDDDDCCCCCCo",
+  "oEDDDDDDDDDDDDCCCCo",
+  "oEDDDDDDDDDDDDDDCCo",
+  "oEDDDDDDDDDDDDDDCCo",
+  "oEDDDDDDDDDDDDDDCCo",
+  "oECCDDDDDDDDDDDDCCo",
+  "ooCCCCDDDDDDDDDDCCo",
+  "..ooCCCCDDDDoGFoCCo",
+  "....ooCCCCDDoGFoCCo",
+  "......ooCCCCoGFoCCo",
+  "........ooCCoGFoCCo",
+  "..........oooGFoCCo",
+  "............ooCCCCo",
+  "..............ooCCo",
+]};
+// 뒷모습 타자 가까운 팔
+M.NEARARM_NE_TYPE = { x:29, y:58, map:[
+  "ovnNNo",
+  "ovnNNo",
+  "ovnNNo",
+  "ovnNNo",
+  "ovnNNo",
+  "ovnNNo",
+  "ovnNNo",
+  "ovnNNo",
+  ".ovnNNo",
+  ".ovnNNo",
+  ".ovnNNo",
+  ".ovnNNo",
+  ".ovnNNoo",
+  "..ovnNNvo",
+  "...onNvvnoo",
+  "....oNnnvxWo",
+  ".....oNNnWsso",
+  ".......ooostso",
+  "..........ooo",
+]};
+// 뒷모습 타자 먼 팔(팔꿈치만)
+M.FARARM_NE_TYPE = { x:6, y:58, map:[
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  "..ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  ".ovnnNo",
+  "ovnnNo",
+  "ovnNNo",
+  "onvNNo",
+  ".oNnNNo",
+  "..oNNNNo",
+  "....oNNNo",
+]};
+// 뒷모습 타자 2번째 그림 손
+M.HANDS_NE_TYPE2 = { x:36, y:74, map:[
+  "oWsso",
+  ".osstso",
+  "..oooo",
+]};
+
+
+// =====================================================================
+//  그리기 — 지도를 겹쳐 한 장(48×124)으로 만들고, 글자→색 표로 정수 fillRect
+// =====================================================================
+const FW = 48, FH = 124;
+function blank(){ const a=[]; for(let y=0;y<FH;y++) a.push(new Array(FW).fill('.')); return a; }
+function put(fr, part, dx, dy, map){
+  const rows = map || part.map, x0 = part.x+(dx||0), y0 = part.y+(dy||0);
+  for(let r=0;r<rows.length;r++){ const row=rows[r];
+    for(let c=0;c<row.length;c++){ const ch=row[c]; if(ch==='.') continue;
+      const x=x0+c, y=y0+r; if(x<0||y<0||x>=FW||y>=FH) continue; fr[y][x]=ch; } }
+}
+function at(part, x){ return { x:x, y:part.y, map:part.map }; }   // 같은 지도를 다른 자리에
+function flipMap(rows){ return rows.map(r=>r.split('').reverse().join('')); }
+// 부품을 칸(48폭) 안에서 좌우로 뒤집고, 빛 방향이 바뀐 명암 글자는 서로 바꿈
+function mirrorPart(part, swap){
+  const w=Math.max(...part.map.map(r=>r.length));
+  const rows=part.map.map(r=>{ let s=r.padEnd(w,'.').split('').reverse().join('');
+    if(swap) s=s.split('').map(ch=>swap[ch]||ch).join(''); return s; });
+  return { x:FW-part.x-w, y:part.y, map:rows };
+}
+function drawMap(ctx, rows, x0, y0, chars){
+  for(let r=0;r<rows.length;r++){ const row=rows[r];
+    for(let c=0;c<row.length;c++){ const ch=row[c]; if(ch==='.') continue;
+      const nm=chars[ch]; if(!nm) throw new Error('색표에 없는 글자: '+ch);
+      ctx.fillStyle=PAL[nm]; ctx.fillRect(x0+c, y0+r, 1, 1); } }
+}
+function charTable(key){ return Object.assign({}, CH_COMMON, CHARS[key].ch); }
+
+const SKIRT_NE = mirrorPart(M.SKIRT_SW_STAND, { j:'K', K:'j' });
+// 동작별 팔·다리 조합 (SW 기준)
+const POSE_SW = {
+  stand: { legs:M.LEGS_SW_STAND, far:M.FARARM_SW_STAND, near:M.NEARARM_SW_STAND, dy:0 },
+  walk0: { legs:M.LEGS_SW_WALK0, far:M.FARARM_SW_FWD,   near:M.NEARARM_SW_BACK,  dy:0 },
+  walk1: { legs:M.LEGS_SW_WALK1, far:M.FARARM_SW_STAND, near:M.NEARARM_SW_HANG,  dy:-1 },
+  walk2: { legs:M.LEGS_SW_WALK2, far:M.FARARM_SW_BACK,  near:M.NEARARM_SW_FWD,   dy:0 },
+  walk3: { legs:M.LEGS_SW_WALK3, far:M.FARARM_SW_STAND, near:M.NEARARM_SW_HANG,  dy:-1 },
+};
+// 뒷모습(NE): 먼 팔은 몸 뒤(먼저), 가까운 팔은 몸 앞(나중). 팔 지도는 SW 것을 자리만 옮겨 다시 씀
+const POSE_NE = {
+  stand: { legs:M.LEGS_NE_STAND, lx:0,  far:M.FARARM_NE_HIP,               near:at(M.NEARARM_SW_HANG,6), dy:0 },
+  walk0: { legs:M.LEGS_NE_WALK0, lx:-3, far:at(M.FARARM_SW_FWD,2),         near:at(M.NEARARM_SW_BACK,6), dy:0 },
+  walk1: { legs:M.LEGS_NE_WALK1, lx:0,  far:at(M.FARARM_SW_STAND,6),       near:at(M.NEARARM_SW_HANG,6), dy:-1 },
+  walk2: { legs:M.LEGS_NE_WALK2, lx:-3, far:at(M.FARARM_SW_BACK,6),        near:at(M.NEARARM_SW_FWD,6),  dy:0 },
+  walk3: { legs:M.LEGS_NE_WALK3, lx:0,  far:at(M.FARARM_SW_STAND,6),       near:at(M.NEARARM_SW_HANG,6), dy:-1 },
+};
+function hairOf(key, part){ return M['HAIR_'+CHARS[key].hair+'_'+part]; }
+
+function frameSW(key, pose){
+  const C=CHARS[key], fr=blank(), hb=hairOf(key,'B_SW'), hf=hairOf(key,'F_SW');
+  if(pose==='sit0'||pose==='sit1'){
+    const dx=2, dy=22;
+    put(fr, M.CHAIR_SW);
+    if(hb) put(fr, hb, dx, dy);
+    put(fr, M.LEGS_SW_SIT);
+    if(C.skirt) put(fr, M.SKIRT_SW_SIT);
+    put(fr, M.FACE_SW, dx, dy);
+    put(fr, M.FARARM_SW_TYPE);
+    put(fr, M.TORSO_SW_STAND, dx, dy);
+    put(fr, M.NEARARM_SW_TYPE);
+    if(pose==='sit1') put(fr, M.HANDS_SW_TYPE2);
+    put(fr, hf, dx, dy);
+    return fr.map(r=>r.join(''));
+  }
+  const P=POSE_SW[pose], d=P.dy;
+  if(hb) put(fr, hb, 0, d);
+  put(fr, P.legs);
+  if(C.skirt) put(fr, M.SKIRT_SW_STAND, 0, d);
+  put(fr, M.FACE_SW, 0, d);
+  put(fr, P.far, 0, d);
+  put(fr, M.TORSO_SW_STAND, 0, d);
+  put(fr, P.near, 0, d);
+  put(fr, hf, 0, d);
+  return fr.map(r=>r.join(''));
+}
+function frameNE(key, pose){
+  const C=CHARS[key], fr=blank(), h=hairOf(key,'NE');
+  if(pose==='sit0'||pose==='sit1'){
+    const dx=-2, dy=22;
+    put(fr, M.CHAIR_NE_SEAT);
+    put(fr, M.LEGS_NE_SIT);
+    if(C.skirt) put(fr, M.SKIRT_NE_SIT);
+    put(fr, M.FARARM_NE_TYPE);
+    put(fr, M.FACE_NE, dx, dy);
+    put(fr, M.TORSO_NE, dx, dy);
+    put(fr, M.NEARARM_NE_TYPE);
+    if(pose==='sit1') put(fr, M.HANDS_NE_TYPE2);
+    put(fr, h, dx, dy);
+    put(fr, M.CHAIR_NE_BACK);
+    return fr.map(r=>r.join(''));
+  }
+  const P=POSE_NE[pose], d=P.dy;
+  put(fr, P.legs, P.lx, 0);
+  if(C.skirt) put(fr, SKIRT_NE, 0, d);
+  put(fr, P.far, 0, d);
+  put(fr, M.FACE_NE, 0, d);
+  put(fr, M.TORSO_NE, 0, d);
+  put(fr, P.near, 0, d);
+  put(fr, h, 0, d);
+  return fr.map(r=>r.join(''));
+}
+// 4방향: SW·NE는 손으로 그린 지도, SE·NW는 뒤집기
+function frame(key, dir, pose){
+  if(dir==='SW') return frameSW(key,pose);
+  if(dir==='SE') return flipMap(frameSW(key,pose));
+  if(dir==='NE') return frameNE(key,pose);
+  return flipMap(frameNE(key,pose));
+}
+// 저해상도 캔버스에 그린 뒤 정수배로 확대 복사
+function lowCanvas(rows, key){
+  const lo=document.createElement('canvas'); lo.width=FW; lo.height=FH;
+  drawMap(lo.getContext('2d'), rows, 0, 0, charTable(key)); return lo;
+}
+function scaled(lo, s, cv){
+  cv=cv||document.createElement('canvas'); cv.width=lo.width*s; cv.height=lo.height*s;
+  const cx=cv.getContext('2d'); cx.imageSmoothingEnabled=false; cx.drawImage(lo,0,0,cv.width,cv.height); return cv;
+}
+
+// ---------- 1) 비교 ----------
+scaled(lowCanvas(frame('girl','SE','stand'),'girl'), 4, document.getElementById('cmpSE'));
+scaled(lowCanvas(frame('girl','SW','stand'),'girl'), 5, document.getElementById('cmpSW'));
+
+// ---------- 2) 4방향 × 동작 표 ----------
+const DIRS=[['SE','오른쪽 아래 SE'],['SW','왼쪽 아래 SW'],['NE','오른쪽 위 NE'],['NW','왼쪽 위 NW']];
+const POSES=[['stand','서기'],['walk0','걷기 1'],['walk1','걷기 2'],['walk2','걷기 3'],['walk3','걷기 4'],['sit0','앉아 타자 1'],['sit1','앉아 타자 2']];
+const params=new URLSearchParams(location.search);
+let curChar=params.get('char')||'girl';
+function renderSheet(){
+  const t=document.createElement('table'); t.className='sheet';
+  const hr=document.createElement('tr'); hr.appendChild(document.createElement('th'));
+  POSES.forEach(p=>{ const th=document.createElement('th'); th.textContent=p[1]; hr.appendChild(th); }); t.appendChild(hr);
+  DIRS.forEach(d=>{ const tr=document.createElement('tr'); const th=document.createElement('th'); th.className='rowh'; th.textContent=d[1]; tr.appendChild(th);
+    POSES.forEach(p=>{ const td=document.createElement('td'); td.appendChild(scaled(lowCanvas(frame(curChar,d[0],p[0]),curChar),3)); tr.appendChild(td); });
+    t.appendChild(tr); });
+  const w=document.getElementById('sheetWrap'); w.innerHTML=''; w.appendChild(t);
+}
+const seg=document.getElementById('segChar');
+Object.keys(CHARS).forEach(k=>{ const b=document.createElement('button'); b.textContent=CHARS[k].name; b.dataset.k=k; if(k===curChar) b.className='on';
+  b.onclick=()=>{ curChar=k; seg.querySelectorAll('button').forEach(x=>x.className=x.dataset.k===k?'on':''); renderSheet(); }; seg.appendChild(b); });
+renderSheet();
+
+// ---------- 3) 움직이는 미리보기 ----------
+const animCvs=[];
+Object.keys(CHARS).forEach(k=>{ const box=document.createElement('div'); const wall=document.createElement('div'); wall.className='wall';
+  const cv=document.createElement('canvas'); wall.appendChild(cv); box.appendChild(wall);
+  const l=document.createElement('div'); l.className='lbl'; box.appendChild(l); document.getElementById('animWrap').appendChild(box);
+  animCvs.push({k:k, cv:cv, l:l}); });
+const WALK=['walk0','walk1','walk2','walk3'], ORDER=['SE','SW','NW','NE'];
+const animCache={};
+function animFrame(k,dir,p){ const id=k+dir+p; if(!animCache[id]) animCache[id]=lowCanvas(frame(k,dir,p),k); return animCache[id]; }
+let tick=Number(params.get('t')||0);
+function anim(){
+  const dir=ORDER[Math.floor(tick/16)%4], p=WALK[tick%4];
+  animCvs.forEach(a=>{ scaled(animFrame(a.k,dir,p),4,a.cv); a.l.textContent=CHARS[a.k].name.split(' ')[0]+' · '+DIRS.find(d=>d[0]===dir)[1]+' 걷기'; });
+}
+anim(); if(!params.get('still')) setInterval(()=>{ tick++; anim(); }, 140);
+
+// ---------- 4) 나무 바닥 마름모 위 ----------
+(function floor(){
+  const LW=400, LH=300, lo=document.createElement('canvas'); lo.width=LW; lo.height=LH; const ctx=lo.getContext('2d');
+  const OX=200, OY=92, N=6;   // 6×6칸, 칸 = 64×32점
+  const px=(c,n)=>{ ctx.fillStyle=PAL[n]; ctx.fillRect(c[0],c[1],1,1); };
+  // 바닥 두께(앞 두 면)
+  for(let i=0;i<=N*32;i++){
+    for(let k=0;k<6;k++){ px([OX-N*32+i*1-0, OY+N*16+Math.floor(i/2)+k], k===5?'ol':'flD'); px([OX+N*32-i, OY+N*16+Math.floor(i/2)+k], k===5?'ol':'flS'); }
+  }
+  for(let i=0;i<N;i++) for(let j=0;j<N;j++){
+    const cx=OX+(i-j)*32, cy=OY+(i+j)*16;
+    for(let r=0;r<32;r++){ const hw=r<16?(r+1)*2:(32-r)*2;
+      for(let x=cx-hw;x<cx+hw;x++){ const y=cy+r;
+        // 쪽매: 칸마다 판 방향을 번갈아, 판 이음매는 진한 색 점
+        const u=(x-cx)/2+(y-cy)-16, v=(y-cy)-(x-cx)/2-16;
+        const along=((i+j)%2===0)?u:v, across=((i+j)%2===0)?v:u;
+        let n=((Math.floor((across+64)/8)+i+j)%2===0)?'flA':'flB';
+        if(((Math.floor(across+64))%8)===0) n='flC';
+        if(((Math.floor(along+64+(Math.floor((across+64)/8)%2)*11))%22)===0) n='flC';
+        if(r===0||(r===31)) n='flS';
+        px([x,y],n);
+      } }
+  }
+  // 바닥 테두리
+  for(let i=0;i<=N*32;i++){ px([OX+i, OY+Math.floor(i/2)-1],'ol'); px([OX-i, OY+Math.floor(i/2)-1],'ol'); }
+  // 사람: 칸 중심에 발 — 그림자(체크무늬)부터
+  const people=[['girl','SE',1.2,2.6],['pony','SW',3.4,0.9],['shirt','NE',2.6,4.6],['girl','NW',4.8,3.4]];
+  people.sort((a,b)=>(a[2]+a[3])-(b[2]+b[3]));
+  people.forEach(([k,dir,i,j])=>{
+    const cx=Math.round(OX+(i-j)*32), cy=Math.round(OY+(i+j)*16+16);
+    for(let y=-4;y<=4;y++) for(let x=-12;x<=12;x++){ if((x*x)/144+(y*y)/16<=1 && ((x+y)&1)===0) px([cx+x,cy+y],'flD'); }
+    drawMap(ctx, frame(k,dir,'stand'), cx-24, cy-118, charTable(k));
+  });
+  scaled(lo, 3, document.getElementById('floorCv'));
+})();
+
+// ---------- 5) 인물 3명 × 4방향 서기 ----------
+Object.keys(CHARS).forEach(k=>{ const g=document.createElement('div'); g.className='grp';
+  const gt=document.createElement('div'); gt.className='lbl'; gt.style.textAlign='left'; gt.textContent=CHARS[k].name; g.appendChild(gt);
+  const r=document.createElement('div'); r.className='row'; g.appendChild(r);
+  DIRS.forEach(d=>{ const box=document.createElement('div'); const wall=document.createElement('div'); wall.className='wall'; wall.style.padding='4px';
+    wall.appendChild(scaled(lowCanvas(frame(k,d[0],'stand'),k),2)); box.appendChild(wall);
+    const l=document.createElement('div'); l.className='lbl'; l.textContent=d[0]; box.appendChild(l); r.appendChild(box); });
+  document.getElementById('lineup').appendChild(g); });
+
+// ---------- 6) 팔레트 · 메모 ----------
+(function(){
+  const used=new Set();
+  Object.keys(CHARS).forEach(k=>{ const t=charTable(k); Object.values(t).forEach(n=>used.add(PAL[n])); });
+  ['flA','flB','flC','flS','flD','wL'].forEach(n=>used.add(PAL[n]));
+  const pal=document.getElementById('pal'); [...used].forEach(h=>{ const d=document.createElement('div'); d.className='sw'; d.style.background=h; d.title=h; pal.appendChild(d); });
+  document.getElementById('palT').textContent='캐릭터 3명 + 의자 + 바닥에 쓴 색 '+used.size+'개 (참고 화풍 허용 48~64색 안). 모두 노을 낮 색표 이름 그대로, 새로 더한 색은 재킷 빛 nvH · 셔츠 빛 shW 2개.';
+  const nMaps=Object.keys(M).length;
+  [
+    '그림은 전부 점 지도(문자열 배열) '+nMaps+'장. 한 글자 = 점 1개, 그리는 함수는 drawMap 하나(정수 fillRect만).',
+    '한 장면 = 부품 지도 겹치기: 뒷머리 → 다리 → 치마 → 얼굴 → 먼 팔 → 몸통 → 가까운 팔 → 앞머리 순서로 48×124 칸에 찍어요.',
+    '방향 4개 중 SW·NE만 손으로 그리고 SE·NW는 지도 뒤집기(flipMap). 인물은 글자→색 표만 바꿔 끼우고, 머리 모양만 지도를 따로 둬요.',
+    '앱에 옮길 때: 같은 frame()으로 방향×동작마다 48×124 그림을 만들어 Phaser 텍스처(스프라이트 시트)로 올리면 시안과 똑같아요.',
+  ].forEach(s=>{ const li=document.createElement('li'); li.textContent=s; document.getElementById('memo').appendChild(li); });
+})();
+</script>
+</body>
+</html>

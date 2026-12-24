@@ -1,0 +1,40 @@
+/* 메모 쓰는 화면 — 글 쓰는 부품이 그리는 글(클래스를 달 수 없는 안쪽)만 여기서 꾸민다. 나머지는 화면 조각의 Tailwind. 색은 앱 변수만 쓴다. */
+.memo-paper { position: relative; isolation: isolate; padding: 0 20px 96px 44px; flex: 1 0 auto; cursor: text; }
+.memo-text { outline: none; min-height: 220px; font-size: 14.5px; line-height: 1.62; color: var(--text); overflow-wrap: anywhere; word-break: keep-all; caret-color: var(--primary); }
+.memo-text :is(p, h1, h2) { margin: 0; padding: 2px 0; min-height: 28px; white-space: pre-wrap; }
+.memo-text h1 { font-size: 19.5px; line-height: 1.4; font-weight: 800; padding-top: 10px; }
+.memo-text h2 { font-size: 16px; line-height: 1.45; font-weight: 800; padding-top: 8px; }
+.memo-text strong { font-weight: 700; }
+.memo-text :is(ul, ol) { margin: 0; padding: 0 0 0 28px; }
+.memo-text ul { list-style: disc; }
+.memo-text ol { list-style: decimal; }
+.memo-text li::marker { color: var(--text-2); font-weight: 700; }
+.memo-text ul[data-type='taskList'] { list-style: none; padding-left: 0; }
+.memo-text li[data-checked] { display: flex; gap: 10px; }
+.memo-text li[data-checked] > label { flex: none; width: 18px; padding-top: 6px; user-select: none; }
+.memo-text li[data-checked] > div { flex: 1; min-width: 0; }
+.memo-text li[data-checked] input { appearance: none; display: block; width: 18px; height: 18px; margin: 0; border-radius: 6px; box-shadow: inset 0 0 0 1.8px var(--text-2); cursor: pointer; background: center / 12px no-repeat; }
+.memo-text li[data-checked] input:checked { background-color: var(--primary-fill); box-shadow: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+.memo-text li[data-checked] input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.memo-text li[data-checked='true'] > div > p:first-child { color: var(--text-2); }
+/* 할 일 줄 끝 [시키기] 자리 */
+.memo-text li[data-checked] > div > p:first-child { padding-right: 74px; }
+/* 할 일 아래 딸린 설명 */
+.memo-text li > div > p ~ p, .memo-text li > p ~ p { color: var(--text-2); }
+/* 시킨 줄: 체크 칸 자리에는 상태 그림이 겹쳐지고, 아래에 상태 한 줄 자리를 비운다 */
+.memo-text li:has(> div > p.memo-live:first-child) > label { visibility: hidden; }
+.memo-text li[data-checked] > div > p.memo-live:first-child { padding-right: 0; }
+.memo-text .memo-row { padding-bottom: 34px; }
+.memo-text p.memo-done { color: var(--text-2); }
+.memo-text .ProseMirror-trailingBreak { user-select: none; }
+.memo-paper[data-picking] { cursor: default; }
+.memo-paper[data-picking] .memo-text { user-select: none; }
+/* 손가락 화면(휴대폰 앱) — 글자와 누르는 자리를 키우고, 아래 막대는 화면 끝·글자판 바로 위에 띄운다 */
+.memo-paper[data-touch] { padding-right: 16px; padding-bottom: calc(110px + max(var(--phone-foot, 0px), env(safe-area-inset-bottom, 0px))); }
+.memo-paper[data-touch] .memo-text { font-size: 16px; min-height: 160px; }
+.memo-paper[data-touch] .memo-text .memo-row { padding-bottom: 42px; }
+.memo-paper[data-touch] .memo-text li[data-checked] > label { position: relative; }
+.memo-paper[data-touch] .memo-text li[data-checked] > label::after { content: ''; position: absolute; top: -2px; left: -2px; width: 36px; height: 36px; }
+.memo-paper[data-touch] .memo-text[contenteditable='false'] { cursor: default; }
+.memo-bar[data-touch] { height: 56px; width: calc(100% - 16px); max-width: 440px; bottom: max(calc(var(--phone-foot, 0px) + 2px), calc(env(safe-area-inset-bottom, 0px) + 12px)); padding: 0 8px 0 6px; }
+:root[data-keyboard] .memo-bar[data-touch] { bottom: 8px; }

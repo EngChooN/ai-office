@@ -9,8 +9,11 @@ export const HELPER_SHOW_MIN = 2
 const NESTED_AGENT_TOOLS = new Set(['Agent', 'Task'])
 export const isHelperBarredTool = (toolName: string, officePrefix: string) => toolName.startsWith(officePrefix) || NESTED_AGENT_TOOLS.has(toolName)
 
-/** 도우미 쓰기가 켜진 Claude 직원인가 (GPT 엔진에는 도우미가 없다) */
-export const isHelpersOn = (s: Pick<Staff, 'provider' | 'equipment'>) => s.provider === 'claude' && s.equipment.helpers === true
+/** 도우미 쓰기가 켜진 직원인가 (Claude는 Agent 도구, GPT(Codex)는 하위 에이전트 spawn_agent — 두 엔진 모두) */
+export const isHelpersOn = (s: Pick<Staff, 'provider' | 'equipment'>) => s.equipment.helpers === true
+
+/** 직원 지시문에 넣는 도우미 띄우기 도구 이름 */
+export const helperToolName = (provider: Staff['provider']) => (provider === 'codex' ? 'spawn_agent' : 'Agent')
 
 /** 엔진 작업 시작 이벤트 중 도우미만 — 셸 백그라운드·워크플로·안 보이는 관리 작업은 뺀다 */
 export const isHelperTask = (e: { task_type?: string; subagent_type?: string; ambient?: boolean; skip_transcript?: boolean }) =>
@@ -25,6 +28,18 @@ export function helperStarted(list: HelperRun[], run: { id: string; title: strin
 export function helperEnded(list: HelperRun[], id: string, at: number): HelperRun[] {
   if (!list.some((h) => h.id === id && h.endedAt === undefined)) return list
   return list.map((h) => (h.id === id ? { ...h, endedAt: at } : h))
+}
+
+/**
+ * Codex 하위 에이전트 활동(직원 대화의 subAgentActivity 항목, 실제 Codex 0.164로 확인) → 도우미 목록.
+ * 시작은 kind 'started', 끝은 'completed'·'interrupted'. id는 도우미 대화(agentThreadId), 이름은 agentPath 끝('/root/agent_a' → 'agent a')
+ */
+export function codexHelperActivity(list: HelperRun[], item: { kind?: unknown; agentThreadId?: unknown; agentPath?: unknown }, at: number): HelperRun[] {
+  const id = typeof item.agentThreadId === 'string' ? item.agentThreadId : ''
+  if (!id) return list
+  if (item.kind === 'started') return helperStarted(list, { id, title: (typeof item.agentPath === 'string' ? item.agentPath.split('/').pop() ?? '' : '').replace(/_/g, ' '), at })
+  if (item.kind === 'completed' || item.kind === 'interrupted') return helperEnded(list, id, at)
+  return list
 }
 
 /** 턴이 끝나면 끝난 도우미는 지운다 (아직 도는 백그라운드 도우미는 남긴다) */

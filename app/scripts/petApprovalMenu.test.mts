@@ -1,4 +1,4 @@
-// 바탕화면 비서 결재 카드 ⋯ 메뉴(③): 자동 승인 판단 공유·main 확인 창·일 멈추기 · ⌘K 결재 요약 · 펼침 창 다시 칠하기 · 레트로 — pnpm test
+// 바탕화면 비서 결재 카드 ⋯ 메뉴(③): 자동 승인 판단 공유·main 확인 창·일 멈추기 · ⌘K 결재 요약 · 펼침 창 다시 칠하기 — pnpm test
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
@@ -81,7 +81,7 @@ test('일 멈추기는 일하는 중(결재·인터넷 대기 포함)인 고용 
   for (const status of ['idle', 'offline', 'error'] as const) assert.equal(canPetStopWork(staffAt('hired', status), 's1'), false, status)
   assert.equal(canPetStopWork(staffAt('external', 'working'), 's1'), false)
   assert.equal(canPetStopWork(staffAt('hired', 'working'), 'nobody'), false)
-  const src = read('src/renderer/deskPet/PetPanel.tsx')
+  const src = read('src/renderer/deskPet/parts/ApprovalCard.tsx')
   assert.match(src, /canPetStopWork\(s\.staff, a\.staffId\)/)
   assert.match(src, /\.\.\.\(canStop\s*\?\s*\[\s*\{\s*key: "stop"/)
 })
@@ -95,12 +95,17 @@ test('펫 통로: 두 개만 열고, 펫 창이 보낸 것·글자 id만, 확인
   assert.match(preload, /ipcRenderer\.invoke\("pet:approveAlways", approvalId\)/)
   assert.match(preload, /ipcRenderer\.invoke\("pet:stopWork", staffId\)/)
   // 펼침 창 화면은 window.confirm을 쓰지 않는다
-  assert.doesNotMatch(read('src/renderer/deskPet/PetPanel.tsx'), /window\.confirm/)
+  for (const f of ['PetPanel.tsx', 'PetAskTab.tsx', 'PetWorkTab.tsx', 'PetApprovalTab.tsx', ...fs.readdirSync(new URL('../src/renderer/deskPet/parts', import.meta.url)).map((n) => `parts/${n}`)])
+    assert.doesNotMatch(read(`src/renderer/deskPet/${f}`), /window\.confirm/, f)
 })
 
-test('테마를 바꾸면 펼침 창 바탕도 다시 칠한다', () => {
-  assert.match(read('src/main/index.ts'), /function paintWindowChrome\(\) \{\n\s+pet\.repaint\(\)/)
-  assert.match(read('src/main/petWindow.ts'), /repaint\(\) \{\n\s+if \(this\.panel && !this\.panel\.isDestroyed\(\)\) this\.panel\.setBackgroundColor\(this\.deps\.background\(\)\)/)
+test('펼침 창: 맥·윈도우 11은 운영체제 유리 창 + 반투명 판, 그 밖은 투명 창 + 큰 판 모서리(--r-card) (테마 바꿀 때 창 바탕을 다시 칠할 일이 없다, 117절)', () => {
+  assert.match(read('src/main/petWindow.ts'), /const panel = new BrowserWindow\(\{[\s\S]*?\.\.\.\(glass \?\? \{ transparent: true \}\),\n\s+backgroundColor: '#00000000',/)
+  assert.doesNotMatch(read('src/main/index.ts'), /pet\.repaint\(\)/)
+  const panel = read('src/renderer/deskPet/PetPanel.tsx')
+  assert.match(panel, /pet\(\)\.hasGlass \? "pet-panel-glass" : "bg-\(--surface\) rounded-\(--r-card\)/)
+  // 투명도 줄이기면 유리 창 위 판도 불투명
+  assert.match(read('src/renderer/index.css'), /\.pet-panel-glass:where\(:root\[data-solid\] \*\) \{ background: var\(--surface\); \}/)
 })
 
 test('⌘K 결재 요약: 효과 문장이 있으면 카드 제목과 같은 문장, 없으면 도구: 원문', () => {
@@ -112,9 +117,4 @@ test('⌘K 결재 요약: 효과 문장이 있으면 카드 제목과 같은 문
   assert.match(text, /\[e1\] 김직원 · .*x\.ts.* \(Write\)/)
   assert.doesNotMatch(text, /\[e1\] 김직원 · Write: /)
   assert.match(text, /\[p1\] 김직원 · Read: a\.txt/)
-})
-
-test('레트로: 펼침 창 규칙도 [data-theme=retro] 아래에만', () => {
-  const css = read('src/renderer/theme-retro.css')
-  for (const sel of ['.pet-panel > header', '.pet-panel .pet-card', '.pet-panel .pet-bubble', '.pet-panel .pet-chip', '.pet-composer']) assert.ok(css.includes(`[data-theme='retro'] ${sel}`), sel)
 })

@@ -1,0 +1,221 @@
+{
+ "title": "2.0 새 기능 4가지 — 화면 시안",
+ "intro": "기능마다 안 2개입니다. 각 장면은 PC 1400(밝은·어두운)과 폰 390(밝은·어두운)으로 찍었습니다. 추천은 리더 의견이며 대표 미확인입니다. 화면 글은 쉬운 한국어 초안이고, 개발할 때 영어·일본어·중국어도 넣습니다.",
+ "features": [
+  {
+   "id": "f3",
+   "title": "고장 도우미",
+   "lead": "직원이 멈추면 숫자 오류 대신 원인(강제 종료·로그인 만료·반복 종료·공용 브라우저 대기 등)을 쉬운 말로 알려 주고 [다시 시작]·[연결 점검]·[다시 로그인] 같은 버튼으로 바로 고치게 합니다.",
+   "pick": "A안 추천 — 문제가 보이는 그 자리(업무 카드·직원 패널)에서 바로 고칠 수 있어 비개발자가 따로 찾아갈 곳이 없음. 여러 직원이 한꺼번에 멈춘 경우를 위해 B안의 모아 보기 창은 설정 > 문제 해결 페이지로 함께 두기를 제안",
+   "options": [
+    {
+     "name": "A안 그 자리 안내 띠(업무 카드 · 직원 패널 고장 카드)",
+     "summary": "업무 카드 맨 위에 빨간 안내 띠(원인 제목·쉬운 설명·버튼 3개·자세히 보기), 상태 꼬리표는 '멈춤'. 직원 패널은 탭 아래 고장 카드에서 [연결 점검]을 누르면 인터넷→프로그램→로그인→시험 실행→브라우저 순서로 ✓/✕가 차례로 채워지고 ✕ 줄에 바로 해결 버튼.",
+     "pros": "문제가 보이는 곳에서 바로 해결 · 화면 이동 없음 · 기존 카드·패널 구조 그대로",
+     "cons": "여러 직원이 동시에 멈추면 하나씩 열어 봐야 함 · 카드 안 공간을 차지해 원래 내용이 아래로 밀림",
+     "scenes": [
+      {
+       "label": "업무 카드 안내 띠 (강제로 꺼짐 · 이슈 #22 유형)",
+       "pc_light": "f3a_scene1_pc_light.png",
+       "pc_dark": "f3a_scene1_pc_dark.png",
+       "ph_light": "f3a_scene1_ph_light.png",
+       "ph_dark": "f3a_scene1_ph_dark.png"
+      },
+      {
+       "label": "직원 패널 고장 카드 · 연결 점검 결과 (로그인 풀림 → [다시 로그인])",
+       "pc_light": "f3a_scene2_pc_light.png",
+       "pc_dark": "f3a_scene2_pc_dark.png",
+       "ph_light": "f3a_scene2_ph_light.png",
+       "ph_dark": "f3a_scene2_ph_dark.png"
+      }
+     ]
+    },
+    {
+     "name": "B안 따로 뜨는 '고장 도우미' 창",
+     "summary": "알림이나 빨간 점을 누르면 고장 도우미 창이 뜸. 왼쪽(폰은 위 칩)에 멈춘 직원 모두, 오른쪽에 원인·점검 결과·버튼. 같은 문제가 반복되면 [문제 알리기(자료 첨부)]를 맨 앞 버튼으로 올리고, 자세히 보기에 종료 번호·마지막 기록(이메일·이름 가림)을 펼침.",
+     "pros": "멈춘 직원을 한 번에 모아 봄 · 점검 결과를 넓게 보여 줌 · 공용 브라우저 잡은 직원과 기다리는 직원 관계를 한 화면에 설명",
+     "cons": "창을 따로 열어야 해서 한 단계 더 · 업무 카드에서 원래 하던 일 맥락이 가려짐",
+     "scenes": [
+      {
+       "label": "시작 직후 계속 꺼짐 (이슈 #23 유형 · 반복 → 문제 알리기 우선)",
+       "pc_light": "f3b_scene1_pc_light.png",
+       "pc_dark": "f3b_scene1_pc_dark.png",
+       "ph_light": "f3b_scene1_ph_light.png",
+       "ph_dark": "f3b_scene1_ph_dark.png"
+      },
+      {
+       "label": "공용 브라우저 기다림 (이슈 #22 유형 · 쉬는 직원에게서 풀기)",
+       "pc_light": "f3b_scene2_pc_light.png",
+       "pc_dark": "f3b_scene2_pc_dark.png",
+       "ph_light": "f3b_scene2_ph_light.png",
+       "ph_dark": "f3b_scene2_ph_dark.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f2",
+   "title": "직원 능력 추가",
+   "lead": "링크·압축 파일·폴더로 업무 방법을 가져오되 설치 전에 '무엇을 하는지·위험 신호'를 쉬운 말로 보여 주고 승인을 받으며, 노션·깃허브·Linear 같은 서비스는 로그인만으로 연결합니다.",
+   "pick": "A안 추천 — 기획서 §2.2(매뉴얼실·직원 패널 어디서 눌러도 같은 창)와 맞고, 승인 전엔 창 밖에 아무것도 안 생겨 '설치 전 확인' 흐름이 가장 분명함",
+   "options": [
+    {
+     "name": "A안 한 창 2탭(업무 방법 가져오기 / 서비스 연결)",
+     "summary": "[능력 추가]를 누르면 유리 창(폰은 아래 긴 시트)이 뜨고 위 탭으로 두 일을 나눔. 가져오기는 '1 가져오기 › 2 살펴보고 설치' 두 단계, 2단계에서 조심할 점(위험·주의를 색+글 꼬리표+모양 아이콘으로)을 보여 주고 위험이 있으면 체크해야 [설치]가 켜짐. 서비스는 카드 격자에 연결됨/다시 로그인/연결 안 됨/준비 중 상태.",
+     "pros": "어디서 들어와도 같은 창이라 배우기 쉬움 · 승인 전 상태가 창 안에만 있어 안전 · 서비스 상태가 카드로 한눈에 보임",
+     "cons": "설치한 뒤 관리(끄기·지우기)는 매뉴얼실로 따로 가야 함 · 폰에선 승인 화면이 길어 '누가 쓰나' 설정이 스크롤 아래로 내려감",
+     "scenes": [
+      {
+       "label": "가져오기 승인 화면 (위험 1·주의 2 → 체크 전이라 [설치] 꺼짐)",
+       "pc_light": "f2a_scene1_pc_light.png",
+       "pc_dark": "f2a_scene1_pc_dark.png",
+       "ph_light": "f2a_scene1_ph_light.png",
+       "ph_dark": "f2a_scene1_ph_dark.png"
+      },
+      {
+       "label": "서비스 연결 목록 (노션 연결됨 · 깃허브 다시 로그인 · Linear 연결 안 됨 · 나머지 준비 중)",
+       "pc_light": "f2a_scene2_pc_light.png",
+       "pc_dark": "f2a_scene2_pc_dark.png",
+       "ph_light": "f2a_scene2_ph_light.png",
+       "ph_dark": "f2a_scene2_ph_dark.png"
+      }
+     ]
+    },
+    {
+     "name": "B안 매뉴얼실 안 '능력' 칸(목록 + 자세히)",
+     "summary": "매뉴얼실에 '능력' 탭을 두고 왼쪽 목록에 살펴보는 중·가져온 업무 방법·연결한 서비스를 함께 둠. 고르면 오른쪽(폰은 밀려 들어온 전체 화면)에 자세히. 승인은 '살펴본 6가지' 신호등 표(위험·주의·괜찮아요 모두 표시)와 맨 위 한 줄 판정. 서비스는 상태별 묶음 목록 + 노션 자세히(허락한 것 읽기/쓰기, 고치기 전에 항상 물어보기).",
+     "pros": "가져온 뒤 관리·끄기·다시 로그인까지 한곳에서 · 괜찮은 항목도 보여 줘 '무엇을 검사했는지' 믿음이 감 · 서비스 권한·묻기 설정까지 보임",
+     "cons": "매뉴얼실 화면 구조가 바뀜(탭·칸 추가) · 직원 패널에서 들어올 때 화면 이동이 생김 · 화면 정보량이 많음",
+     "scenes": [
+      {
+       "label": "가져오기 승인 화면 (살펴본 6가지 신호등 · 체크 후 [설치] 켜짐)",
+       "pc_light": "f2b_scene1_pc_light.png",
+       "pc_dark": "f2b_scene1_pc_dark.png",
+       "ph_light": "f2b_scene1_ph_light.png",
+       "ph_dark": "f2b_scene1_ph_dark.png"
+      },
+      {
+       "label": "서비스 연결 목록 (상태별 묶음 · PC는 노션 자세히)",
+       "pc_light": "f2b_scene2_pc_light.png",
+       "pc_dark": "f2b_scene2_pc_dark.png",
+       "ph_light": "f2b_scene2_ph_light.png",
+       "ph_dark": "f2b_scene2_ph_dark.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f4",
+   "title": "워드·엑셀·PPT로 받기",
+   "lead": "직원이 만든 워드·엑셀·PPT 파일을 업무 결과에 붙여 주고, 앱 안에서 간단히 미리 본 뒤 열기·내려받기 해요.",
+   "pick": "A안 추천 — 업무 카드 안에서 바로 보이고 열기·내려받기가 한 줄에 있어 '어디 있지?'가 없어요. B안 갤러리 썸네일은 결과물 화면에 함께 넣으면 좋아요.",
+   "options": [
+    {
+     "name": "A안 업무 카드 파일 줄 + 미리보기 창",
+     "summary": "끝난 업무 카드에 '문서 3개를 만들었어요'와 파일 줄(아이콘·이름·크기 + 미리보기·열기·내려받기). 미리보기는 가운데 큰 창이고 위 꼬리표로 파일 사이를 오가요. 엑셀은 첫 시트 표, 워드는 앞쪽 글.",
+     "pros": "업무와 결과 파일이 한곳에 있어 찾기 쉬움. 버튼 3개가 늘 보여 다음 할 일이 분명함. 기존 업무 카드·결과 보기에 줄만 더하면 돼 개발이 작음.",
+     "cons": "파일 모양을 미리 보려면 한 번 눌러야 함. 문서가 많은 업무는 줄이 길어짐.",
+     "scenes": [
+      {
+       "label": "업무 결과에 붙은 문서 파일 줄",
+       "pc_light": "f4a_scene1_pc_light.png",
+       "pc_dark": "f4a_scene1_pc_dark.png",
+       "ph_light": "f4a_scene1_ph_light.png",
+       "ph_dark": "f4a_scene1_ph_dark.png"
+      },
+      {
+       "label": "앱 안 미리보기 — 엑셀 표",
+       "pc_light": "f4a_scene2_pc_light.png",
+       "pc_dark": "f4a_scene2_pc_dark.png",
+       "ph_light": "f4a_scene2_ph_light.png",
+       "ph_dark": "f4a_scene2_ph_dark.png"
+      },
+      {
+       "label": "앱 안 미리보기 — 워드 글",
+       "pc_light": "f4a_scene3_pc_light.png",
+       "pc_dark": "f4a_scene3_pc_dark.png",
+       "ph_light": "f4a_scene3_ph_light.png",
+       "ph_dark": "f4a_scene3_ph_dark.png"
+      }
+     ]
+    },
+    {
+     "name": "B안 갤러리 썸네일 + 전체 화면 보기",
+     "summary": "보고·결과물 화면에 문서마다 첫 쪽 그림 카드(종류 꼬리표 워드·엑셀·PPT)와 종류 필터. 카드에 올리면 미리보기·열기·내려받기. 누르면 전체 화면 보기(PPT는 왼쪽 슬라이드 줄 + 큰 슬라이드 + 글, 폰은 슬라이드 + 제목·글 목록).",
+     "pros": "안을 열지 않아도 어떤 문서인지 그림으로 알아봄. 여러 업무의 문서를 한눈에 모아 봄. 발표 자료처럼 그림이 중요한 파일에 좋음.",
+     "cons": "썸네일을 만들려면 파일마다 미리 변환해야 해 개발·저장이 큼. 업무 카드 쪽에서는 따로 파일 줄이 필요함. 썸네일 글자가 작아 내용은 못 읽음.",
+     "scenes": [
+      {
+       "label": "결과물 갤러리 — 문서 썸네일 카드",
+       "pc_light": "f4b_scene1_pc_light.png",
+       "pc_dark": "f4b_scene1_pc_dark.png",
+       "ph_light": "f4b_scene1_ph_light.png",
+       "ph_dark": "f4b_scene1_ph_dark.png"
+      },
+      {
+       "label": "전체 화면 미리보기 — PPT 슬라이드",
+       "pc_light": "f4b_scene2_pc_light.png",
+       "pc_dark": "f4b_scene2_pc_dark.png",
+       "ph_light": "f4b_scene2_ph_light.png",
+       "ph_dark": "f4b_scene2_ph_dark.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f1",
+   "title": "업무 예시 모음",
+   "lead": "\"뭘 시켜야 할지 모르겠다\"는 첫 사용자를 위해, 예시 카드를 고르고 빈칸만 채우면 직원에게 바로 맡겨요.",
+   "pick": "A안 추천 — 처음 쓰는 사람에게 칸마다 질문이 따로 있는 쪽이 덜 헷갈리고, 지시문도 펼쳐서 확인할 수 있어요.",
+   "options": [
+    {
+     "name": "A안 카드 격자 + 질문 칸 채우기",
+     "summary": "전체 보기는 직무 탭 + 카드 3열(폰 2열) 격자. 카드를 누르면 질문별 입력칸이 있는 창이 열리고, 맡길 직원·받을 파일 형식을 고른 뒤 [맡기기]. 직원에게 갈 지시문은 펼쳐서 보고 고칠 수 있어요.",
+     "pros": "칸마다 질문이 따로 있어 무엇을 채울지 분명함. 빈 칸 오류(여기를 채워 주세요)를 칸 바로 아래에 보여 주기 쉬움. 카드가 커서 폰에서도 고르기 쉬움.",
+     "cons": "카드를 고른 뒤 창이 한 번 더 열려 단계가 하나 많음. 완성될 지시문은 [내용 보기]를 눌러야 보임.",
+     "scenes": [
+      {
+       "label": "전체 보기 — 직무 탭 + 카드 격자",
+       "pc_light": "f1a_scene1_pc_light.png",
+       "pc_dark": "f1a_scene1_pc_dark.png",
+       "ph_light": "f1a_scene1_ph_light.png",
+       "ph_dark": "f1a_scene1_ph_dark.png"
+      },
+      {
+       "label": "빈칸 채우기 창 (폰은 필수 칸 비었을 때)",
+       "pc_light": "f1a_scene2_pc_light.png",
+       "pc_dark": "f1a_scene2_pc_dark.png",
+       "ph_light": "f1a_scene2_ph_light.png",
+       "ph_dark": "f1a_scene2_ph_dark.png"
+      }
+     ]
+    },
+    {
+     "name": "B안 목록 + 문장 속 빈칸",
+     "summary": "PC는 한 창 왼쪽에 검색·필터·목록, 오른쪽에 완성될 문장을 그대로 보여 주고 그 안의 파란·점선 칸만 채워요. 새 업무 창에도 '이런 일 시켜 보세요' 칩 줄을 넣어, 칩을 누르면 입력칸에 빈칸 있는 문장이 들어가요.",
+     "pros": "직원에게 갈 말이 처음부터 그대로 보여 결과를 예상하기 쉬움. 고르기와 채우기가 한 화면(PC)이라 빠름. 새 업무 창과 자연스럽게 이어짐.",
+     "cons": "문장 속 칸은 긴 값(파일·여러 줄)을 넣기 불편. 칸이 3개를 넘으면 문장이 길어져 폰에서 읽기 어려움. 칸 누르기 동작을 새로 만들어야 함.",
+     "scenes": [
+      {
+       "label": "목록에서 고르고 문장 속 빈칸 채우기",
+       "pc_light": "f1b_scene1_pc_light.png",
+       "pc_dark": "f1b_scene1_pc_dark.png",
+       "ph_light": "f1b_scene1_ph_light.png",
+       "ph_dark": "f1b_scene1_ph_dark.png"
+      },
+      {
+       "label": "새 업무 창 안 예시 칩 줄",
+       "pc_light": "f1b_scene2_pc_light.png",
+       "pc_dark": "f1b_scene2_pc_dark.png",
+       "ph_light": "f1b_scene2_ph_light.png",
+       "ph_dark": "f1b_scene2_ph_dark.png"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

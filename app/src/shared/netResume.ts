@@ -62,6 +62,37 @@ export class NetParking<O, Q> {
     return [...this.parked.values()].flatMap((p) => p.origins)
   }
 
+  /** 보관한 것을 꺼내지 않고 본다 (지운·멈춘 일이 섞였는지 볼 때) */
+  peek(staffId: string): Readonly<NetParked<O, Q>> | null {
+    return this.parked.get(staffId) ?? null
+  }
+
+  /** 보관한 차례 대기 카드 중 조건에 맞는 것만 뺀다 (뺀 게 있으면 true) */
+  dropQueued(staffId: string, isDropped: (q: Q) => boolean) {
+    const p = this.parked.get(staffId)
+    if (!p) return false
+    const kept = p.queued.filter((q) => !isDropped(q))
+    if (kept.length === p.queued.length) return false
+    p.queued = kept
+    return true
+  }
+
+  /** 보관한 받은 일 중 조건에 맞는 것을 빼고 돌려준다 (대표가 보낸 말 취소) */
+  dropOrigins(staffId: string, isDropped: (o: O) => boolean): O[] {
+    const p = this.parked.get(staffId)
+    const dropped = p?.origins.filter(isDropped) ?? []
+    if (p && dropped.length) p.origins = p.origins.filter((o) => !dropped.includes(o))
+    return dropped
+  }
+
+  /** 보관한 차례 대기 카드 줄을 바꾼다 (보관 중에 취합이 줄 설 때). 보관 중이 아니면 false */
+  updateQueued(staffId: string, f: (queued: Q[]) => Q[]) {
+    const p = this.parked.get(staffId)
+    if (!p) return false
+    p.queued = f(p.queued)
+    return true
+  }
+
   /** 연결이 돌아와 이어 간다: 보관한 것을 꺼내고 횟수를 1 올린다 */
   resume(staffId: string) {
     const p = this.parked.get(staffId)

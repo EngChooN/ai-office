@@ -57,6 +57,25 @@ export function shouldNudgeLead(s: LeadTurnState): boolean {
   return hasPromise(s.summary)
 }
 
+export interface QuietCheckState {
+  /** 이번 턴이 완료 보고 뒤에 보낸 자동 점검 지시로 시작됐는지 */
+  isQuietCheck: boolean
+  /** 그 턴에 리드가 맡기기·도움 요청·업무 카드·기획안 같은 일을 했는지 */
+  hasActed: boolean
+  /** 턴이 끝날 때 맡긴 일이 진행 중이거나 승인 대기 기획안이 있는지 */
+  hasOpenWork: boolean
+  /** 이 턴에 답할 지시가 자동 점검 지시뿐인지 (대표 메시지·팀원 보고가 함께 처리됐으면 답을 올린다) */
+  isCheckOnly: boolean
+}
+
+/**
+ * 완료 보고 뒤 자동 점검 턴의 답을 대화방에 올리지 않을지 — 할 일이 없어 "남은 일은 없습니다"만 답했으면
+ * 완료 보고 뒤에 말이 또 붙어 헷갈리니 조용히 끝낸다. 실제로 일을 맡겼으면 지금처럼 답을 올린다
+ */
+export function shouldSilenceCheckReply(s: QuietCheckState): boolean {
+  return s.isQuietCheck && s.isCheckOnly && !s.hasActed && !s.hasOpenWork
+}
+
 export interface BackgroundTurnState {
   /** 이번 턴이 자동 점검 지시로 시작됐는지 — 그렇다면 다시 점검하지 않는다 */
   isAutoCheckTurn: boolean

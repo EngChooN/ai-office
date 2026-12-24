@@ -132,7 +132,7 @@ test("리더 아닌 진행자도 '다시 기획'으로 돌려받은 회의 기�
   assert.equal(task(ref).plan?.status, 'revise')
   await settle()
 
-  const reply = await callTool(a, 'propose_plan', {
+  const reply = await callTool(a, 'propose_plan', { summary: '요약', why: '까닭',
     spec: '고친 기획',
     subtasks: [
       { title: '문서 초안', detail: '…', assignee: '나직원' },
@@ -146,7 +146,7 @@ test("리더 아닌 진행자도 '다시 기획'으로 돌려받은 회의 기�
     ['나직원', '가직원'],
   )
   // 다시 올린 뒤(돌려받은 기획안이 없으면) 리더가 아닌 직원은 기획안을 올리지 못한다
-  const again = await callTool(a, 'propose_plan', { spec: '또', subtasks: [{ title: 'x', detail: '…', assignee: '나직원' }] })
+  const again = await callTool(a, 'propose_plan', { summary: '요약', why: '까닭', spec: '또', subtasks: [{ title: 'x', detail: '…', assignee: '나직원' }] })
   assert.equal(again, t('staff.tool.plan.useHelp'))
   assert.ok(task(ref).plan?.spec.includes('고친 기획') && !task(ref).plan?.spec.includes('또'))
 })

@@ -53,6 +53,16 @@ test('default 모델·Codex는 모델 낮추기를 숨기고 기억만 본다', 
   assert.equal(saverFor(staff('a', { provider: 'codex', model: 'default', memory: 'long' }))?.action.kind, 'memory')
 })
 
+test('GPT 직원은 모델 대신 생각 깊이를 한 단계: 가장 깊게·매우 높게 → 깊게, 깊게 → 보통 (기억보다 먼저, Claude 직원은 그대로)', () => {
+  const codex = (patch: Partial<S>) => staff('a', { provider: 'codex', model: 'default', ...patch })
+  assert.deepEqual(saverFor(codex({ effort: 'max' })), { reason: 'effort', action: { kind: 'effort', from: 'max', to: 'high' } })
+  assert.deepEqual(saverFor(codex({ effort: 'xhigh' }))?.action, { kind: 'effort', from: 'xhigh', to: 'high' })
+  assert.deepEqual(saverFor(codex({ effort: 'high', memory: 'full' }))?.action, { kind: 'effort', from: 'high', to: 'default' })
+  assert.equal(saverFor(codex({ effort: 'medium', memory: 'full' }))?.action.kind, 'memory', '보통 이하는 생각 깊이를 건드리지 않는다')
+  assert.equal(saverFor(codex({ effort: 'low' })), null)
+  assert.equal(saverFor(staff('a', { model: 'sonnet', effort: 'max' })), null, 'Claude 직원은 생각 깊이를 건드리지 않는다')
+})
+
 test('이미 Haiku·Sonnet이고 기억이 보통·짧게면 숨김', () => {
   assert.equal(saverFor(staff('a', { model: 'haiku' })), null)
   assert.equal(saverFor(staff('a', { model: 'sonnet', memory: 'normal' })), null)
@@ -69,7 +79,7 @@ test('빈 데이터·비서·퇴사자·외부·0토큰은 빠진다', () => {
 
 test('토큰 절약 모드 기본값: 켜면 Haiku + 짧게, Codex는 기억만, 끄면 없음', () => {
   assert.deepEqual(hireDefaults(true, 'claude'), { model: 'haiku', memory: 'short' })
-  assert.deepEqual(hireDefaults(true, 'codex'), { memory: 'short' })
+  assert.deepEqual(hireDefaults(true, 'codex'), { memory: 'short', effort: 'low' }, 'GPT는 모델 대신 생각 깊이를 한 단계 낮게')
   assert.deepEqual(hireDefaults(false, 'claude'), {})
   assert.deepEqual(hireDefaults(undefined, 'codex'), {})
 })

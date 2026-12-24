@@ -1,20 +1,28 @@
-import { dialog, shell } from 'electron'
-import type { AutoApprovePlan } from '../shared/autoApprove'
+import { app, BrowserWindow, dialog, shell } from 'electron'
+import { copyFile, readFile, stat, writeFile } from 'node:fs/promises'
+import { LAYOUT_FILE_MAX } from './officeLayout'
+import type { LayoutPreview, LayoutSaveResult } from '../shared/officeLayoutTypes'
+import path from 'node:path'
+import { safeFileName } from '../shared/chatLogExport'
 import type { DeleteTasksCond } from '../shared/boardCleanup'
 import type { DemoReaction } from '../shared/gallery'
 import type { KnowledgeInput } from '../shared/knowledge'
+import type { MemoAssignInput, MemoClaimInput, MemoDeviceRef, MemoSaveInput, MemoSendEditInput } from '../shared/memo'
 import type { Zone } from '../shared/economy'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
+import type { RoomMediaKind } from '../shared/roomMedia'
 import type { TutorialInput, TutorialScenario } from '../shared/tutorial'
 import { HOOK_PORT, type Attachment, type MeetingOutcomeChoice, type RemoteMode } from '../shared/types'
 import { listAgentTemplates } from './agents'
 import { findById, saveUploads } from './attachments'
-import { openFound } from './fileScope'
+import { openFound, openKnowledgeDoc } from './fileScope'
 import { artifactList, artifactOpen, artifactOpenExternal, artifactReveal, artifactVersionList } from './artifacts'
 import { askHookInstalled, hooksInstalled, setAskHookInstalled, setHooksInstalled } from './external'
+import { openTailscaleApp } from './remote/lan.ts'
 import type { Office } from './office'
 import type { RemoteService } from './remote/service.ts'
+import type { ViewAsk } from './remote/viewAsk.ts'
 import type { PairKind } from '../shared/peerProtocol'
 import { whenLocalMcpReady } from './mcp/localMcp'
 import { InvalidArgsError } from '../shared/errors'
@@ -24,13 +32,30 @@ import type { PeerManager } from './peer/peerManager'
 import type { Secretary } from './secretary'
 import { claudeStatus, openClaudeLogin, openCodexLogin, providerStatus } from './setup'
 import { hireMarket } from './staffPack'
+import * as feature from './featureApi'
+import { listServices as serviceList, connectService as serviceConnect, checkService as serviceCheck, disconnectService as serviceDisconnect } from './serviceConnect'
 
 // OfficeApi 메서드 하나 = 처리 함수 하나. PC 화면(IPC)과 휴대폰(원격 v2 /v2/call)이 이 표를 함께 쓴다 — 같은 코드 경로
 // 키는 OfficeMethod와 정확히 같아야 한다 (빠지거나 남으면 tsc 오류)
 
+/** 대화 기록을 저장 창으로 고른 곳에 글 파일(.md)로 쓴다 — 저장한 경로, 취소면 null. PC 전용 (원격 v2는 P로 막는다) */
+async function saveLogFile(log: { title: string; text: string } | null): Promise<string | null> {
+  if (!log) throw new InvalidArgsError(t('chatLog.notFound'))
+  const options = {
+    title: t('chatLog.saveTitle'),
+    defaultPath: path.join(app.getPath('documents'), `${safeFileName(t('chatLog.title', { name: log.title }))}.md`),
+    filters: [{ name: t('chatLog.filter'), extensions: ['md', 'txt'] }],
+  }
+  const win = BrowserWindow.getFocusedWindow()
+  const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+  if (r.canceled || !r.filePath) return null
+  await writeFile(r.filePath, log.text, 'utf8')
+  return r.filePath
+}
+
 export type OfficeHandlers = { [K in OfficeMethod]: (...args: never[]) => unknown }
 
-export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager): OfficeHandlers {
+export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager, viewAsk: Pick<ViewAsk, 'hold' | 'isBoxOpen'>): OfficeHandlers {
   // 연결·짝짓기 실패는 화면 언어의 쉬운 문장으로 알린다 (원인 코드는 문구 키로 옮긴다)
   const peerCall = async <T>(run: () => T | Promise<T>): Promise<T> => {
     try {
@@ -48,6 +73,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     remoteStatus: () => remoteApi().status(),
     setRemoteEnabled: (isEnabled: boolean, port?: number) => (isEnabled ? remoteApi().enable(port) : remoteApi().disable()),
     regenerateRemoteQr: () => remoteApi().regenerate(),
+    revokeRemotePhone: (phoneId: string) => remoteApi().revokePhoneSlot(phoneId),
     remoteQr: () => remoteApi().qr(),
     setRemoteHost: (host: string) => remoteApi().setHost(host),
     setRemoteLanOnly: (isLanOnly: boolean) => remoteApi().setLanOnly(isLanOnly),
@@ -55,14 +81,19 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     setRemoteMode: (mode: RemoteMode) => remoteApi().setMode(mode),
     refreshRemoteTailscale: () => remoteApi().refreshTailscale(),
     dismissRemoteTsNotice: () => remoteApi().dismissTsNotice(),
+    openTailscaleApp: () => openTailscaleApp(),
+    remoteAutoFixPort: () => remoteApi().autoFixPort(),
+    remoteDecideDevice: (id: string, isApproved: boolean) => remoteApi().decideDevice(id, isApproved),
     peerPairStart: async (kind?: PairKind) => {
       const v = await remoteApi().openPairing(kind === 'phone' ? 'phone' : kind === 'view' ? 'view' : 'peer')
       if (!v) throw new InvalidArgsError(t('peer.error.pair_off'))
       return v
     },
     peerPairClose: () => remoteApi().closePairing(),
-    peerSlots: () => remoteApi().peerSlots(),
+    peerSlots: () => remoteApi().peerSlots().map((s) => ({ ...s, isAskedInBox: viewAsk.isBoxOpen(s.id) })),
     peerRevokeSlot: (slotId: string) => void remoteApi().revokePeerSlot(slotId),
+    peerHoldViewAsk: (isHeld: boolean) => viewAsk.hold(isHeld === true),
+    peerDecideView: (slotId: string, isAllowed: boolean) => remoteApi().decidePeerView(slotId, isAllowed),
     peerPairConnect: (host: string, port: number, code: string) => peerCall(() => peerApi().pairConnect(host, port, code)),
     peerList: () => peerApi().list(),
     peerUnpair: (peerId: string) => peerCall(() => peerApi().unpair(peerId)),
@@ -71,23 +102,40 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     hireMarket: (id: string, provider?: unknown) => hireMarket(office, id, provider ?? undefined),
     fire: (id: string) => office.fire(id),
     updateStaff: (id: string, patch: Parameters<Office['updateStaff']>[1]) => office.updateStaff(id, patch),
-    instruct: async (id: string, text: string, attachments?: Parameters<Office['instruct']>[3], opts?: { isAutonomous?: boolean }) => {
+    // opts.replyTo: 직원 패널 답장 — 원래 기록 id (옛 휴대폰 앱처럼 값이 없으면 지금과 똑같이 보낸다)
+    instruct: async (id: string, text: string, attachments?: Parameters<Office['instruct']>[3], opts?: { isAutonomous?: boolean; replyTo?: number }) => {
       await needMcp()
-      return opts?.isAutonomous ? office.instructAutonomous(id, text, attachments ?? []) : office.instructFromPanel(id, text, attachments ?? [])
+      const reply = office.replyFor(id, opts?.replyTo)
+      return opts?.isAutonomous ? office.instructAutonomous(id, text, attachments ?? [], reply) : office.instructFromPanel(id, text, attachments ?? [], undefined, undefined, reply)
     },
     saveAttachments: (files: Parameters<typeof saveUploads>[0]) => saveUploads(files),
     openAttachment: async (id: string) => {
       const file = findById(id)
-      if (file) await shell.openPath(file)
+      if (!file) return
+      // PC에 열 앱이 없는 안드로이드 설치 파일(apk)은 저장 창으로 내려받는다
+      if (path.extname(file).toLowerCase() === '.apk') {
+        const win = BrowserWindow.getFocusedWindow()
+        const options = { defaultPath: path.join(app.getPath('downloads'), path.basename(file).slice(`${id}__`.length)) }
+        const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+        if (!r.canceled && r.filePath) await copyFile(file, r.filePath)
+        return
+      }
+      await shell.openPath(file)
     },
     openFoundFile: (id: string, how: 'open' | 'reveal') => openFound(office.snapshot(), String(id), how === 'reveal' ? 'reveal' : 'open'),
+    openKnowledgeDoc: async (id: string) => {
+      const doc = office.knowledgeList().find((e) => e.id === String(id))?.docPath
+      if (!doc) throw new Error('연결 문서가 없는 지식이에요.')
+      await openKnowledgeDoc(doc)
+    },
     artifactList: () => artifactList(),
     artifactVersions: (id: string) => artifactVersionList(String(id)),
     artifactOpen: (id: string, version?: number) => artifactOpen(String(id), typeof version === 'number' ? version : undefined),
     artifactOpenExternal: (id: string, version?: number) => artifactOpenExternal(String(id), typeof version === 'number' ? version : undefined),
     artifactReveal: async (id: string, version?: number) => artifactReveal(String(id), typeof version === 'number' ? version : undefined),
-    interrupt: (id: string, text?: string, attachments?: Attachment[]) => office.interrupt(id, text, attachments),
+    interrupt: (id: string, text?: string, attachments?: Attachment[], opts?: { replyTo?: number }) => office.interrupt(id, text, attachments, undefined, office.replyFor(id, opts?.replyTo)),
     waitingAction: (id: string, messageId: string, action: string) => office.waitingAction(id, messageId, action === 'now' ? 'now' : 'cancel'),
+    cancelSent: (id: string, ref: Parameters<Office['cancelSent']>[1]) => office.cancelSent(id, ref),
     resumeInTerminal: (id: string) => office.resumeInTerminal(id),
     changeEngine: (id: string, provider: Parameters<Office['changeEngine']>[1]) => office.changeEngine(id, provider),
     startQuickChat: (input: Parameters<Office['startQuickChat']>[0]) => office.startQuickChat(input),
@@ -95,6 +143,31 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     deleteQuickChat: (id: string) => office.deleteQuickChat(id),
     quickChatStats: () => office.quickChatStats(),
     decide: (approvalId: string, allow: boolean) => office.decide(approvalId, allow),
+    requestRevision: (approvalId: string, reason: string) => office.requestRevision(String(approvalId ?? ''), String(reason ?? '')),
+    ackScheduleResults: (runIds: string[]) => office.ackScheduleResults(runIds),
+    refineInstruction: (text: string, purpose?: string) => office.refineInstruction(String(text ?? ''), purpose === 'memo' || purpose === 'chat' ? purpose : 'task'),
+    layoutSave: async (): Promise<LayoutSaveResult> => {
+      const { file, itemCount } = office.layoutExport()
+      const options = { title: '사무실 배치 저장', defaultPath: path.join(app.getPath('documents'), `사무실-배치-${new Date().toISOString().slice(0, 10)}.json`), filters: [{ name: '사무실 배치', extensions: ['json'] }] }
+      const win = BrowserWindow.getFocusedWindow()
+      const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+      if (r.canceled || !r.filePath) return { ok: false, path: null, itemCount }
+      await writeFile(r.filePath, JSON.stringify(file, null, 2), 'utf8')
+      return { ok: true, path: r.filePath, itemCount }
+    },
+    layoutPreview: async (): Promise<LayoutPreview | null> => {
+      const options = { title: '사무실 배치 불러오기', properties: ['openFile' as const], filters: [{ name: '사무실 배치', extensions: ['json'] }] }
+      const win = BrowserWindow.getFocusedWindow()
+      const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+      if (r.canceled || !r.filePaths[0]) return null
+      const file = r.filePaths[0]
+      const info = await stat(file)
+      if (info.size > LAYOUT_FILE_MAX) throw new InvalidArgsError('사무실 배치 파일이 아니에요. 이 앱에서 저장한 배치 파일을 골라 주세요.')
+      return office.layoutPreview(await readFile(file, 'utf8'), path.basename(file))
+    },
+    layoutApply: (previewId: string) => office.layoutApply(String(previewId ?? '')),
+    layoutUndoInfo: () => office.layoutUndoInfo(),
+    layoutUndo: () => office.layoutUndo(),
     getRecord: (id: string) => office.getRecord(id),
     getRecordBefore: (id: string, beforeId: number, limit?: number) => office.getRecordBefore(id, beforeId, limit),
     listAgentTemplates: (cwd: string) => listAgentTemplates(cwd),
@@ -132,12 +205,19 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     endMeeting: (meetingId: string, mode: 'wrapup' | 'discard') => office.endMeeting(meetingId, mode),
     resolveMeetingOutcome: (meetingId: string, choice: MeetingOutcomeChoice) => office.resolveMeetingOutcome(meetingId, choice),
     stopTask: (taskId: string) => office.stopTask(taskId),
+    reworkTask: (taskId: string, feedback: string) => office.reworkTask(String(taskId ?? ''), String(feedback ?? '')),
+    moveTaskRequest: (chatId: number, target: string, kind?: 'add' | 'change') => office.moveTaskRequest(Number(chatId), String(target ?? ''), kind),
     resumePlan: (taskId: string) => office.resumePlan(taskId),
+    prioritizePlan: (taskId: string, isFirst: boolean) => office.prioritizePlan(String(taskId ?? ''), Boolean(isFirst)),
+    quitPlan: (taskId: string) => office.quitPlan(taskId),
+    quitTask: (taskId: string) => office.quitTask(taskId),
+    quitTasks: (taskIds: string[]) => office.quitTasks(taskIds),
+    reopenQuitTasks: (taskIds: string[]) => office.reopenQuitTasks(taskIds),
     reviewPlan: (taskId: string, isApproved: boolean, feedback: string) => office.reviewPlan(taskId, isApproved, feedback),
     answerQuestion: (approvalId: string, answers: Record<string, string>) => office.answerQuestion(approvalId, answers),
     autoApproveStatus: () => office.autoApproveStatus(),
-    setAutoApprove: (plan: AutoApprovePlan) => office.setAutoApprove(plan),
     setAutoFull: (isFull: boolean) => office.setAutoFull(Boolean(isFull)),
+    stopAllWork: () => office.stopAllWork(),
     autoApproveLog: () => office.autoApproveLog(),
     approveAlways: (approvalId: string) => office.approveAlways(approvalId),
     approvalRules: () => office.approvalRules(),
@@ -147,7 +227,19 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     deleteKnowledge: (id: string) => office.deleteKnowledge(id),
     galleryList: () => office.galleryList(),
     deleteGalleryEntry: (id: string) => office.deleteGalleryEntry(id),
+    memoList: () => office.memoList(),
+    memoGet: (id: string) => office.memoGet(String(id ?? '')),
+    memoSave: (input: MemoSaveInput) => office.memoSave(input),
+    memoDelete: (id: string) => office.memoDelete(String(id ?? '')),
+    memoRestore: (id: string) => office.memoRestore(String(id ?? '')),
+    memoPurge: (id: string) => office.memoPurge(String(id ?? '')),
+    memoClaim: (input: MemoClaimInput) => office.memoClaim(input),
+    memoRelease: (noteId: string, device: MemoDeviceRef) => office.memoRelease(String(noteId ?? ''), device),
+    memoAssign: (input: MemoAssignInput) => office.memoAssign(input),
+    memoUnmark: (noteId: string, linkId: string) => office.memoUnmark(String(noteId ?? ''), String(linkId ?? '')),
+    memoSendEdit: (input: MemoSendEditInput) => office.memoSendEdit(input),
     runDemoDayNow: () => office.runDemoDayNow(),
+    demoDayPreview: () => office.demoDayPreview(),
     demoReact: (meetingId: string, staffId: string, kind: DemoReaction, text?: string) => office.demoReact(meetingId, staffId, kind, text),
     markReportsRead: (staffId: string) => office.markReportsRead(staffId),
     refreshPlanUsage: () => office.refreshPlanUsage(),
@@ -171,35 +263,78 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     saveSchedule: (s: Parameters<Office['saveSchedule']>[0]) => office.saveSchedule(s),
     deleteSchedule: (id: string) => office.deleteSchedule(id),
     runScheduleNow: (id: string) => office.runScheduleNow(id),
+    scheduleRuns: (id: string, limit?: number) => office.scheduleRuns(String(id ?? ''), typeof limit === 'number' ? limit : undefined),
+    stopScheduleRun: (runId: string) => office.stopScheduleRun(String(runId ?? '')),
     releasePlanHold: () => office.releasePlanHold(),
+    releasePlanHoldItem: (itemId: string) => office.releasePlanHoldItem(itemId),
     chatHistory: () => office.chatHistory(),
-    sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number) => {
+    sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number, taskTarget?: Parameters<Office['sendChat']>[6], withScreen?: boolean) => {
       await needMcp()
-      return office.sendChat(text, attachments ?? [], room ?? undefined, mode === 'wait' || mode === 'now' ? mode : undefined, typeof replyTo === 'number' ? replyTo : undefined)
+      const screen = withScreen === true ? await office.readRoomScreen(room) : undefined
+      return office.sendChat(text, attachments ?? [], room ?? undefined, mode === 'wait' || mode === 'now' ? mode : undefined, typeof replyTo === 'number' ? replyTo : undefined, undefined, taskTarget && typeof taskTarget === 'object' ? taskTarget : undefined, screen)
     },
+    previewChatTarget: (text: string, room: string | null, opts?: { replyTo?: number }) => office.previewChatTarget(String(text ?? ''), room ?? null, opts),
+    taskThread: (taskId: string, opts?: { beforeId?: number; limit?: number }) => office.taskThread(String(taskId ?? ''), opts),
+    taskThreadUnread: (seen: Record<string, number>, baseline: number) => office.taskThreadUnread(seen && typeof seen === 'object' ? seen : {}, Number(baseline) || 0),
     reactChat: (id: number, kind: string) => office.reactChat(id, kind === 'like' ? 'like' : 'none'),
     searchChat: (query: string, room?: string | null) => office.searchChat(String(query ?? ''), room === null ? null : typeof room === 'string' ? room : undefined),
     chatAround: (id: number) => office.chatAround(id),
+    findTaskReport: (taskId: string) => office.findTaskReport(taskId),
+    chatPage: (room: string | null, opts?: { beforeId?: number; limit?: number; media?: RoomMediaKind }) => office.chatPage(room, opts),
+    saveRoomChatLog: (room: string | null) => saveLogFile(office.roomChatLog(room)),
+    saveStaffLog: (staffId: string) => saveLogFile(office.staffChatLog(staffId)),
     saveChatReservation: (input: Parameters<Office['saveChatReservation']>[0]) => office.saveChatReservation(input),
     chatReservationAction: (id: string, action: string) =>
       office.chatReservationAction(id, action === 'send' || action === 'skip' || action === 'pause' || action === 'resume' ? action : 'cancel'),
     timeline: (since: number, until?: number) => office.timeline(since, typeof until === 'number' ? until : undefined),
-    approvalHistory: (staffId: string, opts?: { beforeId?: number; limit?: number; filter?: string }) => {
+    approvalHistory: (staffId: string, opts?: { beforeId?: number; limit?: number; filter?: string; query?: string }) => {
       const f = opts?.filter
       return office.approvalHistory(String(staffId ?? ''), {
         beforeId: typeof opts?.beforeId === 'number' ? opts.beforeId : undefined,
         limit: typeof opts?.limit === 'number' ? opts.limit : undefined,
         filter: f === 'approved' || f === 'rejected' || f === 'answered' || f === 'auto' ? f : 'all',
+        query: typeof opts?.query === 'string' ? opts.query : undefined,
       })
     },
+    approvalHistoryAll: (opts?: { beforeId?: number; limit?: number; filter?: string; query?: string }) => {
+      const f = opts?.filter
+      return office.approvalHistoryAll({
+        beforeId: typeof opts?.beforeId === 'number' ? opts.beforeId : undefined,
+        limit: typeof opts?.limit === 'number' ? opts.limit : undefined,
+        filter: f === 'approved' || f === 'rejected' || f === 'answered' || f === 'auto' ? f : 'all',
+        query: typeof opts?.query === 'string' ? opts.query : undefined,
+      })
+    },
+    approvalTodayCounts: () => office.approvalTodayCounts(),
     staffActivity: (id: string) => office.staffActivity(id),
     dailyReport: (date: number) => office.dailyReport(date),
+    nearestRecordDay: (date: number, direction?: string) => office.nearestRecordDay(date, direction === 'after' ? 'after' : 'before'),
     payslip: (month: string) => office.payslip(month),
     updateSettings: (patch: Parameters<Office['updateSettings']>[0]) => office.updateSettings(patch),
     createLab: (input: Parameters<Office['createLab']>[0]) => office.createLab(input),
     claudeStatus: () => claudeStatus(),
     providerStatus: () => providerStatus(),
     listManuals: () => office.listManuals(),
+    faultCheck: (staffId: string) => office.faultCheck(String(staffId)),
+    faultRestart: (staffId: string) => office.faultRestart(String(staffId)),
+    faultReleaseBrowserLock: (staffId: string) => office.faultReleaseBrowserLock(String(staffId)),
+    faultDismiss: (staffId: string) => office.faultDismiss(String(staffId)),
+    faultReportDraft: (staffId: string) => office.faultReportDraft(String(staffId)),
+    skillPickZip: () => feature.skillPickZip(),
+    skillPrepare: (source: Parameters<typeof feature.skillPrepare>[0]) => feature.skillPrepare(source),
+    skillGrant: (req: Parameters<typeof feature.skillGrant>[0]) => feature.skillGrant(req),
+    skillApprove: (req: Parameters<Office['skillApprove']>[0]) => office.skillApprove(req),
+    skillCancel: (importId: string) => feature.skillCancel(importId),
+    skillImported: () => office.skillImported(),
+    skillRemove: (name: string, where?: { scope?: 'user' | 'project'; projectDir?: string }) => feature.skillRemove(name, where),
+    skillBuiltinList: () => office.skillBuiltinList(),
+    skillBuiltinPrepare: (name: string) => office.skillBuiltinPrepare(String(name)),
+    serviceList: () => serviceList(),
+    serviceConnect: (input: Parameters<typeof serviceConnect>[0]) => serviceConnect(input),
+    serviceCheck: (id: string) => serviceCheck(String(id)),
+    serviceDisconnect: (id: string) => serviceDisconnect(String(id)),
+    docPreview: (id: string) => office.docPreview(String(id)),
+    docSave: (id: string) => office.docSave(String(id)),
     saveManual: (input: Parameters<Office['saveManual']>[0], prev?: string) => office.saveManual(input, prev),
     deleteManual: (file: string) => office.deleteManual(file),
     draftManual: (staffId: string, request: string, kind: Parameters<Office['draftManual']>[2]) => office.draftManual(staffId, request, kind),
@@ -208,11 +343,15 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     startRun: (input: Parameters<Office['startRun']>[0]) => office.startRun(input),
     reviewRun: (id: string, approve: boolean, feedback: string) => office.reviewRun(id, approve, feedback),
     stopRun: (id: string) => office.stopRun(id),
+    retryRun: (id: string) => office.retryRun(id),
+    retryFailed: (id: string) => office.retryFailed(id),
     openClaudeLogin: () => openClaudeLogin(),
     openCodexLogin: () => openCodexLogin(),
     forkExternal: (id: string, text: string, attachments?: Parameters<Office['forkExternal']>[2]) => office.forkExternal(id, text, attachments ?? []),
     updateLab: (id: string, patch: Parameters<Office['updateLab']>[1]) => office.updateLab(id, patch),
     deleteLab: (id: string) => office.deleteLab(id),
+    archiveLab: (id: string) => office.archiveLab(id),
+    unarchiveLab: (id: string) => office.unarchiveLab(id),
     createChatGroup: (input: Parameters<Office['createChatGroup']>[0]) => office.createChatGroup(input),
     deleteChatGroup: (id: string) => office.deleteChatGroup(id),
     fireExternal: (id: string) => office.fireExternal(id),
@@ -231,13 +370,16 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     revertWork: (id: string) => office.revertWork(id),
     pushAndCreatePr: (id: string, title: string, body: string) => office.pushAndCreatePr(id, title, body),
     // 비서: 실행(secretaryRun)은 대표가 카드에서 누른 것 — 카드 안의 단계는 이 표의 다른 처리 함수로 돈다
-    secretaryAsk: (text: string) => secretary().ask(text),
+    secretaryAsk: (text: string, attachments?: Attachment[], mode?: string) => secretary().ask(text, attachments, mode === 'now' ? 'now' : 'wait'),
     secretaryCancelQueued: (msgId: number) => secretary().cancelQueued(msgId),
+    secretaryCancelAsk: (msgId: number) => secretary().cancelAsk(msgId),
+    secretaryStop: () => secretary().stopAnswer(),
     secretaryResume: (noticeId: number) => secretary().resume(noticeId),
     secretaryMergeQueued: () => secretary().mergeQueued(),
     secretaryRun: (cardId: string, options?: Parameters<Secretary['run']>[1]) => secretary().run(cardId, options ?? {}),
     secretaryCancel: (cardId: string) => secretary().cancel(cardId),
     secretaryClear: () => secretary().clear(),
     secretaryOpened: () => secretary().opened(),
+    secretaryCardHistory: (opts?: { beforeId?: number; limit?: number }) => secretary().cardHistory(opts),
   }
 }

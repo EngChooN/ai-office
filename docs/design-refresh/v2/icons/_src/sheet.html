@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;background:#E6E7EE;color:#1F202B;width:1600px}
+h1{font-size:28px;margin:28px 36px 4px}.sub{margin:0 36px 18px;color:#646677;font-size:15px}
+table{border-collapse:separate;border-spacing:0;margin:0 24px 28px;width:1552px}
+th{font-size:13px;color:#646677;font-weight:600;text-align:center;padding:8px}
+td{padding:10px 8px;text-align:center;vertical-align:middle;border-top:1px solid #C5C7D4}
+.name{text-align:left;width:250px}.name b{font-size:17px;display:block}.name span{font-size:13px;color:#555869;line-height:1.45}
+.lt{background:#F3F3F7;border-radius:18px;padding:10px;display:inline-block}.dk{background:#16171D;border-radius:18px;padding:10px;display:inline-block}
+.px{image-rendering:pixelated}.cur td{background:#DDDEE7}
+.sm{display:flex;gap:14px;align-items:flex-end;justify-content:center}.sm div{font-size:11px;color:#646677}
+.z{display:flex;gap:6px;justify-content:center}
+</style>
+<h1>AI Office 2.0 앱 아이콘 시안 5종</h1>
+<p class="sub">1024 원본 · 맥 둥근사각 마스크(밝은/어두운 바탕) · 실제 크기 64·32·16px · 16px 8배 확대 — 2026-12-07 이디자</p>
+<table><tr><th></th><th>1024 원본</th><th>맥 마스크 · 밝은 바탕</th><th>맥 마스크 · 어두운 바탕</th><th>실제 크기 64 / 32 / 16</th><th>16px 확대(밝음·어둠)</th></tr>
+<tbody id="rows"></tbody></table>
+<script>
+const R=[['0-current','현재 아이콘','픽셀 방 + 직원. 큰 크기는 정겹지만 32px 이하에선 갈색 덩어리로 뭉갭니다.'],
+['1-window','① 사무실 창','불 켜진 창 9칸 = 일하는 직원들. 초록 창은 지금 작업 중. 노랑·라벤더라 어두운 Dock에서도 밝게 보입니다.'],
+['2-face','② AI 직원 얼굴','둥근 로봇 얼굴 + 초록 눈·안테나 점. "AI 직원"이 바로 읽히고 16px까지 가장 또렷합니다.'],
+['3-bubble','③ 말풍선 + 진행 점','완료✓ → 작업 중● → 대기○ 진행 줄을 말풍선에. 2.0 대화형 화면과 같은 언어.'],
+['4-monogram','④ AO 모노그램','A + 상태 점이 든 O. 가장 브랜드답고 단순하지만 "사무실" 느낌은 약합니다.'],
+['5-room','⑤ 아이소 사무실 방','지금 아이콘의 방을 2.0 선화로 정리. 연속성은 최고, 16px에선 디테일이 사라집니다.']];
+document.getElementById('rows').innerHTML=R.map(([k,n,d])=>{const f=k=='0-current'?`../${k}/${k}-mac-1024.png`:`../${k}/${k}-full-1024.png`,m=`../${k}/${k}-mac-1024.png`,s=x=>`../${k}/${k}-mac-${x}.png`;
+return `<tr class="${k=='0-current'?'cur':''}"><td class="name"><b>${n}</b><span>${d}</span></td>
+<td><img src="${f}" width="150" style="border-radius:${k=='0-current'?0:6}px"></td>
+<td><span class="lt"><img src="${m}" width="150"></span></td><td><span class="dk"><img src="${m}" width="150"></span></td>
+<td><div class="sm"><span class="lt"><img src="${s(64)}" width="64"> <img src="${s(32)}" width="32"> <img src="${s(16)}" width="16"></span><span class="dk"><img src="${s(64)}" width="64"> <img src="${s(32)}" width="32"> <img src="${s(16)}" width="16"></span></div></td>
+<td><div class="z"><span class="lt"><img class="px" src="${s(16)}" width="128"></span><span class="dk"><img class="px" src="${s(16)}" width="128"></span></div></td></tr>`}).join('');
+</script>

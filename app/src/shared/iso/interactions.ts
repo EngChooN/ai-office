@@ -36,7 +36,7 @@ export interface StuckEvent {
 export interface IxSnap {
   staff: Pick<Staff, 'id' | 'name' | 'status' | 'teamId' | 'statusSince'>[]
   teams: Pick<Team, 'id' | 'leadId'>[]
-  tasks: Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'parentId' | 'updatedAt'>[]
+  tasks: (Pick<Task, 'id' | 'title' | 'status' | 'assigneeId' | 'parentId' | 'updatedAt'> & Partial<Pick<Task, 'plan'>>)[]
   logs: Pick<LogEntry, 'id' | 'staffId' | 'type' | 'textI18n'>[]
   companyLevel: number
   selectedId: string | null
@@ -89,7 +89,10 @@ export function detectEvents(prev: IxSnap, next: IxSnap, memo: DelegateMemo, now
   // 업무 카드 상태 변화
   const reported = new Set<string>()
   const before = new Map(prev.tasks.map((t) => [t.id, t]))
+  // 대표가 그만둔 기획과 그 하위는 끝난 게 아니라 닫은 것 — 보고·승인·하이파이브 연출을 하지 않는다
+  const quit = new Set(next.tasks.flatMap((t) => (t.plan?.quitAt ? [t.id] : [])))
   for (const t of next.tasks) {
+    if (quit.has(t.id) || (t.parentId && quit.has(t.parentId))) continue
     const p = before.get(t.id)
     const member = t.assigneeId
     if (!member || (p && p.status === t.status && p.assigneeId === t.assigneeId)) continue
@@ -109,6 +112,7 @@ export function detectEvents(prev: IxSnap, next: IxSnap, memo: DelegateMemo, now
     return kids.length > 0 && kids.every((t) => t.status === 'done')
   }
   for (const parent of next.tasks) {
+    if (quit.has(parent.id)) continue
     if (!next.tasks.some((t) => t.parentId === parent.id) || !doneAll(next, parent.id) || doneAll(prev, parent.id)) continue
     const lead = parent.assigneeId
     const members = [...new Set(next.tasks.filter((t) => t.parentId === parent.id).map((t) => t.assigneeId))].filter((id): id is string => Boolean(id) && id !== lead)

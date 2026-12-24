@@ -1,0 +1,68 @@
+/* 리퀴드 글래스 빠진 곳 시안 CSS (12-10 이디자) — 미리보기에 덮어써 찍은 그대로. 개발 적용용이 아니라 모양 기준입니다.
+   블록 이름 = master-list 항목 번호. F1(토스트)은 추천이 유지라 시안 F1 장면에서만 켰습니다. */
+
+:root:not([data-skin='game']) {
+  /* plate = 유리 판 위 유리 질감(흐림 없음, 유리 위 유리 금지). 밝은 화면: 흰 빛 + 옅은 회색 바탕, 글자는 진한 파랑 */
+  --mk-plate-bg: linear-gradient(160deg, rgba(255,255,255,.7), rgba(255,255,255,.12) 55%, rgba(255,255,255,.4)), rgba(118,118,128,.13);
+  --mk-plate-edge: inset 0 0 0 1px rgba(255,255,255,.75), inset 0 1px 2px rgba(255,255,255,.95), inset 0 -2px 4px rgba(70,80,101,.10), 0 0 0 .5px rgba(0,0,0,.07), 0 1px 2px rgba(40,50,66,.06), 0 3px 8px rgba(40,50,66,.06);
+  --mk-plate-text: #0A4FA8;
+}
+:root:not([data-skin='game'])[data-mode='dark'] {
+  --mk-plate-bg: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 55%, rgba(255,255,255,.12)), rgba(120,120,128,.26);
+  --mk-plate-edge: inset 0 0 0 1px rgba(255,255,255,.22), inset 0 1px 2px rgba(255,255,255,.35), inset 0 -2px 4px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35);
+  --mk-plate-text: #A9CCFF;
+}
+
+/* A1 */
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button[data-slot='button']:is([data-variant='secondary'],[data-variant='outline'],[data-variant='ghost']):not(:disabled) { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--dlg-btn2-text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:not([data-skin='game']) [data-dlg-confirm] [data-dlg-actions] > button[data-slot='button'][data-variant='default']:not(:disabled) { background: var(--glass-primary-bg) !important; box-shadow: var(--lg-primary-edge) !important; color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* A3 */
+:root:not([data-skin='game']) .glass-panel[data-slot='dialog']:not([data-dlg-confirm]) [data-dlg-actions] > button[data-slot='button']:not(:disabled):is([data-variant='secondary'],[data-variant='outline'],[data-variant='ghost']) { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--mk-plate-text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:not([data-skin='game']) .glass-panel[data-slot='dialog']:not([data-dlg-confirm]) [data-dlg-actions] > button[data-slot='button']:not(:disabled)[data-variant='default'] { background: var(--glass-primary-bg) !important; box-shadow: var(--lg-primary-edge) !important; color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* A5 */
+:root:not([data-skin='game']) .glass-panel[data-slot='dialog'] :is([data-slot='input'],[data-slot='textarea']) { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* A7 */
+html[data-layout='phone']:not([data-skin='game']) .glass-panel.mo-dialog:not([data-tall]):not([data-dlg-confirm]) { --panel-bg: rgba(255,255,255,.78) !important; background: rgba(255,255,255,.78) !important; -webkit-backdrop-filter: blur(24px) saturate(1.8) !important; backdrop-filter: blur(24px) saturate(1.8) !important; box-shadow: var(--dlg-rim) !important; }
+:root:not([data-skin='game'])[data-mode='dark'] .glass-panel.mo-dialog:not([data-tall]):not([data-dlg-confirm]) { --panel-bg: rgba(30,33,41,.78) !important; background: rgba(30,33,41,.78) !important; }
+
+/* B1 */
+:root:not([data-skin='game']) :is(.glass.glass-strong, [data-decor-sheet]) [data-slot='button']:not(:disabled):is([data-variant='secondary'],[data-variant='outline'],[data-variant='ghost']) { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--mk-plate-text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:not([data-skin='game']) :is(.glass.glass-strong, [data-decor-sheet]) [data-slot='button']:not(:disabled)[data-variant='default'] { background: var(--glass-primary-bg) !important; box-shadow: var(--lg-primary-edge) !important; color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* B2 */
+:root:not([data-skin='game']) :is([data-stick-btn], .stage-float) [data-slot='button']:not(:disabled), :root:not([data-skin='game']) [data-mk-float] { background: var(--lg-bg) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; color: var(--text) !important; }
+
+/* B2b */
+:root:not([data-skin='game']) [data-mk-stage] { background: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07) 52%, rgba(255,255,255,.13)) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 2px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.45) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; color: #fff !important; }
+
+/* B3 */
+:root:not([data-skin='game']) [data-page-scroll] [data-slot='button']:not(:disabled):not(.page-actions *, .glass *, [data-slot='dialog'] *, .pc-header *):is([data-variant='secondary'],[data-variant='outline']) { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--mk-plate-text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* B4 */
+:root:not([data-skin='game']) .app-top button[data-tour='help'] { background: var(--lg-bg) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; color: var(--text) !important; }
+
+/* C1 */
+:root:not([data-skin='game']) [data-slot='input']:is([type='search'],[placeholder*='찾기']):not([data-slot='dialog'] *, .page-actions *) { background: var(--lg-bg) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; }
+
+/* C2 */
+:root:not([data-skin='game']) nav.sidebar > button[aria-label^='찾기'] { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* D1 */
+:root:not([data-skin='game']) [role='tablist'].bg-fill { background: var(--lg-bg) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; }
+:root:not([data-skin='game']) [role='tablist'].bg-fill > [aria-selected='true'] { background: var(--lg-on) !important; box-shadow: var(--lg-on-edge) !important; }
+
+/* D2 */
+:root:not([data-skin='game']) [data-slot='chip']:not([aria-pressed='true']):not([data-slot='dialog'] *) { background: var(--lg-bg) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; color: var(--text) !important; }
+
+/* D3 */
+:root:not([data-skin='game']) button[class*='rounded-full bg-(--surface)'] { background: var(--mk-plate-bg) !important; box-shadow: var(--mk-plate-edge) !important; color: var(--text) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* F1 */
+:root:not([data-skin='game']) [data-toast-host] .island:is(.isl-card,.isl-line) { background: var(--lg-menu-bg) !important; color: var(--text) !important; -webkit-backdrop-filter: var(--lg-menu-blur) !important; backdrop-filter: var(--lg-menu-blur) !important; box-shadow: var(--lg-edge), 0 8px 24px rgba(0,0,0,.12) !important; }
+:root:not([data-skin='game']) [data-toast-host] .island:is(.isl-card,.isl-line) * { color: inherit !important; }
+
+/* F2 */
+:root:not([data-skin='game']) [data-mk-notice] { background: var(--lg-bg) !important; box-shadow: var(--lg-edge) !important; -webkit-backdrop-filter: var(--lg-blur) !important; backdrop-filter: var(--lg-blur) !important; color: var(--text) !important; }

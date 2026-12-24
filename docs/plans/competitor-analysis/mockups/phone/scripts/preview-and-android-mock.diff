@@ -1,0 +1,76 @@
+diff --git a/android/app/src/main/java/com/claudeoffice/remote/ui/AppRoot.kt b/android/app/src/main/java/com/claudeoffice/remote/ui/AppRoot.kt
+index 296f85bef..ea69b3764 100644
+--- a/android/app/src/main/java/com/claudeoffice/remote/ui/AppRoot.kt
++++ b/android/app/src/main/java/com/claudeoffice/remote/ui/AppRoot.kt
+@@ -259,6 +259,13 @@ fun AppRoot(repo: OfficeRepository, launch: LaunchRequest?, onLaunchHandled: ()
+                 Onboarding.QrNeedsUpdate -> GateScreen(Gate.NeedsAppUpdate, 0, onScan = { onboarding = Onboarding.Scan }, onRetry = { onboarding = Onboarding.Scan }, onSettings = null)
+                 is Onboarding.Connected -> ConnectedScreen(state.address, step.refreshedName) { onboarding = null }
+             }
++            java.io.File(androidx.compose.ui.platform.LocalContext.current.filesDir, "mock-settings").exists() -> {
++                val now = System.currentTimeMillis()
++                val ago = java.io.File(androidx.compose.ui.platform.LocalContext.current.filesDir, "mock-settings").readText().trim().toLongOrNull() ?: 5
++                val fake = com.claudeoffice.remote.data.OfficeState(gate = null, reach = com.claudeoffice.remote.data.Reach.OK, lastSuccessAt = now - ago * 60_000, address = "100.64.0.9:47900", serverVersion = "2.0.0", route = com.claudeoffice.remote.net.Route.EXTERNAL, isTailscale = true)
++                val fakePcs = com.claudeoffice.remote.data.PcListState(listOf(com.claudeoffice.remote.data.PcInfo("p1", "다온상점 PC", "", "100.64.0.9:47900", false, 2, true, now - ago * 60_000)), "p1")
++                Box(Modifier.fillMaxSize().background(Office.colors.background).systemBarsPadding()) { SettingsTab(fake, fakePcs, onForget = {}, onRename = { _, _ -> }, onBack = {}) }
++            }
+             state.gate == Gate.NotConnected -> StartScreen(onScan = { onboarding = Onboarding.Scan }, onManual = { onboarding = Onboarding.Manual })
+             // PC가 바뀌면 key가 달라져 화면(웹·상세·선택)이 새로 만들어진다 — 이전 PC 내용이 남지 않는다
+             keepWeb -> key(pcs.currentId) {
+diff --git a/app/src/renderer/mobile/preview/fakeShell.ts b/app/src/renderer/mobile/preview/fakeShell.ts
+index 2990c6c80..1fc1700a2 100644
+--- a/app/src/renderer/mobile/preview/fakeShell.ts
++++ b/app/src/renderer/mobile/preview/fakeShell.ts
+@@ -35,6 +35,7 @@ window.matchMedia = (query: string) => {
+ }
+ 
+ const now = Date.now()
++const memoNote = { id: 'n1', title: '금요일 휴무 공지', lines: [{ id: 'l1', kind: 'text', indent: 0, text: '금요일 쉼 고객한테 알려야함 메일로' }, { id: 'l2', kind: 'text', indent: 0, text: '월요일 9시 다시 염, 전화도 쉼' }, { id: 'l3', kind: 'text', indent: 0, text: '첨부 pdf 있음' }], version: 1, createdAt: Date.now() - 3600_000, updatedAt: Date.now() - 600_000, deletedAt: null }
+ const min = 60_000
+ const params = new URLSearchParams(location.search)
+ /** GPT 모델 목록 (첫째가 기본): 새 부품 9종 · gpt=old 예전 부품 6종 · gpt=odd 모르는 이름이 섞인 목록 · gpt=out 로그인 안 됨 */
+@@ -427,6 +428,32 @@ const DEMO_CHANGED_FILES = [
+   ...Array.from({ length: 39 }, (_, i) => ({ path: `src/pay/parts/part${i + 1}.tsx`, status: 'M', additions: 4 + (i % 9), deletions: i % 5 })),
+ ]
+ const DEMO_NEWS = ['첫 화면이 오늘의 업무로 바뀌었어요', '결과는 보고·결과물 한곳에', '버튼 이름을 맞췄어요', '폰에서 결재가 더 쉬워졌어요', '고친 문제 12개']
++
++// ── 시안 촬영 전용(임시 사본에서만): ?holiday=1 금요일 휴무 안내 이야기 ──
++if (params.get('holiday') === '1') {
++  const mail = { to: ['hana@example.com', 'bom@example.com', 'san@example.com'], subject: '금요일 하루 쉬어 갑니다', body: '안녕하세요. 다온상점입니다.\n이번 금요일은 하루 쉬어 갑니다. 방문과 전화 상담이 어려우니 이용에 참고해 주세요.\n남겨 주신 문의는 월요일 오전 9시부터 차례로 답해 드리겠습니다. 감사합니다.', attachments: ['금요일 휴무 안내.pdf'] }
++  const tool = 'mcp__gmail__send_email'
++  staff.forEach((s) => { s.approvals = []; if (s.status === 'waiting' || s.status === 'error') Object.assign(s, { status: 'idle', activity: '' }) })
++  const w = staff.find((s) => s.id === 's4')!
++  Object.assign(w, { name: '블로그작가', role: '블로그 작가', status: 'waiting', activity: '결재 대기: 메일 보내기', statusSince: now - 18 * min,
++    approvals: [{ id: 'mail1', staffId: 's4', toolName: tool, summary: JSON.stringify(mail).slice(0, 80), effectI18n: effectOf(tool, mail) ?? undefined, sendText: sendTextOf(tool, mail), createdAt: now - 18 * min, taskId: 'h1' }] })
++  const k = staff.find((s) => s.id === 's5')!
++  Object.assign(k, { status: 'waiting', activity: '질문: 다시 여는 날', statusSince: now - 11 * min,
++    approvals: [{ id: 'q1', staffId: 's5', toolName: 'AskUserQuestion', summary: '다시 여는 날이 언제인가요?', createdAt: now - 11 * min, taskId: 'h2',
++      questions: [{ question: '다시 여는 날이 언제인가요?', header: '휴무 안내문', multiSelect: false, options: [{ label: '월요일 오전 9시', description: '' }, { label: '월요일 오후 1시', description: '' }] }] }] })
++  if (params.get('q2') === '1') k.approvals!.push({ id: 'q2', staffId: 's5', toolName: 'AskUserQuestion', summary: '전화 상담도 쉬나요?', createdAt: now - 9 * min, taskId: 'h2',
++    questions: [{ question: '전화 상담도 쉬나요?', header: '휴무 안내문', multiSelect: false, options: [{ label: '네, 쉬어요', description: '' }, { label: '전화는 받아요', description: '' }] }] } as never)
++  const base = { detail: '', teamId: 't1', labId: 'lab1', result: '', createdAt: now - 3600_000 }
++  snapshot.tasks = [
++    { ...base, id: 'h1', title: '금요일 휴무 안내문 메일 보내기', status: 'todo', assigneeId: 's4', updatedAt: now - 10 * min },
++    { ...base, id: 'h2', title: '금요일 휴무 안내문 초안', status: 'todo', assigneeId: 's5', updatedAt: now - 5 * min },
++    { ...base, id: 'h3', title: '팀원에게 맡긴 일을 기다리는 중이에요', status: 'doing', assigneeId: 's1', updatedAt: now - 5 * min },
++  ] as unknown as OfficeSnapshot['tasks']
++  snapshot.meetings = snapshot.meetings.map((m) => ({ ...m, status: 'done', decisions: (m.decisions ?? []).filter((d) => d.answer) })) as typeof snapshot.meetings
++  snapshot.schedules = [{ id: 'sch-demo', staffId: 's4', label: '휴무 안내 메일 정리', time: '07:00', weekdays: [0, 1, 2, 3, 4, 5, 6], instruction: '밤사이 온 휴무 문의 메일을 정리해 초안만 만들어 주세요. 보내지는 마세요.', enabled: true, lastRunDate: null }] as OfficeSnapshot['schedules']
++  staff.filter((s) => !['s1', 's4', 's5'].includes(s.id)).forEach((s) => { if (s.status === 'working') Object.assign(s, { status: 'idle', activity: '' }) })
++}
++
+ if (params.get('upd') === '1') {
+   const rel = (version: string, daysAgo: number, n: number) => ({ version, date: new Date(now - daysAgo * 86_400_000).toISOString().slice(0, 10), note: '', sections: [{ kind: 'feature', title: '새 기능', body: DEMO_NEWS.slice(0, n).map((x) => `- ${x}`).join('\n') }] })
+   const releases = [rel('1.11.0', 2, 5), rel('1.10.5', 4, 3), rel('1.10.4', 5, 3), rel('1.10.3', 6, 2), rel('1.10.2', 7, 2)]
+@@ -1371,6 +1398,12 @@ const impl: Record<string, (...args: never[]) => unknown> = {
+     snapshot.settings = { ...snapshot.settings, ...patch }
+     setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'snapshot', data: { ...snapshot } }) }), 60)
+   },
++  // 시안 촬영 전용(임시 사본): 메모 한 장
++  memoList: () => [{ id: 'n1', title: '금요일 휴무 공지', displayTitle: '금요일 휴무 공지', preview: '금요일 쉼 고객한테 알려야함 메일로', version: 1, createdAt: now - 3600_000, updatedAt: now - 10 * min, deletedAt: null, lineCount: 3, counts: { open: 0, byState: {} } }],
++  memoGet: () => ({ note: memoNote, links: [], claim: null }),
++  memoClaim: (i: { deviceId: string; deviceKind: string }) => ({ ok: true, claim: { noteId: 'n1', deviceId: i.deviceId, deviceKind: i.deviceKind, seenAt: Date.now(), expiresAt: Date.now() + 60_000 }, note: memoNote }),
++  memoRelease: () => undefined,
++  memoSave: (i: { lines: unknown[]; title: string }) => ({ ok: true, note: { ...memoNote, ...i, version: memoNote.version + 1 } }),
+   // 예약 업무 실행 기록 — PC처럼 최근 것부터 (없는 일정이면 빈 목록)
+   scheduleRuns: (id: string) => {
+     if (!snapshot.schedules.some((s) => s.id === id)) return []

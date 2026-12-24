@@ -1,6 +1,6 @@
 // 휴대폰 '보내는 중' 말풍선 — 보낸 글이 PC 대화로 돌아오면 지운다 (scripts/pendingSend.test.mts)
 // PC와 휴대폰 시계가 다를 수 있어 '보낸 시각' 대신 보낼 때 본 마지막 대화 id(afterId) 뒤에 온 글만 짝짓는다
-import type { Attachment, ChatMessage, ChatSendMode } from './types.ts'
+import type { Attachment, ChatMessage, ChatSendMode, ChatTaskTarget } from './types.ts'
 import { roomKey } from './chatUnread.ts'
 
 export interface PendingSend {
@@ -11,6 +11,10 @@ export interface PendingSend {
   attachments: Attachment[]
   mode: ChatSendMode
   replyTo: number | undefined
+  /** '받는 업무'에 보인 값 (없으면 앱이 짐작) */
+  taskTarget?: ChatTaskTarget
+  /** 방 브라우저에서 보는 화면 함께 보내기 */
+  withScreen?: boolean
   /** 보낼 때 이 방 대화의 마지막 id — 이보다 뒤에 온 글만 내 글로 본다 */
   afterId: number
   status: 'sending' | 'failed'

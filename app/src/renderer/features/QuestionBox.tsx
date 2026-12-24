@@ -6,16 +6,42 @@ import { cn } from '@/lib/utils'
 import type { Approval } from '@shared/types'
 import { collectAnswers, togglePick, type Custom, type Picked } from '@shared/questionAnswer'
 import { t } from '@shared/i18n'
+import { useOffice } from '@/store'
+import { ConfirmButton } from './today/parts'
 
-/** 결재·질문 대신 그 직원이 하던 일을 통째로 멈춘다 (업무 카드는 할 일로 돌아간다) */
+type CardLike = { assigneeId: string | null; status: string; fromChat?: unknown; parentId?: string | null; plan?: unknown }
+/** 대화로 시킨 업무(맨 위·기획 아님) — 결재함에서 멈추면 '그만둠'으로 닫는다 (대표 결정 12-08) */
+export const isChatWork = (x: CardLike) => Boolean(x.fromChat) && !x.parentId && !x.plan
+
+/** 결재함 [이 일 멈추기]: 그 직원이 하던 일을 통째로 멈추고, 하던 대화 업무는 '그만둠'으로 닫는다 (보드에서 맡긴 카드는 할 일로) */
+export async function stopStaffWork(staffId: string) {
+  const chatCards = useOffice
+    .getState()
+    .tasks.filter((x) => x.assigneeId === staffId && x.status === 'doing' && isChatWork(x))
+    .map((x) => x.id)
+  await window.office.interrupt(staffId)
+  if (chatCards.length) await window.office.quitTasks(chatCards)
+}
+
+/** 결재함에서 업무 하나를 멈춘다: 대화 업무는 '그만둠'(하던 일도 멈춤), 보드 카드는 할 일로 */
+export async function stopCardWork(task: CardLike & { id: string }) {
+  if (isChatWork(task)) await window.office.quitTasks([task.id])
+  else await window.office.stopTask(task.id)
+}
+
+/** 결재·질문 대신 그 직원이 하던 일을 통째로 멈춘다 (stopStaffWork) */
 export function StopWorkButton({ staffId, className }: { staffId: string; className?: string }) {
-  const handleStop = () => {
-    if (window.confirm(t('question.interruptConfirm'))) void window.office.interrupt(staffId)
-  }
   return (
-    <Button size="sm" variant="ghost" onClick={handleStop} className={cn('text-muted-foreground', className)}>
-      <SquareIcon /> {t('question.interrupt')}
-    </Button>
+    <ConfirmButton
+      size="sm"
+      icon={<SquareIcon />}
+      label={t('question.interrupt')}
+      title={t('question.interruptConfirm')}
+      confirmLabel={t('question.interrupt')}
+      isDanger
+      onConfirm={() => stopStaffWork(staffId)}
+      className={cn('text-muted-foreground', className)}
+    />
   )
 }
 
@@ -26,11 +52,21 @@ export function QuestionBox({
   onAnswer = (answers) => void window.office.answerQuestion(approval.id, answers),
   onSkip = () => void window.office.decide(approval.id, false),
   isCompact = false,
+  answerLabel,
+  skipLabel,
+  hideStop = false,
+  isBusy = false,
 }: {
   approval: Approval
   onAnswer?: (answers: Record<string, string>) => void
   onSkip?: () => void
   isCompact?: boolean
+  /** 결재함 상세: '답변 보내기'·'알아서 판단'으로 바꿔 부르고, 멈추기는 상세 쪽 버튼을 쓴다 */
+  answerLabel?: string
+  skipLabel?: string
+  hideStop?: boolean
+  /** 보내는 중: 답하기·넘기기를 잠근다 (고른 답·적은 글은 그대로) */
+  isBusy?: boolean
 }) {
   const questions = approval.questions ?? []
   // 외부 직원 질문은 넘기면 원래 창에 다시 뜬다
@@ -89,13 +125,13 @@ export function QuestionBox({
       ))}
       {/* 좁은 칸(말풍선·좁은 창·가로 폰)에서는 버튼이 다음 줄로 내려가 가로 스크롤이 생기지 않게 */}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={handleSend} disabled={!answers}>
-          <SendIcon /> {t('question.answer')}
+        <Button size="sm" onClick={handleSend} disabled={isBusy || !answers}>
+          <SendIcon /> {answerLabel ?? t('question.answer')}
         </Button>
-        <Button size="sm" variant="ghost" onClick={onSkip}>
-          {isExternal ? t('question.answerExternal') : t('question.skip')}
+        <Button size="sm" variant="ghost" onClick={onSkip} disabled={isBusy}>
+          {isExternal ? t('question.answerExternal') : (skipLabel ?? t('question.skip'))}
         </Button>
-        {!isExternal && !isCompact && <StopWorkButton staffId={approval.staffId} className="ml-auto" />}
+        {!isExternal && !isCompact && !hideStop && <StopWorkButton staffId={approval.staffId} className="ml-auto" />}
       </div>
     </div>
   )

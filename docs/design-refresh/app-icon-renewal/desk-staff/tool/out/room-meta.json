@@ -1,0 +1,402 @@
+{
+ "note": "art px 1x. Room drawn by app artRoom(3,3,finish) (isoArt.ts) with renewal sheets loaded; monstera by artItem+officeItem like drawItem. Coordinates are in room-3x3.png (after crop). Fractional because WALL_T*HW = 2.88.",
+ "size": [
+  104,
+  105
+ ],
+ "cropOffsetInArtRoomCanvas": [
+  3,
+  2
+ ],
+ "artRoomCanvas": [
+  110,
+  112
+ ],
+ "roomOrigin_cell00_topVertex": [
+  51.88,
+  52
+ ],
+ "constants": {
+  "HW": 16,
+  "HH": 8,
+  "WALL_H": 48,
+  "SLAB": 4,
+  "WALL_T": 0.18,
+  "tileStep": {
+   "gx": [
+    16,
+    8
+   ],
+   "gy": [
+    -16,
+    8
+   ]
+  }
+ },
+ "finish": {
+  "material": 3,
+  "floor": "wood",
+  "wall": "wall-cream",
+  "windows": 1
+ },
+ "windowCenterAlongWall_S": 1.5,
+ "cells": {
+  "0,0": {
+   "top": [
+    51.88,
+    52
+   ],
+   "right": [
+    67.88,
+    60
+   ],
+   "bottom": [
+    51.88,
+    68
+   ],
+   "left": [
+    35.88,
+    60
+   ],
+   "center": [
+    51.88,
+    60
+   ]
+  },
+  "1,0": {
+   "top": [
+    67.88,
+    60
+   ],
+   "right": [
+    83.88,
+    68
+   ],
+   "bottom": [
+    67.88,
+    76
+   ],
+   "left": [
+    51.88,
+    68
+   ],
+   "center": [
+    67.88,
+    68
+   ]
+  },
+  "2,0": {
+   "top": [
+    83.88,
+    68
+   ],
+   "right": [
+    99.88,
+    76
+   ],
+   "bottom": [
+    83.88,
+    84
+   ],
+   "left": [
+    67.88,
+    76
+   ],
+   "center": [
+    83.88,
+    76
+   ]
+  },
+  "0,1": {
+   "top": [
+    35.88,
+    60
+   ],
+   "right": [
+    51.88,
+    68
+   ],
+   "bottom": [
+    35.88,
+    76
+   ],
+   "left": [
+    19.880000000000003,
+    68
+   ],
+   "center": [
+    35.88,
+    68
+   ]
+  },
+  "1,1": {
+   "top": [
+    51.88,
+    68
+   ],
+   "right": [
+    67.88,
+    76
+   ],
+   "bottom": [
+    51.88,
+    84
+   ],
+   "left": [
+    35.88,
+    76
+   ],
+   "center": [
+    51.88,
+    76
+   ]
+  },
+  "2,1": {
+   "top": [
+    67.88,
+    76
+   ],
+   "right": [
+    83.88,
+    84
+   ],
+   "bottom": [
+    67.88,
+    92
+   ],
+   "left": [
+    51.88,
+    84
+   ],
+   "center": [
+    67.88,
+    84
+   ]
+  },
+  "0,2": {
+   "top": [
+    19.880000000000003,
+    68
+   ],
+   "right": [
+    35.88,
+    76
+   ],
+   "bottom": [
+    19.880000000000003,
+    84
+   ],
+   "left": [
+    3.8800000000000026,
+    76
+   ],
+   "center": [
+    19.880000000000003,
+    76
+   ]
+  },
+  "1,2": {
+   "top": [
+    35.88,
+    76
+   ],
+   "right": [
+    51.88,
+    84
+   ],
+   "bottom": [
+    35.88,
+    92
+   ],
+   "left": [
+    19.880000000000003,
+    84
+   ],
+   "center": [
+    35.88,
+    84
+   ]
+  },
+  "2,2": {
+   "top": [
+    51.88,
+    84
+   ],
+   "right": [
+    67.88,
+    92
+   ],
+   "bottom": [
+    51.88,
+    100
+   ],
+   "left": [
+    35.88,
+    92
+   ],
+   "center": [
+    51.88,
+    92
+   ]
+  }
+ },
+ "centerTile": {
+  "top": [
+   51.88,
+   68
+  ],
+  "right": [
+   67.88,
+   76
+  ],
+  "bottom": [
+   51.88,
+   84
+  ],
+  "left": [
+   35.88,
+   76
+  ],
+  "center": [
+   51.88,
+   76
+  ],
+  "deskAnchor_1x1": {
+   "x": 51.88,
+   "y": 84,
+   "rule": "manifest anchor (bottom-centre px row) goes to front vertex height of occupied cells, x = cells centre (officeSprite.ts officePixels: o = [ax - (w-d)*HW/2, floorApexY(sheet, vx) - (w+d)*HH])"
+  }
+ },
+ "monstera": {
+  "cell": [
+   0,
+   0
+  ],
+  "rot": 0,
+  "drawnAt": [
+   35,
+   5
+  ],
+  "size": [
+   36,
+   64
+  ],
+  "itemO": [
+   17,
+   47
+  ],
+  "manifest": {
+   "kind": "furniture",
+   "file": "furniture/monstera.png",
+   "size": [
+    36,
+    64
+   ],
+   "bbox": [
+    0,
+    4,
+    35,
+    60
+   ],
+   "anchor": [
+    17,
+    60
+   ],
+   "cells": "1x1"
+  }
+ },
+ "deskManifestExample": {
+  "x-desk-white-2": {
+   "kind": "furniture",
+   "file": "furniture/x-desk-white-2.png",
+   "size": [
+    52,
+    64
+   ],
+   "bbox": [
+    2,
+    6,
+    51,
+    58
+   ],
+   "anchor": [
+    26,
+    58
+   ],
+   "cells": "2x1"
+  },
+  "desk-walnut-back": {
+   "kind": "furniture",
+   "file": "furniture/desk-walnut-back.png",
+   "size": [
+    52,
+    64
+   ],
+   "bbox": [
+    2,
+    7,
+    50,
+    56
+   ],
+   "anchor": [
+    26,
+    56
+   ],
+   "cells": "2x1"
+  }
+ },
+ "emotes": {
+  "love": [
+   13,
+   15
+  ],
+  "note": [
+   13,
+   15
+  ],
+  "excited": [
+   13,
+   15
+  ],
+  "happy": [
+   13,
+   15
+  ],
+  "relax": [
+   13,
+   15
+  ],
+  "idea": [
+   13,
+   15
+  ],
+  "sweat": [
+   13,
+   15
+  ],
+  "ask": [
+   13,
+   15
+  ],
+  "done": [
+   13,
+   15
+  ],
+  "look": [
+   13,
+   15
+  ],
+  "good": [
+   13,
+   15
+  ],
+  "coffee": [
+   13,
+   15
+  ],
+  "question": [
+   13,
+   15
+  ]
+ }
+}

@@ -1,0 +1,4 @@
+# 칸별 캡처는 node check.mjs <안> --shots 로 다시 만든다
+captures/a/
+captures/b/
+captures/c/

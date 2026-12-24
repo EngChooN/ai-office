@@ -1,22 +1,26 @@
-import { useMemo, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useOffice } from '@/store'
 import type { ChatGroup, Staff, StaffStatus, Team, Lab } from '@shared/types'
 import { chatRoomMembers, findRoom, groupRoomId, labRoomId, roomLabs, roomTeams, type ChatRoomInfo } from '@shared/chatRooms'
 import { roomKey, roomsWithPendingApproval, unreadByRoom } from '@shared/chatUnread'
 import { nextFocusIndex } from '@shared/chatRoomLayout'
-import { isAwaitingTeam } from '@shared/delegation'
+import { isAwaitingTeam, shownStatusOf } from '@shared/delegation'
 import { countsAsStaff, quickStaffIdOf } from '@shared/quickChat'
 import { t } from '@shared/i18n'
 import { usePendingMeetingDecisions } from './nav'
+import { openQuickList, useChatView } from './chatView'
+import { useThread } from './roomWork/thread'
 
-// 대화방 방 목록·구성원 계산 — 가로 방 탭·구성원 상태 줄(ChatPage), 왼쪽 방 목록(ChatSide), 접힌 띠(ChatRoomRail)가 같이 쓴다
+// 대화방 방 목록·구성원 계산 — 가로 방 탭·구성원 상태 줄(ChatPage), 왼쪽 방 목록(ChatRoomList), 접은 띠(ChatRoomRail)가 같이 쓴다
 
 /** 일하는 사람·확인이 필요한 사람을 앞에 */
 export const STATUS_ORDER: Record<StaffStatus, number> = { working: 0, waiting: 1, error: 2, netWait: 3, idle: 4, offline: 5 }
+/** 일하는 사람(맡긴 일을 기다리는 포함) 먼저 — 대화방 구성원·얼굴 순서 */
+export const byShownStatus = (a: Staff, b: Staff) => STATUS_ORDER[shownStatusOf(a)] - STATUS_ORDER[shownStatusOf(b)]
 /** 지시 요약 앞 머리말("[업무 보드] ", "[OO 랩] ")은 상태 줄에서 뺀다 */
 export const stripHead = (text: string) => text.replace(/^\[[^\]]+\]\s*/, '')
 /** 일하는 중이면 지금 하는 일 한 줄 (없으면 빈 글) */
-export const doingOf = (s: Staff) => (s.status === 'working' ? stripHead(s.progress?.text ?? '') || s.activity : isAwaitingTeam(s) ? t('staffCard.now.awaitingTeam') : '')
+export const doingOf = (s: Staff) => (s.status === 'working' ? stripHead(s.progress?.text ?? '') || s.activity : isAwaitingTeam(s) ? (s.awaitingTeam ? t('staffCard.now.awaitingTeam') : t('staffCard.now.awaitingBackground', { n: s.backgroundWaiting ?? 0 })) : '')
 
 const NO_GROUPS: ChatGroup[] = []
 
@@ -61,14 +65,14 @@ export type RoomEntry = {
   /** 팀·랩 색 (전체 방은 없음 → var(--primary)) */
   color?: string
   isActive: boolean
-  /** 지금 보고 있는 방은 0 (곧 읽음 처리) */
+  /** 이 방을 열면 보이는 글만 센다 — 업무 대화방에만 있는 글은 '이 방의 업무' 줄에 표시한다. 지금 보고 있는 방은 0 (곧 읽음 처리) */
   unread: number
   hasApproval: boolean
   select: () => void
 }
 
 /**
- * 방 목록 한 벌 — 세로 목록(ChatSide)·56px 띠(ChatRoomRail)·가로 탭(RoomTabs)이 같은 안 읽음·결재 규칙으로 그리게 한다.
+ * 방 목록 한 벌 — 세로 목록(ChatRoomList)·접은 띠(ChatRoomRail)·가로 탭(RoomTabs)이 같은 안 읽음·결재 규칙으로 그리게 한다.
  * 회의실 화면에 놓인 목록에서는 어떤 방도 '보는 중'이 아니고, 방을 누르면 단체방으로 가서 그 방을 연다
  */
 export function useRoomEntries(current: string | undefined, allLabel: string): RoomEntry[] {
@@ -76,11 +80,13 @@ export function useRoomEntries(current: string | undefined, allLabel: string): R
   const isChatView = useOffice((s) => s.view === 'chat')
   // 빠른 대화를 보는 중이면 위 방들은 '보는 중'이 아니다 (빠른 대화 묶음이 따로 표시)
   const isQuickView = useOffice((s) => Boolean(quickStaffIdOf(s.chatRoom)))
+  // 업무 대화방을 보는 동안은 같은 방이라도 단체방 글을 읽은 것이 아니다
+  const isThread = useThread((s) => s.openId !== null)
   const { teamRooms, labRooms, groupRooms, unread, approvalRooms } = useRoomList()
   const entry = (key: string, label: string, group: RoomEntry['group'], room: string | null, color?: string, sub?: string): RoomEntry => {
     const isActive = isChatView && !isQuickView && (current ?? null) === room
     const k = roomKey(room)
-    return { key, label, group, color, sub, isActive, unread: isActive ? 0 : (unread[k] ?? 0), hasApproval: approvalRooms.has(k), select: () => openChatRoom(room) }
+    return { key, label, group, color, sub, isActive, unread: isActive && !isThread ? 0 : (unread[k] ?? 0), hasApproval: approvalRooms.has(k), select: () => openChatRoom(room) }
   }
   return [
     entry('all', allLabel, 'all', null),
@@ -90,12 +96,19 @@ export function useRoomEntries(current: string | undefined, allLabel: string): R
   ]
 }
 
-/** 방 목록 맨 아래 회의실 줄 (목록·띠 공용): 회의실 화면이면 선택됨, 대표 답을 기다리는 회의 결정 수 */
+/** 방 목록 맨 위 회의실 바로가기 (목록·띠 공용): 회의실 화면이면 선택됨, 대표 답을 기다리는 회의 결정 수 */
 export function useMeetingEntry() {
   const setView = useOffice((s) => s.setView)
   const isActive = useOffice((s) => s.view === 'meeting')
   const pending = usePendingMeetingDecisions()
   return { isActive, pending, select: () => setView('meeting') }
+}
+
+/** 방 목록 맨 위 빠른 대화 바로가기 (목록·띠 공용): 대화 화면의 빠른 대화 탭이면 선택됨 */
+export function useQuickEntry() {
+  const isChat = useOffice((s) => s.view === 'chat')
+  const isQuickTab = useChatView((s) => s.tab === 'quick')
+  return { isActive: isChat && isQuickTab, select: openQuickList }
 }
 
 /** 방 목록 ↑↓(Home·End) 키로 [data-room-item] 줄 사이 초점 이동 — Tab 순서는 그대로 두고 더하는 수단 */
@@ -116,6 +129,6 @@ export function useRoomPeople(room: ChatRoomInfo<Team, Lab> | undefined) {
   return useMemo(() => {
     const hired = staff.filter((s) => s.kind === 'hired' && countsAsStaff(s))
     const list = room ? chatRoomMembers(room, hired) : hired.filter((s) => (s.status !== 'idle' || isAwaitingTeam(s)) && s.status !== 'offline')
-    return [...list].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+    return [...list].sort(byShownStatus)
   }, [staff, room])
 }

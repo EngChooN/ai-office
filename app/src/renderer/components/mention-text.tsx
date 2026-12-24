@@ -8,7 +8,8 @@ import { mentionSpans, type MentionTarget } from '@shared/mention'
 // 굵기·여백을 바꾸면 입력칸 겹침 레이어와 글자 자리가 어긋나므로 배경·글자색만 바꾼다
 const MENTION = 'rounded-[3px] bg-primary/15 text-primary dark:bg-primary/25'
 /** 강조색 바탕의 말풍선(내가 보낸 말) 안에서는 뒤집어 칩처럼 */
-const MENTION_ON_PRIMARY = 'rounded-[3px] bg-primary-foreground text-primary'
+// 다크: 내 말풍선이 진한 남색(--sel)이라 흰 받침 대신 옅은 채움 + 밝은 파랑 글자
+const MENTION_ON_PRIMARY = 'rounded-[3px] bg-primary-foreground text-primary dark:bg-(--fill) dark:text-(--primary-press)'
 
 function highlight(text: string, targets: MentionTarget[], className: string): ReactNode[] {
   const out: ReactNode[] = []
@@ -55,6 +56,8 @@ export function remarkMentions(targets: MentionTarget[]) {
   return () => (tree: Root) => visit(tree)
 }
 
+const MIRROR = ['font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'word-spacing', 'text-indent', 'text-transform', 'tab-size', 'padding-top', 'padding-bottom', 'padding-left', 'border-top-width', 'border-bottom-width', 'border-left-width', 'border-right-width', 'border-style', 'border-radius', 'box-sizing', 'white-space', 'direction']
+
 /**
  * @이름을 강조하는 입력칸: textarea 뒤에 같은 글을 같은 자리에 그린 레이어를 깔고, 멘션이 있을 때만 textarea 글자를 투명하게 한다.
  * 커서·선택·한글 조합은 textarea가 그대로 맡는다 (조합 중인 글자도 value로 들어와 레이어에 그려진다)
@@ -71,13 +74,36 @@ export function MentionTextarea({ value, targets, className, onScroll, onComposi
     if (backdrop.current && area.current) backdrop.current.scrollTop = area.current.scrollTop
   }
   useLayoutEffect(syncScroll)
+  // 레이어 글자 자리를 textarea 실제 계산값에 맞춘다 — 화면마다 넘기는 여백·줄간격·글자크기(폰 크기 포함)가 달라 고정 클래스로는 어긋난다
+  useLayoutEffect(() => {
+    const el = area.current
+    const bd = backdrop.current
+    if (!hasMention || !el || !bd) return
+    const copy = () => {
+      const cs = getComputedStyle(el)
+      for (const k of MIRROR) bd.style.setProperty(k, cs.getPropertyValue(k))
+      bd.style.borderColor = 'transparent'
+      // textarea에 세로 스크롤바가 생기면 글 폭이 줄어드는 만큼 레이어도 줄인다
+      bd.style.paddingRight = `${parseFloat(cs.paddingRight) + (el.offsetWidth - el.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth))}px`
+      bd.style.width = `${el.offsetWidth}px`
+      bd.style.height = `${el.offsetHeight}px`
+      bd.style.left = `${el.offsetLeft}px`
+      bd.style.top = `${el.offsetTop}px`
+      syncScroll()
+    }
+    copy()
+    const ro = new ResizeObserver(copy)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [hasMention, value])
   return (
     <div className="relative min-w-0 flex-1">
       {hasMention && (
         <div
           ref={backdrop}
           aria-hidden
-          className="phone:text-base pointer-events-none absolute inset-0 overflow-y-auto rounded-[var(--radius)] border border-transparent px-3 py-[7px] text-sm break-words whitespace-pre-wrap [overflow-wrap:break-word]"
+          // 한글 조합 중에는 textarea 글자가 보이므로 레이어 글자는 숨기고 강조 바탕만 남긴다 (두 겹으로 보이지 않게)
+          className={cn('pointer-events-none absolute overflow-hidden break-words whitespace-pre-wrap [overflow-wrap:break-word]', isComposing && 'text-transparent [&_span]:text-transparent')}
         >
           {parts}
           {/* 끝이 줄바꿈이면 빈 마지막 줄도 높이를 갖게 */}

@@ -2,11 +2,19 @@ import type { Entry } from './index.ts'
 
 /** 앱 틀(상단 바·폰 틀·사무실 지도·꾸미기 서랍·첨부·입력 안내) */
 export default {
-  'shell.funds.title': { ko: '회사 자금(게임 속 돈) — 상점에서 써요', en: 'Company funds (in-game money) — spend them in the shop', ja: '会社の資金（ゲーム内のお金）— ショップで使えます', zh: '公司资金（游戏内的钱）— 可在商店使用' },
+  'shell.funds.title': { ko: '코인(게임 속 돈, 진짜 돈이 아니에요) — 상점에서 써요', en: 'Coins (in-game money, not real money) — spend them in the shop', ja: 'コイン（ゲーム内のお金、本物のお金ではありません）— ショップで使えます', zh: '金币（游戏内的钱，不是真钱）— 可在商店使用' },
   'shell.needsAttention': { ko: '확인 필요 {n}', en: 'Needs attention {n}', ja: '要確認 {n}', zh: '待确认 {n}' },
   'shell.secretary': { ko: '비서', en: 'Secretary', ja: '秘書', zh: '秘书' },
   'shell.hire': { ko: '직원 추가', en: 'Add staff', ja: 'スタッフを追加', zh: '添加员工' },
+  // 직원 추가 입구(직원·조직 머리)로 보내는 버튼 — 빈 사무실 띠·빈 사무실·오늘의 업무 빈 안내 (12-09 B4)
+  'shell.goHire': { ko: '직원·조직에서 추가하기', en: 'Add in Staff & teams', ja: 'スタッフ・組織で追加', zh: '前往员工·组织添加' },
   'shell.more': { ko: '더보기', en: 'More', ja: 'その他', zh: '更多' },
+  // 폰 아래 탭 아이콘 밑 짧은 글자 — 좁은 칸(약 48px)에 한 줄로 들어가야 한다
+  'shell.tab.today': { ko: '오늘', en: 'Today', ja: '今日', zh: '今天' },
+  'shell.tab.chat': { ko: '대화', en: 'Chat', ja: 'チャット', zh: '对话' },
+  'shell.tab.board': { ko: '업무', en: 'Tasks', ja: '業務', zh: '任务' },
+  'shell.tab.memo': { ko: '메모', en: 'Memo', ja: 'メモ', zh: '备忘录' },
+  'shell.tab.inbox': { ko: '결재', en: 'Inbox', ja: '決裁', zh: '审批' },
   'shell.moreDesc': { ko: '다른 메뉴로 가기', en: 'Go to another menu', ja: '他のメニューへ', zh: '前往其他菜单' },
   'shell.updates': { ko: '업데이트 소식', en: "What's new", ja: 'アップデート情報', zh: '更新动态' },
   'shell.pickFiles': { ko: '참고 문서', en: 'Reference documents', ja: '参考ドキュメント', zh: '参考文档' },
@@ -26,6 +34,14 @@ export default {
   'shell.filePathPlaceholder': { ko: 'PC의 파일 위치 · 예: ~/projects/app/README.md', en: 'File location on the PC · e.g. ~/projects/app/README.md', ja: 'PCのファイルの場所 · 例: ~/projects/app/README.md', zh: '电脑上的文件位置 · 例如：~/projects/app/README.md' },
   'shell.folderPathPlaceholder': { ko: 'PC의 폴더 위치 · 예: ~/projects/app', en: 'Folder location on the PC · e.g. ~/projects/app', ja: 'PCのフォルダの場所 · 例: ~/projects/app', zh: '电脑上的文件夹位置 · 例如：~/projects/app' },
   'shell.recentFolders': { ko: '최근 폴더', en: 'Recent folders', ja: '最近のフォルダ', zh: '最近的文件夹' },
+  // 폴더 고르기 시트 (시안 dlg-system path-sheet): 최근 폴더 고르기 목록 + 경로 직접 입력(접기)
+  'shell.pickFolderDesc2': { ko: '직원이 파일을 읽고 쓰는 폴더예요. 최근 폴더에서 고르거나 경로를 직접 적어 주세요.', en: 'The folder where staff read and write files. Pick a recent folder or type the path.', ja: '社員がファイルを読み書きするフォルダです。最近のフォルダから選ぶか、パスを直接入力してください。', zh: '员工读写文件的文件夹。请从最近的文件夹中选择，或直接输入路径。' },
+  'shell.recentFoldersOn': { ko: '최근 폴더 · {device}', en: 'Recent folders · {device}', ja: '最近のフォルダ · {device}', zh: '最近的文件夹 · {device}' },
+  'shell.folder.usedBy': { ko: '{when} {name}이(가) 씀', en: 'Used by {name} {when}', ja: '{when} {name}が使用', zh: '{name} {when}使用过' },
+  'shell.folder.picked': { ko: '✓ 고름', en: '✓ Picked', ja: '✓ 選択中', zh: '✓ 已选' },
+  'shell.folder.typePath': { ko: '경로 직접 입력', en: 'Type the path', ja: 'パスを直接入力', zh: '直接输入路径' },
+  'shell.folder.typeHint': { ko: 'Finder에서 폴더를 우클릭 › ‘경로 이름 복사’ 후 붙여 넣으세요.', en: 'In Finder, right-click the folder › “Copy as Pathname”, then paste.', ja: 'Finderでフォルダを右クリック › 「パス名をコピー」して貼り付けてください。', zh: '在 Finder 中右键文件夹 › “拷贝为路径名称”后粘贴。' },
+  'shell.folder.save': { ko: '{name} 폴더로 저장', en: 'Use “{name}”', ja: '「{name}」フォルダで保存', zh: '使用“{name}”文件夹' },
   'shell.choose': { ko: '선택', en: 'Select', ja: '選択', zh: '选择' },
   'shell.conn.lost': {
     ko: 'PC와 연결이 끊겼어요. 다시 연결하는 중…',
@@ -196,6 +212,6 @@ export default {
   'mobile.pcOnly.remoteQr': { ko: '연결 QR은 PC 화면에서만 볼 수 있어요.', en: 'The connection QR code is only shown on the PC.', ja: '接続用QRはPCの画面でのみ表示できます。', zh: '连接二维码只能在电脑上查看。' },
   'mobile.pcOnly.saved': { ko: '휴대폰의 다운로드 폴더에 저장했어요.', en: "Saved to your phone's Downloads folder.", ja: 'スマホのダウンロードフォルダに保存しました。', zh: '已保存到手机的下载文件夹。' },
   'mobile.cancelled': { ko: '취소했어요', en: 'Cancelled', ja: 'キャンセルしました', zh: '已取消' },
-  'mobile.bridgeTimeout': { ko: '휴대폰 앱이 답하지 않아요. 잠시 뒤에 다시 시도하세요', en: 'The phone app is not responding. Please try again in a moment.', ja: 'スマホアプリが応答しません。しばらくしてからもう一度お試しください', zh: '手机应用没有响应。请稍后再试' },
+  'mobile.bridgeTimeout': { ko: '휴대폰 앱이 답하지 않아요. 휴대폰 앱을 켜 둔 채 잠시 뒤 다시 시도해 주세요', en: 'The phone app is not responding. Please try again in a moment.', ja: 'スマホアプリが応答しません。しばらくしてからもう一度お試しください', zh: '手机应用没有响应。请稍后再试' },
   'mobile.appOnly': { ko: '이 화면은 AI Office 휴대폰 앱 안에서만 열려요.', en: 'This screen only opens inside the AI Office phone app.', ja: 'この画面はAI Officeのスマホアプリ内でのみ開けます。', zh: '此页面只能在 AI Office 手机应用内打开。' },
 } satisfies Record<string, Entry>
