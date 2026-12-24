@@ -1,5 +1,5 @@
 // 새로워진 점 창 — 업데이트 뒤 처음 켜면 한 번 뜬다.
-// 1.x에서 2.x로 올라온 사람은 일곱 항목을 눌러 보는 2.0 창(WhatsNew20), 그 밖의 업데이트는 그 버전의 소식 글 (시안 report/a/dlg-system.js whats-new)
+// 1.x에서 2.x로 올라온 사람은 여덟 항목을 눌러 보는 2.0 창(WhatsNew20), 그 밖의 업데이트는 그 버전의 소식 글 (시안 report/a/dlg-system.js whats-new)
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'

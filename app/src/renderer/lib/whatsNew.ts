@@ -20,13 +20,13 @@ export function whatsNewAction(i: WhatsNewInput): WhatsNewAction {
   if (!i.isOnboarded) return 'markSeen'
   // 새로 연결한 폰은 연결 직후 한 장만 띄운다 — 두 창이 연달아 뜨지 않게 이번 버전은 본 것으로 (기획 11-4)
   if (i.isNewPhone) return 'markSeen'
-  // 소식 글이 없는 버전이라도 1.x에서 올라온 사람에게는 2.0 창(글이 아니라 일곱 항목)을 보여 준다
+  // 소식 글이 없는 버전이라도 1.x에서 올라온 사람에게는 2.0 창(글이 아니라 여덟 항목)을 보여 준다
   if (i.seen === i.version || (!i.hasRelease && !isFromV1(i.seen, i.version))) return 'markSeen'
   return i.isBusy ? 'wait' : 'open'
 }
 
 /**
- * 2.0 개편 창(일곱 항목)을 보여 줄지 — 1.x(본 버전 기록이 없던 옛 버전 포함)에서 2.x로 올라온 사람만.
+ * 2.0 개편 창(여덟 항목)을 보여 줄지 — 1.x(본 버전 기록이 없던 옛 버전 포함)에서 2.x로 올라온 사람만.
  * 2.0.0 안내를 이미 본 사람은 2.0.1부터 그 버전의 소식 글을 본다
  */
 export const isFromV1 = (seen: string | null, version: string) => /^2\./.test(version) && (seen === null || /^[01]\./.test(seen))

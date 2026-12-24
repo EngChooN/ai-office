@@ -1,6 +1,6 @@
 import type { Entry } from './index.ts'
 
-/** '새로워진 점' 창 2.0판 (시안 renewal/whats-new-2.0/detail-mockup A안, 문구 detail-copy.md 1~4·7·10절) — 목록 7줄과 자세히 보기 */
+/** '새로워진 점' 창 2.0판 (시안 renewal/whats-new-2.0/detail-mockup A안, 문구 detail-copy.md 1~4·7·10절) — 목록 8줄과 자세히 보기 */
 export default {
   'wn20.kind.new': { ko: '새 기능', en: 'New', ja: '新機能', zh: '新功能' },
   'wn20.kind.changed': { ko: '바뀜', en: 'Changed', ja: '変更', zh: '变化' },
@@ -88,6 +88,73 @@ export default {
     en: 'A close-up of Office view, showing the new furniture and staff working at their desks.',
     ja: '「オフィスを見る」の画面を拡大したところ。新しい家具と、机で働く社員の絵が見えます。',
     zh: '“查看办公室”画面的放大图，可以看到新的家具和在工位上工作的员工。',
+  },
+  'wn20.browser.title': {
+    ko: '직원이 보는 웹페이지를 앱 안에서 같이 봐요',
+    en: 'Browse the web with your staff, inside the app',
+    ja: '社員が見ているWebページをアプリの中で一緒に見られます',
+    zh: '在应用里和员工一起看网页',
+  },
+  'wn20.browser.desc': {
+    ko: '보다가 바로 누르고 쓰고, 화면에 표시해서 대화에 넣어요.',
+    en: 'Click and type right there, or mark up the page and add it to the chat.',
+    ja: '見ながらそのまま操作し、画面に印を付けて会話に入れられます。',
+    zh: '边看边直接点击、输入，还能在页面上做标记放进对话。',
+  },
+  'wn20.browser.was': {
+    ko: '직원의 브라우저가 앱 밖의 크롬 창으로 따로 떴어요. 휴대폰에서는 볼 수 없었어요.',
+    en: "Staff browsers opened as separate Chrome windows outside the app, and you couldn't see them on your phone.",
+    ja: '社員のブラウザはアプリの外のChromeウィンドウで別に開き、スマホでは見られませんでした。',
+    zh: '员工的浏览器会在应用外另开 Chrome 窗口，手机上看不到。',
+  },
+  'wn20.browser.now': {
+    ko: '대화 옆에 직원이 보는 페이지가 나와요. 휴대폰에서도 보고 만질 수 있어요.',
+    en: 'The page your staff is on appears next to the chat. You can see and use it from your phone too.',
+    ja: '会話の横に、社員が見ているページが出ます。スマホからも見て操作できます。',
+    zh: '员工正在看的页面会显示在对话旁边，手机上也能查看和操作。',
+  },
+  'wn20.browser.do1': {
+    ko: '보다가 바로 누르고 글을 써요. 그동안 직원은 기다렸다가, 손을 떼면 이어서 해요. 로그인·결제 칸에 입력했으면 [다 했어요]를 눌러 주세요.',
+    en: 'Click and type on the page at any time. Staff wait while you do and carry on when you stop. After filling in a sign-in or payment field, press [I’m done].',
+    ja: '見ながらそのままクリックや入力ができます。その間、社員は待ち、手を離すと続きを進めます。ログイン・決済の欄に入力したときは[終わりました]を押してください。',
+    zh: '可以随时直接点击和输入。这期间员工会等待，你停手后再继续。如果填写了登录或付款栏，请点[我完成了]。',
+  },
+  'wn20.browser.do2': {
+    ko: "페이지 아래 '요소 선택'으로 한 부분을 골라 대화에 넣어요. 화살표·펜·네모·글자로 화면에 그린 뒤 [첨부]를 눌러도 돼요.",
+    en: 'Use "Select element" below the page to add one part of it to the chat. Or draw with arrows, a pen, boxes and text, then press [Attach].',
+    ja: 'ページの下の「要素を選択」で一部分を選んで会話に入れられます。矢印・ペン・四角・文字で画面に書き込み、[添付]を押すこともできます。',
+    zh: '用页面下方的“选择元素”选中一处放进对话。也可以用箭头、画笔、方框、文字在画面上标注，再点[附加]。',
+  },
+  'wn20.browser.do3': {
+    ko: '방마다, 직원마다 브라우저를 따로 동시에 켜 둘 수 있어요. 방 브라우저를 열어 두면 보던 화면도 말과 함께 전해져요. ✕로 끌 수 있어요.',
+    en: 'Each room and each staff member can have a browser open at the same time. With a room browser open, the screen you see is sent along with your message. Press ✕ to turn that off.',
+    ja: 'ルームごと、社員ごとに別々のブラウザを同時に開いておけます。ルームのブラウザを開いていると、見ている画面もメッセージと一緒に伝わります。✕で止められます。',
+    zh: '每个群聊、每位员工都可以同时开着各自的浏览器。打开群聊浏览器时，你看到的画面会随消息一起发送，点✕可关闭。',
+  },
+  'wn20.browser.do4': {
+    ko: "PC의 직원 설정에서 '모든 직원이 같은 로그인 쓰기'를 켜면, 한 번 로그인한 사이트를 모든 직원과 방이 같이 써요. 처음엔 꺼져 있어요.",
+    en: 'Turn on "Share one login across all staff" in staff settings on the PC, and every staff member and room can use a site you signed in to once. It is off at first.',
+    ja: 'PCのスタッフ設定で「全スタッフで同じログインを使う」をオンにすると、一度ログインしたサイトをすべての社員とルームで使えます。最初はオフです。',
+    zh: '在电脑的员工设置里开启“所有员工共用同一个登录”后，登录过一次的网站，所有员工和群聊都能使用。默认关闭。',
+  },
+  'wn20.browser.where': {
+    ko: "단체방은 오른쪽 위 ⋯(방 설정), 직원은 직원 창의 ⋯(더 할 일)에서 '브라우저 열기'를 눌러요. PC에 크롬이 있어야 하고, 직원이 쓰게 하려면 그 직원의 '브라우저' 장비를 켜 주세요. 파일 고르기와 창으로 꺼내기는 PC에서만 돼요.",
+    en: 'Choose "Open browser" from ⋯ (Room settings) at the top right of a group room, or from ⋯ (More) in a staff member\'s panel. Your PC needs Chrome, and staff need their "Browser" equipment turned on to use it. Choosing files and opening in a window work only on the PC.',
+    ja: 'グループルームは右上の⋯(ルーム設定)、社員は社員パネルの⋯(その他)から「ブラウザを開く」を押します。PCにChromeが必要で、社員に使わせるにはその社員の「ブラウザ」装備をオンにしてください。ファイルの選択と別ウィンドウで開くのはPCだけです。',
+    zh: '群聊点右上角的⋯(群设置)，员工点员工面板的⋯(更多)，再选“打开浏览器”。电脑上需要安装 Chrome；要让员工使用，请开启该员工的“浏览器”装备。选择文件和在窗口中打开仅限电脑。',
+  },
+  'wn20.browser.go': { ko: '대화 열기', en: 'Open Chat', ja: '会話を開く', zh: '打开对话' },
+  'wn20.browser.altPc': {
+    ko: '왼쪽은 단체방 대화, 오른쪽은 앱 안 브라우저. 포장 상자 가게 페이지의 상자 하나에 네모와 화살표를 그려 두었어요.',
+    en: 'A group chat on the left and the in-app browser on the right. One box on a packaging shop page is marked with a square and an arrow.',
+    ja: '左はグループルームの会話、右はアプリ内のブラウザ。梱包用品店のページで、箱の1つに四角と矢印を書き込んであります。',
+    zh: '左侧是群聊对话，右侧是应用内浏览器。包装用品店页面上的一个纸箱被标上了方框和箭头。',
+  },
+  'wn20.browser.altPhone': {
+    ko: '휴대폰의 앱 안 브라우저. 포장 상자 가게 페이지의 상자 하나에 네모와 화살표를 그려 두었어요.',
+    en: 'The in-app browser on a phone. One box on a packaging shop page is marked with a square and an arrow.',
+    ja: 'スマホのアプリ内ブラウザ。梱包用品店のページで、箱の1つに四角と矢印を書き込んであります。',
+    zh: '手机上的应用内浏览器。包装用品店页面上的一个纸箱被标上了方框和箭头。',
   },
   'wn20.rooms.title': { ko: '단체방에서 일의 흐름이 보여요', en: 'See how work moves in group rooms', ja: 'グループルームで仕事の流れが見えます', zh: '在群聊里看清工作的进展' },
   'wn20.rooms.desc': {

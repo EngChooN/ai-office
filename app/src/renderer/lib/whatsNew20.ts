@@ -1,17 +1,18 @@
-// '새로워진 점' 2.0판의 일곱 항목 — 순서·종류·바로 갈 곳 (문구는 i18n wn20.*, 사진은 features/whatsNewShots)
+// '새로워진 점' 2.0판의 여덟 항목 — 순서·종류·바로 갈 곳 (문구는 i18n wn20.*, 사진은 features/whatsNewShots의 {shot}번 — 순서를 바꿔도 사진 이름은 그대로 둔다)
 import type { View } from '../store'
 
 export type WhatsNewGo = View | 'examples'
 
 export const WHATS_NEW_ITEMS = [
-  { key: 'design', kind: 'changed', go: 'map' },
-  { key: 'rooms', kind: 'new', go: 'chat' },
-  { key: 'memo', kind: 'new', go: 'memo' },
-  { key: 'docs', kind: 'new', go: 'gallery' },
-  { key: 'examples', kind: 'new', go: 'examples' },
-  { key: 'errands', kind: 'new', go: 'examples' },
-  { key: 'watch', kind: 'new', go: 'schedule' },
-] as const satisfies readonly { key: string; kind: 'new' | 'changed'; go: WhatsNewGo }[]
+  { key: 'design', kind: 'changed', go: 'map', shot: 1 },
+  { key: 'browser', kind: 'new', go: 'chat', shot: 8 },
+  { key: 'rooms', kind: 'new', go: 'chat', shot: 2 },
+  { key: 'memo', kind: 'new', go: 'memo', shot: 3 },
+  { key: 'docs', kind: 'new', go: 'gallery', shot: 4 },
+  { key: 'examples', kind: 'new', go: 'examples', shot: 5 },
+  { key: 'errands', kind: 'new', go: 'examples', shot: 6 },
+  { key: 'watch', kind: 'new', go: 'schedule', shot: 7 },
+] as const satisfies readonly { key: string; kind: 'new' | 'changed'; go: WhatsNewGo; shot: number }[]
 
 export type WhatsNewItem = (typeof WHATS_NEW_ITEMS)[number]
 

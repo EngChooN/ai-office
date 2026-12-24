@@ -32,7 +32,7 @@ test('소식 글이 없는 버전: 1.x에서 올라온 사람에게는 2.0 창�
   assert.equal(whatsNewAction({ ...v, seen: null, isOnboarded: false }), 'markSeen', '새로 설치')
 })
 
-test('2.0 창(일곱 항목): 1.x에서 올라온 사람만 — 2.0.0을 본 사람은 2.0.1에서 그 버전 소식 글을 본다', () => {
+test('2.0 창(여덟 항목): 1.x에서 올라온 사람만 — 2.0.0을 본 사람은 2.0.1에서 그 버전 소식 글을 본다', () => {
   assert.equal(isFromV1('1.10.1', '2.0.0'), true)
   assert.equal(isFromV1('1.10.1', '2.0.1'), true, '2.0.0을 건너뛰고 바로 올라옴')
   assert.equal(isFromV1(null, '2.0.0'), true, '본 버전 기록이 없던 옛 버전')
