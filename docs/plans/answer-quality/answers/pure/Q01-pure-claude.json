@@ -1,0 +1,52 @@
+{
+ "qid": "Q1",
+ "condition": "pure-claude",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "empty",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 11.5,
+ "chars": 1063,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 637,
+  "cache_read_input_tokens": 1321,
+  "output_tokens": 1110,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 637,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1110,
+    "cache_read_input_tokens": 1321,
+    "cache_creation_input_tokens": 637,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 637
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "네, 진짜예요. 다만 **모든 혈압약이 그런 건 아니고 약 종류에 따라 달라요.**\n\n**왜 문제가 되나요?**\n\n자몽 속 푸라노쿠마린 성분이 장에서 약을 분해하는 효소(CYP3A4)를 막아요. 그러면 약이 몸에 너무 많이 흡수돼 혈압이 지나치게 떨어지거나 어지럼, 두통, 부종 같은 부작용이 생길 수 있어요. 효과가 하루 이상, 길게는 2~3일까지 가서 약과 시간 간격을 두고 먹어도 안전하지 않아요.\n\n**약 종류별 자몽 영향**\n\n| 계열 | 성분 예시 | 자몽 |\n|---|---|---|\n| 칼슘채널차단제 | 펠로디핀, 니페디핀 등 | 피하세요 |\n| 칼슘채널차단제 | 암로디핀(노바스크 등) | 영향은 작은 편이지만 많이 먹는 건 피하는 게 좋아요 |\n| ARB | 로사르탄, 발사르탄, 텔미사르탄 등 | 대체로 큰 문제 없어요 |\n| ACE 억제제 | 에날라프릴, 라미프릴 등 | 대체로 큰 문제 없어요 |\n| 이뇨제 | 히드로클로로티아지드 등 | 대체로 큰 문제 없어요 (에플레레논은 주의) |\n\n혈압약은 두세 가지 성분이 섞인 복합제가 많으니 성분명을 모두 확인하세요. 고지혈증약 중 심바스타틴, 아토르바스타틴도 자몽의 영향을 받아요.\n\n**다른 감귤류는요?**\n- **귤, 일반 오렌지(네이블, 발렌시아), 한라봉:** 보통 먹는 양은 괜찮아요.\n- **피해야 할 것:** 포멜로, 스위티(오로블랑코), 쓴 오렌지(세비야 오렌지, 일부 마멀레이드 원료)는 자몽과 비슷한 작용을 할 수 있어요.\n- **자몽 주스, 자몽청, 자몽차**도 자몽과 똑같이 조심하세요.\n\nARB나 ACE 억제제, 스피로노락톤을 드시면서 **신장 기능이 떨어져 있다면** 귤이나 오렌지도 많이 드시지 마세요. 칼륨 수치가 올라갈 수 있어요.\n\n이미 자몽을 조금 드셨더라도 증상이 없으면 대개 크게 걱정할 일은 아니에요. 약은 임의로 끊지 마시고, 심하게 어지럽거나 실신할 것 같거나 맥박이 이상하면 바로 진료를 받으세요.\n\n드시는 약 이름을 알려주시면 자몽을 피해야 하는 약인지 봐드릴게요. 약 봉투나 처방전에 적혀 있고, 약국에 물어보셔도 바로 확인해 줘요. 확인하기 전까지는 자몽을 피하시는 게 안전해요."
+}

@@ -1,0 +1,52 @@
+{
+ "qid": "Q10",
+ "condition": "ct0-as-is",
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "append",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 14.0,
+ "chars": 848,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 5131,
+  "cache_read_input_tokens": 17341,
+  "output_tokens": 1399,
+  "output_tokens_details": {
+   "thinking_tokens": 500
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 5131,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1399,
+    "cache_read_input_tokens": 17341,
+    "cache_creation_input_tokens": 5131,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5131
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "1월 제주 기준으로, **많이 걷지 않고 차로 다니는 일정**입니다. 숙소는 서귀포 중문 쪽 한 곳에서 2박을 추천합니다. 짐을 옮기지 않아도 됩니다.\n\n**1일차: 서쪽 바다 (공항 → 중문)**\n- 점심: 공항 근처에서 전복죽이나 고기국수\n- 오후: 애월 바다 앞 카페 → 협재해변(주차장 근처에서 바다 구경) → 오설록 티뮤지엄\n- 저녁: 중문에서 흑돼지, 숙소에서 휴식\n\n**2일차: 서귀포 (이동 짧게)**\n- 오전: 카멜리아힐 동백꽃. 넓으니 다 돌지 말고 40분 정도만 보세요.\n- 점심: 갈치조림\n- 오후: 천지연폭포. 길이 대체로 평탄하고 왕복 1km 정도입니다. 무릎이 불편하면 빼고 바다 전망 카페로 가세요.\n- 저녁: 온천이나 온수풀에서 휴식\n\n**3일차: 동쪽 바다 (중문 → 공항)**\n- 오전: 위미 동백군락지에 잠깐 들른 뒤 성산으로 이동\n- 점심: 성산에서 해물뚝배기\n- 오후: 광치기해변에서 성산일출봉 감상 → 공항. 날씨가 나쁘면 실내인 아쿠아플라넷이 좋습니다.\n- 성산에서 공항까지 1시간 20분 정도 걸리니, **비행기는 오후 6시 이후**가 편합니다.\n\n**무릎을 위해 피할 곳:** 성산일출봉 정상, 한라산과 오름, 정방폭포, 천제연폭포는 계단이나 오르막이 많습니다.\n\n**1월 주의점**\n- 바람이 강하니 방풍 외투와 미끄럽지 않은 신발을 챙기세요.\n- 눈이 오면 1100도로와 516도로 같은 산길 대신 해안 쪽 큰길로 다니세요.\n- 숙소는 엘리베이터가 있고, 온돌보다 침대인 방이 무릎에 편합니다.\n\n영업시간, 휴무, 동백꽃 상태는 아직 확인하지 못했으니 가기 전에 한 번 확인해 주세요. 날짜와 비행기 시간, 못 드시는 음식을 알려 주시면 시간표로 맞춰 드리겠습니다."
+}

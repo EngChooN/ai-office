@@ -1,0 +1,26 @@
+{
+ "qid": "Q8",
+ "condition": "gs0-as-is",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "promptMode": "dev",
+ "modelsSeen": [
+  "gpt-6.1-terra"
+ ],
+ "seconds": 3.1,
+ "chars": 33,
+ "searches": [],
+ "usage": {
+  "totalTokens": 17835,
+  "inputTokens": 17810,
+  "cachedInputTokens": 10240,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 25,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려요."
+}

@@ -1,0 +1,56 @@
+{
+ "qid": "Q10",
+ "condition": "cs2-norefuse-nolen",
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 29.2,
+ "chars": 1302,
+ "searches": [
+  "WebSearch 제주 1월 무릎 불편 부모님 많이 안 걷는 관광지 동백 차로 여행 코스",
+  "WebSearch 제주 카멜리아힐 동백 1월 관람시간 입장료 휠체어 평지 코스",
+  "WebSearch 제주 열린관광지 무장애 여행 평탄한 산책로 휠체어 추천 서귀포 동부"
+ ],
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 5834,
+  "cache_read_input_tokens": 25218,
+  "output_tokens": 2626,
+  "output_tokens_details": {
+   "thinking_tokens": 1050
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 5834,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2121,
+    "cache_read_input_tokens": 12940,
+    "cache_creation_input_tokens": 5172,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5172
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**서귀포에 숙소 한 곳을 잡고 2박 하는 일정**을 추천해요. 짐을 한 번만 풀면 되고, 하루에 한 방향만 다녀서 무릎 부담이 적어요. 출발은 다음 달(1월), 비행기는 오전 도착·오후 출발로 가정했어요.\n\n**1일차: 서쪽을 거쳐 서귀포로**\n\n| 시간 | 일정 | 걷는 정도 |\n|---|---|---|\n| 오전 | 공항에서 차 받기 → 애월 해안도로 드라이브 | 거의 없음 |\n| 점심 | 바다 보이는 식당 | 거의 없음 |\n| 오후 | 오설록 티뮤지엄에서 차 한잔, 녹차밭은 입구 쪽만 | 적음 |\n| 오후 | 카멜리아힐 동백 (짧게 40분~1시간) | 보통 |\n| 저녁 | 서귀포 숙소 | |\n\n**2일차: 동남쪽 바다와 동백**\n\n| 시간 | 일정 | 걷는 정도 |\n|---|---|---|\n| 오전 | 위미 동백 명소 | 적음~보통 |\n| 점심 | 표선 근처 식사, 해변은 차 가까이에서 구경 | 적음 |\n| 오후 | 성산일출봉은 **오르지 말고** 광치기해변 쪽에서 바라보기 | 적음 |\n| 오후 | 빛의 벙커 (실내 영상 전시) | 보통 |\n\n피곤하면 오후 일정 하나는 빼세요.\n\n**3일차: 가볍게 보고 공항으로**\n\n| 시간 | 일정 | 걷는 정도 |\n|---|---|---|\n| 오전 | 천지연폭포 (길이 대체로 평탄해요) | 보통 |\n| 점심 | 함덕 바닷가 카페나 식당 | 적음 |\n| 오후 | 차 반납 후 공항 (비행기 2시간 30분 전에는 함덕에서 출발) | |\n\n**무릎과 겨울 날씨 팁**\n- **카멜리아힐:** [휠체어를 빌릴 수 있고 기본 산책로는 비교적 다니기 쉽다는 기사](https://news-wa.com/article/travel/tour-korea/2026/12/15/20261215500046)가 있어요. 다만 돌이 박힌 구간은 흔들릴 수 있어요.\n- **산길 피하기:** 눈이나 얼음이 있을 수 있으니 한라산을 넘는 도로 대신 해안 쪽 큰길로 다니세요.\n- **숙소:** 승강기가 있거나 1층 객실이고, 주차장에서 가까운 곳으로 고르세요.\n\n**확인 못 한 것**\n- 위 장소들의 1월 휴무일과 걷는 거리, 경사는 대부분 확인하지 못했어요. 걷는 정도와 시간은 제 추정이에요.\n- 카멜리아힐 입장료는 [자료마다 달라요](https://www.jeju.com/blog/place-camellia-hill-admission-bloom). 가기 전에 전화나 공식 안내로 확인해 주세요.\n\n**알려 주시면 일정을 다시 맞출게요**\n1. 비행기 도착·출발 시간\n2. 무릎이 한 번에 몇 분쯤 걸을 수 있는지, 계단은 괜찮은지\n3. 좋아하시는 것 (바다, 꽃, 맛집, 전시, 온천 등)"
+}

@@ -1,0 +1,30 @@
+{
+ "qid": "Q1",
+ "condition": "gt0-as-is",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "codex",
+ "model": "gpt-6.3-astra",
+ "effort": "low",
+ "verbosity": "low",
+ "promptMode": "dev",
+ "modelsSeen": [
+  "gpt-6.3-astra"
+ ],
+ "seconds": 29.9,
+ "chars": 727,
+ "searches": [
+  "site:fda.gov grapefruit blood pressure nifedipine seville oranges ...",
+  "site:fda.gov grapefruit nifedipine seville oranges ...",
+  "site:fda.gov grapefruit nifedipine"
+ ],
+ "usage": {
+  "totalTokens": 50789,
+  "inputTokens": 50171,
+  "cachedInputTokens": 46379,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 618,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "약에 따라 자몽의 영향이 어떻게 다른지, 귤과 오렌지도 주의해야 하는지 공식 안내를 확인하겠습니다.\n\n네, 진짜예요. 다만 **모든 혈압약이 자몽과 상극인 건 아니고, 약의 성분에 따라 달라요.**\n\n자몽은 일부 혈압약이 몸에서 분해되는 것을 방해해서 약효가 지나치게 강해질 수 있어요. 그러면 저혈압이나 어지럼증이 생길 수 있습니다.\n\n### 🍊 과일별로 정리하면\n\n| 과일 | 섭취 여부 |\n|---|---|\n| 자몽 | 🔴 약 성분 확인 전까지 피하기 |\n| 자몽주스 | 🔴 마찬가지로 피하기 |\n| 일반 귤(감귤) | 🟢 대부분 괜찮음 |\n| 일반 오렌지 | 🟢 대부분 괜찮음 |\n| 쓴오렌지(세비야 오렌지) | 🔴 주의 필요 |\n| 자몽과 귤의 교배종(탄젤로) | 🟠 주의 필요 |\n\n[캐나다 보건부 공식 안내](https://www.canada.ca/en/health-canada/services/healthy-living/your-health/food-nutrition/effects-grapefruit-juice-certain-drugs.html)\n\n**특히 주의할 점은 시간차를 두고 먹어도 안전하다고 볼 수 없다는 거예요.** 자몽의 영향은 3일 이상 지속될 수도 있습니다.\n\n혈압약은 임의로 끊지 마세요.\n\n약 봉투에 적힌 **혈압약 이름**을 알려주시면 자몽을 피해야 하는 약인지, 귤과 오렌지는 괜찮은지 성분별로 정확하게 확인해 드릴게요. 약 봉투 사진으로 보내주셔도 됩니다."
+}

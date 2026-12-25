@@ -1,0 +1,30 @@
+{
+ "qid": "Q1",
+ "condition": "pure-gpt",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "codex",
+ "model": "gpt-6.3-astra",
+ "effort": "medium",
+ "verbosity": "medium",
+ "promptMode": "empty",
+ "modelsSeen": [
+  "gpt-6.3-astra"
+ ],
+ "seconds": 37.7,
+ "chars": 1102,
+ "searches": [
+  "grapefruit interactions mandarins safe sweet oranges blood pressure medication pharmacist grapefruit hours",
+  "site:fda.gov grapefruit nifedipine tangelos ...",
+  "https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix"
+ ],
+ "usage": {
+  "totalTokens": 31418,
+  "inputTokens": 30552,
+  "cachedInputTokens": 27843,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 866,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "네, 진짜예요! 다만 **모든 혈압약이 자몽과 상극인 건 아니고, 약의 성분에 따라 달라요.** 일반 귤이나 오렌지는 대부분 괜찮아요.\n\n### 🍊 과일별로 정리하면\n\n| 과일 | 섭취 가능 여부 |\n|---|---|\n| 자몽 | ⚠️ 혈압약 성분 확인 전까지 피하기 |\n| 자몽주스·자몽청 | ⚠️ 생자몽과 마찬가지로 주의 |\n| 일반 귤(감귤) | ✅ 대체로 괜찮음 |\n| 일반 오렌지(네이블·발렌시아) | ✅ 대체로 괜찮음 |\n| 레몬 | ✅ 대체로 괜찮음 |\n| 포멜로 | ⚠️ 자몽과 비슷한 작용 가능 |\n| 세비야 오렌지(쓴 오렌지) | ⚠️ 주의 필요 |\n\n[미국 FDA](https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix)와 [캐나다 보건부](https://www.canada.ca/en/health-canada/services/healthy-living/your-health/food-nutrition/effects-grapefruit-juice-certain-drugs.html)의 안내에 따른 구분이에요.\n\n### 💊 자몽은 왜 문제가 될까요?\n\n자몽에 들어 있는 **푸라노쿠마린**이라는 성분이 장에서 일부 약물을 분해하는 효소(CYP3A4)의 작용을 방해해요.\n\n그러면 혈액 속 약물 농도가 평소보다 높아져 다음과 같은 부작용이 나타날 수 있어요.\n\n- 혈압이 지나치게 떨어짐\n- 어지럼증이나 두통\n- 얼굴이 화끈거림\n- 심한 경우 실신\n\n특히 니페디핀, 펠로디핀 같은 일부 칼슘채널차단제 계열 혈압약은 주의해야 해요.\n\n### ⏰ 약과 시간 간격을 두면 괜찮을까요?\n\n**아침에 혈압약을 먹고 저녁에 자몽을 먹는 것도 안전하다고 볼 수 없어요.** 자몽의 효소 억제 효과가 하루 이상 지속될 수 있기 때문이에요.\n\n약은 임의로 중단하지 마시고, 성분을 확인할 때까지 자몽만 피하는 게 좋아요.\n\n**혹시 지금 드시는 혈압약 이름이 뭔가요?** 약 봉투에 적힌 제품명이나 성분명을 알려주시거나 사진을 올려주셔도 돼요.\n\n드시는 약을 기준으로 자몽을 먹어도 되는지, 귤이나 오렌지, 한라봉, 천혜향 등은 괜찮은지 구체적으로 확인해 드릴게요."
+}

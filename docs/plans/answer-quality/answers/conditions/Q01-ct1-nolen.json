@@ -1,0 +1,52 @@
+{
+ "qid": "Q1",
+ "condition": "ct1-nolen",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "append",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 9.4,
+ "chars": 911,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 9898,
+  "cache_read_input_tokens": 12522,
+  "output_tokens": 956,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 9898,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 956,
+    "cache_read_input_tokens": 12522,
+    "cache_creation_input_tokens": 9898,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 9898
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "네, 일부 혈압약은 정말 자몽을 피해야 합니다. 다만 모든 혈압약이 그런 건 아니고, **귤과 일반 오렌지는 보통 괜찮습니다.**\n\n**왜 그런가요?**\n자몽 성분이 장에서 약을 분해하는 효소를 막습니다. 그러면 약이 몸에 너무 많이 흡수되어 혈압이 지나치게 떨어지거나 어지럼증, 두근거림, 다리 부종이 생길 수 있습니다. 이 효과는 하루 이상 가기도 해서, 약과 시간 간격을 두고 먹어도 안전하지 않습니다.\n\n**약 종류별 차이**\n\n| 약 종류 | 자몽 |\n|---|---|\n| 펠로디핀, 니페디핀 등 일부 칼슘통로차단제 | 피하세요 |\n| 암로디핀(노바스크 등) | 영향이 작은 편이지만, 많이 먹는 것은 피하고 약사에게 확인하세요 |\n| 로사르탄, 발사르탄 등 '~사르탄' 계열 | 대체로 큰 문제가 없습니다 |\n| 이뇨제, '~프릴' 계열 | 대체로 큰 문제가 없습니다 |\n\n고지혈증약을 함께 드신다면 그 약도 확인하세요. 심바스타틴과 아토르바스타틴은 자몽의 영향을 받을 수 있습니다.\n\n**다른 감귤류**\n- **보통 괜찮음:** 귤, 일반 오렌지, 레몬\n- **자몽처럼 주의:** 포멜로, 스위티(자몽 교배종), 세빌오렌지(쓴 오렌지, 주로 마멀레이드에 사용). 자몽 주스, 자몽청, 자몽차도 포함됩니다.\n\n'~사르탄', '~프릴' 계열이나 스피로노락톤 같은 일부 이뇨제를 드시면서 **콩팥이 안 좋거나 칼륨 수치가 높다면**, 귤과 오렌지도 칼륨이 있으니 먹는 양을 의사와 상의하세요.\n\n**이미 자몽을 드셨다면** 약을 임의로 끊지 말고 증상을 살펴보세요. 심하게 어지럽거나 두근거리면 병원이나 약국에 연락하고, 실신, 가슴 통증, 호흡 곤란이 있으면 119에 연락하세요.\n\n약 봉투에 적힌 **약 이름**을 알려 주시면 자몽을 피해야 하는 약인지 봐 드리겠습니다. 최종 확인은 약국에 전화로 물어보시면 됩니다."
+}

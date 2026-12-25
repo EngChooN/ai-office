@@ -1,0 +1,52 @@
+{
+ "qid": "Q9",
+ "condition": "pure-claude",
+ "question": "1억을 1년짜리 정기예금 연 3.5%에 넣으면 세금 떼고 이자 얼마 받아?",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "empty",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 6.7,
+ "chars": 612,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1951,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 555,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1951,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 555,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1951,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1951
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "세금을 떼고 받는 이자는 **296만 1,000원**이고, 만기에 원금까지 합쳐 **1억 296만 1,000원**을 받습니다. (만기일시지급식 단리, 일반과세 기준)\n\n| 항목 | 금액 |\n|---|---|\n| 세전 이자 (1억 × 3.5%) | 3,500,000원 |\n| 이자소득세 14% | -490,000원 |\n| 지방소득세 1.4% | -49,000원 |\n| **세후 이자** | **2,961,000원** |\n\n세금은 총 15.4%인 53만 9,000원이고, 세후 실질 금리는 약 2.96%입니다.\n\n- **월복리 상품이라면** 세전 이자가 약 355만 7천 원, 세후 이자는 약 300만 9천 원으로 조금 늘어납니다.\n- **비과세종합저축 대상자라면** 한도(원금 5,000만 원)까지는 이자에 세금이 붙지 않습니다. 가입 자격은 은행에 확인해 보세요.\n- **금융소득이 연 2,000만 원을 넘으면** 초과분이 종합과세되어 세금이 더 나올 수 있습니다. 이 예금의 이자만으로는 해당하지 않습니다.\n- **예금자보호 한도**는 금융회사당 원금과 이자를 합쳐 1억 원입니다. 1억을 한 곳에 모두 넣으면 이자만큼은 한도를 넘으니, 전액 보호받으려면 두 곳에 나눠 넣는 편이 안전합니다."
+}

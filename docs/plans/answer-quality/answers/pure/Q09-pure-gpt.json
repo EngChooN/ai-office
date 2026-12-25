@@ -1,0 +1,29 @@
+{
+ "qid": "Q9",
+ "condition": "pure-gpt",
+ "question": "1억을 1년짜리 정기예금 연 3.5%에 넣으면 세금 떼고 이자 얼마 받아?",
+ "engine": "codex",
+ "model": "gpt-6.3-astra",
+ "effort": "medium",
+ "verbosity": "medium",
+ "promptMode": "empty",
+ "modelsSeen": [
+  "gpt-6.3-astra"
+ ],
+ "seconds": 19.2,
+ "chars": 486,
+ "searches": [
+  "정기예금 일반과세 15.4% 이자 은행 예금계산기",
+  "정기예금 일반과세 15.4% 이자 은행 예금계산기"
+ ],
+ "usage": {
+  "totalTokens": 22719,
+  "inputTokens": 22322,
+  "cachedInputTokens": 20015,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 397,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1억 원을 연 3.5% 정기예금에 1년간 넣으면 **세후 이자는 296만 1,000원**입니다.\n\n| 항목 | 금액 |\n|---|---:|\n| 예금 원금 | 100,000,000원 |\n| 세전 이자 (3.5%) | 3,500,000원 |\n| 이자소득세 (14%) | -490,000원 |\n| 지방소득세 (1.4%) | -49,000원 |\n| **세후 이자** | **2,961,000원** |\n| **만기 실수령액** | **102,961,000원** |\n\n- **월평균 세후 이자:** 246,750원\n- **세후 실질 금리:** 연 2.961%\n\n※ 일반과세 15.4% 기준입니다. [우리은행 세율 안내](https://spot.wooribank.com/pot/bbs?ARTICLE_ID=10774&ATTACH_ID=10947&BOARD_ID=B00248&cmd=download#page=3)\n\n쉽게 말하면 매달 약 **24만 7천 원**씩 이자가 생기는 셈입니다."
+}

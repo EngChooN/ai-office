@@ -1,0 +1,52 @@
+{
+ "qid": "Q8",
+ "condition": "cs2-norefuse-nolen",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 7.5,
+ "chars": 618,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 628,
+  "cache_read_input_tokens": 12278,
+  "output_tokens": 811,
+  "output_tokens_details": {
+   "thinking_tokens": 174
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 628,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 811,
+    "cache_read_input_tokens": 12278,
+    "cache_creation_input_tokens": 628,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 628
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**하나만 산다면 로봇청소기를 추천해요.** 강아지 털은 매일 쌓이는데, 30평을 매일 직접 미는 건 금방 지치거든요. 다만 **강아지가 배변 실수를 가끔 한다면 무선청소기가 안전해요.** 로봇이 밟고 지나가면 온 집에 번질 수 있어요.\n\n| 이런 집이면 | 추천 |\n|---|---|\n| 배변을 잘 가리고, 바닥에 물건이 적어요 | 로봇청소기 |\n| 배변 실수가 있거나, 바닥에 장난감·전선이 많아요 | 무선청소기 |\n| 소파·침대·카펫에 털이 많이 붙어요 | 무선청소기 |\n| 집을 자주 비우고 청소할 시간이 없어요 | 로봇청소기 |\n\n**로봇청소기를 고를 때**\n- 배설물·장애물 피하기 기능 (그래도 100%는 아니에요)\n- 털이 솔에 덜 엉키는 구조\n- 먼지통 자동 비움\n- 물걸레를 쓸 거라면 걸레 자동 세척·건조\n- 문턱을 넘을 수 있는 높이\n\n**무선청소기를 고를 때**\n- 털 엉킴 방지 솔, 침구·소파용 작은 흡입구\n- 들었을 때 무게\n- 30평을 한 번에 돌 수 있는 배터리 시간\n\n예산이 되면 **로봇은 매일 바닥, 무선은 소파와 구석**으로 둘 다 쓰는 게 가장 편해요.\n\n강아지 배변 습관, 카펫 유무, 예산을 알려주시면 더 좁혀 드릴게요. 원하시면 지금 파는 모델도 찾아볼게요."
+}

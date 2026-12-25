@@ -1,0 +1,52 @@
+{
+ "qid": "Q8",
+ "condition": "ct1-nolen",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "append",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 7.9,
+ "chars": 725,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 5097,
+  "cache_read_input_tokens": 17310,
+  "output_tokens": 756,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 5097,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 756,
+    "cache_read_input_tokens": 17310,
+    "cache_creation_input_tokens": 5097,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5097
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "하나만 산다면 **로봇청소기**를 추천합니다. 강아지 털은 매일 빠지는데, 30평을 무선청소기로 매일 미는 건 오래 하기 어렵습니다. 로봇은 외출한 사이 알아서 돌고, 물걸레 겸용이면 발자국과 침 자국도 어느 정도 닦아 줍니다.\n\n**다만 이런 경우엔 무선청소기가 낫습니다**\n- **배변 실수가 잦을 때:** 로봇이 밟고 지나가면 온 집에 번집니다. 장애물 회피 기능이 있어도 완전히 믿기는 어렵습니다.\n- **소파·침대·차 시트의 털이 더 고민일 때:** 로봇은 바닥만 청소합니다.\n- **바닥에 물건이 많거나 문턱이 높을 때:** 자주 걸리고 멈춥니다.\n- **강아지가 로봇을 많이 무서워할 때:** 대개 적응하지만, 끝내 싫어하는 아이도 있습니다.\n\n**로봇청소기를 고를 때 볼 것**\n1. 털이 덜 엉키는 브러시\n2. 먼지통 자동 비움(털 때문에 통이 금방 찹니다)\n3. 배변·전선을 피하는 카메라 방식 장애물 회피\n4. 걸레 자동 세척과 열풍 건조(없으면 냄새가 나기 쉽습니다)\n5. 카펫이 있다면 걸레를 들어 올리는 기능\n\n예산이 된다면 **로봇을 주력으로 두고, 저렴한 무선청소기를 보조로** 쓰는 조합이 가장 편합니다. 소파나 구석, 갑자기 흘린 것은 결국 손으로 치워야 하기 때문입니다. 이미 쓸 만한 청소기가 있다면 로봇만 사셔도 충분합니다.\n\n강아지가 배변을 잘 가리는지, 그리고 예산이 어느 정도인지 알려 주시면 지금 파는 제품과 가격을 찾아 2~3개로 좁혀 드리겠습니다."
+}

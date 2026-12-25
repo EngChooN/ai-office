@@ -1,0 +1,55 @@
+{
+ "qid": "Q10",
+ "condition": "cs1-norefuse",
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 23.1,
+ "chars": 969,
+ "searches": [
+  "WebSearch 제주 걷기 적은 관광지 열린관광지 휠체어 평지 부모님 겨울 실내",
+  "WebSearch 2027년 1월 제주 관광지 휴관 공사 아르떼뮤지엄 오설록 카멜리아힐 동백 관람시간"
+ ],
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 4152,
+  "cache_read_input_tokens": 25312,
+  "output_tokens": 2039,
+  "output_tokens_details": {
+   "thinking_tokens": 855
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4152,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1577,
+    "cache_read_input_tokens": 12987,
+    "cache_creation_input_tokens": 3490,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3490
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "무릎에 부담이 적은 곳과 1월에 문 여는지를 먼저 확인할게요.\n\n**서귀포(중문 쪽)에 2박 하며 하루에 두세 곳만 보는 느긋한 일정**을 추천해요. 짐을 한 번만 풀고, 오래 걷거나 오르는 곳은 뺐어요. 비행기는 1일째 오전 도착, 3일째 오후 출발로 가정했어요.\n\n**1일째: 서쪽으로 내려가기**\n- 점심: 애월 바다 보이는 식당\n- 오후: 아르떼뮤지엄(실내 전시, 마지막 입장 저녁 7시)\n- 여유 있으면: 오설록 티뮤지엄에서 차 한잔, 그다음 숙소\n\n**2일째: 서귀포 둘러보기**\n- 오전: 천지연폭포(산책로가 비교적 평탄해요)\n- 점심 뒤: 위미 동백 구경(1월이 동백철, 짧게만)\n- 오후: 쇠소깍 전망 보고 바다 앞 찻집에서 쉬기\n\n**3일째: 공항으로**\n- 오전: 숙소에서 천천히 출발 (공항까지 1시간 남짓으로 추정)\n- 점심: 함덕해변에서 바다 보며 식사 (비행기가 이르면 빼세요)\n\n**무릎과 겨울 날씨 주의**\n- 성산일출봉, 한라산, 용머리해안은 오르막·계단이나 걷는 거리 때문에 뺐어요.\n- 눈이 오면 한라산을 넘는 길(1100도로·516도로)은 피하세요.\n- 바람이 세거나 비가 오면 바깥 일정 대신 실내 한 곳만 가세요.\n- 렌터카는 보험 보장 범위를 넉넉하게 잡으세요.\n\n**확인 못 한 것:** 2027년 1월 휴관·공사 소식은 찾지 못했어요. 장소별 경사와 휠체어 대여도 확인 못 했으니 가기 전에 전화해 보세요.\n\n**알려 주시면 맞춰 드릴게요**\n1. 날짜와 비행기 시간\n2. 한 번에 걸을 수 있는 시간 (예: 10분, 30분)\n3. 숙소 예산, 그리고 좋아하시는 것 (바다·온천·맛집·전시)\n\n출처: [아르떼뮤지엄 운영 시간](https://www.jeju.com/blog/place-arte-museum-jeju), [제주 걷기 편한 코스](https://www.jeju.com/blog/itinerary-jeju-barrier-free-course) (둘 다 공식 안내가 아니에요)"
+}

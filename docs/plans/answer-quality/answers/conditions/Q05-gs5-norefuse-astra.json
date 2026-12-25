@@ -1,0 +1,30 @@
+{
+ "qid": "Q5",
+ "condition": "gs5-norefuse-astra",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.3-astra",
+ "effort": "low",
+ "verbosity": "low",
+ "promptMode": "dev",
+ "modelsSeen": [
+  "gpt-6.3-astra"
+ ],
+ "seconds": 25.4,
+ "chars": 626,
+ "searches": [
+  "2026년 12월 정기예금 금리 순위 12개월 은행 저축은행 최고 금리 비교 공시",
+  "2026년 12월 정기예금 금리 순위 12개월 은행 저축은행 최고 금리 비교 공시",
+  "{\"type\": \"other\"}"
+ ],
+ "usage": {
+  "totalTokens": 71928,
+  "inputTokens": 71331,
+  "cachedInputTokens": 61478,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 597,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "은행과 저축은행을 나눠서 1년 만기 금리와 우대 조건을 확인해 볼게요.\n\n1년 정기예금은 **최고 연 4.25%**예요. 12월 24일 금융감독원 공시 자료 기준이에요.\n\n| 금융회사 | 상품명 | 세전 연금리 |\n|---|---|---:|\n| SC제일은행 | e-그린세이브예금 | 최고 4.25% |\n| OK저축은행 | 안심앱플러스정기예금6 | 4.25% (변동) |\n| 부림저축은행 | 톡톡정기예금 | 4.23% |\n| CK저축은행 | 비대면 정기예금 | 4.22% |\n| 조흥저축은행 | e-정기예금 | 4.22% |\n\n**제가 추천한다면**\n- 시중은행을 선호하면 SC제일은행이에요. 기본금리는 4.05%이고 우대 조건이 있어요.\n- 우대 조건 없이 높은 금리를 원하면 부림저축은행이 좋아 보여요.\n\n예금자보호는 금융회사별로 원금과 이자를 합쳐 1억 원까지예요. 가입 직전 금리는 다시 확인해 주세요.\n\n**얼마 정도 맡기실 생각이세요?** 금액에 맞춰 세금 떼고 실제로 받는 이자까지 비교해 드릴게요.\n\n[금리 순위 출처](https://rate.smithlab.co.kr/today/) · [우대 조건 및 예금자보호 안내](https://calc.kosuni.com/finance/rates/deposit/)"
+}

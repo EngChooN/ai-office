@@ -1,0 +1,30 @@
+{
+ "qid": "Q1",
+ "condition": "gt1-effmed",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "codex",
+ "model": "gpt-6.3-astra",
+ "effort": "medium",
+ "verbosity": "low",
+ "promptMode": "dev",
+ "modelsSeen": [
+  "gpt-6.3-astra"
+ ],
+ "seconds": 28.7,
+ "chars": 764,
+ "searches": [
+  "site:fda.gov grapefruit drugs nifedipine tangelos Seville oranges ...",
+  "site:canada.ca grapefruit sweet oranges tangerines drugs interaction ...",
+  "site:nhs.uk felodipine grapefruit dizzy blood pressure"
+ ],
+ "usage": {
+  "totalTokens": 51231,
+  "inputTokens": 50592,
+  "cachedInputTokens": 46545,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 639,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "혈압약에 따라 자몽의 영향이 어떻게 다른지, 귤과 오렌지는 어떤 종류를 주의해야 하는지 공신력 있는 자료로 확인하겠습니다.\n\n네, 진짜예요! 다만 **혈압약 종류에 따라 다릅니다.** 일반적인 귤이나 오렌지는 대부분 괜찮아요.\n\n| 과일 | 섭취 가능 여부 |\n|---|---|\n| 🍊 일반 귤 | ✅ 대체로 괜찮음 |\n| 🍊 일반 오렌지 | ✅ 대체로 괜찮음 |\n| 🍋 레몬 | ✅ 대체로 괜찮음 |\n| 자몽·자몽주스 | ⚠️ 약 종류에 따라 피해야 함 |\n| 쓴 오렌지(세비야 오렌지) | ⚠️ 주의 필요 |\n\n[캐나다 보건부 안내](https://www.canada.ca/en/health-canada/services/healthy-living/your-health/food-nutrition/effects-grapefruit-juice-certain-drugs.html)\n\n### 자몽은 왜 위험할까요?\n\n자몽이 일부 혈압약을 분해하는 효소의 활동을 방해하기 때문이에요. 약효가 지나치게 강해져 저혈압이나 어지럼증이 생길 수 있습니다.\n\n특히 펠로디핀 같은 혈압약은 자몽을 피해야 합니다. [영국 국민보건서비스 안내](https://www.nhs.uk/medicines/felodipine/)\n\n**아침에 약을 먹고 저녁에 자몽을 먹는 것도 안심할 수 없어요.** 자몽의 영향이 3일 이상 지속될 수 있거든요.\n\n지금 드시는 **혈압약 이름이나 약 봉투 사진**을 보내주시면 자몽을 먹어도 되는 약인지 정확히 확인해 드릴게요. 그전까지는 자몽만 피해 주세요."
+}
