@@ -7,7 +7,7 @@ import { CopyMenuBubble, ReplyQuoteLine } from '../talkKit'
 import { type LogEntry, type LogType } from '@shared/types'
 import { Avatar } from '../StaffCard'
 import { Markdown } from '@/components/markdown'
-import { internalLabel, splitInstruction, type InstructionParts, type InternalLabel } from '@shared/instructionHead'
+import { internalLabel, internalText, splitInstruction, type InstructionParts, type InternalLabel } from '@shared/instructionHead'
 import { bubbleTextOf } from '@shared/replyQuote'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
 import { dayLabel } from '../ApprovalTab'
@@ -238,7 +238,7 @@ export function InternalNote({ text, label, className }: { text: string; label: 
     <div className={cn('text-muted-foreground min-w-0 flex-1', className)}>
       <button type="button" aria-expanded={isOpen} aria-controls={id} title={t('staffPanel.internal.hint')} onClick={() => setIsOpen((v) => !v)} className="hover:text-foreground flex max-w-full min-w-0 items-center gap-1 text-left">
         <ChevronRightIcon className={cn('size-3 shrink-0 transition-transform', isOpen && 'rotate-90')} />
-        <span className="truncate">{t(`staffPanel.internal.${label.key}`, { name: label.name ?? '' })}</span>
+        <span className="truncate">{internalText(label)}</span>
       </button>
       {isOpen && (
         <div id={id} className="selectable mt-1 ml-4 border-l-2 pl-2 break-words whitespace-pre-wrap [overflow-wrap:anywhere]">

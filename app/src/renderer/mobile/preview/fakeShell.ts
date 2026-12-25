@@ -1637,6 +1637,9 @@ const impl: Record<string, (...args: never[]) => unknown> = {
             { id: 23, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[자동 점검] 보고에 남은 일이 있는데 지금 맡겨진 일이 없습니다. 지금 팀원에게 맡기거나 업무 카드로 올리세요. 대표 결정을 기다리는 중이면 아무것도 하지 말고 한 줄로만 답하세요.' },
             { id: 24, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[대표 답변] 질문: 지금 커밋할까요?\n답: 푸시까지 해\n이 답으로 이어서 진행하세요.' },
             { id: 25, staffId: id, ts: now, type: 'instruction', text: '알림 배너도 정식 배포 때 같이 봐 주세요' },
+            { id: 26, staffId: id, ts: now, type: 'instruction', text: `${t('staff.msg.subDone', { title: '메모 지우기 기능' })}\n\n### 화면 만들기 — 최가독\n지우기 버튼을 넣었습니다.\n- 목록에서 바로 지웁니다.\n- 지우기 전에 한 번 묻습니다.\n\n### 품질 확인 — 오큐에이\n모두 통과했습니다.` },
+            { id: 27, staffId: id, ts: now, type: 'instruction', text: `📱 원격 ${t('staff.msg.board', { title: '첫 화면 문구 다듬기' })}\n첫 화면 제목을 더 짧게 고칩니다.\n\n## 완료 기준\n제목이 한 줄에 들어갑니다.` },
+            { id: 28, staffId: id, ts: now, type: 'instruction', text: '📱 원격 다 되면 알려 주세요' },
           ]
         : []),
       // notes=1: 단체방에서 보낸 말 뒤에 앱이 붙인 안내(방의 앞 글·붙이기·계획 먼저·분류) — 말풍선엔 대표가 쓴 말만
