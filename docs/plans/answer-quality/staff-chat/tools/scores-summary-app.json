@@ -1,0 +1,482 @@
+{
+ "groups": {
+  "전체": {
+   "before": {
+    "direct": 4.36,
+    "full": 3,
+    "correct": 3.86,
+    "easy": 3.86,
+    "useful": 3.64,
+    "avg": 3.74,
+    "frame": 10,
+    "no": 0,
+    "first": 10.3,
+    "done": 12.2,
+    "chars": 505
+   },
+   "after": {
+    "direct": 4.36,
+    "full": 4,
+    "correct": 3.93,
+    "easy": 3.79,
+    "useful": 4.29,
+    "avg": 4.07,
+    "frame": 1,
+    "no": 0,
+    "first": 11.5,
+    "done": 13.7,
+    "chars": 854
+   }
+  },
+  "단체방": {
+   "before": {
+    "direct": 4.1,
+    "full": 3,
+    "correct": 3.8,
+    "easy": 3.7,
+    "useful": 3.5,
+    "avg": 3.62,
+    "frame": 7,
+    "no": 0,
+    "first": 10.4,
+    "done": 13.1,
+    "chars": 468
+   },
+   "after": {
+    "direct": 4.1,
+    "full": 3.9,
+    "correct": 3.9,
+    "easy": 3.9,
+    "useful": 4.2,
+    "avg": 4.0,
+    "frame": 1,
+    "no": 0,
+    "first": 10.8,
+    "done": 13.9,
+    "chars": 771
+   }
+  },
+  "직원 대화": {
+   "before": {
+    "direct": 5,
+    "full": 3,
+    "correct": 4,
+    "easy": 4.25,
+    "useful": 4,
+    "avg": 4.05,
+    "frame": 3,
+    "no": 0,
+    "first": 9.9,
+    "done": 9.9,
+    "chars": 596
+   },
+   "after": {
+    "direct": 5,
+    "full": 4.25,
+    "correct": 4,
+    "easy": 3.5,
+    "useful": 4.5,
+    "avg": 4.25,
+    "frame": 0,
+    "no": 0,
+    "first": 13.0,
+    "done": 13.0,
+    "chars": 1062
+   }
+  },
+  "Claude 리더": {
+   "before": {
+    "direct": 4.71,
+    "full": 3.14,
+    "correct": 4,
+    "easy": 3.71,
+    "useful": 3.71,
+    "avg": 3.85,
+    "frame": 6,
+    "no": 0,
+    "first": 11.0,
+    "done": 13.4,
+    "chars": 471
+   },
+   "after": {
+    "direct": 4.71,
+    "full": 4.29,
+    "correct": 4.14,
+    "easy": 4,
+    "useful": 4.86,
+    "avg": 4.4,
+    "frame": 1,
+    "no": 0,
+    "first": 9.1,
+    "done": 11.4,
+    "chars": 689
+   }
+  },
+  "GPT 직원": {
+   "before": {
+    "direct": 4,
+    "full": 2.86,
+    "correct": 3.71,
+    "easy": 4,
+    "useful": 3.57,
+    "avg": 3.63,
+    "frame": 4,
+    "no": 0,
+    "first": 9.6,
+    "done": 10.9,
+    "chars": 538
+   },
+   "after": {
+    "direct": 4,
+    "full": 3.71,
+    "correct": 3.71,
+    "easy": 3.57,
+    "useful": 3.71,
+    "avg": 3.74,
+    "frame": 0,
+    "no": 0,
+    "first": 13.8,
+    "done": 16.0,
+    "chars": 1020
+   }
+  },
+  "Claude 단체방": {
+   "before": {
+    "direct": 4.6,
+    "full": 3.2,
+    "correct": 4,
+    "easy": 3.4,
+    "useful": 3.6,
+    "avg": 3.76,
+    "frame": 5,
+    "no": 0,
+    "first": 11.3,
+    "done": 14.7,
+    "chars": 443
+   },
+   "after": {
+    "direct": 4.6,
+    "full": 4.2,
+    "correct": 4.2,
+    "easy": 4,
+    "useful": 4.8,
+    "avg": 4.36,
+    "frame": 1,
+    "no": 0,
+    "first": 8.7,
+    "done": 11.9,
+    "chars": 606
+   }
+  },
+  "Claude 직원대화": {
+   "before": {
+    "direct": 5,
+    "full": 3,
+    "correct": 4,
+    "easy": 4.5,
+    "useful": 4,
+    "avg": 4.1,
+    "frame": 1,
+    "no": 0,
+    "first": 10.3,
+    "done": 10.3,
+    "chars": 542
+   },
+   "after": {
+    "direct": 5,
+    "full": 4.5,
+    "correct": 4,
+    "easy": 4,
+    "useful": 5,
+    "avg": 4.5,
+    "frame": 0,
+    "no": 0,
+    "first": 10.0,
+    "done": 10.0,
+    "chars": 896
+   }
+  },
+  "GPT 단체방": {
+   "before": {
+    "direct": 3.6,
+    "full": 2.8,
+    "correct": 3.6,
+    "easy": 4,
+    "useful": 3.4,
+    "avg": 3.48,
+    "frame": 2,
+    "no": 0,
+    "first": 9.6,
+    "done": 11.4,
+    "chars": 492
+   },
+   "after": {
+    "direct": 3.6,
+    "full": 3.6,
+    "correct": 3.6,
+    "easy": 3.8,
+    "useful": 3.6,
+    "avg": 3.64,
+    "frame": 0,
+    "no": 0,
+    "first": 13.0,
+    "done": 15.9,
+    "chars": 936
+   }
+  },
+  "GPT 직원대화": {
+   "before": {
+    "direct": 5,
+    "full": 3,
+    "correct": 4,
+    "easy": 4,
+    "useful": 4,
+    "avg": 4,
+    "frame": 2,
+    "no": 0,
+    "first": 9.4,
+    "done": 9.4,
+    "chars": 652
+   },
+   "after": {
+    "direct": 5,
+    "full": 4,
+    "correct": 4,
+    "easy": 3,
+    "useful": 4,
+    "avg": 4,
+    "frame": 0,
+    "no": 0,
+    "first": 16.0,
+    "done": 16.0,
+    "chars": 1230
+   }
+  }
+ },
+ "items": {
+  "Q1": {
+   "before": 4.2,
+   "after": 4.4,
+   "time": {
+    "before": [
+     11.6,
+     11.6,
+     637
+    ],
+    "after": [
+     13.7,
+     13.7,
+     1192
+    ]
+   }
+  },
+  "Q2": {
+   "before": 4,
+   "after": 4.6,
+   "time": {
+    "after": [
+     4.1,
+     4.1,
+     559
+    ],
+    "before": [
+     11.2,
+     11.2,
+     343
+    ]
+   }
+  },
+  "Q3": {
+   "before": 4.2,
+   "after": 4.6,
+   "time": {
+    "before": [
+     15.2,
+     15.2,
+     957
+    ],
+    "after": [
+     27.5,
+     27.5,
+     1792
+    ]
+   }
+  },
+  "Q4": {
+   "before": 3.8,
+   "after": 4.4,
+   "time": {
+    "before": [
+     10.7,
+     10.7,
+     940
+    ],
+    "after": [
+     18.8,
+     18.8,
+     1868
+    ]
+   }
+  },
+  "R1c": {
+   "before": 3.8,
+   "after": 4.4,
+   "time": {
+    "after": [
+     8.3,
+     8.3,
+     397
+    ],
+    "before": [
+     7.7,
+     7.7,
+     279
+    ]
+   }
+  },
+  "R1g": {
+   "before": 3.6,
+   "after": 4,
+   "time": {
+    "before": [
+     15.2,
+     24.3,
+     345
+    ],
+    "after": [
+     12.2,
+     24.6,
+     744
+    ]
+   }
+  },
+  "R2c": {
+   "before": 3.2,
+   "after": 4.4,
+   "time": {
+    "before": [
+     23.0,
+     23.0,
+     378
+    ],
+    "after": [
+     14.8,
+     14.8,
+     463
+    ]
+   }
+  },
+  "R2g": {
+   "before": 1.4,
+   "after": 1.4,
+   "time": {
+    "after": [
+     4.0,
+     4.0,
+     117
+    ],
+    "before": [
+     4.0,
+     4.0,
+     135
+    ]
+   }
+  },
+  "R3c2": {
+   "before": 3.6,
+   "after": 4,
+   "time": {
+    "before": [
+     2.8,
+     19.9,
+     580
+    ],
+    "after": [
+     2.7,
+     18.7,
+     421
+    ]
+   }
+  },
+  "R3g2": {
+   "before": 4.4,
+   "after": 3.8,
+   "time": {
+    "before": [
+     3.0,
+     3.0,
+     84
+    ],
+    "after": [
+     2.3,
+     4.8,
+     157
+    ]
+   }
+  },
+  "Q5": {
+   "before": 4,
+   "after": 4.6,
+   "time": {
+    "before": [
+     13.0,
+     13.0,
+     588
+    ],
+    "after": [
+     14.4,
+     14.4,
+     1180
+    ]
+   }
+  },
+  "Q6": {
+   "before": 4.2,
+   "after": 4.4,
+   "time": {
+    "before": [
+     7.7,
+     7.7,
+     495
+    ],
+    "after": [
+     5.6,
+     5.6,
+     611
+    ]
+   }
+  },
+  "Q7": {
+   "before": 4,
+   "after": 4,
+   "time": {
+    "before": [
+     10.0,
+     10.0,
+     645
+    ],
+    "after": [
+     16.3,
+     16.3,
+     1342
+    ]
+   }
+  },
+  "Q8": {
+   "before": 4,
+   "after": 4,
+   "time": {
+    "before": [
+     8.9,
+     8.9,
+     658
+    ],
+    "after": [
+     15.7,
+     15.7,
+     1117
+    ]
+   }
+  }
+ }
+}
