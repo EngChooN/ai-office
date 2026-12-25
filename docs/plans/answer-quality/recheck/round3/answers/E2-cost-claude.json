@@ -1,0 +1,19 @@
+{
+ "id": "E2-cost",
+ "ai": "claude",
+ "question": "이번 달 비용 얼마 나왔어?",
+ "webOn": true,
+ "startedAt": "2026-12-25T16:41:46.770Z",
+ "seconds": 4.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "이번 달(12월) AI 사용 비용은 지금까지 **$4.46**이에요. 월 예산 $50의 약 9%를 썼고, $45.54 남았어요.\n\n자세한 내용은 [AI 사용 비용 열기](#view=payroll)에서 볼 수 있어요.",
+   "isError": false,
+   "tokens": 66442
+  }
+ ],
+ "answer": "이번 달(12월) AI 사용 비용은 지금까지 **$4.46**이에요. 월 예산 $50의 약 9%를 썼고, $45.54 남았어요.\n\n자세한 내용은 [AI 사용 비용 열기](#view=payroll)에서 볼 수 있어요.",
+ "chars": 120,
+ "agents": 0
+}

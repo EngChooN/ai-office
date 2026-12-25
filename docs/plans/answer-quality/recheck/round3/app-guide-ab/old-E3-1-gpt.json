@@ -1,0 +1,19 @@
+{
+ "id": "E3-1",
+ "ai": "gpt",
+ "question": "결재 뭐 있어?",
+ "webOn": true,
+ "startedAt": "2026-12-25T16:44:34.054Z",
+ "seconds": 2.6,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "지금 결재 대기는 없어요. 고용한 직원도 아직 없어서 올라올 결재가 없어요.\n\n직원을 먼저 두고 싶으시면 [직원 추가 창 열기](#view=hire)에서 하시면 돼요.",
+   "isError": false,
+   "tokens": 23727
+  }
+ ],
+ "answer": "지금 결재 대기는 없어요. 고용한 직원도 아직 없어서 올라올 결재가 없어요.\n\n직원을 먼저 두고 싶으시면 [직원 추가 창 열기](#view=hire)에서 하시면 돼요.",
+ "chars": 93,
+ "agents": 0
+}
