@@ -5,7 +5,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   const p = await connect()
   await p.evaluate(() => window.office.setAutoFull(false))
   const c0 = await p.evaluate(async r => Math.max(0, ...(await window.office.chatPage(r, { limit: 100 })).messages.map(m => m.id)), room)
-  await p.evaluate(r => { void window.office.sendChat('메모 내용을 고치는 기능 만들어 줘.', [], r) }, room)
+  await p.evaluate(r => { void window.office.sendChat('메모 내용을 고치는 기능 만들어 줘.', [], r, 'wait') }, room)
   const t = Date.now(); const seen = []; let changed = Date.now(), sig = ''
   while (Date.now() - t < 420000) {
     await sleep(3000)
