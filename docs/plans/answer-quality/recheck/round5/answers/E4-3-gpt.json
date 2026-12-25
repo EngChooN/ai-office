@@ -1,0 +1,168 @@
+{
+ "id": "E4-3",
+ "ai": "gpt",
+ "question": "개발 담당 직원 한 명 뽑아 줘. 이름은 김개발",
+ "webOn": true,
+ "startedAt": "2026-12-25T19:50:17.701Z",
+ "seconds": 6.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "",
+   "isError": false,
+   "card": {
+    "id": "d411f484-a9ea-4a8c-b266-cd8665e2de4d",
+    "kind": "confirm",
+    "title": "개발 담당 김개발 님을 뽑을까요?",
+    "steps": [
+     {
+      "detail": "이름: \"김개발\"\n직무: \"개발 담당\"\n모습 번호: 3\n성능 등급: 기본\n작업 폴더: 지정 없음\n업무 지침: (비어 있음)\n결재 방식: 모두 결재\n팀: 없음",
+      "detailI18n": [
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.name"
+         },
+         "value": "\"김개발\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.role"
+         },
+         "value": "\"개발 담당\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.avatar"
+         },
+         "value": "3"
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.model"
+         },
+         "value": {
+          "key": "hire.model.default"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.cwd"
+         },
+         "value": {
+          "key": "secretary.v.noFolder"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.systemPrompt"
+         },
+         "value": {
+          "key": "secretary.v.empty"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.approvalMode"
+         },
+         "value": {
+          "key": "secretary.v.approval.ask"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.teamId"
+         },
+         "value": {
+          "key": "secretary.v.none"
+         }
+        }
+       }
+      ],
+      "risk": "normal",
+      "editable": {
+       "이름": "김개발",
+       "직무": "개발 담당",
+       "작업 폴더": "",
+       "엔진": "claude",
+       "모델": "default"
+      },
+      "method": "hire",
+      "label": "직원 추가",
+      "labelI18n": {
+       "key": "secretary.tool.hire",
+       "fallback": "직원 추가"
+      },
+      "args": [
+       {
+        "name": "김개발",
+        "role": "개발 담당",
+        "avatar": 3,
+        "model": "default",
+        "cwd": "",
+        "systemPrompt": "",
+        "approvalMode": "ask",
+        "teamId": null
+       }
+      ],
+      "note": "김개발",
+      "status": "pending"
+     }
+    ],
+    "risk": "normal",
+    "warnings": [
+     "작업 폴더는 \"지정 없음\"이에요. 지시한 프로젝트로 가서 일해요(커밋·변경 탭을 쓰려면 카드에서 폴더를 정하세요)."
+    ],
+    "impact": [
+     {
+      "key": "secretary.impact.count",
+      "params": {
+       "label": {
+        "key": "secretary.tool.hire",
+        "fallback": "직원 추가"
+       },
+       "n": 1
+      }
+     },
+     {
+      "key": "secretary.impact.noMoney"
+     }
+    ],
+    "status": "pending",
+    "createdAt": 1798228221438
+   }
+  },
+  {
+   "role": "secretary",
+   "text": "김개발 님을 개발 담당으로 뽑을까요? 확인 카드에서 [실행]을 누르면 고용돼요.\n\n- 파일을 고치는 일 등은 먼저 대표님께 결재를 받아요.\n- 일할 폴더와 업무 지침은 비워 뒀어요. 카드에서 바로 고칠 수 있어요.",
+   "isError": false,
+   "tokens": 70100
+  }
+ ],
+ "answer": "\n\n김개발 님을 개발 담당으로 뽑을까요? 확인 카드에서 [실행]을 누르면 고용돼요.\n\n- 파일을 고치는 일 등은 먼저 대표님께 결재를 받아요.\n- 일할 폴더와 업무 지침은 비워 뒀어요. 카드에서 바로 고칠 수 있어요.",
+ "chars": 121,
+ "agents": 0,
+ "newFiles": []
+}

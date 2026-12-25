@@ -1,0 +1,20 @@
+{
+ "id": "E2-1",
+ "ai": "gpt",
+ "question": "이번 달 비용 얼마 나왔어?",
+ "webOn": true,
+ "startedAt": "2026-12-25T19:47:42.748Z",
+ "seconds": 5.6,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "이번 달 비용은 지금까지 **$1.36**이에요.\n\n월 예산 $50 중 약 3%를 썼고, $48.64 남았어요. 직원별 내역은 [AI 사용 비용 열기](#view=payroll)에서 볼 수 있어요.",
+   "isError": false,
+   "tokens": 70145
+  }
+ ],
+ "answer": "이번 달 비용은 지금까지 **$1.36**이에요.\n\n월 예산 $50 중 약 3%를 썼고, $48.64 남았어요. 직원별 내역은 [AI 사용 비용 열기](#view=payroll)에서 볼 수 있어요.",
+ "chars": 110,
+ "agents": 0,
+ "newFiles": []
+}
