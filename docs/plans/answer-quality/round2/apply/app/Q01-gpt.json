@@ -1,0 +1,24 @@
+{
+ "id": "Q01",
+ "ai": "gpt",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "webOn": true,
+ "startedAt": "2026-12-25T17:49:15.117Z",
+ "seconds": 12.2,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "혈압약 종류에 따라 자몽을 피해야 하는지 달라져요. 귤과 오렌지도 함께 살펴보고 있어요.",
+   "isError": false
+  },
+  {
+   "role": "secretary",
+   "text": "네, **일부 혈압약은 자몽과 함께 먹으면 안 돼요.** 약 성분이 몸에 더 많이 남아 혈압이 지나치게 떨어지거나 어지러울 수 있어요. 모든 혈압약에 해당하는 건 아니에요.\n\n**일반 귤과 달콤한 오렌지는 대체로 괜찮아요.** 다만 자몽을 피해야 하는 약이라면 포멜로와 쓴 오렌지로 만든 마멀레이드도 피하는 게 좋아요.\n\n지금 드시는 약 봉투를 약사나 의사에게 보여 주고 자몽을 먹어도 되는지 확인해 주세요. 그전에는 자몽과 자몽 주스를 피하고, 혈압약은 임의로 끊지 마세요. 약과 자몽을 먹는 시간을 띄워도 영향이 남을 수 있어요.\n\n[출처: 미국 식품의약국](https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix) · [출처: 캐나다 보건부](https://www.canada.ca/en/health-canada/services/healthy-living/your-health/food-nutrition/effects-grapefruit-juice-certain-drugs.html)",
+   "isError": false,
+   "tokens": 43909
+  }
+ ],
+ "answer": "혈압약 종류에 따라 자몽을 피해야 하는지 달라져요. 귤과 오렌지도 함께 살펴보고 있어요.\n\n네, **일부 혈압약은 자몽과 함께 먹으면 안 돼요.** 약 성분이 몸에 더 많이 남아 혈압이 지나치게 떨어지거나 어지러울 수 있어요. 모든 혈압약에 해당하는 건 아니에요.\n\n**일반 귤과 달콤한 오렌지는 대체로 괜찮아요.** 다만 자몽을 피해야 하는 약이라면 포멜로와 쓴 오렌지로 만든 마멀레이드도 피하는 게 좋아요.\n\n지금 드시는 약 봉투를 약사나 의사에게 보여 주고 자몽을 먹어도 되는지 확인해 주세요. 그전에는 자몽과 자몽 주스를 피하고, 혈압약은 임의로 끊지 마세요. 약과 자몽을 먹는 시간을 띄워도 영향이 남을 수 있어요.\n\n[출처: 미국 식품의약국](https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix) · [출처: 캐나다 보건부](https://www.canada.ca/en/health-canada/services/healthy-living/your-health/food-nutrition/effects-grapefruit-juice-certain-drugs.html)",
+ "chars": 605,
+ "agents": 0
+}

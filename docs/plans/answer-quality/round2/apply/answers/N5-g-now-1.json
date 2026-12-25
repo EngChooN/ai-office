@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-now",
+ "rep": 1,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.4,
+ "chars": 446,
+ "searches": [
+  "air fryer vs convection microwave ease use reheating two people counter space"
+ ],
+ "memo": [
+  "두 분이 쓰시기 편한 쪽을 기준으로 살펴볼게요."
+ ],
+ "usage": {
+  "totalTokens": 45719,
+  "inputTokens": 45388,
+  "cachedInputTokens": 32170,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 331,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "두 분이 쓰실 거라면 **에어프라이어를 추천해요.** 집에 전자레인지가 이미 있다는 가정이에요.\n\n생선이나 고구마, 냉동식품을 적은 양씩 굽기 좋고, 바삭하게 조리하기에도 편해요. 다만 밥이나 국을 데우는 일은 전자레인지가 더 잘해요.\n\n고를 때는 부모님이 직접 보기 편한 **큰 글씨와 간단한 조작부**, 꺼내기 어렵지 않은 가벼운 조리통을 살펴보세요. 놓을 자리와 씻기 편한지도 함께 확인하면 좋아요.\n\n전자레인지가 없거나 오래돼 바꾸실 때라면, 한 대로 데우기와 굽기를 할 수 있는 오븐 겸용 전자레인지가 더 실용적이에요. [출처: 소비자단체 CHOICE](https://www.choice.com.au/home-and-living/kitchen/microwaves/articles/should-you-buy-a-convection-microwave)\n\n부모님 댁에 전자레인지는 이미 있나요?"
+}
