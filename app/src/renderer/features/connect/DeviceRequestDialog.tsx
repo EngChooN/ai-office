@@ -71,6 +71,8 @@ export function DeviceRequestDialog() {
     <WorkDialog
       open={isOpen}
       onOpenChange={(open) => !open && close()}
+      // 닫으면 이 요청을 다시 물을 수 없어, 글 속 화면 링크로는 닫지 않는다
+      leave={{ isStuck: true }}
       size="confirm"
       isVertical
       title={t('connect.device.askTitle')}

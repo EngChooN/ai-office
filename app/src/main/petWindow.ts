@@ -391,9 +391,11 @@ export class PetWindows {
       this.panelHeight = height
       if (this.isPanelWanted && this.panel?.isVisible()) this.setBoundsFit(this.panel, this.panelBounds())
     })
-    this.on('pet:openApp', (target) => {
-      this.hidePanel()
-      this.deps.openApp(target as PetOpenTarget)
+    this.on('pet:openApp', (input) => {
+      const target = input as PetOpenTarget
+      // 글 속 화면 링크는 읽던 글을 그대로 두고 큰 창만 앞으로 꺼낸다
+      if (target.kind !== 'link') this.hidePanel()
+      this.deps.openApp(target)
     })
     // 숨기기 = 설정 끔 (트레이 "바탕화면 비서 불러오기"·설정에서 다시 켠다). 정리는 다음 스냅샷의 update가 한다
     this.on('pet:hide', () => this.deps.setOn(false))

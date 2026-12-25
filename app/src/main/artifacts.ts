@@ -20,6 +20,9 @@ const root = () => {
 /** registerAttachmentScheme과 한 번에 등록한다 — 앱과 다른 출처로 가두기 위해 standard·secure만 준다 (fetch·CSP 우회 없음) */
 export const ARTIFACT_SCHEME_PRIVILEGES = { scheme: ARTIFACT_SCHEME, privileges: { standard: true, secure: true } }
 
+/** 결과물 저장 폴더 (메시지 속 파일 링크를 열어도 되는 곳 — main/messageLinks) */
+export const artifactsRoot = root
+
 export const saveArtifactFile = (input: Parameters<typeof saveArtifact>[1]) => saveArtifact(root(), input)
 
 export const artifactList = (): ArtifactInfo[] => listArtifacts(root())

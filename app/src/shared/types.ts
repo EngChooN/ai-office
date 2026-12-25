@@ -2389,6 +2389,12 @@ export const VIEW_FOCUS_PREFIX = '__view__:'
 /** onFocus로 온 값이 화면 이동 표시면 그 뷰 이름, 아니면 null (직원 id와 구분) */
 export const viewFromFocus = (focus: string): string | null => (focus.startsWith(VIEW_FOCUS_PREFIX) ? focus.slice(VIEW_FOCUS_PREFIX.length) : null)
 
+/** 바탕화면 비서 글 속 화면 링크(#view=키) → 큰 창에서 그 링크를 열라는 표시 (뒤에 링크 키가 붙는다, onFocus로 온다) */
+export const LINK_FOCUS_PREFIX = '__link__:'
+
+/** onFocus로 온 값이 화면 링크 표시면 그 키, 아니면 null */
+export const linkFromFocus = (focus: string): string | null => (focus.startsWith(LINK_FOCUS_PREFIX) ? focus.slice(LINK_FOCUS_PREFIX.length) : null)
+
 /** 바탕화면 비서 결재 카드 "앱에서 열기" → 그 직원 창을 결재 탭으로 열라는 표시 (뒤에 직원 id가 붙는다, onFocus로 온다) */
 export const APPROVALS_FOCUS_PREFIX = '__approvals__:'
 

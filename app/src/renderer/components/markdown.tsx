@@ -1,17 +1,15 @@
 import { memo, useRef, useState, type ReactNode } from 'react'
 import { CheckIcon, CopyIcon } from 'lucide-react'
-import ReactMarkdown, { type Components, type Options } from 'react-markdown'
+import ReactMarkdown, { defaultUrlTransform, type Components, type Options, type UrlTransform } from 'react-markdown'
 import remarkCjkFriendly from 'remark-cjk-friendly'
 import remarkGfm from 'remark-gfm'
 import { cn } from '@/lib/utils'
-import { useOffice, type View } from '@/store'
-import { PROVIDER_SECTION_ID } from '@/features/ProviderCards'
-import { requestSettingsSection } from '@/features/SettingsPage'
-import { requestShopTab } from '@/features/shopTab'
-import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { IS_REMOTE_SCREEN } from '@/shell'
-import { isPcOnlyPlace, openTargetOf, staffTargetOf, VIEW_LINK } from '@shared/openTargets'
+import { linkHref, messageLink, remarkMessageLinks } from '@shared/messageLink'
+import { isPcOnlyPlace } from '@shared/openTargets'
 import { copyText } from '@/lib/copyText'
+import { openLink } from '@/lib/openLink'
+import { openView } from '@/lib/openView'
 import { t } from '@shared/i18n'
 
 // 직원 보고·일감 설명은 대부분 마크다운이라, 좁은 카드에서도 깨지지 않게 긴 경로·코드는 줄바꿈한다
@@ -25,24 +23,7 @@ const COMPONENTS: Components = {
   ul: ({ children }) => <ul className="my-1.5 list-disc pl-5">{children}</ul>,
   ol: ({ children }) => <ol className="my-1.5 list-decimal pl-5">{children}</ol>,
   li: ({ children }) => <li className="my-0.5">{children}</li>,
-  a: ({ children, href }) =>
-    // 화면 이동 링크 (비서 답의 [결재함 열기](#view=inbox)) — 앱 안에서 그 화면으로
-    href?.startsWith(VIEW_LINK) ? (
-      // PC 앞에서만 바꾸는 칸은 휴대폰에서 열지 않는다 — PC에서 받은 답을 휴대폰에서 볼 수도 있다
-      IS_REMOTE_SCREEN && isPcOnlyPlace(href.slice(VIEW_LINK.length)) ? (
-        <span>
-          {children} <span className="text-muted-foreground">({t('v2sec.link.pcOnly')})</span>
-        </span>
-      ) : (
-      <button type="button" onClick={() => openView(href.slice(VIEW_LINK.length))} className="hit-line text-primary underline underline-offset-2">
-        {children}
-      </button>
-      )
-    ) : (
-      <a href={href} target="_blank" rel="noreferrer" className="hit-line text-primary underline underline-offset-2">
-        {children}
-      </a>
-    ),
+  a: ({ children, href }) => <MessageLinkText href={href}>{children}</MessageLinkText>,
   blockquote: ({ children }) => <blockquote className="text-muted-foreground my-1.5 border-l-2 pl-3">{children}</blockquote>,
   hr: () => <hr className="my-3" />,
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
@@ -55,6 +36,32 @@ const COMPONENTS: Components = {
   th: ({ children }) => <th className="border px-2 py-1 text-left font-semibold">{children}</th>,
   td: ({ children }) => <td className="border px-2 py-1 align-top">{children}</td>,
   input: ({ checked }) => <input type="checkbox" checked={checked} readOnly className="mr-1 align-middle" />,
+}
+
+const LINK_CLASS = 'hit-line text-primary underline underline-offset-2'
+
+/** 글 속 링크 하나. 웹 주소만 진짜 <a>로 두어 기본 브라우저가 열고, 나머지는 버튼으로 앱이 열거나 못 여는 이유를 알린다 */
+function MessageLinkText({ href, children }: { href?: string; children?: ReactNode }) {
+  const link = messageLink(href)
+  if (link.kind === 'none') return <>{children}</>
+  if (link.kind === 'web')
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={LINK_CLASS}>
+        {children}
+      </a>
+    )
+  // PC 앞에서만 바꾸는 칸은 휴대폰에서 열지 않는다 — PC에서 받은 답을 휴대폰에서 볼 수도 있다
+  if (link.kind === 'view' && IS_REMOTE_SCREEN && isPcOnlyPlace(link.key))
+    return (
+      <span>
+        {children} <span className="text-muted-foreground">({t('v2sec.link.pcOnly')})</span>
+      </span>
+    )
+  return (
+    <button type="button" onClick={() => void (link.kind === 'view' ? openView(link.key) : openLink(href!, link))} className={cn(LINK_CLASS, 'max-w-full text-left [overflow-wrap:anywhere]')}>
+      {children}
+    </button>
+  )
 }
 
 /** 코드 블록 + 오른쪽 위 복사 버튼 (#19). 손가락 화면엔 마우스 올림이 없어 버튼은 늘 보인다. 오른쪽 여백을 둬 첫 줄이 버튼에 가리지 않게 */
@@ -91,41 +98,13 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 // 물결표 하나(80~100mg)는 범위 표시라 취소선으로 보지 않는다 — 취소선은 ~~두 개~~만
 const REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [[remarkGfm, { singleTilde: false }], remarkCjkFriendly]
 
+const LINK_PLUGINS: NonNullable<Options['remarkPlugins']> = [...REMARK_PLUGINS, remarkMessageLinks]
+
+/** 링크 주소만 우리 규칙으로 거르고(shared/messageLink), 그림 등은 기본 거르기 그대로 */
+const urlTransform: UrlTransform = (url, key) => (key === 'href' ? linkHref(url, defaultUrlTransform) : defaultUrlTransform(url))
+
 // 인터넷에서 받은 글(새 버전 소식)은 글자만 — 링크·이미지·화면 이동 링크는 글자만 남긴다
 const UNTRUSTED_ELEMENTS = ['p', 'ul', 'ol', 'li', 'strong', 'em', 'del', 'code', 'blockquote', 'br']
-
-const VIEWS = new Set<View>(['today', 'memo', 'secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'services', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'])
-function openView(view: string) {
-  const s = useOffice.getState()
-  // 직원 고용은 화면이 아니라 창이라 따로
-  if (view === 'hire') return s.setHireOpen(true)
-  // 설정의 AI 계정 칸 (비서의 로그인 안내 #20) — 로그인·다시 확인 버튼이 있다
-  if (view === 'providers') {
-    s.setQuickSecretaryOpen(false)
-    s.setView('settings')
-    return requestSettingsSection(PROVIDER_SECTION_ID)
-  }
-  // 칸 바로 열기 (shared/openTargets) — 열기만 하고 스위치는 건드리지 않는다
-  const target = openTargetOf(view)
-  if (target) {
-    s.setQuickSecretaryOpen(false)
-    if (target.view === 'quick') return s.setQuickStartOpen(true)
-    if (target.view === 'map') return openOfficeSettings()
-    s.setView(target.view as View)
-    if (target.view === 'shop') requestShopTab(target.section ?? '')
-    else if (target.section) requestSettingsSection(target.section)
-    return
-  }
-  const staff = staffTargetOf(view)
-  if (staff) {
-    if (!s.staff.some((x) => x.id === staff.staffId && x.kind === 'hired')) return
-    s.setQuickSecretaryOpen(false)
-    return s.openStaffSettings(staff.staffId, staff.section)
-  }
-  if (!VIEWS.has(view as View)) return
-  s.setQuickSecretaryOpen(false)
-  s.setView(view as View)
-}
 
 /**
  * 마크다운 본문 (GFM: 표·체크리스트·취소선). 파싱이 무거워 글이 같으면 다시 그리지 않는다. plugins: 화면별로 덧붙일 remark 플러그인 (단체방 @이름 강조).
@@ -136,7 +115,8 @@ export const Markdown = memo(function Markdown({ children, className, plugins, i
   return (
     <div className={cn('selectable min-w-0 break-words [overflow-wrap:anywhere]', doc && 'doc-body', className)}>
       <ReactMarkdown
-        remarkPlugins={plugins ? [...REMARK_PLUGINS, ...plugins] : REMARK_PLUGINS}
+        remarkPlugins={isUntrusted ? REMARK_PLUGINS : plugins ? [...LINK_PLUGINS, ...plugins] : LINK_PLUGINS}
+        urlTransform={urlTransform}
         components={COMPONENTS}
         allowedElements={isUntrusted ? UNTRUSTED_ELEMENTS : undefined}
         unwrapDisallowed={isUntrusted}

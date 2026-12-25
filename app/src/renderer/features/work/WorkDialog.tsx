@@ -3,7 +3,8 @@
 // 큰 창(wide·viewer)은 × 없음(12-15 모달 통일 — 공용 확인 창처럼 취소·바깥 누름으로 닫는다). 쓰던 내용이 있으면(isDirty) 바깥 누름·Esc에 '닫을까요?'를 먼저 묻는다
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDownIcon } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, type DialogLeave } from '@/components/ui/dialog'
+import { isAskingLeave } from '@/lib/leaveLayers'
 import { askConfirm } from '@/features/settingsKit'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
@@ -24,6 +25,7 @@ export function WorkDialog({
   children,
   bodyClassName,
   isDirty,
+  leave,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -46,6 +48,8 @@ export function WorkDialog({
   bodyClassName?: string
   /** 쓰던 내용이 있음 — 바깥 누름·Esc로 닫기 전에 묻는다 (취소 버튼처럼 직접 닫는 길은 그대로) */
   isDirty?: boolean
+  /** 글 속 화면 링크로 떠날 때의 규칙 (components/ui/dialog) */
+  leave?: DialogLeave
 }) {
   const isBig = size !== 'confirm'
   // 확인 창(짧은 글 + 버튼 1~3개, 세로 버튼)은 판 폭 세로 알약·✕ 없음 (80절 A안, 12-15 대표). size='confirm'이면 isVertical을 함께 준다(86절 A2 — scripts/glassLayer.test.mts T4)
@@ -55,7 +59,7 @@ export function WorkDialog({
   const askClose = (e: Event) => {
     if (!isDirty) return
     e.preventDefault()
-    if (isAskingRef.current) return
+    if (isAskingRef.current || isAskingLeave()) return
     isAskingRef.current = true
     void askConfirm({ title: t('wk.closeAsk.title'), desc: t('wk.closeAsk.desc'), confirmLabel: t('common.close'), cancelLabel: t('wk.closeAsk.keep') }).then((ok) => {
       isAskingRef.current = false
@@ -85,6 +89,7 @@ export function WorkDialog({
         isPhoneCloseHidden={isPhoneCloseHidden}
         isConfirm={isConfirm}
         isFloatOff={isFull}
+        leave={{ isDirty, ...leave }}
         onInteractOutside={askClose}
         onEscapeKeyDown={askClose}
         className={cn(
