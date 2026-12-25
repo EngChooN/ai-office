@@ -7748,7 +7748,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     // 말은 업무 한 곳에 한 번만 기록한다 — 받는 직원이 여럿이면 첫 직원 기준 (대표 결정: 받는 직원 여럿이면 기록은 한 번)
     let recorded = false
     // 직원은 방 대화를 읽지 못한다 — 말뜻을 알 수 있게 이 방의 앞 글을 직원에게 가는 글에만 덧붙인다
-    const earlier = body.startsWith('/') ? '' : roomContext(db.roomChatBefore(mine.room, mine.id, 20), (id) => this.hired.get(id)?.name)
+    // 받는 직원마다 따로 만든다 — 바로 앞 글이 받는 직원 자신의 것이면 빼야 한다
+    const before = body.startsWith('/') ? [] : db.roomChatBefore(mine.room, mine.id, 20)
     // 앱 대화방(mode)은 직원 패널처럼: 일하는 중이면 대기 메시지로 들고 있거나(wait) 하던 일을 멈추고 바로 전한다(now).
     // mode가 없으면(비서·바탕화면 비서·휴대폰) 예전처럼 바로 보낸다
     // 받은 직원마다 처리 상태를 남긴다 (받음 → 작업 중 → 완료). 대기 메시지로 들고 있으면 '대기'
@@ -7767,6 +7768,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       const noHint = !isFirst || pick !== undefined
       const planNote = !linked && isFirst && pick?.kind !== 'none' && this.hasDelegates(id) ? `\n\n${t('staff.msg.chatPlanFirst', { chatId: mine.id })}` : ''
       const hint = noHint ? '' : this.attachHintFor(id, mine.id, room ?? GLOBAL_ROOM)
+      const earlier = roomContext(before, (staffId) => this.hired.get(staffId)?.name, { to: id, isPlain: Boolean(replyTo || pick?.inThread) })
       const context = earlier ? `\n\n${earlier}` : ''
       const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${hint}${planNote}`
       // 담당 리더 자신의 업무에 붙은 말은 그 카드의 일로 이어 간다 — 대기 메시지로 기다리는 동안 카드가 먼저 닫히지 않게 (턴 끝 pendingCards)

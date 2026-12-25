@@ -24,6 +24,7 @@ register('./officeLoaderHooks.mjs', import.meta.url)
 const { Office } = await import('../src/main/office.ts')
 const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const db = await import('../src/main/db.ts')
+const { t } = await import('../src/shared/i18n/index.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 
 await startLocalMcp()
@@ -364,4 +365,21 @@ test('단체방 말에는 그 방의 앞 글이 직원에게 가는 글에만 �
   office.sendChat('@가 /clear', [], undefined, 'now')
   await settle()
   assert.ok(!sent.join('\n').includes('[방의 앞 글]'))
+})
+
+test('단체방 앞 글은 받는 직원별: 자기 글은 빼고, 남의 글은 새 머리말과 본문, 답장한 말은 옛 머리말', async () => {
+  const a = hire('가')
+  const b = hire('나')
+  const report = office.postChat(a, '**결과: 됐습니다.**\n화면은 그대로입니다', undefined, undefined, undefined)
+  const ask = async (text: string, replyToId?: number) => {
+    for (const id of [a, b]) runtimes.get(id)!.sent.length = 0
+    office.sendChat(text, [], undefined, 'now', replyToId)
+    await settle()
+    return (id: string) => runtimes.get(id)!.sent.join('\n')
+  }
+  const sent = await ask('@가 @나 요점이 뭐야?')
+  assert.ok(sent(b).includes(t('staff.msg.roomContext')) && sent(b).includes('화면은 그대로입니다'), sent(b))
+  assert.ok(!sent(a).includes('화면은 그대로입니다') && !sent(a).includes(t('staff.msg.roomContext')), sent(a))
+  const replied = await ask('@나 이건 왜?', report.id)
+  assert.ok(replied(b).includes(t('staff.msg.roomContext.plain')) && !replied(b).includes(t('staff.msg.roomContext')), replied(b))
 })

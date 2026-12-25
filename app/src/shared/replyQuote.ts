@@ -10,7 +10,7 @@ export const REPLY_QUOTE_MAX = 140
 export const REPLY_CONTEXT_MAX = 1500
 
 const LANGS = ['ko', 'en', 'ja', 'zh'] as const
-const NOTE_KEYS = ['staff.msg.requestLinkedSelf', 'staff.msg.requestAttachHint', 'staff.msg.chatPlanFirst', 'staff.msg.roomContext'] as const
+const NOTE_KEYS = ['staff.msg.requestLinkedSelf', 'staff.msg.requestAttachHint', 'staff.msg.chatPlanFirst', 'staff.msg.roomContext', 'staff.msg.roomContext.plain'] as const
 /** 앱 안내 꼬리표: 사전 문구 맨 앞 '[분류 대기]' 같은 꼬리표 — 앞에 빈 줄이 있는 곳부터 끝까지가 앱 안내 */
 const NOTE_TAGS = [...new Set(NOTE_KEYS.flatMap((k) => LANGS.map((l) => /^\[[^\]\n]+\]/.exec(staff[k][l])?.[0] ?? '')).filter(Boolean))]
 /** 방 머리말 — 팀 방 "[이름 방]" · 프로젝트 "[이름 프로젝트]" · 단체방 "[이름 단체방]" · 이름 없는 "[단체방]" */
