@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
 import { tr } from '../src/shared/i18n/index.ts'
 import { internalLabel, internalText, splitInstruction } from '../src/shared/instructionHead.ts'
-import { bubbleTextOf } from '../src/shared/replyQuote.ts'
+import { bubbleTextOf, quoteBodyOf } from '../src/shared/replyQuote.ts'
 import { REMOTE_MARK } from '../src/shared/recordDay.ts'
 
 const LANGS = ['ko', 'en', 'ja', 'zh'] as const
@@ -96,4 +96,25 @@ test('휴대폰에서 시작한 일: 앱 안내는 안내 줄, 대표가 쓴 말
     assert.deepEqual(internalLabel(`${REMOTE_MARK} ${make('staff.msg.subDone', l)}`), { key: 'subDone', name: '메모 지우기' }, l)
   }
   for (const s of [`${REMOTE_MARK} 로그인 고쳐 주세요`, `${REMOTE_MARK} [개발팀 방] 이걸로 해 줘`, '[대표 피드백] 버튼이 커요', '[프로세스 개선] 의견이에요', '[예약 업무 · 매일 9시] 메일을 정리해 주세요', '하위 업무 완료했나요?']) assert.equal(internalLabel(s), undefined, s)
+})
+
+test('휴대폰에서 시작한 일을 맡기거나 도움을 청하면: 표시 없는 글과 똑같이 나뉜다', () => {
+  const vars = { ...VARS, text: '[로그인 버그] 화면이 멈춰요', instruction: '[로그인 버그] 화면이 멈춰요' }
+  const heads = LANGS.flatMap((l) => (['staff.msg.helpRequest', 'staff.msg.delegated'] as const).map((key) => ({ kind: key === 'staff.msg.delegated' ? 'delegated' : 'help', name: '정리드', text: tr({ key, params: vars }, l) })))
+  heads.push({ kind: 'manual', name: '배포', text: '[업무 매뉴얼: 배포] "배포" 스킬(매뉴얼)을 사용해서 처리해 주세요.\n[로그인 버그] 화면이 멈춰요' })
+  for (const { kind, name, text } of heads) {
+    const marked = splitInstruction(`${REMOTE_MARK} ${text}`)
+    assert.deepEqual(marked.source, { kind, name }, text)
+    assert.equal(marked.title, '로그인 버그', text)
+    assert.equal(marked.body, '화면이 멈춰요', text)
+    assert.deepEqual(marked, splitInstruction(text), text)
+    assert.equal(quoteBodyOf(`${REMOTE_MARK} ${text}`), quoteBodyOf(text), '답장 인용은 표시가 없을 때와 같다')
+  }
+})
+
+test('휴대폰에서 대표가 직접 쓴 말은 표시까지 그대로 남는다', () => {
+  for (const s of [`${REMOTE_MARK} 로그인 고쳐 주세요`, `${REMOTE_MARK} [개발팀 방] 이걸로 해 줘`, `${REMOTE_MARK} [제목] 본문`, `${REMOTE_MARK} 어제 [정리드의 지시] 봤어요`, `${REMOTE_MARK}근무 안내문 써 줘`, `${REMOTE_MARK} `]) {
+    assert.deepEqual(splitInstruction(s), { body: s }, s)
+    assert.equal(bubbleTextOf(s), s, s)
+  }
 })

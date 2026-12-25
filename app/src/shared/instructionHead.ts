@@ -38,6 +38,9 @@ const REPORT_RES = LANG_KEYS.map((l) => new RegExp(`^[ \\t]*${toPattern(staff['s
 
 const manualNote = (name: string) => new RegExp(`^[ \\t]*"${escape(name)}" 스킬\\(매뉴얼\\)을 사용해서 처리해 주세요\\.`)
 
+/** 휴대폰에서 시작한 일은 기록 맨 앞에 '📱 원격 '이 붙는다 — 떼고 판정한다 */
+const withoutRemoteMark = (text: string) => (text.startsWith(`${REMOTE_MARK} `) ? text.slice(REMOTE_MARK.length + 1) : text)
+
 /** 머리말 하나만 맞춰 본다 */
 function matchHead(text: string): { kind: InstructionSourceKind; name: string; len: number } | undefined {
   for (const h of HEADS) {
@@ -50,9 +53,10 @@ function matchHead(text: string): { kind: InstructionSourceKind; name: string; l
 export function splitInstruction(text: string): InstructionParts {
   if (typeof text !== 'string') return { body: text == null ? '' : String(text) }
   try {
-    const head = matchHead(text)
-    if (!head || !head.name) return { body: text }
-    let rest = text.slice(head.len)
+    const unmarked = withoutRemoteMark(text)
+    const head = matchHead(unmarked)
+    if (!head || !head.name) return { body: text } // 대표가 쓴 글은 휴대폰 표시까지 그대로
+    let rest = unmarked.slice(head.len)
     // 매뉴얼 안내 문장은 머리말의 일부로 보고, 그 뒤 줄바꿈 하나까지 뗀다 (본문 첫 줄의 [제목]도 제목으로 읽는다)
     if (head.kind === 'manual') {
       const note = manualNote(head.name).exec(rest)
@@ -150,8 +154,7 @@ const INTERNALS: Internal[] = [
 /** 앱이 만든 안내문이면 종류와 이름, 대표가 쓴 글이면 undefined */
 export function internalLabel(text: string): InternalLabel | undefined {
   if (typeof text !== 'string') return undefined
-  // 휴대폰에서 시작한 일은 기록 맨 앞에 '📱 원격 '이 붙는다 — 떼고 판정한다
-  const body = text.startsWith(`${REMOTE_MARK} `) ? text.slice(REMOTE_MARK.length + 1) : text
+  const body = withoutRemoteMark(text)
   for (const it of INTERNALS) {
     const m = it.re.exec(body)
     if (!m) continue
