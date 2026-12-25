@@ -16,7 +16,13 @@ export interface FileScope {
   home: string
 }
 
-export type FileTarget = { how: 'open' | 'reveal' | 'html'; path: string } | { how: 'none'; why: 'gone' | 'outside' | 'many' | 'blocked' }
+/** 검사한 그 파일인지 알아보는 표 */
+export type FileId = Record<'dev' | 'ino' | 'size' | 'mtimeNs', bigint>
+
+export type FileTarget =
+  | { how: 'open' | 'html'; path: string; id: FileId }
+  | { how: 'reveal'; path: string }
+  | { how: 'none'; why: 'gone' | 'outside' | 'many' | 'blocked' }
 
 /** 찾은 파일이 든 허용 폴더 아래에 숨김 폴더(.claude 등)가 끼어 있는지 */
 const isUnderHidden = (root: string, target: string) => path.relative(root, target).split(path.sep).some((d) => d.startsWith('.'))
@@ -43,30 +49,61 @@ const isAbsolute = (p: string) => path.isAbsolute(p) || /^[a-z]:[\\/]/i.test(p)
 
 export function resolveMessageFile(raw: string, scope: FileScope): FileTarget {
   const roots = [...new Set(scope.roots.map(real).filter((r): r is string => !!r))]
-  const rootOf = (target: string) => roots.find((r) => r === target || isInside(r, target))
+  // 허용 폴더는 서로 겹칠 수 있다(직원 작업 폴더 ⊂ 프로젝트) — 품은 폴더를 모두 봐야 등록 순서에 따라 결과가 달라지지 않는다
+  const rootsOf = (target: string) => roots.filter((r) => r === target || isInside(r, target))
   for (const written of pathCandidates(raw)) {
     const p = written.startsWith('~/') ? path.join(scope.home, written.slice(2)) : written
     if (p.includes('\0') || isNetworkPath(p) || isNetworkPath(path.normalize(p))) return { how: 'none', why: 'blocked' }
-    const found = isAbsolute(p) ? [real(p)] : scope.bases.map((base) => real(path.join(base, p))).filter((f) => f && rootOf(f))
+    const found = isAbsolute(p) ? [real(p)] : scope.bases.map((base) => real(path.join(base, p))).filter((f) => f && rootsOf(f).length)
     const targets = [...new Set(found.filter((f): f is string => !!f))]
     if (!targets.length) continue
     if (targets.length > 1) return { how: 'none', why: 'many' }
     const target = targets[0]
-    const root = rootOf(target)
-    if (!root || isHiddenName(target) || isSecretName(target) || target.split(path.sep).some((d) => SECRET_DIRS.has(d.toLowerCase()))) return { how: 'none', why: 'outside' }
-    let isFile = false
+    const holding = rootsOf(target)
+    if (!holding.length || isHiddenName(target) || isSecretName(target) || target.split(path.sep).some((d) => SECRET_DIRS.has(d.toLowerCase()))) return { how: 'none', why: 'outside' }
+    let stat: fs.BigIntStats
     try {
-      isFile = fs.statSync(target).isFile()
+      stat = fs.statSync(target, { bigint: true })
     } catch {
       continue
     }
     // 숨김 폴더 속 파일은 열지 않고 어디 있는지만 보여 준다 (비서 파일 찾기도 숨김 폴더는 보지 않는다)
-    if (!isFile || isUnderHidden(root, target)) return { how: 'reveal', path: target }
+    if (!stat.isFile() || holding.some((root) => isUnderHidden(root, target))) return { how: 'reveal', path: target }
     // 이름 속 ':'(윈도우 숨은 데이터 칸)는 확장자를 속일 수 있어 열지 않는다
-    if (canOpenName(target) && !path.basename(target).includes(':')) return { how: 'open', path: target }
-    return { how: HTML.has(path.extname(target).toLowerCase()) ? 'html' : 'reveal', path: target }
+    if (canOpenName(target) && !path.basename(target).includes(':')) return { how: 'open', path: target, id: idOf(stat) }
+    if (HTML.has(path.extname(target).toLowerCase())) return { how: 'html', path: target, id: idOf(stat) }
+    return { how: 'reveal', path: target }
   }
   return { how: 'none', why: 'gone' }
+}
+
+const idOf = ({ dev, ino, size, mtimeNs }: fs.BigIntStats): FileId => ({ dev, ino, size, mtimeNs })
+const isSameId = (stat: fs.BigIntStats, id: FileId) =>
+  stat.isFile() && stat.dev === id.dev && stat.ino === id.ino && stat.size === id.size && stat.mtimeNs === id.mtimeNs
+
+/** 열기 바로 전: 검사한 뒤 바로가기나 다른 파일로 바뀌지 않았는지 */
+export function isUnchanged(file: string, id: FileId): boolean {
+  try {
+    return real(file) === file && isSameId(fs.lstatSync(file, { bigint: true }), id)
+  } catch {
+    return false
+  }
+}
+
+/** 한 번 연 파일에서 확인과 읽기를 모두 한다 — 그 사이 이름이 다른 파일로 바뀌어도 검사한 내용만 읽는다. 바뀌었으면 null */
+export function readUnchanged(file: string, id: FileId): string | null {
+  let fd: number
+  try {
+    // 바로가기는 따라가지 않고, 파이프로 바뀌었어도 멈춰 기다리지 않는다 (둘 다 윈도우에는 없다)
+    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) | (fs.constants.O_NONBLOCK ?? 0))
+  } catch {
+    return null
+  }
+  try {
+    return isSameId(fs.fstatSync(fd, { bigint: true }), id) ? fs.readFileSync(fd, 'utf8') : null
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 
 const xattr = (...args: string[]) =>
