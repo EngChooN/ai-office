@@ -1,0 +1,15 @@
+{
+ "_설명": "매일 홍보 자동 예약 일정. 실행기는 ~/gwanak-hiking/scripts/insta/schedule-daily.mjs. 파일은 이 폴더 기준. 검수를 통과하면 실행기의 --승인 으로 approvals.json에 표시해야 올라간다.",
+ "account": "ai_office_hq",
+ "hour": 21,
+ "minute": 0,
+ "windowMinutes": 150,
+ "days": {
+  "2026-12-26": { "title": "뭘 시킬지 모르겠다면", "instagram": { "video": "1226/reel.mp4", "cover": "1226/cover.jpg", "caption": "1226/caption.md" }, "threads": { "text": "1226/threads.md", "media": ["1226/reel.mp4"] } },
+  "2026-12-27": { "title": "주말 심부름", "instagram": { "images": ["1227/cards/01.png", "1227/cards/02.png", "1227/cards/03.png", "1227/cards/04.png", "1227/cards/05.png"], "caption": "1227/caption.md" }, "threads": { "text": "1227/threads.md", "media": ["1227/cards/02.png", "1227/cards/03.png"] } },
+  "2026-12-28": { "title": "시켜 놓고 딴 일 하세요", "instagram": { "video": "1228/reel.mp4", "cover": "1228/cover.jpg", "caption": "1228/caption.md" }, "threads": { "text": "1228/threads.md", "media": ["1228/reel.mp4"] } },
+  "2026-12-29": { "title": "보내기 전에 먼저 물어봐요", "instagram": { "images": ["1229/cards/01.png", "1229/cards/02.png", "1229/cards/03.png", "1229/cards/04.png", "1229/cards/05.png"], "caption": "1229/caption.md" }, "threads": { "text": "1229/threads.md", "media": ["1229/cards/02.png"] } },
+  "2026-12-30": { "title": "처음이라 궁금한 것 5가지", "instagram": { "images": ["1230/cards/01.png", "1230/cards/02.png", "1230/cards/03.png", "1230/cards/04.png", "1230/cards/05.png", "1230/cards/06.png", "1230/cards/07.png"], "caption": "1230/caption.md" }, "threads": { "text": "1230/threads.md", "media": ["1230/cards/01.png"] } },
+  "2026-12-31": { "title": "12월 지출 정리, 메모 한 줄로", "instagram": { "video": "1231/reel.mp4", "cover": "1231/cover.jpg", "caption": "1231/caption.md" }, "threads": { "text": "1231/threads.md", "media": ["1231/reel.mp4"] } }
+ }
+}
