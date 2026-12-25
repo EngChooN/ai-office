@@ -1,0 +1,51 @@
+{
+ "qid": "H1",
+ "condition": "c-prev",
+ "rep": 1,
+ "question": "다음 주에 엄마랑 제주도 2박 3일 가. 숙소는 이미 서귀포에 잡았어. 렌터카 타고 다닐 건데 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 17.9,
+ "chars": 1048,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0283259,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 655,
+  "cache_read_input_tokens": 13919,
+  "output_tokens": 2431,
+  "output_tokens_details": {
+   "thinking_tokens": 1398
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 655,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2431,
+    "cache_read_input_tokens": 13919,
+    "cache_creation_input_tokens": 655,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 655
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "어머니와 다니기 편하게 **첫날은 서쪽, 둘째 날은 서귀포 주변, 마지막 날은 동쪽**으로 돌아 공항에 가는 일정을 추천해요. 오전 10시쯤 도착, 저녁 6시 이후 출발로 가정했어요. 이동 시간은 어림이에요.\n\n**1일차: 애월·한림 → 서귀포**\n- **오전:** 공항에서 차를 받아 애월로 이동(약 40분), 해안도로 드라이브\n- **점심:** 애월에서 갈치조림이나 전복돌솥밥\n- **오후:** 성이시돌 목장 산책(약 30분), 근처 카페에서 쉬기\n- **저녁:** 서귀포로 이동(약 45분), 숙소 근처에서 흑돼지\n\n**2일차: 안덕·중문 → 서귀포 시내**\n- **오전:** 카멜리아힐에서 동백꽃 구경(약 40분)\n- **점심:** 안덕 산방산 근처에서 고기국수나 보말칼국수(약 20분)\n- **오후:** 용머리해안(어렵다면 산방산 전망 카페) → 중문 주상절리(약 25분)\n- **저녁:** 서귀포로 돌아와(약 25분) 올레시장 구경, 회나 시장 음식\n\n**3일차: 남원 → 표선 → 함덕 → 공항**\n- **오전:** 위미 동백 군락지(약 25분)\n- **점심:** 성읍민속마을 산책 후 흑돼지 두루치기(약 35분)\n- **오후:** 함덕해변 카페에서 쉬기(약 40분)\n- **저녁:** 동문시장에서 간식과 선물을 사고 공항으로(함덕에서 약 35분, 시장에서 약 15분)\n\n**조심할 점**\n- **눈·결빙:** 한라산을 넘는 1100도로와 516도로는 피하세요. 다른 길도 눈이 오면 얼 수 있으니 아침에 도로 상황을 확인하세요.\n- **용머리해안:** 파도나 물때에 따라 못 들어갈 수 있어 당일에 전화로 확인하세요.\n- **옷차림:** 바닷바람이 세니 방풍 겉옷, 목도리, 편한 신발을 챙기세요.\n- **연휴:** 1월 1일 전후라면 렌터카와 식당을 미리 예약하세요.\n- **영업 시간:** 이번에 따로 검색하지 않았으니 가기 전에 한 번 확인하세요.\n\n**바꾸고 싶다면**\n성산일출봉을 꼭 보고 싶으면 3일차의 성읍민속마을 대신 넣으세요. 이동이 길어지니 위미에서 일찍 출발하는 게 좋아요.\n\n비행기 도착·출발 시간을 알려 주시면 거기에 맞춰 다듬을게요."
+}

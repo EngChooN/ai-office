@@ -1,0 +1,28 @@
+{
+ "qid": "Q02",
+ "condition": "g-new-v1",
+ "rep": 2,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.7,
+ "chars": 728,
+ "searches": [
+  "NHS back pain morning stiffness red flags exercise ..."
+ ],
+ "memo": [
+  "아침에 심한 허리 통증은 잠자리와 근육 상태, 통증이 풀리는 양상을 함께 살펴보는 게 도움이 돼요."
+ ],
+ "usage": {
+  "totalTokens": 46710,
+  "inputTokens": 46194,
+  "cachedInputTokens": 42036,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 516,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "자고 일어난 뒤 허리가 아픈 건 근육이 뭉쳤거나 잠자는 자세가 불편해서일 때가 많아요. 다만 통증이 풀리는 모습에 따라 다른 원인도 살펴봐야 해요.\n\n- **근육 긴장:** 전날 오래 앉아 있었거나 무거운 것을 든 뒤 아프고, 움직이면서 조금 풀릴 수 있어요.\n- **잠자리나 자세:** 다른 곳에서 자거나 자세를 바꿨을 때 덜 아프다면 영향을 받았을 수 있어요.\n- **허리의 염증:** 아침에 30분 넘게 뻣뻣하고, 쉬면 심해지며 움직이면 나아지는 일이 반복되면 진료가 필요해요.\n\n우선 며칠간 이렇게 해 보세요.\n\n- 일어나서 무리하지 않는 범위에서 가볍게 걸어요.\n- 따뜻한 찜질을 수건으로 감싸 허리에 대요.\n- 옆으로 누울 땐 무릎 사이에, 바로 누울 땐 무릎 아래에 베개를 놓아 편한지 살펴봐요.\n\n몇 주째 낫지 않거나 잠을 깰 정도로 아프면 정형외과나 재활의학과에서 언제부터 아픈지와 아침에 풀리는 시간을 말씀해 주세요. **양쪽 다리에 힘이 빠지거나, 샅 주변 감각이 둔해지거나, 소변·대변을 조절하기 어려우면 즉시 응급실에 가세요.**\n\n[출처: 영국 국민보건서비스 허리 통증 안내](https://www.nhs.uk/conditions/back-pain/) · [허리 염증 안내](https://www.cht.nhs.uk/services/clinical-services/physiotherapy-outpatients/rheumatology/ankylosing-spondylitis)"
+}

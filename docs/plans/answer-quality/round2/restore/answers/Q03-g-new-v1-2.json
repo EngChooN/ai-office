@@ -1,0 +1,24 @@
+{
+ "qid": "Q03",
+ "condition": "g-new-v1",
+ "rep": 2,
+ "question": "겨울에 집 비울 때 보일러를 끄는 게 나아 외출로 해 두는 게 나아? 가스비 아끼고 싶어",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 6.4,
+ "chars": 360,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "totalTokens": 21297,
+  "inputTokens": 21066,
+  "cachedInputTokens": 20992,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 231,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "가스비를 아끼면서 동파도 막으려면, 겨울에 집을 비울 때는 **보일러를 끄기보다 외출 모드로 두는 편을 추천해요.** 외출 모드는 보통 실내를 따뜻하게 유지하기보다 보일러와 배관이 어는 것을 막는 데 초점을 맞춰요.\n\n- **외출 모드:** 난방을 계속하는 것보다 가스를 덜 쓰면서 동파 위험을 줄여요.\n- **완전히 끄기:** 가스 사용은 줄지만, 한파에 보일러나 수도관이 얼면 수리비가 더 들 수 있어요.\n\n다만 외출 모드의 작동 방식은 제품마다 달라요. 특히 오래 비우거나 한파가 예보됐다면 보일러 설명서에서 동파 방지 조건을 확인하고, 전원과 가스 밸브를 열어 두세요. 외출 모드만으로 집 안의 모든 수도관 동파가 막히는 것은 아니에요."
+}
