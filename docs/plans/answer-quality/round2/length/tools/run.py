@@ -33,7 +33,7 @@ def build(rec,S,block):
     elif l.startswith('- 숫자(비용'): out.append(one(S,'- 사무실 숫자('))
     else: out.append(l)
   s='\n'.join(out); assert '사무실 일만 도와드려요' not in s and s.count('- 일반 질문:')==1; return s
-GN=general(NOW); GO=general(OLD); assert len(GN)==7 and len(GO)==1,(len(GN),len(GO))
+GN=general(NOW); GO=general(OLD); assert len(GN)==9 and len(GO)==1,(len(GN),len(GO))
 def newblock(v):
   b=open(f'{H}/tools/{v}.txt').read().rstrip('\n').split('\n'); assert all(l.startswith('  - ') for l in b)
   return [GN[0]]+b+[GN[-1]]   # 첫 줄과 여행 동선 줄은 지금 그대로
@@ -43,6 +43,7 @@ def C(name):
   text=build(rec,OLD,GO) if v=='old' else build(rec,NOW,GN) if v=='now' else build(rec,NOW,newblock(v))
   return ('codex','gpt-6.1-terra','low','low',text) if ai=='g' else ('claude','sonnet','medium',None,text)
 Q=json.load(open(H+'/tools/q.json'))
+H=os.environ.get('OUT',H)   # 답을 따로 모을 폴더 (그 안에 answers/ 필요)
 def run(name,qid,rep):
   eng,model,eff,verb,text=C(name); q=Q[qid]
   out=f'{H}/answers/{qid}-{name}-{rep}.json'
