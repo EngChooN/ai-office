@@ -195,6 +195,9 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
 
 const translateCost = (s: CodexState) => codexCostUsd(s.model, s.usage)
 
+/** "~살펴볼게요" 같은 예고 한 줄인가 — 여러 줄이거나 링크가 있거나 긴 글은 답 본문일 수 있어 아니다 */
+const isPreamble = (text: string) => text.length <= 200 && !text.includes('\n') && !/https?:\/\/|\]\(/.test(text)
+
 export class CodexBackend implements AiBackend {
   readonly provider = 'codex' as const
 
@@ -232,6 +235,9 @@ export class CodexBackend implements AiBackend {
     let limit: 'max_turns' | 'max_budget' | null = null
     let lastUsage = { costUsd: 0, tokensIn: 0, tokensOut: 0 }
     const prefix = `mcp__${o.toolsName}__`
+    // 비서 답에서 예고 한 줄은 붙잡아 두고 진짜 답이 오면 버린다. 끝까지 답이 없으면 빈 화면이 되지 않게 내보낸다
+    const held: string[] = []
+    let answered = false
     void runCodexOneShot({
       cwd: o.cwd,
       system: o.system,
@@ -252,8 +258,16 @@ export class CodexBackend implements AiBackend {
         return limit !== null
       },
       onEvent: (e) => {
-        if (e.type === 'text') push({ type: 'text', text: e.text.trim() })
+        if (e.type === 'text') {
+          const text = e.text.trim()
+          if (e.phase === 'commentary' && isPreamble(text)) held.push(text)
+          else {
+            answered = true
+            push({ type: 'text', text })
+          }
+        }
         if (e.type === 'result') {
+          if (!answered && e.ok && !limit) for (const text of held) push({ type: 'text', text })
           lastUsage = { costUsd: e.costUsd, tokensIn: e.tokensIn, tokensOut: e.tokensOut }
           push({ type: 'result', subtype: limit ?? (e.ok ? 'success' : 'error'), ...lastUsage })
         }

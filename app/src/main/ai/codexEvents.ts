@@ -181,7 +181,7 @@ export function translateNotification(method: string, params: Json, state: Codex
   if (method === 'item/completed') {
     const item = obj(params.item)
     if (item.type === 'agentMessage' && str(item.text).trim()) state.awaitingFinal = item.phase === 'commentary'
-    if (item.type === 'agentMessage') return str(item.text).trim() ? [{ type: 'text', text: str(item.text) }] : []
+    if (item.type === 'agentMessage') return str(item.text).trim() ? [{ type: 'text', text: str(item.text), ...(item.phase === 'commentary' ? { phase: 'commentary' as const } : {}) }] : []
     if (item.type === 'fileChange') {
       const paths = changePaths(item)
       state.fileChanges.delete(str(item.id))
