@@ -98,6 +98,12 @@ export function splitInstruction(text: string): InstructionParts {
   }
 }
 
+/** 팀원이 보낸 지시·도움 요청이면 보낸 팀원 이름. 대표가 쓴 글(매뉴얼 지시 포함)·앱 안내문이면 undefined */
+export function teammateOf(text: string): string | undefined {
+  const source = splitInstruction(text).source
+  return source && source.kind !== 'manual' ? source.name : undefined
+}
+
 // ── 앱이 직원에게 보낸 안내문 → 화면용 쉬운 이름 (대표가 쓴 글은 undefined) ──
 // 새 안내 문구(staff.msg.*)를 더하면 INTERNALS에 넣는다. 지시 기록에 남지 않는 문구면 scripts/internalCoverage.test.mts 예외 목록에 까닭과 함께 적는다
 export type InternalKey =

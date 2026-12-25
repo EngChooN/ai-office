@@ -633,11 +633,13 @@ export interface LogEntry {
   isRetracted?: true
 }
 
-/** 직원 패널 답장 대상 (저장용 — 말풍선 위 한 줄 인용). from = 'me'(대표) 또는 직원 id */
+/** 직원 패널 답장 대상 (저장용 — 말풍선 위 한 줄 인용). from = 'me'(대표) · 직원 id · 'teammate'(다른 팀원이 보낸 지시·도움 요청 — 이름은 name) */
 export interface LogReplyTo {
   /** 원래 기록 id (그 직원의 log id) */
   id: number
   from: string
+  /** from이 'teammate'일 때 보낸 팀원 이름 (기록에는 id가 없고 이름만 남는다) */
+  name?: string
   /** 한 줄로 줄인 글 (140자) */
   text: string
 }

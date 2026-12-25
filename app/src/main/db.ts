@@ -465,7 +465,7 @@ const parseReplyTo = (raw: string | null | undefined): LogReplyTo | undefined =>
   if (!raw) return undefined
   try {
     const v = JSON.parse(raw) as Partial<LogReplyTo>
-    return typeof v.id === 'number' && typeof v.from === 'string' && typeof v.text === 'string' ? { id: v.id, from: v.from, text: v.text } : undefined
+    return typeof v.id === 'number' && typeof v.from === 'string' && typeof v.text === 'string' ? { id: v.id, from: v.from, ...(typeof v.name === 'string' ? { name: v.name } : {}), text: v.text } : undefined
   } catch {
     return undefined
   }

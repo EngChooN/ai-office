@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import staff from '../src/shared/i18n/dict/staff.ts'
-import { internalLabel, internalName, splitInstruction, type InternalLabel } from '../src/shared/instructionHead.ts'
+import { internalLabel, internalName, splitInstruction, teammateOf, type InternalLabel } from '../src/shared/instructionHead.ts'
 import { t } from '../src/shared/i18n/index.ts'
 
 const LANGS = ['ko', 'en', 'ja', 'zh'] as const
@@ -86,6 +86,17 @@ test('이상한 입력에도 던지지 않는다', () => {
   const inline = splitInstruction('[A의 도움 요청] 글 (끝나면 결과를 A에게 보고하세요) 뒤')
   assert.equal(inline.reportTo, undefined)
   assert.equal(inline.body, '글 (끝나면 결과를 A에게 보고하세요) 뒤')
+})
+
+test('팀원이 보낸 글: 지시·도움 요청만 이름을 준다 (휴대폰 표시 포함). 매뉴얼·대표 말·앱 안내문은 아니다', () => {
+  for (const l of LANGS) {
+    for (const mark of ['', '📱 원격 ']) {
+      assert.equal(teammateOf(mark + delegated(l, '박팀장', '배너 교체')), '박팀장', l)
+      assert.equal(teammateOf(mark + help(l, 'Alex Kim', '자료 정리')), 'Alex Kim', l)
+    }
+    assert.equal(teammateOf(fill(staff['staff.msg.board'][l], { title: '아이콘 확인' })), undefined, l)
+  }
+  for (const s of ['로그인 고쳐 주세요', '📱 원격 다 되면 알려 주세요', '[단체방] 의견 주세요', manual('fix-qa', '버그'), `메모\n${help('ko', 'A', 'x')}`, '']) assert.equal(teammateOf(s), undefined, s)
 })
 
 // ── 앱이 보낸 안내문 → 쉬운 이름 (office.ts와 같은 방식으로 조립) ──

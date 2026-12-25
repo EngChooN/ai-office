@@ -3,8 +3,9 @@
 // 대표가 쓴 글만 남긴다. 화면(인용 줄)과 앱 뒤쪽(직원에게 전하는 원문)이 이 함수 하나를 같이 쓴다.
 import staff from './i18n/dict/staff.ts'
 import chatMessenger from './i18n/dict/chatMessenger.ts'
-import { splitInstruction } from './instructionHead.ts'
+import { splitInstruction, teammateOf } from './instructionHead.ts'
 import { REMOTE_MARK } from './recordDay.ts'
+import type { LogEntry, LogReplyTo } from './types.ts'
 
 export const REPLY_QUOTE_MAX = 140
 export const REPLY_CONTEXT_MAX = 1500
@@ -66,3 +67,10 @@ export const replyContextOf = (text: string) => text.replace(/\r?\n(?:[^\S\n]*\n
 
 /** 말풍선 위 한 줄 인용용: 공백을 한 칸으로 줄이고 140자까지 */
 export const oneLineQuote = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, REPLY_QUOTE_MAX)
+
+/** 직원 창에서 이 기록에 답장할 때의 인용: 보낸 쪽(나·팀원·그 직원)과 한 줄 글 */
+export function replyTargetOf(l: Pick<LogEntry, 'id' | 'staffId' | 'type' | 'text'>): LogReplyTo {
+  if (l.type !== 'instruction') return { id: l.id, from: l.staffId, text: oneLineQuote(l.text) }
+  const teammate = teammateOf(l.text)
+  return { id: l.id, ...(teammate ? { from: 'teammate', name: teammate } : { from: 'me' }), text: oneLineQuote(quoteBodyOf(l.text)) }
+}

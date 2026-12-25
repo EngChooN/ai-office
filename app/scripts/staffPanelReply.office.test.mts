@@ -135,6 +135,22 @@ test('내 말에 답장: 보낸 쪽이 me, 단체방 머리말·답장 인용·�
   assert.ok(!reply.context.includes('[새 지시]'))
 })
 
+test('팀원 지시·도움 요청에 답장: 보낸 쪽이 그 팀원 이름으로 저장·전달되고, 대화 기록 파일에도 그 이름으로 남는다', async () => {
+  const a = hire('가')
+  const mine = seed(a, '내가 쓴 말', 'instruction')
+  const r = seed(a, `📱 원격 ${t('staff.msg.helpRequest', { from: '이디자', text: '버튼 색을 확인해 주세요' })}`, 'instruction')
+  const reply = office.replyFor(a, r.id)!
+  assert.deepEqual(reply, { replyTo: { id: r.id, from: 'teammate', name: '이디자', text: '버튼 색을 확인해 주세요' }, context: '버튼 색을 확인해 주세요' })
+  office.instructFromPanel(a, '파란색으로 해요', [], undefined, undefined, reply)
+  await flush()
+  assert.ok(runtimes.get(a)!.sent[0].startsWith(t('chat.reply.context', { name: '이디자', text: '버튼 색을 확인해 주세요' })))
+  assert.deepEqual(db.logsPage(a, 50).logs.find((l) => l.text === '파란색으로 해요')?.replyTo, reply.replyTo, '저장소를 거쳐도 이름이 남는다')
+  const lines = office.staffChatLog(a)!.text.split('\n')
+  const headOf = (text: string) => lines.slice(0, lines.findIndex((x) => x.includes(text)) + 1).join('\n').split('이디자').length - 1
+  assert.equal(headOf(mine.text), 0, '내 말은 나로')
+  assert.ok(headOf('버튼 색을 확인해 주세요') >= 2, '머리말과 별개로 보낸 사람도 이디자')
+})
+
 test('여러 문단 보고에 답장한 단체방 지시를 다시 인용하면 내 글만 나온다 (옛 보고의 뒷문단이 섞이지 않는다)', async () => {
   const a = hire('가')
   const o = office as unknown as { postChat(from: string, text: string): { id: number } }

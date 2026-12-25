@@ -237,7 +237,8 @@ import { approvalImpactOf } from '../shared/approvalImpact'
 import { probeMcpStatus, sdk } from './ai/claude'
 import { splitFinished } from './ai/pendingSends'
 import { buildStaffProgress, summarizeInstruction } from '../shared/staffProgress'
-import { oneLineQuote, quoteBodyOf, replyContextOf } from '../shared/replyQuote'
+import { quoteBodyOf, replyContextOf, replyTargetOf } from '../shared/replyQuote'
+import { teammateOf } from '../shared/instructionHead'
 import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, skipPassedToday } from '../shared/chatReservations'
 import { codexBinaryPath } from './ai/codex'
 import { codexUsageAfterFailure, readCodexRateLimits, refreshCodexAssets, shareInFlight } from './ai/codexAssets'
@@ -1865,14 +1866,12 @@ export class Office extends EventEmitter<{
     if (typeof staffId !== 'string' || typeof logId !== 'number') return undefined
     const entry = db.logOfStaff(staffId, logId)
     if (!entry || (entry.type !== 'instruction' && entry.type !== 'reply' && entry.type !== 'result')) return undefined
-    const raw = entry.type === 'instruction' ? quoteBodyOf(entry.text) : entry.text
-    const from = entry.type === 'instruction' ? 'me' : staffId
-    return { replyTo: { id: entry.id, from, text: oneLineQuote(raw) }, context: raw }
+    return { replyTo: replyTargetOf(entry), context: entry.type === 'instruction' ? quoteBodyOf(entry.text) : entry.text }
   }
 
   /** 직원에게 전하는 글 맨 앞에 원문 인용을 한 번 붙인다 (인용 → 빈 줄 → 내 글) */
   private withReplyContext(text: string, reply: StaffReply) {
-    const name = reply.replyTo.from === 'me' ? t('chat.reply.me') : (this.hired.get(reply.replyTo.from)?.name ?? '')
+    const name = reply.replyTo.from === 'me' ? t('chat.reply.me') : (reply.replyTo.name ?? this.hired.get(reply.replyTo.from)?.name ?? '')
     return `${t('chat.reply.context', { name, text: replyContextOf(reply.context) })}\n\n${text}`
   }
 
@@ -8680,7 +8679,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!s) return null
     const lines = db.logsAllOf(staffId, ['instruction', 'reply', 'result', 'error', 'delegate']).map((l) => ({
       ts: l.ts,
-      from: l.type === 'instruction' ? t('chatLog.me') : s.name,
+      from: l.type === 'instruction' ? (teammateOf(l.text) ?? t('chatLog.me')) : s.name,
       text: l.textI18n ? trI18n(l.textI18n) : l.text,
       attachments: l.attachments,
     }))

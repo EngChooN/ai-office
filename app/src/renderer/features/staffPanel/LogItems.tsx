@@ -5,9 +5,10 @@ import { cn } from '@/lib/utils'
 import { ErrorDetail } from '../ErrorDetail'
 import { CopyMenuBubble, ReplyQuoteLine } from '../talkKit'
 import { type LogEntry, type LogType } from '@shared/types'
+import { useOffice } from '@/store'
 import { Avatar } from '../StaffCard'
 import { Markdown } from '@/components/markdown'
-import { internalLabel, internalText, splitInstruction, type InstructionParts, type InternalLabel } from '@shared/instructionHead'
+import { internalLabel, internalText, splitInstruction, teammateOf, type InstructionParts, type InternalLabel } from '@shared/instructionHead'
 import { bubbleTextOf } from '@shared/replyQuote'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
 import { dayLabel } from '../ApprovalTab'
@@ -44,13 +45,20 @@ export const LOG_COLOR: Partial<Record<LogType, string>> = {
 
 export const logKey = (l: LogEntry) => `${l.id}-${l.ts}`
 
-/** 연속 메시지 묶기: 내 지시끼리·직원 답끼리 5분 안에 이어지면 묶는다. 일 기록 줄·날짜선은 끊는다 (logKey 모음) */
+/** 묶기용 보낸 쪽: 앱 안내문(작은 회색 줄)과 일 기록 줄은 null — 묶음을 끊는다 */
+function runSenderOf(l: LogEntry): string | null {
+  if (l.type === 'reply' || l.type === 'result') return 'staff'
+  if (l.type !== 'instruction' || internalLabel(l.text)) return null
+  const teammate = teammateOf(l.text)
+  return teammate ? `teammate:${teammate}` : 'me'
+}
+
+/** 연속 메시지 묶기: 내 지시끼리·같은 팀원 글끼리·직원 답끼리 5분 안에 이어지면 묶는다. 일 기록 줄·날짜선은 끊는다 (logKey 모음) */
 export function continuedKeys(logs: readonly LogEntry[], dayStartIds: Set<number>) {
   const keys = new Set<string>()
   let prev: { from: string; ts: number } | null = null
   for (const l of logs) {
-    // 앱이 보낸 안내문(작은 회색 줄)은 내 지시 묶음을 끊는다
-    const from = l.type === 'instruction' ? (internalLabel(l.text) ? null : 'me') : l.type === 'reply' || l.type === 'result' ? 'staff' : null
+    const from = runSenderOf(l)
     if (!from) {
       prev = null
       continue
@@ -70,8 +78,26 @@ function RunTime({ time }: { time: string }) {
   return <span className="text-muted-foreground shrink-0 text-[11px] leading-[22px] tabular-nums opacity-0 transition-opacity group-focus-within/run:opacity-100 group-hover/run:opacity-100 phone:hidden">{time}</span>
 }
 
+/** 왼쪽 말풍선 위 보낸 사람 줄: 얼굴·이름·시간 */
+function SenderLine({ name, avatar, teamId, time }: { name: string; avatar: number; teamId: string | null; time: string }) {
+  return (
+    <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
+      <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />
+      <b className="text-foreground font-semibold">{name}</b>
+      <span className="tabular-nums">{time}</span>
+    </div>
+  )
+}
+
+/** 팀원이 보낸 지시·도움 요청의 보낸 사람 줄. 기록에는 이름만 있어 이름으로 얼굴을 찾는다 (퇴사·이름 바꿈이면 단체방처럼 기본 얼굴) */
+function TeammateLine({ name, time }: { name: string; time: string }) {
+  const sender = useOffice((s) => s.staff.find((x) => x.name === name))
+  return <SenderLine name={name} avatar={sender?.avatar ?? 0} teamId={sender?.teamId ?? null} time={time} />
+}
+
 /**
  * 기록 한 줄 (시안 대화방 말풍선): 내 지시 = 오른쪽 연파랑 말풍선, 직원 답·보고 = 얼굴 + 연회색 말풍선(보고는 3줄 넘으면 접음),
+ * 다른 팀원이 보낸 지시·도움 요청 = 직원 답과 같은 왼쪽 말풍선에 보낸 팀원 얼굴·이름,
  * 도구·상태 같은 일 기록 = 얼굴 칸만큼 들인 작은 한 줄. 지시 입력 중에 다시 그려지지 않도록 한 줄씩 메모한다.
  * 긴 기록: 화면 밖 줄은 그리기·배치를 건너뛴다(content-visibility)
  * 마우스를 올리거나 초점이 오면 건너뛰기를 푼다(LIVE_ROW) — 켜져 있으면 줄 밖을 그리지 않아 말풍선 위 [답장][복사]·아래 ⋯가 잘린다.
@@ -95,7 +121,8 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
       </div>
     )
   const reply = onReply && (() => onReply(l))
-  if (l.type === 'instruction') {
+  const teammate = l.type === 'instruction' ? teammateOf(l.text) : undefined
+  if (l.type === 'instruction' && !teammate) {
     // 앱이 뒤에 붙인 안내는 빼고 보인다 — 복사·길게 누르기 미리보기도 보이는 글과 같게
     const shown = bubbleTextOf(l.text)
     return (
@@ -110,7 +137,7 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
         <div className="flex max-w-full min-w-0 items-end justify-end gap-1.5">
           {isContinued && <RunTime time={time} />}
           <CopyMenuBubble text={shown} onReply={reply} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', l.isCanceled && 'opacity-55')}>
-            {l.replyTo && <ReplyQuoteLine name={l.replyTo.from === 'me' ? t('chat.reply.me') : name} text={l.replyTo.text} onJump={onJump && (() => onJump(l.replyTo!.id))} />}
+            {l.replyTo && <ReplyQuoteLine name={l.replyTo.from === 'me' ? t('chat.reply.me') : (l.replyTo.name ?? name)} text={l.replyTo.text} onJump={onJump && (() => onJump(l.replyTo!.id))} />}
             <InstructionBody text={shown} />
             <AttachmentView attachments={l.attachments} size="sm" />
           </CopyMenuBubble>
@@ -119,21 +146,19 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
       </div>
     )
   }
-  if (l.type === 'reply' || l.type === 'result')
+  if (l.type === 'reply' || l.type === 'result' || teammate)
     return (
       <div data-log-id={l.id} className={cn('group/run flex w-full max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', LIVE_ROW, isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>
-        {!isContinued && (
-          <div className="text-muted-foreground mb-1 flex items-center gap-2 text-xs leading-[18px] phone:text-sm">
-            <Avatar avatar={avatar} name={name} teamId={teamId} className="size-6" />
-            <b className="text-foreground font-semibold">{name}</b>
-            <span className="tabular-nums">{time}</span>
-          </div>
-        )}
+        {!isContinued && (teammate ? <TeammateLine name={teammate} time={time} /> : <SenderLine name={name} avatar={avatar} teamId={teamId} time={time} />)}
         <div className="flex min-w-0 items-end gap-1.5">
           <CopyMenuBubble text={l.text} onReply={reply} menuSide="left" className={cn('bg-(--fill) selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tl-[4px]')}>
-            <Clamp lines={l.type === 'result' ? 3 : 8}>
-              <Markdown>{l.text}</Markdown>
-            </Clamp>
+            {teammate ? (
+              <InstructionBody text={l.text} />
+            ) : (
+              <Clamp lines={l.type === 'result' ? 3 : 8}>
+                <Markdown>{l.text}</Markdown>
+              </Clamp>
+            )}
           </CopyMenuBubble>
           {isContinued && <RunTime time={time} />}
         </div>
