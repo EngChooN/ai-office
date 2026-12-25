@@ -18,7 +18,7 @@ for k in range(4):
 b = Card(TINT)
 b.text(M, 70, '보낼 글을 다 보여 줘요', 92)
 b.text(M, 190, '받는 사람과 글 전문을 읽고 허락해요', 50, P)
-b.shot(approval, (66, 834, 1038, 1020), 280)
+b.shot(approval, (66, 834, 1038, 1114), 265, x=110, width=860)
 b.note()
 
 c = Card(BG)
