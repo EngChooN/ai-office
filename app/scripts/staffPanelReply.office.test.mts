@@ -348,3 +348,20 @@ test('예전 DB: reply_to 열이 없어도 열리고 예전 기록이 그대로 
   // 대화 기록 내보내기 등이 쓰는 목록 조회도 깨지지 않는다
   assert.equal(db.logsAllOf('s1', ['instruction']).length, 2)
 })
+
+test('단체방 말에는 그 방의 앞 글이 직원에게 가는 글에만 붙고, /명령에는 붙지 않는다', async () => {
+  const a = hire('가')
+  office.sendChat('@가 상단 버튼 색 어때', [], undefined, 'wait')
+  await settle()
+  const sent = runtimes.get(a)!.sent
+  runtimes.get(a)!.sent.length = 0
+  office.sendChat('@가 저거 왜 그래', [], undefined, 'now')
+  await settle()
+  const later = sent.join('\n')
+  assert.ok(later.includes('[방의 앞 글]') && later.includes('- 대표: @가 상단 버튼 색 어때'), later)
+  assert.equal(db.recentChat(5).some((m) => m.text.includes('[방의 앞 글]')), false, '대표 말풍선은 그대로')
+  sent.length = 0
+  office.sendChat('@가 /clear', [], undefined, 'now')
+  await settle()
+  assert.ok(!sent.join('\n').includes('[방의 앞 글]'))
+})

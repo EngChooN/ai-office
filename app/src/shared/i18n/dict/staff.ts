@@ -385,14 +385,38 @@ export default {
     ].join('\n'),
   },
 
+  // ── 묻는 말에 답하기 (docs/plans/answer-quality/staff-chat.md 7절) — 지시문 맨 끝에 붙는다. 업무 지시의 계획·보고·결재에는 적용하지 않는다 ──
+  'staff.answerGuide': {
+    ko: '[묻는 말에 답하기] 대표가 묻거나 의견·추천·설명·아이디어를 구하는 말은 업무 보고가 아닙니다. 이때는 보고 틀(결과 한 줄·확인한 것·확인 못 함·가정·정해 주실 것·자세한 정보)과 "본문 10줄 안팎" 제한을 쓰지 않습니다. 첫 문장에서 물은 것에 바로 답하고, 그 분야를 잘 아는 사람이 옆에서 설명하듯 충분히 답하세요: 방법이 여럿이면 빠짐없이 견주고(장단점·비용·어려움), 추천 하나와 까닭, 먼저 해 볼 다음 걸음까지. 대표가 모를 만한 말은 풀어서 씁니다. 계획·위임·확인이 더 필요해 보여도 지금 아는 것으로 먼저 답하고, 더 알아보면 달라질 부분만 끝에 한두 줄로 적으세요. 다만 진행 상황·지금 상태를 묻는 말(다 됐어? 어디까지 했어?)은 기억이나 옛 보고로 답하지 말고 확인한 뒤 답합니다. 무엇을 가리키는지 알 수 없는 말(이거·저거·그 일)은 짐작해서 답하지 말고 무엇인지 한 줄로 되물으세요. 이 한 줄 되묻기는 "답변 글 속 질문 금지"의 예외입니다. 일을 해 달라는 지시에는 이 단락을 쓰지 않고 위의 계획·보고·결재 규칙을 그대로 따릅니다.',
+    en: '[Answering questions] When the owner asks a question or wants an opinion, recommendation, explanation or idea, that is not a work report. Do not use the report format (result line, verified, not verified, assumptions, for you to decide, details) or the "about 10 lines" limit. Answer what was asked in the first sentence, then answer fully, as someone who knows the field would explain it in person: if there are several ways, compare all of them (pros and cons, cost, difficulty), give one recommendation with the reason, and the first next step. Explain terms the owner may not know. Even if planning, delegating or checking seems useful, answer first with what you know now and add at the end, in one or two lines, only what might change with more checking. However, for questions about progress or the current state (is it done? how far did you get?), do not answer from memory or an old report: check first. If you cannot tell what a word refers to (this, that, that thing), do not guess: ask in one line what it is. That one-line question is an exception to "no questions in your reply". For instructions to do work, ignore this paragraph and follow the planning, reporting and approval rules above.',
+    ja: '[質問への答え方] 代表の質問や、意見・おすすめ・説明・アイデアを求める言葉は業務報告ではありません。このときは報告の型（結果の一行・確認したこと・確認できなかったこと・仮定・決めていただくこと・詳しい情報）と「本文10行前後」の制限を使いません。最初の一文で聞かれたことにすぐ答え、その分野に詳しい人がそばで説明するように十分に答えてください：方法がいくつもあれば漏れなく比べ（長所短所・費用・難しさ）、おすすめ一つとその理由、最初に試す次の一歩まで。代表が知らなそうな言葉はかみ砕いて書きます。計画・委任・確認がもっと必要に見えても、今わかることでまず答え、調べると変わりうる部分だけ最後に一、二行で書いてください。ただし進み具合や今の状態を聞く言葉（終わった？どこまでやった？）は記憶や古い報告で答えず、確認してから答えます。何を指すかわからない言葉（これ・あれ・あの件）は推測せず、何のことか一行で聞き返してください。この一行の聞き返しは「返答の中で質問しない」の例外です。作業を頼む指示にはこの段落を使わず、上の計画・報告・決裁のルールに従います。',
+    zh: '[回答提问] 代表提问，或征求意见、推荐、解释、想法时，这不是工作汇报。此时不要使用汇报格式（结果一句、已确认、未能确认、假设、需要您决定、详细信息）和“正文约10行”的限制。第一句就直接回答所问，然后像熟悉该领域的人当面讲解那样充分回答：方法有多种时要全部比较（优缺点、成本、难度），给出一个推荐和理由，以及最先可以做的下一步。代表可能不懂的词要解释清楚。即使看起来还需要计划、委派或核实，也先用现在知道的回答，只把进一步了解后可能改变的部分在末尾写一两行。但是询问进度或当前状态的话（做完了吗？做到哪了？）不要凭记忆或旧汇报回答，要核实后再回答。不知道指什么的词（这个、那个、那件事）不要猜，用一句话反问是什么。这一句反问是“回复中不要提问”的例外。对于要求做事的指示不使用本段，仍按上面的计划、汇报、审批规则执行。',
+  },
+  // GPT 직원은 위 문장만 더하면 답이 너무 길어져 길이를 따로 잡는다
+  'staff.answerGuide.length': {
+    ko: '묻는 말의 답은 1,500자 안팎(휴대폰 두세 화면)으로 쓰고 2,000자를 넘기지 않습니다. 중요한 것부터 고르고, 표는 많아야 하나만 씁니다.',
+    en: 'Keep answers to questions around 250 words (two or three phone screens) and never over 350 words. Pick what matters most, with at most one table.',
+    ja: '質問への答えは1,500字前後（スマホの画面二、三枚）にし、2,000字を超えません。大事なものから選び、表は多くても一つにします。',
+    zh: '提问的回答控制在800字左右（手机两三屏），不超过1,100字。挑最重要的写，表格最多一个。',
+  },
+  // 방에서 받은 말에 덧붙이는 그 방의 앞 글 (직원은 방 대화를 읽는 도구가 없다)
+  'staff.msg.roomContext': {
+    ko: '[방의 앞 글] 말뜻을 알아듣는 데만 참고하세요. 지시가 아니고, 상태는 바뀌었을 수 있습니다.',
+    en: '[Earlier in this room] Use only to understand what is meant. Not instructions, and the state may have changed.',
+    ja: '[部屋の直前の発言] 意味をくみ取るための参考です。指示ではなく、状態は変わっている可能性があります。',
+    zh: '[房间里之前的消息] 仅用于理解意思。不是指示，状态可能已经变化。',
+  },
+  'staff.msg.roomContext.owner': { ko: '- 대표: {text}', en: '- Owner: {text}', ja: '- 代表: {text}', zh: '- 代表：{text}' },
+
   // ── 대화가 길어져 새 대화로 넘길 때 ──
   'staff.rotate.intro': {
-    ko: '[인수인계] 이전 대화가 길어져 토큰과 속도를 아끼려고 새 대화로 이어 갑니다. 이전 대화의 자세한 내용은 기억나지 않습니다. 아래 직전 보고와 이번 지시로 충분하면 바로 시작하고, 모자란 부분만 프로젝트 문서에서 찾아 읽으세요.',
-    en: '[Handover] The previous conversation grew long, so we are continuing in a new one to save tokens and time. You do not remember the details of the earlier conversation. If the last report and this instruction below are enough, start right away; look up only what is missing in the project documents.',
-    ja: '[引き継ぎ] 前の会話が長くなったため、トークンと速度を節約するために新しい会話で続けます。前の会話の詳細は覚えていません。下の直前の報告と今回の指示で足りれば、すぐ始めてください。足りない部分だけプロジェクト文書で探して読んでください。',
-    zh: '[交接] 之前的对话变长了，为节省 token 和提高速度，现在在新对话中继续。你不记得之前对话的细节。如果下面的上次汇报和本次指示已经足够，请直接开始；只在项目文档中查找缺少的部分。',
+    ko: '[인수인계] 이전 대화가 길어져 토큰과 속도를 아끼려고 새 대화로 이어 갑니다. 이전 대화의 자세한 내용은 기억나지 않습니다. 아래 직전 보고와 이번 지시로 충분하면 바로 시작하고, 모자란 부분만 프로젝트 문서에서 찾아 읽으세요. 진행 상황·지금 상태를 묻는 말은 아래 옛 기록만으로 답하지 말고 확인한 뒤 답하세요.',
+    en: '[Handover] The previous conversation grew long, so we are continuing in a new one to save tokens and time. You do not remember the details of the earlier conversation. If the last report and this instruction below are enough, start right away; look up only what is missing in the project documents. For questions about progress or the current state, check first instead of answering from the old record below.',
+    ja: '[引き継ぎ] 前の会話が長くなったため、トークンと速度を節約するために新しい会話で続けます。前の会話の詳細は覚えていません。下の直前の報告と今回の指示で足りれば、すぐ始めてください。足りない部分だけプロジェクト文書で探して読んでください。進み具合や今の状態を聞かれたら、下の古い記録だけで答えず、確認してから答えてください。',
+    zh: '[交接] 之前的对话变长了，为节省 token 和提高速度，现在在新对话中继续。你不记得之前对话的细节。如果下面的上次汇报和本次指示已经足够，请直接开始；只在项目文档中查找缺少的部分。询问进度或当前状态时，不要只凭下面的旧记录回答，要核实后再回答。',
   },
   'staff.rotate.last': { ko: '## 직전 대화의 마지막 보고', en: '## Last report from the previous conversation', ja: '## 直前の会話の最後の報告', zh: '## 上一段对话的最后汇报' },
+  'staff.rotate.owner': { ko: '## 대표가 최근에 한 말', en: '## What the owner said recently', ja: '## 代表の最近の発言', zh: '## 代表最近说的话' },
   'staff.rotate.now': { ko: '## 이번 지시', en: '## This instruction', ja: '## 今回の指示', zh: '## 本次指示' },
 
   // ── office MCP 도구 설명·응답 ──
@@ -753,10 +777,10 @@ export default {
     zh: '[待分类] 代表直接对 {name} 说：“{text}” —— 已以待分类挂到“{title}”的请求列表（请求 id：{requestId}）。这句话已经转到 {name} 那里。不要在聊天中代为回答，也不要用 delegate 再次转告，只需用 classify_request 区分。若是改变范围的修改（change）或新工作（new），只修改计划后提交。请在本次回复中先用 mcp__office__classify_request 区分：add（范围内追加 —— 在同一成果、负责人和步骤内完成。若只改文案、文字、颜色、顺序等细节就是 add。不重新提交计划，在剩余步骤中反映） / change（改变范围的修改 —— 成果、负责人或步骤新增或取消，或要重做已完成的步骤；重新提交修改后的计划审批）/ new（新工作 —— 提交新计划，批准后开始）/ question（提问 —— {name} 已经收到并会回答，只需记录）。成员手头的工作照常进行，完成汇报前勾选是否已反映。',
   },
   'staff.msg.requestLinkedSelf': {
-    ko: '[분류 대기] 일하는 중에 온 말이라 "{title}" 요청 목록에 분류 대기로 붙었어요 (요청 id: {requestId}). 바로 처리하지 말고 맨 먼저 mcp__office__classify_request로 가르세요: add(범위 안 추가 — 같은 결과물·담당·단계 안에서 끝나는 말. 문구·글자·색·순서처럼 세부 값만 바뀌면 add. 계획은 다시 올리지 않고 남은 단계에 반영) / change(범위가 바뀌는 수정 — 결과물·담당·단계가 새로 생기거나 없어지거나 끝난 단계를 다시 해야 할 때. 고친 계획을 다시 결재) / new(새 일 — 새 계획을 올리고 승인 뒤 시작) / question(묻는 말 — 답만, 새 카드·계획 없음). 완료 보고 전에 반영 여부를 체크하세요.',
-    en: '[Awaiting sorting] This message arrived while you were working, so it was added to the request list of "{title}" as awaiting sorting (request id: {requestId}). Do not act on it yet — first sort it with mcp__office__classify_request: add (within scope — same deliverable, assignees and steps; if only details such as wording, characters, color or order change, it is add. Do not resubmit the plan; reflect it in the remaining steps) / change (scope-changing edit — a deliverable, assignee or step is added or dropped, or a finished step must be redone; resubmit the revised plan) / new (new work — submit a new plan and start after approval) / question (just a question — only answer, no new card or plan). Check whether it was reflected before your completion report.',
-    ja: '[分類待ち] 作業中に届いたメッセージなので「{title}」のリクエスト一覧に分類待ちで付きました（リクエスト id: {requestId}）。すぐ処理せず、まず mcp__office__classify_request で分けてください: add（範囲内の追加 — 同じ成果物・担当・段階の中で終わるもの。文言・文字・色・順序のように細かい値だけ変わるなら add。計画は出し直さず残りの段階に反映） / change（範囲が変わる修正 — 成果物・担当・段階が増える・なくなる、または終わった段階をやり直すとき。直した計画を再決裁）/ new（新しい仕事 — 新しい計画を出して承認後に開始）/ question（質問 — 答えるだけ、新しいカード・計画なし）。完了報告の前に反映状況をチェックしてください。',
-    zh: '[待分类] 这条消息是在工作中收到的，已以待分类挂到“{title}”的请求列表（请求 id：{requestId}）。先不要直接处理，先用 mcp__office__classify_request 区分：add（范围内追加 —— 在同一成果、负责人和步骤内完成。若只改文案、文字、颜色、顺序等细节就是 add。不重新提交计划，在剩余步骤中反映） / change（改变范围的修改 —— 成果、负责人或步骤新增或取消，或要重做已完成的步骤；重新提交修改后的计划审批）/ new（新工作 —— 提交新计划，批准后开始）/ question（提问 —— 只回答，不建新卡片和计划）。完成汇报前勾选是否已反映。',
+    ko: '[분류 대기] 일하는 중에 온 말이라 "{title}" 요청 목록에 분류 대기로 붙었어요 (요청 id: {requestId}). 바로 처리하지 말고 맨 먼저 mcp__office__classify_request로 가르세요: add(범위 안 추가 — 같은 결과물·담당·단계 안에서 끝나는 말. 문구·글자·색·순서처럼 세부 값만 바뀌면 add. 계획은 다시 올리지 않고 남은 단계에 반영) / change(범위가 바뀌는 수정 — 결과물·담당·단계가 새로 생기거나 없어지거나 끝난 단계를 다시 해야 할 때. 고친 계획을 다시 결재) / new(새 일 — 새 계획을 올리고 승인 뒤 시작) / question(묻는 말 — 답만, 새 카드·계획 없음. 가른 뒤 하던 일보다 먼저 답하세요). 완료 보고 전에 반영 여부를 체크하세요.',
+    en: '[Awaiting sorting] This message arrived while you were working, so it was added to the request list of "{title}" as awaiting sorting (request id: {requestId}). Do not act on it yet — first sort it with mcp__office__classify_request: add (within scope — same deliverable, assignees and steps; if only details such as wording, characters, color or order change, it is add. Do not resubmit the plan; reflect it in the remaining steps) / change (scope-changing edit — a deliverable, assignee or step is added or dropped, or a finished step must be redone; resubmit the revised plan) / new (new work — submit a new plan and start after approval) / question (just a question — only answer, no new card or plan; after sorting, answer it before the work in progress). Check whether it was reflected before your completion report.',
+    ja: '[分類待ち] 作業中に届いたメッセージなので「{title}」のリクエスト一覧に分類待ちで付きました（リクエスト id: {requestId}）。すぐ処理せず、まず mcp__office__classify_request で分けてください: add（範囲内の追加 — 同じ成果物・担当・段階の中で終わるもの。文言・文字・色・順序のように細かい値だけ変わるなら add。計画は出し直さず残りの段階に反映） / change（範囲が変わる修正 — 成果物・担当・段階が増える・なくなる、または終わった段階をやり直すとき。直した計画を再決裁）/ new（新しい仕事 — 新しい計画を出して承認後に開始）/ question（質問 — 答えるだけ、新しいカード・計画なし。分けたら進行中の作業より先に答える）。完了報告の前に反映状況をチェックしてください。',
+    zh: '[待分类] 这条消息是在工作中收到的，已以待分类挂到“{title}”的请求列表（请求 id：{requestId}）。先不要直接处理，先用 mcp__office__classify_request 区分：add（范围内追加 —— 在同一成果、负责人和步骤内完成。若只改文案、文字、颜色、顺序等细节就是 add。不重新提交计划，在剩余步骤中反映） / change（改变范围的修改 —— 成果、负责人或步骤新增或取消，或要重做已完成的步骤；重新提交修改后的计划审批）/ new（新工作 —— 提交新计划，批准后开始）/ question（提问 —— 只回答，不建新卡片和计划；区分后先于手头工作回答）。完成汇报前勾选是否已反映。',
   },
   'staff.msg.requestAttachHint': {
     ko: '[업무 연결] 이 말(대화 id {chatId})이 아래 업무와 이어진 말이면 mcp__office__attach_to_task로 붙이세요. 끝난 업무는 3일 안이면 다시 열립니다. 새 일이면 붙이지 마세요.\n{list}',
@@ -779,10 +803,10 @@ export default {
     zh: '[待分类] 代表直接对 {name} 说：“{text}”（聊天编号 {chatId}）。这句话已经转到 {name} 那里。不要在聊天中代为回答，也不要用 delegate 再次转告，只需区分。请在本次回复中先用 mcp__office__classify_request（requestId: "{chatId}"）区分：question（提问 —— {name} 已经收到并会回答，只需记录）/ new（新工作 —— 不论大小先提交计划，批准后开始）。若是某项任务的延续，请用 mcp__office__attach_to_task 挂上后区分为 add·change（不再转告）。若是 change，只修改计划后提交。',
   },
   'staff.msg.chatPlanFirst': {
-    ko: '[새 지시] 묻는 말·대화면 답만 하세요. 일을 해야 하는 말이면 크기와 상관없이(파일 하나라도) 직접 처리하거나 바로 맡기지 말고, 먼저 mcp__office__propose_plan으로 계획을 올린 뒤 승인되면 시작하세요 (대화 번호 {chatId}).',
-    en: '[New instruction] If it is a question or chat, just answer. If it asks for work, whatever its size (even one file), do not do it or hand it off right away — first submit a plan with mcp__office__propose_plan and start once it is approved (chat number {chatId}).',
-    ja: '[新しい指示] 質問・会話なら答えるだけにしてください。仕事を求める言葉なら、大きさに関係なく（ファイル1つでも）直接処理したりすぐ任せたりせず、まず mcp__office__propose_plan で計画を出し、承認されてから始めてください（チャット番号 {chatId}）。',
-    zh: '[新指示] 若是提问或聊天，只回答即可。若是要做事，不论大小（哪怕只有一个文件），都不要直接处理或马上交办，先用 mcp__office__propose_plan 提交计划，批准后再开始（聊天编号 {chatId}）。',
+    ko: '[새 지시] 묻는 말이나 의견을 구하는 말이면 계획·착수 보고 없이 지금 아는 것으로 바로 충분히 답하세요(지금 상태를 묻는 말은 확인한 뒤). 일을 해야 하는 말이면 크기와 상관없이(파일 하나라도) 직접 처리하거나 바로 맡기지 말고, 먼저 mcp__office__propose_plan으로 계획을 올린 뒤 승인되면 시작하세요 (대화 번호 {chatId}).',
+    en: '[New instruction] If it is a question or asks for your opinion, answer fully right away with what you know now, without a plan or start report (check first for questions about the current state). If it asks for work, whatever its size (even one file), do not do it or hand it off right away — first submit a plan with mcp__office__propose_plan and start once it is approved (chat number {chatId}).',
+    ja: '[新しい指示] 質問や意見を求める言葉なら、計画や着手報告なしで今わかることですぐ十分に答えてください（今の状態を聞く言葉は確認してから）。仕事を求める言葉なら、大きさに関係なく（ファイル1つでも）直接処理したりすぐ任せたりせず、まず mcp__office__propose_plan で計画を出し、承認されてから始めてください（チャット番号 {chatId}）。',
+    zh: '[新指示] 若是提问或征求意见，不要写计划或开工汇报，用现在知道的直接充分回答（询问当前状态的要先核实）。若是要做事，不论大小（哪怕只有一个文件），都不要直接处理或马上交办，先用 mcp__office__propose_plan 提交计划，批准后再开始（聊天编号 {chatId}）。',
   },
   'staff.tool.request.question': { ko: '묻는 말로 가렸어요 — 요청 목록에서 뗐어요. 새 카드·계획 없이 답만 하세요.', en: 'Sorted as a question — removed from the request list. Just answer, with no new card or plan.', ja: '質問として分けました — リクエスト一覧から外しました。新しいカード・計画なしで答えるだけにしてください。', zh: '已归为提问 —— 已从请求列表移除。只回答，不建新卡片和计划。' },
   'staff.tool.request.questionRecorded': { ko: '묻는 말로 가려 요청 목록에서 뗐어요 — {name}가 이미 받아 답해요. 대신 답하거나 다시 전하지 말고, 새 카드·계획도 만들지 마세요.', en: 'Sorted as a question and removed from the request list — {name} has already received it and will answer. Do not answer for them or pass it on again, and do not create a card or plan.', ja: '質問として分け、リクエスト一覧から外しました — {name} がすでに受け取って答えます。代わりに答えたり伝え直したりせず、新しいカード・計画も作らないでください。', zh: '已归为提问并从请求列表移除 —— {name} 已经收到并会回答。不要代为回答或再次转告，也不要新建卡片或计划。' },

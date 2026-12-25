@@ -47,11 +47,20 @@ const capPrompt = (text: string, max: number) => (text.length > max ? `${text.sl
 const LIGHT_WORDS = /분류|요약|정리|취합|집계|번역|classif|summar|tidy|organi[sz]e|translat|分類|要約|整理|分类|摘要/i
 const HEAVY_WORDS = /구현|수정|개발|코드|버그|리뷰|테스트|설계|디버|리팩|implement|refactor|debug|\bfix\b|\bcode\b|\bbuild\b|review|test|design|実装|修正|开发|修复/i
 const LIGHT_TEXT_MAX = 800
+/** 묻는 말에 답하는 법은 지시문 맨 끝에 붙인다 — 앞의 보고·자율 문단에 덮이지 않고, 길이 한도(PROMPT_MAX)에 잘리지도 않게 한도 밖에 둔다 */
+export function withAnswerGuide(staff: Staff, prompt: string) {
+  if (!countsAsStaff(staff)) return prompt
+  const guide = staff.provider === 'codex' ? `${t('staff.answerGuide')} ${t('staff.answerGuide.length')}` : t('staff.answerGuide')
+  return `${prompt}\n${guide}`
+}
+
 export function isLightTask(text: string) {
   const mark = `[${t('staff.msg.boardMark')}]`
   return text.startsWith(mark) && text.length <= LIGHT_TEXT_MAX && LIGHT_WORDS.test(text) && !HEAVY_WORDS.test(text)
 }
 export interface HiredHooks {
+  /** 새 대화로 넘길 때 함께 적을 대표의 최근 말 (없으면 빈 배열) */
+  ownerWords?(staffId: string, instruction: string): string[]
   update(staffId: string, patch: Partial<Staff>): void
   log(staffId: string, type: 'reply' | 'tool' | 'result' | 'error' | 'status', text: Exclude<I18nArg, number>): void
   requestApproval(approval: Approval): void
@@ -436,7 +445,7 @@ class Worker {
     this.hooks.log(this.staff.id, 'status', tk('log.rotated', { k: Math.round(this.contextTokens / 1000) }))
     this.resetSession()
     this.hooks.update(this.staff.id, { sessionId: null })
-    return handoffText(this.lastReport, text)
+    return handoffText(this.lastReport, text, this.hooks.ownerWords?.(this.staff.id, text))
   }
 
   /** 작업 폴더가 바뀌면 그 폴더에서 새 대화로 시작한다 (대화 기록은 폴더별로 저장돼 이어받을 수 없다) */
@@ -626,7 +635,7 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,

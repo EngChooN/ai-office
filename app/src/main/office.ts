@@ -130,6 +130,7 @@ import { delegateFailNotices, failReasonOf } from '../shared/delegateFail'
 import { countsAsStaff, QUICK_ROOM_PREFIX, quickEquipment, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
 import { chatLogMarkdown } from '../shared/chatLogExport'
 import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, reportOrigins, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
+import { recentOwnerWords, roomContext } from './roomContext'
 import type { RoomMediaKind } from '../shared/roomMedia'
 import type { SuggestState } from '../shared/suggest'
 import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
@@ -582,6 +583,7 @@ export class Office extends EventEmitter<{
       },
       officeTools: (id) => this.officeTools(id),
       context: (id) => this.teamContext(id),
+      ownerWords: (id, instruction) => recentOwnerWords(db.ownerChatsTo(id, 10), instruction),
       companyContext: () => companyPrompt(this.settings.company),
       draft: (id, text) => this.emit('draft', { staffId: id, text }),
       saved: (id, tokens) => db.insertSaving(id, tokens),
@@ -7744,6 +7746,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const quotedTaskId = quoted ? (quoted.linkedTask?.taskId ?? quoted.taskId ?? quoted.plan?.taskId) : undefined
     // 말은 업무 한 곳에 한 번만 기록한다 — 받는 직원이 여럿이면 첫 직원 기준 (대표 결정: 받는 직원 여럿이면 기록은 한 번)
     let recorded = false
+    // 직원은 방 대화를 읽지 못한다 — 말뜻을 알 수 있게 이 방의 앞 글을 직원에게 가는 글에만 덧붙인다
+    const earlier = body.startsWith('/') ? '' : roomContext(db.roomChatBefore(mine.room, mine.id, 20), (id) => this.hired.get(id)?.name)
     // 앱 대화방(mode)은 직원 패널처럼: 일하는 중이면 대기 메시지로 들고 있거나(wait) 하던 일을 멈추고 바로 전한다(now).
     // mode가 없으면(비서·바탕화면 비서·휴대폰) 예전처럼 바로 보낸다
     // 받은 직원마다 처리 상태를 남긴다 (받음 → 작업 중 → 완료). 대기 메시지로 들고 있으면 '대기'
@@ -7762,7 +7766,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       const noHint = !isFirst || pick !== undefined
       const planNote = !linked && isFirst && pick?.kind !== 'none' && this.hasDelegates(id) ? `\n\n${t('staff.msg.chatPlanFirst', { chatId: mine.id })}` : ''
       const hint = noHint ? '' : this.attachHintFor(id, mine.id, room ?? GLOBAL_ROOM)
-      const msg = isCommand ? message : linked ? `${message}${linkNote}` : `${message}${hint}${planNote}`
+      const context = earlier ? `\n\n${earlier}` : ''
+      const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${hint}${planNote}`
       // 담당 리더 자신의 업무에 붙은 말은 그 카드의 일로 이어 간다 — 대기 메시지로 기다리는 동안 카드가 먼저 닫히지 않게 (턴 끝 pendingCards)
       // 끝난 업무를 이 말로 다시 열었으면 누가 받든 이 턴이 그 카드의 일이다 (아무도 안 맡아 '진행 중'에 갇히지 않게)
       if (linked?.isOwner || linked?.reopened) o.cardId = linked.taskId

@@ -1394,6 +1394,16 @@ export function chatByMovedRequest(requestId: string): ChatMessage | null {
   return m?.movedRequestIds?.includes(requestId) ? m : null
 }
 
+/** 그 방에서 beforeId보다 앞선 최근 글 (최신 먼저) — 직원에게 함께 넘기는 앞 글용 */
+export function roomChatBefore(room: string | undefined, beforeId: number, limit: number): ChatMessage[] {
+  return all<ChatRow>(`SELECT * FROM chat WHERE id < ? AND COALESCE(room, '') = ? AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, beforeId, room ?? '', limit).map(toChatMessage)
+}
+
+/** 대표가 그 직원에게 방에서 보낸 최근 말 (최신 먼저) — 새 대화로 넘길 때 인수인계용 */
+export function ownerChatsTo(staffId: string, limit: number): ChatMessage[] {
+  return all<ChatRow>("SELECT * FROM chat WHERE sender = 'me' AND meta LIKE ? ORDER BY id DESC LIMIT ?", `%"staffId":"${staffId.replace(/[%_"\\]/g, '')}"%`, limit).map(toChatMessage)
+}
+
 /** 방마다 최근 limit개씩 (전체 방 + 팀·랩 방들) — 바쁜 팀 방이 전체 방 기록을 밀어내지 않게 */
 export function recentChat(limit: number): ChatMessage[] {
   return all<ChatRow>(

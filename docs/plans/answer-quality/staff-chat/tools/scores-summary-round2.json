@@ -1,0 +1,102 @@
+{
+ "S-pS": {
+  "direct": 4.94,
+  "full": 4.25,
+  "correct": 4.56,
+  "easy": 4.5,
+  "useful": 4.19,
+  "avg": 4.49,
+  "frame": 0,
+  "noans": 0
+ },
+ "S-rL": {
+  "direct": 3.69,
+  "full": 3.94,
+  "correct": 4.44,
+  "easy": 4.25,
+  "useful": 4.31,
+  "avg": 4.13,
+  "frame": 4,
+  "noans": 0
+ },
+ "S-rF2": {
+  "direct": 4.62,
+  "full": 4.94,
+  "correct": 4.38,
+  "easy": 4.31,
+  "useful": 4.69,
+  "avg": 4.59,
+  "frame": 1,
+  "noans": 0
+ },
+ "S-gR": {
+  "direct": 2.75,
+  "full": 3.75,
+  "correct": 3.81,
+  "easy": 3.25,
+  "useful": 3.12,
+  "avg": 3.34,
+  "frame": 11,
+  "noans": 0
+ },
+ "S-gF3": {
+  "direct": 3.0,
+  "full": 4.12,
+  "correct": 3.94,
+  "easy": 2.88,
+  "useful": 3.56,
+  "avg": 3.5,
+  "frame": 2,
+  "noans": 0
+ },
+ "V-pS": {
+  "direct": 4.67,
+  "full": 4.25,
+  "correct": 4.42,
+  "easy": 4.08,
+  "useful": 4.08,
+  "avg": 4.3,
+  "frame": 0,
+  "noans": 0
+ },
+ "V-rL": {
+  "direct": 5.0,
+  "full": 3.92,
+  "correct": 4.58,
+  "easy": 4.5,
+  "useful": 4.33,
+  "avg": 4.47,
+  "frame": 1,
+  "noans": 0
+ },
+ "V-rF2": {
+  "direct": 4.92,
+  "full": 4.92,
+  "correct": 4.67,
+  "easy": 4.17,
+  "useful": 4.58,
+  "avg": 4.65,
+  "frame": 0,
+  "noans": 0
+ },
+ "V-gR": {
+  "direct": 3.92,
+  "full": 3.33,
+  "correct": 4.17,
+  "easy": 3.92,
+  "useful": 3.58,
+  "avg": 3.78,
+  "frame": 4,
+  "noans": 0
+ },
+ "V-gF3": {
+  "direct": 3.83,
+  "full": 4.0,
+  "correct": 4.17,
+  "easy": 3.5,
+  "useful": 3.58,
+  "avg": 3.82,
+  "frame": 2,
+  "noans": 0
+ }
+}
