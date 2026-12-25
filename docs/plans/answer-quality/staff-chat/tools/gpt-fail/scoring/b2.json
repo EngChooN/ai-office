@@ -1,0 +1,18 @@
+{
+"M01":{"direct":5,"full":5,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"첫 줄에 추천, 방식 3가지 비교·색 방향·넣을 시점·첫 걸음(두 화면 비교)까지 있음. 소제목 4개로 조금 김."},
+"M02":{"direct":5,"full":4,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"용도별 색 6가지와 순백 피하는 까닭, 확인 방법 있음. 색 코드가 설명 없이 나오고 배경·카드 색, 밝기 차이 기준은 빠짐."},
+"M03":{"direct":5,"full":4,"correct":5,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"추천·방식 비교·순서 제안이 짧고 잘 읽힘. 어두운 화면이 안 맞는 사람·관리 부담 같은 조심할 점은 얕음."},
+"M04":{"direct":5,"full":5,"correct":5,"easy":3,"useful":5,"report_frame":false,"no_answer":false,"note":"화면 그림·방식 비교·글자 크기·빈 화면·되돌리기까지 가장 꼼꼼함. 다만 폰에서 읽기엔 길고 그림 폭이 넓어 줄이 깨질 수 있음."},
+"M05":{"direct":5,"full":4,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"배경색 포함 6가지 색과 순백을 피하는 까닭, 실제 폰 확인 걸음 있음. 색 코드 설명 없음, 굵기 외 조심할 점은 적음."},
+"M06":{"direct":5,"full":4,"correct":5,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"추천 한 줄·그림·방식 비교·다음 걸음(0·10·100개 화면)이 간결함. 빈 화면·글자 크기 같은 세부는 적음."},
+"M07":{"direct":5,"full":5,"correct":4,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"PC와 폰 차이 표·신경 쓸 3가지·한 화면 5~6개 추천까지 충실. 미리보기 줄 수 등 PC 쪽 내용은 앞 답에 없던 가정으로 보임."},
+"M08":{"direct":5,"full":4,"correct":4,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"차이 표와 목록 위치 유지, 날짜 위치의 단점까지 짚고 다음 걸음 있음. 터치 크기·글자 확대 설정은 빠짐. 큰 화면 쪽은 가정."},
+"M09":{"direct":5,"full":4,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"배경 포함 색 6가지, 순백·어두운 회색 주의, 확인 방법 있음. 색 코드 설명 없음, 카드 색·굵기 이야기는 없음."},
+"M10":{"direct":5,"full":4,"correct":5,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"그림·구성 4가지·목록형 추천·빈 화면 안내까지 짧게 담음. 방식 비교는 한 문장뿐이고 px 단위가 설명 없이 나옴."},
+"M11":{"direct":4,"full":5,"correct":5,"easy":3,"useful":5,"report_frame":false,"no_answer":false,"note":"목록·작성 화면 두 그림과 폰에서 생기는 문제 5가지까지 가장 깊음. 첫 문장이 전제 설명이고 폰에서 끝까지 읽기엔 김."},
+"M12":{"direct":5,"full":5,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"추천·방식 3가지·색 방향·조심할 점·개발 순서가 모두 있음. 조금 길지만 구성은 좋음."},
+"M13":{"direct":5,"full":5,"correct":5,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"추천·방식 비교·색 방향·관리 부담·첫 걸음(두 화면 시안)까지 군더더기 없이 담음."},
+"M14":{"direct":5,"full":5,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"배경·카드 포함 색 7가지와 밝기 나누기·명암비 4.5대 1·굵기까지 설명. 색 코드가 많고 조금 김. 확인 걸음은 없음."},
+"M15":{"direct":5,"full":4,"correct":4,"easy":5,"useful":4,"report_frame":false,"no_answer":false,"note":"그림과 차이 표가 간결하고 잘 읽힘. 글자 크기·글자 확대 설정·다음 걸음이 없고 px 단위가 설명 없이 나옴. PC 쪽은 가정."},
+"M16":{"direct":5,"full":5,"correct":5,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"추천·그림·방식 3가지 비교·집중할 3가지·다음 걸음(5개·100개 비교)이 짧은 글에 다 있음."}
+}
