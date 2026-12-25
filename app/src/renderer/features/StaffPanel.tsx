@@ -40,6 +40,7 @@ import { PanelMenu } from './staffPanel/PanelMenu'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
 import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
 import { useBackLayer } from '@/mobile/backStack'
+import { useLeaveLayer } from '@/lib/leaveLayers'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { withLiveLogs } from '@shared/recordLogs'
@@ -335,6 +336,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
 
   const handleClose = () => select(null)
   useBackLayer(true, handleClose, 'panel')
+  // 폰·좁은 창에서는 이 패널이 본문을 덮는다 — 글 속 화면 링크를 누르면 닫는다. 지시 글은 저장되고, 질문에 직접 쓰던 답만 묻는다
+  useLeaveLayer(true, {
+    isCovering: () => {
+      const panel = bodyRef.current?.closest('[data-staff-panel]')
+      return !!panel && getComputedStyle(panel).position !== 'relative'
+    },
+    isDirty: () => [...(bodyRef.current?.querySelectorAll<HTMLInputElement>('[data-unsaved]') ?? [])].some((f) => f.value.trim() !== ''),
+    close: handleClose,
+  })
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)
   const [pickedManual, setPickedManual] = useDraft<ManualChoice | null>(`staff:${staff.id}:manual`, null)
   /** 일하는 방식 칸의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값 — 직원 설정 창에서 켜도 여기 붙도록 store에 둔다 */

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, withSettingsDefaults, type ChatMessage, type ChatTaskTarget, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
+import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, linkFromFocus, withSettingsDefaults, type ChatMessage, type ChatTaskTarget, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
 import { EMPTY_SHOP } from '@shared/economy'
 import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
@@ -354,9 +354,12 @@ export function connectOffice() {
     else if (id === SECRETARY_PAGE_FOCUS) useOffice.getState().setView('secretary')
     else if (viewFromFocus(id)) useOffice.getState().setView(viewFromFocus(id) as View)
     else if (approvalsFromFocus(id)) useOffice.getState().openStaffApprovals(approvalsFromFocus(id)!)
-    else select(id)
+    // 글 속 화면 링크는 useLinkFocus(lib/openView)가 연다
+    else if (linkFromFocus(id) === null) select(id)
   }
   const offs = [window.office.onSnapshot(setSnapshot), window.office.onLog(pushLog), window.office.onDraft(setDraft), window.office.onChat(pushChat), window.office.onFocus(focus)]
+  // 이제 듣는다 — 창을 새로 띄우며 넘긴 화면이 있으면 메인이 보내 준다
+  window.officeWindow?.ready?.()
   return () => offs.forEach((off) => off())
 }
 

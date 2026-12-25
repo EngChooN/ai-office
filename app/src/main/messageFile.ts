@@ -1,0 +1,97 @@
+// 메시지 속 파일 경로 링크를 열어도 되는지 (docs/plans/message-links/cases.md §9) — electron 없음 (scripts/messageFile.test.mts)
+// 경로는 직원·외부가 쓴 글에서 온다: 실제 위치(realpath)가 허용 폴더 안일 때만, 보는 형식만 연다.
+// 프로그램·코드·폴더는 폴더에서 보여 주기만 하고 실행하지 않는다. HTML은 안전 사본으로 연다 (main/messageLinks)
+
+import { execFile } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { isNetworkPath } from '../shared/messageLink.ts'
+import { canOpenName, isHiddenName, isInside, isSecretName } from './fileFinder.ts'
+
+export interface FileScope {
+  /** 절대 경로가 있어도 되는 폴더 */
+  roots: string[]
+  /** 상대 경로를 찾아볼 폴더 (프로젝트·직원 작업 폴더) */
+  bases: string[]
+  home: string
+}
+
+export type FileTarget = { how: 'open' | 'reveal' | 'html'; path: string } | { how: 'none'; why: 'gone' | 'outside' | 'many' | 'blocked' }
+
+/** 찾은 파일이 든 허용 폴더 아래에 숨김 폴더(.claude 등)가 끼어 있는지 */
+const isUnderHidden = (root: string, target: string) => path.relative(root, target).split(path.sep).some((d) => d.startsWith('.'))
+
+const SECRET_DIRS = new Set(['.ssh', '.aws', '.gnupg'])
+const HTML = new Set(['.html', '.htm'])
+
+/** native: 디스크에 적힌 진짜 이름으로 돌려준다 — 비슷한 글자(.ſsh)·윈도우 짧은 이름(CREDEN~1)으로 이름 검사를 비켜 가지 못하게 */
+const real = (p: string): string | null => {
+  try {
+    return fs.realpathSync.native(p)
+  } catch {
+    return null
+  }
+}
+
+/** 적힌 그대로 → 줄 번호(:12 · :12:3 · #L12)를 뗀 것 → #제목을 뗀 것 순서로 찾는다 */
+export function pathCandidates(raw: string): string[] {
+  const noLine = raw.replace(/(?::\d+(?::\d+)?|#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)$/i, '')
+  return [...new Set([raw, noLine, noLine.replace(/#[^/\\]*$/, '')])].filter(Boolean)
+}
+
+const isAbsolute = (p: string) => path.isAbsolute(p) || /^[a-z]:[\\/]/i.test(p)
+
+export function resolveMessageFile(raw: string, scope: FileScope): FileTarget {
+  const roots = [...new Set(scope.roots.map(real).filter((r): r is string => !!r))]
+  const rootOf = (target: string) => roots.find((r) => r === target || isInside(r, target))
+  for (const written of pathCandidates(raw)) {
+    const p = written.startsWith('~/') ? path.join(scope.home, written.slice(2)) : written
+    if (p.includes('\0') || isNetworkPath(p) || isNetworkPath(path.normalize(p))) return { how: 'none', why: 'blocked' }
+    const found = isAbsolute(p) ? [real(p)] : scope.bases.map((base) => real(path.join(base, p))).filter((f) => f && rootOf(f))
+    const targets = [...new Set(found.filter((f): f is string => !!f))]
+    if (!targets.length) continue
+    if (targets.length > 1) return { how: 'none', why: 'many' }
+    const target = targets[0]
+    const root = rootOf(target)
+    if (!root || isHiddenName(target) || isSecretName(target) || target.split(path.sep).some((d) => SECRET_DIRS.has(d.toLowerCase()))) return { how: 'none', why: 'outside' }
+    let isFile = false
+    try {
+      isFile = fs.statSync(target).isFile()
+    } catch {
+      continue
+    }
+    // 숨김 폴더 속 파일은 열지 않고 어디 있는지만 보여 준다 (비서 파일 찾기도 숨김 폴더는 보지 않는다)
+    if (!isFile || isUnderHidden(root, target)) return { how: 'reveal', path: target }
+    // 이름 속 ':'(윈도우 숨은 데이터 칸)는 확장자를 속일 수 있어 열지 않는다
+    if (canOpenName(target) && !path.basename(target).includes(':')) return { how: 'open', path: target }
+    return { how: HTML.has(path.extname(target).toLowerCase()) ? 'html' : 'reveal', path: target }
+  }
+  return { how: 'none', why: 'gone' }
+}
+
+const xattr = (...args: string[]) =>
+  new Promise<string>((resolve, reject) => execFile('/usr/bin/xattr', args, { timeout: 3000 }, (err, out) => (err ? reject(err) : resolve(out))))
+
+/**
+ * 맥: 이름은 문서인데 다른 것을 여는 파일이 아닌지. Finder 가상본(다른 앱·파일을 대신 연다)과
+ * '다음으로 열기'가 따로 지정된 파일(터미널로 열리게 할 수 있다)은 열지 않는다. 확인하지 못해도 열지 않는다
+ */
+export async function opensAsItself(file: string): Promise<boolean> {
+  if (process.platform !== 'darwin') return true
+  try {
+    const names = (await xattr(file)).split('\n')
+    if (names.includes('com.apple.LaunchServices.OpenWith')) return false
+    if (!names.includes('com.apple.FinderInfo')) return true
+    const info = Buffer.from((await xattr('-px', 'com.apple.FinderInfo', file)).replace(/\s/g, ''), 'hex')
+    // 9번째 바이트부터 Finder 표시 — 0x8000이 가상본
+    return info.length >= 10 && (info.readUInt16BE(8) & 0x8000) === 0
+  } catch {
+    return false
+  }
+}
+
+const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+/** 직원이 만든 웹 문서를 가두는 껍데기: 안쪽(sandbox)은 다른 문서·사이트로 옮겨 가거나 새 창을 열 수 없다. 바깥 통신은 부르는 쪽이 CSP로 막는다 */
+export const sandboxedHtml = (title: string, html: string) =>
+  `<!doctype html><html><head><meta charset="utf-8"><title>${attr(title)}</title><style>html,body{margin:0;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><iframe sandbox="allow-scripts" srcdoc="${attr(html)}"></iframe></body></html>`

@@ -40,6 +40,8 @@ import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
 import { connectOffice, useOffice, useWorkMode } from './store'
 import { ToastHost } from '@/lib/toast'
+import { useLinkFocus } from '@/lib/openView'
+import { LinkNoticeHost } from '@/components/link-notice'
 import { ImageViewerHost } from '@/components/image-viewer'
 import { NewTaskDialog } from '@/features/work/NewTaskDialog'
 import { WorkDialogs } from '@/features/work/WorkDialogs'
@@ -50,6 +52,8 @@ import { DocViewer } from '@/features/doc/DocFiles'
 import { StaffSettingsDialog } from '@/features/staffPanel/StaffInfoView'
 
 export default function App() {
+  // connectOffice보다 먼저 — 창을 새로 띄우며 넘긴 화면 링크를 놓치지 않게
+  useLinkFocus()
   useEffect(() => connectOffice(), [])
   useEffect(() => preloadPages(), [])
   // 내보낸 직원에게 쓰던 글·첨부는 정리한다 — 어디서 해고했든 직원 목록에서 빠지면 (불러오기 전 빈 목록일 때는 건너뛴다)
@@ -140,6 +144,7 @@ function AppBody() {
       <WorkDialogs />
       <ImageViewerHost />
       <ToastHost />
+      <LinkNoticeHost />
     </>
   )
   if (!IS_MOBILE_SHELL) return <DesktopShell>{overlays}</DesktopShell>

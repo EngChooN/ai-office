@@ -8,6 +8,7 @@ import { useTallSheet } from '@/components/use-tall-sheet'
 import { useSheetDrag, useSheetMark } from '@/components/use-sheet-drag'
 import { LayerProvider } from '@/components/ui/layer'
 import { useBackLayer } from '@/mobile/backStack'
+import { isAskingLeave, useLeaveLayer } from '@/lib/leaveLayers'
 
 const Dialog = DialogPrimitive.Root
 const DialogTrigger = DialogPrimitive.Trigger
@@ -24,6 +25,7 @@ function DialogContent({
   isPhoneCloseHidden,
   isConfirm,
   isFloatOff,
+  leave,
   ref,
   onInteractOutside,
   ...props
@@ -34,6 +36,8 @@ function DialogContent({
   isConfirm?: boolean
   /** 폰에서 떠 있는 판 대신 아래 시트 그대로 (전체 화면 판·자체 모양 창) */
   isFloatOff?: boolean
+  /** 글 속 화면 링크로 이 창을 떠날 때 (없으면: 글 칸에 쓴 것이 있을 때만 묻고 ✕와 같은 길로 닫는다) */
+  leave?: DialogLeave
 }) {
   // 판은 진한 유리(45절 ④). 폰 시트가 화면 70% 이상이면 더 불투명
   const [el, setEl] = React.useState<HTMLDivElement | null>(null)
@@ -45,6 +49,9 @@ function DialogContent({
   useSheetDrag(el, () => closeRef.current?.click())
   // 휴대폰 뒤로 가기: 이 창에 Esc를 보내 창마다 정한 닫기 길(묻고 닫기·앞 단계로·막기)을 그대로 탄다. bubbles를 꺼 뒤에 열린 다른 것의 Esc는 울리지 않는다
   useBackLayer(el !== null, () => (el?.dataset.state === 'open' ? void el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true })) : false))
+  // 글 속 화면 링크로 다른 화면에 갈 때 이 창을 닫는다 (lib/openView)
+  const hasTyped = useHasTyped(el)
+  useLeaveLayer(el !== null, { isCovering: () => el?.dataset.state === 'open', isDirty: () => !leave?.isStuck && (Boolean(leave?.isDirty) || hasTyped()), close: () => (leave?.isStuck ? undefined : leave?.close ? leave.close() : closeRef.current?.click()) })
   const setRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       setEl(node)
@@ -72,6 +79,8 @@ function DialogContent({
         )}
         // 알림 판([되돌리기] 등)을 눌러도 창은 닫지 않는다 (51절 — 시트 안에서 그만둔 뒤 되돌리기)
         onInteractOutside={(e) => {
+          // '닫을까요?'를 묻는 창이 초점을 가져간 것은 바깥 누름이 아니다
+          if (isAskingLeave()) return e.preventDefault()
           if (isToastPress(e.target)) return e.preventDefault()
           onInteractOutside?.(e)
         }}
@@ -95,6 +104,38 @@ function DialogContent({
 /** 창 머리 — 폰 시트에서는 손잡이처럼 끌어 내려 닫는 자리(data-sheet-drag) */
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-sheet-drag className={cn('flex flex-col gap-1', className)} {...props} />
+}
+
+export interface DialogLeave {
+  /** 쓰던 내용이 있음 — 먼저 묻는다 */
+  isDirty?: boolean
+  /** ✕가 따로 묻는 창이면 묻지 않고 바로 닫는 길 */
+  close?(): void
+  /** 답을 꼭 받아야 하는 창 — 닫지 않고, 이동하지 않는다 */
+  isStuck?: boolean
+}
+
+const TEXT_FIELDS = 'textarea, [contenteditable="true"], input:not([type]), input:is([type="text"], [type="url"], [type="email"], [type="number"], [type="password"])'
+const fieldText = (f: Element) => (f instanceof HTMLInputElement || f instanceof HTMLTextAreaElement ? f.value : (f.textContent ?? ''))
+
+/** 이 창에서 글 칸에 직접 쓴 글이 아직 남아 있는지 */
+function useHasTyped(el: HTMLElement | null) {
+  const typed = React.useRef(new Set<Element>())
+  React.useEffect(() => {
+    if (!el) return
+    const fields = typed.current
+    const onInput = (e: Event) => {
+      const field = e.target instanceof Element ? e.target.closest(TEXT_FIELDS) : null
+      if (field) fields.add(field)
+    }
+    el.addEventListener('input', onInput)
+    return () => {
+      el.removeEventListener('input', onInput)
+      fields.clear()
+    }
+  }, [el])
+  // 단계가 넘어가 화면에서 빠진 칸도 센다 (직원 추가의 앞 단계에 쓴 이름)
+  return () => [...typed.current].some((f) => fieldText(f).trim() !== '')
 }
 
 /** 창 안이 스크롤되고 아래에 더 있으면 data-more — 그때만 버튼 줄에 판의 불투명 색 띠(--panel-band)를 깐다(애플 스크롤 가장자리처럼, 평소엔 판 위에 버튼만).

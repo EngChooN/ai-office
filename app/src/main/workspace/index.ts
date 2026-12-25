@@ -40,7 +40,10 @@ const wrap = (w: BrowserWindow): HubWindow => {
   const senderId = w.webContents.id
   return {
     senderId,
-    show: () => w.show(),
+    show: () => {
+      if (w.isMinimized()) w.restore()
+      w.show()
+    },
     hide: () => w.hide(),
     focus: () => w.focus(),
     isDestroyed: () => w.isDestroyed(),
@@ -157,8 +160,17 @@ export function createWorkspaces(deps: WorkspacesDeps) {
   return {
     /** 원격 창이 보낸 IPC인지 — 이 PC용 office:* 핸들러가 거른다 */
     isRemoteSender: (senderId: number) => hub.ownerOf(senderId) !== null,
-    /** Dock·트레이로 다시 띄울 때 보던 원격 창이 있으면 그 창 */
-    showCurrent: () => hub.showCurrent(),
+    /** Dock·트레이로 다시 띄울 때 보던 원격 창이 있으면 그 창. viewKey: 그 창에서 열 화면 링크(#view=키) */
+    showCurrent: (viewKey?: string) => {
+      if (!hub.showCurrent()) return false
+      const wc = webContents.fromId(hub.window(hub.current())?.senderId ?? -1)
+      if (wc && viewKey !== undefined) {
+        const send = () => wc.send('link:view', viewKey)
+        if (wc.isLoading()) wc.once('did-finish-load', send)
+        else send()
+      }
+      return true
+    },
     /** 이 PC 창을 띄웠다 — 보던 원격 창은 숨긴다 */
     localShown: () => hub.localShown(),
     /** 지금 보고 있는 PC ('self' = 이 PC) */

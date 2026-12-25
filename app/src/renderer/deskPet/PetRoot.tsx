@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { LinkNoticeHost } from '@/components/link-notice'
 import { useOffice } from '@/store'
 import { useLang } from '@/lib/i18n'
 import { startLiquidGlass } from '@/lib/liquidGlass'
@@ -22,5 +23,11 @@ export function PetRoot() {
     // 펼침 창만 본창 대화방과 같은 굴절 유리(87절) — 캐릭터 창은 유리가 없다. 못 쓰는 환경은 data-refract='off'로 지금 흐림 유리
     if (view === 'panel') startLiquidGlass()
   }, [view])
-  return view === 'pet' ? <PetCharacter /> : <PetPanel />
+  if (view === 'pet') return <PetCharacter />
+  return (
+    <>
+      <PetPanel />
+      <LinkNoticeHost />
+    </>
+  )
 }
