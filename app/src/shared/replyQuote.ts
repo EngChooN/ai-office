@@ -21,6 +21,26 @@ const REPLY_HEADS = LANGS.map((l) => {
   return new RegExp(`^${first}\\n>[^\\n]*(?:\\n(?!\\n)[^\\n]*)*\\n\\n`)
 })
 
+/** 뒤에 붙은 앱 안내(방의 앞 글·분류·계획 먼저·붙이기)를 뗀 글. 인용과 말풍선이 같은 규칙을 쓴다 */
+function cutAppNotes(text: string): string {
+  let cut = -1
+  for (const tag of NOTE_TAGS) {
+    const i = text.lastIndexOf(`\n\n${tag}`)
+    if (i >= 0 && (cut < 0 || i < cut)) cut = i
+  }
+  return cut >= 0 ? text.slice(0, cut) : text
+}
+
+/**
+ * 직원 창 말풍선에 보일 글: 뒤의 앱 안내만 뗀다 (방 머리말·답장 인용은 그대로, 저장된 글도 그대로).
+ * 도움 요청·지시·매뉴얼에는 앱 안내가 붙지 않으니 건드리지 않는다. 떼고 비면 원래 글
+ */
+export function bubbleTextOf(text: string): string {
+  if (typeof text !== 'string' || splitInstruction(text).source) return text
+  const body = cutAppNotes(text)
+  return body.trim() ? body : text
+}
+
 /** 지시 기록(대표가 보낸 글)에서 대표가 직접 쓴 글만 뽑는다. 다 떼고 비면 원래 글(휴대폰 표시는 뺀다) */
 export function quoteBodyOf(text: string): string {
   if (typeof text !== 'string') return ''
@@ -37,13 +57,7 @@ export function quoteBodyOf(text: string): string {
       break
     }
   }
-  let cut = -1
-  for (const tag of NOTE_TAGS) {
-    const i = body.lastIndexOf(`\n\n${tag}`)
-    if (i >= 0 && (cut < 0 || i < cut)) cut = i
-  }
-  if (cut >= 0) body = body.slice(0, cut)
-  body = body.trim()
+  body = cutAppNotes(body).trim()
   return body || unmarked.trim() || text.trim()
 }
 

@@ -8,6 +8,7 @@ import { type LogEntry, type LogType } from '@shared/types'
 import { Avatar } from '../StaffCard'
 import { Markdown } from '@/components/markdown'
 import { internalLabel, splitInstruction, type InstructionParts, type InternalLabel } from '@shared/instructionHead'
+import { bubbleTextOf } from '@shared/replyQuote'
 import { fmtDate, t, trOr, type TKey } from '@shared/i18n'
 import { dayLabel } from '../ApprovalTab'
 import { type OlderState } from '../useStaffRecord'
@@ -94,7 +95,9 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
       </div>
     )
   const reply = onReply && (() => onReply(l))
-  if (l.type === 'instruction')
+  if (l.type === 'instruction') {
+    // 앱이 뒤에 붙인 안내는 빼고 보인다 — 복사·길게 누르기 미리보기도 보이는 글과 같게
+    const shown = bubbleTextOf(l.text)
     return (
       // 묶음 안 글은 위 글과 4px만 띄운다 (목록 간격 16px - 12px)
       <div data-log-id={l.id} className={cn('group/run ml-auto flex w-full max-w-[min(560px,88%)] min-w-0 flex-col items-end [contain-intrinsic-size:auto_4em] [content-visibility:auto]', LIVE_ROW, isContinued && '-mt-3 [contain-intrinsic-size:auto_3em]')}>
@@ -106,15 +109,16 @@ export const LogItem = memo(function LogItem({ entry: l, name, avatar, teamId, i
         )}
         <div className="flex max-w-full min-w-0 items-end justify-end gap-1.5">
           {isContinued && <RunTime time={time} />}
-          <CopyMenuBubble text={l.text} onReply={reply} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', l.isCanceled && 'opacity-55')}>
+          <CopyMenuBubble text={shown} onReply={reply} className={cn('bg-(--sel) text-foreground selectable min-w-0 rounded-[18px] px-3 py-2 text-sm leading-[22px] [overflow-wrap:anywhere] phone:text-base phone:leading-6', !isContinued && 'rounded-tr-[4px]', l.isCanceled && 'opacity-55')}>
             {l.replyTo && <ReplyQuoteLine name={l.replyTo.from === 'me' ? t('chat.reply.me') : name} text={l.replyTo.text} onJump={onJump && (() => onJump(l.replyTo!.id))} />}
-            <InstructionBody text={l.text} />
+            <InstructionBody text={shown} />
             <AttachmentView attachments={l.attachments} size="sm" />
           </CopyMenuBubble>
         </div>
         <LogCancel staffId={l.staffId} logId={l.id} isCanceled={Boolean(l.isCanceled)} />
       </div>
     )
+  }
   if (l.type === 'reply' || l.type === 'result')
     return (
       <div data-log-id={l.id} className={cn('group/run flex w-full max-w-[min(560px,92%)] min-w-0 flex-col [contain-intrinsic-size:auto_5em] [content-visibility:auto]', LIVE_ROW, isContinued && '-mt-3 [contain-intrinsic-size:auto_4em]')}>

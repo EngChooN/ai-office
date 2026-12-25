@@ -1639,6 +1639,14 @@ const impl: Record<string, (...args: never[]) => unknown> = {
             { id: 25, staffId: id, ts: now, type: 'instruction', text: '알림 배너도 정식 배포 때 같이 봐 주세요' },
           ]
         : []),
+      // notes=1: 단체방에서 보낸 말 뒤에 앱이 붙인 안내(방의 앞 글·붙이기·계획 먼저·분류) — 말풍선엔 대표가 쓴 말만
+      ...(params.get('notes') === '1'
+        ? [
+            { id: 51, staffId: id, ts: now - 3 * min, type: 'instruction', text: `[단체방] 그래서 어느 안이 더 나아요?\n\n${t('staff.msg.roomContext')}\n- 대표: 시안 두 개를 비교해 줘\n바로 앞 글 — 이디자 (48자 중 앞 48자):\nA안은 글자가 크고, B안은 한 화면에 더 많이 보입니다.\n\n${t('staff.msg.requestAttachHint', { chatId: 77, list: '- 첫 화면 시안 (id: t1, 하는 중)' })}\n\n${t('staff.msg.chatPlanFirst', { chatId: 77 })}` },
+            { id: 52, staffId: id, ts: now - 2 * min, type: 'reply', text: 'B안을 권합니다. 한 화면에서 비교하기 쉽습니다.' },
+            { id: 53, staffId: id, ts: now - 1 * min, type: 'instruction', text: `[단체방] B안으로 해 주세요.\n제목은 조금 더 크게\n버튼은 아래로\n색은 그대로\n사진은 빼고\n금요일까지 부탁해요\n\n${t('staff.msg.requestLinkedSelf', { title: '첫 화면 시안', requestId: 'r1' })}` },
+          ]
+        : []),
       ...sentLogs.filter((l) => l.staffId === id),
     ],
     hasMore: false,
