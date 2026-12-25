@@ -1,0 +1,51 @@
+{
+ "qid": "Q02",
+ "condition": "c-new-v3",
+ "rep": 1,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 6.5,
+ "chars": 681,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0633827,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13895,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 768,
+  "output_tokens_details": {
+   "thinking_tokens": 44
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13895,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 768,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13895,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13895
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "자고 일어났을 때만 아프고 움직이면 풀린다면, **밤새 굳은 근육이나 잠자리·자세 문제**가 가장 흔해요.\n\n**흔한 원인과 가려 보는 법**\n- **매트리스·자세:** 다른 곳에서 잔 날 덜 아프면 이쪽이에요. 너무 꺼지거나 딱딱한 잠자리, 엎드려 자는 자세가 부담을 줘요.\n- **근육 뭉침·운동 부족:** 오래 앉아 지낸 다음 날 심하고 30분 안에 풀리면 이럴 가능성이 커요.\n- **허리 디스크:** 아침에 숙여 세수할 때 더 아프거나, 엉덩이·다리로 뻗치면 의심해요.\n\n**지금 해 볼 것**\n- 옆으로 잘 땐 무릎 사이에, 바로 누워 잘 땐 무릎 밑에 베개를 받쳐요.\n- 일어날 땐 옆으로 돌아누운 뒤 팔로 밀며 일어나요.\n- 아침에 누워서 무릎을 가슴 쪽으로 가볍게 당겨요. 아프면 멈추세요.\n- 낮에는 30~60분마다 일어나고, 하루 20~30분 걸어요.\n\n**병원에 가야 할 때**\n- 다리에 힘이 빠지거나, 사타구니 감각이 둔하거나, 대소변 조절이 안 되면 **바로 응급실**로 가세요.\n- 열이나 이유 없는 체중 감소가 있거나, 넘어진 뒤 아프거나, 누워 쉬어도 밤에 계속 아프면 빨리 진료를 받으세요.\n- 아침에 30분 넘게 뻣뻣한 게 석 달 이상 이어지면(특히 45세 이전에 시작) 류마티스내과에서 염증성 허리병을 확인하세요.\n- 2~4주 관리해도 그대로면 정형외과나 재활의학과에 가 보세요."
+}

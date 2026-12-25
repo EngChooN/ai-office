@@ -1,0 +1,51 @@
+{
+ "qid": "Q08",
+ "condition": "c-new-v2",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 6.3,
+ "chars": 481,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.061602699999999996,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13840,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 612,
+  "output_tokens_details": {
+   "thinking_tokens": 120
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13840,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 612,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13840,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13840
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**하나만 산다면 로봇청소기를 추천해요.** 개털은 매일 쌓이는데, 로봇은 손 안 대고 매일 돌릴 수 있어요. 30평이면 한 번에 돌리기에도 무리 없는 크기예요.\n\n**이런 경우엔 무선청소기**\n강아지가 배변 실수를 자주 하거나, 털이 주로 소파·침대·차에 붙거나, 바닥에 물건과 전선이 많으면 무선이 나아요.\n\n**로봇 고를 때 볼 것**\n- **털 엉킴 방지 솔:** 없으면 솔에 감긴 털을 자주 잘라내야 해요.\n- **자동 먼지 비움:** 털이 많으면 본체 먼지통이 금방 차요.\n- **배설물 피하기 기능:** 있어도 완벽하지 않으니, 돌리기 전에 바닥을 한 번 확인하세요.\n\n**조심할 점**\n강아지가 처음엔 놀라거나 달려들 수 있어요. 처음 몇 번은 지켜보고, 무서워하면 산책 시간에 예약해 두세요.\n\n소파나 구석 털은 로봇이 못 치워요. 이미 청소기가 있다면 로봇만 더하면 충분하고, 없다면 나중에 가벼운 무선청소기나 작은 손청소기를 보태면 좋아요."
+}

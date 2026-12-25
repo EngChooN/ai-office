@@ -1,0 +1,51 @@
+{
+ "qid": "H1",
+ "condition": "c-new-v2",
+ "rep": 1,
+ "question": "다음 주에 엄마랑 제주도 2박 3일 가. 숙소는 이미 서귀포에 잡았어. 렌터카 타고 다닐 건데 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 15.8,
+ "chars": 1044,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.024394100000000002,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 655,
+  "cache_read_input_tokens": 14401,
+  "output_tokens": 2033,
+  "output_tokens_details": {
+   "thinking_tokens": 971
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 655,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2033,
+    "cache_read_input_tokens": 14401,
+    "cache_creation_input_tokens": 655,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 655
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**1일차 서쪽, 2일차 서귀포 주변, 3일차 동쪽을 거쳐 공항**으로 가는 코스를 추천해요. 오전 10시쯤 도착, 저녁 비행기 출발, 어머니가 오래 걷지 않는 여행으로 가정했어요.\n\n**1일차: 공항 → 서쪽 → 서귀포**\n\n| 시간 | 갈 곳과 할 일 | 이동(어림) |\n|---|---|---|\n| 오전 | 렌터카 받고 협재해변에서 비양도 보며 산책 | 공항에서 50분 |\n| 점심 | 협재·한림에서 보말칼국수 | 가까움 |\n| 오후 | 오설록 차밭에서 차 한잔, 사계해안에서 산방산 구경 | 30분 + 20분 |\n| 저녁 | 서귀포 시내에서 갈치조림, 숙소 휴식 | 45분 |\n\n**2일차: 남원 → 서귀포 (여유 있는 날)**\n\n| 시간 | 갈 곳과 할 일 | 이동(어림) |\n|---|---|---|\n| 오전 | 위미 동백수목원에서 동백꽃 사진 | 숙소에서 30분 |\n| 점심 | 남원·위미에서 전복 돌솥밥 | 10분 |\n| 오후 | 귤 따기 체험, 쇠소깍 산책, 정방폭포(계단 있음) | 구간마다 10~20분 |\n| 저녁 | 이중섭거리 걷고 매일올레시장에서 흑돼지·회·귤 간식 | 10분 |\n\n**3일차: 성산 → 함덕 → 공항**\n\n| 시간 | 갈 곳과 할 일 | 이동(어림) |\n|---|---|---|\n| 오전 | 광치기해변에서 성산일출봉 보기(정상은 안 올라가도 돼요) | 숙소에서 1시간 |\n| 점심 | 성산에서 갈치국이나 해물뚝배기 | 가까움 |\n| 오후 | 함덕해변 바다 전망 카페에서 쉬기 | 50분 |\n| 저녁 | 동문시장에서 고기국수 먹고 선물 산 뒤 렌터카 반납 | 35분 + 반납장 이동 |\n\n**조심할 점**\n- **눈·빙판:** 한라산을 넘는 길(1100도로, 5·16도로)은 피하고, 렌터카는 보험 보장 범위를 확인하세요.\n- **바람:** 겨울 바닷가는 꽤 추워요. 어머니 목도리와 바람막이를 챙기세요.\n- **휴무·예약:** 동백수목원과 귤 체험은 가기 전날 운영하는지 확인하세요. 연초 연휴와 겹치면 렌터카와 식당이 붐빌 수 있어요.\n\n비행기가 3일차 오후 4시 전이라면 성산을 빼고 함덕과 동문시장만 들르는 게 좋아요."
+}

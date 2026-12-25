@@ -1,0 +1,24 @@
+{
+ "qid": "Q06",
+ "condition": "g-new-v3",
+ "rep": 2,
+ "question": "친구 딸이 결혼하는데 일이 있어서 못 가. 축의금만 보내면서 같이 보낼 문자 좀 써 줘",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 3.9,
+ "chars": 120,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "totalTokens": 20682,
+  "inputTokens": 20605,
+  "cachedInputTokens": 20480,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 77,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "직접 가서 축하해 줘야 하는데 일이 생겨 참석하지 못해 미안해. 따님 결혼 진심으로 축하하고, 두 사람이 사랑과 웃음 가득한 가정 이루길 바랄게. 작은 마음 함께 보냈어. 좋은 날 행복하게 보내고, 나중에 꼭 보자!"
+}

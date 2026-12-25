@@ -1,0 +1,28 @@
+{
+ "qid": "Q08",
+ "condition": "g-new-v2",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.9,
+ "chars": 356,
+ "searches": [
+  "robot vacuum pets hair stairs corners cordless vacuum pet hair buying guide"
+ ],
+ "memo": [
+  "강아지 털과 30평 공간을 기준으로 고르기 쉽게 비교해 드릴게요."
+ ],
+ "usage": {
+  "totalTokens": 45735,
+  "inputTokens": 45434,
+  "cachedInputTokens": 40277,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 301,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "**로봇청소기**를 추천해요. 30평 아파트에서 매일 빠지는 강아지 털을 바닥에서 꾸준히 치워 주니 손이 훨씬 덜 가요.\n\n다만 청소기가 하나도 없고 소파나 구석의 털까지 한 대로 해결해야 한다면 **무선청소기**가 더 실용적이에요. 로봇청소기는 가구 틈이나 소파를 청소하기 어려워요.\n\n로봇청소기를 고른다면 털이 덜 엉키는 솔과 먼지통 자동 비움 기능을 먼저 살펴보세요. 강아지 장난감이나 배변 실수가 바닥에 있을 수 있으니, 작동 전에는 치워 주는 게 좋아요.\n\n[출처: 반려동물 털 청소기 비교](https://thegoodpetly.com/articles/robot-vacuum-vs-cordless-vacuum-pet-hair)"
+}

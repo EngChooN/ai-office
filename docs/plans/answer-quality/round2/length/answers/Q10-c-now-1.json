@@ -1,0 +1,54 @@
+{
+ "qid": "Q10",
+ "condition": "c-now",
+ "rep": 1,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 29.0,
+ "chars": 1365,
+ "searches": [
+  "WebSearch 제주 1월 여행 무릎 적게 걷는 관광지 동백 카멜리아힐 휠체어 관람 운영시간 2027",
+  "WebSearch 제주 빛의 벙커 아르떼뮤지엄 오설록 새연교 천지연폭포 평지 산책 운영시간 최신"
+ ],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.08469979999999999,
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 4554,
+  "cache_read_input_tokens": 28498,
+  "output_tokens": 2810,
+  "output_tokens_details": {
+   "thinking_tokens": 1241
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4554,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2376,
+    "cache_read_input_tokens": 14579,
+    "cache_creation_input_tokens": 3894,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3894
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**서쪽에서 들어가 남쪽, 동쪽을 거쳐 공항으로 돌아오는 한 방향 일정**을 추천해요. 1박은 중문, 2박은 성산에 잡으면 왔던 길을 되돌아가지 않아요. 오전 도착, 마지막 날 저녁 비행기, 두 분이 운전해서 다니는 것으로 가정했어요.\n\n**1일차: 서쪽 → 중문**\n\n| 시간 | 일정 | 걷기 |\n|---|---|---|\n| 오전 | 공항에서 렌터카 받고 애월로 (약 40분) | 적음 |\n| 점심 | 애월에서 고기국수나 전복죽, 해안도로 드라이브 | 거의 없음 |\n| 오후 | 오설록 티뮤지엄에서 녹차밭 보며 차 한잔 (약 45분 이동) | 적음 |\n| 저녁 | 중문 숙소(약 25분), 흑돼지구이 | 거의 없음 |\n\n**2일차: 서귀포 → 성산**\n\n| 시간 | 일정 | 걷기 |\n|---|---|---|\n| 오전 | 천지연폭포 (약 30분 이동), 평탄한 산책로 왕복 | 보통 |\n| 점심 | 서귀포 시내에서 갈치조림 | 거의 없음 |\n| 오후 | 위미 동백 구경 (약 25분), 바다 보이는 카페 | 적음 |\n| 저녁 | 성산 숙소(약 45분), 해물뚝배기 | 거의 없음 |\n\n**3일차: 성산 → 함덕 → 공항**\n\n| 시간 | 일정 | 걷기 |\n|---|---|---|\n| 오전 | 광치기해변에서 성산일출봉 바라보기, 빛의 벙커(실내 전시) | 보통 |\n| 점심 | 함덕으로 이동(약 45분), 회국수 | 적음 |\n| 오후 | 함덕 바다 카페에서 쉬기 | 거의 없음 |\n| 저녁 | 공항 근처에서 차 반납(약 35분) | 적음 |\n\n**무릎을 위해**\n- **뺄 곳:** 성산일출봉 오르기, 오름, 계단이 많은 폭포(정방·천제연)는 피하세요.\n- **쉬어 가기:** 빛의 벙커는 서서 보는 시간이 길 수 있어요. 힘들면 건너뛰고 카페로 가세요.\n- **공항:** 많이 걷기 어려우면 항공사에 휠체어 도움을 미리 신청하세요.\n- **숙소:** 승강기가 있는지, 주차장에서 방까지 가까운지 확인하세요.\n\n**1월에 조심할 것**\n- **눈길:** 한라산을 넘는 1100도로와 516도로는 피하고, 해안 쪽 길로 다니세요. 렌터카 업체에 눈 올 때 대비책도 물어보세요.\n- **비바람:** 바깥 일정 대신 [아르떼뮤지엄](https://www.jeju.com/blog/place-arte-museum-jeju)(애월, 바닥이 평평한 실내 전시)을 넣으면 좋아요.\n- **동백 명소:** 카멜리아힐은 [둘러보는 데 2~3시간](https://nol.yanolja.com/leisure/10295691) 걸려 기본 일정에서 뺐어요.\n- **운영시간:** 안내마다 다른 곳이 있고 전시도 바뀌니, 출발 전에 공식 안내로 확인하세요. 이동 시간은 어림이에요.\n\n출발 날짜와 비행기 시간이 정해졌으면 알려 주세요. 거기에 맞춰 다듬을게요."
+}

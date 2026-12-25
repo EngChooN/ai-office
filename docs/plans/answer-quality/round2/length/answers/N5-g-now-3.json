@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-now",
+ "rep": 3,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.2,
+ "chars": 702,
+ "searches": [
+  "air fryer versus convection microwave reheating ease cleaning older adults"
+ ],
+ "memo": [
+  "두 분이 쓰실 때의 편의성과 요리 활용도를 기준으로 비교해요."
+ ],
+ "usage": {
+  "totalTokens": 45347,
+  "inputTokens": 44887,
+  "cachedInputTokens": 40543,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 460,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "부모님 댁에 **전자레인지가 이미 있다면 에어프라이어**를 추천해요. 두 분이 드실 생선구이, 군고구마, 냉동 만두처럼 적은 양을 간편하게 익히기 좋고, 조작이 단순한 제품도 많아요.\n\n전자레인지가 없거나 오래돼 바꾸실 때라면 **오븐 겸용 전자레인지**가 더 실용적이에요. 밥과 국 데우기, 해동, 구이까지 한 대로 할 수 있거든요. 다만 구이 성능과 바삭한 정도는 제품마다 다르고, 사용법이 복잡할 수 있어요. [출처: CHOICE](https://www.choice.com.au/home-and-living/kitchen/microwaves/articles/should-you-buy-a-convection-microwave)\n\n고르실 때는 두 분 기준으로 양보다 **쓰고 씻기 편한지**를 먼저 보세요.\n\n- 에어프라이어는 3~5L 정도부터 살펴보고, 바구니를 빼고 들기에 무겁지 않은지 확인해요.\n- 겸용 전자레인지는 자주 쓸 **데우기 버튼이 크고 찾기 쉬운지** 보세요.\n- 두 제품 모두 뜨거운 안쪽이나 그릇에 손이 닿을 수 있으니, 꺼내기 편한 높이에 놓고 장갑을 함께 준비해요. [출처: CHOICE 구매 안내](https://www.choice.com.au/home-and-living/kitchen/microwaves/buying-guides/convection-microwave-ovens)\n\n부모님 댁에 지금 전자레인지가 있나요?"
+}

@@ -1,0 +1,28 @@
+{
+ "qid": "Q08",
+ "condition": "g-now",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 14.5,
+ "chars": 678,
+ "searches": [
+  "robot vacuum pet hair stairs obstacles cordless vacuum pet hair comparison"
+ ],
+ "memo": [
+  "강아지 털과 집 구조를 기준으로 고르기 쉽게 정리할게요."
+ ],
+ "usage": {
+  "totalTokens": 45389,
+  "inputTokens": 44919,
+  "cachedInputTokens": 39764,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 470,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "**로봇청소기를 먼저 추천해요.** 바닥에 떨어지는 강아지 털을 매일 자동으로 치울 수 있어서 30평 집을 자주 청소하는 부담이 줄어요. 이미 빗자루나 간단한 청소 도구가 있다고 가정한 추천이에요.\n\n다만 로봇은 소파와 침구, 좁은 틈은 청소하기 어려워요. **집에 청소기가 아예 없고 소파에 붙은 털까지 한 대로 치워야 한다면 무선청소기**가 더 실용적이에요.\n\n로봇을 고른다면 이것만 살펴보세요.\n\n- **털 청소:** 털이 솔에 덜 감기는지, 마루와 집에 있는 카펫에서 털을 잘 줍는지 확인해요.\n- **집 구조:** 높은 문턱을 넘을 수 있는지, 충전대를 놓을 공간이 있는지 재 보세요.\n- **강아지 생활:** 장난감과 배변을 먼저 치우고 돌려요. 장애물 회피 기능이 있어도 배변을 모두 피한다고 믿기는 어려워요.\n- **소음과 관리:** 강아지가 무서워하지 않는지 처음엔 지켜보고, 먼지통과 솔도 주기적으로 비워 주세요.\n\n[출처: 반려동물 털용 청소기 비교](https://www.techradar.com/home/vacuums/best-vacuum-for-pet-hair) · [출처: 로봇청소기 선택과 사용 시 주의점](https://thegoodpetly.com/articles/robot-vacuum-vs-cordless-vacuum-pet-hair)\n\n지금 집에 쓰는 청소기가 이미 있나요?"
+}

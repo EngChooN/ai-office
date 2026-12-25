@@ -1,0 +1,28 @@
+{
+ "qid": "Q05",
+ "condition": "g-old",
+ "rep": 2,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.7,
+ "chars": 507,
+ "searches": [
+  "2026 12월 26일 정기예금 12개월 최고 금리 은행 저축은행"
+ ],
+ "memo": [
+  "1년 만기 상품을 기준으로 최신 금리를 비교하고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 43644,
+  "inputTokens": 43261,
+  "cachedInputTokens": 38473,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 383,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 기준으로, 은행과 저축은행 공시 상품 중에는 **연 4.25%**가 가장 높게 비교돼요. 세금을 떼기 전 금리예요.\n\n- **SC제일은행 e-그린세이브예금**: 우대조건을 모두 채우면 최고 연 4.25%예요.\n- **OK저축은행 OK e-안심앱플러스정기예금6**: 기본 연 4.25%지만, **변동금리**라 맡긴 뒤 금리가 바뀔 수 있어요.\n\n이는 2026년 12월 공시를 바탕으로 한 비교예요. 지역 금고의 특판처럼 비교에서 빠진 상품이 있을 수 있어 전체 금융회사 중 확정적인 1위는 아니에요. 가입 전 해당 금융회사에서 현재 금리와 우대조건을 확인해 주세요. [출처: 정기예금 금리 비교](https://sssolsem.com/rates/deposit/) · [출처: 12월 25일 공시 비교](https://rate.tickettime.co.kr/%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-%EA%B8%88%EB%A6%AC%EB%B9%84%EA%B5%90-TOP5)"
+}

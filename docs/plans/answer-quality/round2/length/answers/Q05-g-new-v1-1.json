@@ -1,0 +1,28 @@
+{
+ "qid": "Q05",
+ "condition": "g-new-v1",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.4,
+ "chars": 471,
+ "searches": [
+  "2026년 12월 1년 정기예금 금리 비교 최고 은행 ..."
+ ],
+ "memo": [
+  "1년 만기 정기예금의 최신 금리와 가입 조건을 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45416,
+  "inputTokens": 45053,
+  "cachedInputTokens": 40259,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 363,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기라면 **SC제일은행의 이그린세이브예금**을 먼저 살펴보세요. 2026년 12월 은행 공시 비교에서 기본 연 4.05%, 우대조건을 채우면 최고 연 4.25%예요. 세금 떼기 전 금리예요. [출처: 은행 정기예금 금리 비교](https://kimyido.com/rates/deposit)\n\n새마을금고까지 포함한 비교에서는 한 금고의 상품이 연 7%로 표시되지만, 어느 금고인지와 현재 가입 가능 여부를 확인하지 못했어요. 금고마다 금리가 달라 바로 최고 상품이라고 단정하기 어려워요. [출처: 정기예금 금리 비교](https://finlab.kr/finance/deposit)\n\n가입 전에는 해당 금융회사에 **현재 금리와 우대조건**을 확인하세요. 예금자 보호는 금융회사별로 원금과 이자를 합쳐 1인당 1억 원까지예요. [출처: 예금 금리 비교](https://calc.kosuni.com/finance/rates/deposit/)"
+}

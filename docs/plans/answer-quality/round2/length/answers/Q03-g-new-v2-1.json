@@ -1,0 +1,24 @@
+{
+ "qid": "Q03",
+ "condition": "g-new-v2",
+ "rep": 1,
+ "question": "겨울에 집 비울 때 보일러를 끄는 게 나아 외출로 해 두는 게 나아? 가스비 아끼고 싶어",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 7.1,
+ "chars": 346,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "totalTokens": 20792,
+  "inputTokens": 20573,
+  "cachedInputTokens": 11520,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 219,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "가스비를 아끼려면 **짧게 외출할 때는 보일러를 끄기보다 실내 온도를 평소보다 낮춰 두는 편**을 추천해요. 외출 모드는 기기마다 작동 방식이 달라 실내가 너무 차가워질 수 있어요.\n\n- **몇 시간~하루 정도 비울 때:** 평소보다 2~3도 낮게 설정해 두세요.\n- **며칠 이상 비울 때:** 외출 모드를 쓰거나 낮은 온도로 설정하세요. 한파가 예상되거나 배관이 잘 어는 집이라면 완전히 끄지 않는 게 안전해요.\n- **동파 방지:** 보일러의 전원과 가스 밸브는 켜 두세요. 차가운 곳에 노출된 배관은 보온재로 감싸면 좋아요.\n\n외출 모드가 난방을 얼마나 하는지는 제품마다 다르니 보일러 설명서에서 확인해 주세요."
+}

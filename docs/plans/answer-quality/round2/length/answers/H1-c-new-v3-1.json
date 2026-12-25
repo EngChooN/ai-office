@@ -1,0 +1,51 @@
+{
+ "qid": "H1",
+ "condition": "c-new-v3",
+ "rep": 1,
+ "question": "다음 주에 엄마랑 제주도 2박 3일 가. 숙소는 이미 서귀포에 잡았어. 렌터카 타고 다닐 건데 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 15.4,
+ "chars": 991,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.07537469999999999,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13933,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 1952,
+  "output_tokens_details": {
+   "thinking_tokens": 960
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13933,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1952,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13933,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13933
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**첫날은 서쪽, 둘째 날은 서귀포 근처, 마지막 날은 동쪽**으로 돌면 왔던 길을 거의 안 되돌아가요. 오전에 도착해 셋째 날 저녁 5시 이후 비행기를 탄다고 보고, 어머니와 덜 걷는 일정으로 짰어요. 이동 시간은 어림이에요.\n\n**1일차: 애월·안덕 → 서귀포**\n\n| 시간대 | 일정 | 이동 |\n|---|---|---|\n| 오전 | 공항 도착, 렌터카 받기, 애월 해안도로 드라이브 | 공항→애월 40분 |\n| 점심 | 애월에서 갈치조림이나 전복죽 | |\n| 오후 | 오설록에서 녹차밭 구경과 차 한잔, 카멜리아힐에서 동백 산책 | 40분 + 10분 |\n| 저녁 | 서귀포에서 흑돼지, 숙소 휴식 | 40~50분 |\n\n**2일차: 서귀포·남원**\n\n| 시간대 | 일정 | 이동 |\n|---|---|---|\n| 오전 | 위미 동백 명소 산책, 사진 찍기 | 25분 |\n| 점심 | 위미·남원에서 고기국수나 생선구이 | |\n| 오후 | 쇠소깍 물길 구경, 정방폭포(계단이 힘들면 천지연폭포) | 15분 + 15분 |\n| 저녁 | 서귀포 매일올레시장에서 회, 오메기떡, 귤 | 10분 |\n\n**3일차: 성산 → 함덕 → 공항**\n\n| 시간대 | 일정 | 이동 |\n|---|---|---|\n| 오전 | 9시 출발, 광치기해변에서 성산일출봉 바라보기(정상은 계단이 가팔라요) | 1시간 |\n| 점심 | 성산에서 해물뚝배기나 성게미역국 | |\n| 오후 | 함덕 바다 앞 카페, 3시 30분쯤 렌터카 반납 | 40분 + 40분 |\n\n**조심할 점**\n- **눈길:** 한라산을 넘는 1100도로와 516도로는 피하고, 눈이 오면 출발 전에 도로 통제를 확인하세요.\n- **날씨:** 바람이 세니 어머니 겉옷과 목도리를 챙기세요. 강풍·폭설 때는 비행기가 결항될 수 있어요.\n- **예약·확인:** 렌터카는 보험의 자기부담금을 확인하고, 동백 명소와 식당은 가기 전에 영업 여부를 보세요.\n\n비행기가 오후 5시보다 이르면 함덕은 빼고 성산에서 바로 공항으로 가세요(약 1시간)."
+}

@@ -1,0 +1,28 @@
+{
+ "qid": "Q01",
+ "condition": "g-old",
+ "rep": 1,
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.5,
+ "chars": 540,
+ "searches": [
+  "NHS grapefruit blood pressure medicines amlodipine oranges seville ..."
+ ],
+ "memo": [
+  "혈압약 종류에 따라 자몽과의 상호작용이 달라요. 귤과 오렌지도 종류별로 차이가 있어요."
+ ],
+ "usage": {
+  "totalTokens": 46226,
+  "inputTokens": 45855,
+  "cachedInputTokens": 32385,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 371,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "네, **일부 혈압약은 자몽이나 자몽 주스와 함께 먹으면 약효가 지나치게 강해져 어지럽거나 혈압이 너무 낮아질 수 있어요.** 다만 모든 혈압약에 해당하는 건 아니고, 약 종류에 따라 달라요. [출처: 미국 식품의약국](https://www.fda.gov/consumers/consumer-updates/grapefruit-juice-and-some-drugs-dont-mix)\n\n**일반 귤과 달콤한 오렌지는 자몽과 같은 영향을 주지 않는 것으로 알려져 있어요.** 다만 포멜로와 일부 쓴 오렌지는 자몽처럼 영향을 줄 수 있어 주의해야 해요. [출처: 캐나다 보건부](https://www.canada.ca/en/health-canada/services/healthy-living/your-health/food-nutrition/effects-grapefruit-juice-certain-drugs.html)\n\n드시는 약 이름을 알려주시면 더 구체적으로 말씀드릴게요. 확인 전까지는 자몽을 피하고, 약은 임의로 끊지 마세요. 약사나 의사에게도 함께 확인해 주세요."
+}

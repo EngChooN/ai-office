@@ -1,0 +1,51 @@
+{
+ "qid": "Q02",
+ "condition": "c-now",
+ "rep": 1,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 8.1,
+ "chars": 892,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0633187,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13349,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 980,
+  "output_tokens_details": {
+   "thinking_tokens": 45
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13349,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 980,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13349,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13349
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**대부분은 자는 동안 허리가 오래 굳어 있거나, 자세·매트리스가 허리에 부담을 줘서 그래요.** 일어나서 움직이면 30분 안에 풀리는 경우라면 이쪽일 가능성이 커요.\n\n**이럴 땐 이것을 의심해 보세요**\n- **움직이면 금방 풀려요:** 자세나 근육 뭉침이 흔한 원인이에요. 운동 부족, 오래 앉기, 전날 무리한 것도 영향을 줘요.\n- **다른 곳에서 자면 덜 아파요:** 매트리스가 꺼졌거나 너무 푹신하거나 딱딱할 수 있어요.\n- **30분 넘게 뻣뻣하고, 움직이면 나아지고 쉬면 심해져요:** 염증성 허리병(강직성 척추염 등)일 수 있어요. 특히 45세 전에 시작해 3개월 넘게 가면 류마티스내과에 가 보세요.\n- **숙이거나 앉을 때 더 아프고 다리까지 저려요:** 디스크 쪽일 수 있어요.\n\n**오늘부터 해 볼 것**\n1. **자세:** 옆으로 자면 무릎 사이에, 바로 누우면 무릎 밑에 베개를 받쳐요. 엎드려 자는 건 피해요.\n2. **일어나기:** 옆으로 돌아누운 뒤 팔로 밀며 천천히 일어나요.\n3. **아침 스트레칭:** 누운 채 무릎을 가슴으로 당기기, 무릎 세우고 좌우로 천천히 넘기기를 2~3분 해요.\n4. **낮 생활:** 30~60분마다 일어서고, 걷기를 하루 20~30분 해요.\n5. **따뜻하게:** 온찜질이나 따뜻한 샤워가 뻣뻣함을 덜어 줘요.\n\n**바로 병원에 가야 할 때**\n- 다리에 힘이 빠지거나, 사타구니·엉덩이 감각이 둔하거나, 대소변 조절이 안 되면 **응급실**로 가세요.\n- 열이 나거나, 이유 없이 살이 빠지거나, 밤에 자다 깰 만큼 아프거나, 넘어진 뒤 시작됐다면 빨리 진료를 받으세요.\n- 위에 해당하지 않아도 2~4주 해 봤는데 그대로면 정형외과나 재활의학과에 가 보세요.\n\n아프기 시작한 지 얼마나 됐고, 일어난 뒤 얼마 만에 풀리나요?"
+}

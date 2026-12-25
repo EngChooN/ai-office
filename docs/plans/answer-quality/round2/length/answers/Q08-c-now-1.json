@@ -1,0 +1,51 @@
+{
+ "qid": "Q08",
+ "condition": "c-now",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 8.8,
+ "chars": 691,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0630147,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13358,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 946,
+  "output_tokens_details": {
+   "thinking_tokens": 228
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13358,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 946,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13358,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13358
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**로봇청소기를 먼저 추천해요.** 강아지가 있으면 털이 매일 쌓여서, 한 번에 꼼꼼히 하는 것보다 **매일 알아서 돌리는 것**이 효과가 커요. 30평이면 직접 매일 밀기는 꽤 번거롭고요. 바닥 털이 가장 큰 고민이라고 보고 골랐어요.\n\n**이럴 땐 무선청소기가 먼저예요**\n- 털이 소파·침대·차 안에 많이 붙어요.\n- 배변 실수가 잦아요. 로봇이 밟으면 온 집에 번질 수 있어요.\n- 바닥에 물건·전선이 많거나 문턱이 높아요.\n- 집에 청소기가 하나도 없고, 흘린 걸 바로바로 치워야 해요.\n\n**로봇청소기 고를 때 볼 것**\n- **장애물·배설물 피하기:** 강아지 키우면 가장 중요해요.\n- **털 엉킴 방지 솔:** 솔에 감긴 털을 자주 안 떼도 돼요.\n- **먼지 자동 비움:** 털이 많으면 작은 먼지통이 금방 차요.\n- **물걸레 자동 세척·건조:** 발자국과 침 자국까지 닦고 싶을 때 필요해요.\n- **흡입구·필터 관리와 수리:** 소모품 값과 가까운 수리점을 확인하세요.\n\n**조심할 점**\n- 돌리기 전에 배변 패드, 장난감, 물그릇 주변을 치워 주세요.\n- 처음 며칠은 집에 있을 때 돌려서 강아지가 놀라거나 물지 않는지 보세요.\n- 로봇은 구석과 가구 위는 못 해요. 나중에 작은 무선청소기 하나를 더하면 빈틈이 메워져요.\n\n지금 쓰는 청소기가 있는지, 예산이 어느 정도인지에 따라 더 좁혀 드릴 수 있어요."
+}

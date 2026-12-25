@@ -1,0 +1,28 @@
+{
+ "qid": "Q02",
+ "condition": "g-new-v2",
+ "rep": 2,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 14.4,
+ "chars": 740,
+ "searches": [
+  "NHS back pain morning stiffness when to seek urgent help ..."
+ ],
+ "memo": [
+  "아침에 특히 아픈 허리 통증의 흔한 원인과 진료가 필요한 경우를 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 48363,
+  "inputTokens": 47853,
+  "cachedInputTokens": 43384,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 510,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "자고 일어났을 때 허리가 아픈 건 밤새 같은 자세로 있어 근육과 관절이 뻣뻣해졌거나, 최근 허리에 무리가 갔기 때문일 수 있어요. 잠자리나 자세가 불편한 경우도 있지만, 증상만으로 원인을 단정할 수는 없어요.\n\n우선 아침에 가볍게 걷고, 아픈 곳을 따뜻하게 해 보세요. 옆으로 잘 때 무릎 사이에 베개를 끼우거나, 똑바로 누울 때 무릎 아래에 베개를 받쳐 편한지 살펴보셔도 좋아요. 오래 누워 있기보다는 통증이 심해지지 않는 범위에서 움직이는 게 도움이 돼요. [출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/Back-pain/)\n\n아침에 뻣뻣한 느낌이 30분 넘게 이어지고 움직이면 풀리거나, 통증이 몇 주째 낫지 않으면 진료를 받아 보세요. 언제부터 아팠는지와 움직일 때 나아지는지 의사에게 말씀해 주세요. [출처: 영국 국민보건서비스](https://www.nhsinform.scot/illnesses-and-conditions/muscle-bone-and-joints/neck-and-back-problems-and-conditions/ankylosing-spondylitis/)\n\n**소변이나 대변을 조절하기 어렵거나, 회음부 감각이 둔해지거나, 양쪽 다리에 힘이 빠지면 바로 응급실에 가세요.** [출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/Back-pain/)\n\n아침에 일어나 조금 움직이면 괜찮아지나요, 아니면 낮에도 계속 아픈가요?"
+}
