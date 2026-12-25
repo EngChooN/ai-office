@@ -385,7 +385,8 @@ function ResultPreview({ task }: { task: Task }) {
           ))}
         </div>
       ) : (
-        <div className="line-clamp-3 text-[13px] leading-5 phone:text-base phone:leading-6">
+        // 글 속 링크는 꺼 두고, 어디를 눌러도 카드의 보고가 열린다 (키보드는 아래 [보고 읽기] 버튼)
+        <div onClick={() => openWorkCard(task.id, 'report')} className="line-clamp-3 cursor-pointer text-[13px] leading-5 phone:text-base phone:leading-6">
           <Markdown className="pointer-events-none">{task.result}</Markdown>
         </div>
       )}
