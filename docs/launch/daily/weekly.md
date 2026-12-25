@@ -104,7 +104,8 @@ AI Office 앱의 예약 업무로 매주 목요일 반복이 **된다**(2.0.0 �
 | 검수 통과 표시 | `node scripts/insta/schedule-daily.mjs --승인 2026-12-26 2026-12-27` |
 | 어디까지 올라갔는지와 주소 | `node scripts/insta/schedule-daily.mjs --상태` |
 | 켜기 | `cp scripts/insta/world.ai-office.daily-post.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/world.ai-office.daily-post.plist` |
-| 끄기 | `launchctl bootout gui/$(id -u)/world.ai-office.daily-post` |
+| 끄기(완전히) | `launchctl bootout gui/$(id -u)/world.ai-office.daily-post; rm ~/Library/LaunchAgents/world.ai-office.daily-post.plist` |
+| 잠깐 끄기(다음 로그인 때 다시 켜짐) | `launchctl bootout gui/$(id -u)/world.ai-office.daily-post` |
 
 - 검수 표시를 한 뒤 글이나 그림이 조금이라도 바뀌면 표시가 풀려 올라가지 않는다. 다시 확인하고 표시한다.
 - 21:00에 못 올린 쪽만 21:30·22:00에 다시 한다. 맥이 늦게 깨거나, 꺼졌다가 켜서 로그인하면 23:30까지 올리고, 넘기면 '놓침'으로 적고 맥 알림을 띄운다. 놓친 날 것은 저절로 올라가지 않는다.
