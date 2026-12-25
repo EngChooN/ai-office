@@ -92,9 +92,13 @@ export function islandAlerts(input: {
 
 const isRecentFirst = (a: IslandAlert) => a.kind === 'done' || a.kind === 'note'
 
-/** 순위 오름차순, 같으면 오래된 것 먼저(FIFO). done·note끼리는 최근 것 먼저 */
-export function sortAlerts(alerts: readonly IslandAlert[]): IslandAlert[] {
+/** 순위 오름차순, 같으면 오래된 것 먼저(FIFO). done·note끼리는 최근 것 먼저.
+ *  firstStaffIds: 이 직원들 알림을 맨 앞으로 — 연습 중 밀린 진짜 결재가 앞에 있으면 안내가 누르라는 [허용]이 뒷장에 숨는다 */
+export function sortAlerts(alerts: readonly IslandAlert[], firstStaffIds?: ReadonlySet<string>): IslandAlert[] {
+  const later = (a: IslandAlert) => (a.staffId && firstStaffIds?.has(a.staffId) ? 0 : 1)
   return [...alerts].sort((a, b) => {
+    const f = later(a) - later(b)
+    if (f !== 0) return f
     const r = alertRank(a) - alertRank(b)
     if (r !== 0) return r
     if (isRecentFirst(a) && isRecentFirst(b)) return b.at - a.at
@@ -103,8 +107,8 @@ export function sortAlerts(alerts: readonly IslandAlert[]): IslandAlert[] {
 }
 
 /** 한 줄 알림: 정렬 순서에서 닫지 않은 첫 알림. 저절로 닫히는 알림은 shownSince 이전 것 건너뜀 */
-export function lineAlert(alerts: readonly IslandAlert[], dismissed: ReadonlySet<string>, shownSince: number): IslandAlert | null {
-  for (const a of sortAlerts(alerts)) {
+export function lineAlert(alerts: readonly IslandAlert[], dismissed: ReadonlySet<string>, shownSince: number, firstStaffIds?: ReadonlySet<string>): IslandAlert | null {
+  for (const a of sortAlerts(alerts, firstStaffIds)) {
     if (dismissed.has(a.key)) continue
     if (a.isTransient && a.at < shownSince) continue
     return a

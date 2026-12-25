@@ -15,6 +15,7 @@ import { usePageNew } from '@/mobile/ui'
 import type { Schedule, ScheduleRun } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
 import { runList } from '@shared/scheduleRuns'
+import { friendlyError } from '@shared/ipcError'
 import { useNow } from './status'
 import { DeviceDot } from './results/parts'
 import { useResultDevice } from './results/useResults'
@@ -92,8 +93,8 @@ export function SchedulePage() {
     row?.scrollIntoView({ block: 'nearest' })
   }, [savedId, savedRowShown, saved?.at])
   const toggle = (s: Schedule, enabled: boolean) => {
-    const { lastRunDate: _d, lastRun: _r, ...rest } = s
-    window.office.saveSchedule({ ...rest, enabled }).catch(() => showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: s.label }))
+    const { lastRunDate: _d, lastRun: _r, activeFrom: _a, ...rest } = s
+    window.office.saveSchedule({ ...rest, enabled }).catch((e) => showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: friendlyError(e, s.label, [t('v3sched.watchNoAddress')]).text }))
   }
   const retry = (s: Schedule) => {
     window.office
@@ -444,7 +445,7 @@ function TodayAside({ schedules, now }: { schedules: Schedule[]; now: number }) 
           <ul className="phone:text-base m-0 list-none p-0 text-[13px] leading-5">
             {plan.map(({ s, state }) => (
               <li key={s.id} className={cn('flex gap-2.5 py-1', state === 'next' && 'text-primary font-[650]', state === 'running' && 'text-primary font-[650]', state === 'fail' && 'font-[650] text-(--err)')}>
-                <time className="text-muted-foreground w-11 shrink-0 tabular-nums">{s.time}</time>
+                <time className="text-muted-foreground min-w-11 shrink-0 whitespace-nowrap tabular-nums">{s.time}</time>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   <StatusMark kind={mark[state]} className="mr-1" />
                   {s.label}

@@ -1890,10 +1890,10 @@ nearestRecordDay(dateMs: number, direction?: 'before' | 'after'): Promise<number
 ### 만든 결과 (2026-12-18, v2 작업본. 출시·쓰는 앱 적용은 안 함)
 - **언제 뜨나:** 1.x에서 2.x로 올린 사람에게 한 번(소식 글이 없어도). 새로 설치한 사람은 안 뜬다. 2.0.0을 본 사람의 2.0.1은 예전처럼 그 버전의 소식 글 창.
 - **다시 보기:** '업데이트 소식'의 2.0.0 칸 [새로워진 점 다시 보기]. 본 버전 기록은 건드리지 않고 버튼은 [닫기] 하나.
-- **파일:** `features/WhatsNew20.tsx`(창), `features/WhatsNew.tsx`(뜨는 조건), `features/whatsNewStore.ts`(열림), `lib/whatsNew20.ts`(7항목·바로 가기·스크롤 계산), `features/whatsNewShots/`(사진 84장, 4개 언어), `shared/i18n/dict/whatsNew20.ts`(문구). 공용 `dialog.tsx`는 안 바꿨다.
+- **파일:** `features/WhatsNew20.tsx`(창), `features/WhatsNew.tsx`(뜨는 조건), `features/whatsNewStore.ts`(열림), `lib/whatsNew20.ts`(8항목·사진 번호·바로 가기·스크롤 계산), `features/whatsNewShots/`(사진 96장, 4개 언어. 8번 = 브라우저), `shared/i18n/dict/whatsNew20.ts`(문구). 공용 `dialog.tsx`는 안 바꿨다.
 - **문구 기준:** `whats-new-2.0/detail-copy.md`. 이름을 부르는 글자는 앱 사전과 같아야 한다 — 메뉴·탭·버튼 이름을 바꾸면 이 창과 CHANGELOG 4개도 같이 고친다.
 - **줄바꿈:** 목록 제목은 한국어 말고는 고르게 나누고, 일본어는 말뭉치 단위(`94b232f9`). 한국어 제목은 자동으로 나누면 더 어색해 그대로 뒀다.
-- **화면 낭독기:** 자세히의 '2 / 7'을 창 설명(`aria-describedby`)으로 연결했다.
+- **화면 낭독기:** 자세히의 '2 / 8'을 창 설명(`aria-describedby`)으로 연결했다.
 - **다시 찍고 점검하기:** `whats-new-2.0/shot-tools/`(`check.mjs`가 크기 4가지·라이트·다크·4개 언어와 동작을 모두 본다). 결과 사진은 `whats-new-2.0/impl/`.
 - **남은 것:** 새 사무실 그림이 2.0에 들어오면 1번 사진을 다시 찍는다. 일본어·중국어 한자 굵기는 앱 전체 글꼴 일이라 따로. 실제 휴대폰, 1.x에서 실제로 올리기, 낭독기 소리, 원어민 검토는 확인 못 함.
 

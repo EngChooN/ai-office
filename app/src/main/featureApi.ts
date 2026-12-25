@@ -7,9 +7,9 @@ import path from 'node:path'
 import { InvalidArgsError } from '../shared/errors.ts'
 import { t } from '../shared/i18n/index.ts'
 import { redactLog } from '../shared/faultTriage.ts'
-import { docKindOf } from '../shared/docKinds.ts'
+import { docKindOf, previewKindOf } from '../shared/docKinds.ts'
 import type { OfficeSnapshot, ProvidersStatus, Staff } from '../shared/types.ts'
-import { findById } from './attachments'
+import { attachmentFileName, findById } from './attachments'
 import { claudeBinaryPath } from './ai/claude'
 import { codexBinaryPath } from './ai/codex'
 import { runConnectionCheck, type CheckStep } from './faultDiagnose'
@@ -17,6 +17,7 @@ import { releaseBrowserLockOf, type BrowserLock } from './browser'
 import { fileRegistry, projectRoots } from './fileScope'
 import { checkOpen } from './fileFinder'
 import { attachmentsRoot } from './attachments'
+import { isRoomBrowser } from '../shared/browserView'
 import { previewDocument, realPathInside, type PreviewResult } from './docPreview'
 import { listBuiltinSkills } from './builtinSkills'
 import { approveSkillImport, grantSkillImport, cancelSkillImport, listImportedSkills, prepareSkillImport, removeImportedSkill } from './skillImport'
@@ -68,7 +69,8 @@ export function faultCheck(ctx: FeatureCtx, staffId: string): Promise<CheckStep[
     },
     lockHolder: () => {
       const id = ctx.browserLock.holder()
-      if (!id) return null
+      // 대표가 방 브라우저로 쓰는 중이면 고장이 아니다
+      if (!id || isRoomBrowser(id)) return null
       const h = ctx.staff(id)
       return { staffId: id, name: h?.name ?? id, idle: !ctx.isWorking(id) }
     },
@@ -152,9 +154,9 @@ export async function docPreview(ctx: FeatureCtx, id: string): Promise<PreviewRe
 /** 저장 창으로 고른 곳에 복사 — 저장한 경로, 취소면 null (PC 전용) */
 export async function docSave(ctx: FeatureCtx, id: string): Promise<string | null> {
   const p = resolveDocRef(ctx, id)
-  if (!p || !docKindOf(p)) throw new InvalidArgsError(t('doc.fail.notFound'))
+  if (!p || !previewKindOf(p)) throw new InvalidArgsError(t('doc.fail.notFound'))
   const win = BrowserWindow.getFocusedWindow()
-  const options = { defaultPath: path.join(app.getPath('downloads'), path.basename(p)) }
+  const options = { defaultPath: path.join(app.getPath('downloads'), attachmentFileName(p)) }
   const r = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
   if (r.canceled || !r.filePath) return null
   await fs.promises.copyFile(p, r.filePath)

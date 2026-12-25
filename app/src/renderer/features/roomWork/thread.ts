@@ -237,17 +237,16 @@ export const threadDivider = (taskId: string) => {
   return seen ? firstUnreadInThread(messages, seen.tasks[taskId] ?? seen.baseline) : null
 }
 
-/** 안 읽은 수: 업무별 · 방별 합 · 전체 합 */
-export function useThreadUnread(): { byTask: Record<string, number>; byRoom: Record<string, number>; total: number } {
+/** 안 읽은 수: 업무별 · 방별 합 */
+export function useThreadUnread(): { byTask: Record<string, number>; byRoom: Record<string, number> } {
   const unread = useThread((s) => s.unread)
   const tasks = useOffice((s) => s.tasks)
   const labs = useOffice((s) => s.labs)
   return useMemo(() => {
     const byTask: Record<string, number> = {}
     const byRoom: Record<string, number> = {}
-    let total = 0
     const ids = Object.keys(unread)
-    if (ids.length === 0) return { byTask, byRoom, total }
+    if (ids.length === 0) return { byTask, byRoom }
     const byId = new Map(tasks.map((x) => [x.id, x]))
     const labRooms = new Set(roomLabs(labs).map((l) => l.id))
     for (const id of ids) {
@@ -257,9 +256,8 @@ export function useThreadUnread(): { byTask: Record<string, number>; byRoom: Rec
       if (room === undefined) continue
       byTask[id] = unread[id]
       byRoom[roomKey(room)] = (byRoom[roomKey(room)] ?? 0) + unread[id]
-      total += unread[id]
     }
-    return { byTask, byRoom, total }
+    return { byTask, byRoom }
   }, [unread, tasks, labs])
 }
 

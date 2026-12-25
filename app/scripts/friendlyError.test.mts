@@ -27,6 +27,15 @@ test('main이 번역해 보낸 앱 문장은 영어 화면에서도 그대로 (k
   assert.deepEqual(friendlyError(ipc('Error: database is locked'), 'x', known), { text: 'x', raw: 'database is locked' })
 })
 
+test('글자로 넘긴 오류도 IPC 포장을 뗀다 (결재 상세의 지워진 결과물)', () => {
+  const wrapped = (m: string) => ipc(`FileGoneError: ${m}`).message
+  const ko = '이 버전을 찾지 못했어요. 파일이 지워졌을 수 있어요.'
+  const en = 'Could not find this version. The file may have been deleted.'
+  assert.deepEqual(friendlyError(wrapped(ko), '열지 못했어요', [ko]), { text: ko, raw: '' })
+  assert.deepEqual(friendlyError(wrapped(en), 'Could not open it', [en]), { text: en, raw: '' })
+  assert.deepEqual(friendlyError(ipc('Error: spawn open ENOENT').message, '열지 못했어요', [ko]), { text: '열지 못했어요', raw: 'spawn open ENOENT' })
+})
+
 test('빈 오류·오류 아닌 값은 쉬운 문장만', () => {
   assert.deepEqual(friendlyError(undefined, 'x'), { text: 'x', raw: '' })
   assert.deepEqual(friendlyError(new Error(''), 'x'), { text: 'x', raw: '' })

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useOffice } from '@/store'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLayout } from './useLayout'
 
@@ -10,4 +11,12 @@ import { useLayout } from './useLayout'
 export function PhoneLayer({ isOn, children }: { isOn: boolean; children: ReactNode }) {
   const isPhone = useLayout() === 'phone'
   return isOn && isPhone ? createPortal(children, document.body) : children
+}
+
+/** 이 층을 연 뒤에 직원 대화(StaffPanel, z-40)를 열었는지 — body로 뺀 층은 같은 z에서 늘 위에 그려져 대화를 가리므로, 그때는 층을 아래(z-30)로 내린다 */
+export function useIsUnderChat(isOn: boolean) {
+  const selectedId = useOffice((s) => s.selectedId)
+  const [at, setAt] = useState({ isOn, id: selectedId })
+  if (at.isOn !== isOn) setAt({ isOn, id: selectedId })
+  return isOn && selectedId !== null && selectedId !== at.id
 }

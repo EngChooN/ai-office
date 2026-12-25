@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, DraftAttachments, TooBigNote, useDraftAttachments } from '@/components/attachments'
 import { useManualLabelOf } from '@/components/slash-menu'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -357,6 +357,7 @@ function WorkForm({ group, onClose }: { group: OrgGroup; onClose: () => void }) 
           {t('v3org.work.what')} <span className="text-(--err)">*</span>
         </label>
         <DraftAttachments files={files.files} onRemove={files.remove} />
+        <TooBigNote draft={files} />
         <div className="flex items-start gap-1">
           <Textarea id="org-work-input" value={input} onChange={(e) => setInput(e.target.value)} {...files.bind} placeholder={t('lab.work.inputPlaceholder')} className="min-h-24" autoFocus={!needsLead} />
           <AttachButton onPick={files.add} />

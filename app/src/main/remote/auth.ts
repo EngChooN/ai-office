@@ -108,6 +108,17 @@ function migrateDevicePhone(state: AuthState): AuthState {
   return { ...rest, tokenHash: null, phones: [...phones, { id: crypto.randomBytes(6).toString('base64url'), label: '', tokenHash: state.tokenHash!, createdAt: 0, lastSeenAt: null }] }
 }
 
+/**
+ * 앱을 켤 때 한 번: 대표 자리에 남아 있는 '이미 연결된 휴대폰'의 열쇠를 휴대폰 슬롯으로 옮긴다 — 안 옮기면 새 QR을 내는 순간(rotate) 그 휴대폰이 끊긴다.
+ * 1.x는 휴대폰 한 대를 대표 자리에 두고 붙은 적 있음(isTokenUsed)만 적었다. 2.0.0-beta.1이 한 번 저장한 1.x 값은 phones: []가 붙어 있어 phones 유무로는 가릴 수 없다.
+ * isTokenUsed는 새 QR을 낼 때마다 false가 되고 PC 앞의 승인을 통과해야만 true가 된다 → 승인 전 QR 열쇠는 절대 옮기지 않는다 (옮기면 승인 없이 붙는다).
+ * 슬롯이 가득 차 있으면 그대로 둔다 (지금 붙는 휴대폰을 여기서 끊지 않는다)
+ */
+export function adoptConnectedPhone(state: AuthState, isTokenUsed: boolean): AuthState {
+  if (isTokenUsed !== true || !state.tokenHash || (state.phones ?? []).length >= PHONE_SLOTS_MAX) return state
+  return migrateDevicePhone(state)
+}
+
 /** 인증을 통과한 토큰 칸: 'phone' 또는 'peer:<슬롯 id>' */
 export type AuthSlot = 'phone' | `peer:${string}`
 

@@ -1,6 +1,7 @@
 // 원격 v2 이벤트 스트림 (SSE, 규격 8절): PC 화면이 받는 이벤트(snapshot·log·chat·focus·remoteStatus)를 휴대폰에 그대로 보낸다
 // 연결되면 hello → 지금 snapshot → remoteStatus. 다시 붙으면 Last-Event-ID로 놓친 log·chat·focus를 따라잡는다
 
+import { isRoomBrowser, type BrowserViewState } from '../../shared/browserView.ts'
 import crypto from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 import { NO_CAPABILITIES, type Capabilities } from './capabilities.ts'
@@ -123,8 +124,8 @@ export class EventHub {
   private shaped(event: HubEvent, data: unknown, c: Client): unknown | null {
     // 짝만 지은 PC 열쇠(화면 보기 권한 없음)에는 hello·keep-alive만 — 연결 상태만 알 수 있다
     if (c.slot && !c.view) return null
-    // 직원 브라우저는 내 휴대폰에만 — 다른 PC에는 화면 보기를 허락했어도 보내지 않는다
-    if (c.slot && event === 'browserState') return null
+    // 직원 브라우저는 내 휴대폰에만 — 다른 PC에는 화면 보기를 허락했어도 방 브라우저만 보낸다
+    if (c.slot && event === 'browserState') return (data as BrowserViewState[]).filter((b) => isRoomBrowser(b.staffId))
     return this.source.shape ? this.source.shape(event, data, c.capabilities) : data
   }
 

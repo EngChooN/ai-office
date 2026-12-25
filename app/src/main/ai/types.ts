@@ -68,9 +68,11 @@ export interface RuntimeStartOpts {
   /** Codex 전용: 셸 샌드박스에서 네트워크(인터넷·로컬 포트)를 허용 */
   shellNetwork?: boolean
   /** 도구 사용 전 결재 */
-  canUseTool(toolName: string, input: Record<string, unknown>, signal: AbortSignal): Promise<ToolDecision>
+  canUseTool(toolName: string, input: Record<string, unknown>, signal: AbortSignal, callId?: string): Promise<ToolDecision>
   /** 도구 실행 직전: deny 사유를 돌려주면 막고, ask면 권한 모드와 상관없이 결재(canUseTool)로 되돌린다. fromHelper = 도우미(서브에이전트) 안에서 부른 도구 */
-  onToolUse(toolName: string, input: unknown, fromHelper: boolean): { deny: string } | { ask: true } | null
+  onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | null
+  /** 브라우저 도구가 끝났다. error: 실패한 까닭 (성공이면 null) */
+  onBrowserToolDone(callId: string, error: string | null): void
 }
 
 /** idle = 회수했고 남은 일이 없음 · behind = 회수했고 다른 일이 남음 · running = 이미 시작했다고 확인됨 · unknown = 확인하지 못함 (다른 일을 끊으면 안 된다) */

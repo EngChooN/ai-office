@@ -111,6 +111,7 @@ export function PetAskTab({
         room,
         (id) => staff.find((x) => x.id === id)?.name ?? t("common.formerStaff"),
         RECENT_MAX * 2,
+        staff,
       );
     const messages: PetFeedItem[] = messagesOf.slice(-RECENT_MAX).map((m) => ({
       kind: "message",

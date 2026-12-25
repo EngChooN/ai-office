@@ -1,3 +1,4 @@
+import { roomOfBrowser } from '../../../shared/browserView.ts'
 import { quickStaffIdOf } from '../../../shared/quickChat.ts'
 
 // 브라우저 그림 위에 표시하기: 자리 계산 · 그리기 · 붙일 입력칸 고르기
@@ -87,8 +88,10 @@ export function drawMarks(ctx: CanvasRenderingContext2D, marks: Mark[], unit: nu
   }
 }
 
-/** 표시한 그림을 붙일 입력칸. 여럿이 있는 방에 붙이면 그 직원이 못 받을 수 있어, 1:1 방이 아니면 직원 패널에 붙인다 */
-export function markTarget(staffId: string, now: { selectedId: string | null; view: string; chatRoom: string | null }): { place: 'panel' | 'room'; key: string } {
+/** 표시한 그림·고른 요소를 넣을 입력칸 (key 뒤에 :draft·:files). 방 브라우저면 그 방(업무 대화방이 열려 있으면 그 업무). 직원 것은 여럿이 있는 방에 붙이면 그 직원이 못 받을 수 있어, 1:1 방이 아니면 직원 패널에 붙인다 */
+export function markTarget(staffId: string, now: { selectedId: string | null; view: string; chatRoom: string | null }, threadId: string | null = null): { place: 'panel' | 'room'; key: string } {
+  const room = roomOfBrowser(staffId)
+  if (room !== null) return { place: 'room', key: threadId ? `chat:task:${threadId}` : `chat:${room || 'all'}` }
   const isInRoom = now.selectedId !== staffId && now.view === 'chat' && quickStaffIdOf(now.chatRoom) === staffId
-  return isInRoom ? { place: 'room', key: `chat:${now.chatRoom}:files` } : { place: 'panel', key: `staff:${staffId}:files` }
+  return isInRoom ? { place: 'room', key: `chat:${now.chatRoom}` } : { place: 'panel', key: `staff:${staffId}` }
 }

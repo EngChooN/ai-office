@@ -72,6 +72,7 @@ function makeB(port: number, now?: () => number, pairStore: { v: { kind: 'peer' 
     v2: {
       call: (m) => (calls.push(m), m === 'snapshot' ? { company: { level: 1 }, tasks: [], staff: [{ id: 'kim', name: '김배포', role: '배포', avatar: 3, provider: 'claude', model: 'default', status: 'working', activity: '배포 중', cwd: '/secret', systemPrompt: '비밀' }] } : m === 'remoteStatus' ? svc.status() : undefined),
       attachment: () => null,
+      attachmentsRoot: () => '/x',
       saveUpload: () => ({ id: 'x', name: 'x', path: '/x', mime: '', size: 0 }),
     },
     peer: { ownName: () => 'B컴', onViewRequest: (slot) => onViewRequest?.(slot) },

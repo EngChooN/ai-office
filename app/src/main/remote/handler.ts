@@ -60,12 +60,13 @@ export interface RemoteContext {
   isReady: boolean
 }
 
+/** 브라우저 보기·조작. 휴대폰은 직원·방 브라우저 모두, 화면 보기를 허락받은 다른 PC는 방 브라우저만 (v2routes·phoneRelay가 거른다) */
+export const BROWSER_PATH = '/v2/browser'
+
 /** 피어 토큰이 닿을 수 있는 경로 (허용 목록 — 여기 없으면 403 scope_denied) */
 // 첨부 올리기(/v2/attachments)·첨부·결과물 받기(/v2/files·/v2/artifacts)는 '화면 보기' 허락을 받은 열쇠만 — 그 허락 검사는 v2routes가 한다
-export const isPeerPathAllowed = (path: string) => path === '/v2/events' || path === '/v2/call' || path === '/v2/attachments' || path.startsWith('/v2/peer/') || /^\/v2\/(files|artifacts)\//.test(path)
+export const isPeerPathAllowed = (path: string) => path === '/v2/events' || path === '/v2/call' || path === '/v2/attachments' || path === BROWSER_PATH || path.startsWith('/v2/peer/') || /^\/v2\/(files|artifacts)\//.test(path)
 
-/** 휴대폰의 브라우저 보기·조작 (다른 PC 열쇠는 위 목록에 없어 403) */
-export const BROWSER_PATH = '/v2/browser'
 
 const RETRY_SEC_WHEN_UNAVAILABLE = 5
 /** 승인 대기 중 휴대폰이 다시 물어볼 간격 (초) */

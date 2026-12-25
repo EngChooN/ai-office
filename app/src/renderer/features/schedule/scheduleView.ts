@@ -1,6 +1,6 @@
 // 일정 화면이 쓰는 계산·글 (시안 report/a/schedule.js) — 요일 글, 다음 실행 글, 실행 결과·원인 쉬운 말, 거르기·정렬, 오늘 예정
 import type { Schedule, ScheduleRun, ScheduleRunReason, ScheduleRunResult } from '@shared/types'
-import { nextScheduleRun } from '@shared/schedule'
+import { isBeforeActive, nextScheduleRun } from '@shared/schedule'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { hhmm } from '../today/parts'
 import type { MarkKind } from '@/components/status-mark'
@@ -137,6 +137,8 @@ export function todayPlan(list: Schedule[], now: number): { s: Schedule; state: 
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const rows = list
     .filter((s) => s.enabled && s.weekdays.includes(d.getDay()))
+    // 오늘 시각이 지난 뒤에 만들거나 켠 예약은 오늘 차례가 없다 (이미 돈 것은 남긴다)
+    .filter((s) => s.lastRunDate === today || s.lastRun?.date === today || !isBeforeActive(s, d))
     .sort((a, b) => a.time.localeCompare(b.time))
     .map((s): { s: Schedule; state: TodayState } => {
       const r = s.lastRun?.date === today ? s.lastRun : undefined

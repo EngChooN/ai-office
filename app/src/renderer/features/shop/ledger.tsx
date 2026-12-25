@@ -6,6 +6,7 @@ import { hhmm, Pane, PaneNote } from '@/features/today/parts'
 import { cn } from '@/lib/utils'
 import type { LedgerRow } from '@shared/economy'
 import { fmtDate, t } from '@shared/i18n'
+import { ledgerLabel } from '@shared/ledgerText'
 import { coinNum, coinSigned } from './coin'
 
 /** main/office.ts LEDGER_MAX · LEDGER_DAYS 와 같은 값 (화면 안내용) */
@@ -25,9 +26,6 @@ const weekStart = (now: Date) => {
 }
 const monthStart = (now: Date) => new Date(now.getFullYear(), now.getMonth(), 1)
 const md = (d: Date | number) => fmtDate(d, { month: 'long', day: 'numeric' })
-
-/** 줄 이름: 일한 수당은 PC 글(토큰 수 포함) 대신 쉬운 말로 */
-export const ledgerLabel = (r: LedgerRow) => (r.kind === 'wage' ? t('v3shop.ledger.wage') : r.label)
 
 /** 오늘 · 12월 4일 / 어제 · 12월 3일 / 12월 1일 */
 function dayLabel(ts: number, now: Date) {

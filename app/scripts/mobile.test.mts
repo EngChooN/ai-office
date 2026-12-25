@@ -290,6 +290,23 @@ test('PC 전용: 폴더·파일 고르기는 경로 입력 시트, 터미널·�
   assert.deepEqual(await empty.pickFiles(), [])
 })
 
+test('다른 PC 창: 내려받기 안내가 휴대폰이 아니라 PC 말로 나온다 (휴대폰은 그대로)', async () => {
+  const install = read('src/renderer/remote/install.ts')
+  const saved = /pcOnlyText: \{ saved: '([\w.]+)', generic: '([\w.]+)' \}/.exec(install)
+  assert.ok(saved, '다른 PC 창이 안내를 바꿔 준다')
+  const pcOnlyText = { saved: saved[1], generic: saved[2] } as RemoteHandlers['pcOnlyText']
+  const said = async (over: Partial<RemoteHandlers>) => {
+    const x = handlers(over)
+    const { office } = createRemoteOffice(fakeBridge(() => 'r.pdf').bridge, x.h)
+    await office.openAttachment('11111111-2222-4333-8444-555555555555')
+    await office.artifactReveal('11111111-2222-4333-8444-555555555555')
+    return x.notices
+  }
+  assert.deepEqual(await said({ pcOnlyText }), Array(2).fill(t('workspace.remote.saved')))
+  assert.doesNotMatch(t('workspace.remote.saved') + t('remote.pcOnly.generic'), /휴대폰/)
+  assert.deepEqual(await said({}), Array(2).fill(t('mobile.pcOnly.saved')))
+})
+
 test('첨부: 파일마다 upload(base64) 한 번 → Attachment[] (PC 경로는 비움), 열기는 휴대폰에 저장', async () => {
   let n = 0
   const f = fakeBridge((m) => (m.type === 'upload' ? { id: `id-${++n}`, name: m.name, mime: m.mime, size: 3 } : 'a.png'))

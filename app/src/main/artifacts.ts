@@ -5,6 +5,7 @@ import path from 'node:path'
 import { t } from '../shared/i18n/index.ts'
 import { ARTIFACT_MAX_BYTES, ARTIFACT_SCHEME, artifactDocument, artifactUrl, withCspMeta } from '../shared/artifact.ts'
 import type { ArtifactInfo, ArtifactVersionInfo, ArtifactView } from '../shared/types'
+import { FileGoneError } from '../shared/errors'
 import { linkDialog } from './desktopText.ts'
 import { artifactVersions, findArtifactVersion, listArtifacts, readArtifactText, respondArtifact, saveArtifact, writeBrowserCopy } from './artifactStore.ts'
 
@@ -41,15 +42,16 @@ export function artifactFileFor(id: string, version?: number): { file: string; n
 
 export function artifactReveal(id: string, version?: number) {
   const found = findArtifactVersion(root(), id, version)
-  if (found) shell.showItemInFolder(found.file)
+  if (!found) throw new FileGoneError(t('artifact.missing'))
+  shell.showItemInFolder(found.file)
 }
 
 /** 기본 브라우저로: 응답 머리글을 못 붙이니 CSP meta를 넣은 사본(md는 HTML로 바꾼 것)을 임시 폴더에 만들어 연다 */
 export async function artifactOpenExternal(id: string, version?: number) {
   const found = findArtifactVersion(root(), id, version)
-  if (!found) return
+  if (!found) throw new FileGoneError(t('artifact.missing'))
   const text = readArtifactText(root(), found.file)
-  if (text === null) return
+  if (text === null) throw new FileGoneError(t('artifact.missing'))
   const copy = writeBrowserCopy(os.tmpdir(), `${id}-v${found.ref.version}.html`, withCspMeta(artifactDocument(found.ref.kind, text, found.ref.title)))
   const err = await shell.openPath(copy)
   if (err) throw new Error(err)

@@ -3,6 +3,7 @@ import { FileIcon, PaperclipIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArtifactCards } from '@/components/artifact-card'
 import { openImageViewer, ViewerListContext } from '@/components/image-viewer'
+import { previewAttachment } from '@/features/doc/docViewer'
 import { cn } from '@/lib/utils'
 import { keepNewer, useDraft, writeDraft } from '@/lib/drafts'
 import { attachmentUrl, isImageAttachment, type Attachment } from '@shared/types'
@@ -16,20 +17,29 @@ const NO_FILES: File[] = []
 /** 화면에 없는 입력칸에도 파일을 더한다 — 붙여 둔 파일·쓰던 글은 그대로 (키는 useDraftAttachments에 준 것과 같게) */
 export const addDraftFiles = (key: string, files: File[]) => writeDraft<File[]>(key, (prev) => [...prev, ...files], NO_FILES)
 
-/** 입력창에 붙일 파일 상태: 붙여넣기·끌어다 놓기·파일 선택 → 보낼 때 앱 첨부 폴더에 저장. key를 주면 다른 화면에 갔다 와도 남는다 (lib/drafts) */
-/** onTooBig: 20MB를 넘어 빠진 파일을 알려 받는다 (대화방은 '…은 20MB를 넘어 빠졌어요' 안내, 없으면 예전처럼 조용히 뺀다) */
-export function useDraftAttachments(key?: string, onTooBig?: (files: File[]) => void) {
+/**
+ * 입력창에 붙일 파일 상태: 붙여넣기·끌어다 놓기·파일 선택 → 보낼 때 앱 첨부 폴더에 저장. key를 주면 다른 화면에 갔다 와도 남는다 (lib/drafts)
+ * 20MB를 넘은 파일은 빼고 tooBig에 모은다 — 쓰는 쪽은 TooBigNote로 꼭 알린다 (조용히 빠지지 않게)
+ */
+export function useDraftAttachments(key?: string) {
   const local = useState<File[]>(NO_FILES)
   const kept = useDraft<File[]>(key ?? '', NO_FILES)
   const [files, setFiles] = key ? kept : local
+  const [tooBig, setTooBig] = useState<File[]>(NO_FILES)
+  const clearTooBig = () => setTooBig(NO_FILES)
+  // 방·직원을 옮기면 앞 자리의 안내는 내린다
+  useEffect(clearTooBig, [key])
   const add = (list: FileList | File[] | null) => {
     const all = [...(list ?? [])]
     const picked = all.filter((f) => f.size <= FILE_MAX_BYTES)
     if (picked.length) setFiles((prev) => [...prev, ...picked])
-    if (onTooBig && picked.length < all.length) onTooBig(all.filter((f) => f.size > FILE_MAX_BYTES))
+    if (picked.length < all.length) setTooBig((prev) => [...prev, ...all.filter((f) => f.size > FILE_MAX_BYTES)])
   }
   const remove = (i: number) => setFiles((prev) => prev.filter((_, idx) => idx !== i))
-  const clear = () => setFiles([])
+  const clear = () => {
+    setFiles([])
+    clearTooBig()
+  }
   /** 보내기에 실패했을 때 비웠던 파일을 되돌린다 (그새 새로 붙인 게 있으면 그대로) */
   const restore = (list: File[]) => setFiles((prev) => keepNewer(prev, list))
   /** 보낼 때 호출: 파일을 main에 넘겨 저장하고 첨부 정보를 받는다. list를 주면 그 파일만 (보낼 때 떼어 둔 것 — 그새 붙인 새 파일과 섞이지 않게) */
@@ -50,7 +60,7 @@ export function useDraftAttachments(key?: string, onTooBig?: (files: File[]) => 
       add(e.dataTransfer.files)
     },
   }
-  return { files, add, remove, clear, restore, upload, bind }
+  return { files, tooBig, clearTooBig, add, remove, clear, restore, upload, bind }
 }
 
 /** 파일을 main에 넘겨 앱 첨부 폴더에 저장하고 첨부 정보를 받는다 (붙여넣은 그림처럼 이름이 없으면 '붙여넣은 이미지.png') */
@@ -100,6 +110,22 @@ export function AttachButton({ onPick, className, children }: { onPick: (files: 
   )
 }
 
+/** 빠진 파일 안내 글: '첨부 영상.mp4 (31MB)은 20MB를 넘어 빠졌어요.' */
+export const tooBigText = (files: { name: string; size: number }[]) => files.map((f) => t('talk.attach.tooBig', { name: f.name, size: `${Math.max(1, Math.round(f.size / 1024 / 1024))}MB` })).join(' ')
+
+/** 20MB를 넘어 빠진 파일 안내 한 줄 (×로 닫기, 보내면 내려간다). draft = useDraftAttachments가 준 것 */
+export function TooBigNote({ draft }: { draft: { tooBig: File[]; clearTooBig(): void } }) {
+  if (draft.tooBig.length === 0) return null
+  return (
+    <p role="status" data-too-big className="text-wait m-0 flex items-start gap-1.5 text-xs max-md:text-sm">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{tooBigText(draft.tooBig)}</span>
+      <button type="button" onClick={draft.clearTooBig} aria-label={t('common.close')} className="shrink-0">
+        <XIcon className="size-3.5" />
+      </button>
+    </p>
+  )
+}
+
 /** 보내기 전 첨부 미리보기 */
 export function DraftAttachments({ files, onRemove }: { files: File[]; onRemove: (i: number) => void }) {
   // 주소는 effect 안에서 만들고 지운다: useMemo로 만들면 StrictMode 정리 한 번에 첫 주소가 지워져 첫 사진이 깨졌다
@@ -127,7 +153,7 @@ export function DraftAttachments({ files, onRemove }: { files: File[]; onRemove:
   )
 }
 
-/** 보낸·받은 첨부 보기: 이미지는 썸네일(누르면 크게), 파일은 누르면 기본 앱으로 연다, 아티팩트는 카드(누르면 크게 보기) */
+/** 보낸·받은 첨부 보기: 이미지는 썸네일(누르면 크게), 문서(워드·엑셀·PPT·PDF)는 누르면 앱 안 미리보기, 그 밖의 파일은 기본 앱으로 연다, 아티팩트는 카드(누르면 크게 보기) */
 const THUMB_CLASS = { sm: 'size-12', md: 'max-h-40 max-w-56', lg: 'max-h-80 max-w-full' } as const
 
 export function AttachmentView({ attachments, size = 'md' }: { attachments?: Attachment[]; size?: keyof typeof THUMB_CLASS }) {
@@ -151,7 +177,7 @@ export function AttachmentView({ attachments, size = 'md' }: { attachments?: Att
             <img src={attachmentUrl(a)} alt={a.name} className={cn('object-cover', THUMB_CLASS[size])} />
           </button>
         ) : (
-          <button key={a.id} type="button" onClick={() => window.office.openAttachment(a.id).catch(() => {})} className="bg-muted flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs">
+          <button key={a.id} type="button" onClick={() => previewAttachment(a, files) || window.office.openAttachment(a.id).catch(() => {})} className="bg-muted flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs">
             <FileIcon className="size-3.5" />
             <span className="max-w-40 truncate">{a.name}</span>
           </button>

@@ -3,7 +3,7 @@ import { ChevronDownIcon, RotateCwIcon } from 'lucide-react'
 import { COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { AttachButton, AttachmentView, DraftAttachments, pasteCodeBlock, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, AttachmentView, DraftAttachments, pasteCodeBlock, tooBigText, useDraftAttachments } from '@/components/attachments'
 import { Markdown } from '@/components/markdown'
 import { handleComposerKey, NEWLINE_HINT } from '@/lib/composerKeys'
 import { cn } from '@/lib/utils'
@@ -422,8 +422,6 @@ export function FailBand({ fail }: { fail: SendFail }) {
   return <Banner tone="wait" title={t('v2sec.band.failed')} desc={t('v2sec.band.failedDesc')} />
 }
 
-const sizeText = (n: number) => `${Math.max(1, Math.round(n / 1024 / 1024))}MB`
-
 /**
  * 비서 입력줄 (시안 R.roomInput: ＋ · 둥근 입력칸 · 보내기). 보내지 못하면 쓴 글·붙인 파일을 되돌리고 입력 위에 띠로 까닭을 보인다 — 그 사이 새로 쓴 글은 덮어쓰지 않는다.
  * ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 (빠른 대화 입력 줄과 같은 방식) — 붙인 파일은 칩으로 보이고 ×로 뺀다. 붙여넣기·끌어 놓기도 된다.
@@ -452,8 +450,7 @@ export function SecretaryComposer({
   const kept = useDraft(draftKey ?? '', '')
   const [draft, setDraft] = draftKey ? kept : local
   const [fail, setFail] = useState<SendFail | null>(null)
-  const [tooBig, setTooBig] = useState<File[]>([])
-  const files = useDraftAttachments(draftKey ? `${draftKey}:files` : undefined, setTooBig)
+  const files = useDraftAttachments(draftKey ? `${draftKey}:files` : undefined)
   // 바탕화면 비서 펼침 창(onSubmit)은 글만 보낸다
   const canAttach = !onSubmit
   const sendMode = useSecretarySendMode()
@@ -474,7 +471,6 @@ export function SecretaryComposer({
     setDraft('')
     files.clear()
     setFail(null)
-    setTooBig([])
     // 그 사이 새로 쓴 글·붙인 파일은 덮어쓰지 않는다
     const restore = (why: SendFail | null) => {
       setDraft((now) => (now.trim() ? now : text))
@@ -499,7 +495,7 @@ export function SecretaryComposer({
   return (
     <div className="flex flex-col gap-2">
       {fail && <FailBand fail={fail} />}
-      {tooBig.length > 0 && <FailBand fail={{ kind: 'custom', text: tooBig.map((f) => t('talk.attach.tooBig', { name: f.name, size: sizeText(f.size) })).join(' ') }} />}
+      {files.tooBig.length > 0 && <FailBand fail={{ kind: 'custom', text: tooBigText(files.tooBig) }} />}
       {canAttach && <DraftAttachments files={files.files} onRemove={files.remove} />}
       {/* ＋가 없으면(onSubmit) 글이 칸 왼쪽 16px에서 시작 */}
       <ComposerField className={cn(!canAttach && 'pl-4 phone:pl-4')}>

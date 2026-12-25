@@ -10,7 +10,7 @@ import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { AttachButton, uploadFiles, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, TooBigNote, uploadFiles, useDraftAttachments } from '@/components/attachments'
 import { useHeld } from '@/lib/motion'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
@@ -256,6 +256,7 @@ export function ExampleFillDialog() {
                 ))}
               </div>
             )}
+            {f.kind === 'file' && <TooBigNote draft={files} />}
             {f.kind === 'file' && !IS_REMOTE_SCREEN && files.files.length === 0 && <span className={cn(note, 'phone:hidden')}>{t('taskEx.dropHint')}</span>}
             {isErr && (
               <span id={`${id}-err`} className="text-[13px] leading-5 font-semibold text-(--err) phone:text-base">

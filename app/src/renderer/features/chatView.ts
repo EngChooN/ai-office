@@ -22,6 +22,8 @@ export interface FailedSend {
   replyTo?: number
   /** 보낼 때 '받는 업무'에 보인 값 — 다시 보낼 때도 그대로. 업무 대화방에서 보냈으면 그 대화방에 실패 상자가 남는다 */
   taskTarget?: ChatTaskTarget
+  /** 방 브라우저에서 보는 화면 함께 보내기 */
+  withScreen?: boolean
   /** 20MB를 넘어 첨부에서 빠진 파일 (실패 상자에 함께 적는다) */
   skipped?: { name: string; size: number }[]
   at: number

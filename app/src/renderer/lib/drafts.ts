@@ -127,6 +127,9 @@ export function pruneDrafts(kind: string, aliveIds: Iterable<string>) {
 /** 테스트용: 들고 있는 칸 수 */
 export const draftCount = () => Object.keys(useDrafts.getState()).length
 
+/** 쓰던 글 뒤에 새 줄로 붙인다. 이미 들어 있으면 그대로 */
+export const appendText = (prev: string, text: string): string => (!prev.trim() ? text : prev.includes(text) ? prev : `${prev.trimEnd()}\n${text}`)
+
 /** 보내기 실패 때 되돌릴 값: 그새 새로 쓴 게 있으면(빈 글·빈 목록·null이 아니면) 그대로 두고, 없으면 보냈던 값 */
 export function keepNewer<T>(now: T, sent: T): T {
   if (typeof now === 'string') return now ? now : sent

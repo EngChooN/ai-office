@@ -1,14 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type PointerEvent } from 'react'
-import { MoveUpRightIcon, PencilIcon, SquareIcon, TypeIcon, Undo2Icon, XIcon } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type FormEvent, type MouseEvent, type PointerEvent, type RefObject, type SetStateAction } from 'react'
 import { t } from '@shared/i18n'
-import { Button } from '@/components/ui/button'
-import { showToast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 import { useBackLayer } from '@/mobile/backStack'
 import { drawMarks, MARK_COLOR, ratioIn, TEXT_SIZE, type Mark, type MarkPoint, type MarkTool } from './mark'
 
-// 표시해서 보내기: 누른 순간의 중계 그림을 멈춰 놓고 그 위에 그린다. 페이지·조작 줄을 덮어 누르기·키가 페이지로 가지 않는다.
-// [첨부]를 눌렀을 때만 그림 파일을 만들고, 닫으면 아무것도 남지 않는다
+// 화면에 그리기: 그리기 도구를 고른 순간의 중계 그림을 멈춰 놓고 그 위에 그린다. 페이지를 덮어 누르기·키가 페이지로 가지 않는다.
+// 도구·되돌리기·첨부는 아래 도구 줄(PageTools)에 있다. [첨부]를 눌렀을 때만 그림 파일을 만들고, 닫으면 아무것도 남지 않는다
 
 export interface Shot {
   image: HTMLImageElement
@@ -16,25 +12,22 @@ export interface Shot {
   unit: number
 }
 
-const TOOLS = [
-  ['arrow', MoveUpRightIcon],
-  ['pen', PencilIcon],
-  ['box', SquareIcon],
-  ['text', TypeIcon],
-] as const
+interface Props {
+  shot: Shot
+  tool: MarkTool
+  marks: Mark[]
+  setMarks: Dispatch<SetStateAction<Mark[]>>
+  /** 그린 그림 — 첨부할 때 읽는다 */
+  canvasRef: RefObject<HTMLCanvasElement | null>
+  onClose: () => void
+}
 
-/** 폰은 버튼 최소 폭(48)을 풀어, 폭 320에서도 한 줄에 다 들어오게 나눠 갖는다 */
-const BUTTON = 'size-9 phone:min-h-11 phone:max-w-12 phone:min-w-0 phone:flex-1'
-
-export function MarkLayer({ shot, onClose, onAttach }: { shot: Shot; onClose: () => void; onAttach: (file: File) => void }) {
+export function MarkLayer({ shot, tool, marks, setMarks, canvasRef, onClose }: Props) {
   const { image, unit } = shot
   const { naturalWidth: width, naturalHeight: height } = image
-  const [tool, setTool] = useState<MarkTool>('arrow')
-  const [marks, setMarks] = useState<Mark[]>([])
   const [drawing, setDrawing] = useState<Mark | null>(null)
   const [textAt, setTextAt] = useState<MarkPoint | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const pointer = useRef<number | null>(null)
   /** 글을 쓰던 중에 그림을 누른 것 — 쓰던 글을 끝내기만 하고 새 칸은 열지 않는다 */
@@ -45,7 +38,7 @@ export function MarkLayer({ shot, onClose, onAttach }: { shot: Shot; onClose: ()
     const ctx = canvas.getContext('2d')!
     ctx.drawImage(image, 0, 0)
     drawMarks(ctx, drawing ? [...marks, drawing] : marks, unit, getComputedStyle(canvas).fontFamily)
-  }, [image, unit, marks, drawing])
+  }, [image, unit, marks, drawing, canvasRef])
 
   const undo = () => setMarks((m) => m.slice(0, -1))
   /** 뒤로가기·Esc: 쓰던 글부터 버리고, 없으면 표시를 닫는다 */
@@ -62,7 +55,7 @@ export function MarkLayer({ shot, onClose, onAttach }: { shot: Shot; onClose: ()
     rootRef.current?.focus()
     const handleKey = (e: KeyboardEvent) => {
       // 다른 창이나 대화 입력칸에서 누른 키는 건드리지 않는다
-      if (e.isComposing || (e.target !== document.body && !rootRef.current?.contains(e.target as Node))) return
+      if (e.isComposing || (e.target !== document.body && !rootRef.current?.closest('[data-browser-pane]')?.contains(e.target as Node))) return
       const isUndo = (e.metaKey || e.ctrlKey) && !e.shiftKey && e.code === 'KeyZ' && e.target !== inputRef.current
       if (e.key !== 'Escape' && !isUndo) return
       e.preventDefault()
@@ -117,22 +110,11 @@ export function MarkLayer({ shot, onClose, onAttach }: { shot: Shot; onClose: ()
     inputRef.current?.blur()
     rootRef.current?.focus()
   }
-  const handleAttach = () => {
-    canvasRef.current!.toBlob(
-      (blob) => {
-        if (blob) onAttach(new File([blob], `${t('browserView.mark.file')}.jpg`, { type: blob.type }))
-        else showToast({ kind: 'err', title: t('browserView.mark.failed') })
-      },
-      'image/jpeg',
-      0.92,
-    )
-  }
-
   /** 멈춘 그림의 폭: 칸 안에 다 들어오는 가장 큰 크기 */
   const shown = `min(100cqw, 100cqh * ${width / height})`
   return (
-    <div ref={rootRef} tabIndex={-1} role="group" aria-label={t('browserView.mark')} data-browser-mark className="absolute inset-0 z-20 flex flex-col outline-none">
-      <div className="min-h-0 flex-1 overflow-hidden bg-white [container-type:size]">
+    <div ref={rootRef} tabIndex={-1} role="group" aria-label={t('browserView.mark')} data-browser-mark className="absolute inset-0 z-20 outline-none">
+      <div className="size-full overflow-hidden bg-white [container-type:size]">
         <div className="relative mx-auto" style={{ width: shown, aspectRatio: `${width} / ${height}` }}>
           <canvas
             ref={canvasRef}
@@ -164,25 +146,6 @@ export function MarkLayer({ shot, onClose, onAttach }: { shot: Shot; onClose: ()
             </form>
           )}
         </div>
-      </div>
-      <div className="flex min-h-12 shrink-0 items-center gap-0.5 px-2.5 py-1.5">
-        {TOOLS.map(([id, Icon]) => {
-          const label = t(`browserView.mark.${id}`)
-          return (
-            <Button key={id} type="button" size="icon" variant={tool === id ? 'secondary' : 'ghost'} className={BUTTON} aria-pressed={tool === id} aria-label={label} title={label} onClick={() => setTool(id)}>
-              <Icon className={tool === id ? 'text-primary' : undefined} />
-            </Button>
-          )
-        })}
-        <Button type="button" size="icon" variant="ghost" className={cn(BUTTON, 'ml-auto disabled:bg-transparent')} disabled={!marks.length} aria-label={t('browserView.mark.undo')} title={t('browserView.mark.undo')} onClick={undo}>
-          <Undo2Icon />
-        </Button>
-        <Button type="button" size="icon" variant="ghost" className={BUTTON} aria-label={t('browserView.mark.close')} title={t('browserView.mark.close')} onClick={onClose}>
-          <XIcon />
-        </Button>
-        <Button type="button" size="sm" className="ml-1.5" onClick={handleAttach}>
-          {t('browserView.mark.attach')}
-        </Button>
       </div>
     </div>
   )

@@ -17,6 +17,7 @@ import { openWays } from './waysStore'
 import { PRACTICE_MINUTES as MINUTES } from '@/lib/waysIntro'
 import { Banner, FailBox, hhmm, StatusBadge } from './today/parts'
 import { t, type TKey } from '@shared/i18n'
+import { ipcErrorText } from '@shared/ipcError'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { ErrorDetail } from './ErrorDetail'
@@ -436,7 +437,7 @@ function LoginStep({
     try {
       setCodexError(await window.office.openCodexLogin())
     } catch (e) {
-      setCodexError(e instanceof Error ? e.message : String(e))
+      setCodexError(ipcErrorText(e, String(e)))
     } finally {
       setIsCodexWaiting(false)
       void providers.check()

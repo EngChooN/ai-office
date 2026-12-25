@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useOffice, useWorkMode, type View } from '@/store'
-import { MOD_KEY, osText } from '@/lib/platform'
+import { modKey, osText } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
 import { menuTitle, navTourTarget } from './nav'
@@ -100,7 +100,7 @@ export const moreTourCount = (isWorkMode: boolean) => tourSteps(isWorkMode).leng
 /** ? 도움말 '지금 화면' 설명 — 그 화면의 둘러보기 설명을 그대로 쓴다 (없으면 null) */
 export function screenHelp(view: View): string | null {
   const step = [...CORE_STEPS, ...MORE_STEPS].find((s) => s.menu === view || s.view === view)
-  return step ? t(step.body, { modKey: MOD_KEY, trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) }) : null
+  return step ? t(step.body, { modKey: modKey(), trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) }) : null
 }
 const PAD = 6
 /** 높이를 재기 전 첫 자리 계산에 쓰는 설명 상자 높이 */
@@ -247,7 +247,7 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
         <b className="text-base leading-6">
           <IconText text={step.icon} size={18} /> {stepTitle}
         </b>
-        <p className="phone:text-base text-[13px] leading-5">{t(step.body, { modKey: MOD_KEY, trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) })}</p>
+        <p className="phone:text-base text-[13px] leading-5">{t(step.body, { modKey: modKey(), trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) })}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" onClick={stop}>
             {t('coachTour.stop')}

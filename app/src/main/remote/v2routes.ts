@@ -8,6 +8,7 @@ import type { OfficeMethod } from '../../shared/officeApiShape'
 import { isInvalidArgs } from '../../shared/errors.ts'
 import { ARTIFACT_MAX_BYTES } from '../../shared/artifact.ts'
 import type { Attachment } from '../../shared/types'
+import { realPathInside } from '../docPreview.ts'
 import { bearerToken, hashToken, type AuthGuard } from './auth.ts'
 import { acceptHello, CAPABILITIES_HEADER, CLAIM_TOKEN_METHOD, helloRequestsView, HELLO_METHOD, NO_CAPABILITIES, parseCapabilities, shapeFor } from './capabilities.ts'
 import type { EventHub } from './events.ts'
@@ -40,12 +41,14 @@ export interface V2Office {
   restrict?(method: OfficeMethod, args: unknown[]): unknown[]
   /** 첨부 저장소에서 id로 찾기 (PC 화면이 올린 것과 같은 곳) */
   attachment: AttachmentLookup
+  /** 첨부 저장소 폴더 — 받기는 실제 위치가 이 안인 파일만 내준다 */
+  attachmentsRoot(): string
   /** 첨부 저장소에 새 파일 넣기 (이름·mime은 PC 화면과 같은 규칙으로 고친다) */
   saveUpload(name: string, mime: string, data: Buffer): Attachment
   /** 결과물 저장소에서 id·버전(생략=최신)의 파일 찾기 — 저장소 밖·링크·5MB 초과는 null. 없으면 이 경로는 404 */
   artifactFile?(id: string, version?: number): { file: string; name: string; size: number } | null
-  /** 직원 브라우저 보기·조작 (browserLive/phoneRelay.ts). phoneId는 열쇠로 정한 이 휴대폰의 이름. 없으면 이 경로는 404 */
-  browser?(phoneId: string, method: string, args: unknown[]): unknown
+  /** 브라우저 보기·조작 (browserLive/phoneRelay.ts). deviceId는 열쇠로 정한 이 기기의 이름, isPeer면 다른 PC라 방 브라우저만. 없으면 이 경로는 404 */
+  browser?(deviceId: string, method: string, args: unknown[], isPeer: boolean): unknown
 }
 
 /** hello 답에 넣는 전용 모드 필드 (lan은 모를 때 생략) */
@@ -181,10 +184,14 @@ export class V2Routes {
     if (!UUID.test(id)) return reply(v2Fail('invalid_request'))
     const found = this.ctx.office.attachment(id)
     if (!found?.path) return reply(v2Fail('file_not_found'))
+    // 저장소 밖을 가리키는 링크는 거부한다 — 윈도우에는 O_NOFOLLOW가 없어 streamFile만으로는 못 막는다
+    const real = realPathInside(found.path, [this.ctx.office.attachmentsRoot()])
+    if (!real) return reply(v2Fail('file_not_found'))
     const isInline = INLINE_MIME.test(found.mime)
-    this.streamFile(found.path, {
+    this.streamFile(real, {
       'Content-Type': isInline || /^(text\/(markdown|csv)|application\/json)$/.test(found.mime) ? found.mime : 'application/octet-stream',
-      'Content-Disposition': isInline ? 'inline' : `attachment; filename*=UTF-8''${encodeURIComponent(found.name)}`,
+      // 화면에 바로 그리는 종류도 이름은 싣는다 — 받는 쪽(다른 PC·휴대폰)이 이 이름으로 저장한다
+      'Content-Disposition': `${isInline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(found.name)}`,
       'Cache-Control': CACHE_LONG,
     }, res, reply, access)
   }
@@ -296,10 +303,12 @@ export class V2Routes {
     const { method, args = [] } = body ?? {}
     if (typeof method !== 'string' || !Array.isArray(args)) return v2Fail('invalid_request')
     const tokenHash = tokenHashOf(req.authorization)
+    const peer = this.ctx.guard.peerSlotOf(tokenHash)
+    if (peer && !peer.view) return v2Fail('scope_denied', { method })
     const key = method === 'input' && req.idempotencyKey ? `${tokenHash}:${req.idempotencyKey.slice(0, 100)}` : null
     if (key && this.browserKeys.begin(key, '', this.ctx.now()) !== 'new') return v2Fail('duplicate_call', { method })
     try {
-      const result = await this.ctx.office.browser!(tokenHash.slice(0, 12), method, args)
+      const result = await this.ctx.office.browser!(tokenHash.slice(0, 12), method, args, Boolean(peer))
       // 새 그림을 기다리는 사이 이 휴대폰을 끊었으면 주지 않는다
       if (!this.ctx.guard.isValidHash(tokenHash)) return fail('token_revoked')
       return { status: 200, headers: {}, body: { protocolVersion: V2_PROTOCOL_VERSION, serverTime: this.ctx.now(), ok: true, result: result ?? null }, isQuiet: true }

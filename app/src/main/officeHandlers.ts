@@ -268,9 +268,10 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     releasePlanHold: () => office.releasePlanHold(),
     releasePlanHoldItem: (itemId: string) => office.releasePlanHoldItem(itemId),
     chatHistory: () => office.chatHistory(),
-    sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number, taskTarget?: Parameters<Office['sendChat']>[6]) => {
+    sendChat: async (text: string, attachments?: Parameters<Office['sendChat']>[1], room?: string, mode?: string, replyTo?: number, taskTarget?: Parameters<Office['sendChat']>[6], withScreen?: boolean) => {
       await needMcp()
-      return office.sendChat(text, attachments ?? [], room ?? undefined, mode === 'wait' || mode === 'now' ? mode : undefined, typeof replyTo === 'number' ? replyTo : undefined, undefined, taskTarget && typeof taskTarget === 'object' ? taskTarget : undefined)
+      const screen = withScreen === true ? await office.readRoomScreen(room) : undefined
+      return office.sendChat(text, attachments ?? [], room ?? undefined, mode === 'wait' || mode === 'now' ? mode : undefined, typeof replyTo === 'number' ? replyTo : undefined, undefined, taskTarget && typeof taskTarget === 'object' ? taskTarget : undefined, screen)
     },
     previewChatTarget: (text: string, room: string | null, opts?: { replyTo?: number }) => office.previewChatTarget(String(text ?? ''), room ?? null, opts),
     taskThread: (taskId: string, opts?: { beforeId?: number; limit?: number }) => office.taskThread(String(taskId ?? ''), opts),

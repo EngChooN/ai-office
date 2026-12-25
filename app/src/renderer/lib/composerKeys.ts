@@ -1,13 +1,13 @@
 import type { KeyboardEvent } from 'react'
 import { IS_TOUCH } from '@/shell'
-import { IS_WINDOWS } from './platform'
+import { isWindows } from './platform'
 import { t } from '@shared/i18n'
 
 /** 문자열 안에 넣을 때(템플릿) 그때그때 현재 언어로 읽히게 한다 — 모듈이 한 번만 평가돼도 언어 변경이 반영된다 */
 const lazy = (get: () => string) => ({ toString: get })
 
 /** 입력창 줄바꿈 안내 문구 (휴대폰 앱: 화면 키보드에는 Shift·⌘가 없어 Enter가 줄바꿈, 보내기는 버튼) */
-export const NEWLINE_HINT = lazy(() => t(IS_TOUCH ? 'composer.newlineTouch' : IS_WINDOWS ? 'composer.newlineWin' : 'composer.newlineMac'))
+export const NEWLINE_HINT = lazy(() => t(IS_TOUCH ? 'composer.newlineTouch' : isWindows() ? 'composer.newlineWin' : 'composer.newlineMac'))
 /** 단축키 안내 앞부분 (휴대폰 앱은 Enter 보내기·Esc가 없어 비운다) */
 export const SEND_HINT = lazy(() => (IS_TOUCH ? '' : t('composer.send')))
 export const STOP_HINT = lazy(() => (IS_TOUCH ? '' : t('composer.stop')))
@@ -22,7 +22,7 @@ export function handleComposerKey(e: KeyboardEvent<HTMLTextAreaElement>, send: (
   if (IS_TOUCH) return
   if (e.shiftKey) return
   e.preventDefault()
-  const isNewline = IS_WINDOWS ? e.ctrlKey : e.metaKey
+  const isNewline = isWindows() ? e.ctrlKey : e.metaKey
   if (!isNewline) return send()
   const el = e.currentTarget
   const { selectionStart: start, selectionEnd: end, value } = el

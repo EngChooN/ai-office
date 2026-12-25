@@ -3,7 +3,7 @@ import { CircleMinusIcon, SearchIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
-import { MOD_KEY } from '@/lib/platform'
+import { modKey } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { IS_TOUCH } from '@/shell'
@@ -151,7 +151,7 @@ export function QuickSecretary() {
             placeholder={t('v2sec.quick.ph')}
             className={cn('placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none phone:text-base', sendMode.isBusy && 'portrait:h-11 portrait:basis-[calc(100%-1.5rem)]')}
           />
-          {sendMode.isBusy ? <SecretarySendMode mode={sendMode.mode} onPick={sendMode.setMode} className="-mr-2 ml-auto" /> : !IS_TOUCH && <Kbd>{MOD_KEY}K</Kbd>}
+          {sendMode.isBusy ? <SecretarySendMode mode={sendMode.mode} onPick={sendMode.setMode} className="-mr-2 ml-auto" /> : !IS_TOUCH && <Kbd>{modKey()}K</Kbd>}
         </label>
         {fail && <FailBand fail={fail} />}
         <div ref={scrollRef} onScroll={checkMore} data-secretary-scroll className="tight:flex-none relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1">

@@ -1,4 +1,4 @@
-// 직원 질문(AskUserQuestion)에 답을 고르고 묶는 규칙 — 앱(QuestionBox)과 바탕화면 비서 펼침 창이 함께 쓴다
+// 직원 질문(AskUserQuestion)에 답을 고르고 묶는 규칙 — 앱(QuestionBox·QuestionCard)과 바탕화면 비서 펼침 창이 함께 쓴다
 // 테스트: scripts/deskPet.test.mts
 
 import type { StaffQuestion } from './types'
@@ -34,3 +34,31 @@ export function isCompleteAnswer(questions: StaffQuestion[], answers: unknown): 
     return typeof v === 'string' && v.trim() !== ''
   })
 }
+
+/** 누르는 즉시 답이 되는 질문인지: 질문 1개 · 하나만 고르기 · 선택지 2~4개 (대화 카드·폰 섬이 함께 쓴다) */
+export const isInstantQuestion = (questions: StaffQuestion[] | undefined): boolean =>
+  questions?.length === 1 && !questions[0].multiSelect && questions[0].options.length >= 2 && questions[0].options.length <= 4
+
+/** 질문 앞 설명 글을 찾을 때 거슬러 올라가는 줄 수 */
+const LEAD_LOOKBACK = 20
+
+/**
+ * 질문 바로 앞에 그 직원이 쓴 설명 글과 그 사이에 낀 줄 수. items[end - 1]부터 거슬러 올라간다.
+ * textOf: 글자 = 설명 글, null = 지나친다(다른 사람 글·도구 기록), false = 거기서 그만둔다(대표가 새로 시킨 말)
+ */
+export function questionLead<T>(items: readonly T[], end: number, textOf: (item: T) => string | null | false): { item: T; text: string; gap: number } | null {
+  for (let i = end - 1; i >= 0 && end - i <= LEAD_LOOKBACK; i--) {
+    const text = textOf(items[i])
+    if (text === false) return null
+    if (text?.trim()) return { item: items[i], text: text.trim(), gap: end - 1 - i }
+  }
+  return null
+}
+
+/** ⌘↵(윈도우 Ctrl+↵)를 받을 카드: 기다리는 것 중 가장 최근 질문 하나 */
+export const shortcutTarget = (cards: readonly { id: string; createdAt: number }[]): string | null =>
+  cards.reduce<{ id: string; createdAt: number } | null>((top, c) => (!top || c.createdAt > top.createdAt ? c : top), null)?.id ?? null
+
+/** 추천 답 단축키인지 — 한글 조합 중·꾹 누름·다른 조합키는 아니다 */
+export const isAnswerKey = (e: { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; repeat: boolean; isComposing: boolean }, isWin: boolean): boolean =>
+  e.key === 'Enter' && !e.isComposing && !e.repeat && !e.shiftKey && !e.altKey && (isWin ? e.ctrlKey && !e.metaKey : e.metaKey && !e.ctrlKey)

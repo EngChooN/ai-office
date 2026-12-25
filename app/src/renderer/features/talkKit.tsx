@@ -8,7 +8,7 @@ import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { EXIT_MS, useBump, useExit } from '@/lib/motion'
 import { IS_TOUCH } from '@/shell'
-import { IS_WINDOWS } from '@/lib/platform'
+import { isWindows } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
 import { useBackButton, useBackLayer } from '@/mobile/backStack'
 import { t } from '@shared/i18n'
@@ -133,7 +133,7 @@ export function FailBox({ title, children, actions, className }: { title: string
 }
 
 /** 키 안내 글 (시안 .chat-keys): PC는 Enter 보내기·줄바꿈 키, 휴대폰은 '줄바꿈은 Enter, 보내기는 버튼' */
-export const keyHintText = () => t(IS_TOUCH ? 'talk.keys.touch' : IS_WINDOWS ? 'talk.keys.win' : 'talk.keys.mac')
+export const keyHintText = () => t(IS_TOUCH ? 'talk.keys.touch' : isWindows() ? 'talk.keys.win' : 'talk.keys.mac')
 
 /**
  * 입력칸 키 안내: 입력 아래 줄을 따로 두지 않고(입력부 높이 = 시안 R.roomInput) 자리표시 뒤에 줄바꿈 키를 붙인다 — 비서 입력칸과 같은 방식.

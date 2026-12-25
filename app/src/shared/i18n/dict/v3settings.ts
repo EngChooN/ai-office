@@ -151,7 +151,7 @@ export default {
   'v3set.outside.notify': { ko: '다른 프로그램의 AI 소식 받기', en: 'Get updates from AI in other programs', ja: '別のプログラムのAIの知らせを受け取る', zh: '接收其他程序中 AI 的动态' },
   'v3set.outside.notifyDesc': { ko: '다른 프로그램의 AI가 결재를 기다리거나 일하면 사무실에서 바로 알 수 있어요', en: 'See right away in the office when AI in another program is working or waiting for approval', ja: '別のプログラムのAIが承認を待ったり仕事をしたりすると、オフィスですぐに分かります', zh: '其他程序中的 AI 在工作或等待批准时，可以在办公室立即知道' },
   'v3set.outside.ask': { ko: '질문을 사무실에서 받기', en: 'Answer their questions in the office', ja: '質問をオフィスで受け取る', zh: '在办公室接收提问' },
-  'v3set.outside.askDesc': { ko: '다른 프로그램의 AI가 묻는 것을 결재함으로 모아 여기서 답해요', en: 'Questions from AI in other programs go to your inbox so you can answer here', ja: '別のプログラムのAIからの質問を承認箱に集めて、ここで答えます', zh: '把其他程序中 AI 的提问收集到审批箱，在这里回答' },
+  'v3set.outside.askDesc': { ko: '다른 프로그램의 AI가 묻는 것을 결재함으로 모아 여기서 답해요', en: 'Questions from AI in other programs go to your inbox so you can answer here', ja: '別のプログラムのAIからの質問を決裁箱に集めて、ここで答えます', zh: '把其他程序中 AI 的提问收集到审批箱，在这里回答' },
 
   // ── 업데이트 화면 ──
   'v3upd.checking': { ko: '새 버전을 확인하는 중…', en: 'Checking for a new version…', ja: '新しいバージョンを確認しています…', zh: '正在检查新版本…' },
@@ -316,7 +316,7 @@ export default {
   'v3set.e.guide.desc': { ko: '둘러보기·연습·힌트', en: 'Tour, practice and hints', ja: 'ツアー・練習・ヒント', zh: '导览、练习和提示' },
   'v3set.e.feedback.label': { ko: '피드백 보내기 · 후원하기', en: 'Send feedback · Donate', ja: 'フィードバック・寄付', zh: '发送反馈 · 赞助' },
   'v3set.e.notify.desc': { ko: '그 AI가 일하거나 결재를 기다리면 알려 줘요', en: 'Tells you when that AI works or waits for approval', ja: 'そのAIが作業中や承認待ちになると知らせます', zh: '那个 AI 工作或等待审批时通知你' },
-  'v3set.e.ask.desc': { ko: '그 AI가 묻는 것을 결재함으로 모아 답해요', en: 'Collects its questions in the inbox to answer here', ja: 'そのAIの質問を承認箱に集めて答えます', zh: '把它的提问汇总到审批箱里回答' },
+  'v3set.e.ask.desc': { ko: '그 AI가 묻는 것을 결재함으로 모아 답해요', en: 'Collects its questions in the inbox to answer here', ja: 'そのAIの質問を決裁箱に集めて答えます', zh: '把它的提问汇总到审批箱里回答' },
   'v3set.e.outsideNote': { ko: '앱 밖에서 일하는 직원 — 이 PC의 다른 프로그램(창)에서 일하는 AI예요. 다른 PC와는 상관없어요.', en: 'Staff working outside the app — AI working in other programs (windows) on this PC. Not related to other PCs.', ja: 'アプリの外で働くスタッフ — このPCの別のプログラム（ウィンドウ）で働くAIです。別のPCとは関係ありません。', zh: '在应用外工作的员工 — 在这台电脑其他程序（窗口）里工作的 AI，与其他电脑无关。' },
   'v3set.e.levelPreview.label': { ko: '레벨 미리보기', en: 'Level preview', ja: 'レベルのプレビュー', zh: '等级预览' },
   'v3set.e.ixPreview.label': { ko: '직원 상호작용 미리보기', en: 'Staff interaction preview', ja: 'スタッフのやりとりプレビュー', zh: '员工互动预览' },

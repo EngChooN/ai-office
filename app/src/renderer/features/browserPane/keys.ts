@@ -1,4 +1,10 @@
-import { macCommands, type BrowserInput } from '../../../shared/browserView.ts'
+import { macCommands, type BrowserInput, type ZoomStep } from '../../../shared/browserView.ts'
+
+export const isMac = () => window.office?.platform === 'darwin'
+
+const ZOOM_KEYS: Record<string, ZoomStep> = { '+': 'in', '=': 'in', '-': 'out', _: 'out', '0': 'reset' }
+/** 화면 배율 단축키 (맥 ⌘, 윈도우 Ctrl) — 아니면 null */
+export const zoomKey = (e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>, isMac: boolean): ZoomStep | null => ((isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey) && !e.altKey ? (ZOOM_KEYS[e.key] ?? null) : null)
 
 /** CDP 조합키 값 */
 export const modifiersOf = (e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.metaKey ? 4 : 0) | (e.shiftKey ? 8 : 0)

@@ -822,7 +822,8 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
 .glass-primary:hover { background: var(--glass-primary-bg-hover); }
 
 /* ===== 머리 막대 흐림 (PC 페이지 머리·폰 위 막대 공통) =====
-   막대는 바탕에 바로. 스크롤하면 밑으로 지나가는 내용이 흐리게 비치고, 아래로 서서히 사라진다.
+   막대는 바탕에 바로. 스크롤하면 밑으로 지나가는 내용이 흐리게 비치고, 막대 밖 끝 12px에서만 사라진다 —
+   65%부터 투명하면 설명 줄·탭 줄 자리는 흐려지지 않아 지나가는 글자와 겹쳐 읽혔다.
    흰 바탕 대화 화면(.head-white)만 흰 머리 + 아래 흰 페이드 */
 .head-blur { isolation: isolate; }
 .head-blur::before {
@@ -834,11 +835,9 @@ html:not([data-mode='dark']) .glass-primary { box-shadow: inset 0 0 0 1px rgba(2
   background: var(--head-blur-bg);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(#000 65%, transparent);
-  mask-image: linear-gradient(#000 65%, transparent);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
 }
-/* 폰 위 막대: 섬 자리(맨 위)부터 묶음 탭 줄까지 흐림이 먹게, 끝 12px만 사라진다 (12-10 5번 — 65%부터 투명해 탭 줄 부근이 안 흐렸다) */
-.phone-head.head-blur::before { -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent); mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
 .head-blur.head-white { background: var(--surface); }
 .head-blur.head-white::before { display: none; }
 .head-blur.head-white::after {
@@ -928,8 +927,8 @@ body:where(:root[data-solid] *) { background: var(--page); }
   background: var(--head-blur-bg);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(#000 65%, transparent);
-  mask-image: linear-gradient(#000 65%, transparent);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
 }
 
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
@@ -1073,8 +1072,12 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-timer { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); overflow: hidden; }
 .isl-timer::after, .isl-bar::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; animation: isl-shrink var(--t, 4s) linear forwards; }
 @keyframes isl-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.isl-line.isl-ph { width: 100%; height: 52px; border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
-.isl-ph .isl-tt { font-size: 15px; line-height: 52px; }
+/* 폰 한 줄 알림의 높이 — 섬 아래로 비키는 막대(browserPane/PhoneBars)도 이 값을 쓴다 */
+:root { --isl-line-ph: 52px; }
+.isl-line.isl-ph { width: 100%; height: var(--isl-line-ph); border-radius: 26px; padding: 0 4px 0 12px; gap: 10px; }
+.isl-ph .isl-tt { font-size: 15px; line-height: var(--isl-line-ph); }
+/* 가로 폰에서 브라우저의 [다 했어요]가 떠 있으면 오른쪽 반만 쓴다 — 페이지 높이를 줄이지 않게 */
+[data-layout='phone'][data-short]:has([data-browser-secret='mine']) .isl-line.isl-ph { width: calc(50% - 2px); margin-left: auto; }
 .isl-ph .isl-lk { height: 44px; min-width: 44px; border-radius: 22px; font-size: 15px; }
 .isl-ph .isl-xb { width: 44px; height: 44px; }
 /* 펼친 카드 */

@@ -12,6 +12,12 @@ export default {
     ja: 'フォルダとファイルはその PC で直接選んでください',
     zh: '请在那台电脑上直接选择文件夹和文件',
   },
+  'workspace.remote.saved': {
+    ko: '지금 쓰는 PC의 다운로드 폴더에 저장했어요',
+    en: 'Saved to the Downloads folder on the PC you’re using now',
+    ja: '今お使いの PC のダウンロードフォルダに保存しました',
+    zh: '已保存到您当前使用的电脑的下载文件夹',
+  },
 
   // ── 원격 화면 안내 (휴대폰·다른 PC 공통): 이유 + 대신 할 일 한 줄 ──
   'remote.pcOnly.generic': {

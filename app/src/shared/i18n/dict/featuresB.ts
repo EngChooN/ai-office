@@ -705,7 +705,7 @@ export default {
   // 설정 (SettingsPage.tsx)
   'settingsPage.uiMode.title': { ko: '화면 모드', en: 'Appearance', ja: '表示モード', zh: '显示模式' },
   'settingsPage.uiMode.desc': { ko: '앱 화면을 밝게 또는 어둡게 봐요. 사무실 그림은 바뀌지 않아요.', en: 'Show the app light or dark. The office scene stays the same.', ja: 'アプリ画面を明るく、または暗く表示します。オフィスの絵は変わりません。', zh: '以浅色或深色显示应用界面。办公室画面不会改变。' },
-  'settingsPage.uiMode.system': { ko: '기기 설정 따르기', en: 'Match device', ja: '端末の設定に合わせる', zh: '跟随设备' },
+  'settingsPage.uiMode.system': { ko: '기기 설정 따르기', en: 'Match device', ja: '端末に合わせる', zh: '跟随设备' },
   'settingsPage.uiMode.light': { ko: '라이트', en: 'Light', ja: 'ライト', zh: '浅色' },
   'settingsPage.uiMode.dark': { ko: '다크', en: 'Dark', ja: 'ダーク', zh: '深色' },
   'settingsPage.uiMode.sharedWithPc': { ko: '화면 모드는 연결된 PC와 같이 바뀌어요.', en: 'Display mode changes on the connected PC too.', ja: '画面モードは接続中のPCでも一緒に変わります。', zh: '显示模式会与已连接的电脑一起更改。' },
@@ -1246,6 +1246,10 @@ export default {
   'question.answer': { ko: '답하기', en: 'Answer', ja: '回答する', zh: '回答' },
   'question.answerExternal': { ko: '원래 창에서 답하기', en: 'Answer in the original window', ja: '元のウィンドウで回答する', zh: '在原窗口回答' },
   'question.skip': { ko: '넘기기 (알아서 판단)', en: 'Skip (let them decide)', ja: 'スキップ（判断を任せる）', zh: '跳过（让其自行判断）' },
+  // 대화 안 질문 카드 (QuestionCard)
+  'question.recommended': { ko: '추천', en: 'Recommended', ja: 'おすすめ', zh: '推荐' },
+  'question.customShort': { ko: '직접 적어 답하기', en: 'Write your own answer', ja: '自分で書いて回答', zh: '自己写回答' },
+  'question.gone': { ko: '이미 끝난 질문이에요. 다른 곳에서 먼저 답했을 수 있어요.', en: 'This question is already closed. It may have been answered somewhere else.', ja: 'この質問はすでに終わっています。別の画面で先に回答した可能性があります。', zh: '该问题已结束，可能已在其他地方回答。' },
   // 참고 문서 (RefDocsEditor)
   'refDocs.title': { ko: '참고 문서', en: 'Reference docs', ja: '参考資料', zh: '参考文档' },
   'refDocs.emptyValue': { ko: '(빈 값)', en: '(empty)', ja: '（空欄）', zh: '（空值）' },

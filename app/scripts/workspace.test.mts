@@ -452,6 +452,8 @@ test('parseRemotePost: 모양이 틀리면 버린다', () => {
   assert.equal(parseRemotePost(JSON.stringify({ type: 'call', id: 'a', method: 'x', args: 'no' })), null)
   assert.equal(parseRemotePost(JSON.stringify({ type: 'call', id: 'a'.repeat(65), method: 'x', args: [] })), null)
   assert.equal(parseRemotePost(JSON.stringify({ type: 'wipe', id: 'a' })), null)
+  assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'browser', id: 'b', method: 'watch', args: ['room:'] })), { type: 'browser', id: 'b', method: 'watch', args: ['room:'] })
+  assert.equal(parseRemotePost(JSON.stringify({ type: 'browser', id: 'b', method: 'watch' })), null)
   assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'ready', features: ['iso-office', 3] })), { type: 'ready', features: ['iso-office'] })
   assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'download', id: 'd', fileId: 'f', name: 'n' })), { type: 'download', id: 'd', fileId: 'f', name: 'n' })
   assert.deepEqual(parseRemotePost(JSON.stringify({ type: 'download', id: 'd', fileId: 'f', name: '', kind: 'artifact', version: 3 })), { type: 'download', id: 'd', fileId: 'f', name: '', kind: 'artifact', version: 3 })
@@ -524,6 +526,8 @@ test('원격 창 진입은 mobile/install.ts를 쓰지 않는다 (휴대폰 회�
   assert.match(read('remote.html'), /src="\/src\/renderer\/remote\/main\.tsx"/)
   // 첨부 그림(office-file://)이 보안 규칙(CSP)에 막혀 깨지던 문제 방지
   assert.match(read('remote.html'), /img-src [^;]*office-file:/)
+  // PDF 미리보기는 첨부 내용을 읽어 그린다
+  assert.match(read('remote.html'), /connect-src [^;]*office-file:/)
   assert.match(read('forge.config.mts'), /name: 'remote_window', config: 'vite\.remote\.config\.mts'/)
   assert.match(read('forge.config.mts'), /entry: 'src\/remotePreload\.ts'/)
 })

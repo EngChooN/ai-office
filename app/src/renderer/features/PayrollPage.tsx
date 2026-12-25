@@ -15,6 +15,7 @@ import { fmtDate, fmtNumber, t, type TKey } from '@shared/i18n'
 import { EmptyCard, Face, LoadingNote, Pane, SectionHead, SkRows } from './today/parts'
 import { StatCard, StatSkeleton } from './report/parts'
 import { formatCost } from './status'
+import { NoticeList } from './payroll/NoticeList'
 import { PlanUsageCard, planEaseText, planHeadline, usePlanRefresh } from './PlanUsageCard'
 import { PLAN_EASE_SAVE_PERCENT } from '@shared/planEase'
 import { TokenSaverTop3 } from './TokenSaverTop3'
@@ -192,6 +193,7 @@ export function PayrollPage() {
 
           <div className="flex min-w-0 flex-col gap-4">
             <PlanUsageCard />
+            <NoticeList />
             <TokenSaverTop3 />
           </div>
         </div>

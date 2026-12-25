@@ -5,6 +5,7 @@ export default {
   'doc.kind.docx': { ko: '워드', en: 'Word', ja: 'Word', zh: 'Word' },
   'doc.kind.xlsx': { ko: '엑셀', en: 'Excel', ja: 'Excel', zh: 'Excel' },
   'doc.kind.pptx': { ko: 'PPT', en: 'PowerPoint', ja: 'PowerPoint', zh: 'PowerPoint' },
+  'doc.kind.pdf': { ko: 'PDF', en: 'PDF', ja: 'PDF', zh: 'PDF' },
   'doc.fail.notFound': {
     ko: '파일을 찾을 수 없어요. 직원에게 다시 만들어 달라고 할까요?',
     en: 'We can’t find the file. Want to ask the employee to make it again?',

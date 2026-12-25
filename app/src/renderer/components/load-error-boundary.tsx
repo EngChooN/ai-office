@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { isLoadFailure } from '@/lib/loadFailure'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
@@ -14,12 +15,12 @@ type Props = {
   onClose?: () => void
 }
 
-/** 늦게 불러오는 화면을 받지 못했을 때 앱 전체가 하얘지지 않게 그 자리만 "다시 시도" 안내로 바꾼다 */
-export class LoadErrorBoundary extends Component<Props, { hasError: boolean; hasRetried: boolean }> {
-  state = { hasError: false, hasRetried: false }
+/** 늦게 불러오는 화면을 받지 못했거나 그 화면을 그리다 오류가 났을 때 앱 전체가 하얘지지 않게 그 자리만 "다시 시도" 안내로 바꾼다 */
+export class LoadErrorBoundary extends Component<Props, { hasError: boolean; isLoad: boolean; hasRetried: boolean }> {
+  state = { hasError: false, isLoad: false, hasRetried: false }
 
-  static getDerivedStateFromError() {
-    return { hasError: true }
+  static getDerivedStateFromError(e: unknown) {
+    return { hasError: true, isLoad: isLoadFailure(e) }
   }
 
   // 크로미움은 한 번 실패한 import 주소를 기억해 로더를 새로 만들어도 또 실패할 수 있다 — 다시 시도해도 안 되면 창을 새로 불러온다
@@ -34,7 +35,7 @@ export class LoadErrorBoundary extends Component<Props, { hasError: boolean; has
     if (!this.state.hasError) return this.props.children()
     return (
       <div className={cn('flex h-full flex-col items-center justify-center gap-3 p-6 text-sm', this.props.className)}>
-        <p className="text-muted-foreground">{t('artifact.error')}</p>
+        <p className="text-muted-foreground">{t(this.state.isLoad ? 'artifact.error' : 'loadError.render')}</p>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={this.retry}>
             {t('onboarding.firstTask.retry')}

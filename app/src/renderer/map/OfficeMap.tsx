@@ -12,7 +12,7 @@ import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
-import { MOD_KEY } from '@/lib/platform'
+import { modKey } from '@/lib/platform'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, viewLevelOf } from '@/store'
 import { LEVEL_TABLE, MAX_LEVEL, officeOf, roofFloorOf, staffFloor } from '@shared/officeLevel'
@@ -487,7 +487,7 @@ function MapFoot({ className }: { className?: string }) {
   const item = 'inline-flex items-center gap-1'
   return (
     <div className={cn('text-muted-foreground phone:text-base phone:leading-6 flex flex-col gap-1 text-xs leading-[18px]', className)}>
-      <p className="m-0 @max-[639px]/page:hidden">{IS_TOUCH ? t('v3office.gest.touch') : t('v3office.gest.desktop', { mod: MOD_KEY })}</p>
+      <p className="m-0 @max-[639px]/page:hidden">{IS_TOUCH ? t('v3office.gest.touch') : t('v3office.gest.desktop', { mod: modKey() })}</p>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {c.err > 0 && (
           <span className={cn(item, 'text-(--err)')}>

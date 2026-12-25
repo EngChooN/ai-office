@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronLeftIcon, ClipboardPlusIcon, FilterIcon, PlayIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendIcon, SparklesIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { COMPOSER_PLUS, COMPOSER_TEXT, ComposerField, ComposerPlusMark, ComposerSend } from '@/components/composer-field'
 import { Button } from '@/components/ui/button'
@@ -7,7 +7,7 @@ import { useFloatingFoot } from '@/components/floating-foot'
 import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
-import { AttachButton, DraftAttachments, useDraftAttachments } from '@/components/attachments'
+import { AttachButton, DraftAttachments, TooBigNote, useDraftAttachments } from '@/components/attachments'
 import { MentionTextarea } from '@/components/mention-text'
 import { cn } from '@/lib/utils'
 import { useDraft } from '@/lib/drafts'
@@ -23,6 +23,7 @@ import { friendlyError } from '@shared/ipcError'
 import { roomKey } from '@shared/chatUnread'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { MessageList } from './ChatPage'
+import { focusInputEnd, useChatDraftFill } from './useChatDraftFill'
 import { usePendingSends } from './usePendingSends'
 import { engineName, openQuickStart, quickStateOf, quickTitleOf, startQuick, usageLevel, useQuickChats, type QuickState } from './QuickChat'
 import { ErrorDetail } from './ErrorDetail'
@@ -341,6 +342,7 @@ function StartPanel() {
           </>
         )}
         {files.files.length > 0 && <DraftAttachments files={files.files} onRemove={files.remove} />}
+        <TooBigNote draft={files} />
         <div className="bg-fill flex min-h-12 items-end gap-2 rounded-[24px] p-1">
           {/* ＋ 파일 붙이기 (대화 안 입력 줄의 ＋와 같다) */}
           <AttachButton onPick={files.add} className="text-primary hover:bg-fill-hover inline-flex size-10 shrink-0 items-center justify-center rounded-full">
@@ -622,6 +624,12 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
   const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')
   const files = useDraftAttachments(`chat:${room}:files`)
   const addFailed = useChatView((st) => st.addFailed)
+  const inputId = useId()
+  // 이 방 말풍선의 '다시 보내기'
+  useChatDraftFill((filled) => {
+    setDraft(filled.text)
+    focusInputEnd(inputId)
+  })
   const send = async () => {
     const text = draft.trim()
     if (!text && files.files.length === 0) return
@@ -638,9 +646,10 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
   return (
     // 아래 고정 줄이 있으면 화면 끝 여백은 그 줄이 가진다 (시안 .app.has-actbar .room-foot)
     <div className={cn('flex shrink-0 flex-col gap-2 px-3 pt-2 md:px-4 md:py-3', hasActBar ? 'pb-3 in-data-keyboard:pb-[34px]' : 'pb-[34px]', 'phone:pb-2')}>
-      {files.files.length > 0 && (
-        <div className="lg-plate rounded-2xl px-3 py-2">
+      {(files.files.length > 0 || files.tooBig.length > 0) && (
+        <div className="lg-plate flex flex-col gap-1 rounded-2xl px-3 py-2">
           <DraftAttachments files={files.files} onRemove={files.remove} />
+          <TooBigNote draft={files} />
         </div>
       )}
       {/* 빠른 대화의 ＋는 파일 붙이기 하나라 메뉴 없이 바로 고르기 */}
@@ -651,6 +660,7 @@ function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: 
         </AttachButton>
         <div className="flex min-w-0 flex-1 items-end">
           <MentionTextarea
+            id={inputId}
             value={draft}
             targets={[]}
             onChange={(e) => setDraft(e.target.value)}

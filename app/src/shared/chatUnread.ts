@@ -30,6 +30,11 @@ export function unreadByRoom(chat: readonly ChatMessage[], seen: ChatSeen): Reco
   return out
 }
 
+/** 메뉴 '대화' 배지: 지금 열 수 있는 방의 안 읽은 수만 더한다 (지운 팀·프로젝트 방은 열어서 읽을 길이 없다) */
+export function unreadTotal(unread: Readonly<Record<string, number>>, isOpenable: (room: string) => boolean): number {
+  return Object.entries(unread).reduce((n, [room, count]) => (isOpenable(room) ? n + count : n), 0)
+}
+
 /** 방에 들어갈 때의 '여기부터 새 메시지' 자리: 그 방에서 안 읽은 첫 글 id와 개수 (없으면 null) */
 export function firstUnread(chat: readonly ChatMessage[], room: string | null | undefined, seenId: number): { id: number; count: number } | null {
   const key = roomKey(room)

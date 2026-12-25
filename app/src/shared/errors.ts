@@ -21,3 +21,14 @@ export class BlockedError extends Error {
 }
 
 export const isBlocked = (e: unknown): e is BlockedError => e instanceof Error && (e as { code?: unknown }).code === 'blocked' && typeof (e as { reason?: unknown }).reason === 'string'
+
+// 열려는 결과물이 이미 없을 때. 앱 창으로는 code가 넘어가지 않아(IPC는 이름과 글만 보낸다) 화면은 isFileGone으로 가린다
+export class FileGoneError extends Error {
+  readonly code = 'file_not_found'
+  constructor(message: string) {
+    super(message)
+    this.name = 'FileGoneError'
+  }
+}
+
+export const isFileGone = (e: unknown): boolean => e instanceof Error && (e.name === 'FileGoneError' || /: FileGoneError: /.test(e.message))

@@ -8,6 +8,7 @@ import { withLanguageTail, withLanguageTurn } from './languageRule.ts'
 import type { Attachment, ClaudeModel, HelperRun, ModelChoice } from '../../shared/types'
 import { helperEnded, helperStarted, isHelperTask, pruneEnded } from '../../shared/helpers.ts'
 import type { RawCommand } from '../../shared/slashCommands.ts'
+import { BROWSER_TOOL_PREFIX, browserToolError } from '../../shared/browserTools.ts'
 import { t } from '../../shared/i18n/index.ts'
 import { HIRED_ENV } from '../external'
 import { contextOf } from '../sessionRotate'
@@ -308,7 +309,7 @@ export class ClaudeRuntime implements AgentRuntime {
         strictMcpConfig: true,
         skills: o.skills,
         disallowedTools: o.disallowedTools,
-        canUseTool: (toolName, input, { signal }) => o.canUseTool(toolName, input, signal),
+        canUseTool: (toolName, input, { signal, toolUseID }) => o.canUseTool(toolName, input, signal, toolUseID),
         hooks: {
           PreToolUse: [
             {
@@ -316,7 +317,7 @@ export class ClaudeRuntime implements AgentRuntime {
                 async (input) => {
                   if (input.hook_event_name === 'PreToolUse') {
                     // agent_id는 도우미(서브에이전트) 안에서 부른 도구일 때만 온다
-                    const verdict = o.onToolUse(input.tool_name, input.tool_input, input.agent_id !== undefined)
+                    const verdict = o.onToolUse(input.tool_name, input.tool_input, input.agent_id !== undefined, input.tool_use_id)
                     if (verdict && 'ask' in verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask' } }
                     if (verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: verdict.deny } }
                   }
@@ -325,6 +326,8 @@ export class ClaudeRuntime implements AgentRuntime {
               ],
             },
           ],
+          PostToolUse: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUse' && o.onBrowserToolDone(input.tool_use_id, browserToolError(input.tool_response)), {})] }],
+          PostToolUseFailure: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUseFailure' && o.onBrowserToolDone(input.tool_use_id, input.error || 'failed'), {})] }],
         },
       },
     })

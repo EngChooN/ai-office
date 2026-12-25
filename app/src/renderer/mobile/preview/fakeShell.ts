@@ -559,6 +559,12 @@ if (params.get('rw') === '1') {
   snapshot.planHold = { isHeld: true, resumeAt, type: 'five_hour', percent: 96, items: [{ kind: 'task', id: 'rw4', label: '팀 완료 축하', staffId: 's10', heldAt: now - 20 * min, resumeAt }] }
   snapshot.planUsage = [{ type: 'five_hour', percent: 96, resetsAt: resumeAt, status: 'allowed_warning', updatedAt: now - 5 * min }, ...snapshot.planUsage.filter((u) => u.type !== 'five_hour')] as OfficeSnapshot['planUsage']
   Object.assign(staff.find((x) => x.id === 's10')!, { status: 'idle', activity: '', statusSince: now - 20 * min })
+  // 최근 안내(사용량 화면) — 화면 위 한 줄은 이 기기의 본 번호(localStorage office:noticeSeen:<PC>)가 이보다 작을 때 뜬다
+  snapshot.notices = [
+    { id: now - 26 * 60 * min, at: now - 26 * 60 * min, kind: 'autoDone', title: '자리 비운 동안 대신 처리했어요', body: '대신 승인 12건(파일 수정 9·기타 3) · 기다리는 것 1건 · 대신 답한 질문 2건' },
+    { id: now - 45 * min, at: now - 45 * min, kind: 'usage', title: 'AI 사용량이 많아요', body: 'Claude · 사용량 80% (최근 5시간)' },
+    { id: now - 20 * min, at: now - 20 * min, kind: 'held', title: 'AI 사용 한도 때문에 일을 잠시 미뤘어요', body: 'AI 사용량이 96%라 예약한 일과 기획 자동 진행을 오후 06:30까지 미뤄요. 한도가 풀리면 저절로 이어서 해요. 급하면 [바로 시작]을 눌러 주세요.' },
+  ]
 }
 
 const chat: ChatMessage[] = [
@@ -1084,10 +1090,12 @@ if (params.get('group') === '1') {
 // steps=1: 단계 카드 · 보낸 말 취소 · 중지 버튼 (개발팀 방 room=t1)
 if (params.get('steps') === '1') {
   const items = [{ text: '화면 고칠 곳 찾기', state: 'done' as const }, { text: '버튼과 카드 고치기', state: 'doing' as const }, { text: '확인하고 보고하기', state: 'todo' as const }]
+  const steps = { items, isLive: true, workId: 'say:9801:', at: now - min }
   chat.push({ id: 9801, ts: now - 2 * min, from: 'me', text: '@정리드 @최가독 로그인 화면을 고쳐 주세요', room: 't1', deliveries: [{ staffId: 's1', state: 'received' }, { staffId: 's3', state: 'canceled', isStarted: true }] })
-  chat.push({ id: 9802, ts: now - min, from: 's1', text: '업무 단계', room: 't1', steps: { items, isLive: true } })
+  chat.push({ id: 9802, ts: now - min, from: 's1', text: '업무 단계', room: 't1', steps })
   const s1 = staff[0]
   s1.sent = [{ chatId: 9801, isStarted: true }]
+  s1.liveSteps = { chatId: 9802, room: 't1', logId: 9802, steps }
   s1.progress = { state: 'working', text: '로그인 화면을 고쳐 주세요', room: 't1', chatId: 9801, queued: 0 } as unknown as NonNullable<Staff['progress']>
   // 둘째 직원: 긴 작업 글 + 줄 선 일 — [중지]가 밀리지 않는지
   const s2 = staff.find((x) => x.name === '임안드')

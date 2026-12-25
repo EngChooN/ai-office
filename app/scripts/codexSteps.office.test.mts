@@ -88,6 +88,8 @@ const notify = (id: string, method: string, params: object) => rt(id).onMessage(
 const plan = (id: string, status: string[], extra: object = {}) => notify(id, 'turn/plan/updated', { turnId: 't1', explanation: null, plan: status.map((s, i) => ({ step: `단계 ${i + 1}`, status: s })), ...extra })
 const end = (id: string, status: string) => notify(id, 'turn/completed', { turn: { id: 't1', status, items: [] } })
 const cards = () => office.chatHistory().filter((m) => m.steps)
+/** 카드의 목록과 진행 표시만 (어느 일인지·바뀐 시각은 뺀다) */
+const shown = (m: { steps?: { items: unknown; isLive: boolean } }) => ({ items: m.steps!.items, isLive: m.steps!.isLive })
 const logCards = (id: string) => office.getRecord(id).logs.filter((l) => l.steps)
 async function tell(id: string, text: string) {
   const n = turns().length
@@ -128,7 +130,7 @@ test('카드가 뜨고 같은 카드가 갱신되며, 턴이 끝나면 진행 �
   plan(id, ['inProgress', 'pending', 'pending'])
   plan(id, ['completed', 'inProgress', 'pending'])
   assert.equal(cards().length, 1)
-  assert.deepEqual(cards()[0].steps, { items: [{ text: '단계 1', state: 'done' }, { text: '단계 2', state: 'doing' }, { text: '단계 3', state: 'todo' }], isLive: true })
+  assert.deepEqual(shown(cards()[0]), { items: [{ text: '단계 1', state: 'done' }, { text: '단계 2', state: 'doing' }, { text: '단계 3', state: 'todo' }], isLive: true })
   assert.equal(logCards(id).length, 1)
   end(id, 'completed')
   assert.equal(cards()[0].steps!.isLive, false)
@@ -144,7 +146,7 @@ test('중지: 카드가 멈추고, 끊는 중에 늦게 온 계획은 버리며,
   plan(id, ['completed', 'completed', 'completed'])
   end(id, 'interrupted')
   assert.equal(cards().length, 1)
-  assert.deepEqual(cards()[0].steps, { items: [{ text: '단계 1', state: 'doing' }, { text: '단계 2', state: 'todo' }, { text: '단계 3', state: 'todo' }], isLive: false })
+  assert.deepEqual(shown(cards()[0]), { items: [{ text: '단계 1', state: 'doing' }, { text: '단계 2', state: 'todo' }, { text: '단계 3', state: 'todo' }], isLive: false })
   await tell(id, '이어서 해 주세요')
   plan(id, ['inProgress', 'pending'])
   assert.deepEqual(cards().map((m) => m.steps!.isLive), [false, true])

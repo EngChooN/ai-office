@@ -30,6 +30,7 @@ import { ConnectGuideDialog } from './features/connect/ConnectGuideDialog'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
+import { OfficeNoticeToast } from '@/features/OfficeNoticeToast'
 import { PcIsland } from '@/features/PcIsland'
 import { HelpButton } from '@/features/HelpMenu'
 import { PhoneShell } from '@/layout/PhoneShell'
@@ -118,6 +119,8 @@ function AppBody() {
       <QuickSecretary />
       {/* PC 주인에게만 (휴대폰에서 QR을 다시 만들면 그 휴대폰이 끊긴다) */}
       {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
+      {/* 다른 기기 화면: PC 앱 알림 대신 못 본 안내를 한 줄로 */}
+      {IS_REMOTE_SCREEN && <OfficeNoticeToast />}
       {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
       {!IS_REMOTE_SCREEN && <DeviceRequestDialog />}
       {/* 휴대폰·PC 연결 안내 창 (오늘 카드·메뉴판 줄·도움말·설정·PC 전환에서 openConnectGuide로 연다) */}
@@ -200,7 +203,7 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
             </PageTabsProvider>
           </div>
         </main>
-        {/* 직원 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 이 PC 앱 창과 내 휴대폰 앱에만 */}
+        {/* 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 다른 PC 창에는 방 브라우저만 */}
         {window.officeBrowser && <BrowserPane />}
         <StaffPanel />
       </div>

@@ -1,6 +1,9 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { WorkSteps } from '../shared/workSteps.ts'
+import { quickEquipment } from '../shared/quickChat'
 import { isThreadOnlyReport } from '../shared/taskThread'
+import { isOldNotice, OLD_NOTICE_MARKS } from '../shared/chatNotice'
+import { readOfficeNotices, type OfficeNotice } from '../shared/officeNotice'
 import type { AutoApproveConfig } from '../shared/autoApprove'
 import type { ApprovalRule } from '../shared/approvalRules'
 import type { PendingApproval } from './pendingApprovals.ts'
@@ -83,6 +86,7 @@ export function closeDb() {
 
 export function openDb() {
   db = new DatabaseSync(path.join(app.getPath('userData'), 'office.db'))
+  db.function('is_old_notice', { deterministic: true }, (text) => (isOldNotice(String(text)) ? 1 : 0))
   db.exec(`
     CREATE TABLE IF NOT EXISTS staff (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, avatar INTEGER NOT NULL,
@@ -206,6 +210,8 @@ export function openDb() {
   if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
   // 담당이 이 카드를 끝내며 올린 보고 말풍선 — { chatId, room } (JSON). 옛 행은 없고 찾을 때 보고 기록에서 고른다 (taskReportLink)
   if (!taskCols.includes('report_chat')) db.exec('ALTER TABLE task ADD COLUMN report_chat TEXT')
+  // 이 일이 시작된 말에 함께 온 방 브라우저 화면 (그 말의 번호)
+  if (!taskCols.includes('screen_chat')) db.exec('ALTER TABLE task ADD COLUMN screen_chat INTEGER')
   // 결재가 올라올 때 하던 업무 카드 id · 모든 직원 오늘 건수용 시각 색인
   const recordCols = (db.prepare('PRAGMA table_info(approval_record)').all() as { name: string }[]).map((c) => c.name)
   if (!recordCols.includes('task_id')) db.exec('ALTER TABLE approval_record ADD COLUMN task_id TEXT')
@@ -245,6 +251,9 @@ export function openDb() {
   if (!secretaryCols.includes('attachments')) db.exec('ALTER TABLE secretary_message ADD COLUMN attachments TEXT')
   // 단계 카드·취소 표시(JSON)
   if (!secretaryCols.includes('extra')) db.exec('ALTER TABLE secretary_message ADD COLUMN extra TEXT')
+  // 만들거나 켜거나 시각·요일을 고친 때 — 그 앞의 차례는 돌지 않는다 (예전 예약은 NULL = 제한 없음)
+  const scheduleCols = db.prepare('PRAGMA table_info(schedule)').all().map((c) => (c as { name: string }).name)
+  if (!scheduleCols.includes('active_from')) db.exec('ALTER TABLE schedule ADD COLUMN active_from INTEGER')
   db.exec('CREATE TABLE IF NOT EXISTS chat_reservation (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   db.exec('CREATE TABLE IF NOT EXISTS chat_group (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)')
   // 예전 생김새 번호를 PixelLab 꾸미기 번호로 옮기고(보이는 모습 그대로), 옷차림이 겹치는 직원은 뒤에 온 직원만 새 생김새로 (2026-12-08 대표)
@@ -290,6 +299,7 @@ export type StoredStaff = Omit<Staff, 'stats' | 'meetingId' | 'labIds' | 'status
 export function loadHiredStaff(): StoredStaff[] {
   return all<StaffRow>('SELECT * FROM staff ORDER BY hired_at').map((r) => {
     const total = usageSince(r.id, 0)
+    const equipment: Equipment = r.equipment ? { ...DEFAULT_EQUIPMENT, ...(JSON.parse(r.equipment) as Partial<Equipment>) } : DEFAULT_EQUIPMENT
     return {
       id: r.id,
       kind: 'hired',
@@ -307,7 +317,8 @@ export function loadHiredStaff(): StoredStaff[] {
       ...((EFFORT_LEVELS as readonly (string | null)[]).includes(r.effort) ? { effort: r.effort as EffortLevel } : {}),
       ...(r.fast ? { fast: true } : {}),
       teamId: r.team_id,
-      equipment: r.equipment ? { ...DEFAULT_EQUIPMENT, ...(JSON.parse(r.equipment) as Partial<Equipment>) } : DEFAULT_EQUIPMENT,
+      // 브라우저를 갖추기 전에 만든 빠른 대화도 여기서 받는다
+      equipment: r.is_quick ? quickEquipment(equipment) : equipment,
       refDocs: parseList(r.ref_docs),
       pid: null,
       status: 'idle',
@@ -495,6 +506,12 @@ export function updateLog(staffId: string, id: number, patch: EntryExtra & { tex
   run('UPDATE log SET text = ?, text_i18n = ?, extra = ? WHERE id = ?', next.text, next.textI18n === undefined ? null : JSON.stringify(next.textI18n), extraJson(next), id)
   return next
 }
+
+/** 이 기록 뒤에 쌓인 그 직원의 기록 수 */
+export const logCountAfter = (staffId: string, id: number) => get<{ n: number }>('SELECT COUNT(*) n FROM log WHERE staff_id = ? AND id > ?', staffId, id)?.n ?? 0
+
+/** 이 글 뒤에 같은 방에 쌓인 글 수 */
+export const chatCountAfter = (room: string, id: number) => get<{ n: number }>("SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ? AND id > ?", room, id)?.n ?? 0
 
 /** 시작 전에 회수한 지시의 기록을 지운다 — 지운 기록 */
 export function takeLog(staffId: string, id: number): LogEntry | undefined {
@@ -926,6 +943,7 @@ interface TaskRow {
   is_autonomous: number | null
   artifacts: string | null
   from_chat?: string | null
+  screen_chat?: number | null
   work_status?: string | null
   room?: string | null
   failure?: string | null
@@ -959,6 +977,7 @@ export function loadTasks(): Task[] {
     ...(r.is_autonomous ? { isAutonomous: true } : {}),
     ...parseArtifacts(r.artifacts),
     ...parseFromChat(r.from_chat),
+    ...(r.screen_chat ? { screenChatId: r.screen_chat } : {}),
     ...(typeof r.room === 'string' ? { room: r.room } : {}),
     ...parseFailure(r.failure),
     ...parseHistory(r.history),
@@ -1024,13 +1043,13 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
        history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat,
-       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence`,
+       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -1045,6 +1064,7 @@ export function upsertTask(t: Task) {
     t.doneWhen ?? null,
     t.checkHow ?? null,
     t.evidence ? JSON.stringify(t.evidence) : null,
+    t.screenChatId ?? null,
   )
 }
 
@@ -1096,7 +1116,7 @@ export function deletePracticeChats() {
 // ── 예약 업무 ───────────────────────────────────────────
 
 export function loadSchedules(): Schedule[] {
-  return all<{ id: string; staff_id: string; label: string; time: string; weekdays: string; instruction: string; enabled: number; last_run_date: string | null }>(
+  return all<{ id: string; staff_id: string; label: string; time: string; weekdays: string; instruction: string; enabled: number; last_run_date: string | null; active_from: number | null }>(
     'SELECT * FROM schedule ORDER BY time',
   ).map((r) => ({
     id: r.id,
@@ -1107,15 +1127,16 @@ export function loadSchedules(): Schedule[] {
     instruction: r.instruction,
     enabled: r.enabled === 1,
     lastRunDate: r.last_run_date,
+    activeFrom: r.active_from,
   }))
 }
 
 export function upsertSchedule(s: Schedule) {
   run(
-    `INSERT INTO schedule (id, staff_id, label, time, weekdays, instruction, enabled, last_run_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO schedule (id, staff_id, label, time, weekdays, instruction, enabled, last_run_date, active_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET staff_id = excluded.staff_id, label = excluded.label, time = excluded.time, weekdays = excluded.weekdays,
-       instruction = excluded.instruction, enabled = excluded.enabled, last_run_date = excluded.last_run_date`,
-    s.id, s.staffId, s.label, s.time, JSON.stringify(s.weekdays), s.instruction, s.enabled ? 1 : 0, s.lastRunDate,
+       instruction = excluded.instruction, enabled = excluded.enabled, last_run_date = excluded.last_run_date, active_from = excluded.active_from`,
+    s.id, s.staffId, s.label, s.time, JSON.stringify(s.weekdays), s.instruction, s.enabled ? 1 : 0, s.lastRunDate, s.activeFrom ?? null,
   )
 }
 
@@ -1128,7 +1149,7 @@ export function deleteScheduleRow(id: string) {
 type ChatRow = { id: number; ts: number; sender: string; text: string; attachments: string | null; approval: string | null; room: string | null; is_report?: number | null; meta?: string | null }
 
 /** chat.meta 칸에 모아 두는 것 */
-export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail' | 'taskRoute' | 'threadOnly' | 'movedRequestIds' | 'steps'>
+export type ChatMeta = Pick<ChatMessage, 'replyTo' | 'deliveries' | 'reaction' | 'taskId' | 'scheduled' | 'plan' | 'isPractice' | 'reportKind' | 'reportStep' | 'linkedTask' | 'errorDetail' | 'taskRoute' | 'threadOnly' | 'movedRequestIds' | 'steps' | 'screen'>
 
 function parseChatMeta(raw: string | null | undefined): ChatMeta {
   if (!raw) return {}
@@ -1251,6 +1272,9 @@ export function lastChatId(room: string): number | undefined {
 
 const CHAT_SEARCH_MAX = 100
 
+/** 예전 버전이 전체 방에 쌓아 둔 앱 안내는 지우지 않고 읽을 때만 뺀다 (chatNotice.ts). 사람이 쓴 말에는 meta(전달 상태)가 있다 */
+const SHOWN_SQL = `NOT (sender = 'me' AND COALESCE(room, '') = '' AND attachments IS NULL AND meta IS NULL AND substr(text, 1, 1) IN (${OLD_NOTICE_MARKS.map((c) => `'${c}'`).join(', ')}) AND is_old_notice(text))`
+
 /** 대화 찾기: 글에 query가 들어간 메시지를 최근 것부터. room이 undefined면 모든 방, null이면 전체 방 (앱 안내 글은 뺀다) */
 export function searchChat(query: string, room: string | null | undefined, officeSender: string): ChatMessage[] {
   const q = query.trim()
@@ -1258,7 +1282,7 @@ export function searchChat(query: string, room: string | null | undefined, offic
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
   const roomSql = room === undefined ? '' : !room ? " AND COALESCE(room, '') = ''" : ' AND room = ?'
   const params: (string | number)[] = [like, officeSender, ...(room ? [room] : []), CHAT_SEARCH_MAX]
-  return all<ChatRow>(`SELECT * FROM chat WHERE text LIKE ? ESCAPE '\\' AND sender != ?${roomSql} ORDER BY id DESC LIMIT ?`, ...params).map(toChatMessage)
+  return all<ChatRow>(`SELECT * FROM chat WHERE text LIKE ? ESCAPE '\\' AND sender != ?${roomSql} AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, ...params).map(toChatMessage)
 }
 
 /** 한 메시지와 같은 방의 앞뒤 대화 (오래된 검색 결과로 갈 때 화면에 붙인다) */
@@ -1266,8 +1290,8 @@ export function chatAround(id: number, span = 30): ChatMessage[] {
   const row = get<ChatRow>('SELECT * FROM chat WHERE id = ?', id)
   if (!row) return []
   const room = row.room || ''
-  const before = all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id < ? ORDER BY id DESC LIMIT ?", room, id, span)
-  const after = all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id > ? ORDER BY id LIMIT ?", room, id, span)
+  const before = all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id < ? ORDER BY id DESC LIMIT ?`, room, id, span)
+  const after = all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id > ? ORDER BY id LIMIT ?`, room, id, span)
   return [...before.reverse(), row, ...after].map(toChatMessage)
 }
 
@@ -1275,9 +1299,9 @@ export function chatAround(id: number, span = 30): ChatMessage[] {
 export function chatPage(room: string, limit: number, beforeId?: number): { messages: ChatMessage[]; hasMore: boolean; total: number } {
   const rows =
     beforeId === undefined
-      ? all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? ORDER BY id DESC LIMIT ?", room, limit + 1)
-      : all<ChatRow>("SELECT * FROM chat WHERE COALESCE(room, '') = ? AND id < ? ORDER BY id DESC LIMIT ?", room, beforeId, limit + 1)
-  const total = get<{ n: number }>("SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ?", room)?.n ?? 0
+      ? all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} ORDER BY id DESC LIMIT ?`, room, limit + 1)
+      : all<ChatRow>(`SELECT * FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL} AND id < ? ORDER BY id DESC LIMIT ?`, room, beforeId, limit + 1)
+  const total = get<{ n: number }>(`SELECT COUNT(*) n FROM chat WHERE COALESCE(room, '') = ? AND ${SHOWN_SQL}`, room)?.n ?? 0
   return { messages: rows.slice(0, limit).reverse().map(toChatMessage), hasMore: rows.length > limit, total }
 }
 
@@ -1373,7 +1397,7 @@ export function chatByMovedRequest(requestId: string): ChatMessage | null {
 /** 방마다 최근 limit개씩 (전체 방 + 팀·랩 방들) — 바쁜 팀 방이 전체 방 기록을 밀어내지 않게 */
 export function recentChat(limit: number): ChatMessage[] {
   return all<ChatRow>(
-    "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(room, '') ORDER BY id DESC) AS rn FROM chat) WHERE rn <= ? ORDER BY id",
+    `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(room, '') ORDER BY id DESC) AS rn FROM chat WHERE ${SHOWN_SQL}) WHERE rn <= ? ORDER BY id`,
     limit,
   ).map(toChatMessage)
 }
@@ -1579,6 +1603,20 @@ export function loadBudgetAlerts(): string[] {
 
 export function saveBudgetAlerts(keys: string[]) {
   run("INSERT INTO setting (key, value) VALUES ('budgetAlerts', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(keys))
+}
+
+/** 대표에게 알린 앱 안내의 최근 기록 (사용량·한도 보류/재개·완전 자율 마침) — 휴대폰을 나중에 열어도 보이게 */
+export function loadOfficeNotices(): OfficeNotice[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'officeNotices'")
+  try {
+    return row ? readOfficeNotices(JSON.parse(row.value)) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveOfficeNotices(list: readonly OfficeNotice[]) {
+  run("INSERT INTO setting (key, value) VALUES ('officeNotices', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(list))
 }
 
 /** 자동결재 상태 (기간 설정·이번에 대신 처리한 수·처리 목록) — 앱을 다시 켜도 이어서 세고 끝날 때 요약한다 */

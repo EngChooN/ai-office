@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { cleanForOwner, draftKey, memoUnsavedKey, ownerFromSearch, OWNER_KEY } from '../src/renderer/lib/webOwner.ts'
+import { cleanForOwner, draftKey, memoUnsavedKey, noticeSeenKey, ownerFromSearch, OWNER_KEY } from '../src/renderer/lib/webOwner.ts'
 
 function fakeStore(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init))
@@ -117,4 +117,12 @@ test('안드로이드의 삭제 스크립트가 웹과 같은 키 이름을 쓴�
   const kt = readFileSync(new URL('../../android/app/src/main/java/com/claudeoffice/remote/store/PcBook.kt', import.meta.url), 'utf8')
   assert.ok(kt.includes(`"${draftKey('$pcId')}"`))
   assert.ok(kt.includes(`"${memoUnsavedKey('', '$pcId')}"`))
+})
+
+test('본 앱 안내 번호는 PC별로 남고, 연결을 끊은 PC 것은 지운다', () => {
+  const s = fakeStore({ [noticeSeenKey('a')]: '500', [noticeSeenKey('gone')]: '1', [OWNER_KEY]: 'a' })
+  cleanForOwner(s, 'b', ['a', 'b'])
+  s.setItem(noticeSeenKey('b'), '900')
+  cleanForOwner(s, 'a', ['a', 'b'])
+  assert.deepEqual([s.getItem(noticeSeenKey('a')), s.getItem(noticeSeenKey('b')), s.getItem(noticeSeenKey('gone'))], ['500', '900', null])
 })

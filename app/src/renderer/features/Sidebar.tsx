@@ -3,7 +3,7 @@ import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIc
 import { SwitchTrack } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { IS_WINDOWS, MOD_KEY } from '@/lib/platform'
+import { isWindows, modKey } from '@/lib/platform'
 import { keyName } from '@/lib/keyName'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice, useWorkMode } from '@/store'
@@ -95,7 +95,7 @@ export function SidebarToggle() {
       aria-label={label}
       aria-expanded={!isHidden}
       aria-controls={SIDEBAR_ID}
-      title={IS_WINDOWS ? label : `${label} (⌃⌘S)`}
+      title={isWindows() ? label : `${label} (⌃⌘S)`}
       className={cn(
         'side-toggle hover:bg-fill absolute top-[5px] flex size-8 items-center justify-center rounded-lg [-webkit-app-region:no-drag]',
         // 펼침: 메뉴판 오른쪽 끝에서 8 안쪽(188·220 − 8 − 32). 접힘: 신호등(왼쪽 16 + 점 3개 52) 바로 오른쪽, 윈도우는 신호등이 없어 왼쪽 끝
@@ -366,7 +366,7 @@ function RailMoreSheet({ open, onOpenChange, groups, currentId, isWorkMode, newV
 
 /** 찾기·비서에게 묻기(⌘K) — 옛 위 막대 '비서 ⌘K' 버튼. 메뉴판 맨 위 검색칸 모양 */
 function SearchButton({ isWide, isTablet }: { isWide: boolean; isTablet: boolean }) {
-  const label = `${t('v2sec.topbar')} (${MOD_KEY}K)`
+  const label = `${t('v2sec.topbar')} (${modKey()}K)`
   const open = () => useOffice.getState().setQuickSecretaryOpen(true)
   return (
     <button
@@ -390,7 +390,7 @@ function SearchButton({ isWide, isTablet }: { isWide: boolean; isTablet: boolean
       {isWide && (
         <>
           <span className="min-w-0 flex-1 truncate text-left">{t('v2sec.topbar')}</span>
-          <span className="shrink-0 text-[11px] max-[1399px]:hidden">{MOD_KEY}K</span>
+          <span className="shrink-0 text-[11px] max-[1399px]:hidden">{modKey()}K</span>
         </>
       )}
     </button>

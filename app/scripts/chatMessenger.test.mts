@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, skipPassedToday } from '../src/shared/chatReservations.ts'
-import { firstUnread, markSeen, roomsWithPendingApproval, unreadByRoom } from '../src/shared/chatUnread.ts'
+import { firstUnread, markSeen, roomsWithPendingApproval, unreadByRoom, unreadTotal } from '../src/shared/chatUnread.ts'
 import { buildStaffProgress } from '../src/shared/staffProgress.ts'
 import { OFFICE_SENDER } from '../src/shared/mention.ts'
 import type { ChatMessage, ChatReservation } from '../src/shared/types.ts'
@@ -78,4 +78,17 @@ test('진행 정보: 받은 일 중 대화방 메시지 id (맨 앞 = 지금 하
   assert.equal(q?.chatId, 7)
   const r = buildStaffProgress({ status: 'working', origins: [{ text: '보드 카드' }], queued: 0, hasApproval: false })
   assert.equal(r && 'chatIds' in r, false, '대화 지시가 없으면 칸을 만들지 않는다')
+})
+
+test("방을 끝까지 보면 배지가 없어지고, 업무 대화방에만 있는 글·지운 방의 글은 세지 않는다 (다시 켜도 그대로)", () => {
+  const say = (id: number, room?: string, more: Partial<ChatMessage> = {}) => ({ id, ts: id, from: 's1', text: 'x', ...(room ? { room } : {}), ...more }) as ChatMessage
+  const chat = [say(1), say(2, 'dev'), say(3, 'dev', { threadOnly: true, taskId: 't' }), say(4, 'gone'), say(5, 'lab:L1'), say(6, 'lab:L1', { threadOnly: true, taskId: 't' })]
+  const isOpenable = (room: string) => ['', 'dev', 'lab:L1'].includes(room)
+  let seen: Parameters<typeof markSeen>[0] = { baseline: 0, rooms: {} }
+  assert.equal(unreadTotal(unreadByRoom(chat, seen), isOpenable), 3)
+  // 방을 열면 그 방의 마지막 글(안 보이는 글 포함)까지 읽음
+  for (const [room, last] of [['', 1], ['dev', 3], ['lab:L1', 6]] as const) seen = markSeen(seen, room, last)
+  const reloaded = JSON.parse(JSON.stringify(seen)) as typeof seen
+  assert.equal(unreadTotal(unreadByRoom(chat, reloaded), isOpenable), 0)
+  assert.deepEqual(unreadByRoom([...chat, say(7, 'dev', { threadOnly: true, taskId: 't' }), say(8, 'dev')], reloaded).dev, 1)
 })

@@ -12,8 +12,9 @@ import { exeName } from '../platform'
 import { codexDisabledMcp, codexMcpConfig } from './codexMcp'
 import { codexAssets, codexQuery, codexSlash, type CodexSlash, codexSkillRoots, parseRateLimits, parseSkills, skillsAsCommands } from './codexAssets'
 import { codexCostUsd } from './codexPricing'
-import { approvalResponse, approvalSettings, approvalTool, isHelperThread, newCodexState, noteHelperUsage, totalUsage, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, PLAN_TOOL_ARGS, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
+import { approvalResponse, approvalSettings, approvalTool, isHelperThread, newCodexState, noteHelperUsage, totalUsage, tuningParams, modelDefaultEffort, pickModel, shellNetworkArgs, PLAN_TOOL_ARGS, NATIVE_ASK_OFF_ARGS, toolOfItem, translateNotification, CODEX_APPROVAL_METHODS, type CodexState } from './codexEvents'
 import { codexHelperActivity, pruneEnded } from '../../shared/helpers.ts'
+import { BROWSER_EQUIPMENT, browserToolError } from '../../shared/browserTools.ts'
 import { t } from '../../shared/i18n/index.ts'
 import { serviceById } from '../../shared/serviceCatalog.ts'
 import { faultInfoOf, StderrRing, type FaultInfo } from '../../shared/faultTriage.ts'
@@ -207,7 +208,7 @@ export class CodexRuntime implements AgentRuntime {
       this.skillCleanup = skills.cleanup
       // 장비에서 웹을 막았으면 Codex 웹 검색을 끈다. 내장 앱 도구(codex_apps)의 web_run으로도 검색이 되므로 features.apps도 함께 끈다 (실제 Codex 0.164로 확인)
       const noWeb = o.disallowedTools.some((x) => x === 'WebSearch' || x === 'WebFetch')
-      const child = spawn(binary, [...mcp.args, ...(noWeb ? ['-c', 'web_search="disabled"', '-c', 'features.apps=false'] : []), ...shellNetworkArgs(o.shellNetwork), ...PLAN_TOOL_ARGS], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
+      const child = spawn(binary, [...mcp.args, ...(noWeb ? ['-c', 'web_search="disabled"', '-c', 'features.apps=false'] : []), ...shellNetworkArgs(o.shellNetwork), ...PLAN_TOOL_ARGS, ...NATIVE_ASK_OFF_ARGS], { cwd: o.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: { ...process.env, ...mcp.env, [HIRED_ENV]: '1' } })
       this.child = child
       const ring = new StderrRing()
       child.stderr.on('data', (c: Buffer) => ring.push(c))
@@ -386,6 +387,7 @@ export class CodexRuntime implements AgentRuntime {
       if (item?.type === 'subAgentActivity') this.setHelpers(codexHelperActivity(this.helpers, item, Date.now()))
       else this.onItemStarted(item)
     }
+    if (method === 'item/completed') this.onItemDone(params.item as Json | undefined)
     // 한도를 넘어 끊은 턴은 사용량 외에는 앱에 알리지 않는다 (업무로 받지 않았다)
     const events = translateNotification(method, params, this.state)
     if (!this.quietStop) for (const e of events) this.onEvent(e)
@@ -412,6 +414,7 @@ export class CodexRuntime implements AgentRuntime {
     if (method === 'turn/started') this.helperTurns.set(thread, String((params.turn as Json | undefined)?.id ?? ''))
     if (method === 'turn/completed') this.helperTurns.delete(thread)
     if (method === 'item/started') this.onItemStarted(params.item as Json | undefined, thread)
+    if (method === 'item/completed') this.onItemDone(params.item as Json | undefined)
     if (method === 'item/started' || method === 'item/completed') {
       // 파일 변경 경로만 받는다 — '최종 답 없이 멈춤' 판정은 직원 대화 것이라 되돌린다
       const awaiting = this.state.awaitingFinal
@@ -424,7 +427,7 @@ export class CodexRuntime implements AgentRuntime {
   private onItemStarted(item: Json | undefined, helperThread?: string) {
     const tool = item ? toolOfItem(item) : null
     if (!item || !tool || !this.opts) return
-    const verdict = this.opts.onToolUse(tool.toolName, tool.input, helperThread !== undefined)
+    const verdict = this.opts.onToolUse(tool.toolName, tool.input, helperThread !== undefined, String(item.id))
     if (!verdict || 'ask' in verdict) return // ask는 승인 요청 쪽(onRequest)이 결재로 돌린다
     const id = String(item.id)
     this.denied.set(id, verdict.deny)
@@ -437,6 +440,12 @@ export class CodexRuntime implements AgentRuntime {
       if (helperThread) return void (helperTurn && this.call('turn/interrupt', { threadId: helperThread, turnId: helperTurn }).catch(() => {}))
       void this.interrupt()
     }, 1500)
+  }
+
+  /** 브라우저 도구가 끝났다 — 화면을 실제로 봤는지 알린다 */
+  private onItemDone(item: Json | undefined) {
+    if (item?.type !== 'mcpToolCall' || item.server !== BROWSER_EQUIPMENT) return
+    this.opts?.onBrowserToolDone(String(item.id), item.status === 'completed' && !item.error ? browserToolError(item.result) : JSON.stringify(item.error ?? item.result ?? item.status))
   }
 
   /** 서버→클라이언트 요청: 승인은 결재 흐름으로, 모르는 요청은 오류로 돌려준다 */
@@ -456,7 +465,7 @@ export class CodexRuntime implements AgentRuntime {
     const ac = new AbortController()
     this.aborts.add(ac)
     try {
-      reply(approvalResponse(await this.opts.canUseTool(tool.toolName, tool.input, ac.signal), method))
+      reply(approvalResponse(await this.opts.canUseTool(tool.toolName, tool.input, ac.signal, params.itemId == null ? undefined : String(params.itemId)), method))
     } catch {
       reply(approvalResponse({ behavior: 'deny', message: '결재를 처리하지 못했습니다' }, method))
     } finally {

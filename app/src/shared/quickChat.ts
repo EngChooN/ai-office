@@ -1,5 +1,6 @@
 import { fitEngineModel } from './engineModel.ts'
-import type { AiProvider, ModelChoice, Staff } from './types'
+import { BROWSER_EQUIPMENT } from './browserTools.ts'
+import type { AiProvider, Equipment, ModelChoice, Staff } from './types'
 
 // 빠른 대화: 직무 없는 간단한 일을 임시 직원 한 명과 주고받는 대화방 (docs/specs/quick-chat-design.md)
 // 임시 직원은 고용 직원과 같은 구조(세션·결재·사용량)를 쓰지만 인원·책상·수당·회의·위임에서는 빠진다
@@ -45,6 +46,10 @@ export function quickModel(provider: AiProvider, model: unknown): ModelChoice {
   const fit = fitEngineModel(provider, m)
   return fit.provider === provider ? fit.model : 'default'
 }
+
+/** 빠른 대화의 장비: 브라우저를 늘 갖춘다 — 장비 설정 칸이 없어 대표가 직접 줄 수 없다. 결재 규칙은 다른 직원과 같다 (이동·누르기·입력은 물어본다) */
+export const quickEquipment = (equipment: Equipment): Equipment =>
+  equipment.mcpServers.includes(BROWSER_EQUIPMENT) ? equipment : { ...equipment, mcpServers: [BROWSER_EQUIPMENT, ...equipment.mcpServers] }
 
 /** 긴 답으로 보는 기준: 8줄 넘음 또는 800자 넘음 — 대화 아래 '답이 길어요 · 원문 복사' 안내를 띄운다 */
 export const QUICK_LONG_LINES = 8

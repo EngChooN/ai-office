@@ -25,6 +25,7 @@ export function ArtifactDetailDialog() {
   const staffId = target?.staffId ?? task?.assigneeId ?? undefined
   const staff = useOffice((s) => (staffId ? s.staff.find((x) => x.id === staffId) : undefined))
   const [versions, setVersions] = useState<ArtifactVersionInfo[]>([])
+  // null = 지워져 없는 결과물 (인터넷과 상관없다), 'failed' = 그 밖의 까닭으로 못 받음
   const [view, setView] = useState<ArtifactView | null | 'loading' | 'failed'>('loading')
   const [actionError, setActionError] = useState<ReturnType<typeof actionFailureKey> | null>(null)
   // 있는 곳(기기): 원격 PC 창이면 그 PC 이름, 이 PC 창이면 '이 PC'. 휴대폰은 모른다. 폴더는 화면에 오는 데이터가 없어 뺀다
@@ -35,7 +36,7 @@ export function ArtifactDetailDialog() {
     setView('loading')
     setActionError(null)
     window.office.artifactVersions(target.id).then((v) => isCurrent && setVersions(v), () => isCurrent && setVersions([]))
-    window.office.artifactOpen(target.id).then((v) => isCurrent && setView(v), () => isCurrent && setView('failed'))
+    window.office.artifactOpen(target.id).then((v) => isCurrent && setView(v), (e: { code?: string }) => isCurrent && setView(e?.code === 'file_not_found' ? null : 'failed'))
     return () => {
       isCurrent = false
     }
@@ -96,7 +97,7 @@ export function ArtifactDetailDialog() {
               // 첫 화면만 보는 작은 미리보기 — 크게 보기 창과 같은 격리 iframe (누름은 막는다)
               <iframe sandbox="allow-scripts" src={view.url} title={view.title} tabIndex={-1} className="pointer-events-none aspect-video w-full rounded-(--r-in) bg-white shadow-(--shadow-card)" />
             ) : (
-              <p className="text-muted-foreground text-sm">{t('artifact.error')}</p>
+              <p className="text-muted-foreground text-sm">{t(view === 'failed' ? 'artifact.error' : 'artifact.missing')}</p>
             )}
             <span className="text-muted-foreground text-xs phone:text-sm">{t('wk.art.firstScreen')}</span>
           </div>

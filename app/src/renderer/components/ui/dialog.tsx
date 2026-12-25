@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { isToastPress } from '@/lib/toastHost'
 import { t } from '@shared/i18n'
 import { useTallSheet } from '@/components/use-tall-sheet'
 import { useSheetDrag, useSheetMark } from '@/components/use-sheet-drag'
@@ -71,7 +72,7 @@ function DialogContent({
         )}
         // 알림 판([되돌리기] 등)을 눌러도 창은 닫지 않는다 (51절 — 시트 안에서 그만둔 뒤 되돌리기)
         onInteractOutside={(e) => {
-          if ((e.target as Element | null)?.closest?.('[data-toast-host]')) e.preventDefault()
+          if (isToastPress(e.target)) return e.preventDefault()
           onInteractOutside?.(e)
         }}
         {...props}

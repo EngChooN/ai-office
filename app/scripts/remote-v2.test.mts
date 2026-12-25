@@ -1,6 +1,7 @@
 // 원격 프로토콜 v2 (docs/specs/remote-protocol-v2.md): /v2/call · /v2/events(SSE) · /v2/attachments · /v2/files/{id}
 // 실제 HTTPS 서버(127.0.0.1)와 가짜 사무실로 돌린다. v1 회귀는 remote.test.mts가 그대로 지킨다
 
+import { fileNameOf } from '../src/main/peer/peerTransport.ts'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -319,6 +320,7 @@ function makeV2Service(port: number, saved: Partial<RemoteConfig> = {}, over: Pa
       return { called: method }
     },
     attachment: (id) => store.get(id) ?? null,
+    attachmentsRoot: () => dir,
     saveUpload: (name, mime, data) => {
       const id = crypto.randomUUID()
       const file = path.join(dir, `${id}__${name.replace(/[/\\]/g, '_')}`)
@@ -439,7 +441,7 @@ test('/v2/events: hello → snapshot → remoteStatus, PC 이벤트를 그대로
   }
 })
 
-test('/v2/events: 인증 실패는 401, QR을 다시 만들면 bye(token_revoked)', async () => {
+test('/v2/events: 인증 실패는 401, QR을 다시 만들어도 연결된 휴대폰은 다시 붙고, 그 휴대폰을 끊으면 bye(token_revoked)', async () => {
   const port = await freePort()
   const t = makeV2Service(port)
   try {
@@ -453,8 +455,14 @@ test('/v2/events: 인증 실패는 401, QR을 다시 만들면 bye(token_revoked
     const s = openSse(port, t.token)
     await s.until(() => s.events.length >= 3)
     await t.svc.regenerate()
+    // 서버가 다시 열리며 연결은 끊기지만 열쇠는 그대로다 — 다시 붙는다
     await s.until(() => s.isClosed())
-    assert.equal(s.events.at(-1)!.data.reason, 'token_revoked')
+    assert.equal(snapEvents(s, 'bye').some((e) => e.data.reason === 'token_revoked'), false)
+    const again = openSse(port, t.token)
+    await again.until(() => again.events.length >= 3)
+    t.svc.revokePhoneSlot(t.svc.status().phones[0].id)
+    await again.until(() => again.isClosed())
+    assert.equal(again.events.at(-1)!.data.reason, 'token_revoked')
     // 옛 토큰으로는 다시 못 붙는다
     assert.equal((await v2call(port, t.token, { method: 'snapshot' })).body.error, 'token_revoked')
   } finally {
@@ -541,6 +549,25 @@ test('첨부 올리기·받기: 201로 id를 주고(경로 없음), id로만 받
     }
     assert.equal((await req(port, { path: `/v2/files/${crypto.randomUUID()}`, token: t.token })).body.error, 'file_not_found')
     assert.equal((await req(port, { path: `/v2/files/${a.id}` })).status, 401)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('첨부 받기: 화면에 바로 그리는 종류(PDF·그림·글)도 파일 이름을 싣는다 — 받는 쪽이 그 이름으로 저장한다', async () => {
+  const port = await freePort()
+  const t = makeV2Service(port)
+  try {
+    await t.svc.enable(port)
+    for (const [name, mime, how] of [['분기 보고서 (최종).pdf', 'application/pdf', 'inline'], ['화면.png', 'image/png', 'inline'], ['메모.txt', 'text/plain', 'inline'], ['표.xlsx', 'application/octet-stream', 'attachment']]) {
+      const file = path.join(t.dir, `f-${crypto.randomUUID()}`)
+      fs.writeFileSync(file, 'x')
+      const id = crypto.randomUUID()
+      t.store.set(id, { id, name, path: file, mime, size: 1 })
+      const r = await req(port, { path: `/v2/files/${id}`, token: t.token })
+      const header = String(r.headers['content-disposition'])
+      assert.deepEqual([r.status, header.split(';')[0], fileNameOf(header)], [200, how, name])
+    }
   } finally {
     await t.cleanup()
   }
@@ -670,6 +697,35 @@ test('L1: 파일 받기 — 폴더·지워진 파일·읽을 수 없는 파일�
     assert.equal((await v2call(port, t.token, { method: 'snapshot' })).status, 200)
   } finally {
     await t.cleanup()
+  }
+})
+
+test('첨부 받기: 실제 위치가 첨부 폴더 밖이면(링크·폴더 링크·바깥 경로) 404 — O_NOFOLLOW가 없는 윈도우에서도', async () => {
+  const port = await freePort()
+  const t = makeV2Service(port)
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'office-v2-out-'))
+  try {
+    await t.svc.enable(port)
+    const secret = path.join(outside, 'secret.txt')
+    fs.writeFileSync(secret, 'secret')
+    fs.symlinkSync(secret, path.join(t.dir, 'link.txt'))
+    // 폴더 링크는 O_NOFOLLOW(마지막 조각만 봄)로 못 막는다 — 실제 위치 검사가 막는지 맥에서도 드러난다
+    fs.symlinkSync(outside, path.join(t.dir, 'dirlink'), 'junction')
+    fs.writeFileSync(path.join(t.dir, 'ok.txt'), 'ok')
+    const get = (file: string) => {
+      const id = crypto.randomUUID()
+      t.store.set(id, { id, name: 'a.txt', path: file, mime: 'text/plain', size: 1 })
+      return req(port, { path: `/v2/files/${id}`, token: t.token })
+    }
+    for (const file of [path.join(t.dir, 'link.txt'), path.join(t.dir, 'dirlink', 'secret.txt'), secret]) {
+      const r = await get(file)
+      assert.deepEqual([r.status, r.body?.error], [404, 'file_not_found'], file)
+    }
+    const ok = await get(path.join(t.dir, 'ok.txt'))
+    assert.deepEqual([ok.status, ok.text], [200, 'ok'])
+  } finally {
+    await t.cleanup()
+    fs.rmSync(outside, { recursive: true, force: true })
   }
 })
 
@@ -1050,7 +1106,7 @@ test('0단계 1·2: 열쇠를 기기마다 따로 끊는다 — 끊으면 그 �
   }
 })
 
-test('0단계 1: 휴대폰 열쇠를 새로 받으면(QR 다시 만들기) 기기 열쇠에는 token_revoked bye가 가지 않는다 (서버가 다시 열리며 연결이 끊기는 것은 예전 그대로)', async () => {
+test('0단계 1: 휴대폰을 끊으면 그 휴대폰에만 token_revoked bye가 가고 기기 열쇠에는 가지 않는다', async () => {
   const port = await freePort()
   const k = ks()
   const t = makeV2Service(port, { peers: [k.viewA.slot] })
@@ -1060,7 +1116,7 @@ test('0단계 1: 휴대폰 열쇠를 새로 받으면(QR 다시 만들기) 기�
     const phone = openSse(port, t.token)
     await a.until(() => snapEvents(a, 'snapshot').length >= 1)
     await phone.until(() => snapEvents(phone, 'snapshot').length >= 1)
-    await t.svc.regenerate()
+    t.svc.revokePhoneSlot(t.svc.status().phones[0].id)
     await phone.until(() => phone.isClosed())
     assert.equal(snapEvents(a, 'bye').some((e) => e.data.reason === 'token_revoked'), false)
     assert.equal(snapEvents(phone, 'bye')[0].data.reason, 'token_revoked')
@@ -1261,6 +1317,25 @@ test('0단계 5: 재연결 때 같은 요청 id(Idempotency-Key)로 다시 보�
     // 다른 열쇠는 같은 id를 써도 서로 영향이 없다
     assert.equal((await send(t.token, 'req-1')).status, 200)
     assert.equal(t.calls.filter((c) => c.method === 'instruct').length, 2)
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('브라우저 상태 소식: 휴대폰에는 모두, 화면 보기를 허락한 다른 PC에는 방 브라우저만', async () => {
+  const port = await freePort()
+  const k = ks()
+  const t = makeV2Service(port, { peers: [k.viewA.slot] })
+  try {
+    await t.svc.enable(port)
+    const peer = openSse(port, k.viewA.token)
+    const phone = openSse(port, t.token)
+    for (const s of [peer, phone]) await s.until(() => snapEvents(s, 'snapshot').length >= 1)
+    t.svc.publish('browserState', [{ staffId: 's1' }, { staffId: 'room:a' }])
+    for (const s of [peer, phone]) await s.until(() => snapEvents(s, 'browserState').length >= 1)
+    const ids = (s: typeof peer) => snapEvents(s, 'browserState').at(-1)!.data.map((b: { staffId: string }) => b.staffId)
+    assert.deepEqual([ids(phone), ids(peer)], [['s1', 'room:a'], ['room:a']])
+    for (const s of [peer, phone]) s.close()
   } finally {
     await t.cleanup()
   }

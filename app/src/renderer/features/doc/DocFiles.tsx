@@ -2,7 +2,6 @@
 // 미리보기는 백엔드 docPreview가 만든 정적 html을 스크립트 없는 샌드박스 iframe에만 그린다(간단 보기 — 정확한 모양은 [열기]).
 // 열기 = PC 기본 프로그램(openAttachment), 내려받기 = PC 저장 창(docSave) / 폰은 기기에 내려받기(openAttachment). 폰에는 [열기]가 없다
 import { useEffect, useState } from 'react'
-import { create } from 'zustand'
 import { CheckIcon, DownloadIcon, PaperclipIcon, ExternalLinkIcon, EyeIcon, InfoIcon, LoaderIcon, RotateCcwIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useHeld } from '@/lib/motion'
@@ -11,22 +10,24 @@ import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { t, tx } from '@shared/i18n'
 import { friendlyToastText } from '@shared/ipcError'
-import { docFailKey, DOC_LABEL_KEY, type DocArtifact, type DocKind } from '@shared/docKinds'
-import type { Attachment } from '@shared/types'
+import { docFailKey, DOC_LABEL_KEY, PDF_PREVIEW_MAX, type DocFailReason, type PreviewKind } from '@shared/docKinds'
 import { WorkDialog } from '../work/WorkDialog'
 import { docGroups, previewDocument, sizeLabel } from './docView'
+import { PdfPages } from './PdfPages'
+import { closeDocViewer, openDocViewer, useDocViewer, type DocFile } from './docViewer'
 
-export type DocFile = DocArtifact<Attachment> & { isInput?: boolean }
+export type { DocFile }
 type Preview = Awaited<ReturnType<typeof window.office.docPreview>>
 
-const KIND_STYLE: Record<DocKind, { color: string; letter: string }> = {
+const KIND_STYLE: Record<PreviewKind, { color: string; letter: string }> = {
   docx: { color: '#2B62C8', letter: 'W' },
   xlsx: { color: '#1E7B46', letter: 'X' },
   pptx: { color: '#C9502A', letter: 'P' },
+  pdf: { color: '#B3261E', letter: 'A' },
 }
 
 /** 문서 종류 아이콘 (흰 글자라 밝은·어두운 화면 같은 색) */
-export function DocIcon({ kind, size = 44 }: { kind: DocKind; size?: number }) {
+export function DocIcon({ kind, size = 44 }: { kind: PreviewKind; size?: number }) {
   const k = KIND_STYLE[kind]
   return (
     <span aria-hidden className="relative grid shrink-0 place-items-center font-extrabold text-white" style={{ width: size, height: Math.round(size * 1.18), borderRadius: Math.round(size / 5), background: k.color, fontSize: Math.round(size * 0.42) }}>
@@ -36,14 +37,6 @@ export function DocIcon({ kind, size = 44 }: { kind: DocKind; size?: number }) {
 }
 
 const kindName = (f: DocFile) => tx(DOC_LABEL_KEY[f.docKind], f.docKind)
-
-// ── 미리보기 창 상태 ──
-interface DocViewerUi {
-  open: { files: DocFile[]; index: number; sub?: string; nonce: number } | null
-}
-const useDocViewer = create<DocViewerUi>(() => ({ open: null }))
-export const openDocViewer = (files: DocFile[], index: number, sub?: string) => useDocViewer.setState((s) => ({ open: { files, index, sub, nonce: (s.open?.nonce ?? 0) + 1 } }))
-const closeDocViewer = () => useDocViewer.setState({ open: null })
 
 export async function openFile(f: DocFile) {
   try {
@@ -134,8 +127,29 @@ function DocGroup({ kind, files, sub }: { kind: 'made' | 'input'; files: DocFile
   )
 }
 
-/** 미리보기 창 안쪽: 간단 보기 안내 + 내용(또는 실패 까닭) — 미리보기 창과 결과물 크게 보기가 같이 쓴다 */
-export function DocPreviewBody({ file }: { file: DocFile }) {
+const Loading = () => (
+  <p className="text-muted-foreground m-0 flex items-center gap-2 p-4 text-sm phone:text-base">
+    <LoaderIcon className="size-4 animate-spin" />
+    {t('docUi.loading')}
+  </p>
+)
+const FailNote = ({ reason }: { reason?: DocFailReason }) => (
+  <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) p-4 text-sm font-semibold text-(--err) phone:text-base">
+    {tx(docFailKey(reason, IS_REMOTE_SCREEN), t('doc.fail.broken'))}
+  </p>
+)
+
+/** 미리보기 창 안쪽 — 미리보기 창과 결과물 크게 보기가 같이 쓴다 */
+export const DocPreviewBody = ({ file }: { file: DocFile }) => (file.docKind === 'pdf' ? <PdfPreview key={file.id} file={file} /> : <OfficePreview file={file} />)
+
+/** PDF: 쪽 모양 그대로 */
+function PdfPreview({ file }: { file: DocFile }) {
+  const [fail, setFail] = useState<DocFailReason | null>(file.size > PDF_PREVIEW_MAX ? 'too-large' : null)
+  return fail ? <FailNote reason={fail} /> : <PdfPages file={file} loading={<Loading />} onFail={setFail} />
+}
+
+/** 워드·엑셀·PPT: 간단 보기 안내 + 내용(또는 실패 까닭) */
+function OfficePreview({ file }: { file: DocFile }) {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [isFailed, setIsFailed] = useState(false)
   useEffect(() => {
@@ -159,14 +173,9 @@ export function DocPreviewBody({ file }: { file: DocFile }) {
         {preview?.ok && preview.truncated && ` ${t('doc.truncated')}`}
       </p>
       {isFailed || (preview && !preview.ok) ? (
-        <p role="alert" className="m-0 rounded-(--r-in) bg-(--err-bg) p-4 text-sm font-semibold text-(--err) phone:text-base">
-          {tx(docFailKey(preview && !preview.ok ? preview.reason : undefined, IS_REMOTE_SCREEN), t('doc.fail.broken'))}
-        </p>
+        <FailNote reason={preview && !preview.ok ? preview.reason : undefined} />
       ) : !preview ? (
-        <p className="text-muted-foreground m-0 flex items-center gap-2 p-4 text-sm phone:text-base">
-          <LoaderIcon className="size-4 animate-spin" />
-          {t('docUi.loading')}
-        </p>
+        <Loading />
       ) : (
         // 스크립트·같은 출처 없이 가둔다 (sandbox 빈 값) — 문서 안 매크로·링크는 동작하지 않는다
         <iframe sandbox="" srcDoc={previewDocument(preview.html, isDark)} title={file.name} className="min-h-[60vh] w-full flex-1 rounded-(--r-in) border-0 shadow-(--shadow-card)" />

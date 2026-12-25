@@ -1,4 +1,4 @@
-// '새로워진 점' 2.0 창: 일곱 항목의 바로 갈 곳·업무 모드, 목록으로 돌아올 자리, 4개 언어 글과 사진 — npm test
+// '새로워진 점' 2.0 창: 여덟 항목의 바로 갈 곳·업무 모드, 목록으로 돌아올 자리, 4개 언어 글과 사진 — npm test
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
@@ -10,8 +10,8 @@ const LANGS = ['ko', 'en', 'ja', 'zh'] as const
 const SHOTS_DIR = new URL('../src/renderer/features/whatsNewShots/', import.meta.url)
 const words = dict as Record<string, Record<string, string>>
 
-test('바로 가기: 일곱 항목이 문구 문서의 표대로 열린다', () => {
-  assert.deepEqual(WHATS_NEW_ITEMS.map((x) => whatsNewPlace(x, false).go), ['map', 'chat', 'memo', 'gallery', 'examples', 'examples', 'schedule'])
+test('바로 가기: 여덟 항목이 문구 문서의 표대로 열린다', () => {
+  assert.deepEqual(WHATS_NEW_ITEMS.map((x) => whatsNewPlace(x, false).go), ['map', 'chat', 'chat', 'memo', 'gallery', 'examples', 'examples', 'schedule'])
 })
 
 test('업무 모드: 1번만 오늘의 업무로 바뀌고 나머지는 같다', () => {
@@ -52,8 +52,8 @@ test('글: 항목마다 제목·설명·비교·할 일 4개·위치·버튼·�
   for (const [key, entry] of Object.entries(words)) for (const lang of ['en', 'ja', 'zh']) assert.doesNotMatch(entry[lang], /[가-힣]/, `${key}.${lang}`)
 })
 
-test('사진: 일곱 항목 × 큰 사진(PC·폰)·작은 사진 × 4개 언어가 꼭 맞게 있고, 전체 5MB 안이다', () => {
-  const want = WHATS_NEW_ITEMS.flatMap((_, i) => ['pc', 'phone', 'thumb'].flatMap((size) => LANGS.map((lang) => `${i + 1}-${size}.${lang}.webp`)))
+test('사진: 여덟 항목 × 큰 사진(PC·폰)·작은 사진 × 4개 언어가 꼭 맞게 있고, 전체 5MB 안이다', () => {
+  const want = WHATS_NEW_ITEMS.flatMap(({ shot }) => ['pc', 'phone', 'thumb'].flatMap((size) => LANGS.map((lang) => `${shot}-${size}.${lang}.webp`)))
   const have = readdirSync(SHOTS_DIR).filter((f) => !f.startsWith('.'))
   assert.deepEqual(have.sort(), want.sort())
   assert.ok(have.reduce((n, f) => n + statSync(new URL(f, SHOTS_DIR)).size, 0) < 5 * 1024 * 1024)

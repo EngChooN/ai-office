@@ -2,7 +2,7 @@
 // 색은 index.css 변수(--surface·--fill·--ok 등)만 쓴다 → 다크는 저절로 따라간다.
 // 배치: 페이지 틀(ui/page)의 @container/page 폭으로 나눈다 — 좁으면 1칸, 640 이상 목록 42% + 상세, 900 이상 목록 320 + 상세, 1150 이상 오른쪽 240 칸.
 // 폰(phone:)은 목록 1칸이고 상세는 화면 전체를 덮는 새 화면(뒤로 버튼 + 아래 고정 버튼 줄)으로 연다.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FileIcon, MessageCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,10 +14,11 @@ import { cn } from '@/lib/utils'
 import type { Staff } from '@shared/types'
 import { durationParts } from '@shared/todayQueue'
 import { fmtDate, t } from '@shared/i18n'
-import { PhoneLayer } from '@/layout/PhoneLayer'
+import { PhoneLayer, useIsUnderChat } from '@/layout/PhoneLayer'
 import { useBackButton } from '@/mobile/backStack'
 import { Avatar } from '../StaffCard'
 import { ErrorDetail } from '../ErrorDetail'
+import { detailOffset, offsetOnScroll } from './detailFollow'
 
 // ── 시간 글자 ──
 export const hhmm = (ts: number) => fmtDate(ts, { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -46,13 +47,55 @@ export function fmtWhen(ts: number, now: number): string {
 const GRID = 'grid grid-cols-1 items-start gap-4 @min-[640px]/page:grid-cols-[minmax(260px,42%)_minmax(0,1fr)] @min-[900px]/page:grid-cols-[320px_minmax(0,1fr)] @min-[900px]/page:gap-6 phone:grid-cols-1! phone:gap-4!'
 const GRID_ASIDE = '@min-[1150px]/page:grid-cols-[320px_minmax(0,1fr)_240px] phone:grid-cols-1!'
 
+/** 목록 줄을 누르면 상세 칸을 보이는 자리로 내리고, 위로 올리면 되돌린다 (detailFollow). 폰·한 칸 배치는 상세가 옆에 없어 하지 않는다 */
+function useDetailFollow() {
+  const ref = useRef<HTMLDivElement>(null)
+  const offset = useRef(0)
+  const measure = () => {
+    const col = ref.current
+    const grid = col?.parentElement
+    const page = col?.closest<HTMLElement>('[data-page-scroll]')
+    const head = page?.querySelector<HTMLElement>('.page-head')
+    if (!col || !grid || !page || !head) return null
+    return { col, page, gridTop: grid.getBoundingClientRect().top, headBottom: Math.max(page.getBoundingClientRect().top, head.getBoundingClientRect().bottom) }
+  }
+  const apply = (col: HTMLElement, n: number) => {
+    if (n === offset.current) return
+    offset.current = n
+    col.style.marginTop = n ? `${n}px` : ''
+  }
+  useEffect(() => {
+    const page = ref.current?.closest<HTMLElement>('[data-page-scroll]')
+    if (!page) return
+    const onScroll = () => {
+      if (!offset.current) return
+      const m = measure()
+      if (m) apply(m.col, offsetOnScroll(offset.current, m.gridTop, m.headBottom))
+    }
+    page.addEventListener('scroll', onScroll, { passive: true })
+    return () => page.removeEventListener('scroll', onScroll)
+  }, [])
+  const follow = (e: MouseEvent<HTMLElement>) => {
+    const row = (e.target as HTMLElement).closest('button')
+    // 다시 그린 뒤에 본다 — 고른 줄(aria-current)을 눌렀을 때만, 거르기·더 보기는 빼고
+    requestAnimationFrame(() => {
+      const m = measure()
+      if (!m || row?.getAttribute('aria-current') !== 'true' || m.col.closest('[data-layout=phone]')) return
+      if (m.col.getBoundingClientRect().left < row.getBoundingClientRect().right) return
+      apply(m.col, detailOffset(m.gridTop, m.headBottom))
+    })
+  }
+  return { ref, follow }
+}
+
 /** 목록 + 상세 (+ 넓으면 오른쪽 칸). 폰은 목록 아래에 오른쪽 칸 — 상세는 DetailFrame이 새 화면으로 덮는다 (시안 .split) */
 export function SplitLayout({ list, detail, aside }: { list: ReactNode; detail: ReactNode; aside?: ReactNode }) {
+  const { ref, follow } = useDetailFollow()
   return (
     // data-toast-narrow: 넓은 PC에서 알림 카드를 오른쪽 칸 폭(240)에 맞춘다 (lib/toast)
     <div className={cn(GRID, aside && GRID_ASIDE)} data-toast-narrow={aside ? '' : undefined}>
-      <div className="flex min-w-0 flex-col gap-4">{list}</div>
-      <div className="flex min-w-0 flex-col gap-4">{detail}</div>
+      <div className="flex min-w-0 flex-col gap-4" onClick={follow}>{list}</div>
+      <div ref={ref} data-split-detail className="flex min-w-0 flex-col gap-4">{detail}</div>
       {aside && <div className="flex min-w-0 flex-col gap-4 @min-[640px]/page:col-span-full @min-[1150px]/page:col-span-1">{aside}</div>}
     </div>
   )
@@ -69,11 +112,11 @@ export function Pane({ className, children, pad = false, ...rest }: { className?
 
 /** 판 맨 위 탭 (시안 .tabs, 모서리와 동심원이 되게 --tab-inset 띄움) */
 /** right = 탭 오른쪽에 둘 거르기 단추(팝업 버튼). 같은 줄 오른쪽 — 좁으면(@container/tabs) 단추가 아이콘만으로 줄고, 줄바꿈 없이 한 줄 — 탭 쪽이 남는 폭 안에서 줄고 넘치면 막대 안에서 옆으로 민다 (106절) */
-/** isFloat = 판 안이 아니라 페이지 바탕에 바로 두는 탭 줄 (보고·결과물 A안) — 바깥 여백이 없고, 폰은 개수를 숨겨 세 탭이 한 줄에 다 보이게 */
+/** isFloat = 판 안이 아니라 페이지 바탕에 바로 두는 탭 줄 (보고·결과물 A안) — 바깥 여백이 없고, 폰은 개수를 숨기고 칸 여백을 12로 줄여 세 탭이 오른쪽 단추 둘과 한 줄에 다 보이게 */
 /** memoryKey = 누르면 다른 화면으로 가는 탭(매뉴얼/지식, 결과물/하루 기록)에서 직전 알약 자리부터 미끄러지게 (111절) */
 export function PaneTabs<T extends string>({ value, onChange, options, label, right, memoryKey, isFloat }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; n?: number | string }[]; label: string; right?: React.ReactNode; memoryKey?: string; isFloat?: boolean }) {
   return (
-    <div className={cn('@container/tabs flex items-center justify-between gap-x-2', !isFloat && 'phone:mx-2.5 phone:mt-2.5 mx-[13px] mt-[13px]')}>
+    <div className={cn('@container/tabs flex items-center justify-between gap-x-2', isFloat ? 'phone:gap-x-1 phone:[--tab-pad-x:12px]' : 'phone:mx-2.5 phone:mt-2.5 mx-[13px] mt-[13px]')}>
       <Segmented
         className="min-w-0"
         role="tablist"
@@ -256,12 +299,13 @@ export function DetailFrame({
 }) {
   const bar = phoneActions ?? actions
   const backRef = useBackButton(onBack, isPhoneOpen)
+  const isUnderChat = useIsUnderChat(isPhoneOpen)
   // 글을 크게(150% 이상) 키웠거나 화면이 아주 낮으면 고정 줄이 본문을 가린다 → 고정을 풀고 본문 끝에 세로로 쌓는다 (시안 1번 폰 200%)
   const isBarInline = useIsCrampedPhone() && Boolean(bar)
   // 폰 새 화면은 자판이 열리면(--ime) 아래를 그만큼 비워 본문 끝 입력칸까지 내려 볼 수 있게 — PC에서는 fixed가 아니라 bottom이 아무 일도 안 한다
   return (
     <PhoneLayer isOn={isPhoneOpen}>
-      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:z-40 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden')} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
         {/* 폰 새 화면 머리: 뒤로(유리 원) + 제목 */}
         <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
           <button ref={backRef} type="button" onClick={onBack} aria-label={t('pending.backTo', { name: backLabel })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
@@ -370,8 +414,9 @@ function FooterPane({ footer, children }: { footer: ReactNode; children: ReactNo
     if (!box || !page) return
     const fit = () => {
       if (box.closest('[data-layout=phone]')) return setMaxH(null)
-      // 페이지를 맨 위로 올렸을 때의 판 위치 기준 — 페이지가 조금 내려가 있어도 같은 높이
-      const top = box.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop
+      // 페이지를 맨 위로 올렸을 때의 판 위치 기준 — 페이지가 조금 내려가 있어도, 상세 칸을 내려 둔 상태여도(useDetailFollow) 같은 높이
+      const follow = parseFloat(box.closest<HTMLElement>('[data-split-detail]')?.style.marginTop || '0')
+      const top = box.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - follow
       const h = Math.floor(page.clientHeight - top - 16)
       setMaxH(h >= FOOTER_PANE_MIN_H ? h : null)
     }

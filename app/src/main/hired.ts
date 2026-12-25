@@ -16,10 +16,12 @@ import os from 'node:os'
 import { insertUsage, saveSessionId } from './db'
 import { findCodexRollout, readCodexTail } from './ai/codexSession'
 import { findSessionFile, handoffText, readSessionTail, rotateLimits } from './sessionRotate'
-import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAutoVerdict, browserVerdict, isSecretBrowserInput } from '../shared/browserTools.ts'
+import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAutoVerdict, browserVerdict, clearsBrowserModal, isBrowserLook, isModalBlock, isSecretBrowserInput, needsFreshLook } from '../shared/browserTools.ts'
 import { COMPUTER_EQUIPMENT, COMPUTER_TOOL_PREFIX, computerSummary, computerSummaryI18n, computerVerdict, toolDisplayName } from '../shared/computerTools.ts'
 import { parseSlash, type RawCommand } from '../shared/slashCommands.ts'
 import { browserOutputDir } from './browser'
+import type { Glance } from './browserLive/live.ts'
+import type { Wait } from './browserLive/roomTurn.ts'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
@@ -37,6 +39,8 @@ const SAVED_CALLS_PER_TURN = 5
 /** 시스템 프롬프트에 덧붙이는 글 전체·직원 지침 길이 상한 (글자) */
 const PROMPT_MAX = 8000
 const PERSONA_MAX = 4000
+/** 같은 화면 보기 요청인지 가리는 글: 도구 이름 + 넣은 값 (칸 순서는 상관없이) */
+const lookKey = (tool: string, input: unknown) => `${tool} ${JSON.stringify(Object.entries((input ?? {}) as object).sort(([a], [b]) => (a < b ? -1 : 1)))}`
 const capPrompt = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}\n…` : text)
 
 /** 간단한 업무로 보는 업무 카드: 짧고, 분류·요약·정리 말이 있고, 만들기·고치기 말이 없다 */
@@ -96,14 +100,16 @@ export interface HiredHooks {
   failed(staffId: string, error: string, pending?: number): void
   /** 사무실 MCP 도구(팀 조회·위임·보드). 직원마다 같은 서버를 붙이고 권한은 도구 안에서 판단한다 */
   officeTools(staffId: string): RuntimeMcpServer
-  /** 공용 브라우저 로그인을 다른 직원이 쓰고 있어 이 직원에게는 브라우저를 못 붙였으면 쓰는 직원 이름 (아니면 null) */
-  browserBlockedBy?(staffId: string): string | null
+  /** 공용 로그인을 다른 곳에서 써서 브라우저 도구를 못 붙였으면 직원에게 줄 안내 */
+  browserBlockedNote?(staffId: string): string | null
   /** 한가해졌을 때 공용 브라우저 락을 쥐었거나 막혀 있던 직원이면 놓고 true — 세션을 닫아 크롬을 끝내고 다음 지시 때 다시 연다 */
   releaseBrowser?(staffId: string): boolean
-  /** 대표가 이 직원의 브라우저를 직접 조작하는 동안 기다린다. waited = 기다리다 돌려받음(화면이 바뀌었을 수 있다) */
-  waitBrowserTurn?(staffId: string, signal: AbortSignal): Promise<'free' | 'waited' | 'cancelled'>
-  /** 대표가 직원 브라우저를 직접 조작하는 중인가 (staffId가 없으면 누구 것이든) */
+  /** 대표가 조작하는 동안, 또는 방 브라우저에서 다른 직원 차례인 동안 기다린다 */
+  waitBrowserTurn?(staffId: string, signal: AbortSignal): Promise<Wait>
+  /** 이 직원의 브라우저 도구가 waitBrowserTurn을 거쳐야 하나. staffId가 없으면 대표가 어느 브라우저든 직접 조작하는 중인가 */
   isBrowserHeld?(staffId?: string): boolean
+  /** 이 직원이 지금 화면을 보기 시작했다 */
+  browserGlance?(staffId: string): Glance | null
   /** 직원이 쓰고 있는 답 글 (글자가 나오는 대로, 몰아서). 빈 글 = 다 썼거나 멈춤 */
   draft?(staffId: string, text: string): void
   /** 세션 시작 시 덧붙이는 팀 맥락 */
@@ -135,6 +141,10 @@ export const tuningOf = (s: Pick<Staff, 'effort' | 'fast'>): RuntimeTuning => ({
 
 const OFFICE_TOOL_PREFIX = 'mcp__office__'
 const QUESTION_TOOL = 'AskUserQuestion'
+/** GPT 직원이 묻는 사무실 도구 (Claude의 AskUserQuestion 자리) — 결재·기록은 AskUserQuestion과 같게 남긴다 */
+export const ASK_USER_TOOL = 'ask_user'
+/** 직원에게 알려 줄 묻기 도구 이름 */
+export const askToolOf = (provider: Staff['provider'] | undefined) => (provider === 'codex' ? `${OFFICE_TOOL_PREFIX}${ASK_USER_TOOL}` : QUESTION_TOOL)
 
 /** 끊고 이어 보낼 지시. id가 있으면 그 번호로 나중에 회수할 수 있다 */
 type FollowUp = { text: string; attachments: Attachment[]; id?: string }
@@ -501,6 +511,7 @@ class Worker {
   /** 다음 지시 때 새 설정으로 다시 열리도록 세션을 닫는다 (결재 대기는 취소) */
   private closeSession() {
     this.modelNow = this.staff.model
+    this.abortAsks()
     for (const id of this.pending.keys()) this.hooks.cancelApproval(id)
     for (const resolve of this.pending.values()) resolve({ behavior: 'deny', message: t('staff.deny.equip'), interrupt: true })
     this.pending.clear()
@@ -515,6 +526,30 @@ class Worker {
     return this.rt.isOpen
   }
 
+  private decideTool: ((toolName: string, input: Record<string, unknown>, signal: AbortSignal) => Promise<ToolDecision>) | null = null
+  /** 사무실 묻기 도구로 답을 기다리는 질문 — 턴이 끝나거나 세션을 닫으면 거둔다 */
+  private asks = new Set<AbortController>()
+
+  /** 사무실 묻기 도구(ask_user): AskUserQuestion과 같은 길(지난 답·중복·대신 답하기·결재함)로 묻고 답을 글로 돌려준다 */
+  async ask(input: Record<string, unknown>): Promise<string> {
+    if (!this.isRunning || this.stopping || !this.decideTool) return t('staff.deny.cancelled')
+    const ac = new AbortController()
+    this.asks.add(ac)
+    try {
+      const r = await this.decideTool(QUESTION_TOOL, input, ac.signal)
+      if (r.behavior === 'deny') return r.message
+      const answers = Object.entries((r.updatedInput?.answers ?? {}) as Record<string, string>)
+      return answers.length ? answers.map(([q, a]) => `${q} → ${a}`).join('\n') : t('staff.deny.skipped')
+    } finally {
+      this.asks.delete(ac)
+    }
+  }
+
+  private abortAsks() {
+    for (const ac of this.asks) ac.abort()
+    this.asks.clear()
+  }
+
   /** 지시를 받아 일하는 중 (세션이 열려 있어도 결과를 낸 뒤면 쉬는 중) */
   get isWorking() {
     return this.isRunning
@@ -524,6 +559,7 @@ class Worker {
     this.clearFirstResponseTimer()
     for (const resolve of this.pending.values()) resolve({ behavior: 'deny', message: t('staff.deny.fired'), interrupt: true })
     this.pending.clear()
+    this.abortAsks()
     this.rt.dispose()
     this.clearDraft()
   }
@@ -543,8 +579,8 @@ class Worker {
     const refDocs = this.hooks.refDocs(s.id)
     const refDocPaths = new Set(refDocs.paths)
     const mcpServers = this.hooks.equippedMcp(s.id)
-    const blockedBy = this.hooks.browserBlockedBy?.(s.id) ?? null
-    const browserGuide = mcpServers[BROWSER_EQUIPMENT] ? t('staff.browser.guide', { dir: browserOutputDir(s.id) }) : blockedBy !== null ? t('staff.browser.sharedBusy', { name: blockedBy }) : ''
+    const blockedNote = this.hooks.browserBlockedNote?.(s.id) ?? ''
+    const browserGuide = mcpServers[BROWSER_EQUIPMENT] ? t('staff.browser.guide', { dir: browserOutputDir(s.id) }) : blockedNote
     // 맥 권한이 빠진 채 누르면 클릭이 무시되고 시스템 설정만 열리니, 시작할 때 빠진 권한을 미리 알려 준다
     const computerNotice = mcpServers[COMPUTER_EQUIPMENT] ? computerPermissionNotice() : null
     const computerGuide = mcpServers[COMPUTER_EQUIPMENT] ? [t('staff.computer.guide'), computerNotice && t('staff.computer.noPermission', { notice: computerNotice })].filter(Boolean).join('\n') : ''
@@ -583,6 +619,7 @@ class Worker {
         () => this.askApproval(toolName, input, signal, questions),
       )
     }
+    this.decideTool = decideTool
     this.rt.start({
       cwd: s.cwd,
       modelId: this.modelId(this.modelNow),
@@ -590,14 +627,22 @@ class Worker {
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
       systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
-      turnNote: s.provider === 'codex' ? t('staff.stepsTurn.codex') : undefined,
+      turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
       shellNetwork: s.provider === 'codex' && s.equipment.shellNetwork === true,
       skills: s.equipment.skills,
       disallowedTools: s.equipment.disallowedTools.filter((t) => !isBashPolicyMark(t)),
-      canUseTool: (toolName, input, signal) => (toolName.startsWith(BROWSER_TOOL_PREFIX) ? this.inBrowserTurn(toolName, input, signal, () => decideTool(toolName, input, signal)) : decideTool(toolName, input, signal)),
-      onToolUse: (toolName, toolInput, fromHelper) => {
+      canUseTool: (toolName, input, signal, callId) => (toolName.startsWith(BROWSER_TOOL_PREFIX) ? this.inBrowserTurn(toolName, input, signal, callId, () => decideTool(toolName, input, signal)) : decideTool(toolName, input, signal)),
+      onBrowserToolDone: (callId, error) => {
+        const glance = this.looks.get(callId)?.glance
+        this.looks.delete(callId)
+        if (!glance) return
+        if (error === null) glance.saw()
+        else if (isModalBlock(error)) this.modalGlance = glance
+      },
+      onToolUse: (toolName, toolInput, fromHelper, callId) => {
+        this.lookStarted(toolName, toolInput, callId)
         // 도우미 쓰기가 켜진 직원의 도우미는 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
         if (fromHelper && isHelpersOn(s) && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
           this.hooks.log(s.id, 'tool', `막힘 (도우미): ${toolName}`.slice(0, ACTIVITY_MAX))
@@ -608,7 +653,7 @@ class Worker {
           this.hooks.log(s.id, 'tool', `막힘 (서비스 범위): ${toolName}`.slice(0, ACTIVITY_MAX))
           return { deny: t('service.deny.scope') }
         }
-        // 대표가 직접 조작 중인 브라우저: 허용 규칙이 있는 도구도 위 차례 기다리기를 거치게 한다
+        // 대표가 직접 조작 중이거나 아직 내 차례가 아닌 브라우저: 허용 규칙이 있는 도구도 위 차례 기다리기를 거치게 한다
         if (toolName.startsWith(BROWSER_TOOL_PREFIX) && this.hooks.isBrowserHeld?.(s.id)) return { ask: true }
         // '항상 물어보기' 서비스 도구는 settings.json 허용 규칙·장비 허용보다 앞서 묻는다 (실행 전 훅이 ask를 내면 허용 규칙이 있어도 승인 절차로 간다)
         if (this.hooks.mustAskTool?.(s.id, toolName) === true) return { ask: true }
@@ -639,7 +684,8 @@ class Worker {
           if (!fromHelper && !this.stopping) this.hooks.steps?.(s.id, toolInput)
           return null
         }
-        const text = `${toolDisplayName(toolName)} ${summarizeInput(toolInput, toolName)}`.slice(0, ACTIVITY_MAX)
+        const shownTool = toolName === askToolOf('codex') ? QUESTION_TOOL : toolName
+        const text = `${toolDisplayName(shownTool)} ${summarizeInput(toolInput, shownTool)}`.slice(0, ACTIVITY_MAX)
         this.hooks.update(s.id, { activity: text })
         this.hooks.log(s.id, 'tool', text)
         return null
@@ -647,20 +693,51 @@ class Worker {
     })
   }
 
-  /** 브라우저 도구는 대표가 직접 조작하는 동안 기다린다 — 결재를 받는 사이 조작이 시작됐으면 한 번 더 */
-  private async inBrowserTurn(toolName: string, input: Record<string, unknown>, signal: AbortSignal, decide: () => Promise<ToolDecision>): Promise<ToolDecision> {
+  /** 화면 보기 도구가 끝나기를 기다리는 것 (도구 호출 번호 → 보기 시작한 때) */
+  private looks = new Map<string, { key: string; glance: Glance; isAllowed: boolean }>()
+  /** 알림 창·파일 고르기에 막혀 화면을 못 봤다 — 그것에 답하는 것만 먼저 풀어 준다 */
+  private modalGlance: Glance | null = null
+
+  /** 화면 보기 도구를 불렀다 */
+  private lookStarted(toolName: string, input: unknown, callId: string | undefined) {
+    if (!callId || !isBrowserLook(toolName)) return
+    const glance = this.hooks.browserGlance?.(this.staff.id)
+    if (glance) this.looks.set(callId, { key: lookKey(toolName, input), glance, isAllowed: false })
+  }
+
+  /**
+   * 화면 보기가 허락됐다: 기다렸을 수 있으니 지금부터 다시 센다.
+   * GPT 승인 요청에는 호출 번호가 없어 도구와 넣은 값으로 찾는다. 똑같은 요청이 여럿이면 어느 것의 허락인지 모르므로 모두 첫 허락 때부터 센다
+   * — 실제 시작보다 늦게 잡는 일이 없어, 옛 화면을 새 화면으로 잘못 치지 않는다
+   */
+  private lookAllowed(toolName: string, input: Record<string, unknown>, callId: string | undefined) {
+    if (!isBrowserLook(toolName)) return
+    const glance = this.hooks.browserGlance?.(this.staff.id)
+    if (!glance) return
+    const key = lookKey(toolName, input)
+    if (callId) return void this.looks.set(callId, { key, glance, isAllowed: true })
+    for (const look of this.looks.values()) if (look.key === key && !look.isAllowed) Object.assign(look, { glance, isAllowed: true })
+  }
+
+  /** 브라우저 도구는 대표가 직접 조작하거나 방 브라우저가 다른 직원 차례인 동안 기다린다 — 결재를 받는 사이 바뀌었으면 한 번 더 */
+  private async inBrowserTurn(toolName: string, input: Record<string, unknown>, signal: AbortSignal, callId: string | undefined, decide: () => Promise<ToolDecision>): Promise<ToolDecision> {
     // 조작 중이 아니면 기다림 없이 지난다 (결재가 예전처럼 바로 올라간다)
     const isHeld = () => this.hooks.isBrowserHeld?.(this.staff.id) === true
     const blocked = async (): Promise<ToolDecision | null> => {
       const turn = (await this.hooks.waitBrowserTurn?.(this.staff.id, signal)) ?? 'free'
       if (turn === 'cancelled') return { behavior: 'deny', message: t('staff.deny.cancelled') }
       // 기다리는 동안 화면이 바뀌었을 수 있다 — 옛 화면을 보고 정한 누르기는 돌려보내고 다시 보게 한다 (보기만 하는 도구는 그대로)
-      return turn === 'waited' && browserVerdict(toolName, input) !== 'allow' ? { behavior: 'deny', message: t('browserView.staff.handedBack') } : null
+      if (turn === 'closed') return { behavior: 'deny', message: t('browserView.staff.roomClosed') }
+      if (clearsBrowserModal(toolName, input) && this.modalGlance?.isCurrent()) return null
+      return turn !== 'free' && needsFreshLook(toolName, input) ? { behavior: 'deny', message: t(turn === 'turn' ? 'browserView.staff.yourTurn' : 'browserView.staff.handedBack') } : null
     }
     const before = isHeld() ? await blocked() : null
     if (before) return before
     const decision = await decide()
-    return (decision.behavior === 'allow' && isHeld() && (await blocked())) || decision
+    const after = decision.behavior === 'allow' && isHeld() ? await blocked() : null
+    if (after) return after
+    if (decision.behavior === 'allow') this.lookAllowed(toolName, input, callId)
+    return decision
   }
 
   private askApproval(toolName: string, input: Record<string, unknown>, signal: AbortSignal, questions?: StaffQuestion[]) {
@@ -682,11 +759,13 @@ class Worker {
       questions,
       // 결재 카드의 "앞으로 항상 승인" — 위험 명령·질문이면 붙지 않는다
       alwaysRule: questions ? undefined : (ruleDraftFor(toolName, input) ?? undefined),
-      // 로그인·결제 칸 앞에서 기다린다 — 브라우저 칸이 [내가 조작]을 바로 띄운다
+      // 로그인·결제 칸 앞에서 기다린다 — 브라우저 칸이 [다 했어요]를 띄운다
       ...(!questions && toolName.startsWith(BROWSER_TOOL_PREFIX) && isSecretBrowserInput(toolName.slice(BROWSER_TOOL_PREFIX.length), input) ? { isSecretField: true } : {}),
       // 브라우저 결재 카드의 "이 직원 브라우저 자동 허용" — 자동 허용으로 넘길 수 있는 조작이고 아직 꺼져 있을 때만
       ...(!questions && this.staff.equipment.browserAuto !== true && browserVerdict(toolName, input) === 'wait' && browserAutoVerdict(toolName, input) === 'allow' ? { browserAutoOffer: true } : {}),
     }
+    // 대신 답하기를 기다리는 사이 턴이 끝났으면 카드를 올리지 않는다 (답을 받을 곳이 없다)
+    if (signal.aborted) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('staff.deny.cancelled') })
     return new Promise<ToolDecision>((resolve) => {
       this.pending.set(approval.id, resolve)
       if (questions) this.questionInputs.set(approval.id, input)
@@ -710,7 +789,11 @@ class Worker {
     // 다음 턴이 실제로 움직이기 시작했으면 이후 예외는 그 턴의 것이다
     if (m.type === 'text' || m.type === 'textDelta' || m.type === 'fileTouched' || m.type === 'autoTurn') this.isErrorEchoExpected = false
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
-    if (m.type === 'error' || m.type === 'result') this.clearDraft()
+    if (m.type === 'error' || m.type === 'result') {
+      this.clearDraft()
+      this.abortAsks()
+      this.looks.clear()
+    }
     if (m.type === 'error') {
       this.isRunning = false
       // 받은 일은 office가 모두 정리한다 — 남은 입력이 출처 없이 다시 실행되지 않게 같이 버린다 (버린 수는 시작 전 몫이라 실패로 치지 않게 넘긴다)
@@ -916,6 +999,11 @@ export class HiredStaffManager {
 
   isSessionOpen(staffId: string) {
     return this.workers.get(staffId)?.isSessionOpen ?? false
+  }
+
+  /** 직원이 사무실 묻기 도구로 물은 질문 → 답 글 */
+  ask(staffId: string, input: Record<string, unknown>): Promise<string> {
+    return this.workers.get(staffId)?.ask(input) ?? Promise.resolve(t('staff.deny.cancelled'))
   }
 
   isWorking(staffId: string) {

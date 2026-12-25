@@ -1,4 +1,4 @@
-// 새로워진 점 2.0 창 (시안 docs/design-refresh/renewal/whats-new-2.0/detail-mockup A안) — 일곱 줄 목록에서 하나를 누르면 같은 창이 자세한 설명으로 바뀐다.
+// 새로워진 점 2.0 창 (시안 docs/design-refresh/renewal/whats-new-2.0/detail-mockup A안) — 여덟 줄 목록에서 하나를 누르면 같은 창이 자세한 설명으로 바뀐다.
 // 머리와 버튼 줄은 고정되고 본문만 스크롤한다. 창 크기는 목록·자세히가 같다. 다른 창은 창 전체가 스크롤되므로(ui/dialog) 이 창에서만 틀을 바꾼다.
 // 폰과 PC가 다른 곳(사진·이전다음 자리)은 둘 다 두고 CSS로 하나만 보인다 — 안 보이는 사진은 lazy라 읽지 않는다
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -16,7 +16,7 @@ const TOTAL = WHATS_NEW_ITEMS.length
 
 // 2.0 미리보기 화면을 언어별로 찍은 사진 — {번호}-{pc|phone|thumb}.{언어}.webp. 그 언어 사진이 없으면 한국어
 const SHOTS = import.meta.glob<string>('./whatsNewShots/*.webp', { eager: true, query: '?url', import: 'default' })
-const shotUrl = (index: number, size: 'pc' | 'phone' | 'thumb', lang: string) => SHOTS[`./whatsNewShots/${index + 1}-${size}.${lang}.webp`] ?? SHOTS[`./whatsNewShots/${index + 1}-${size}.ko.webp`]
+const shotUrl = ({ shot }: WhatsNewItem, size: 'pc' | 'phone' | 'thumb', lang: string) => SHOTS[`./whatsNewShots/${shot}-${size}.${lang}.webp`] ?? SHOTS[`./whatsNewShots/${shot}-${size}.ko.webp`]
 
 export function WhatsNew20({ isReplay, onClose, onHistory }: { isReplay: boolean; onClose: () => void; onHistory: () => void }) {
   const lang = useLang()
@@ -108,7 +108,7 @@ export function WhatsNew20({ isReplay, onClose, onHistory }: { isReplay: boolean
         </DialogHeader>
       )}
       <div key={current ?? 'list'} ref={bodyRef} className={cn('relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--wn-px) pt-0.5 pb-4', turn === 'next' && 'mo-turn-next', turn === 'back' && 'mo-turn-back')}>
-        {item && place ? <Detail item={item} index={current!} whereText={t(place.whereKey)} titleRef={titleRef} lang={lang} /> : <List last={last} onPick={show} lang={lang} />}
+        {item && place ? <Detail item={item} whereText={t(place.whereKey)} titleRef={titleRef} lang={lang} /> : <List last={last} onPick={show} lang={lang} />}
       </div>
       <div data-dlg-actions className="phone:[&>button]:flex-auto phone:pt-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))] flex shrink-0 flex-wrap items-center gap-2 border-t border-(--line) px-(--wn-px) py-3">
         {item && place ? (
@@ -183,7 +183,7 @@ function List({ last, onPick, lang }: { last: number | null; onPick: (index: num
                 )}
               >
                 {/* 작은 사진은 꾸밈 — 화면 읽기 프로그램은 줄 이름만 읽는다 */}
-                <img src={shotUrl(i, 'thumb', lang)} alt="" width={352} height={192} loading="lazy" decoding="async" className="aspect-[11/6] h-auto w-full rounded-[12px] bg-(--surface-2) object-contain shadow-[0_0_0_1px_var(--line)]" />
+                <img src={shotUrl(item, 'thumb', lang)} alt="" width={352} height={192} loading="lazy" decoding="async" className="aspect-[11/6] h-auto w-full rounded-[12px] bg-(--surface-2) object-contain shadow-[0_0_0_1px_var(--line)]" />
                 {/* 마지막 줄에 한 단어만 남지 않게 꺾는다. 일본어는 말뭉치 단위로 — auto-phrase는 lang="ja"가 있어야 듣는다(<html lang>은 늘 ko). 한국어 제목은 고르게 나누면 '사무실 / 그림'처럼 갈라져 그대로 둔다 */}
                 <span lang={lang === 'ja' ? 'ja' : undefined} className={cn('min-w-0 [overflow-wrap:anywhere]', lang === 'ja' && '[word-break:auto-phrase]')}>
                   <span className="text-primary block text-xs leading-4 font-bold">{t(`wn20.kind.${item.kind}`)}</span>
@@ -210,14 +210,14 @@ function List({ last, onPick, lang }: { last: number | null; onPick: (index: num
 
 const BIG_SHOT = 'mx-auto aspect-[11/6] h-auto w-full max-w-[660px] rounded-[16px] bg-(--surface-2) object-contain shadow-[0_0_0_1px_var(--line)]'
 
-function Detail({ item, index, whereText, titleRef, lang }: { item: WhatsNewItem; index: number; whereText: string; titleRef: React.Ref<HTMLHeadingElement>; lang: string }) {
+function Detail({ item, whereText, titleRef, lang }: { item: WhatsNewItem; whereText: string; titleRef: React.Ref<HTMLHeadingElement>; lang: string }) {
   return (
     <div className="phone:text-base phone:leading-6 @container text-[15px] leading-[22px] [overflow-wrap:anywhere]">
       <DialogTitle ref={titleRef} tabIndex={-1} className="phone:text-lg phone:leading-[26px] pt-1 pb-3 outline-none">
         {t(`wn20.${item.key}.title`)}
       </DialogTitle>
-      <img src={shotUrl(index, 'pc', lang)} alt={t(`wn20.${item.key}.altPc`)} width={1320} height={720} loading="lazy" decoding="async" className={cn(BIG_SHOT, 'phone:hidden block')} />
-      <img src={shotUrl(index, 'phone', lang)} alt={t(`wn20.${item.key}.altPhone`)} width={960} height={524} loading="lazy" decoding="async" className={cn(BIG_SHOT, 'phone:block hidden')} />
+      <img src={shotUrl(item, 'pc', lang)} alt={t(`wn20.${item.key}.altPc`)} width={1320} height={720} loading="lazy" decoding="async" className={cn(BIG_SHOT, 'phone:hidden block')} />
+      <img src={shotUrl(item, 'phone', lang)} alt={t(`wn20.${item.key}.altPhone`)} width={960} height={524} loading="lazy" decoding="async" className={cn(BIG_SHOT, 'phone:block hidden')} />
       <div className="mt-4 grid gap-2 @min-[520px]:grid-cols-2 @min-[520px]:gap-3">
         <section className="rounded-[12px] bg-(--surface-2) p-3">
           <h3 className="text-muted-foreground mb-1 text-sm leading-5 font-bold">{t('wn20.was')}</h3>

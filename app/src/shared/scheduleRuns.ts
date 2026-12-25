@@ -1,4 +1,5 @@
 import type { Schedule, ScheduleRun } from './types.ts'
+import { isBeforeActive } from './schedule.ts'
 
 // 예약 업무 실행 기록의 규칙 (main/scheduleRunStore.ts가 저장, main/office.ts가 기록) — 화면도 같은 상수를 쓴다
 
@@ -14,7 +15,7 @@ export const SCHEDULE_RUN_DETAIL_MAX = 200
 /** 받은 실행 기록에서 빈 값을 뺀다 — 원격 응답이 null·빈칸이어도 화면이 멈추지 않게 */
 export const runList = (v: unknown): ScheduleRun[] => (Array.isArray(v) ? v.filter((r): r is ScheduleRun => !!r && typeof r === 'object') : [])
 
-type ScheduleTiming = Pick<Schedule, 'time' | 'weekdays' | 'enabled' | 'lastRunDate'>
+type ScheduleTiming = Pick<Schedule, 'time' | 'weekdays' | 'enabled' | 'lastRunDate' | 'activeFrom'>
 
 const pad = (n: number) => String(n).padStart(2, '0')
 export const scheduleDateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -28,7 +29,7 @@ export function clampScheduleRunLimit(limit: unknown): number {
 /**
  * 앱이 꺼져 있던 동안(lastAliveAt 뒤 ~ 오늘 0시 전) 돌았어야 할 차례 — '놓침'으로 적을 것.
  * 오늘 차례는 넣지 않는다: 오늘 시각이 지났으면 평소 규칙(isScheduleDue)대로 켜자마자 돈다.
- * 꺼진 일정·그날 이미 돈 차례(lastRunDate)는 빼고, 최근 maxDays일만 본다. 오래된 것부터
+ * 꺼진 일정·그날 이미 돈 차례(lastRunDate)·만들거나 켜기 전 차례(activeFrom)는 빼고, 최근 maxDays일만 본다. 오래된 것부터
  */
 export function missedScheduleSlots(s: ScheduleTiming, lastAliveAt: number, now: Date, maxDays = SCHEDULE_MISSED_DAYS): { date: string; at: number }[] {
   if (!s.enabled || s.weekdays.length === 0) return []
@@ -41,7 +42,7 @@ export function missedScheduleSlots(s: ScheduleTiming, lastAliveAt: number, now:
     if (at <= lastAliveAt || at >= today0) continue
     if (!s.weekdays.includes(slot.getDay())) continue
     const date = scheduleDateKey(slot)
-    if (s.lastRunDate === date) continue
+    if (s.lastRunDate === date || isBeforeActive(s, slot)) continue
     out.push({ date, at })
   }
   return out

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { DownloadIcon, MoreHorizontalIcon, PresentationIcon, SparklesIcon, Trash2Icon } from 'lucide-react'
+import { DownloadIcon, GlobeIcon, MoreHorizontalIcon, PresentationIcon, SparklesIcon, Trash2Icon } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
 import { ConfirmActions, ConfirmDesc, ConfirmDialogContent, ConfirmTitle } from '@/components/ui/confirm-dialog'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
@@ -8,8 +8,10 @@ import { useOffice } from '@/store'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import type { Lab, Team } from '@shared/types'
 import type { ChatRoomInfo } from '@shared/chatRooms'
+import { roomBrowserId } from '@shared/browserView'
 import { t } from '@shared/i18n'
 import { useRoomPeople } from './chatRoomHooks'
+import { startBrowser } from './browserPane/browserStore'
 
 // 단체방 '⋯ 방 설정' (시안 chat.js chat-rh) — 예전 ⓘ 방 설명·함께 있는 팀·프로젝트·🗑 지우기를 한곳에.
 // 지우기는 앱 확인 창(대화 기록은 남는다), 실패는 알림. 대화 기록 저장(.md)은 PC에서만, 회의·비서 입구도 여기(폰 위 막대에서 빠진 것)
@@ -86,6 +88,11 @@ export function RoomSettingsMenu({ room, description, buttonClassName = 'size-10
               </div>
             )}
             <div className="flex flex-col gap-0.5 border-t pt-1">
+              {window.officeBrowser && (
+                <PopMenuItem icon={<GlobeIcon />} onClick={() => (close(), void startBrowser(roomBrowserId(room?.room)))}>
+                  {t('browserView.open')}
+                </PopMenuItem>
+              )}
               {!IS_REMOTE_SCREEN && (
                 <PopMenuItem icon={<DownloadIcon />} onClick={() => (close(), void saveLog(room?.room ?? null))}>
                   {t('talk.room.saveLog')}

@@ -18,8 +18,8 @@ export interface WorkspaceLinks {
   pending(workspaceId: string): number
   /** 원격 창 요청을 저쪽 PC로 보낸다 (call·upload·download·read) */
   request(workspaceId: string, req: RemoteRequest): Promise<unknown>
-  /** 첨부 한 개의 바이트를 저쪽 PC에서 받는다 (그림 미리보기용 office-file 주소 응답). 없거나 실패면 null */
-  readFile?(workspaceId: string, fileId: string): Promise<{ data: Buffer; mime: string } | null>
+  /** 첨부 한 개의 바이트를 저쪽 PC에서 받는다 (그림·PDF 미리보기용 office-file 주소 응답). 상한을 넘으면 'too-large', 없거나 실패면 null */
+  readFile?(workspaceId: string, fileId: string): Promise<{ data: Buffer; mime: string } | 'too-large' | null>
   /** 워크스페이스가 생기고 없어질 때 (기록을 만들고 지운다) */
   sync(ids: string[]): void
   listen(l: LinkListener): void
@@ -47,6 +47,8 @@ export type RemoteRequest =
   | { type: 'download'; fileId: string; name: string; kind?: 'artifact'; version?: number }
   /** 결과물 원본을 받아 미리보기에 쓴다 (저장하지 않는다) */
   | { type: 'read'; fileId: string; version?: number }
+  /** 방 브라우저 보기·조작 (POST /v2/browser) */
+  | { type: 'browser'; method: string; args: unknown[] }
 
 export interface ServiceDeps {
   store: WorkspaceStore
@@ -82,6 +84,7 @@ export function parseRemotePost(text: unknown): (RemoteRequest & { id: string })
   if (m.type === 'ready') return { type: 'ready', features: Array.isArray(m.features) ? m.features.filter((f): f is string => typeof f === 'string') : [] }
   if (typeof m.id !== 'string' || !m.id || m.id.length > ID_MAX) return null
   if (m.type === 'call' && typeof m.method === 'string' && Array.isArray(m.args)) return { type: 'call', id: m.id, method: m.method, args: m.args, ...(m.confirm === true ? { confirm: true } : {}) }
+  if (m.type === 'browser' && typeof m.method === 'string' && Array.isArray(m.args)) return { type: 'browser', id: m.id, method: m.method, args: m.args }
   if (m.type === 'upload' && typeof m.name === 'string' && typeof m.mime === 'string' && typeof m.base64 === 'string') return { type: 'upload', id: m.id, name: m.name, mime: m.mime, base64: m.base64 }
   const version = typeof m.version === 'number' && Number.isInteger(m.version) && m.version >= 1 && m.version <= 999_999 ? m.version : undefined
   if (m.type === 'download' && typeof m.fileId === 'string' && typeof m.name === 'string') {
@@ -92,8 +95,10 @@ export function parseRemotePost(text: unknown): (RemoteRequest & { id: string })
   return null
 }
 
+/** 보기만 하는 브라우저 요청 — 나머지는 조작이라 쓰기로 친다 */
+const READS = new Set(['state', 'watch', 'leave', 'history', 'element'])
 /** 요청 종류별로 막을지 정할 때 쓰는 이름 — 올리기는 쓰기, 내려받기는 읽기 */
-const gateName = (req: RemoteRequest) => (req.type === 'call' ? req.method : req.type === 'download' || req.type === 'read' ? 'snapshot' : 'saveAttachments')
+const gateName = (req: RemoteRequest) => (req.type === 'call' ? req.method : req.type === 'download' || req.type === 'read' || (req.type === 'browser' && READS.has(req.method)) ? 'snapshot' : 'saveAttachments')
 
 export function createWorkspaceService(deps: ServiceDeps) {
   const now = deps.now ?? Date.now

@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import {
   appendChat,
   cardRoom,
-  chatLines,
+  messagesInRoom,
+  reportOrigins,
   chatResponder,
   chatRoomMembers,
   chatRoomMentionTargets,
@@ -100,20 +101,22 @@ test('결과 방: 출처 중 팀 방이 있으면 그 방, 없으면 전체 방'
 
 const msg = (id: number, room?: string): ChatMessage => ({ id, ts: id * 1000, from: 'me', text: `m${id}`, ...(room ? { room } : {}) })
 
-test('팀 방은 그 방 글만 보여 준다', () => {
-  const lines = chatLines([msg(1), msg(2, 'dev'), msg(3, 'design'), msg(4, 'dev')], 'dev')
-  assert.deepEqual(
-    lines.map((l) => (l.kind === 'message' ? l.message.id : -1)),
-    [2, 4],
-  )
+test('방마다 그 방 글만: 전체 방에 다른 방 글이 접힌 줄로도 섞이지 않는다', () => {
+  const all = [msg(1), msg(2, 'dev'), msg(3, 'lab:L1'), msg(4, 'dev'), msg(5), msg(6, 'group:G1')]
+  const ids = (room?: string) => messagesInRoom(all, room).map((m) => m.id)
+  assert.deepEqual(ids('dev'), [2, 4])
+  assert.deepEqual(ids('lab:L1'), [3])
+  assert.deepEqual(ids(undefined), [1, 5])
+  assert.deepEqual(ids(''), [1, 5])
 })
 
-test('전체 방은 팀 방 글을 전체 글 사이 구간마다 방별 "새 글 N개" 한 줄로 접는다', () => {
-  const lines = chatLines([msg(1), msg(2, 'dev'), msg(3, 'design'), msg(4, 'dev'), msg(5), msg(6, 'dev')], undefined)
-  assert.deepEqual(
-    lines.map((l) => (l.kind === 'message' ? `m${l.message.id}` : `${l.room}×${l.count}@${l.firstId}-${l.lastId}`)),
-    ['m1', 'dev×2@2-4', 'design×1@3-3', 'm5', 'dev×1@6-6'],
-  )
+test('보고에 쓸 지시: 첫 지시와 대표의 말·업무 카드만 — 다른 방에서 섞여 온 팀원 보고·위임은 뺀다', () => {
+  const task = { kind: 'task', taskId: 'a' }
+  const report = { kind: 'user', room: '' }
+  const said = { kind: 'chat', room: 'dev' }
+  assert.deepEqual(reportOrigins([task, report, { kind: 'delegate', room: 'x' }, said]), [task, said])
+  assert.deepEqual(reportOrigins([report, { kind: 'help', room: 'x' }]), [report])
+  assert.deepEqual(reportOrigins([]), [])
 })
 
 test('appendChat: 같은 id는 제자리 교체, 상한은 방마다 따로', () => {
@@ -222,17 +225,8 @@ test('머리말: 팀 방 [팀이름 방], 프로젝트 방 [이름 프로젝트]
   assert.equal(roomHead(findRoom('dev', [dev], [lab])!), '[개발팀 방]')
 })
 
-test('결과 방·전체 방 요약: 랩 방도 팀 방과 같이', () => {
+test('결과 방: 랩 방도 팀 방과 같이', () => {
   assert.equal(originRoom([{}, { room: 'lab:L1' }]), 'lab:L1')
-  const lines = chatLines([msg(1), msg(2, 'lab:L1'), msg(3, 'dev'), msg(4, 'lab:L1'), msg(5)], undefined)
-  assert.deepEqual(
-    lines.map((l) => (l.kind === 'message' ? `m${l.message.id}` : `${l.room}×${l.count}`)),
-    ['m1', 'lab:L1×2', 'dev×1', 'm5'],
-  )
-  assert.deepEqual(
-    chatLines([msg(1), msg(2, 'lab:L1'), msg(3, 'dev')], 'lab:L1').map((l) => (l.kind === 'message' ? l.message.id : -1)),
-    [2],
-  )
 })
 
 test('업무 카드의 방: 대화 카드는 그 방, 기획 하위 업무는 기획 카드의 방, 랩 카드는 랩 방, 그 밖은 전체 방', () => {

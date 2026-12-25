@@ -7,15 +7,14 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useBackLayer } from '@/mobile/backStack'
 import { IS_TOUCH } from '@/shell'
-import { isMyTurn } from './browserStore'
-import { keyInput, modifiersOf } from './keys'
+import { activeUrl, canUse, isMyTurn } from './browserStore'
+import { isMac, keyInput, modifiersOf } from './keys'
 import { ratioIn } from './mark'
 import { createTouch } from './touch'
 
-// 중계 화면: 그림을 그리고, 대표 차례일 때만 누르기·글자를 크롬에 보낸다. 그림은 이 화면에만 있고 저장하지 않는다
+// 중계 화면: 그림을 그리고, 누르기·글자를 크롬에 보낸다 (직원이 쓰던 중이면 앱이 직원 도구를 잠깐 세운다). 그림은 이 화면에만 있고 저장하지 않는다
 
 const BUTTONS = ['left', 'middle', 'right'] as const
-const IS_MAC = window.office?.platform === 'darwin'
 /** 휴대폰 키보드는 빈 칸에서 지우기를 알려 주지 않아, 안 보이는 글자를 하나 넣어 두고 지워지는지 본다 */
 const EMPTY = IS_TOUCH ? '\u200b' : ''
 
@@ -68,10 +67,13 @@ function useWatch(staffId: string, isOn: boolean, isHeld: boolean) {
   return ref
 }
 
-/** isHeld: 멈춘 그림에 표시하는 동안 — 페이지에 아무것도 보내지 않고 크기도 바꾸지 않는다 */
-export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; imgRef: RefObject<HTMLImageElement | null>; hasFrame: boolean; isHeld: boolean; onFrame: () => void; children?: ReactNode }) {
+/** isPicking: 요소를 고르는 동안 — 페이지에 누르기·글자를 보내지 않는다 (크기는 그대로 맞춘다).
+ *  isHeld: 멈춘 그림에 표시하는 동안 — 페이지에 아무것도 보내지 않고 크기도 바꾸지 않는다 */
+export function PageView({ staffId, state, imgRef, hasFrame, isHeld, isPicking, onFrame, children }: { staffId: string; state: BrowserViewState | undefined; imgRef: RefObject<HTMLImageElement | null>; hasFrame: boolean; isHeld: boolean; isPicking: boolean; onFrame: () => void; children?: ReactNode }) {
   const isInside = state?.place === 'inside'
-  const isMine = isInside && isMyTurn(state) && !isHeld
+  const isUsable = canUse(state) && !isHeld && !isPicking
+  /** 태블릿·모바일 크기는 칸과 모양이 달라 옆이 남는다 — 페이지 끝이 보이게 바탕을 달리한다 */
+  const isFixed = Boolean(state?.device && state.device !== 'desktop')
   const boxRef = useWatch(staffId, Boolean(isInside && state.status === 'live'), isHeld)
   const typeRef = useRef<HTMLTextAreaElement & HTMLInputElement>(null)
   const pageWidth = useRef(0)
@@ -99,11 +101,11 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
     }
   }, [staffId, imgRef])
   useEffect(() => {
-    if (!isMine) {
-      setSelect(null)
-      setTyping({ kind: null })
-    } else if (!IS_TOUCH) typeRef.current?.focus()
-  }, [isMine])
+    if (!isUsable) setTyping({ kind: null })
+  }, [isUsable])
+  // 다른 페이지로 갔으면 앞 페이지의 목록은 닫는다
+  const pageKey = `${state?.activeId} ${activeUrl(state)}`
+  useEffect(() => setSelect(null), [isUsable, pageKey])
   // 휴대폰 키보드: 글 받을 칸을 눌렀을 때만 올린다
   useLayoutEffect(() => {
     if (!IS_TOUCH || !typeRef.current) return
@@ -131,7 +133,7 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
   /** 손가락이면 여기서 끝낸다 (두 번째 손가락은 무시) */
   const isTouch = (e: PointerEvent) => e.pointerType === 'touch'
   const handleDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!isMine || !hasFrame) return
+    if (!isUsable || !hasFrame) return
     e.preventDefault()
     if (isTouch(e) && finger.current !== null) return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -155,7 +157,7 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
     send(mouse(e, 'down'))
   }
   const handleMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!isMine || !hasFrame) return
+    if (!isUsable || !hasFrame) return
     if (isTouch(e)) return void (e.pointerId === finger.current && touch.move(e))
     move.current.input = mouse(e, 'move')
     if (!move.current.raf) move.current.raf = requestAnimationFrame(flushMove)
@@ -166,7 +168,7 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
       finger.current = null
       return touch.up(e, e.timeStamp)
     }
-    if (!isMine || !hasFrame) return
+    if (!isUsable || !hasFrame) return
     flushMove()
     send(mouse(e, 'up'))
   }
@@ -181,16 +183,16 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
     if (e.nativeEvent.isComposing || e.keyCode === 229) return
     const type = e.type === 'keyup' ? 'up' : 'down'
     const key = e.key.toLowerCase()
-    if (IS_MAC ? e.metaKey : e.ctrlKey) {
+    if (isMac() ? e.metaKey : e.ctrlKey) {
       if (key === 'v') return // 아래 onPaste가 받는다
       if (type === 'down' && (key === 'c' || key === 'x')) void window.officeBrowser?.copy(staffId)
       if (key === 'c') return e.preventDefault()
     }
     e.preventDefault()
-    send(keyInput(e.nativeEvent, type, IS_MAC))
+    send(keyInput(e.nativeEvent, type, isMac()))
   }
   const press = (key: string, keyCode: number) => {
-    for (const type of ['down', 'up'] as const) send(keyInput({ key, code: key, keyCode, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, type, IS_MAC))
+    for (const type of ['down', 'up'] as const) send(keyInput({ key, code: key, keyCode, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, type, isMac()))
   }
   const typeProps = {
     ref: typeRef,
@@ -231,27 +233,27 @@ export function PageView({ staffId, state, imgRef, hasFrame, isHeld, onFrame, ch
   }
 
   return (
-    <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden bg-white" data-browser-page>
+    <div ref={boxRef} className={cn('relative min-h-0 flex-1 overflow-hidden', isFixed ? 'bg-(--surface-2)' : 'bg-white')} data-browser-page>
       <div
-        className={cn('absolute inset-0 touch-none select-none', !isMine && 'cursor-default')}
+        className={cn('absolute inset-0 touch-none select-none', !isUsable && 'cursor-default')}
         onPointerDown={handleDown}
         onPointerMove={handleMove}
         onPointerUp={handleUp}
         onPointerCancel={handleCancel}
-        onContextMenu={(e) => isMine && e.preventDefault()}
-        onWheel={(e) => isMine && hasFrame && send({ kind: 'wheel', ...at(e), dx: e.deltaX, dy: e.deltaY, modifiers: modifiersOf(e) })}
+        onContextMenu={(e) => isUsable && e.preventDefault()}
+        onWheel={(e) => isUsable && hasFrame && send({ kind: 'wheel', ...at(e), dx: e.deltaX, dy: e.deltaY, modifiers: modifiersOf(e) })}
       >
         <img ref={imgRef} alt={t('browserView.screen')} draggable={false} className={cn('block size-full object-contain object-top', !hasFrame && 'invisible', !state && 'opacity-60 grayscale')} />
       </div>
       {/* 비밀번호 칸은 휴대폰 키보드가 배우거나 추천하지 않게 비밀번호 키보드로 */}
-      {isMine && (typing.kind === 'password' ? <input type="password" {...typeProps} /> : <textarea {...typeProps} />)}
-      {isMine && IS_TOUCH && (
+      {isUsable && (typing.kind === 'password' ? <input type="password" {...typeProps} /> : <textarea {...typeProps} />)}
+      {isUsable && IS_TOUCH && (
         <Button type="button" size="icon" variant="secondary" aria-label={t('browserView.phone.keyboard')} className="absolute right-3 bottom-3 z-[5] size-11 rounded-full shadow-(--shadow-card)" onPointerDown={(e) => e.preventDefault()} onClick={() => setTyping({ kind: isKeyboardUp() ? null : (typing.kind ?? 'text') })}>
           <KeyboardIcon />
         </Button>
       )}
-      {isMine && select && <SelectList select={select} area={selectArea()} onClose={() => (setSelect(null), !IS_TOUCH && typeRef.current?.focus())} />}
-      {state?.dialog && <PageDialog staffId={staffId} dialog={state.dialog} isMine={isMine} />}
+      {isUsable && select && <SelectList select={select} area={selectArea()} onClose={() => (setSelect(null), !IS_TOUCH && typeRef.current?.focus())} />}
+      {state?.dialog && <PageDialog staffId={staffId} dialog={state.dialog} isUsable={canUse(state) && !isHeld} hasFocus={isMyTurn(state)} />}
       {children}
     </div>
   )
@@ -294,7 +296,8 @@ function SelectList({ select, area, onClose }: { select: BrowserSelect; area: { 
   )
 }
 
-function PageDialog({ staffId, dialog, isMine }: { staffId: string; dialog: NonNullable<BrowserViewState['dialog']>; isMine: boolean }) {
+/** hasFocus: 대표가 만지다 뜬 창이면 바로 답하게. 직원이 쓰다 뜬 창은 대화 입력칸의 커서를 빼앗지 않는다 */
+function PageDialog({ staffId, dialog, isUsable, hasFocus }: { staffId: string; dialog: NonNullable<BrowserViewState['dialog']>; isUsable: boolean; hasFocus: boolean }) {
   const [value, setValue] = useState(dialog.value)
   const answer = (isAccepted: boolean) => void window.officeBrowser?.dialog(staffId, isAccepted, dialog.type === 'prompt' ? value : undefined)
   return (
@@ -309,15 +312,15 @@ function PageDialog({ staffId, dialog, isMine }: { staffId: string; dialog: NonN
       >
         <p className="text-muted-foreground text-xs">{t('browserView.dialog')}</p>
         <p className="max-h-40 overflow-y-auto text-sm [overflow-wrap:anywhere] whitespace-pre-wrap">{dialog.type === 'beforeunload' ? t('browserView.dialog.leave') : dialog.message}</p>
-        {dialog.type === 'prompt' && <Input aria-label={dialog.message} value={value} disabled={!isMine} onChange={(e) => setValue(e.target.value)} />}
-        {isMine && (
+        {dialog.type === 'prompt' && <Input aria-label={dialog.message} value={value} disabled={!isUsable} onChange={(e) => setValue(e.target.value)} />}
+        {isUsable && (
           <div className="flex justify-end gap-2">
             {dialog.type !== 'alert' && (
               <Button type="button" size="sm" variant="secondary" onClick={() => answer(false)}>
                 {t('browserView.dialog.cancel')}
               </Button>
             )}
-            <Button type="submit" size="sm" autoFocus>
+            <Button type="submit" size="sm" autoFocus={hasFocus}>
               {t('browserView.dialog.ok')}
             </Button>
           </div>

@@ -22,6 +22,10 @@ interface Client {
   /** 이 손님의 브라우저 세션 (손님은 이 번호를 모른다) */
   root: string
   deliver: (msg: CdpMsg) => void
+  /** 먼저 알려 줄 탭 — 직원 도구는 맨 처음 들은 탭을 지금 탭으로 삼는다 */
+  firstTab?: () => string | null
+  /** 붙는 동안(Target.setAutoAttach의 답이 올 때까지) 모아 둔 탭 소식 */
+  tabNews?: CdpMsg[]
 }
 
 interface Call {
@@ -31,6 +35,8 @@ interface Call {
   sessionId?: string
   resolve?: (result: any) => void
   reject?: (e: Error) => void
+  /** 답이 왔거나 더 기다리지 않는다 */
+  done?: (isFailed: boolean, result?: Record<string, any>) => void
 }
 
 /** 대표가 조작하는 동안에도 직원 도구에 허용하는 것 — 새로 열린 탭을 붙이는 뒷정리뿐이다. 모르는 명령은 막는다 */
@@ -76,6 +82,13 @@ const DIALOG_OPEN = 'Page.javascriptDialogOpening'
 const DIALOG_CLOSED = 'Page.javascriptDialogClosed'
 const FILE_CHOOSER = 'Page.fileChooserOpened'
 
+/** 직원 도구의 누르기·글쓰기가 페이지에 늦게 닿을 수 있는 시간: 답이 온 뒤 / 답을 기다리는 동안의 최대 */
+const ECHO_MS = 500
+const ECHO_MAX_MS = 3000
+const isInput = (method: string) => method.startsWith('Input.')
+/** 화면을 바꾸는 명령 — 대표가 바꾼 새 화면을 보기 전에는 막는다. 보는 데 쓰는 명령은 그대로 둔다 */
+const CHANGES_PAGE = /^(Input\.|Page\.(navigate|reload|navigateToHistoryEntry|close)$|Target\.closeTarget$)/
+
 /** 요청에 실린 글(비밀번호 등)을 뺀다 — 직원 도구의 '네트워크 기록'에 대표가 넣은 값이 남지 않게 */
 export function withoutPostData(msg: CdpMsg): CdpMsg {
   const request = msg.params?.request
@@ -89,7 +102,14 @@ export class CdpMux {
   private readonly lockedMessage: () => string
   /** 직원 도구가 이 탭에서 움직였다 */
   onStaffTab: (targetId: string) => void = () => {}
+  /** 직원 도구가 명령을 보냈다. 돌려준 함수는 답이 오면 부른다 */
+  onStaffCall: (method: string, targetId: string | undefined, params?: Record<string, any>) => ((isFailed: boolean, result?: Record<string, any>) => void) | undefined = () => undefined
+  /** 직원이 아직 새 화면을 보지 않았으면 그 까닭 — 이미 허락받아 도는 도구의 조작도 막는다 */
+  staleMessage: string | null = null
   private nextId = 0
+  /** 직원 도구가 마지막으로 누르거나 쓴 때 */
+  private inputAt = 0
+  private inputTab: string | undefined
   private calls = new Map<number, Call>()
   private owners = new Map<string, Client>()
   private tabOf = new Map<string, string>()
@@ -114,18 +134,25 @@ export class CdpMux {
     })
   }
 
-  async attach(kind: Client['kind'], deliver: (msg: CdpMsg) => void): Promise<MuxHandle> {
+  async attach(kind: Client['kind'], deliver: (msg: CdpMsg) => void, firstTab?: () => string | null): Promise<MuxHandle> {
     const { sessionId: root } = (await this.call('Target.attachToBrowserTarget')) as { sessionId: string }
-    const client: Client = { kind, root, deliver }
+    const client: Client = { kind, root, deliver, firstTab }
     this.owners.set(root, client)
     return {
       send: (msg) => this.fromClient(client, msg),
       detach: () => {
         for (const [sid, c] of this.owners) if (c === client) this.forget(sid)
-        for (const [id, call] of this.calls) if (call.client === client) this.calls.delete(id)
+        for (const [id, call] of this.calls) if (call.client === client && this.calls.delete(id)) call.done?.(false)
         this.call('Target.detachFromTarget', { sessionId: root }).catch(() => {})
       },
     }
+  }
+
+  /** 지금 페이지에서 들린 누르기·글쓰기가 직원 도구의 것일 수 있나 */
+  isStaffInput(tabId?: string, now = Date.now()) {
+    if (tabId && this.inputTab !== tabId) return false
+    const isPending = [...this.calls.values()].some((c) => c.client?.kind === 'staff' && isInput(c.method))
+    return now - this.inputAt < (isPending ? ECHO_MAX_MS : ECHO_MS)
   }
 
   /** 대표가 조작을 시작·끝낸다. 시작할 때 직원 도구가 기다리던 답은 모두 실패로 돌려준다 (늦게 온 화면 내용도 버린다) */
@@ -136,6 +163,7 @@ export class CdpMux {
       for (const [id, call] of this.calls) {
         if (call.client?.kind !== 'staff' || isAllowedWhileUser(call.method)) continue
         this.calls.delete(id)
+        call.done?.(false)
         this.refuse(call.client, call)
       }
       return
@@ -177,6 +205,7 @@ export class CdpMux {
       this.owners.set(params.sessionId, parent)
       const tab = params.targetInfo?.type === 'page' ? params.targetInfo.targetId : this.tabOf.get(msg.sessionId!)
       if (tab) this.tabOf.set(params.sessionId, tab)
+      if (parent.tabNews && msg.sessionId === parent.root) return void parent.tabNews.push(msg)
     }
     this.toOwner(msg)
     if (method === 'Target.detachedFromTarget') this.forget(params.sessionId)
@@ -226,11 +255,24 @@ export class CdpMux {
     const call = this.calls.get(msg.id!)
     if (!call) return
     this.calls.delete(msg.id!)
+    call.done?.(!!msg.error, msg.result)
     if (call.client) {
       const { sessionId: _sid, ...rest } = msg
+      if (call.client.kind === 'staff' && isInput(call.method)) this.inputAt = Date.now()
+      this.tellTabs(call)
       call.client.deliver({ ...rest, id: call.id, ...(call.sessionId ? { sessionId: call.sessionId } : {}) })
     } else if (msg.error) call.reject?.(new Error(msg.error.message))
     else call.resolve?.(msg.result)
+  }
+
+  /** 모아 둔 탭 소식을 지금 보고 있는 탭부터 전한다 */
+  private tellTabs({ client, method, sessionId }: Call) {
+    if (method !== 'Target.setAutoAttach' || sessionId || !client?.tabNews) return
+    const first = client.firstTab?.()
+    const news = client.tabNews
+    client.tabNews = undefined
+    const isFirst = (m: CdpMsg) => Number(m.params?.targetInfo?.targetId === first)
+    for (const m of news.sort((a, b) => isFirst(b) - isFirst(a))) this.toOwner(m)
   }
 
   private refuse(client: Client, call: Pick<Call, 'id' | 'sessionId'>) {
@@ -246,11 +288,17 @@ export class CdpMux {
       // 크롬을 끄는 것은 앱만 한다 (직원 도구가 끊을 때 대표가 보던 화면까지 사라지지 않게)
       if (method === 'Browser.close') return client.deliver({ id, result: {} })
       if (this.isLocked && !isAllowedWhileUser(method)) return this.refuse(client, { id, sessionId })
+      if (this.staleMessage !== null && CHANGES_PAGE.test(method)) return client.deliver({ id, ...(sessionId ? { sessionId } : {}), error: { code: -32000, message: this.staleMessage } })
       const tab = sessionId && ACTS_ON_TAB.test(method) ? this.tabOf.get(sessionId) : undefined
       if (tab) this.onStaffTab(tab)
+      if (isInput(method)) {
+        this.inputAt = Date.now()
+        this.inputTab = sessionId && this.tabOf.get(sessionId)
+      }
     }
+    if (client.firstTab && method === 'Target.setAutoAttach' && !sessionId) client.tabNews ??= []
     const n = ++this.nextId
-    this.calls.set(n, { client, id, method, sessionId })
+    this.calls.set(n, { client, id, method, sessionId, done: client.kind === 'staff' ? this.onStaffCall(method, sessionId && this.tabOf.get(sessionId), params) : undefined })
     this.write({ id: n, method, ...(params ? { params } : {}), sessionId: sessionId ?? client.root })
   }
 }

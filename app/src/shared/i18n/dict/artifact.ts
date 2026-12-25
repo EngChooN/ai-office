@@ -61,6 +61,13 @@ export default {
     ja: 'このバージョンが見つかりませんでした。ファイルが削除された可能性があります。',
     zh: '找不到此版本，文件可能已被删除。',
   },
+  /** 화면을 그리다 난 오류 (받지 못한 것과 구분 — 인터넷과 상관없다) */
+  'loadError.render': {
+    ko: '화면을 보여 주는 중에 문제가 생겼어요. 다시 시도해 주세요. 계속되면 \'피드백 보내기\'로 알려 주세요.',
+    en: 'Something went wrong while showing this screen. Try again. If it keeps happening, let us know with “Send feedback”.',
+    ja: '画面の表示中に問題が発生しました。もう一度お試しください。続く場合は「フィードバックを送る」でお知らせください。',
+    zh: '显示此画面时出了问题。请重试。如果仍然出现，请通过“发送反馈”告诉我们。',
+  },
   'artifact.error': {
     ko: '열지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.',
     en: 'Could not open it. Check your internet connection, then try again.',

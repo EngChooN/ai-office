@@ -103,7 +103,7 @@ import { canReopen, isShownInThread, threadTaskIdOf, unreadByTask } from '../sha
 import { recordBashWrite, recordWrite, WrittenStore, writtenWaitReason } from '../shared/writtenFiles'
 import { buildStaffActivity } from '../shared/staffActivity'
 import { bubbleText, canMerge, finishPlan, stripPosted, type MidBubble } from '../shared/midReply'
-import { doneCount, isSameSent, parseSteps, type CancelSentResult, type SentItem, type SentRef, type WorkStep, type WorkSteps } from '../shared/workSteps.ts'
+import { doneCount, isSameSent, parseSteps, type CancelSentResult, type LiveSteps, type SentItem, type SentRef, type WorkStep, type WorkSteps } from '../shared/workSteps.ts'
 import { clampRecordLimit, pageLogs, RECORD_PAGE, RECORD_RECENT } from '../shared/recordLogs'
 import { answersText } from '../shared/chatApproval'
 import { claudeModelLabel, codexModelName } from '../shared/modelNames.ts'
@@ -117,7 +117,8 @@ import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meet
 import { shouldNudgeBackground, shouldNudgeLead, shouldSilenceCheckReply } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
 import { summarizeChanges } from '../shared/changeSummary'
-import { isScheduleDue } from '../shared/schedule'
+import { isScheduleDue, scheduleActiveFrom } from '../shared/schedule'
+import { isWatchAddressMissing } from '../shared/watchSchedule'
 import { clampScheduleRunLimit, missedScheduleSlots, SCHEDULE_RUN_DETAIL_MAX } from '../shared/scheduleRuns'
 import { demoDayPreview } from '../shared/demoPreview'
 import { nearestRecordDayOf } from '../shared/recordDayNearest'
@@ -126,9 +127,9 @@ import { mentionTargets, OFFICE_SENDER, parseMentions } from '../shared/mention'
 import { deleteSessionFile, sessionFileSize } from './quickSession'
 import { LEGACY_AVATARS } from '../shared/look'
 import { delegateFailNotices, failReasonOf } from '../shared/delegateFail'
-import { countsAsStaff, QUICK_ROOM_PREFIX, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
+import { countsAsStaff, QUICK_ROOM_PREFIX, quickEquipment, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
 import { chatLogMarkdown } from '../shared/chatLogExport'
-import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
+import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, reportOrigins, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
 import type { RoomMediaKind } from '../shared/roomMedia'
 import type { SuggestState } from '../shared/suggest'
 import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
@@ -162,8 +163,9 @@ import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequ
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
 import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
-import { BUDGET_PERIODS, budgetTokens, nextBudgetAlert, periodStart, pruneAlertKeys } from '../shared/budget'
-import { importFile, importFileAsync, removeAttachment, mimeOf } from './attachments'
+import { addOfficeNotice, type OfficeNotice, type OfficeNoticeKind } from '../shared/officeNotice'
+import { BUDGET_PERIODS, budgetTokens, linkPlanReset, nextBudgetAlert, periodStart, planAlertScope, pruneAlertKeys, stampPlanKey } from '../shared/budget'
+import { findById, importFile, importFileAsync, removeAttachment, mimeOf, attachmentById, saveUpload } from './attachments'
 import { checkReportContent, checkReportPath, REPORT_FILE_MAX, type ReportFileFail } from './reportFile.ts'
 import { DOC_MIME, collectDocArtifacts, docKindOf } from '../shared/docKinds.ts'
 import { captureScreenPng, electronCaptureDeps } from './screenCapture'
@@ -184,11 +186,14 @@ import { loadDemoLive } from './demoLive'
 import { customMcpList, equipmentCatalog, importedMcpNames, mcpConfigs, saveCustomMcpList, setMcpProbe } from './equipment'
 import { SecretVaultError } from './mcpSecret'
 import { parseCustomMcp, removeCustomMcp, upsertCustomMcp, type CustomMcp, type CustomMcpInput } from '../shared/customMcp.ts'
-import { browserMcpConfig, createBrowserLock } from './browser'
+import { browserMcpConfig, browserProfilePath, createBrowserLock, roomBrowserFolder } from './browser'
+import type { RoomCapture } from './browserLive/live'
+import { screenNote } from './browserLive/roomScreen'
+import { roomBrowserId, roomOfBrowser } from '../shared/browserView'
 import type { BrowserLive } from './browserLive/live'
 import { computerMcpConfig } from './computer'
 import { COMPUTER_EQUIPMENT, computerSummaryI18n } from '../shared/computerTools.ts'
-import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX } from '../shared/browserTools.ts'
+import { BROWSER_AUTO_TOOL, BROWSER_EQUIPMENT, BROWSER_TOOL_PREFIX, browserAskOf } from '../shared/browserTools.ts'
 import { CLAUDE_MODEL_CHOICES, EFFORT_CHOICES, parseEffortArg, parseCodexModelArg, parseFastArg, parseModelArg, parseSlash, parseTranslations, pendingDescriptions, slashAction, toStaffCommands, translationPrompt, type RawCommand, type StaffCommand } from '../shared/slashCommands.ts'
 import { listManuals, removeManual, saveManual } from './manuals'
 import * as feature from './featureApi'
@@ -221,7 +226,7 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { HiredStaffManager, stallTiming } from './hired'
+import { ASK_USER_TOOL, askToolOf, HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
 import { parseLegacyApproval } from './approvalLegacy'
@@ -269,7 +274,6 @@ const AUTO_MCP_SUMMARY_MAX = 2048
 /** 자동 승인이 몰릴 때 로그 저장을 묶는 간격 (L4) */
 const AUTO_SAVE_DEBOUNCE_MS = 1500
 /** 요약에 적는 대신 답한 질문 수 */
-const AUTO_SUMMARY_ANSWERS = 5
 /** 업무 카드 보고는 상세 창에서 전체를 보므로 넉넉히 남긴다 */
 const TASK_RESULT_MAX = 20_000
 const PLAN_CONTEXT_MAX = 8_000
@@ -307,12 +311,25 @@ const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
   o.kind === 'delegate' && o.parentCardId ? { cardId: o.parentCardId, ...(o.parentChatId ? { chatId: o.parentChatId } : {}) } : {}
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
-type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
+type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 함께 전할 방 브라우저 화면이 온 말 (ChatMessage.screen) */ screenChatId?: number; /** 방 브라우저를 열어 둔 채 보낸 말 — 이 일의 브라우저 도구는 그 방 브라우저에 붙는다 (roomBrowserChats) */ browserChatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
 /** 취소 한 번. isConfirmed = 회수됐는지·처리 중인지 엔진 답을 받았다 */
 interface CancelJob {
   run: Promise<CancelSentResult>
   isConfirmed: boolean
 }
+/** 진행 중인 단계 카드 한 장 */
+interface StepCard {
+  chatId: number
+  room: string
+  logId: number
+  items: WorkStep[]
+  /** 목록이 마지막으로 바뀐 시각 */
+  at: number
+  workId: string
+  taskId?: string
+}
+/** 단계 카드 뒤로 글이 이만큼 쌓이면 새로 올린다 (화면이 처음 불러오는 양보다 적게) */
+const STEPS_BURIED = 100
 /** 지시 하나가 하는 업무 카드 */
 const cardIdOf = (o: Origin) => (o.kind === 'task' ? o.taskId : o.kind === 'delegate' ? o.parentCardId : o.cardId)
 
@@ -399,6 +416,8 @@ export class Office extends EventEmitter<{
   private origins = new Map<string, Origin[]>()
   /** 턴을 막 끝낸 직원의 방 — 출처를 비운 뒤 올리는 글 질문도 같은 방에 가게 잠깐 둔다 */
   private finishingRoom = new Map<string, string>()
+  /** 마지막으로 하던 일의 방 — 받은 일이 비어도(거절·멈춤·끝난 뒤 늦게 온 글) 소속 방으로 새지 않게 */
+  private lastRoom = new Map<string, string>()
   /** 직원별로 직전에 끝낸 업무 카드 — 같은 카드의 반려 피드백이면 대화를 이어 가기 위해 */
   private lastDoneTask = new Map<string, string>()
   /** 직원별 /명령어: raw = 세션 원본(별칭·기본 명령 판정용), list = 자동완성 목록(스냅샷으로 나간다) */
@@ -469,6 +488,8 @@ export class Office extends EventEmitter<{
   /** 데모데이 회의별 진행 중인 AI 호출 — 끝내기 때 바로 끊는다 */
   private demoAborts = new Map<string, Set<AbortController>>()
   private budgetWarned = new Set<string>()
+  /** 대표에게 알린 앱 안내의 최근 기록 — 스냅샷으로 휴대폰에도 간다 */
+  private notices: OfficeNotice[] = []
   private manager: HiredStaffManager
   /** 첫 업무 튜토리얼 (모의 진행 — 연습 직원은 세션 없이 대본대로) */
   readonly tutorial: Tutorial
@@ -545,10 +566,20 @@ export class Office extends EventEmitter<{
       isFullAutonomy: () => isFullAutonomy(this.auto.config),
       cancelApproval: (id) => this.dropApproval(id, '취소됨'),
       rateLimit: (info, provider) => (provider === 'codex' ? this.onCodexRateLimit(info) : this.onRateLimit(info)),
-      finished: (id, summary, backgroundTasks, pending, isError) => this.onFinished(id, summary, backgroundTasks, pending, isError),
+      finished: (id, summary, backgroundTasks, pending, isError) => {
+        this.browserLive?.leaveRooms(id)
+        this.onFinished(id, summary, backgroundTasks, pending, isError)
+      },
       steps: (id, input) => this.onSteps(id, input),
-      stopped: (id, isCanceled) => (isCanceled ? this.onTurnCanceled(id) : this.onStopped(id)),
-      failed: (id, error, pending) => this.onFailed(id, error, pending),
+      stopped: (id, isCanceled) => {
+        this.browserLive?.leaveRooms(id)
+        if (isCanceled) this.onTurnCanceled(id)
+        else this.onStopped(id)
+      },
+      failed: (id, error, pending) => {
+        this.browserLive?.leaveRooms(id)
+        this.onFailed(id, error, pending)
+      },
       officeTools: (id) => this.officeTools(id),
       context: (id) => this.teamContext(id),
       companyContext: () => companyPrompt(this.settings.company),
@@ -567,10 +598,10 @@ export class Office extends EventEmitter<{
       isScreenCaptureOn: () => this.settings.isStaffCaptureOn,
       reportStyle: () => this.settings.reportStyle,
       codexModels: () => lastProviderStatus()?.codex ?? null,
-      browserBlockedBy: (id) => {
+      browserBlockedNote: (id) => {
         if (!this.browserBlocked.has(id)) return null
         const holder = this.browserLock.holder()
-        return (holder && this.hired.get(holder)?.name) || t('staff.browser.someone')
+        return t('staff.browser.sharedBusy', { name: (holder && this.hired.get(holder)?.name) || t('staff.browser.someone') })
       },
       // 서비스 연결의 '보내기 전에 항상 물어보기' — 장비로 허용한 도구여도, 자동 결재여도 늘 대표에게 묻는다
       mustAskTool: (id, toolName) => {
@@ -584,10 +615,11 @@ export class Office extends EventEmitter<{
       // 일이 끝나도 공용 브라우저는 다른 직원이 기다릴 때만 놓는다 (안 그러면 끝날 때마다 창이 닫힌다)
       releaseBrowser: (id) => (this.browserLock.holder() === id && ![...this.browserBlocked].some((b) => b !== id) ? false : this.releaseBrowserFor(id)),
       waitBrowserTurn: (id, signal) => {
-        if (this.isBrowserHeld(id)) this.patch(id, { activity: t('browserView.staff.waiting') })
+        this.showBrowserWait(id)
         return this.browserLive?.waitTurn(id, signal) ?? Promise.resolve('free')
       },
-      isBrowserHeld: (id) => this.isBrowserHeld(id),
+      browserGlance: (id) => this.browserLive?.glance(id) ?? null,
+      isBrowserHeld: (id) => (id ? this.browserLive?.needsTurn(id) ?? false : this.isBrowserHeld()),
       equippedMcp: (id) => {
         const s = this.hired.get(id)
         if (!s) return {}
@@ -597,15 +629,16 @@ export class Office extends EventEmitter<{
             // 기본 장비 '브라우저': 직원별 프로필로 Playwright MCP를 붙인다 (실행 환경이 없으면 빼고 연다)
             if (name === BROWSER_EQUIPMENT) {
               const isShared = this.settings.sharedBrowserLogin === true
-              // 공용 로그인: 한 번에 한 직원만 (같은 프로필을 크롬 둘이 열 수 없다)
               this.browserBlocked.delete(id)
+              // 방 브라우저로 하는 일이면 도구는 차례가 오면 그 크롬에 붙는다
+              const isInRoom = this.roomBrowserOf(id) !== null
               // 쥔 직원은 일이 끝나도 세션(=크롬)을 열어 둔 채 락을 들고 있다. 쉬는 중이면 지금 닫고 바로 넘겨받는다 (#22)
-              const holder = isShared ? this.browserLock.holder() : null
-              if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserHeld(holder)) this.manager.restart(holder)
-              if (isShared && !this.browserLock.claim(id)) {
+              const holder = isShared && !isInRoom ? this.browserLock.holder() : null
+              if (holder && holder !== id && !this.manager.isWorking(holder) && !this.isBrowserInUse(holder)) this.manager.restart(holder)
+              if (isShared && !isInRoom && !this.takeSharedLogin(id)) {
                 this.browserBlocked.add(id)
                 // 일하는 중이면 끝날 때 닫는다 (다음 지시 때 이 직원이 받는다). 대표가 직접 조작 중이면 건드리지 않는다
-                if (holder && !this.isBrowserHeld(holder)) this.manager.restart(holder)
+                if (holder && !this.isBrowserInUse(holder)) this.manager.restart(holder)
                 return []
               }
               const config = browserMcpConfig(s.id, isShared, (profile) => this.browserLive?.endpoint(s.id, profile) ?? null)
@@ -725,6 +758,7 @@ export class Office extends EventEmitter<{
     this.applyLanguage()
     // 재시작해도 이번 기간에 이미 보낸 예산 알림은 다시 보내지 않는다
     this.budgetWarned = new Set(pruneAlertKeys(db.loadBudgetAlerts(), new Date()))
+    this.notices = db.loadOfficeNotices()
     for (const t of db.loadTeams()) this.teams.set(t.id, t)
     for (const l of db.loadLabs()) (l.endedAt ? this.archivedLabs : this.labs).set(l.id, l)
     for (const g of db.loadChatGroups()) this.chatGroups.set(g.id, g)
@@ -894,6 +928,7 @@ export class Office extends EventEmitter<{
       ...(this.codexUsage.length ? { codexUsage: this.codexUsage } : {}),
       ...(this.codexUsageNote ? { codexUsageNote: this.codexUsageNote } : {}),
       planHold: this.planHoldState(),
+      ...(this.notices.length ? { notices: this.notices } : {}),
       funds: this.funds(),
       claimable: this.claimableCount(),
       shop: this.shop,
@@ -941,7 +976,7 @@ export class Office extends EventEmitter<{
     const statusSince = seen && seen.status === s.status ? seen.since : Date.now()
     if (seen?.since !== statusSince) this.statusSeen.set(s.id, { status: s.status, since: statusSince })
     const todayDone = db.resultCountBetween(s.id, startOfDay(new Date()), Date.now() + 1)
-    return Object.assign(s, { stats: this.statsOf(s.id), meetingId: meeting?.id ?? null, labIds, statusSince, todayDone, progress: this.progressOf(s), sent: this.sentOf(s.id), queuedTaskIds: this.queuedTaskIdsOf(s.id), praise: this.praise[s.id], unreadReports: unreadOf(this.unreadReports, s.id), isAutonomous: this.isAutonomous(s.id), awaitingTeam: this.isAwaitingTeamOf(s) }) as Staff
+    return Object.assign(s, { stats: this.statsOf(s.id), meetingId: meeting?.id ?? null, labIds, statusSince, todayDone, progress: this.progressOf(s), sent: this.sentOf(s.id), liveSteps: this.liveStepsOf(s.id), queuedTaskIds: this.queuedTaskIdsOf(s.id), praise: this.praise[s.id], unreadReports: unreadOf(this.unreadReports, s.id), isAutonomous: this.isAutonomous(s.id), awaitingTeam: this.isAwaitingTeamOf(s) }) as Staff
   }
 
   /** 차례를 기다리는 업무 카드 (대기열 + 인터넷 대기로 보관한 대기열) — 진행 중 칸이지만 아직 하지 않는 카드 */
@@ -1010,6 +1045,7 @@ export class Office extends EventEmitter<{
     if (this.parkForNetwork(staffId, error)) return
     const origins = this.origins.get(staffId) ?? []
     const queued = this.taskQueue.get(staffId) ?? []
+    this.keepLastRoom(staffId)
     this.origins.set(staffId, [])
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
@@ -1093,6 +1129,7 @@ export class Office extends EventEmitter<{
     if (!this.hired.has(staffId)) return false
     const origins = this.origins.get(staffId) ?? []
     if (!this.netParked.park(staffId, error, origins, this.taskQueue.get(staffId) ?? [])) return false
+    this.keepLastRoom(staffId)
     this.origins.set(staffId, [])
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
@@ -1295,7 +1332,7 @@ export class Office extends EventEmitter<{
       deskIndex,
       hiredAt,
       // 새 직원은 교육받은 매뉴얼만 쓴다 (매뉴얼실에서 교육)
-      equipment: { ...DEFAULT_EQUIPMENT, skills: [] },
+      equipment: isQuick ? quickEquipment({ ...DEFAULT_EQUIPMENT, skills: [] }) : { ...DEFAULT_EQUIPMENT, skills: [] },
       pid: null,
       ...(isPractice ? { isPractice: true } : {}),
       ...(isQuick ? { isQuick: true, quickClosedAt: null, quickTitle: '' } : {}),
@@ -1360,6 +1397,7 @@ export class Office extends EventEmitter<{
     const parked = this.netParked.cancel(staffId)
     if (parked) for (const id of [...parked.origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : [])), ...parked.queued.map((q) => q.taskId)]) this.returnToTodo(id, undefined, staffId)
     this.manager.remove(staffId)
+    this.dropOfficeTools(staffId)
     void this.browserLive?.remove(staffId)
     this.releaseBrowserFor(staffId)
     this.hired.delete(staffId)
@@ -1589,7 +1627,7 @@ export class Office extends EventEmitter<{
     if (!isSameTask && origin.kind === 'task') this.clearWritten(staffId)
     const sendId = crypto.randomUUID()
     if (!isSameTask) {
-      const o: Origin = { ...origin, text: origin.text || summarizeInstruction(text), logId: logged.id, sendId, ...(isDirect ? { fromOwner: true } : {}) }
+      const o: Origin = { ...origin, ...this.browserChatOf(origin), text: origin.text || summarizeInstruction(text), logId: logged.id, sendId, ...(isDirect ? { fromOwner: true } : {}) }
       this.origins.set(staffId, [...origins, o])
       this.rememberSent(staffId, o, text, attachments, reply)
       // 대기하던 말이 새 업무로 바뀌어 담당만 정해 둔 카드는 일을 시작할 때 진행 중이 된다
@@ -1604,6 +1642,10 @@ export class Office extends EventEmitter<{
     // 인용은 직원에게 넘기기 직전에 맨 앞에 한 번만 (기록·업무 제목에는 넣지 않았다)
     if (reply) text = this.withReplyContext(text, reply)
     text = this.withLeadNotes(staffId, text)
+    ;({ text, attachments } = this.withRoomScreen(text, attachments, origin.screenChatId ?? (origin.kind === 'task' && isNewCard ? this.taskScreenChat(origin.taskId) : undefined)))
+    text = this.withRoomTools(staffId, text)
+    // 공용 로그인을 방이 써서 브라우저 도구 없이 연 세션이면, 방 브라우저를 쓸 수 있게 다시 연다
+    if (this.browserBlocked.has(staffId) && this.roomBrowserOf(staffId) && !this.manager.isWorking(staffId)) this.manager.restart(staffId)
     if (isDirect && this.withdrawApprovals(staffId)) {
       // 결재를 기다리며 멈춘 턴은 대기열 지시를 받지 못한다 — 끼어들기처럼 끊고 바로 전한다 (/명령은 앞에 글을 붙이면 깨진다)
       void this.manager.interrupt(staffId, { text: parseSlash(text) ? text : `${t('staff.msg.withdrawn')}\n\n${text}`, attachments, id: sendId })
@@ -1840,6 +1882,96 @@ export class Office extends EventEmitter<{
     return `${text}\n\n${notes.join('\n\n')}`
   }
 
+  // ── 방 브라우저 화면 함께 보내기 ───────────────────────
+
+  /** 방 브라우저에서 보고 있는 화면. 읽지 못했으면 null (말은 그대로 보낸다) */
+  async readRoomScreen(room: string | undefined): Promise<RoomCapture | null> {
+    return (await this.browserLive?.capture(roomBrowserId(room))) ?? null
+  }
+
+  /** 화면의 글과 그림을 첨부 저장소에 둔다 — 나중에 이 일을 나눠 받는 직원도 같은 것을 본다 */
+  private keepScreen({ page, text, shot }: RoomCapture) {
+    const image = shot ? saveUpload(`${t('browserView.room.shotName')}.jpg`, 'image/jpeg', shot) : undefined
+    const textId = saveUpload('screen.txt', 'text/plain', Buffer.from(text)).id
+    return { image, screen: { ...page, textId, ...(image ? { shotId: image.id } : {}) } }
+  }
+
+  /** 엔진에 넘기기 직전에 화면을 붙인다 (기록·업무 제목에는 넣지 않는다). /명령은 뒤에 글을 붙이면 깨진다 */
+  private withRoomScreen(text: string, attachments: Attachment[], chatId: number | undefined): { text: string; attachments: Attachment[] } {
+    const screen = chatId && !parseSlash(text) ? db.getChat(chatId)?.screen : undefined
+    if (!screen) return { text, attachments }
+    const file = findById(screen.textId)
+    const shot = screen.shotId ? attachmentById(screen.shotId) : null
+    const note = screenNote(screen, file ? fs.readFileSync(file, 'utf8') : '', crypto.randomUUID().slice(0, 8), shot?.name ?? null)
+    return { text: `${text}\n\n${note}`, attachments: shot && !attachments.some((a) => a.id === shot.id) ? [...attachments, shot] : attachments }
+  }
+
+  /** 방 브라우저를 열어 둔 채 보낸 말 → 그 방 브라우저. 닫으면 지운다 (앱을 끄면 브라우저도 꺼지므로 저장하지 않는다) */
+  private roomBrowserChats = new Map<number, string>()
+
+  /** 일을 시작할 때 그 일이 쓸 방 브라우저를 정해 둔다 — 하던 중에 방 브라우저를 열어도 쓰던 브라우저가 바뀌지 않게 */
+  private browserChatOf(o: Origin): { browserChatId?: number } {
+    const isOpen = (id: number) => this.roomBrowserChats.has(id)
+    const cardId = cardIdOf(o)
+    const id = [o.browserChatId, o.chatId, o.kind === 'delegate' ? o.parentChatId : undefined].find((x) => x && isOpen(x)) ?? (cardId ? this.taskScreenChat(cardId, isOpen) : undefined)
+    return id ? { browserChatId: id } : {}
+  }
+
+  /** 지금 하는 일을 시킨, 방 브라우저를 열어 둔 채 보낸 말 — 이 일을 나눠 맡길 때 이어 준다 */
+  private workBrowserChat(staffId: string): { browserChatId?: number } {
+    const o = this.currentOrigins(staffId).findLast((x) => x.browserChatId && this.roomBrowserChats.has(x.browserChatId))
+    return o ? { browserChatId: o.browserChatId } : {}
+  }
+
+  /** 이 직원이 지금 하는 일이 쓰는 방 브라우저 */
+  roomBrowserOf(staffId: string): string | null {
+    return this.roomBrowserChats.get(this.workBrowserChat(staffId).browserChatId ?? 0) ?? null
+  }
+
+  /** 브라우저를 기다리는 직원의 활동 글: 지금 누구를 기다리나 (쥔 쪽이 바뀌면 다시 부른다) */
+  showBrowserWait(staffId: string) {
+    const by = this.browserLive?.blockedBy(staffId)
+    if (!by) return
+    const activity = by === 'user' ? t('browserView.staff.waiting') : t('browserView.staff.waitingTurn', { name: this.hired.get(by.staffId)?.name ?? t('staff.browser.someone') })
+    if (this.hired.get(staffId)?.activity !== activity) this.patch(staffId, { activity })
+  }
+
+  browserAskOf(staffId: string) {
+    return browserAskOf(this.hired.get(staffId)?.approvals ?? [])
+  }
+
+  /** 브라우저 도구가 방 브라우저에 붙는다고 알린다 (장비로 브라우저를 가진 직원에게만) */
+  private withRoomTools(staffId: string, text: string) {
+    const room = roomOfBrowser(this.roomBrowserOf(staffId) ?? '')
+    if (room === null || parseSlash(text) || !this.hired.get(staffId)?.equipment.mcpServers.includes(BROWSER_EQUIPMENT)) return text
+    return `${text}\n\n[${t('browserView.staff.roomTools', { room: this.roomLabel(room) })}]`
+  }
+
+  /** 이 업무(하위 업무면 맨 위 업무)에 화면을 함께 보낸 가장 최근 말 */
+  private taskScreenChat(taskId: string, isWanted = (id: number) => Boolean(db.getChat(id)?.screen)): number | undefined {
+    const top = this.tasks.get(topTaskId(taskId, (id) => this.tasks.get(id)))
+    const own = this.tasks.get(taskId)
+    const asked = [...(top?.requests ?? [])].sort((a, b) => b.at - a.at).map((r) => r.chatId)
+    return [...asked, top?.fromChat?.chatId, own?.screenChatId, top?.screenChatId].find((id) => id && isWanted(id))
+  }
+
+  /** 지금 하는 일을 시킨 말에 함께 온 화면 — 이 일을 나눠 맡기거나 부탁할 때 이어 준다 */
+  private workScreenChat(staffId: string): { screenChatId?: number } {
+    for (const o of [...this.currentOrigins(staffId)].reverse()) {
+      const parentChatId = o.kind === 'delegate' ? o.parentChatId : undefined
+      const cardId = cardIdOf(o)
+      const id = [o.screenChatId, o.chatId, parentChatId].find((x) => x && db.getChat(x)?.screen) ?? (cardId ? this.taskScreenChat(cardId) : undefined)
+      if (id) return { screenChatId: id }
+    }
+    return {}
+  }
+
+  /** 새로 만드는 카드에 남길 말: 화면이 온 말, 화면은 껐어도 방 브라우저를 열어 둔 말 */
+  private cardScreenChat(staffId: string): { screenChatId?: number } {
+    const id = this.workScreenChat(staffId).screenChatId ?? this.workBrowserChat(staffId).browserChatId
+    return id ? { screenChatId: id } : {}
+  }
+
   /** 대기 메시지 '지금 보내기'(하던 일을 멈추고 바로 전한다 — 끼어들기)·'취소' */
   async waitingAction(staffId: string, messageId: string, action: 'now' | 'cancel') {
     const msg = this.waitingMsgs.take(staffId, messageId)
@@ -1883,6 +2015,8 @@ export class Office extends EventEmitter<{
   async interrupt(staffId: string, text?: string, attachments: Attachment[] = [], origin?: Origin, reply?: StaffReply) {
     const s = this.hired.get(staffId)
     if (!s) return
+    // 멈추면 방 브라우저 차례도 놓는다 (끼어든 일이 쓰면 다시 줄을 선다)
+    this.browserLive?.leaveRooms(staffId)
     // 인터넷 연결을 기다리던 일은 돌고 있는 턴이 없다 — 보관을 풀어 정리하고, 지시가 있으면 새로 보낸다
     if (this.netParked.has(staffId)) {
       this.hardStops.delete(staffId)
@@ -1903,17 +2037,21 @@ export class Office extends EventEmitter<{
       if (origin) {
         // 끊긴 턴은 보고로 치지 않으므로(hired.ts stopping='resume') 받은 일 맨 뒤 = 이어 보낸 지시 몫이다. 같은 리더의 출처가 이미 있으면 보고가 두 번 가지 않게 하나만
         const origins = this.origins.get(staffId) ?? []
-        if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, text: summarizeInstruction(text), ...mark }])
+        if (!origins.some((o) => o.kind === 'delegate' && origin.kind === 'delegate' && o.leadId === origin.leadId)) this.origins.set(staffId, [...origins, { ...origin, ...this.browserChatOf(origin), text: summarizeInstruction(text), ...mark }])
         if (this.isAutonomous(staffId)) text = `${text}\n\n${this.autonomousNote()}`
       }
       if (reply) text = this.withReplyContext(text, reply)
       text = this.withLeadNotes(staffId, text)
+      ;({ text, attachments } = this.withRoomScreen(text, attachments, origin?.screenChatId))
+      if (origin) text = this.withRoomTools(staffId, text)
       // 기다리던 결재는 '취소됨' 대신 '철회됨'으로 닫고 사유를 함께 전한다
       const withdrew = this.withdrawApprovals(staffId) && !parseSlash(text)
-      // 끊긴 턴은 완료 처리를 거치지 않는다 — 하던 일의 단계 카드를 여기서 닫고, 새 단계는 끼어든 지시의 방에 새 카드로
-      this.endSteps(staffId)
-      const follow = this.origins.get(staffId)?.find((o) => o.sendId === sendId)
+      // 끊긴 턴은 완료 처리를 거치지 않는다 — 다른 일·다른 방에서 끼어들었으면 하던 일의 단계 카드를 여기서 닫고, 같은 일에 더한 지시면 그 카드를 이어 쓴다.
+      // 같은 리더가 또 끼어든 지시는 앞 지시 하나로 합쳐 뒀으니 그 지시를 따른다
+      const mine = this.origins.get(staffId) ?? []
+      const follow = mine.find((o) => o.sendId === sendId) ?? (origin?.kind === 'delegate' ? mine.find((o) => o.kind === 'delegate' && o.leadId === origin.leadId) : undefined)
       if (follow?.room !== undefined) this.stepsOrigin.set(staffId, follow)
+      this.turnSteps(staffId)
       await this.manager.interrupt(staffId, { text: withdrew ? `${t('staff.msg.withdrawn')}\n\n${text}` : text, attachments, id: sendId })
       return
     }
@@ -1990,11 +2128,14 @@ export class Office extends EventEmitter<{
     const isStarted = how === 'running'
     const current = isStarted ? this.currentOrigins(staffId) : []
     const rest = before.filter((o) => o !== origin)
+    if (how !== 'queued') this.keepLastRoom(staffId, [origin])
     this.origins.set(staffId, rest)
     this.closeCanceledWork(staffId, origin)
     this.markCanceled(staffId, origin, isStarted)
     if (how !== 'queued') {
-      this.endSteps(staffId) // 끊긴 턴의 단계 카드 — 남은 일은 새 카드로
+      if (this.stepsOrigin.get(staffId) === origin) this.stepsOrigin.delete(staffId)
+      if (rest.length) this.turnSteps(staffId) // 남은 일이 단계 카드의 그 일이면 이어 쓰고, 아니면 닫는다
+      else this.endSteps(staffId)
       // 줄 선 말은 엔진이 이어서 답한다. 끊기는 턴에 함께 있던 일만 안내를 보내 이어 가게 한다
       const behind = this.manager.backlog(staffId)
       const cut = isStarted ? rest.filter((o) => current.includes(o)) : rest.slice(0, Math.max(0, rest.length - behind))
@@ -2056,7 +2197,7 @@ export class Office extends EventEmitter<{
   // ── 단계 카드 ─────────────────────────────────────────
 
   /** 지금 일의 단계 카드 (직원마다 한 장) — 목록이 바뀌면 같은 글·기록을 고친다 */
-  private stepCards = new Map<string, { chatId: number; logId: number; items: WorkStep[] }>()
+  private stepCards = new Map<string, StepCard>()
 
   /** 끼어든 지시 — 받은 일 맨 앞(원래 일)의 방이 아니라 이 지시의 방에 단계 카드를 올린다 */
   private stepsOrigin = new Map<string, Origin>()
@@ -2067,26 +2208,55 @@ export class Office extends EventEmitter<{
     this.cardForChatWork(staffId)
     const doing = items.find((x) => x.state === 'doing')
     if (doing) this.patch(staffId, { activity: doing.text })
+    const at = Date.now()
     const cur = this.stepCards.get(staffId)
-    if (cur && this.saveSteps(staffId, { ...cur, items }, true)) return
-    const steps: WorkSteps = { items, isLive: true }
-    // 대화로 시킨 일이면 그 방에도 보이고, 보드·기획에서 맡은 일이면 중간 글처럼 업무 대화방에만
+    // 카드를 올린 뒤 글이 많이 쌓였으면 새로 올린다 — 옛 글에 묻혀 있으면 화면이 불러오지 않은 채라 끝난 뒤 카드가 안 보인다
+    if (cur && (db.logCountAfter(staffId, cur.logId) > STEPS_BURIED || db.chatCountAfter(cur.room, cur.chatId) > STEPS_BURIED)) this.closeSteps(staffId, cur)
+    else if (cur && this.saveSteps(staffId, { ...cur, items, at }, true)) return
+    const { taskId, workId, room, isAsked } = this.stepsPlaceOf(staffId)
+    const steps: WorkSteps = { items, isLive: true, workId, at }
+    const m = this.postChat(staffId, this.stepsText(items), undefined, undefined, room, false, { steps, ...(taskId ? { taskId, ...(isAsked ? {} : { threadOnly: true as const }) } : {}) })
+    const entry = this.log(staffId, 'tool', this.stepsLogText(items), undefined, undefined, { steps })
+    this.stepCards.set(staffId, { chatId: m.id, room, logId: entry.id, items, at, workId, taskId })
+  }
+
+  /** 지금 하는 일의 단계 카드를 올릴 방과 이어진 업무 */
+  private stepsPlaceOf(staffId: string) {
     const current = this.currentOrigins(staffId)
     const picked = this.stepsOrigin.get(staffId)
     const follow = picked && current.includes(picked) ? picked : undefined
     const followCard = follow && (cardIdOf(follow) ?? (follow.chatId ? db.getChat(follow.chatId)?.linkedTask?.taskId : undefined))
-    const taskId = follow ? this.threadMetaOf(followCard).taskId : this.threadTaskOf(staffId)
-    const isAsked = (follow ? [follow] : current).some((o) => o.kind === 'chat')
-    const m = this.postChat(staffId, this.stepsText(items), undefined, undefined, follow ? this.roomForOrigins(staffId, [follow]) : this.roomOf(staffId), false, { steps, ...(taskId ? { taskId, ...(isAsked ? {} : { threadOnly: true as const }) } : {}) })
-    const entry = this.log(staffId, 'tool', this.stepsLogText(items), undefined, undefined, { steps })
-    this.stepCards.set(staffId, { chatId: m.id, logId: entry.id, items })
+    // 리더가 끼어든 지시는 하던 업무에 더한 것 — 리더 쪽 카드가 따로 생겼어도 단계는 하던 업무의 것이다
+    const taskId = follow && follow.kind !== 'delegate' ? this.threadMetaOf(followCard).taskId : this.threadTaskOf(staffId)
+    const said = follow ?? current[0]
+    return {
+      taskId,
+      workId: taskId ?? `say:${said?.chatId ?? ''}:${said?.logId ?? said?.sendId ?? ''}`,
+      room: follow ? this.roomForOrigins(staffId, [follow]) : this.roomOf(staffId),
+      // 대화로 시킨 일이 아니면(보드·기획·리더 지시) 중간 글처럼 업무 대화방 글로 센다 — 단체방은 단계 카드만 골라 함께 보인다
+      isAsked: (follow ? [follow] : current).some((o) => o.kind === 'chat'),
+    }
+  }
+
+  /** 화면이 맨 아래에 그릴 진행 중 단계 카드 */
+  private liveStepsOf(staffId: string): LiveSteps | undefined {
+    const c = this.stepCards.get(staffId)
+    return c && { chatId: c.chatId, room: c.room, logId: c.logId, taskId: c.taskId, steps: { items: c.items, isLive: true, workId: c.workId, at: c.at } }
+  }
+
+  /** 턴이 끼어든 지시로 바뀐다 — 같은 방의 같은 일이면 단계 카드를 이어 쓰고, 다른 일·다른 방이면 닫는다 */
+  private turnSteps(staffId: string) {
+    const cur = this.stepCards.get(staffId)
+    if (!cur) return
+    const place = this.stepsPlaceOf(staffId)
+    if (place.workId !== cur.workId || place.room !== cur.room) this.closeSteps(staffId, cur)
   }
 
   private stepsLogText = (items: readonly WorkStep[]) => tk('steps.log', { done: doneCount(items), total: items.length })
   private stepsText = (items: readonly WorkStep[]) => tr('steps.log', { done: doneCount(items), total: items.length })
 
-  private saveSteps(staffId: string, card: { chatId: number; logId: number; items: WorkStep[] }, isLive: boolean) {
-    const steps: WorkSteps = { items: card.items, isLive }
+  private saveSteps(staffId: string, card: StepCard, isLive: boolean) {
+    const steps: WorkSteps = { items: card.items, isLive, workId: card.workId, at: card.at }
     const text = this.stepsText(card.items)
     if (!db.updateChatText(card.chatId, text)) return false
     const m = db.updateChatMeta(card.chatId, (meta) => ({ ...meta, steps }))
@@ -2094,6 +2264,7 @@ export class Office extends EventEmitter<{
     const entry = db.updateLog(staffId, card.logId, { steps, text, textI18n: this.stepsLogText(card.items) })
     if (entry) this.emit('log', entry)
     this.stepCards.set(staffId, card)
+    this.scheduleEmit()
     return true
   }
 
@@ -2101,20 +2272,25 @@ export class Office extends EventEmitter<{
   private endSteps(staffId: string) {
     this.stepsOrigin.delete(staffId)
     const cur = this.stepCards.get(staffId)
-    if (!cur) return
-    this.saveSteps(staffId, cur, false)
+    if (cur) this.closeSteps(staffId, cur)
+  }
+
+  private closeSteps(staffId: string, card: StepCard) {
+    this.saveSteps(staffId, card, false)
     this.stepCards.delete(staffId)
+    this.scheduleEmit()
   }
 
   /** 중단된 직원의 업무 카드는 할 일로 되돌리고, 기획 하위 업무였으면 기획도 멈춰 둔다 (다음 단계가 저절로 시작되지 않게) */
   private onStopped(staffId: string) {
-    this.officeMcp.get(staffId)?.dispose()
-    this.officeMcp.delete(staffId)
+    // 멈춰도 세션은 대개 열린 채 남아 다음 지시를 받는다 — 그 세션이 쥔 사무실 도구 토큰을 살려 둬야 다시 시켰을 때 파일 붙이기·보고가 된다
+    if (!this.manager.isSessionOpen(staffId)) this.dropOfficeTools(staffId)
     void this.persistWork(staffId) // 마지막 수정까지 반영한 폴더 상태로 다시 저장
     // 대화 지시로 만든 카드는 이어 가지 않는다 (예전처럼 멈춘 대화 지시는 다시 시켜야 시작)
     const chatCards = new Set((this.origins.get(staffId) ?? []).flatMap((o) => (o.kind !== 'task' && o.cardId ? [o.cardId] : [])))
     // 받은 일을 비우기 전에 방을 잡아 둔다 — 멈춤 안내가 하던 일의 방에 뜨게 (비운 뒤엔 소속 방으로 샌다)
     const room = this.roomOf(staffId)
+    this.lastRoom.set(staffId, room)
     const taskIds = this.dropWork(staffId).filter((id) => !chatCards.has(id))
     // Esc·중단 버튼은 대개 말을 걸려고 멈춘 것 — 이야기가 끝나면 하던 카드(기획이면 기획째)를 이어 간다
     const isHard = this.hardStops.delete(staffId)
@@ -2131,6 +2307,7 @@ export class Office extends EventEmitter<{
     const origins = this.origins.get(staffId) ?? []
     const queued = this.taskQueue.get(staffId) ?? []
     this.endSteps(staffId)
+    this.keepLastRoom(staffId)
     this.origins.set(staffId, [])
     this.clearWritten(staffId)
     this.midBubble.delete(staffId)
@@ -2582,8 +2759,10 @@ export class Office extends EventEmitter<{
     const origins = allDone.filter((o) => !waitingHelp.includes(o))
     if (waitingHelp.length) this.helpHeld.set(staffId, waitingHelp)
     else this.helpHeld.delete(staffId)
-    const rooms = this.roomsForOrigins(staffId, origins)
+    // 이번 턴에 보고할 일이 없으면(받은 요청을 다시 넘겨 보류·거절해 닫음·줄 선 지시만 남음) 일하던 방에 그대로 올린다
+    const rooms = origins.length ? this.roomsForOrigins(staffId, reportOrigins(origins)) : [allDone.length ? this.roomForOrigins(staffId, allDone) : (this.liveLastRoom(staffId) ?? this.roomOf(staffId))]
     const room = rooms[0]
+    this.lastRoom.set(staffId, room)
     this.origins.set(staffId, keep)
     this.clearWritten(staffId)
     const mid = this.midBubble.get(staffId)
@@ -3032,6 +3211,7 @@ export class Office extends EventEmitter<{
     }
     s.approvals = [...s.approvals, a]
     this.persistApproval(a)
+    if (a.isSecretField) this.browserLive?.noteSecretAsk(s.id)
     // 카드 앞의 중간 글은 이미 방에 올라가 있다 — 카드 뒤의 글이 그 말풍선에 붙거나 최종 보고로 바뀌어 카드 위로 올라가지 않게 끊는다
     this.midBubble.delete(s.id)
     if (a.questions) {
@@ -3110,30 +3290,22 @@ export class Office extends EventEmitter<{
     this.autoSaveTimer.unref?.()
   }
 
-  /** 켜지고 꺼지는 순간을 챙긴다: 켜지면 수를 0부터 세고 알리며, 꺼지면 요약을 보낸다. 켜져 있으면 true */
+  /** 켜지고 꺼지는 순간을 챙긴다: 켜지면 수를 0부터 세고(켜진 표시는 화면 배지가 보여 준다), 꺼지면 요약을 알린다. 켜져 있으면 true */
   private syncAutoWindow() {
     const step = autoStep(this.auto.config, this.auto.wasActive)
     if (step.event === 'start') {
       this.auto = { ...this.auto, wasActive: true, counts: { edit: 0, command: 0, other: 0, answered: 0, waited: 0 } }
       this.saveAuto()
-      this.postChat('me', t('autonomy.fullStart'))
     } else if (step.event === 'end') this.finishAutoWindow()
     return step.isActive
   }
 
-  /** 자동결재가 끝났을 때: 단체방·알림으로 요약 (대신 답한 질문은 무엇이라 답했는지도) */
+  /** 자동결재가 끝났을 때: 앱 알림으로 요약 (하나하나는 결재함 "자동 처리됨"에) */
   private finishAutoWindow() {
     const c = this.auto.counts
     // "기다리는 것 N건" = 자동결재 기간에 대기로 넘긴 건수 (반려 여부와 무관, QA)
     const text = autoSummaryText({ ...c, waiting: c.waited })
-    const answers = this.auto.log
-      .filter((h) => h.kind === 'answer')
-      .slice(-c.answered)
-      .slice(-AUTO_SUMMARY_ANSWERS)
-    const lines = [t('officeMsg.autoDone', { text }), ...answers.map((h) => `· ${h.staffName}: ${h.summary}`)]
-    if (c.answered > answers.length) lines.push(t('officeMsg.autoMore', { n: c.answered - answers.length }))
-    this.postChat('me', lines.join('\n').slice(0, CHAT_TEXT_MAX * 2))
-    this.emit('notify', { title: t('notify.autoSummary'), body: text, staffId: '' })
+    this.notifyOwner('autoDone', t('notify.autoSummary'), text)
     this.auto = { ...this.auto, wasActive: false }
     this.saveAuto()
   }
@@ -3523,6 +3695,7 @@ export class Office extends EventEmitter<{
   }
 
   deleteTeam(teamId: string) {
+    this.dropRoomBrowser(teamId)
     db.deleteTeamRow(teamId)
     this.teams.delete(teamId)
     for (const s of this.hired.values()) if (s.teamId === teamId) s.teamId = null
@@ -3621,7 +3794,9 @@ export class Office extends EventEmitter<{
     const isAuto = this.hasAutonomousOrigin(this.origins.get(staffId) ?? [])
     // 리더가 하던 카드를 위임에 잇는다 — 팀원이 끝내기 전에 리더 턴이 끝나도 그 카드는 완료가 아니다 (대표 지적 12-06)
     const parent = this.delegateParentOf(staffId)
-    const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}), ...parent }
+    const origin: Origin = { kind: 'delegate', leadId: staffId, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}), ...parent, ...this.workScreenChat(staffId), ...this.workBrowserChat(staffId) }
+    // 맡긴 직원이 이어서 쓸 수 있게 방 브라우저 차례를 놓는다
+    this.browserLive?.yieldTurn(staffId)
     // 완료 기준·확인 방법이 있으면 지시 끝에 항상 붙인다 (없으면 글자 하나도 안 달라진다)
     const briefText = briefBlock(brief)
     const msg = t('staff.msg.delegated', { lead: lead.name, instruction: briefText ? `${instruction}\n\n${briefText}` : instruction })
@@ -3865,7 +4040,8 @@ export class Office extends EventEmitter<{
       this.log(staffId, 'status', tk('log.sameFolderWarn', { from: from.name, name: target.name, cwd: shared }))
       this.postChat(staffId, t('log.sameFolderWarn', { from: from.name, name: target.name, cwd: shared }).slice(0, CHAT_TEXT_MAX))
     }
-    this.instruct(target.id, t('staff.msg.helpRequest', { from: from.name, text: request }) + (isLeaderToLeader ? `\n${t('staff.msg.helpLeaderOptions')}` : '') + (shared ? `\n${t('staff.msg.sameFolder', { from: from.name, cwd: shared })}` : ''), { kind: 'help', fromId: staffId, reqId: opened.reqId, help: opened.help, room: this.roomOf(staffId), ...(isAuto ? { isAutonomous: true } : {}) })
+    this.instruct(target.id, t('staff.msg.helpRequest', { from: from.name, text: request }) + (isLeaderToLeader ? `\n${t('staff.msg.helpLeaderOptions')}` : '') + (shared ? `\n${t('staff.msg.sameFolder', { from: from.name, cwd: shared })}` : ''), { kind: 'help', fromId: staffId, reqId: opened.reqId, help: opened.help, room: this.roomOf(staffId), ...this.workScreenChat(staffId), ...this.workBrowserChat(staffId), ...(isAuto ? { isAutonomous: true } : {}) })
+    this.browserLive?.yieldTurn(staffId)
     return t('staff.tool.help.done', { name: target.name }) + (shared ? ` ${t('staff.tool.help.sameFolder', { name: target.name, cwd: shared })}` : '')
   }
 
@@ -3875,7 +4051,9 @@ export class Office extends EventEmitter<{
     const own = this.origins.get(staffId) ?? []
     const o = [...own, ...held].find((x) => x.kind === 'help')
     if (!o || o.kind !== 'help') return t('staff.tool.decline.none')
-    this.origins.set(staffId, own.filter((x) => x !== o))
+    // 요청을 닫아도 이 턴의 남은 글·답은 요청이 온 방에 — 자리를 빼면 소속 방이나 줄 선 다른 지시의 방으로 샌다
+    const rest: Origin = { kind: 'user', room: this.roomForOrigins(staffId, [o]), ...(o.isAutonomous ? { isAutonomous: true } : {}) }
+    this.origins.set(staffId, own.map((x) => (x === o ? rest : x)))
     const left = held.filter((x) => x !== o)
     if (left.length) this.helpHeld.set(staffId, left)
     else this.helpHeld.delete(staffId)
@@ -3906,30 +4084,72 @@ export class Office extends EventEmitter<{
         }),
       )
     if (!this.hired.get(staffId)?.ownCwd) lines.push(t('staff.ctx.noCwd'))
-    lines.push(this.hasDelegates(staffId) ? t('staff.ctx.leaderGuide') : t('staff.ctx.memberGuide'))
+    const askTool = askToolOf(this.hired.get(staffId)?.provider)
+    lines.push(this.hasDelegates(staffId) ? t('staff.ctx.leaderGuide', { tool: askTool }) : t('staff.ctx.memberGuide'))
     // 업무 요청 목록: 일하는 중 붙은 추가·수정 요청을 완료 보고 전에 모두 체크 (49절)
     lines.push(t('staff.ctx.requestGuide'))
     // 자율 진행으로 여는 세션은 "물어보라" 대신 "묻지 말고 끝까지" (앞 안내의 묻기 부분도 이 줄이 덮는다)
-    lines.push(this.isAutonomous(staffId) ? t(isFullAutonomy(this.auto.config) ? 'staff.ctx.fullAutonomyGuide' : 'staff.ctx.autonomyGuide') : t('staff.ctx.askGuide'))
+    lines.push(this.isAutonomous(staffId) ? t(isFullAutonomy(this.auto.config) ? 'staff.ctx.fullAutonomyGuide' : 'staff.ctx.autonomyGuide', { tool: askTool }) : t('staff.ctx.askGuide', { tool: askTool }))
     return lines.join('\n')
   }
 
-  /** 공용 브라우저 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
-  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserHeld(id))
+  /** 앱 밖 크롬의 공용 로그인 사용 중 표시 — 그 직원의 세션이 닫히면 놓은 것으로 본다 (Playwright MCP는 세션의 자식 프로세스) */
+  private browserLock = createBrowserLock((id) => this.manager.isSessionOpen(id) || this.isBrowserInUse(id))
   private browserBlocked = new Set<string>()
   /** 앱 안 브라우저 (index.ts가 붙인다. 없으면 직원 도구가 예전처럼 바깥 창을 띄운다) */
   browserLive: BrowserLive | null = null
+  /** 직원이 지금 일하는 중인가 */
+  isStaffWorking(id: string) {
+    return this.manager.isWorking(id)
+  }
   private isBrowserHeld(id?: string) {
     return this.browserLive?.isUserControlling(id) ?? false
   }
-  /** 대표가 직원 브라우저를 직접 조작하기 시작함 */
-  noteBrowserTaken(id: string) {
-    this.log(id, 'approval', tk('browserView.log.taken'))
+  /** 대표가 쓰거나 보고 있어 공용 로그인을 넘기려고 끄면 안 되는 브라우저인가 */
+  private isBrowserInUse(id: string) {
+    return this.browserLive?.isInUse(id) ?? false
   }
-  /** 돌려줌: 기다리던 브라우저 결재는 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다 */
-  noteBrowserGiven(id: string) {
+  /**
+   * 이 직원의 도구가 공용 로그인을 써도 되나. 앱이 띄우는 크롬은 여럿이 창을 나눠 쓰므로 앱 밖 크롬만 없으면 되고,
+   * 앱 밖 크롬을 쓸 때만(연결 주소 없음) 폴더를 혼자 잡는다 — 같은 폴더를 크롬 둘이 열 수 없다
+   */
+  private takeSharedLogin(id: string): boolean {
+    const live = this.browserLive
+    if (!live?.canAttach()) return !live?.isSharedOpen() && this.browserLock.claim(id)
+    if (!this.browserLock.isFree(id)) return false
+    this.browserLock.release(id)
+    return true
+  }
+  /** 직원·방 브라우저를 앱이 켤 때 쓸 로그인 폴더. 공용 로그인을 다른 직원이 앱 밖 크롬으로 쓰는 중이면 null (쉬는 직원 것은 닫고 켠다) */
+  claimBrowserProfile(id: string): string | null {
+    const room = roomOfBrowser(id)
+    if (room === null ? !this.hired.has(id) : !roomExists(room, [...this.teams.values()], [...this.labs.values()], [...this.chatGroups.values()])) throw new Error('unknown staff')
+    const isShared = this.settings.sharedBrowserLogin === true
+    if (isShared) {
+      const holder = this.browserLock.holder()
+      if (holder && holder !== id && !this.isBrowserInUse(holder) && !this.manager.isWorking(holder)) this.manager.restart(holder)
+      if (!this.browserLock.isFree(id)) return null
+    }
+    const profile = browserProfilePath(app.getPath('userData'), room === null ? id : roomBrowserFolder(room), isShared)
+    fs.mkdirSync(profile, { recursive: true })
+    return profile
+  }
+  /** '다 했어요': 그때 보이던 브라우저 결재 한 건만 거두고 화면을 다시 보게 한다 — 대표가 그 일을 이미 했거나 화면이 바뀌었다. 이미 끝난 결재면 false */
+  noteBrowserGiven(id: string, askId: string): boolean {
+    if (!this.hired.get(id)?.approvals.some((a) => a.id === askId && a.toolName.startsWith(BROWSER_TOOL_PREFIX))) return false
     this.log(id, 'approval', tk('browserView.log.given'))
-    for (const a of [...(this.hired.get(id)?.approvals ?? [])]) if (a.toolName.startsWith(BROWSER_TOOL_PREFIX)) this.decide(a.id, false, '', t('browserView.staff.handedBack'))
+    return this.decide(askId, false, '', t('browserView.staff.handedBack'))
+  }
+
+  /** 방 브라우저가 닫혔다 — 직원들은 자기 브라우저로 돌아간다 */
+  roomBrowserClosed(id: string) {
+    for (const [chatId, browserId] of this.roomBrowserChats) if (browserId === id) this.roomBrowserChats.delete(chatId)
+  }
+  private dropRoomBrowser(room: string) {
+    void this.browserLive?.remove(roomBrowserId(room))
+  }
+  private roomLabel(room: string) {
+    return findRoom(room, [...this.teams.values()], [...this.labs.values()], [...this.chatGroups.values()])?.name ?? t('chat.room.allName')
   }
 
   /** 공용 브라우저 락을 쥐었거나 막혀 있던 직원이면 정리하고 true (호출한 쪽이 세션을 닫는다) */
@@ -3942,6 +4162,12 @@ export class Office extends EventEmitter<{
 
   /** 직원별 사무실 MCP 등록 (해고·종료 때 토큰을 폐기한다) */
   private officeMcp = new Map<string, LocalMcpHandle>()
+
+  /** 세션이 닫혔거나 떠난 직원의 사무실 도구 토큰을 폐기한다 */
+  private dropOfficeTools(staffId: string) {
+    this.officeMcp.get(staffId)?.dispose()
+    this.officeMcp.delete(staffId)
+  }
 
   /** 직원 세션에 붙는 사무실 MCP 서버 (로컬 HTTP, 직원별 토큰) */
   private officeTools(staffId: string) {
@@ -4117,6 +4343,30 @@ export class Office extends EventEmitter<{
             return text(t('staff.tool.screen.done'))
           },
         ),
+        // Claude 직원은 엔진의 AskUserQuestion을 쓴다 — 같은 도구를 두 개 주지 않는다
+        ...(this.hired.get(staffId)?.provider === 'codex'
+          ? [
+              defineTool(
+                ASK_USER_TOOL,
+                t('staff.tool.ask.desc'),
+                {
+                  questions: z
+                    .array(
+                      z.object({
+                        question: z.string().min(1).describe(t('staff.tool.ask.question')),
+                        header: z.string().optional().describe(t('staff.tool.ask.header')),
+                        options: z.array(z.object({ label: z.string().min(1).describe(t('staff.tool.ask.label')), description: z.string().optional().describe(t('staff.tool.ask.description')) })).describe(t('staff.tool.ask.options')),
+                        multiSelect: z.boolean().optional().describe(t('staff.tool.ask.multi')),
+                      }),
+                    )
+                    .min(1)
+                    .max(4)
+                    .describe(t('staff.tool.ask.questions')),
+                },
+                async (input) => text(await this.manager.ask(staffId, input)),
+              ),
+            ]
+          : []),
         defineTool(
           'propose_plan',
           t('staff.tool.plan.desc'),
@@ -4184,6 +4434,7 @@ export class Office extends EventEmitter<{
                   isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []),
                   // 하위 업무·취합 보고가 기획을 시킨 방으로 가게 (하위 카드는 cardRoom이 이 방을 물려받는다)
                   room: this.workRoomOf(staffId),
+                  ...this.cardScreenChat(staffId),
                 }),
                 assigneeId: staffId,
                 status: 'doing',
@@ -4290,7 +4541,7 @@ export class Office extends EventEmitter<{
             const lab = this.labsOf(staffId).find((l) => l.leadId === staffId) ?? null
             // 자율 업무를 하다 올린 카드는 자율을 물려받는다
             // 일하던 방을 카드에 실어 둔다 — 이 카드의 보고·질문이 담당자 소속 방이 아니라 그 일이 온 방으로 간다
-            const card = this.createTask({ title, detail: detail ?? '', doneWhen, checkHow, teamId: this.teamOf(staffId)?.id ?? null, labId: lab?.id ?? null, isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []), room: this.workRoomOf(staffId) })
+            const card = this.createTask({ title, detail: detail ?? '', doneWhen, checkHow, teamId: this.teamOf(staffId)?.id ?? null, labId: lab?.id ?? null, isAutonomous: this.hasAutonomousOrigin(this.origins.get(staffId) ?? []), room: this.workRoomOf(staffId), ...this.cardScreenChat(staffId) })
             // 담당자 이름은 나·내 시키기 대상만 인정한다 — 프로젝트·팀 밖 사람에게 카드로 일을 배정하는 우회를 막는다 (밖의 사람은 리더 간 협업 요청으로)
             const assignable = [this.hired.get(staffId), ...this.delegatesOf(staffId)]
             const named = assignee?.trim() ? assignable.find((s) => s?.name === assignee.trim()) : undefined
@@ -4362,6 +4613,7 @@ export class Office extends EventEmitter<{
   }
 
   deleteLab(labId: string) {
+    this.dropRoomBrowser(labRoomId(labId))
     db.deleteLabRow(labId)
     this.labs.delete(labId)
     this.archivedLabs.delete(labId)
@@ -4391,6 +4643,7 @@ export class Office extends EventEmitter<{
   /** 단체방을 지운다 — 방 글은 남고 전체 방에서 '없어진 방'으로 접힌다. 이 방에서 시작된 일의 보고는 소속 방으로 간다 */
   deleteChatGroup(id: string) {
     if (!this.chatGroups.delete(id)) return
+    this.dropRoomBrowser(groupRoomId(id))
     db.deleteChatGroupRow(id)
     this.scheduleEmit()
   }
@@ -4733,7 +4986,7 @@ export class Office extends EventEmitter<{
       if (want === has) continue
       const next = want ? [...new Set([...list, manualName])] : list.filter((n) => n !== manualName)
       this.setEquipment(s.id, { ...s.equipment, skills: next })
-      if (want) this.postChat(s.id, t('officeMsg.manualReady', { name: this.manualLabel(manualName) }))
+      if (want) this.postChat(s.id, t('officeMsg.manualReady', { name: this.manualLabel(manualName) }), undefined, undefined, this.homeOrGlobal(s.id))
     }
   }
 
@@ -4850,7 +5103,7 @@ export class Office extends EventEmitter<{
       if (loops <= step.maxLoops && back >= 0) {
         run.loops[step.id] = loops
         run.stepIndex = back
-        this.postChat(staff.id, t('officeMsg.processBack', { step: step.title, back: run.steps[back].title, loops, max: step.maxLoops }))
+        this.postChat(staff.id, t('officeMsg.processBack', { step: step.title, back: run.steps[back].title, loops, max: step.maxLoops }), undefined, undefined, this.homeOrGlobal(staff.id))
         this.runStep(run, output.slice(0, STEP_CONTEXT_MAX))
         return
       }
@@ -4867,7 +5120,7 @@ export class Office extends EventEmitter<{
     run.pendingOutput = output
     const step = run.steps[run.stepIndex]
     this.saveRunObj(run)
-    this.postChat(run.currentStaffId ?? 'me', t('officeMsg.processCheck', { name: run.manualTitle || run.manualName, step: step.title }))
+    this.postChat(run.currentStaffId ?? 'me', t('officeMsg.processCheck', { name: run.manualTitle || run.manualName, step: step.title }), undefined, undefined, this.homeOrGlobal(run.currentStaffId ?? 'me'))
     this.emit('notify', { title: t('notify.processConfirm', { title: step.title }), body: output.slice(0, 120), staffId: run.currentStaffId ?? '' })
   }
 
@@ -5538,7 +5791,7 @@ export class Office extends EventEmitter<{
    * 업무 카드를 만든다. assigneeId: 담당을 정해 둔 채 할 일로 · parentId: 그 카드의 하위 업무로 (기획 childIds에는 넣지 않는다)
    * · start: 담당이 있으면 바로 맡긴다(assignTask — 다른 일 중이면 대기열). 없는 직원·카드 id는 무시한다
    */
-  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
+  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; screenChatId?: number; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
     // 업무 연습의 맡기기 걸음: 연습 직원에게 맡긴 일은 연습 카드로 (AI에게 보내지 않는다).
     // 연습 엔진의 createPracticeTask는 담당 없이 부르므로 여기에 다시 걸리지 않는다
     if (input.assigneeId && this.hired.get(input.assigneeId)?.isPractice) {
@@ -6266,6 +6519,7 @@ export class Office extends EventEmitter<{
     this.meetings = this.meetings.filter((m) => !m.isPractice)
     for (const id of staffIds) {
       this.manager.remove(id)
+      this.dropOfficeTools(id)
       this.releaseBrowserFor(id)
       this.hired.delete(id)
       this.counters.delete(id)
@@ -6972,7 +7226,7 @@ export class Office extends EventEmitter<{
       }
       if (!isDiscarded) {
         m.status = 'done'
-        this.postChat(chair?.id ?? 'me', t('officeMsg.minutes', { topic: m.topic, summary: m.summary }).slice(0, CHAT_TEXT_MAX * 2))
+        this.postChat(chair?.id ?? 'me', t('officeMsg.minutes', { topic: m.topic, summary: m.summary }).slice(0, CHAT_TEXT_MAX * 2), undefined, undefined, this.homeOrGlobal(chair?.id ?? 'me'))
       }
     } catch (e) {
       m.status = 'failed'
@@ -6992,7 +7246,7 @@ export class Office extends EventEmitter<{
     m.status = 'waiting'
     db.saveMeeting(m)
     this.patch(p.id, { activity: t('officeMsg.meetingDecideAct', { question }).slice(0, 80) })
-    this.postChat(p.id, t('officeMsg.meetingAsk', { topic: m.topic, question: `${question}${options.length ? ` (${options.join(' / ')})` : ''}` }))
+    this.postChat(p.id, t('officeMsg.meetingAsk', { topic: m.topic, question: `${question}${options.length ? ` (${options.join(' / ')})` : ''}` }), undefined, undefined, this.homeOrGlobal(p.id))
     this.emit('notify', { title: t('notify.meetingDecision', { topic: m.topic }), body: question.slice(0, 120), staffId: p.id })
     this.scheduleEmit()
     return new Promise<MeetingDecision>((resolve) => {
@@ -7023,7 +7277,7 @@ export class Office extends EventEmitter<{
       if (!picked) return
       recordDelegated(d, chair, picked, Date.now())
       db.saveMeeting(m)
-      this.postChat(chair.id, t('officeMsg.meetingDelegated', { name: chair.name, question: d.question, choice: `${picked.choice}${picked.reason ? ` — ${picked.reason}` : ''}` }).slice(0, CHAT_TEXT_MAX))
+      this.postChat(chair.id, t('officeMsg.meetingDelegated', { name: chair.name, question: d.question, choice: `${picked.choice}${picked.reason ? ` — ${picked.reason}` : ''}` }).slice(0, CHAT_TEXT_MAX), undefined, undefined, this.homeOrGlobal(chair.id))
     } catch {
       // 정하지 못하면 "위임 · 아직 정하지 않음"으로 남고 회의는 이어진다
     } finally {
@@ -7107,8 +7361,9 @@ export class Office extends EventEmitter<{
     const task = this.createTask({ title: built.title, detail: '', teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null })
     const plan: TaskPlan = { spec: built.spec, subtasks: built.subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now(), absorbedIds: [] }
     this.saveTask({ ...task, assigneeId: chair.id, meetingId: m.id, plan, status: 'doing', updatedAt: Date.now() })
-    const roomId = (lab ? labRoomId(lab.id) : this.teamOf(chair.id)?.id) ?? this.roomOf(chair.id)
-    const room = findRoom(roomId, [...this.teams.values()], [...this.labs.values()])?.room
+    // 회의의 프로젝트 방, 없으면 진행자의 소속 방 → 전체 방 (진행자가 하던 일의 방은 이 회의와 상관없다)
+    const labRoom = lab && findRoom(labRoomId(lab.id), [...this.teams.values()], [...this.labs.values()])?.room
+    const room = labRoom ?? this.homeOrGlobal(chair.id)
     this.postChat(chair.id, t('staff.tool.plan.posted', { title: task.title, n: plan.subtasks.length }), undefined, undefined, room, false, { plan: { taskId: task.id, proposedAt: plan.proposedAt } })
     this.emit('notify', { title: t('notify.planConfirm', { name: chair.name }), body: task.title, staffId: chair.id })
     return task.id
@@ -7146,10 +7401,14 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   // ── 예약 업무 ─────────────────────────────────────────
 
   saveSchedule(input: Omit<Schedule, 'lastRunDate'>) {
+    // 켜진 채로만 막는다 — 이미 저장돼 있던 것을 끄는 길은 열어 둔다
+    if (input.enabled && isWatchAddressMissing(input.instruction)) throw new InvalidArgsError(t('v3sched.watchNoAddress'))
     const prev = this.schedules.get(input.id)
     // 스냅숏에서 받은 lastRun을 그대로 돌려보내도 일정에 붙여 두지 않는다 (실행 기록은 따로 저장)
     const { lastRun: _lastRun, ...rest } = input as Omit<Schedule, 'lastRunDate'> & Pick<Schedule, 'lastRun'>
-    const s: Schedule = { ...rest, lastRunDate: prev?.lastRunDate ?? null }
+    const s: Schedule = { ...rest, lastRunDate: prev?.lastRunDate ?? null, activeFrom: scheduleActiveFrom(prev, rest, Date.now()) }
+    // 한도 때문에 보류해 둔 차례는 옛 시각의 것 — 시각을 고치거나 다시 켰으면 회복돼도 보내지 않는다
+    if (prev && s.activeFrom !== (prev.activeFrom ?? null)) this.heldJobs = this.heldJobs.filter((j) => j.kind !== 'schedule' || j.id !== s.id)
     db.upsertSchedule(s)
     this.schedules.set(s.id, s)
     this.scheduleEmit()
@@ -7280,7 +7539,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return { ...this.anyHold(), items: this.heldJobs.map(({ parentId: _p, ...item }) => ({ ...item, resumeAt: this.currentHold(this.jobProvider(item.staffId)).resumeAt })) }
   }
 
-  /** 보류해야 하면 목록에 넣고 true (처음 보류될 때 단체방에 한 번 알린다) */
+  /** 보류해야 하면 목록에 넣고 true (처음 보류될 때 앱 알림으로 한 번 알린다) */
   private holdJob(input: Omit<HeldItem, 'heldAt'> & { parentId?: string }) {
     if (this.holdBypassOnce.has(`${input.kind}:${input.id}`)) return false
     const hold = this.currentHold(this.jobProvider(input.staffId))
@@ -7292,8 +7551,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     this.log(job.staffId, 'status', tk('log.planHeld', { label: job.label }))
     if (isFirst) {
       const body = t('notify.planHeldBody', { percent: Math.round(hold.percent ?? 100), when: fmtDate(hold.resumeAt ?? 0, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })
-      this.emit('notify', { title: t('notify.planHeld'), body, staffId: '' })
-      this.postChat('me', `⏳ ${body}`)
+      this.notifyOwner('held', t('notify.planHeld'), body)
     }
     this.scheduleEmit()
     return true
@@ -7313,7 +7571,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
         if (sc?.enabled && sc.lastRunDate !== today) this.runSchedule(sc, today)
       } else if (j.parentId) this.advancePlan(j.parentId)
     }
-    this.postChat('me', `▶️ ${t('notify.planResumed', { n: jobs.length })}`)
+    this.notifyOwner('resumed', t('notify.planResumedTitle'), t('notify.planResumed', { n: jobs.length }))
     this.scheduleEmit()
   }
 
@@ -7430,9 +7688,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /**
    * 단체방: @직원·@팀·@랩·@전체 구성원에게 지시하고, 멘션이 없으면 알맞은 직원 한 명이 받는다.
    * room이 팀 id면 그 팀 방, 'lab:<랩 id>'면 그 랩 방: 부를 수 있는 건 방 참여자와 @전체(= 팀·랩 전원),
-   * 아무도 안 부르면 팀장·랩 리드가 받는다
+   * 아무도 안 부르면 팀장·랩 리드가 받는다.
+   * capture: 함께 보내는 방 브라우저 화면 — 받는 직원 모두와 이 일을 나눠 받는 직원에게 간다 (null = 보내려 했지만 읽지 못함)
    */
-  sendChat(text: string, attachments: Attachment[] = [], room?: string, mode?: ChatSendMode, replyToId?: number, scheduled?: ChatMessage['scheduled'], taskTargetIn?: ChatTaskTarget) {
+  sendChat(text: string, attachments: Attachment[] = [], room?: string, mode?: ChatSendMode, replyToId?: number, scheduled?: ChatMessage['scheduled'], taskTargetIn?: ChatTaskTarget, capture?: RoomCapture | null) {
     // 빠른 대화 방은 그 임시 직원에게만 (멘션·단체방 규칙 없음)
     if (room?.startsWith(QUICK_ROOM_PREFIX)) {
       // 지워졌거나 id가 빈 빠른 대화 방(오래된 창·예약·휴대폰)에 온 글은 버린다 — 전체 방으로 흘리지 않는다
@@ -7458,7 +7717,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     // 답장: 인용한 말의 앞부분을 말풍선에 남기고, 직원에게는 인용 내용을 함께 전한다
     const replyTo = quoted ? { id: quoted.id, from: quoted.from, text: quoted.text.replace(/\s+/g, ' ').trim().slice(0, REPLY_QUOTE_MAX) } : undefined
     const taskRoute: ChatTaskRoute | undefined = pick ? { kind: pick.kind, ...(pick.task ? { taskId: pick.task.id } : {}), ...(pick.inThread ? { inThread: true } : {}) } : undefined
-    const mine = this.postChat('me', text, attachments, undefined, room, false, { ...(replyTo ? { replyTo } : {}), ...(scheduled ? { scheduled } : {}), ...(taskRoute ? { taskRoute } : {}), ...(pick?.inThread ? { threadOnly: true as const } : {}) })
+    const kept = capture && !route.body.startsWith('/') ? this.keepScreen(capture) : undefined
+    if (kept?.image) attachments = [...attachments, kept.image]
+    const mine = this.postChat('me', text, attachments, undefined, room, false, { ...(kept ? { screen: kept.screen } : {}), ...(replyTo ? { replyTo } : {}), ...(scheduled ? { scheduled } : {}), ...(taskRoute ? { taskRoute } : {}), ...(pick?.inThread ? { threadOnly: true as const } : {}) })
+    if (!scheduled && this.browserLive?.isRoomOpen(roomBrowserId(room))) this.roomBrowserChats.set(mine.id, roomBrowserId(room))
     // 앱이 직접 처리하는 단체방 명령: /데모데이
     if (!room && /^\/(데모데이|demoday)$/i.test(text.trim())) return this.runDemoDayNow()
     // 튜토리얼 연습 직원·팀·랩은 단체방 대상에서 뺀다 (AI 호출 없음). 빠른 대화 임시 직원은 자기 방에서만 받는다
@@ -7470,13 +7732,14 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     }
     // 멘션만 있고 할 말이 없으면 여러 명에게 빈 지시가 가지 않게 막는다. 첨부만 있으면 첨부를 보라고 전한다
     if (!body && attachments.length === 0) return say(t('officeMsg.sendEmpty'))
+    if (capture === null) say(t('browserView.room.notRead'))
     // `@이름 /명령`은 머리말 없이 그대로 보내야 세션이 명령으로 알아듣는다
     const head = info ? roomHead(info) : '[단체방]'
     const quote = replyTo ? `${t('chat.reply.context', { name: quoted?.from === 'me' ? t('chat.reply.me') : (this.hired.get(quoted?.from ?? '')?.name ?? ''), text: replyContextOf(quoted?.text ?? '') })}\n\n` : ''
     // 코드 블록으로 시작하는 글은 머리말과 같은 줄에 두면 ``` 가 줄 맨 앞이 아니라 코드로 인식되지 않으니 줄을 바꿔 붙인다
     const headGap = !quote && /^(```|~~~)/.test(body) ? '\n' : ' '
     let message = body.startsWith('/') ? body : `${head}${headGap}${quote}${body || '첨부 파일을 확인해 주세요.'}`
-    const origin: Origin = { kind: 'chat', room, chatId: mine.id }
+    const origin: Origin = { kind: 'chat', room, chatId: mine.id, ...(kept ? { screenChatId: mine.id } : {}) }
     // 답장한 말의 업무 — 대표가 그 업무 보고·결재에 답장했으면 말은 그 업무에 붙는다 (리더가 다른 일을 하는 중이어도)
     const quotedTaskId = quoted ? (quoted.linkedTask?.taskId ?? quoted.taskId ?? quoted.plan?.taskId) : undefined
     // 말은 업무 한 곳에 한 번만 기록한다 — 받는 직원이 여럿이면 첫 직원 기준 (대표 결정: 받는 직원 여럿이면 기록은 한 번)
@@ -7692,6 +7955,11 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return homeRoom(s, [...this.teams.values()], [...this.labs.values()])
   }
 
+  /** 회의·프로세스·매뉴얼 교육처럼 하던 일과 상관없는 안내가 올라갈 방 */
+  private homeOrGlobal(staffId: string): string {
+    return this.homeRoomOf(staffId) ?? GLOBAL_ROOM
+  }
+
   /** 직원이 지금 하는 일의 방 ('' = 전체 방) — 하던 일이 없으면 방금 끝낸 일의 방, 그것도 없으면 소속 방 */
   private roomOf(from: string): string {
     // 턴을 마무리하는 중(글 질문 알림 등)이면 끝낸 일의 방 — 남은 줄 선 지시의 방으로 가지 않게
@@ -7699,7 +7967,17 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (finishing !== undefined) return finishing
     const origins = this.currentOrigins(from)
     if (origins.length) return this.roomForOrigins(from, origins)
-    return this.homeRoomOf(from) ?? GLOBAL_ROOM
+    return this.liveLastRoom(from) ?? this.homeRoomOf(from) ?? GLOBAL_ROOM
+  }
+
+  /** 받은 일을 비우기 전에 그 일의 방을 적어 둔다 — 취소·오류·연결 끊김 뒤 늦게 온 글이 더 앞선 일의 방으로 가지 않게 */
+  private keepLastRoom(staffId: string, origins: Origin[] = this.currentOrigins(staffId)) {
+    if (origins.length) this.lastRoom.set(staffId, this.roomForOrigins(staffId, origins))
+  }
+
+  private liveLastRoom(staffId: string): string | undefined {
+    const room = this.lastRoom.get(staffId)
+    return room !== undefined && this.roomAlive(room) ? room : undefined
   }
 
   /** 지금 도는 턴의 지시들 — 일하는 중에 받아 줄 선 지시(아직 전하지 않은 몫)는 뺀다 (그 방으로 지금 일의 글이 새지 않게) */
@@ -8578,9 +8856,13 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   /** 실제 한도는 엔진(Claude·Codex) 플랜이 정한다 — 앱이 정한 토큰·비용 한도 대신 플랜 사용률이 80%·100%를 넘을 때 알린다 */
   private checkPlanUsage(provider: AiProvider = 'claude') {
     for (const p of provider === 'codex' ? this.codexUsage : this.planUsage) {
-      if (p.percent === null) continue
+      // 이미 초기화된 기간의 남은 값으로는 알리지 않는다
+      if (p.percent === null || (p.resetsAt !== null && p.resetsAt <= Date.now())) continue
+      const window = `${provider === 'codex' ? 'codex:' : ''}${p.type}`
+      if (p.resetsAt !== null) this.linkPlanReset(window, p.resetsAt)
       this.warnBudget(
-        `plan:${provider === 'codex' ? 'codex:' : ''}${p.type}:${p.resetsAt ?? 0}`,
+        provider === 'codex' ? 'usageCodex' : 'usage',
+        planAlertScope(window, p.resetsAt, this.budgetWarned, new Date()),
         p.percent / 100,
         (ratio) =>
           (provider === 'codex' ? 'GPT(Codex) · ' : 'Claude · ') + t('notify.planUsageBody', { window: tx(`notify.planWindow.${p.type}`, tx(`planUsage.window.${p.type}`, PLAN_WINDOW_LABEL[p.type] ?? p.type)), percent: Math.round(ratio * 100) }) + (p.resetsAt ? t('notify.planReset', { when: fmtDate(p.resetsAt, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }) : ''),
@@ -8588,16 +8870,30 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     }
   }
 
+  /** 초기화 시각을 모른 채 알린 기록을 뒤늦게 온 진짜 시각에 잇는다 (같은 기간에 또 알리지 않게) */
+  private linkPlanReset(window: string, resetsAt: number) {
+    const linked = linkPlanReset(window, resetsAt, this.budgetWarned)
+    if (linked.length === this.budgetWarned.size && linked.every((key) => this.budgetWarned.has(key))) return
+    this.budgetWarned = new Set(linked)
+    db.saveBudgetAlerts(linked)
+  }
+
   /** 80%·100% 문턱마다 한 번씩만, 한 번에 둘 다 넘으면 높은 쪽만 알린다 */
-  private warnBudget(scope: string, used: number, message: (ratio: number) => string) {
+  private warnBudget(kind: OfficeNoticeKind, scope: string, used: number, message: (ratio: number) => string) {
     const alert = nextBudgetAlert(scope, used, this.budgetWarned)
     if (!alert) return
-    for (const key of alert.keys) this.budgetWarned.add(key)
+    for (const key of alert.keys) this.budgetWarned.add(stampPlanKey(key, new Date()))
     this.budgetWarned = new Set(pruneAlertKeys(this.budgetWarned, new Date()))
     db.saveBudgetAlerts([...this.budgetWarned])
-    const body = message(alert.ratio)
-    this.emit('notify', { title: t('notify.planUsage'), body, staffId: '' })
-    this.postChat('me', `📊 ${body}`)
+    this.notifyOwner(kind, t('notify.planUsage'), message(alert.ratio))
+  }
+
+  /** 대화방에 올리지 않는 앱 안내: PC에는 앱 알림으로, 휴대폰·나중에 볼 사람에게는 스냅샷의 최근 기록으로 */
+  private notifyOwner(kind: OfficeNoticeKind, title: string, body: string) {
+    this.notices = addOfficeNotice(this.notices, { at: Date.now(), kind, title, body })
+    db.saveOfficeNotices(this.notices)
+    this.emit('notify', { title, body, staffId: '' })
+    this.scheduleEmit()
   }
 
   // ── 공통 ──────────────────────────────────────────────

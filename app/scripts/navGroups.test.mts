@@ -32,6 +32,8 @@ test('View에서 묶음 찾기', () => {
 test('묶음 배지는 탭 배지의 합 (회의 배지는 대화 묶음에, 보드 배지는 오늘의 업무에)', () => {
   const badges = { inbox: 3, meeting: 2, board: 4, shop: 1 }
   assert.equal(groupBadge(group('today'), badges, false), 4)
+  // 검토 대기는 목록(today)과 보드(board)에 같이 있다 — 더하지 않는다 (처리 대기 3 · 그중 검토 1 → 3)
+  assert.equal(groupBadge(group('today'), { today: 3, board: 1 }, false), 3)
   assert.equal(groupBadge(group('inbox'), badges, false), 3)
   assert.equal(groupBadge(group('payroll'), badges, false), 0)
   assert.equal(groupBadge(group('talk'), { chat: 1, meeting: 2 }, false), 3)

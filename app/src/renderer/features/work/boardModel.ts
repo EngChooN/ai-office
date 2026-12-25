@@ -1,5 +1,6 @@
 // 업무 보드 B안(시안 report/a/board.js) — 카드를 '내 차례 / 직원이 하는 일 / 완료' 세 묶음으로 나누고 5단계 막대 위치를 정한다.
 // 화면 없이 계산만 (scripts/boardModel.test.mts)
+import { finalSound } from '../../../shared/i18n/inflect.ts'
 import { isPausedPlan } from '../../../shared/planHandoff.ts'
 import { isQuitTask } from '../../../shared/taskQuit.ts'
 import { isWaitingTurn } from '../../../shared/todayQueue.ts'
@@ -306,12 +307,9 @@ export function revertTaskTitles(taskIds: readonly string[] | undefined, tasks: 
 
 // ───────────────────────── 한국어 조사 ─────────────────────────
 
-/** 받침 있으면 앞 글자, 없으면 뒤 글자 (이/가·을/를·은/는). 한글이 아니면 받침 없음으로 본다 ('ㄹ'+로 같은 예외는 쓰지 않는다) */
+/** 받침 있으면 앞 글자, 없으면 뒤 글자 (이/가·을/를·은/는). 숫자는 읽는 소리로, 영문처럼 알 수 없으면 받침 없음으로 본다 ('ㄹ'+로 같은 예외는 쓰지 않는다) */
 export function josa(word: string, pair: '이가' | '을를' | '은는'): string {
-  const ch = word.trim().slice(-1)
-  const code = ch.charCodeAt(0) - 0xac00
-  const hasFinal = code >= 0 && code <= 11171 && code % 28 !== 0
-  return hasFinal ? pair[0] : pair[1]
+  return finalSound(word) ? pair[0] : pair[1]
 }
 /** 한국어 화면이면 이름 뒤에 '이/가'를 붙인다 — 사전 문구 '{name} 기획안을 올렸어요'의 {name} 자리 (다른 언어는 이름 그대로) */
 export const subjectName = (name: string, isKo: boolean) => (isKo && name ? `${name}${josa(name, '이가')}` : name)

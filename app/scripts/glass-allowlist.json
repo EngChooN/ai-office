@@ -6,6 +6,7 @@
     { "file": "features/UpdatesPage.tsx", "match": "page:sticky", "reason": "넓은 화면 업데이트 소식 옆 칸 — 내용 카드가 머리 밑에 붙어 따라오는 것(내용층, master-list E2)" },
     { "file": "features/secretary/QuickSecretary.tsx", "match": "sticky bottom-0 hidden", "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
     { "file": "features/work/WorkDialog.tsx", "match": "sticky bottom-0 hidden", "reason": "'아래로 더 있어요' 단서 띠 — 누르는 것 없이 판 색으로 흐려지는 글자, 조작층 아님" },
-    { "file": "map/iso/preview/IsoArtGallery.tsx", "match": "bg-background/95 sticky", "reason": "개발용 그림 미리보기 화면 머리 — 사용자 화면 아님" }
+    { "file": "map/iso/preview/IsoArtGallery.tsx", "match": "bg-background/95 sticky", "reason": "개발용 그림 미리보기 화면 머리 — 사용자 화면 아님" },
+    { "file": "features/doc/PdfPages.tsx", "match": "sticky top-0 z-10 flex items-center gap-1", "reason": "창 안 흰 PDF 쪽 위에 겹치는 확대·축소 단추 — 글 위에서 읽히게 불투명 판" }
   ]
 }

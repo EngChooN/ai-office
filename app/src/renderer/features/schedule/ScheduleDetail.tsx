@@ -19,12 +19,15 @@ import { ConfirmButton, DetailFrame, DoneBox, DSec, FailBox, fmtDur, hhmm, Loadi
 import { openWorkCard } from '../work/workUi'
 import { daysText, fmtNext, fmtPast, isNextSoon, isRunFailed, nextAt, nextLine, reasonText, RESULT_LABEL, runTone, WEEKDAY_KEYS } from './scheduleView'
 import { runList } from '@shared/scheduleRuns'
+import { scheduleActiveFrom } from '@shared/schedule'
+import { isWatchAddressMissing } from '@shared/watchSchedule'
+import { friendlyError } from '@shared/ipcError'
 import { ErrorDetail } from '../ErrorDetail'
 
-type Draft = Omit<Schedule, 'lastRunDate' | 'lastRun'>
+type Draft = Omit<Schedule, 'lastRunDate' | 'lastRun' | 'activeFrom'>
 const WORKDAYS = [1, 2, 3, 4, 5]
 const emptyDraft = (staffId = ''): Draft => ({ id: crypto.randomUUID(), staffId, label: '', time: '09:00', weekdays: WORKDAYS, instruction: '', enabled: true })
-const toDraft = ({ lastRunDate: _l, lastRun: _r, ...sc }: Schedule): Draft => ({ ...sc, weekdays: [...sc.weekdays] })
+const toDraft = ({ lastRunDate: _l, lastRun: _r, activeFrom: _a, ...sc }: Schedule): Draft => ({ ...sc, weekdays: [...sc.weekdays] })
 const sameDraft = (a: Draft, b: Draft) => a.staffId === b.staffId && a.label === b.label && a.time === b.time && a.instruction === b.instruction && [...a.weekdays].sort().join() === [...b.weekdays].sort().join()
 
 /** 자주 쓰는 예약 (출근 브리핑·퇴근 보고·주간 정리·페이지 지켜보기) */
@@ -106,7 +109,8 @@ export function ScheduleDetail({
   const runs = useScheduleRuns(sc?.id ?? null, 5, `${sc?.lastRun?.id ?? ''}:${sc?.lastRun?.result ?? ''}`)
 
   const who = allStaff.find((x) => x.id === draft.staffId)
-  const isValid = !!draft.staffId && draft.label.trim() !== '' && draft.instruction.trim() !== '' && draft.weekdays.length > 0 && !!draft.time
+  const isNoAddress = isWatchAddressMissing(draft.instruction)
+  const isValid = !!draft.staffId && draft.label.trim() !== '' && draft.instruction.trim() !== '' && !isNoAddress && draft.weekdays.length > 0 && !!draft.time
   const last = sc?.lastRun
   const isRunning = last?.result === 'running'
   const isFailed = isRunFailed(last)
@@ -116,13 +120,15 @@ export function ScheduleDetail({
     if (!isValid || isSaving) return
     setIsSaving(true)
     try {
-      await window.office.saveSchedule({ ...draft, enabled: sc?.enabled ?? true, label: draft.label.trim(), instruction: draft.instruction.trim() })
+      const enabled = sc?.enabled ?? true
+      const activeFrom = scheduleActiveFrom(sc, { ...draft, enabled }, Date.now())
+      await window.office.saveSchedule({ ...draft, enabled, label: draft.label.trim(), instruction: draft.instruction.trim() })
       setKept(null)
-      const nx = nextAt({ ...draft, enabled: sc?.enabled ?? true, lastRunDate: sc?.lastRunDate ?? null }, Date.now())
+      const nx = nextAt({ ...draft, enabled, lastRunDate: sc?.lastRunDate ?? null, activeFrom }, Date.now())
       showToast({ kind: 'ok', title: t('v3sched.saved.toast'), desc: `${draft.label.trim()}${nx ? ` · ${nextLine('v3sched.saved.next', nx, Date.now())}` : ''}` })
       onSaved(draft.id)
-    } catch {
-      showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: draft.label.trim() })
+    } catch (e) {
+      showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: friendlyError(e, draft.label.trim(), [t('v3sched.watchNoAddress')]).text })
     } finally {
       setIsSaving(false)
     }
@@ -150,7 +156,10 @@ export function ScheduleDetail({
       setIsStopping(false)
     }
   }
-  const toggleOn = () => sc && void window.office.saveSchedule({ ...toDraft(sc), enabled: !sc.enabled })
+  const toggleOn = () => {
+    if (!sc) return
+    window.office.saveSchedule({ ...toDraft(sc), enabled: !sc.enabled }).catch((e) => showToast({ kind: 'err', title: t('v3sched.saveFailed'), desc: friendlyError(e, sc.label, [t('v3sched.watchNoAddress')]).text }))
+  }
   const remove = async () => {
     if (!sc) return
     try {
@@ -349,7 +358,12 @@ export function ScheduleDetail({
           </Field>
           <div className="@min-[900px]/page:col-span-2">
             <Field label={t('v3sched.f.instruction')} isRequired side={draft.instruction.length > 200 ? t('v3sched.f.chars', { n: draft.instruction.length }) : undefined}>
-              <Textarea value={draft.instruction} onChange={(e) => update({ instruction: e.target.value })} placeholder={t('schedule.instructionPlaceholder')} className="min-h-24" />
+              <Textarea value={draft.instruction} onChange={(e) => update({ instruction: e.target.value })} placeholder={t('schedule.instructionPlaceholder')} className="min-h-24" aria-invalid={isNoAddress || undefined} />
+              {isNoAddress && (
+                <span role="alert" className="text-destructive phone:text-base text-xs">
+                  {t('v3sched.watchNoAddress')}
+                </span>
+              )}
               <span className="text-muted-foreground phone:text-base text-xs">{t('v3sched.f.instructionHelp')}</span>
             </Field>
           </div>

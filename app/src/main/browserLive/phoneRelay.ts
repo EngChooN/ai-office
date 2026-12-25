@@ -1,8 +1,8 @@
-import { macCommands, type BrowserFrame, type BrowserInput, type BrowserNav, type BrowserSelect, type BrowserTabAction, type PaneSize, type PhoneBrowserView } from '../../shared/browserView.ts'
+import { isRoomBrowser, macCommands, type BrowserFrame, type BrowserInput, type BrowserLook, type BrowserNav, type BrowserSelect, type BrowserTabAction, type PaneSize, type PhoneBrowserView } from '../../shared/browserView.ts'
 import { InvalidArgsError } from '../../shared/errors.ts'
 import type { BrowserLive } from './live.ts'
 
-// 휴대폰에서 브라우저 보기·조작. 휴대폰이 "이것 다음 그림"을 물으면 가장 새 한 장만 준다 —
+// 휴대폰(과 화면 보기를 허락한 다른 PC — 방 브라우저만)에서 브라우저 보기·조작. 아래의 '휴대폰'은 둘 다를 뜻한다. 휴대폰이 "이것 다음 그림"을 물으면 가장 새 한 장만 준다 —
 // 앞의 그림을 다 받아야 다음을 묻기 때문에 느린 망에서도 밀려 쌓이지 않는다.
 // 그림은 보는 휴대폰이 있는 동안 직원마다 마지막 한 장만 메모리에 두고, 입력한 글과 함께 어디에도 적지 않는다
 
@@ -14,8 +14,10 @@ export const PHONE_RELAY = {
   viewGapMs: 200,
   /** 이만큼 묻지 않으면 안 보는 것으로 친다 */
   goneMs: 15_000,
-  /** 조작하던 휴대폰이 이만큼 돌아오지 않으면 직원에게 돌려준다 */
+  /** 조작하던 휴대폰이 이만큼 돌아오지 않으면 직원에게 돌려준다 (방 브라우저는 닫는다) */
   leaseMs: 5 * 60_000,
+  /** 방 브라우저는 숨겨 두고 그 화면으로 대화하는 동안에도 쥐고 있다 */
+  roomLeaseMs: 30 * 60_000,
   sweepMs: 5_000,
   /** 한 번에 받는 입력 수 */
   inputsMax: 200,
@@ -34,7 +36,7 @@ interface Phone {
   poll: number
 }
 
-type Live = Pick<BrowserLive, 'states' | 'watch' | 'take' | 'give' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'selectedText' | 'input' | 'typing'>
+type Live = Pick<BrowserLive, 'states' | 'watch' | 'start' | 'look' | 'take' | 'give' | 'close' | 'nav' | 'tab' | 'history' | 'answerDialog' | 'choose' | 'element' | 'selectedText' | 'input' | 'typing'>
 
 const wrong = () => new InvalidArgsError('브라우저 요청의 값이 맞지 않아요')
 const obj = (v: unknown) => {
@@ -71,6 +73,12 @@ function readTab(v: unknown): BrowserTabAction {
   return kind === 'new' ? { do: kind } : { do: kind, id: str(a.id) }
 }
 
+function readLook(v: unknown): BrowserLook {
+  const l = obj(v)
+  const set = oneOf(l.set, ['zoom', 'device'])
+  return set === 'zoom' ? { set, to: oneOf(l.to, ['in', 'out', 'reset']) } : { set, to: oneOf(l.to, ['desktop', 'tablet', 'mobile']) }
+}
+
 /** 휴대폰이 보낸 입력. 아는 모양만 골라 새로 만들고, 편집 명령은 이 PC에 맞게 여기서 붙인다 */
 function readInput(v: unknown, isMac: boolean): BrowserInput {
   const e = obj(v)
@@ -104,23 +112,34 @@ export class PhoneRelay {
   }
 
   /** 휴대폰의 부름 하나 (/v2/browser). phoneId는 열쇠에서 정한다 — 휴대폰이 말하지 않는다 */
-  async call(phoneId: string, method: string, args: unknown[]): Promise<unknown> {
-    const viewer = `phone:${phoneId}`
+  async call(phoneId: string, method: string, args: unknown[], isPeer = false): Promise<unknown> {
+    const viewer = `${isPeer ? 'peer' : 'phone'}:${phoneId}`
     const known = this.phones.get(viewer)
     if (known) known.lastAt = this.now()
-    if (method === 'state') return { me: viewer, states: this.live.states() }
+    if (method === 'state') return { me: viewer, states: this.live.states().filter((b) => !isPeer || isRoomBrowser(b.staffId)) }
     if (method === 'leave') return this.leave(viewer)
     const staffId = str(args[0])
+    if (isPeer && !isRoomBrowser(staffId)) throw wrong()
     switch (method) {
       case 'watch':
         return this.view(viewer, staffId, readSize(args[1]), num(args[2], 0, Number.MAX_SAFE_INTEGER))
+      case 'open':
+        this.phone(viewer)
+        return this.live.start(staffId, viewer)
+      case 'look':
+        return this.live.look(staffId, readLook(args[1]), viewer)
       case 'take':
         this.phone(viewer)
         return this.live.take(staffId, viewer)
       case 'give':
-        // 자기가 조작 중인 앱 안 화면만 돌려준다 — PC(바깥 창 포함)나 다른 휴대폰의 조작은 풀지 못한다
-        if (!this.live.states().some((b) => b.staffId === staffId && b.controller === viewer && b.place === 'inside')) return
-        return this.live.give(staffId)
+        // '다 했어요'. PC(바깥 창 포함)나 다른 휴대폰이 조작 중이면 풀지 못한다
+        if (this.live.states().some((b) => b.staffId === staffId && b.owner === 'user' && (b.controller !== viewer || b.place !== 'inside'))) return
+        // 예전 휴대폰은 결재 번호를 보내지 않는다 — 조작만 놓는다
+        return this.live.give(staffId, args[1] == null ? undefined : str(args[1]))
+      case 'close':
+        // 다른 기기가 조작 중인 방 브라우저는 닫지 못한다
+        if (this.live.states().some((b) => b.staffId === staffId && b.owner === 'user' && b.controller !== viewer)) return
+        return this.live.close(staffId)
       case 'nav':
         return this.live.nav(staffId, readNav(args[1]), viewer)
       case 'tab':
@@ -131,6 +150,10 @@ export class PhoneRelay {
         return this.live.answerDialog(staffId, args[1] === true, args[2] == null ? undefined : str(args[2], 20_000), viewer)
       case 'choose':
         return this.live.choose(staffId, num(args[1], -1, 500), viewer)
+      case 'element': {
+        const at = obj(args[1])
+        return this.live.element(staffId, { x: num(at.x, 0, 1), y: num(at.y, 0, 1) }, viewer)
+      }
       case 'copy':
         return this.live.selectedText(staffId, viewer)
       case 'input':
@@ -170,9 +193,11 @@ export class PhoneRelay {
     for (const [viewer, p] of this.phones) {
       const idle = this.now() - p.lastAt
       if (p.staffId && idle > PHONE_RELAY.goneMs && !p.wake) this.leave(viewer)
-      const held = this.live.states().filter((b) => b.controller === viewer)
-      if (idle > PHONE_RELAY.leaseMs) for (const b of held) this.live.give(b.staffId)
-      if (!p.staffId && (!held.length || idle > PHONE_RELAY.leaseMs)) this.phones.delete(viewer)
+      // 방 브라우저는 손을 뗀 뒤에도 연 휴대폰 것이다. 직원이 쓰고 있으면 두고 본다
+      const held = this.live.states().filter((b) => b.controller === viewer && (b.owner === 'user' || (isRoomBrowser(b.staffId) && !b.turn && !b.waiting.length)))
+      const over = held.filter((b) => idle > (isRoomBrowser(b.staffId) ? PHONE_RELAY.roomLeaseMs : PHONE_RELAY.leaseMs))
+      for (const b of over) isRoomBrowser(b.staffId) ? this.live.close(b.staffId) : this.live.give(b.staffId)
+      if (!p.staffId && held.length === over.length) this.phones.delete(viewer)
     }
     if (this.phones.size || !this.timer) return
     clearInterval(this.timer)
