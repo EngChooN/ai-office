@@ -559,6 +559,10 @@ export class Office extends EventEmitter<{
         if (type === 'reply' && typeof text === 'string') this.postMidReply(id, text)
       },
       requestApproval: (a) => this.addApproval(a),
+      isTalkTurn: (id) => {
+        const kind = this.currentOrigins(id).at(-1)?.kind
+        return kind === 'chat' || kind === 'user'
+      },
       autoDecide: (id, toolName, input, summary, questions) => this.autoDecide(id, toolName, input, summary, questions),
       noteWrite: (id, toolName, input) => this.noteWrite(id, toolName, input),
       takeWaitReason: (id) => this.takeWaitReason(id),

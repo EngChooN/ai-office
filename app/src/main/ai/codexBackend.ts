@@ -6,7 +6,7 @@ import { HIRED_ENV } from '../external'
 import { codexBinaryPath } from './codex'
 import { codexMcpConfig } from './codexMcp'
 import { parseRateLimits } from './codexAssets'
-import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState } from './codexEvents'
+import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState, isPreamble } from './codexEvents'
 import { codexCostUsd } from './codexPricing'
 import { codexTierModel } from './aiSelect'
 import { faultInfoOf, StderrRing } from '../../shared/faultTriage.ts'
@@ -194,9 +194,6 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
 }
 
 const translateCost = (s: CodexState) => codexCostUsd(s.model, s.usage)
-
-/** "~살펴볼게요" 같은 예고 한 줄인가 — 여러 줄이거나 링크가 있거나 긴 글은 답 본문일 수 있어 아니다 */
-const isPreamble = (text: string) => text.length <= 200 && !text.includes('\n') && !/https?:\/\/|\]\(/.test(text)
 
 export class CodexBackend implements AiBackend {
   readonly provider = 'codex' as const
