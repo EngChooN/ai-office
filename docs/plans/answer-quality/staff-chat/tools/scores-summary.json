@@ -1,0 +1,92 @@
+{
+ "pO": {
+  "avg": 4.58,
+  "direct": 4.5,
+  "full": 4.79,
+  "correct": 4.88,
+  "easy": 4.08,
+  "useful": 4.67,
+  "frame": 0,
+  "noans": 0
+ },
+ "pS": {
+  "avg": 4.53,
+  "direct": 4.88,
+  "full": 4.25,
+  "correct": 4.83,
+  "easy": 4.38,
+  "useful": 4.29,
+  "frame": 0,
+  "noans": 0
+ },
+ "rL": {
+  "avg": 4.22,
+  "direct": 4.04,
+  "full": 3.75,
+  "correct": 4.62,
+  "easy": 4.5,
+  "useful": 4.21,
+  "frame": 6,
+  "noans": 0
+ },
+ "rM": {
+  "avg": 4.5,
+  "direct": 4.75,
+  "full": 4.21,
+  "correct": 4.83,
+  "easy": 4.33,
+  "useful": 4.38,
+  "frame": 4,
+  "noans": 0
+ },
+ "rO": {
+  "avg": 4.39,
+  "direct": 3.75,
+  "full": 4.62,
+  "correct": 4.67,
+  "easy": 4.17,
+  "useful": 4.75,
+  "frame": 8,
+  "noans": 0
+ },
+ "rF": {
+  "avg": 4.68,
+  "direct": 4.58,
+  "full": 5,
+  "correct": 4.62,
+  "easy": 4.21,
+  "useful": 5,
+  "frame": 0,
+  "noans": 0
+ },
+ "gP": {
+  "avg": 3.79,
+  "direct": 4.08,
+  "full": 4.62,
+  "correct": 4.33,
+  "easy": 2.33,
+  "useful": 3.58,
+  "frame": 0,
+  "noans": 0
+ },
+ "gR": {
+  "avg": 3.73,
+  "direct": 3.46,
+  "full": 3.58,
+  "correct": 3.92,
+  "easy": 3.83,
+  "useful": 3.88,
+  "frame": 17,
+  "noans": 0
+ },
+ "gF": {
+  "avg": 3.98,
+  "direct": 3.83,
+  "full": 4.67,
+  "correct": 4,
+  "easy": 3.17,
+  "useful": 4.25,
+  "frame": 3,
+  "noans": 0
+ }
+}
