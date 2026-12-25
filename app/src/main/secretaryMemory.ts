@@ -7,6 +7,10 @@ import { attachNamesLine } from '../shared/secretaryAttach.ts'
 
 export const CONTEXT_MESSAGES = 8
 export const CONTEXT_TEXT_MAX = 400
+/** 최근 대화 한 줄 상한 — 긴 답을 받고 이어 물어도 내용이 남게 */
+export const RECENT_TEXT_MAX = 4000
+/** 최근 대화에서 CONTEXT_TEXT_MAX를 넘겨 주는 몫의 합 상한 (질문마다 붙는 글이 커지지 않게) */
+export const RECENT_EXTRA_MAX = 8000
 /** 밀려난 메시지가 이만큼 쌓이면 요약에 합친다 */
 export const SUMMARY_BATCH = 4
 export const SUMMARY_MAX_CHARS = 600
@@ -26,12 +30,15 @@ type Msg = Pick<SecretaryMessage, 'id' | 'ts' | 'role' | 'text' | 'card' | 'appr
 /** 앞 대화: skip(지금 질문·기다리는 질문의 id)과 안내 문구·취소한 질문·끼어들어 답 없이 멈춘 질문·단계 카드는 뺀다 */
 export const priorMessages = <T extends Msg>(messages: T[], skip: ReadonlySet<number>): T[] => messages.filter((m) => !skip.has(m.id) && m.role !== 'notice' && !m.isCanceled && m.stopped !== 'none' && !m.steps)
 
-/** 대화 한 줄 (카드·결재 카드는 제목·개수만, 글은 CONTEXT_TEXT_MAX까지) */
-export function memoryLine(m: Msg): string {
+/** 대화 한 줄에 들어갈 글 (줄바꿈·겹친 빈칸은 하나로) */
+const flatText = (m: Msg) => m.text.replace(/\s+/g, ' ')
+
+/** 대화 한 줄 (카드·결재 카드는 제목·개수만, 글은 max까지) */
+export function memoryLine(m: Msg, max = CONTEXT_TEXT_MAX): string {
   if (m.card) return `비서: [카드 "${m.card.title}" — ${m.card.status}]`
   if (m.approvalIds) return `비서: [결재 카드 ${m.approvalIds.length}개]`
-  const t = m.text.replace(/\s+/g, ' ')
-  return `${m.role === 'me' ? '대표' : '비서'}: ${t.length > CONTEXT_TEXT_MAX ? `${t.slice(0, CONTEXT_TEXT_MAX)}…` : t}${attachNamesLine(m.attachments)}${m.stopped ? ' (대표가 끼어들어 답을 멈춘 말 — 다시 시키지 않으면 이어 하지 않는다)' : ''}`
+  const t = flatText(m)
+  return `${m.role === 'me' ? '대표' : '비서'}: ${t.length > max ? `${t.slice(0, max)}…` : t}${attachNamesLine(m.attachments)}${m.stopped ? ' (대표가 끼어들어 답을 멈춘 말 — 다시 시키지 않으면 이어 하지 않는다)' : ''}`
 }
 
 /** 앞 대화를 최근(그대로 넣을 것)과 오래된 것 중 아직 요약에 안 담긴 것(overflow)으로 가른다 */
@@ -43,11 +50,24 @@ export function splitPrior<T extends Msg>(prior: T[], summary: StoredSummary | n
 
 export const shouldSummarize = (overflow: unknown[]) => overflow.length >= SUMMARY_BATCH
 
-/** 질문에 붙일 앞 대화: [요약]이 있으면 맨 앞에, 아직 요약에 안 담긴 오래된 것(최대 BATCH-1개)과 최근 8개를 그대로 */
+/** 최근 대화는 새 것부터 길게(RECENT_TEXT_MAX까지), 더 주는 몫이 RECENT_EXTRA_MAX를 넘게 되는 줄은 CONTEXT_TEXT_MAX로 */
+function recentLines(recent: Msg[]): string[] {
+  let left = RECENT_EXTRA_MAX
+  const lines: string[] = []
+  for (const m of [...recent].reverse()) {
+    const extra = m.card || m.approvalIds ? 0 : Math.max(0, Math.min(flatText(m).length, RECENT_TEXT_MAX) - CONTEXT_TEXT_MAX)
+    const isLong = extra <= left
+    if (isLong) left -= extra
+    lines.unshift(memoryLine(m, isLong ? RECENT_TEXT_MAX : CONTEXT_TEXT_MAX))
+  }
+  return lines
+}
+
+/** 질문에 붙일 앞 대화: [요약]이 있으면 맨 앞에, 아직 요약에 안 담긴 오래된 것(최대 BATCH-1개)과 최근 8개(긴 글은 recentLines 한도까지) */
 export function contextParts<T extends Msg>(prior: T[], summary: StoredSummary | null): { summary: string; lines: string[] } {
   const { recent, overflow } = splitPrior(prior, summary)
   const carry = overflow.slice(-(SUMMARY_BATCH - 1))
-  return { summary: summary?.text ?? '', lines: [...carry, ...recent].map(memoryLine) }
+  return { summary: summary?.text ?? '', lines: [...carry.map((m) => memoryLine(m)), ...recentLines(recent)] }
 }
 
 export const SUMMARY_SYSTEM = `당신은 AI Office 비서의 대화 기록 요약기입니다. 대표와 비서의 앞 대화를 다음 질문에서 이어 쓸 수 있게 ${SUMMARY_MAX_CHARS}자 이내로 요약합니다.
@@ -59,7 +79,7 @@ export const SUMMARY_SYSTEM = `당신은 AI Office 비서의 대화 기록 요�
 
 /** 요약기에 줄 자료 — 새로 밀려난 메시지(최대 SUMMARY_INPUT_MAX개)와 기존 요약. 비밀값은 가려서 */
 export function summaryInput(old: StoredSummary | null, items: Msg[]): string {
-  const lines = items.slice(-SUMMARY_INPUT_MAX).map(memoryLine).join('\n')
+  const lines = items.slice(-SUMMARY_INPUT_MAX).map((m) => memoryLine(m)).join('\n')
   return maskSecrets([old ? `기존 요약:\n${old.text}` : '', `새 대화:\n${lines}`].filter(Boolean).join('\n\n'))
 }
 
