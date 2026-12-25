@@ -1,0 +1,25 @@
+{
+ "qid": "Q08",
+ "condition": "g1-newprompt",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 14.3,
+ "chars": 747,
+ "searches": [
+  "robot vacuum pet hair obstacles pet waste vacuum cordless comparison"
+ ],
+ "usage": {
+  "totalTokens": 45112,
+  "inputTokens": 44621,
+  "cachedInputTokens": 39486,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 491,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "강아지 털과 30평 공간을 기준으로 두 청소기의 관리 편의성을 비교해요.\n\n**로봇청소기를 먼저 추천해요.** 30평 아파트에서 강아지 털이 매일 쌓이는 경우라면, 바닥을 자주 자동으로 청소해 주는 편이 손이 훨씬 덜 가요. 기존에 간단히 쓸 청소 도구가 있다는 가정이에요.\n\n고를 때는 이 정도를 살펴보세요.\n\n- **털 관리:** 솔에 털이 덜 엉키고 먼지통을 자동으로 비워 주는 제품이 편해요. 그래도 솔은 가끔 직접 청소해야 해요.\n- **집 구조:** 문턱을 넘을 수 있는지, 소파 밑에 들어가는지, 충전대를 놓을 자리가 있는지 확인하세요.\n- **강아지 용품:** 장난감이나 전선, 물그릇은 미리 치우는 게 좋아요. 배변을 피하는 기능이 있어도 완전히 믿기보다는 청소 전에 바닥을 확인하세요.\n- **강아지 반응:** 처음에는 곁에서 짧게 작동해 보고, 무서워하면 떨어진 곳에서 쉬게 해 주세요.\n\n다만 **집에 청소기가 아예 없고 소파·침구의 털까지 한 대로 청소해야 한다면 무선청소기를 먼저** 사는 게 더 실용적이에요. 로봇청소기는 바닥의 털을 꾸준히 관리하는 데 특히 좋아요.\n\n[출처: 반려동물 털용 로봇청소기 비교](https://www.rtings.com/robot-vacuum/reviews/best/pet-hair) · [출처: 반려견 털 청소기 안내](https://www.whole-dog-journal.com/lifestyle/dog-gear/best-robot-vacuums-for-dog-hair/)"
+}

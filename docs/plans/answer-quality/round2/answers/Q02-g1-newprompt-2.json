@@ -1,0 +1,25 @@
+{
+ "qid": "Q02",
+ "condition": "g1-newprompt",
+ "rep": 2,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 17.2,
+ "chars": 1049,
+ "searches": [
+  "NHS back pain morning stiffness red flags inflammatory back pain"
+ ],
+ "usage": {
+  "totalTokens": 45226,
+  "inputTokens": 44568,
+  "cachedInputTokens": 39472,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 658,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "아침에만 아픈지, 움직인 뒤에도 계속 아픈지에 따라 원인을 가늠할 수 있어요.\n\n아침 허리 통증은 **밤새 같은 자세로 누워 있어 뻣뻣해지거나, 낮에 무리한 근육이 아픈 경우**가 흔해요. 다만 통증 양상에 따라 원인이 달라서, 지금 말씀만으로 잠자리 때문이라고 단정할 수는 없어요.\n\n이렇게 살펴보세요.\n\n- **일어나 움직이면 금방 풀리는지:** 오래 누워 있던 영향일 수 있어요. 잠자리가 불편하다면 옆으로 누워 무릎 사이에 베개를 끼거나, 똑바로 누워 무릎 아래에 베개를 받쳐 보세요.\n- **엉덩이나 다리까지 저리거나 당기는지:** 허리 신경이 자극받았을 가능성이 있어요. 저림이 이어지거나 다리에 힘이 빠지면 진료를 받으세요.\n- **아침 뻣뻣함이 30분 이상 이어지고 움직이면 나아지는 일이 반복되는지:** 드물게 염증성 허리 질환에서도 나타나요. 특히 밤에도 통증으로 깨거나 몇 주 이상 지속되면 진료 때 말씀해 주세요.\n\n당장은 오래 누워 쉬기보다 **통증이 심해지지 않는 범위에서 가볍게 걷고**, 따뜻한 찜질을 해 보세요. 억지로 허리를 꺾거나 아픈 동작을 반복할 필요는 없어요. 몇 주가 지나도 좋아지지 않거나 잠과 일상에 지장이 있으면 정형외과나 재활의학과에서 언제부터 아픈지, 아침에 얼마나 뻣뻣한지, 다리 저림이 있는지 말씀하고 진료받으세요.\n\n**양쪽 다리에 힘이 빠지거나 저리고, 샅 주변 감각이 둔해지거나 소변·대변을 조절하기 어려워지면 바로 응급실로 가세요.** 열이 나면서 심하게 아프거나 통증이 갑자기 심해지는 경우에도 빨리 진료받으세요.\n\n[출처: 영국 국민보건서비스 허리 통증 안내](https://www.nhs.uk/conditions/Back-pain/) · [출처: 염증성 허리 통증 안내](https://rms.cornwall.nhs.uk/primary_care_clinical_referral_criteria/primary_care_clinical_referral_criteria/rheumatology/inflammatory_back_pain_in_adults)\n\n아픈 지는 얼마나 됐고, 일어나서 움직이면 좀 나아지나요?"
+}

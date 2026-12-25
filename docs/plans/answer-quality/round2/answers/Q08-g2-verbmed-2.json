@@ -1,0 +1,25 @@
+{
+ "qid": "Q08",
+ "condition": "g2-verbmed",
+ "rep": 2,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 15.5,
+ "chars": 616,
+ "searches": [
+  "robot vacuum pet hair stairs furniture cordless vacuum pet hair advice ..."
+ ],
+ "usage": {
+  "totalTokens": 43851,
+  "inputTokens": 43388,
+  "cachedInputTokens": 38480,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 463,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "강아지 털과 30평대 공간에 맞춰 두 청소 방식의 차이를 살펴보고 있어요.\n\n강아지 털이 매일 바닥에 쌓이는 게 고민이라면 **로봇청소기를 먼저 추천해요.** 30평 아파트에서 매일 바닥을 한 번씩 청소해 주니 손이 훨씬 덜 가요.\n\n다만 **집에 청소기가 하나도 없다면 무선청소기부터** 사는 편이 실용적이에요. 로봇은 소파·침구에 붙은 털이나 구석진 곳을 청소하기 어렵거든요.\n\n- **로봇청소기가 잘 맞아요:** 바닥 털을 자주 치우기 귀찮고, 바닥에 장난감이나 전선이 많이 없는 집.\n- **무선청소기가 잘 맞아요:** 소파와 침구의 털까지 한 대로 치우고 싶거나, 카펫·문턱·바닥 물건이 많은 집.\n- **로봇을 고른다면:** 털이 덜 엉키는 솔과 먼지통 자동 비움 기능을 살펴보세요. 배변을 피하는 기능이 있어도 놓칠 수 있으니 작동 전 바닥을 확인하는 게 안전해요. [출처: 유피 반려동물 배변 회피 안내](https://uk.eufy.com/blogs/robovac/robot-vacuum-cleaner-and-dog-poop)\n\n지금 집에 쓸 만한 청소기가 있나요? 그리고 강아지 털이 주로 **바닥**에 쌓이는지, **소파·침구**에 많이 붙는지 알려주시면 더 딱 맞게 골라드릴게요."
+}

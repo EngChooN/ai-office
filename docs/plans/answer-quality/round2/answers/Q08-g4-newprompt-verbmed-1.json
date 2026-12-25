@@ -1,0 +1,25 @@
+{
+ "qid": "Q08",
+ "condition": "g4-newprompt-verbmed",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 15.0,
+ "chars": 837,
+ "searches": [
+  "robot vacuum pet hair stairs cords maintenance pets vacuum cordless comparison"
+ ],
+ "usage": {
+  "totalTokens": 44860,
+  "inputTokens": 44313,
+  "cachedInputTokens": 39486,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 547,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "강아지 털 관리와 집 구조를 기준으로, 두 청소기의 차이를 살펴보고 있어요.\n\n**로봇청소기를 먼저 추천해요.** 30평 아파트가 문턱이 높지 않은 한 층이고, 바닥에 쌓이는 강아지 털이 가장 고민이라는 기준이에요. 매일 한 번씩 돌리면 직접 청소하는 수고를 줄이면서 털이 쌓이는 것도 막을 수 있어요.\n\n다만 로봇은 소파와 침구에 붙은 털이나 좁은 틈을 청소하기 어려워요. 이미 쓰는 청소기가 있다면 그런 곳에 함께 쓰면 좋아요. **청소기가 아예 없고 소파·침구 청소까지 한 대로 해야 한다면 무선청소기**가 더 실용적이에요.\n\n로봇청소기를 고를 때는 이것만 살펴보세요.\n\n- **털 엉킴과 먼지통:** 털이 잘 엉키지 않는지, 먼지통을 비우고 솔을 청소하기 쉬운지 보세요.\n- **집 구조:** 문턱을 넘을 수 있는지, 소파 밑에 들어가는지, 충전대를 둘 자리가 있는지 확인하세요.\n- **강아지 반응:** 처음에는 함께 있을 때 짧게 돌려 보고, 무서워하거나 쫓아다니면 떨어뜨려 주세요.\n- **바닥 상태:** 전선과 장난감을 치우고 배변 실수가 없는지 확인한 뒤 돌려 주세요. 배변을 피하는 기능이 있어도 완전히 믿고 방치하지 않는 편이 좋아요.\n\n[출처: 반려동물 털 청소기 비교](https://thegoodpetly.com/articles/robot-vacuum-vs-cordless-vacuum-pet-hair) · [출처: 반려동물 털 청소기 선택 안내](https://www.techradar.com/home/vacuums/best-vacuum-for-pet-hair)\n\n지금 집에 쓰는 청소기가 있는지, 강아지 털이 주로 바닥과 소파 중 어디에 많이 쌓이는지도 알려주실래요?"
+}

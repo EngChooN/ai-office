@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g0-now",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.4,
+ "chars": 445,
+ "searches": [
+  "2026년 12월 정기예금 12개월 최고 금리 은행 ..."
+ ],
+ "usage": {
+  "totalTokens": 43647,
+  "inputTokens": 43328,
+  "cachedInputTokens": 38473,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 319,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 정기예금의 현재 금리와 가입 조건을 살펴보고 있어요.\n\n12월 25일 공시를 정리한 비교 자료에서는 **은행·저축은행의 1년 만기 정기예금 최고 금리가 세전 연 4.25%**예요. SC제일은행의 **e-그린세이브예금**도 이 금리로, 기본 금리는 연 4.05%예요. 최고 금리는 우대 조건을 충족해야 받을 수 있어요. [출처: 정기예금 금리 비교](https://calc.kosuni.com/finance/rates/deposit/)\n\n이 비교에 새마을금고 등은 포함되지 않아, 모든 금융회사를 통틀어 가장 높은 상품이라고 단정할 수는 없어요. 금리는 바뀔 수 있으니 가입 직전에 해당 은행에서 **12개월 금리와 본인의 우대 조건**을 다시 확인해 주세요. [출처: 정기예금 금리 비교 자료](https://unluckystrike.com/projects/deposit-rates/)"
+}

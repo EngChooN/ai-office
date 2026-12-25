@@ -1,0 +1,56 @@
+{
+ "qid": "D1",
+ "condition": "c1-newprompt",
+ "rep": 2,
+ "question": "다음 달 주말에 어머니 모시고 부산 1박 2일 가려고 해. KTX 타고 가서 거기선 택시나 지하철 탈 거야. 어머니가 계단을 힘들어하셔. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 38.4,
+ "chars": 1362,
+ "searches": [
+  "WebSearch 해운대 블루라인파크 해변열차 미포정거장 엘리베이터 휠체어 동절기 운행시간 요금 2026",
+  "WebSearch 부산 송도해상케이블카 엘리베이터 무장애 운영시간 요금 2026",
+  "WebSearch 코레일 승차권 예매 시작일 1개월 전 2026 KTX 서울 부산 운임 교통약자 엘리베이터 부산역 도우미",
+  "WebSearch 2026년 10월 KTX 승차권 예매 2개월 전부터 코레일 서울-부산 KTX 일반실 운임",
+  "WebSearch 해운대 해변열차 미포정거장 계단 엘리베이터 어르신 유모차 휠체어 탑승 후기"
+ ],
+ "usage": {
+  "costUsd": 0.13800420000000002,
+  "input_tokens": 6,
+  "cache_creation_input_tokens": 9200,
+  "cache_read_input_tokens": 48711,
+  "output_tokens": 3606,
+  "output_tokens_details": {
+   "thinking_tokens": 1811
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 9200,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2296,
+    "cache_read_input_tokens": 20045,
+    "cache_creation_input_tokens": 3488,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3488
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**해운대에서 1박하고, 둘째 날 송도를 거쳐 부산역으로 돌아오는 코스**를 추천해요. 서울 출발로 잡았고, 이동은 계단과 환승이 적은 택시 위주예요.\n\n**첫째 날(토): 해운대**\n\n| 시간 | 일정 | 이동(어림) |\n|---|---|---|\n| 09:00쯤 | 서울역 출발, 11시 40분쯤 부산역 도착 | KTX 약 2시간 40분 |\n| 12:00 | 해운대로 이동 후 숙소에 짐 맡기고 점심(대구탕이나 복국) | 택시 40~50분 |\n| 14:00 | 해변열차 타고 앉아서 바다 보기(미포 → 청사포나 송정, 왕복) | 숙소에서 택시 5~10분 |\n| 16:00 | 숙소에서 쉬기 | |\n| 18:00 | 저녁 식사. 어머니가 괜찮으시면 광안리 토요일 드론쇼 | 택시 20분 |\n\n**둘째 날(일): 송도 → 남포동 → 부산역**\n\n| 시간 | 일정 | 이동(어림) |\n|---|---|---|\n| 10:00 | 체크아웃하고 송도로 | 택시 45~55분 |\n| 11:00 | 송도 해상케이블카 | |\n| 12:30 | 송도 바닷가에서 점심 | |\n| 14:00 | 자갈치시장 구경, 건어물 장보기 | 택시 15분 |\n| 16:00 | 부산역에서 KTX 타기 | 택시 10~15분 |\n\n**예약할 것**\n- **KTX:** 지금은 [출발 2개월 전부터 예매](https://biz.sbs.co.kr/amp/article/20000335735)할 수 있어서 1월 주말 표는 바로 잡을 수 있어요. 65세 이상 할인은 보통 평일만 돼요.\n- **숙소:** 해운대역이나 해변 가까이에, 엘리베이터가 있고 침대 있는 방으로 잡으세요.\n- **날짜:** 새해 연휴인 1월 1~3일은 붐빌 수 있어서 그다음 주말이 편해요.\n\n**조심할 점**\n- **계단:** 해변열차 타는 곳과 케이블카 승강장의 엘리베이터는 확인하지 못했어요. 해변열차(051-701-5548)와 [케이블카 누리집](https://busanaircruise.co.kr)에서 \"계단 없이 탈 수 있는지\" 미리 물어보세요.\n- **피할 곳:** 감천문화마을, 흰여울문화마을, 해동용궁사는 계단이나 비탈이 많아요.\n- **날씨:** 1월 바닷바람이 차요. 강풍이면 케이블카가 멈출 수 있으니, 그땐 송도 바닷가 찻집에서 쉬고 자갈치로 가세요. 드론쇼도 당일 공지를 확인하세요.\n\n서울이 아닌 곳에서 출발하시거나 어머니가 오래 걷기도 힘드시면 말씀해 주세요.\n\n출처: [KTX 예매 기간 확대](https://biz.sbs.co.kr/amp/article/20000335735), [해변열차 안내](https://kr.trip.com/blog/blueline/), [송도 케이블카 안내](https://www.ktriptips.com/kor/tourspot/2504464)"
+}

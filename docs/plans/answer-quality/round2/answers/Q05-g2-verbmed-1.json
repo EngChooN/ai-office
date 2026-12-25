@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g2-verbmed",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 14.6,
+ "chars": 502,
+ "searches": [
+  "2026년 12월 26일 정기예금 12개월 최고 금리 은행 ..."
+ ],
+ "usage": {
+  "totalTokens": 47700,
+  "inputTokens": 47325,
+  "cachedInputTokens": 38473,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 375,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 기준으로 현재 공시된 금리를 살펴보고 있어요.\n\n12월 25일 공시 기준으로, **은행과 저축은행을 비교하면 1년 만기 최고 금리는 세전 연 4.25%**예요.\n\n- **OK저축은행 ‘OK e-안심앱플러스정기예금6’**: 연 4.25%예요. 다만 금리가 바뀔 수 있는 변동금리 상품이에요. [출처: 오늘의 금리](https://todaysgeumri.com/)\n- **SC제일은행 ‘e-그린세이브예금’**: 기본 연 4.05%, 우대조건을 채우면 최고 연 4.25%예요. [출처: 예금금리 비교](https://bank.moneydog.co.kr/)\n\n새마을금고까지 포함하면 연 7.00% 상품이 있다는 비교 자료도 있지만, 가입할 수 있는 지점과 조건은 확인하지 못했어요. [출처: 금리비교연구소](https://finlab.kr/finance/deposit)\n\n공시 이후 금리가 바뀌었을 수 있으니, 가입 전에 해당 금융회사에서 **실제 적용 금리와 우대조건**을 꼭 확인해 주세요."
+}

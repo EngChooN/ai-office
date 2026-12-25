@@ -1,0 +1,25 @@
+{
+ "qid": "Q02",
+ "condition": "g2-verbmed",
+ "rep": 1,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 15.4,
+ "chars": 835,
+ "searches": [
+  "morning lower back pain stiffness red flags NHS inflammatory back pain"
+ ],
+ "usage": {
+  "totalTokens": 43884,
+  "inputTokens": 43358,
+  "cachedInputTokens": 38466,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 526,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "아침에 허리가 아픈 흔한 원인과 진료가 필요한 징후를 살펴보고 있어요.\n\n아침에 허리가 아픈 건 자는 동안 몸이 오래 움직이지 않아 뻣뻣해졌거나, 전날 무리해서 근육에 부담이 간 탓일 수 있어요. 잠자리나 자세가 불편해 영향을 주기도 해요. 다만 말씀만으로 원인을 단정할 수는 없어요.\n\n우선 며칠간은 일어나서 무리하지 않는 범위에서 가볍게 걷고, 따뜻한 찜질을 해 보세요. 오래 누워만 있기보다는 평소 활동을 조금씩 이어 가는 편이 좋아요. [출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/Back-pain/)\n\n아침에 뻣뻣한 느낌이 **30분 이상 계속되고 움직이면 나아지는 증상**이 반복된다면, 드물게 염증성 질환과 관련될 수 있어 진료를 받아 보세요. 통증이 몇 주 동안 낫지 않거나 일상생활과 잠을 방해해도 의사와 상담하는 게 좋아요. [출처: 영국 국민보건서비스 염증성 허리 통증 안내](https://rms.cornwall.nhs.uk/primary_care_clinical_referral_criteria/primary_care_clinical_referral_criteria/rheumatology/inflammatory_back_pain_in_adults)\n\n**바로 응급 진료가 필요한 경우**도 있어요. 양쪽 다리에 힘이 빠지거나 저리고, 회음부 감각이 둔해지거나, 소변·대변을 조절하기 어려워지면 즉시 응급실로 가세요. 열이 나면서 심하게 아프거나 통증이 갑자기 심해져도 빠르게 진료받으세요.\n\n언제부터 아팠고, 일어나서 움직이면 얼마나 지나야 나아지나요? 다리로 뻗치는 통증이나 저림도 있는지 알려주시면 좀 더 살펴볼 수 있어요."
+}
