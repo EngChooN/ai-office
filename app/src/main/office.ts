@@ -312,7 +312,7 @@ const delegateParentRef = (o: Origin): { cardId?: string; chatId?: number } =>
   o.kind === 'delegate' && o.parentCardId ? { cardId: o.parentCardId, ...(o.parentChatId ? { chatId: o.parentChatId } : {}) } : {}
 const cardIdsOf = (origins: readonly Origin[]) => origins.flatMap((o) => (o.kind === 'task' ? [o.taskId] : o.cardId ? [o.cardId] : []))
 
-type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 함께 전할 방 브라우저 화면이 온 말 (ChatMessage.screen) */ screenChatId?: number; /** 방 브라우저를 열어 둔 채 보낸 말 — 이 일의 브라우저 도구는 그 방 브라우저에 붙는다 (roomBrowserChats) */ browserChatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
+type Origin = ({ kind: 'user' | 'chat' | 'schedule' } | { kind: 'task'; taskId: string } | { kind: 'delegate'; leadId: string; /** 맡길 때 리더가 하던 업무 카드 — 팀원이 끝낼 때까지 그 카드를 끝내지 않고, 팀원 보고로 리더를 같은 카드로 깨운다 */ parentCardId?: string; /** 그 카드를 시작한 대표의 대화 지시 말풍선 (처리 표시를 마지막 보고까지 이어 간다) */ parentChatId?: number } | { kind: 'help'; fromId: string; reqId: string } | { kind: 'process'; runId: string; stepId: string }) & { room?: string; isAutonomous?: boolean; text?: string; /** 대화방에서 내가 보낸 메시지 id (처리 상태를 그 말풍선에 남긴다) */ chatId?: number; /** 대표가 쓴 그 글 id — 새 대화 인수인계가 이 글부터 뒤를 뺀다. [다시 맡기기]가 chatId를 지워도 남는다 */ wordId?: number; /** 함께 전할 방 브라우저 화면이 온 말 (ChatMessage.screen) */ screenChatId?: number; /** 방 브라우저를 열어 둔 채 보낸 말 — 이 일의 브라우저 도구는 그 방 브라우저에 붙는다 (roomBrowserChats) */ browserChatId?: number; /** 이 대화 지시로 일을 시작하며 만든 업무 카드 */ cardId?: string; /** 도움 요청 사슬(원업무·경로) — 받은 일과 결과로 재개된 일 모두에 붙어 깊이·횟수·순환 제한을 이어 간다 */ help?: HelpCtx; /** 예약 업무 실행 기록 id (kind 'schedule') — 끝·실패·멈춤을 그 기록에 남긴다 */ scheduleRunId?: string; /** 리드 멈춤 방지 자동 점검 지시 (완료 보고 뒤 할 일 없는 답을 가리는 데 쓴다) */ isAutoCheck?: boolean; /** 대표가 직접 보낸 말 — 이것만 취소할 수 있다 */ fromOwner?: boolean; /** 직원 기록(log)의 그 지시 id */ logId?: number; /** 엔진에 넘긴 지시 번호 (시작 전이면 이 번호로 회수한다) */ sendId?: string }
 /** 취소 한 번. isConfirmed = 회수됐는지·처리 중인지 엔진 답을 받았다 */
 interface CancelJob {
   run: Promise<CancelSentResult>
@@ -583,7 +583,8 @@ export class Office extends EventEmitter<{
       },
       officeTools: (id) => this.officeTools(id),
       context: (id) => this.teamContext(id),
-      ownerWords: (id, instruction) => recentOwnerWords(db.ownerChatsTo(id, 10), instruction),
+      ownerWords: (id, instruction, sendId) =>
+        recentOwnerWords(db.ownerChatsTo(id, 20), instruction, undefined, undefined, this.origins.get(id)?.find((o) => o.sendId === sendId)?.wordId),
       companyContext: () => companyPrompt(this.settings.company),
       draft: (id, text) => this.emit('draft', { staffId: id, text }),
       saved: (id, tokens) => db.insertSaving(id, tokens),
@@ -1459,7 +1460,7 @@ export class Office extends EventEmitter<{
     }
     // Claude Code 세션처럼 머리말 없이 그대로 전한다
     const message = body || t('quick.attachOnly')
-    const origin: Origin = { kind: 'chat', room, chatId: mine.id }
+    const origin: Origin = { kind: 'chat', room, chatId: mine.id, wordId: mine.id }
     if (mode === 'now' && s.status === 'working') {
       this.setDelivery(mine.id, s.id, { state: 'received' })
       void this.interrupt(s.id, message, attachments, origin)
@@ -7741,7 +7742,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     // 코드 블록으로 시작하는 글은 머리말과 같은 줄에 두면 ``` 가 줄 맨 앞이 아니라 코드로 인식되지 않으니 줄을 바꿔 붙인다
     const headGap = !quote && /^(```|~~~)/.test(body) ? '\n' : ' '
     let message = body.startsWith('/') ? body : `${head}${headGap}${quote}${body || '첨부 파일을 확인해 주세요.'}`
-    const origin: Origin = { kind: 'chat', room, chatId: mine.id, ...(kept ? { screenChatId: mine.id } : {}) }
+    const origin: Origin = { kind: 'chat', room, chatId: mine.id, wordId: mine.id, ...(kept ? { screenChatId: mine.id } : {}) }
     // 답장한 말의 업무 — 대표가 그 업무 보고·결재에 답장했으면 말은 그 업무에 붙는다 (리더가 다른 일을 하는 중이어도)
     const quotedTaskId = quoted ? (quoted.linkedTask?.taskId ?? quoted.taskId ?? quoted.plan?.taskId) : undefined
     // 말은 업무 한 곳에 한 번만 기록한다 — 받는 직원이 여럿이면 첫 직원 기준 (대표 결정: 받는 직원 여럿이면 기록은 한 번)

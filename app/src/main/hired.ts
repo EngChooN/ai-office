@@ -60,7 +60,7 @@ export function isLightTask(text: string) {
 }
 export interface HiredHooks {
   /** 새 대화로 넘길 때 함께 적을 대표의 최근 말 (없으면 빈 배열) */
-  ownerWords?(staffId: string, instruction: string): string[]
+  ownerWords?(staffId: string, instruction: string, sendId: string): string[]
   update(staffId: string, patch: Partial<Staff>): void
   log(staffId: string, type: 'reply' | 'tool' | 'result' | 'error' | 'status', text: Exclude<I18nArg, number>): void
   requestApproval(approval: Approval): void
@@ -230,7 +230,7 @@ class Worker {
     // 손이 빈 상태에서 받은 새 지시만 — 일하는 중 끼어든 말은 같은 대화에 이어야 한다. /명령은 앞에 인수인계를 붙이면 명령이 깨지므로 넘기지 않는다
     // 모델 판정은 인수인계를 붙이기 전 원문 지시로 한다 (붙인 뒤엔 길이·단어 규칙이 깨진다)
     const light = !this.isRunning && !slash ? this.pickModel(text) : this.modelNow
-    if (!this.isRunning && !slash) text = this.rotateIfLong(text, fresh)
+    if (!this.isRunning && !slash) text = this.rotateIfLong(text, fresh, sendId)
     if (light !== this.modelNow) {
       this.modelNow = light
       this.rt.setModel(this.modelId(light))
@@ -427,7 +427,7 @@ class Worker {
   }
 
   /** 대화가 길어졌으면 새 대화로 시작하고, 지시 앞에 직전 보고를 인수인계로 붙인다 (이전 대화는 기록에 그대로 남는다) */
-  private rotateIfLong(text: string, fresh: boolean) {
+  private rotateIfLong(text: string, fresh: boolean, sendId: string) {
     const sessionId = this.staff.sessionId
     // 대화 기억 '최대'면 넘기지 않는다
     const limits = rotateLimits(this.staff.memory)
@@ -445,7 +445,7 @@ class Worker {
     this.hooks.log(this.staff.id, 'status', tk('log.rotated', { k: Math.round(this.contextTokens / 1000) }))
     this.resetSession()
     this.hooks.update(this.staff.id, { sessionId: null })
-    return handoffText(this.lastReport, text, this.hooks.ownerWords?.(this.staff.id, text))
+    return handoffText(this.lastReport, text, this.hooks.ownerWords?.(this.staff.id, text, sendId))
   }
 
   /** 작업 폴더가 바뀌면 그 폴더에서 새 대화로 시작한다 (대화 기록은 폴더별로 저장돼 이어받을 수 없다) */

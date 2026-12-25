@@ -46,3 +46,19 @@ test('새 대화 인수인계: 대표의 최근 말을 넣고, 이번 지시에 
   assert.ok(text.indexOf(t('staff.rotate.owner')) < text.indexOf(t('staff.rotate.now')))
   assert.ok(!handoffText('보고', '지시').includes(t('staff.rotate.owner')))
 })
+
+test('새 대화 인수인계: 지금 글 번호를 알면 그보다 앞선 말 3개만 (멘션·답장·뒤에 대기 중인 말)', () => {
+  const list = [
+    msg('me', '뒤에 대기 중인 말', { id: 16 }),
+    msg('me', '@가 저거 왜 그래', { id: 15 }),
+    msg('me', '응', { id: 14 }),
+    msg('me', '@가 둘째', { id: 13, replyTo: { id: 1, from: 'a', text: '보고' } }),
+    msg('me', '', { id: 12 }),
+    msg('me', '첫째', { id: 11 }),
+    msg('me', '더 옛말', { id: 10 }),
+  ]
+  // 지시에는 멘션이 빠진 본문과 답장 인용·방의 앞 글이 함께 있다 — 거기 든 앞선 말도 그대로 넘어간다
+  assert.deepEqual(recentOwnerWords(list, '[단체방] 저거 왜 그래\n\n- 대표: 응', 200, NOW, 15), ['첫째', '@가 둘째', '응'])
+  // 첨부만 보낸 말이 이번 말이어도 같다
+  assert.deepEqual(recentOwnerWords(list, '[단체방] 첨부 파일을 확인해 주세요.', 200, NOW, 12), ['더 옛말', '첫째'])
+})

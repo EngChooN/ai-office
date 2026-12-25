@@ -18,10 +18,11 @@ const firstLine = (text: string) => oneLine(text.split('\n').map((l) => l.replac
 /** 대표가 실제로 보낸 말만 (앱 안내도 'me'로 올라오지만 받은 직원 기록이 없다) */
 const isOwnerWord = (m: ChatMessage) => m.from === 'me' && Boolean(m.deliveries?.length || m.taskRoute) && !m.text.startsWith('/') && Boolean(m.text.trim())
 
-/** 새 대화로 넘길 때 함께 적는 대표의 최근 말 (오래된 것부터). newestFirst에서 지금 지시에 이미 든 말은 뺀다 */
-export function recentOwnerWords(newestFirst: ChatMessage[], instruction: string, max = 200, now = Date.now()): string[] {
+/** 새 대화로 넘길 때 함께 적는 대표의 최근 말 (오래된 것부터). currentId(지금 대표가 보낸 글)를 알면 그보다 앞선 글만 —
+ *  글자 비교는 멘션(@이름)이 빠진 지시와 어긋나고, 뒤에 대기 중인 말도 섞인다. 모르면(업무 카드·보고 알림 등) 지시에 이미 든 말을 뺀다 */
+export function recentOwnerWords(newestFirst: ChatMessage[], instruction: string, max = 200, now = Date.now(), currentId?: number): string[] {
   return newestFirst
-    .filter((m) => isOwnerWord(m) && now - m.ts < RECENT_MS && !instruction.includes(m.text.trim()))
+    .filter((m) => isOwnerWord(m) && now - m.ts < RECENT_MS && (currentId === undefined ? !instruction.includes(m.text.trim()) : m.id < currentId))
     .slice(0, OWNER_COUNT)
     .reverse()
     .map((m) => clip(oneLine(m.text), max))
