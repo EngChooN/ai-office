@@ -10,6 +10,7 @@ const fill = (tpl: string, v: Record<string, string>) => tpl.replace(/\{(\w+)\}/
 const NOTES = {
   context: (l: (typeof LANGS)[number]) => `${staff['staff.msg.roomContext'][l]}\n- 대표: 비교해 줘\n바로 앞 글 — 이디자:\nA안이 큽니다.`,
   plain: (l: (typeof LANGS)[number]) => `${staff['staff.msg.roomContext.plain'][l]}\n- 이디자: 네`,
+  task: (l: (typeof LANGS)[number]) => `${fill(staff['staff.msg.taskContext'][l], { title: '시안' })}\n- 대표: 비교해 줘\n바로 앞 글 — 이디자:\nA안이 큽니다.`,
   linked: (l: (typeof LANGS)[number]) => fill(staff['staff.msg.requestLinkedSelf'][l], { title: '시안', requestId: 'r1' }),
   attach: (l: (typeof LANGS)[number]) => fill(staff['staff.msg.requestAttachHint'][l], { chatId: '77', list: '- 시안 (id: t1)\n- 표 (id: t2)' }),
   plan: (l: (typeof LANGS)[number]) => fill(staff['staff.msg.chatPlanFirst'][l], { chatId: '77' }),
@@ -18,8 +19,8 @@ const MINE = '이 안으로 해 주세요.\n\n[참고] 색은 그대로\n둘째 
 
 test('뒤에 붙은 앱 안내는 4개 언어에서 하나든 여럿이든 모두 감춘다', () => {
   for (const l of LANGS) {
-    const { context, plain, linked, attach, plan } = NOTES
-    for (const notes of [[context], [plain], [linked], [attach], [plan], [context, linked], [context, attach, plan], [plain, plan], [attach, plan]]) {
+    const { context, plain, task, linked, attach, plan } = NOTES
+    for (const notes of [[context], [plain], [linked], [attach], [plan], [context, linked], [context, attach, plan], [plain, plan], [attach, plan], [task], [task, linked]]) {
       const text = [MINE, ...notes.map((n) => n(l))].join('\n\n')
       assert.equal(bubbleTextOf(text), MINE, `${l}: ${text.slice(MINE.length, MINE.length + 30)}`)
       assert.equal(quoteBodyOf(text), MINE, '답장 인용도 같은 규칙')

@@ -130,7 +130,7 @@ import { delegateFailNotices, failReasonOf } from '../shared/delegateFail'
 import { countsAsStaff, QUICK_ROOM_PREFIX, quickEquipment, quickModel, quickRoomId, quickStaffIdOf, quickTitleFrom } from '../shared/quickChat'
 import { chatLogMarkdown } from '../shared/chatLogExport'
 import { cardRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, GLOBAL_ROOM, groupRoomId, homeRoom, labRoomId, normalizeChatGroup, parseRoom, roomExists, reportOrigins, roomForOrigins as roomForOriginsOf, roomsForOrigins as roomsForOriginsOf, resolveOriginRoom, roomHead } from '../shared/chatRooms'
-import { recentOwnerWords, roomContext } from './roomContext'
+import { recentOwnerWords, roomContext, taskContext } from './roomContext'
 import type { RoomMediaKind } from '../shared/roomMedia'
 import type { SuggestState } from '../shared/suggest'
 import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsPrompt, sanitizeRefDocs } from '../shared/refDocs'
@@ -7754,6 +7754,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     // 직원은 방 대화를 읽지 못한다 — 말뜻을 알 수 있게 이 방의 앞 글을 직원에게 가는 글에만 덧붙인다
     // 받는 직원마다 따로 만든다 — 바로 앞 글이 받는 직원 자신의 것이면 빼야 한다
     const before = body.startsWith('/') ? [] : db.roomChatBefore(mine.room, mine.id, 20)
+    // 업무 대화방에서 한 말은 방의 앞 글 대신 그 업무방의 앞 글을 붙인다 (방의 글에는 업무방 글이 없고 다른 업무 글이 섞인다)
+    const thread = !body.startsWith('/') && pick?.inThread && pick.task ? this.taskThread(pick.task.id, { beforeId: mine.id, limit: 30 }) : null
     // 앱 대화방(mode)은 직원 패널처럼: 일하는 중이면 대기 메시지로 들고 있거나(wait) 하던 일을 멈추고 바로 전한다(now).
     // mode가 없으면(비서·바탕화면 비서·휴대폰) 예전처럼 바로 보낸다
     // 받은 직원마다 처리 상태를 남긴다 (받음 → 작업 중 → 완료). 대기 메시지로 들고 있으면 '대기'
@@ -7772,7 +7774,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       const noHint = !isFirst || pick !== undefined
       const planNote = !linked && isFirst && pick?.kind !== 'none' && this.hasDelegates(id) ? `\n\n${t('staff.msg.chatPlanFirst', { chatId: mine.id })}` : ''
       const hint = noHint ? '' : this.attachHintFor(id, mine.id, room ?? GLOBAL_ROOM)
-      const earlier = roomContext(before, (staffId) => this.hired.get(staffId)?.name, { to: id, isPlain: Boolean(replyTo || pick?.inThread) })
+      const nameOf = (staffId: string) => this.hired.get(staffId)?.name
+      const earlier = thread?.task
+        ? taskContext(thread.task.title, thread.messages, nameOf, { isReply: Boolean(replyTo) })
+        : roomContext(before, nameOf, { to: id, isPlain: Boolean(replyTo || pick?.inThread) })
       const context = earlier ? `\n\n${earlier}` : ''
       const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${hint}${planNote}`
       // 담당 리더 자신의 업무에 붙은 말은 그 카드의 일로 이어 간다 — 대기 메시지로 기다리는 동안 카드가 먼저 닫히지 않게 (턴 끝 pendingCards)
