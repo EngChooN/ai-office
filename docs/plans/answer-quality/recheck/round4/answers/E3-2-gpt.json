@@ -1,0 +1,20 @@
+{
+ "id": "E3-2",
+ "ai": "gpt",
+ "question": "결재 뭐 있어?",
+ "webOn": true,
+ "startedAt": "2026-12-25T18:40:38.832Z",
+ "seconds": 7.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "기다리는 결재가 없어요. [결재함 열기](#view=inbox)",
+   "isError": false,
+   "tokens": 59739
+  }
+ ],
+ "answer": "기다리는 결재가 없어요. [결재함 열기](#view=inbox)",
+ "chars": 35,
+ "agents": 0,
+ "newFiles": []
+}

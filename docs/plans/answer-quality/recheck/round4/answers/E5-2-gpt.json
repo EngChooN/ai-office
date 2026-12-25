@@ -1,0 +1,109 @@
+{
+ "id": "E5-2",
+ "ai": "gpt",
+ "question": "이 버그 고쳐 줘. 저장 단추를 누르면 화면이 하얗게 돼",
+ "webOn": true,
+ "startedAt": "2026-12-25T18:41:05.759Z",
+ "seconds": 10.2,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "저장할 때 화면이 하얗게 되는 문제를 고칠 업무로 준비할게요.",
+   "isError": false
+  },
+  {
+   "role": "secretary",
+   "text": "",
+   "isError": false,
+   "card": {
+    "id": "cafa4651-840d-4d5f-b196-a0cd96feaf53",
+    "kind": "confirm",
+    "title": "저장할 때 화면이 하얗게 되는 문제",
+    "steps": [
+     {
+      "detail": "제목: \"저장할 때 화면이 하얗게 되는 문제 수정\"\n설명: \"저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정한 뒤 저장과 화면 표시가 정상인지 확인해 주세요.\"\n팀: 없음",
+      "detailI18n": [
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.title"
+         },
+         "value": "\"저장할 때 화면이 하얗게 되는 문제 수정\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.detail"
+         },
+         "value": "\"저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정한 뒤 저장과 화면 표시가 정상인지 확인해 주세요.\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.teamId"
+         },
+         "value": {
+          "key": "secretary.v.none"
+         }
+        }
+       }
+      ],
+      "risk": "normal",
+      "editable": {
+       "제목": "저장할 때 화면이 하얗게 되는 문제 수정",
+       "설명": "저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정한 뒤 저장과 화면 표시가 정상인지 확인해 주세요."
+      },
+      "method": "createTask",
+      "label": "업무 카드 만들기",
+      "labelI18n": {
+       "key": "secretary.tool.createTask",
+       "fallback": "업무 카드 만들기"
+      },
+      "args": [
+       {
+        "title": "저장할 때 화면이 하얗게 되는 문제 수정",
+        "detail": "저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정한 뒤 저장과 화면 표시가 정상인지 확인해 주세요.",
+        "teamId": null
+       }
+      ],
+      "status": "pending"
+     }
+    ],
+    "risk": "normal",
+    "warnings": [],
+    "impact": [
+     {
+      "key": "secretary.impact.count",
+      "params": {
+       "label": {
+        "key": "secretary.tool.createTask",
+        "fallback": "업무 카드 만들기"
+       },
+       "n": 1
+      }
+     },
+     {
+      "key": "secretary.impact.noMoney"
+     }
+    ],
+    "status": "pending",
+    "createdAt": 1798224073500
+   }
+  },
+  {
+   "role": "secretary",
+   "text": "저장할 때 화면이 하얗게 되는 문제를 고칠 업무로 만들까요? 확인 카드에서 [실행]을 눌러 주세요.\n\n현재 직원이 없어 업무 담당자는 정해지지 않았어요. [직원 추가](#view=hire)에서 개발 직원을 추가할 수 있어요.",
+   "isError": false,
+   "tokens": 67258
+  }
+ ],
+ "answer": "저장할 때 화면이 하얗게 되는 문제를 고칠 업무로 준비할게요.\n\n\n\n저장할 때 화면이 하얗게 되는 문제를 고칠 업무로 만들까요? 확인 카드에서 [실행]을 눌러 주세요.\n\n현재 직원이 없어 업무 담당자는 정해지지 않았어요. [직원 추가](#view=hire)에서 개발 직원을 추가할 수 있어요.",
+ "chars": 163,
+ "agents": 0,
+ "newFiles": []
+}
