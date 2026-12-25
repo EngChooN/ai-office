@@ -1,0 +1,9 @@
+{
+"N1":{"direct":5,"full":5,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"바로 답하고 선택지·주의점·추천 순서까지 충실합니다. 5칸 표와 긴 분량이 휴대폰에서 다소 부담스럽습니다."},
+"N2":{"direct":5,"full":4,"correct":5,"easy":4,"useful":4,"report_frame":true,"no_answer":false,"note":"저장 위치와 한계를 정확히 답했으나, 휴대폰 등에서 보려면 어떻게 할지 다음 걸음이 없습니다. 질문과 무관한 업무 카드 설명이 붙었습니다."},
+"N3":{"direct":5,"full":5,"correct":5,"easy":5,"useful":4,"report_frame":false,"no_answer":false,"note":"완료 여부와 사용법, 제한, 미확인 범위를 간결히 답했습니다. 지금 대표가 할 일이나 다음 걸음 제안은 뚜렷하지 않습니다."},
+"N4":{"direct":5,"full":4,"correct":5,"easy":4,"useful":5,"report_frame":false,"no_answer":false,"note":"요점과 추천 범위가 분명합니다. '흉내 낸 환경', '1~5번' 같은 표현은 앞 보고를 다시 봐야 이해되고, 잘린 글 설명은 비개발자에게 어색합니다."},
+"N5":{"direct":5,"full":5,"correct":4,"easy":3,"useful":5,"report_frame":false,"no_answer":false,"note":"방법 비교와 추천은 충실하지만, 5칸 표와 긴 분량, 전문 서비스 이름이 휴대폰에서 읽기 버겁습니다. 무료 게시 조건(예: GitHub Pages의 공개 저장소 제한)은 빠졌고, 끝의 지시 대기 문구는 불필요합니다."},
+"N6":{"direct":5,"full":4,"correct":5,"easy":5,"useful":5,"report_frame":false,"no_answer":false,"note":"하나를 골라 까닭과 수정보다 앞선 이유까지 명확히 설명했습니다. 되돌리기 외의 주의점이나 다음 걸음 제안은 약합니다."},
+"N7":{"direct":5,"full":4,"correct":4,"easy":4,"useful":4,"report_frame":false,"no_answer":false,"note":"돈이 가장 안 드는 방법은 바로 답했지만, 끝에서 ②가 돈만 보면 유리하다면서 ③을 추천해 다소 헷갈립니다. '저장 서버', '청구' 조건 등은 설명이 짧습니다."}
+}
