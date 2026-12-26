@@ -114,7 +114,7 @@ import { cardAwaitsTeam, hasOpenDelegation, openCardDelegations, type Delegation
 import { decisionSections, decisionSectionsOf, decisionsContext, delegatedPrompt, parseDelegatedChoice, recordAnswer, recordDelegated, splitDecision, withDecisionSections } from '../shared/meetingDecisions'
 import { isAbsorbedOpen, matchAbsorbed, meetingCardItems, pickPlanCard, planOverview, uniqueById } from '../shared/planTasks'
 import { buildMeetingPlan, failedOutcome, isOutcomeChoice } from '../shared/meetingOutcome'
-import { shouldNudgeBackground, shouldNudgeLead, shouldSilenceCheckReply } from '../shared/leadNudge'
+import { isAskingOnly, shouldNudgeBackground, shouldNudgeLead, shouldSilenceCheckReply } from '../shared/leadNudge'
 import { NO_HOLD, planHold, type HeldItem, type PlanHoldState } from '../shared/planHold'
 import { summarizeChanges } from '../shared/changeSummary'
 import { isScheduleDue, scheduleActiveFrom } from '../shared/schedule'
@@ -238,7 +238,7 @@ import { probeMcpStatus, sdk } from './ai/claude'
 import { splitFinished } from './ai/pendingSends'
 import { buildStaffProgress, summarizeInstruction } from '../shared/staffProgress'
 import { quoteBodyOf, replyContextOf, replyTargetOf } from '../shared/replyQuote'
-import { teammateOf } from '../shared/instructionHead'
+import { internalLabel, teammateOf } from '../shared/instructionHead'
 import { expireMissed, isReservationDue, reservationDay, settleMissedOnStart, skipPassedToday } from '../shared/chatReservations'
 import { codexBinaryPath } from './ai/codex'
 import { codexUsageAfterFailure, readCodexRateLimits, refreshCodexAssets, shareInFlight } from './ai/codexAssets'
@@ -595,6 +595,7 @@ export class Office extends EventEmitter<{
       saved: (id, tokens) => db.insertSaving(id, tokens),
       usage: (id, delta) => this.addTaskUsage(id, delta),
       workStarted: (id) => void this.recordWorkStart(id),
+      workTool: (id) => this.cardForChatWork(id, true),
       touched: (id, file) => this.recordTouched(id, file),
       refDocs: (id) => {
         const merged = this.refDocsFor(id)
@@ -2865,7 +2866,9 @@ export class Office extends EventEmitter<{
     // 아직 답할 지시가 남았으면 다음 업무 카드는 그 답까지 마친 뒤에 맡긴다
     // 대표가 일하는 중에 보낸 대기 메시지가 다음 업무 카드보다 먼저다
     if (pending === 0) this.startNext(staffId, origins.some((o) => o.kind === 'task'))
-    this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins), hasFinalReport)
+    // 묻는 말에 답만 한 턴의 "확인하겠습니다"는 일 약속이 아니다 — 남은 일 점검으로 다시 깨우지 않는다
+    const isAnswerOnly = origins.length > 0 && origins.every((o) => o.kind === 'chat' && !o.cardId && Boolean(o.chatId) && isAskingOnly(db.getChat(o.chatId!)?.text ?? ''))
+    this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins), hasFinalReport, isAnswerOnly)
     this.releaseHeld(staffId)
   }
 
@@ -3046,7 +3049,7 @@ export class Office extends EventEmitter<{
    * 멈춤 방지: 턴이 끝나면 앱이 다시 깨우지 않으니, 백그라운드 작업을 남겼거나
    * 리드가 "맡길게요"라고만 하고 실제로 맡긴 일·승인 대기 기획안이 없으면 한 번 다시 지시한다
    */
-  private checkStall(staffId: string, summary: string, isAutoCheckTurn: boolean, backgroundTasks: string[], room?: string, isAutonomous = false, hasFinalReport = false) {
+  private checkStall(staffId: string, summary: string, isAutoCheckTurn: boolean, backgroundTasks: string[], room?: string, isAutonomous = false, hasFinalReport = false, isAnswerOnly = false) {
     const auto = isAutonomous ? { isAutonomous: true } : {}
     const isBusy = (this.origins.get(staffId)?.length ?? 0) > 0
     if (shouldNudgeBackground({ isAutoCheckTurn, isBusy, backgroundTasks })) {
@@ -3064,7 +3067,7 @@ export class Office extends EventEmitter<{
       hasWaitingPlan,
       summary,
     })
-    if (!isNudge) return
+    if (!isNudge || isAnswerOnly) return
     this.autoChecked.add(staffId)
     // 완료 보고를 낸 턴이면 그 점검의 답은 일을 맡겼을 때만 대화방에 올린다 (onFinished·isSilentCheck)
     if (hasFinalReport) this.quietChecks.set(staffId, { hasActed: false })
@@ -3830,7 +3833,7 @@ export class Office extends EventEmitter<{
    * 대화 지시 카드는 도구를 처음 쓸 때 생기므로 delegate가 첫 도구여도 여기서 먼저 만든다. 기획 카드는 하위 업무로 따로 닫히니 확인 대기·하위 업무 진행 중에는 잇지 않고, 취합 중(isAggregating)일 때만 잇는다
    */
   private delegateParentOf(staffId: string): { parentCardId?: string; parentChatId?: number } {
-    this.cardForChatWork(staffId)
+    this.cardForChatWork(staffId, true)
     for (const o of this.currentOrigins(staffId)) {
       const id = o.kind === 'task' ? o.taskId : o.cardId
       const t = id ? this.tasks.get(id) : undefined
@@ -8126,7 +8129,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
    * 대화방 지시로 직원이 실제로 일을 시작하면(도구를 처음 쓰면) 업무 카드를 저절로 만든다 — 인사·짧은 답에는 카드가 생기지 않는다.
    * 지금 하는 지시(줄 선 지시 제외) 중 아직 카드가 없는 대화방 지시 하나에만
    */
-  private cardForChatWork(staffId: string) {
+  private cardForChatWork(staffId: string, isWork = false) {
     const s = this.hired.get(staffId)
     // 빠른 대화는 업무 보드에 카드를 만들지 않는다 (Claude Code 세션처럼 대화만)
     if (!s || !countsAsStaff(s) || s.status !== 'working') return
@@ -8140,6 +8143,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!chat || chat.linkedTask) return
     // '기록 안 함'으로 보낸 말은 직원이 도구를 써도 업무 카드를 만들지 않는다 (보인 대로 기록한다)
     if (chat.taskRoute?.kind === 'none') return
+    // 묻기만 한 말은 답하느라 읽는 도구로는 카드를 만들지 않는다 — 일을 시작하는 도구를 쓸 때 만든다
+    if (!isWork && isAskingOnly(chat.text)) return
     const room = o.room || null
     const parsed = parseRoom(room ?? undefined)
     const body = chat.text.replace(/(^|\s)@\S+/g, ' ').trim() || chat.text
@@ -8356,8 +8361,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       if (chat?.from !== 'me') return t('staff.tool.request.notFound')
       // 대표가 '기록 안 함'으로 정한 말은 다시 가르지 않는다 (카드를 새로 만들지 않는다)
       if (chat.taskRoute?.kind === 'none') return t('staff.tool.request.recordNone')
-      // 업무 대화방에서 한 말·고른 업무가 있는 말은 새 일로 떼지 않는다
-      if (kind === 'new' && chat.taskRoute?.kind === 'task') return t('staff.tool.request.pinned')
+      // 업무를 골라 보낸 말은 새 일로 떼지 않는다 (업무 대화방에서 한 말은 고른 것이 아니라 뗄 수 있다)
+      if (kind === 'new' && chat.taskRoute?.kind === 'task' && !chat.taskRoute.inThread) return t('staff.tool.request.pinned')
       return this.classifyChat(staffId, chat, kind)
     }
     const { task, req } = found
@@ -8370,7 +8375,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (task.assigneeId !== staffId) return t('staff.tool.request.notYours')
     // 대표가 업무를 정해 보낸 말은 그 업무의 추가·수정·질문으로만 가른다 — 새 일로 떼어 같은 일이 두 곳에 생기지 않게
     const pinned = req.chatId ? db.getChat(req.chatId)?.taskRoute : undefined
-    if (kind === 'new' && req.kind !== 'initial' && pinned?.kind === 'task') return t('staff.tool.request.pinned')
+    if (kind === 'new' && req.kind !== 'initial' && pinned?.kind === 'task' && !pinned.inThread) return t('staff.tool.request.pinned')
     if (req.kind === 'initial') return kind === 'new' && task.fromChat?.chatId === req.chatId ? this.planCardFor(staffId, task) : t('staff.tool.request.initial')
     // 묻는 말·대화: 요청 목록에서 떼고 답만 (새 카드·계획 없음). 팀원에게 온 말이면 팀원이 이미 받았으니 기록만
     if (kind === 'question') {
@@ -8380,6 +8385,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     }
     if (kind === 'new') {
       const card = this.splitRequest(task, req)
+      // 이 턴이 옛 카드의 일로 남지 않게 새 카드로 옮긴다 (옛 카드에 새 계획·보고가 덮이지 않게)
+      for (const o of this.origins.get(staffId) ?? []) if (o.cardId === task.id && o.chatId === req.chatId) o.cardId = card.id
+      if (req.chatId) this.setDelivery(req.chatId, staffId, { taskId: card.id })
       if (!this.hasDelegates(staffId)) return t('staff.tool.request.split', { title: card.title })
       return this.planCardFor(staffId, card)
     }
@@ -8679,7 +8687,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!s) return null
     const lines = db.logsAllOf(staffId, ['instruction', 'reply', 'result', 'error', 'delegate']).map((l) => ({
       ts: l.ts,
-      from: l.type === 'instruction' ? (teammateOf(l.text) ?? t('chatLog.me')) : s.name,
+      from: l.type === 'instruction' ? (teammateOf(l.text) ?? t(internalLabel(l.text) ? 'chatLog.office' : 'chatLog.me')) : s.name,
       text: l.textI18n ? trI18n(l.textI18n) : l.text,
       attachments: l.attachments,
     }))

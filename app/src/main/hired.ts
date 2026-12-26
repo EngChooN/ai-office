@@ -95,6 +95,8 @@ export interface HiredHooks {
   finished(staffId: string, summary: string, backgroundTasks: string[], pending: number, isError?: boolean): void
   /** 손이 빈 직원이 새 지시를 받아 일을 시작함 (작업 전 상태를 기록하는 시점) */
   workStarted(staffId: string): void
+  /** 일을 시작하는 도구(파일 수정·바꾸는 명령·계획·맡기기)를 쓰기 직전 */
+  workTool?(staffId: string): void
   /** 직원이 파일 수정 도구로 건드린 파일 경로 (같은 폴더를 쓰는 다른 직원의 변경과 가르는 용도) */
   touched(staffId: string, filePath: string): void
   /** 한 턴에 쓴 토큰·비용 (업무 카드별 비용에 더한다) */
@@ -679,7 +681,10 @@ class Worker {
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
         this.lookStarted(toolName, toolInput, callId)
         // 일을 시작하는 도구면 붙잡은 예고를 착수 보고로 낸다 — 아래 결재·막힘 갈래보다 앞서. 중단 중 늦게 온 도구는 빼고
-        if (!fromHelper && !this.stopping && isWorkStart(toolName, (toolInput as { command?: unknown } | undefined)?.command)) this.releasePreambles()
+        if (!fromHelper && !this.stopping && isWorkStart(toolName, (toolInput as { command?: unknown } | undefined)?.command)) {
+          this.releasePreambles()
+          this.hooks.workTool?.(s.id)
+        }
         // 도우미 쓰기가 켜진 직원의 도우미는 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
         if (fromHelper && isHelpersOn(s) && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
           this.hooks.log(s.id, 'tool', `막힘 (도우미): ${toolName}`.slice(0, ACTIVITY_MAX))

@@ -89,3 +89,12 @@ export interface BackgroundTurnState {
 export function shouldNudgeBackground(s: BackgroundTurnState): boolean {
   return !s.isAutoCheckTurn && !s.isBusy && s.backgroundTasks.length > 0
 }
+
+/** 부탁하는 말투의 물음("고쳐 줄래?")은 일을 시키는 말이다 */
+const ASKS_FOR_WORK = /(줄래|주겠|줄 ?수|주실|주세요|해 ?줘|부탁|can you|could you|would you|please|してくれ|してもらえ|お願い|帮我|请)/i
+
+/** 대표의 말이 묻기만 하는 말인가: 물음표로 끝나고 부탁하는 말투가 아니다 (카드 만들기·멈춤 방지 점검을 미루는 기준) */
+export function isAskingOnly(text: string) {
+  const body = text.trim()
+  return /[?？]$/.test(body) && !ASKS_FOR_WORK.test(body)
+}
