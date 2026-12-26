@@ -1,0 +1,251 @@
+[
+ {
+  "id": "15381cc1-44e9-4544-8e5e-0a0526de56b7",
+  "title": "README.md에 '설치' 단락을 한 줄 추가해 줘.",
+  "detail": "README.md에 '설치' 단락을 한 줄 추가해 줘.",
+  "status": "done",
+  "assigneeId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+  "teamId": null,
+  "labId": "343fc0fe-9745-4a87-987e-86737c8c1b2d",
+  "result": "`README.md`에 '설치' 단락을 추가했습니다. 문서만 바뀌었고 앱 화면 변화는 없습니다. 대표님이 하실 일은 없습니다.\n\n추가한 내용:\n> ## 설치\n> 별도의 설치 과정은 아직 없으며, 이 폴더를 내려받아 사용합니다.\n\n**가정**\n- 폴더에는 `README.md`만 있고 설치할 프로그램은 보이지 않았습니다. 그래서 설치 명령을 지어내지 않고 위 문장으로 적었습니다.\n- \"한 줄\"은 제목 아래 본문 한 줄로 봤습니다.\n\n**확인한 것**\n- 고친 뒤 파일 내용을 다시 읽어 단락이 들어간 것을 확인했습니다.\n- 이 폴더는 작업 저장 기록(git)을 쓰지 않아 저장 번호는 없습니다. 돌릴 자동 시험도 없습니다.\n\n**확인 못 함**\n- 업무 요청 목록에 '반영함' 표시는 남기지 못했습니다. 요청 번호를 찾을 수 없었습니다.",
+  "createdAt": 1798249758076,
+  "updatedAt": 1798249976447,
+  "parentId": null,
+  "plan": null,
+  "meetingId": null,
+  "fromChat": {
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+   "chatId": 6
+  },
+  "history": [
+   {
+    "state": "working",
+    "at": 1798249758076
+   },
+   {
+    "state": "done",
+    "at": 1798249767922
+   },
+   {
+    "state": "working",
+    "at": 1798249819124
+   },
+   {
+    "state": "done",
+    "at": 1798249822662
+   }
+  ],
+  "requests": [
+   {
+    "id": "15381cc1-44e9-4544-8e5e-0a0526de56b7:initial",
+    "kind": "initial",
+    "text": "README.md에 '설치' 단락을 한 줄 추가해 줘.",
+    "at": 1798249758076,
+    "chatId": 6,
+    "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+    "toStaffId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+    "state": "done"
+   }
+  ],
+  "reportChat": {
+   "chatId": 8,
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d"
+  },
+  "evidence": {
+   "commit": false,
+   "test": false,
+   "capture": false,
+   "file": false
+  },
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  }
+ },
+ {
+  "id": "8aff5c88-dc8d-4228-ad93-457e19326ea5",
+  "title": "이것과 별개로 새 일이야. CHANGELOG.md 파일을 새로 만들고 첫 줄에 \"변경 기록\"이라고 적어 줘.",
+  "detail": "이것과 별개로 새 일이야. CHANGELOG.md 파일을 새로 만들고 첫 줄에 \"변경 기록\"이라고 적어 줘.",
+  "status": "done",
+  "assigneeId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+  "teamId": null,
+  "labId": "343fc0fe-9745-4a87-987e-86737c8c1b2d",
+  "result": "`CHANGELOG.md` 파일을 새로 만들고 첫 줄에 \"변경 기록\"이라고 적었습니다. 앱 화면 변화는 없고, 대표님이 하실 일도 없습니다.\n\n**가정**\n- 말씀하신 글자 그대로 넣었습니다. 제목 표시(`#`)나 다른 내용은 붙이지 않았습니다.\n\n**확인한 것**\n- 만든 파일: 프로젝트 폴더의 `CHANGELOG.md`\n- 파일을 다시 읽어 첫 줄이 \"변경 기록\"인 것을 확인했습니다.\n- 이 폴더는 작업 저장 기록(git)을 쓰지 않아 저장 번호는 없습니다.",
+  "createdAt": 1798249822664,
+  "updatedAt": 1798250144529,
+  "parentId": null,
+  "plan": null,
+  "meetingId": null,
+  "fromChat": {
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+   "chatId": 9
+  },
+  "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+  "history": [
+   {
+    "state": "queued",
+    "at": 1798249822664
+   },
+   {
+    "state": "working",
+    "at": 1798249822667
+   },
+   {
+    "state": "review",
+    "at": 1798249828974
+   },
+   {
+    "state": "working",
+    "at": 1798250034653
+   },
+   {
+    "state": "review",
+    "at": 1798250037673
+   },
+   {
+    "state": "done",
+    "at": 1798250144529
+   }
+  ],
+  "requests": [
+   {
+    "id": "8aff5c88-dc8d-4228-ad93-457e19326ea5:initial",
+    "kind": "initial",
+    "text": "이것과 별개로 새 일이야. CHANGELOG.md 파일을 새로 만들고 첫 줄에 \"변경 기록\"이라고 적어 줘.",
+    "at": 1798249822664,
+    "chatId": 9,
+    "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+    "toStaffId": null,
+    "state": "done"
+   }
+  ],
+  "reportChat": {
+   "chatId": 12,
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d"
+  },
+  "evidence": {
+   "commit": false,
+   "test": false,
+   "capture": false,
+   "file": false
+  },
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  }
+ },
+ {
+  "id": "1068faa0-c109-462e-994f-23a8a8b71f0e",
+  "title": "지금 README는 몇 줄이야?",
+  "detail": "지금 README는 몇 줄이야?",
+  "status": "done",
+  "assigneeId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+  "teamId": null,
+  "labId": "343fc0fe-9745-4a87-987e-86737c8c1b2d",
+  "result": "지금 `README.md`는 빈 줄 1개를 포함해 5줄입니다.",
+  "createdAt": 1798249938736,
+  "updatedAt": 1798249939973,
+  "parentId": null,
+  "plan": null,
+  "meetingId": null,
+  "fromChat": {
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+   "chatId": 13
+  },
+  "history": [
+   {
+    "state": "working",
+    "at": 1798249938736
+   },
+   {
+    "state": "done",
+    "at": 1798249939973
+   }
+  ],
+  "requests": [
+   {
+    "id": "1068faa0-c109-462e-994f-23a8a8b71f0e:initial",
+    "kind": "initial",
+    "text": "지금 README는 몇 줄이야?",
+    "at": 1798249938736,
+    "chatId": 13,
+    "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+    "toStaffId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+    "state": "done"
+   }
+  ],
+  "reportChat": {
+   "chatId": 14,
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d"
+  },
+  "evidence": {
+   "commit": false,
+   "test": false,
+   "capture": false,
+   "file": false
+  },
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  }
+ },
+ {
+  "id": "607a95e9-abbf-4468-a110-1c4870f6d63b",
+  "title": "터미널에서 sleep 40 를 실행하고 끝났다고만 해. 파일은 바꾸지 마.",
+  "detail": "터미널에서 sleep 40 를 실행하고 끝났다고만 해. 파일은 바꾸지 마.",
+  "status": "done",
+  "assigneeId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+  "teamId": null,
+  "labId": "343fc0fe-9745-4a87-987e-86737c8c1b2d",
+  "result": "끝났습니다.",
+  "createdAt": 1798250026035,
+  "updatedAt": 1798250067193,
+  "parentId": null,
+  "plan": null,
+  "meetingId": null,
+  "fromChat": {
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+   "chatId": 17
+  },
+  "history": [
+   {
+    "state": "working",
+    "at": 1798250026035
+   },
+   {
+    "state": "done",
+    "at": 1798250067193
+   }
+  ],
+  "requests": [
+   {
+    "id": "607a95e9-abbf-4468-a110-1c4870f6d63b:initial",
+    "kind": "initial",
+    "text": "터미널에서 sleep 40 를 실행하고 끝났다고만 해. 파일은 바꾸지 마.",
+    "at": 1798250026035,
+    "chatId": 17,
+    "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d",
+    "toStaffId": "4470e17f-b9ba-441a-974d-ca2836e87ee2",
+    "state": "done"
+   }
+  ],
+  "reportChat": {
+   "chatId": 20,
+   "room": "lab:343fc0fe-9745-4a87-987e-86737c8c1b2d"
+  },
+  "evidence": {
+   "commit": false,
+   "test": false,
+   "capture": false,
+   "file": false
+  },
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  }
+ }
+]
