@@ -692,6 +692,8 @@ export interface Task {
   isAutonomous?: boolean
   /** 대화방 지시로 직원이 일을 시작하며 저절로 만든 카드 — 어느 방의 어느 메시지인지 */
   fromChat?: { room: string | null; chatId: number }
+  /** 대화에서 온 카드인데 대표 확인이 필요하다(새 일로 뗀 카드 등) — 앱을 다시 켜도 '확인 대기'가 남는다. 완료로 가면 지운다 */
+  needsReview?: boolean
   /** 이 일이 시작된 말에 방 브라우저 화면이 함께 왔으면 그 말 — 맡은 직원도 같은 화면을 받는다 (fromChat이 없는 카드) */
   screenChatId?: number
   /** 직원이 일하다 만든 카드(add_task·기획안)면 그 일이 온 방 ('' = 전체 방) — 보고가 소속 방으로 새지 않게 */

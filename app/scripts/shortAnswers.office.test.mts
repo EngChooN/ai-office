@@ -290,6 +290,53 @@ test('팀원 없는 직원: 일반 대화 말을 대화 번호로 새 일로 가
   assert.equal(snap().tasks.length, 1)
 })
 
+const restart = async () => {
+  office.stop()
+  office = new Office({ makeRuntime: (_p, onEvent) => (lastRuntime = new FakeClaude(onEvent)), isNetBack: async () => true, effectAsk })
+  office.start()
+  await settle()
+}
+
+/** 팀원 없는 직원이 일반 대화 말을 '새 일'로 가른 직후 */
+async function splitAlone() {
+  const a = hire('강백엔', null)
+  const text = '저장된 메모 개수를 화면 위에 보여 주게 해 줘'
+  office.sendChat(text, [], `dm:${a}`)
+  await flush()
+  rt(a).init()
+  await flush()
+  priv().classifyRequest(a, String(chatIdOf(text)), 'new')
+  return { a, id: snap().tasks[0].id }
+}
+
+test('재시작: 팀원 없는 직원의 새 일 카드는 확인 대기로 남고, 대표가 완료하면 표시를 지운다', async () => {
+  const { a, id } = await splitAlone()
+  rt(a).result('개수를 보여 주게 했습니다.')
+  await settle()
+  assert.equal(card(id)?.status, 'review')
+  await restart()
+  assert.equal(card(id)?.status, 'review')
+  await restart()
+  assert.equal(card(id)?.status, 'review')
+  office.updateTask(id, { status: 'done' })
+  assert.equal(card(id)?.needsReview, undefined)
+  assert.equal(db.loadTasks().find((x) => x.id === id)?.needsReview, undefined)
+})
+
+test('재시작: 새 일을 하는 도중에 껐다 켜고 다시 맡겨도 끝나면 확인 대기', async () => {
+  const { a, id } = await splitAlone()
+  await restart()
+  assert.equal(card(id)?.status, 'todo')
+  office.assignTask(id, a)
+  await flush()
+  runtimes.set(a, lastRuntime!) // 다시 켠 앱의 엔진
+  rt(a).init()
+  await flush()
+  rt(a).result('개수를 보여 주게 했습니다.')
+  await settle()
+  assert.equal(card(id)?.status, 'review')
+})
+
 test('직원 창에서 묻기만 한 턴도 남은 일 점검을 하지 않는다 (직원 창에서 시키면 지금처럼 깨운다)', async () => {
   for (const [text, nudged] of [['휴대폰에서도 같은 메모가 보이게 하려면 어떤 방법이 있어?', false], ['휴대폰에서도 보이게 해', true]] as const) {
     const team = office.createTeam(`직원 창 팀 ${nudged}`, '#888')
@@ -304,4 +351,17 @@ test('직원 창에서 묻기만 한 턴도 남은 일 점검을 하지 않는�
     await settle()
     assert.equal(rt(a).sent.includes(t('staff.msg.leadNudge')), nudged, text)
   }
+})
+
+test('팀원 없는 직원의 새 일에 덧붙인 말을 [새 업무]로 옮겨도, 남은 옛 카드는 확인 대기로 닫힌다', async () => {
+  const { a, id } = await splitAlone()
+  office.sendChat('색도 파랗게 해 줘', [], `dm:${a}`, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const cid = chatIdOf('색도 파랗게 해 줘')
+  rt(a).result('개수를 보여 주게 했습니다.')
+  await settle()
+  assert.equal(card(id)?.status, 'doing')
+  office.moveTaskRequest(cid, 'new')
+  await flush()
+  assert.equal(card(id)?.status, 'review')
 })

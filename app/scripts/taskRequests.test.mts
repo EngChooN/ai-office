@@ -80,3 +80,14 @@ test('저장 후 다시 읽기: 다시 연 요청의 원래 상태(reopenedFrom)
   assert.deepEqual(parseRequests(saved).map((r) => r.reopenedFrom), ['review', 'done', undefined, undefined])
   assert.equal('reopenedFrom' in parseRequests(saved)[2], false)
 })
+
+test('끝난 카드의 처음 요청은 반영됨 — 확인 대기·진행 중·그만둔 카드는 그대로', () => {
+  const base = { id: 't', title: '제목', detail: '', createdAt: 1, assigneeId: 's', result: '', plan: null } as unknown as Task
+  const initial = (over: Partial<Task>) => normalizeRequests({ ...base, ...over }).requests![0].state
+  const stored = { requests: [initialRequestOf({ ...base, status: 'doing' })] }
+  assert.equal(initial({ status: 'done', ...stored }), 'done')
+  assert.equal(initial({ status: 'done' }), 'done')
+  assert.equal(initial({ status: 'review', ...stored }), 'doing')
+  assert.equal(initial({ status: 'doing' }), 'doing')
+  assert.equal(initial({ status: 'done', plan: { quitAt: 2 } as Task['plan'], ...stored }), 'doing')
+})

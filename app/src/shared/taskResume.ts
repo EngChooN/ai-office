@@ -69,9 +69,9 @@ export const finishedStatusOf = (t: Pick<Task, 'fromChat'>): 'review' | 'done' =
 export const passesReviewAutomatically = (t: Pick<Task, 'fromChat' | 'parentId' | 'plan'>, isFullAutonomy: boolean) =>
   isFullAutonomy && finishedStatusOf(t) === 'review' && (Boolean(t.parentId) || Boolean(t.plan))
 
-/** 앱을 켤 때 완료로 옮길 카드: 예전 버전이 검토에 쌓아 둔 대화 지시 카드 (연습 카드는 튜토리얼 몫이라 그대로) */
-export function chatReviewsToSettle(tasks: (Card & Pick<Task, 'fromChat'>)[]): string[] {
-  return tasks.filter((t) => t.status === 'review' && t.fromChat && !t.isPractice).map((t) => t.id)
+/** 앱을 켤 때 완료로 옮길 카드: 예전 버전이 검토에 쌓아 둔 대화 지시 카드 (확인이 필요해 검토에 둔 카드 needsReview와 연습 카드는 튜토리얼 몫이라 그대로) */
+export function chatReviewsToSettle(tasks: (Card & Pick<Task, 'fromChat' | 'needsReview'>)[]): string[] {
+  return tasks.filter((t) => t.status === 'review' && t.fromChat && !t.needsReview && !t.isPractice).map((t) => t.id)
 }
 
 /** 글 질문에 답이 오면 첫 턴으로 끝난 카드(검토 — 대화 지시 카드는 완료)를 다시 진행 중으로 — 이어지는 턴의 비용과 결과가 그 카드에 쌓이게 */

@@ -1,3 +1,4 @@
+import { isDoneNotQuit } from './taskQuit.ts'
 import type { Task, TaskRequest, TaskRequestKind } from './types'
 
 // 업무 요청 목록 (dev-reference 49절, 대표 확정 12-07 '리더가 총괄'): 맨 위 업무 카드에 처음 요청·일하는 중 붙은 추가·수정 요청을 쌓는다.
@@ -55,7 +56,12 @@ export function requestCountsOf(t: Pick<Task, 'requests'>): { add: number; chang
  */
 export function normalizeRequests<T extends Task>(t: T): T {
   const needsInitial = !t.parentId && !t.isPractice && !t.requests?.length
-  const next = needsInitial ? { ...t, requests: [initialRequestOf(t)] } : t
+  const base = needsInitial ? { ...t, requests: [initialRequestOf(t)] } : t
+  // 끝난 카드(그만둔 것 제외)의 처음 요청은 반영된 것 — 리더가 따로 체크하지 않아 '하는 중'으로 남았다
+  const isOpenInitial = (r: TaskRequest) => r.kind === 'initial' && (r.state === 'todo' || r.state === 'doing')
+  const next = isDoneNotQuit(base) && base.requests?.some(isOpenInitial)
+    ? { ...base, requests: base.requests.map((r) => (isOpenInitial(r) ? { ...r, state: 'done' as const } : r)) }
+    : base
   const n = next.status === 'review' || next.status === 'done' ? unresolvedCountOf(next) : 0
   if (n > 0) return next.unresolvedRequests === n ? next : { ...next, unresolvedRequests: n }
   if (next.unresolvedRequests === undefined) return next

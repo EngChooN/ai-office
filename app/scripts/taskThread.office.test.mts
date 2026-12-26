@@ -796,6 +796,25 @@ test('완료 뒤 다시 맡긴 카드는 예전에 다시 열었던 말을 떼�
   assert.equal(card(id)?.status, 'doing')
 })
 
+test('다시 연 카드를 중지하고 다시 맡기면 옛 원래 상태를 지운다 — 그 말을 질문으로 갈라도 일하는 카드가 닫히지 않는다', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  office.sendChat('@정리드 한 가지만 더요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const req = reqOfChat(id, chatIdOf('@정리드 한 가지만 더요'))!
+  assert.equal(req.reopenedFrom, 'done')
+  office.stopTask(id)
+  rt(a).result('')
+  await settle()
+  assert.equal(card(id)?.status, 'todo')
+  office.assignTask(id, a)
+  await flush()
+  assert.equal(reqOfChat(id, chatIdOf('@정리드 한 가지만 더요'))?.reopenedFrom, undefined)
+  priv().classifyRequest(a, req.id, 'question')
+  assert.equal(card(id)?.status, 'doing')
+})
+
 test('다시 연 카드를 그만뒀다가 되돌려도 말에 남긴 원래 상태는 지워지지 않는다', async () => {
   const { team, a, id } = await start()
   rt(a).result('끝')

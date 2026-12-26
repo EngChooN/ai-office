@@ -193,6 +193,7 @@ export function openDb() {
   if (!taskCols.includes('artifacts')) db.exec('ALTER TABLE task ADD COLUMN artifacts TEXT')
   // 대화방 지시로 저절로 만든 카드 — { room, chatId } (JSON)
   if (!taskCols.includes('from_chat')) db.exec('ALTER TABLE task ADD COLUMN from_chat TEXT')
+  if (!taskCols.includes('needs_review')) db.exec('ALTER TABLE task ADD COLUMN needs_review INTEGER')
   // 상태 보드 칸 — { state, waitingSince, reviewCommit } (JSON). 옛 행은 없고 읽을 때 보드 칸에서 기본값
   if (!taskCols.includes('work_status')) db.exec('ALTER TABLE task ADD COLUMN work_status TEXT')
   // 직원이 일하다 만든 카드의 방 ('' = 전체 방, NULL = 정해진 방 없음)
@@ -943,6 +944,7 @@ interface TaskRow {
   is_autonomous: number | null
   artifacts: string | null
   from_chat?: string | null
+  needs_review?: number | null
   screen_chat?: number | null
   work_status?: string | null
   room?: string | null
@@ -977,6 +979,7 @@ export function loadTasks(): Task[] {
     ...(r.is_autonomous ? { isAutonomous: true } : {}),
     ...parseArtifacts(r.artifacts),
     ...parseFromChat(r.from_chat),
+    ...(r.needs_review ? { needsReview: true } : {}),
     ...(r.screen_chat ? { screenChatId: r.screen_chat } : {}),
     ...(typeof r.room === 'string' ? { room: r.room } : {}),
     ...parseFailure(r.failure),
@@ -1043,13 +1046,13 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat, needs_review) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
        history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat,
-       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat`,
+       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat, needs_review = excluded.needs_review`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -1065,6 +1068,7 @@ export function upsertTask(t: Task) {
     t.checkHow ?? null,
     t.evidence ? JSON.stringify(t.evidence) : null,
     t.screenChatId ?? null,
+    t.needsReview ? 1 : null,
   )
 }
 
