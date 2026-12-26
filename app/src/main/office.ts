@@ -6190,7 +6190,7 @@ export class Office extends EventEmitter<{
         // 진행 중 칸으로 돌아가는데 담당의 멈춤이 아직 안 끝났으면, 그 늦은 마무리(returnToTodo)가 이 카드를 다시 접지 않게 표시
         // (그만둘 때 건 멈춤이 아직 안 끝난 때만 — 멈춤이 없으면 그 마무리도 오지 않아 표시가 남는다)
         if (card.status === 'doing' && card.assigneeId && this.hardStops.has(card.assigneeId) && this.isWorkingOn(card.assigneeId, card.id)) this.reopenedWhileStopping.add(card.id)
-        this.saveTask(card)
+        this.saveTask(card, { isRestore: true })
         this.memo.onTaskReopened(snap.id)
       }
       count++
@@ -6568,11 +6568,19 @@ export class Office extends EventEmitter<{
   }
 
   /** 업무 카드 저장 — 상태 보드 상태(work)는 여기서 보드 칸·대표 응답 대기 여부를 따라 함께 바꾼다 (상태를 바꾸는 곳은 이 한 곳) */
-  private saveTask(t: Task) {
+  /** isRestore: 그만두기 되돌리기 — 그만두기 전 모습 그대로라 '원래 상태'를 지우지 않는다 */
+  private saveTask(t: Task, { isRestore = false } = {}) {
     // 메모에서 시킨 업무면 그 노트에 상태가 바뀌었을 수 있다고 알린다 (묶어서, 본문 없이)
     this.memoService?.onTaskChanged(t.id)
     // 맨 위 카드에 처음 요청을 채우고, 완료 보고(검토·완료)면 반영 안 된 요청 수를 맞춘다
     t = normalizeRequests(t)
+    // 확인 대기·완료에서 벗어나면 전에 다시 열 때 남긴 '원래 상태'는 지난 것이다 — 남겨 두면 나중에 그 말을 뗄 때 일하는 카드가 옛 상태로 닫힌다.
+    // 이번에 새로 붙는 요청(지금 다시 여는 말)의 값은 그대로 둔다
+    const prev = this.tasks.get(t.id)
+    if (!isRestore && (prev?.status === 'review' || prev?.status === 'done') && t.status !== 'review' && t.status !== 'done' && t.requests) {
+      const old = new Set(prev.requests?.map((r) => r.id))
+      t = { ...t, requests: t.requests.map((r) => (old.has(r.id) ? { ...r, reopenedFrom: undefined } : r)) }
+    }
     // 실패 표시는 할 일 칸에서만 — 다시 진행·검토·완료로 옮기면 지운다
     if (t.failure && t.status !== 'todo') {
       const { failure: _f, ...rest } = t
@@ -8405,8 +8413,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       if (req.chatId) this.setDelivery(req.chatId, staffId, { taskId: card.id })
       return this.hasDelegates(staffId) ? this.planCardFor(staffId, card) : this.takeSplitCard(staffId, card, req.chatId)
     }
-    this.saveTask({ ...task, requests: (task.requests ?? []).map((r) => (r.id === requestId ? { ...sortedRequest(r), kind } : r)), updatedAt: Date.now() })
-    if (req.chatId) this.setLinkedTask(req.chatId, { taskId: task.id, requestId, kind })
+    this.saveTask({ ...task, requests: (task.requests ?? []).map((r) => (r.id === req.id ? { ...sortedRequest(r), kind } : r)), updatedAt: Date.now() })
+    if (req.chatId) this.setLinkedTask(req.chatId, { taskId: task.id, requestId: req.id, kind })
     // 범위 안 추가는 결재 없이 알림만 (계획은 그대로), 수정은 범위가 바뀌면 고친 계획을 다시 결재에
     // 누르면 그 업무의 계획 카드가 열린다 (대표 결정 12-09 — 범위 판단이 틀렸으면 대표가 바로 확인)
     if (kind === 'add') this.emit('notify', { title: t('notify.requestAdded', { title: task.title }), body: req.text.slice(0, 120), staffId, ...(task.plan ? { taskId: task.id } : {}) })

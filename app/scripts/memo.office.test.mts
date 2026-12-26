@@ -946,6 +946,8 @@ test('두 번 가지 않게: 앱을 껐다 켠 뒤에도 같다 (이미 간 요�
   const out = office.memoSendEdit({ noteId: 'n1', linkIds: [linkId] })
   assert.equal(out.sent.length, 1)
   assert.equal(memoReqs(taskId).length, 1, '다시 켠 뒤에도 요청은 하나')
+  assert.equal(card(taskId)!.requests!.filter((r) => r.kind === 'change').length, 1, '같은 글이 한 번 더 가지 않는다')
+  assert.equal(out.sent[0].requestId, memoReqs(taskId)[0].id, '이미 간 그 요청으로 알린다')
   assert.equal(viewOf('n1', linkId).isEdited, false)
 })
 

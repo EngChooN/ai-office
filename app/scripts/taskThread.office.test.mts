@@ -762,6 +762,53 @@ test('다시 연 뒤에 온 다른 요청이 남아 있으면 계속 진행 중�
   assert.equal(card(id)?.status, 'done')
 })
 
+test('대화 번호로 추가·수정을 갈라도 분류가 저장되고 말의 연결은 요청 id를 가리킨다', async () => {
+  for (const kind of ['add', 'change'] as const) {
+    const { team, a, id } = await start()
+    const cid = await sayMore(team.id)
+    const before = reqOfChat(id, cid)!
+    assert.equal(before.isUnsorted, true)
+    priv().classifyRequest(a, String(cid), kind)
+    const after = reqOfChat(id, cid)!
+    assert.equal(after.kind, kind)
+    assert.equal(after.isUnsorted, undefined)
+    assert.equal(chat(cid)?.linkedTask?.requestId, before.id)
+  }
+})
+
+test('완료 뒤 다시 맡긴 카드는 예전에 다시 열었던 말을 떼어도 옛 상태로 닫히지 않는다', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  office.sendChat('@정리드 한 가지만 더요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const req = reqOfChat(id, chatIdOf('@정리드 한 가지만 더요'))!
+  assert.equal(req.reopenedFrom, 'done')
+  rt(a).init()
+  await flush()
+  rt(a).result('더 했습니다')
+  await settle()
+  assert.equal(card(id)?.status, 'done')
+  office.reworkTask(id, '다시 해 주세요')
+  const rework = card(id)!.requests!.at(-1)!
+  priv().checkRequest(a, rework.id, 'done')
+  priv().classifyRequest(a, req.id, 'question')
+  assert.equal(card(id)?.status, 'doing')
+})
+
+test('다시 연 카드를 그만뒀다가 되돌려도 말에 남긴 원래 상태는 지워지지 않는다', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  office.sendChat('@정리드 한 가지만 더요', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const cid = chatIdOf('@정리드 한 가지만 더요')
+  assert.equal(office.quitTask(id), true)
+  await settle()
+  assert.equal(office.reopenQuitTasks([id]), 1)
+  assert.equal(reqOfChat(id, cid)?.reopenedFrom, 'done')
+})
+
 for (const leader of [true, false]) {
   test(`업무 대화방 말이 새 카드로 가면 옛 업무방에만 새 업무 제목을 알린다 (${leader ? '리더' : '팀원 없는 직원'})`, async () => {
     const { id, next } = await splitFromDoneThread(leader)

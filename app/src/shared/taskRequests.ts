@@ -84,6 +84,13 @@ export function sortedRequest(r: TaskRequest): TaskRequest {
   return rest
 }
 
+/** 메모 고친 글 표식(줄 기록 id → 글 지문) — 다시 켠 뒤 같은 글을 또 보내지 않는 근거. 글자가 아닌 값은 버린다 */
+function parseMemoEdit(raw: unknown): Pick<TaskRequest, 'memoEdit'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const list = Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string')
+  return list.length ? { memoEdit: Object.fromEntries(list) } : {}
+}
+
 /** 저장된 요청 목록 JSON을 읽는다 — 깨졌거나 모양이 안 맞는 줄은 버린다 */
 export function parseRequests(raw: unknown): TaskRequest[] {
   if (!Array.isArray(raw)) return []
@@ -107,6 +114,7 @@ export function parseRequests(raw: unknown): TaskRequest[] {
         ...(typeof v.checkedAt === 'number' ? { checkedAt: v.checkedAt } : {}),
         ...(v.isUnsorted === true ? { isUnsorted: true } : {}),
         ...(v.reopenedFrom === 'review' || v.reopenedFrom === 'done' ? { reopenedFrom: v.reopenedFrom } : {}),
+        ...parseMemoEdit(v.memoEdit),
       },
     ]
   })
