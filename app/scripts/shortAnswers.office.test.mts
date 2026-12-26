@@ -243,3 +243,49 @@ test('대화 기록 저장: 앱 안내는 대표가 아니라 사무실 안내�
   assert.equal(text.split(t('chatLog.office')).length - 1, 1, text)
   assert.ok(text.includes(t('chatLog.me')), text)
 })
+
+test('팀원 없는 직원: 업무 대화방에서 가른 새 일은 그 직원 담당, 턴이 끝나면 확인 대기 · 옛 카드는 원래 상태', async () => {
+  const a = hire('강백엔', null)
+  office.sendChat('메모 삭제 기능 만들어 줘', [], `dm:${a}`)
+  await flush()
+  rt(a).init()
+  await flush()
+  priv().cardForChatWork(a)
+  const id = snap().tasks[0].id
+  rt(a).result('삭제 기능을 만들었습니다.')
+  await settle()
+  const text = '저장된 메모 개수를 화면 위에 보여 주게 해 줘'
+  office.sendChat(text, [], card(id)!.fromChat!.room ?? undefined, 'wait', undefined, undefined, { kind: 'task', taskId: id, inThread: true })
+  await flush()
+  const cid = chatIdOf(text)
+  const answer = priv().classifyRequest(a, reqOfChat(id, cid)!.id, 'new')
+  const made = snap().tasks.find((x) => x.id !== id)!
+  assert.equal(answer, t('staff.tool.request.split', { title: made.title }))
+  assert.equal(made.assigneeId, a)
+  assert.equal(made.status, 'doing')
+  assert.equal(card(id)?.status, 'done')
+  rt(a).result('개수를 보여 주게 했습니다.')
+  await settle()
+  assert.equal(card(made.id)?.status, 'review')
+  assert.equal(card(id)?.status, 'done')
+  assert.equal(chat(cid)?.linkedTask?.taskId, made.id)
+})
+
+test('팀원 없는 직원: 일반 대화 말을 대화 번호로 새 일로 가르면 그 직원 담당, 턴이 끝나면 확인 대기', async () => {
+  const a = hire('강백엔', null)
+  const text = '저장된 메모 개수를 화면 위에 보여 주게 해 줘'
+  office.sendChat(text, [], `dm:${a}`)
+  await flush()
+  rt(a).init()
+  await flush()
+  const answer = priv().classifyRequest(a, String(chatIdOf(text)), 'new')
+  assert.equal(snap().tasks.length, 1)
+  const made = snap().tasks[0]
+  assert.equal(answer, t('staff.tool.request.split', { title: made.title }))
+  assert.equal(made.assigneeId, a)
+  assert.equal(made.status, 'doing')
+  rt(a).result('개수를 보여 주게 했습니다.')
+  await settle()
+  assert.equal(card(made.id)?.status, 'review')
+  assert.equal(snap().tasks.length, 1)
+})
