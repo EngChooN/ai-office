@@ -289,3 +289,19 @@ test('팀원 없는 직원: 일반 대화 말을 대화 번호로 새 일로 가
   assert.equal(card(made.id)?.status, 'review')
   assert.equal(snap().tasks.length, 1)
 })
+
+test('직원 창에서 묻기만 한 턴도 남은 일 점검을 하지 않는다 (직원 창에서 시키면 지금처럼 깨운다)', async () => {
+  for (const [text, nudged] of [['휴대폰에서도 같은 메모가 보이게 하려면 어떤 방법이 있어?', false], ['휴대폰에서도 보이게 해', true]] as const) {
+    const team = office.createTeam(`직원 창 팀 ${nudged}`, '#888')
+    const a = hire('정리드', team.id)
+    hire('최팀원', team.id)
+    office.updateTeam(team.id, { leadId: a })
+    await settle()
+    office.instructFromPanel(a, text)
+    await flush()
+    rt(a).init()
+    rt(a).result('방법은 두 가지입니다. 요금은 정할 때 다시 확인하겠습니다.')
+    await settle()
+    assert.equal(rt(a).sent.includes(t('staff.msg.leadNudge')), nudged, text)
+  }
+})

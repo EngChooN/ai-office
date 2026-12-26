@@ -2867,9 +2867,16 @@ export class Office extends EventEmitter<{
     // 대표가 일하는 중에 보낸 대기 메시지가 다음 업무 카드보다 먼저다
     if (pending === 0) this.startNext(staffId, origins.some((o) => o.kind === 'task'))
     // 묻는 말에 답만 한 턴의 "확인하겠습니다"는 일 약속이 아니다 — 남은 일 점검으로 다시 깨우지 않는다
-    const isAnswerOnly = origins.length > 0 && origins.every((o) => o.kind === 'chat' && !o.cardId && Boolean(o.chatId) && isAskingOnly(db.getChat(o.chatId!)?.text ?? ''))
+    const isAnswerOnly = origins.length > 0 && origins.every((o) => isAskingOnly(this.ownerWordOf(staffId, o)))
     this.checkStall(staffId, summary, isAutoCheckTurn, backgroundTasks, room, this.hasAutonomousOrigin(origins), hasFinalReport, isAnswerOnly)
     this.releaseHeld(staffId)
+  }
+
+  /** 카드 없이 대표가 직접 한 말의 원문 — 대화방 말이거나 직원 창 지시. 그 밖(앱이 보낸 지시·카드 일)은 빈 글 */
+  private ownerWordOf(staffId: string, o: Origin): string {
+    if (o.cardId) return ''
+    if (o.kind === 'chat') return (o.chatId && db.getChat(o.chatId)?.text) || ''
+    return (o.kind === 'user' && o.fromOwner && o.logId && db.logOfStaff(staffId, o.logId)?.text) || ''
   }
 
   /** 손이 빈 직원에게 다음 일을 준다: 대기 메시지 → 차례를 기다리던 카드 → (대화만 했으면) 멈췄던 카드 이어 하기 */
@@ -8324,8 +8331,13 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const task = this.tasks.get(taskId)
     const req = task?.requests?.find((r) => r.id === requestId && r.kind !== 'initial')
     if (!task || !req) return
-    const rest = (task.requests ?? []).filter((r) => r.id !== requestId)
-    const restore = !opts.keepOpen && req.reopenedFrom && task.status === 'doing' && unresolvedCountOf({ requests: rest }) === 0 ? req.reopenedFrom : undefined
+    const all = task.requests ?? []
+    let rest = all.filter((r) => r.id !== requestId)
+    // 다시 열기 전부터 남아 있던 요청은 끝난 업무의 것이라 따지지 않는다. 다시 연 뒤 온 요청이 남았으면 진행 중으로 두고, 돌아갈 상태를 그 요청에 넘긴다
+    // '다시 연 뒤'는 말한 시각이 아니라 붙은 순서로 본다 (예전에 한 말을 나중에 붙일 수 있다)
+    const later = all.slice(all.indexOf(req) + 1).find((r) => unresolvedCountOf({ requests: [r] }) > 0)
+    if (later && req.reopenedFrom && !later.reopenedFrom) rest = rest.map((r) => (r === later ? { ...r, reopenedFrom: req.reopenedFrom } : r))
+    const restore = !opts.keepOpen && !later && task.status === 'doing' ? req.reopenedFrom : undefined
     const plan = restore && task.plan ? { plan: closedPlan(task.plan) } : {}
     this.saveTask({ ...task, requests: rest, ...(restore ? { status: restore, ...plan } : {}), updatedAt: Date.now() })
     if (req.chatId) this.rememberMovedRequest(req.chatId, req.id)
@@ -8384,7 +8396,10 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       return this.answerAsQuestion(staffId, req.toStaffId)
     }
     if (kind === 'new') {
+      const isFromThread = req.chatId ? db.getChat(req.chatId)?.taskRoute?.inThread : false
       const card = this.splitRequest(task, req)
+      // 업무 대화방에서 한 말이 새 카드로 갔으면 그 대화방에 어디로 갔는지 남긴다 (그 업무 대화방에만 보인다)
+      if (isFromThread) this.postChat(OFFICE_SENDER, tr('chat.threadMoved', { title: card.title }).slice(0, CHAT_TEXT_MAX), undefined, undefined, req.room || GLOBAL_ROOM, false, { taskId: task.id, threadOnly: true })
       // 이 턴이 옛 카드의 일로 남지 않게 새 카드로 옮긴다 (옛 카드에 새 계획·보고가 덮이지 않게)
       for (const o of this.origins.get(staffId) ?? []) if (o.cardId === task.id && o.chatId === req.chatId) o.cardId = card.id
       if (req.chatId) this.setDelivery(req.chatId, staffId, { taskId: card.id })

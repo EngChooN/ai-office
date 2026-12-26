@@ -698,3 +698,77 @@ test('업무 대화방에서 @이름 없이 한 말의 "받았어요" 안내는 
   assert.equal(inThread.length, 1)
   assert.equal(inThread[0].threadOnly, true)
 })
+
+/** 끝난 업무에 답만 하고 남은 요청(반영 안 됨)이 있는 상태에서, 업무 대화방에서 새 일을 시키고 새 카드로 뗀다 */
+async function splitFromDoneThread(leader: boolean) {
+  const made = await start('@정리드 메모 삭제 기능 만들어 주세요')
+  if (!leader) office.updateTeam(made.team.id, { leadId: made.b })
+  const { a, team, id } = made
+  rt(a).result('삭제 기능을 만들었습니다.')
+  await settle()
+  const base = priv().tasks.get(id)!
+  const left = { id: `left-${id}`, kind: 'add' as const, text: '지금 메모는 어디에 저장돼?', at: Date.now() - 1000, state: 'todo' as const }
+  const done: Task = { ...base, status: 'done', result: '삭제 기능을 만들었습니다.', requests: [...(base.requests ?? []), left] }
+  priv().tasks.set(id, done)
+  db.upsertTask(done)
+  const text = `이번엔 새 일이야. 메모 고치기 기능 만들어 줘 ${id}`
+  office.sendChat(text, [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id, inThread: true })
+  await flush()
+  const cid = chatIdOf(text)
+  assert.equal(card(id)?.status, 'doing', '업무 대화방 말로 다시 열린다')
+  rt(a).init()
+  await flush()
+  priv().classifyRequest(a, reqOfChat(id, cid)!.id, 'new')
+  const next = snap().tasks.find((x) => x.fromChat?.chatId === cid)!
+  assert.ok(next && next.id !== id)
+  return { ...made, cid, next }
+}
+
+test('반영 안 된 옛 요청이 남은 끝난 업무에서 새 일을 떼면, 옛 카드는 원래 상태·결과 그대로다 (리더)', async () => {
+  const { a, id } = await splitFromDoneThread(true)
+  assert.equal(card(id)?.status, 'done')
+  rt(a).result('새 일을 받았습니다.')
+  await settle()
+  assert.equal(card(id)?.status, 'done')
+  assert.equal(card(id)?.result, '삭제 기능을 만들었습니다.')
+})
+
+test('다시 연 뒤에 붙인 예전 말이 남아 있으면 진행 중이다 (말한 시각이 아니라 붙은 순서)', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  office.sendChat('@정리드 업무방 말', [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+  await flush()
+  const req = reqOfChat(id, chatIdOf('@정리드 업무방 말'))!
+  const cur = priv().tasks.get(id)!
+  priv().tasks.set(id, { ...cur, requests: [...cur.requests!, { id: `old-${id}`, kind: 'add', text: '먼저 한 말', at: req.at - 5000, state: 'todo' }] })
+  priv().classifyRequest(a, req.id, 'question')
+  assert.equal(card(id)?.status, 'doing')
+})
+
+test('다시 연 뒤에 온 다른 요청이 남아 있으면 계속 진행 중이고, 그 요청까지 떼면 원래 상태로 돌아간다', async () => {
+  const { team, a, id } = await start()
+  rt(a).result('끝')
+  await settle()
+  const ids: string[] = []
+  for (const text of ['@정리드 첫 번째 더', '@정리드 두 번째 더']) {
+    office.sendChat(text, [], team.id, 'wait', undefined, undefined, { kind: 'task', taskId: id })
+    await flush()
+    ids.push(reqOfChat(id, chatIdOf(text))!.id)
+  }
+  priv().classifyRequest(a, ids[0], 'question')
+  assert.equal(card(id)?.status, 'doing')
+  priv().classifyRequest(a, ids[1], 'question')
+  assert.equal(card(id)?.status, 'done')
+})
+
+for (const leader of [true, false]) {
+  test(`업무 대화방 말이 새 카드로 가면 옛 업무방에만 새 업무 제목을 알린다 (${leader ? '리더' : '팀원 없는 직원'})`, async () => {
+    const { id, next } = await splitFromDoneThread(leader)
+    const line = t('chat.threadMoved', { title: next.title })
+    const notes = db.recentChat(300).filter((m) => m.text === line)
+    assert.equal(notes.length, 1)
+    assert.equal(notes[0].taskId, id)
+    assert.equal(notes[0].threadOnly, true)
+  })
+}

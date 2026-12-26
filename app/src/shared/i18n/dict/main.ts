@@ -115,6 +115,7 @@ export default {
   'chatLog.notFound': { ko: '대화 기록을 찾지 못했어요.', en: 'Couldn’t find the conversation log.', ja: '会話記録が見つかりませんでした。', zh: '找不到对话记录。' },
   'chatLog.filter': { ko: '글 파일', en: 'Text file', ja: 'テキストファイル', zh: '文本文件' },
   'chat.runStarted': { ko: '▶️ {scope}에서 "{manual}" 매뉴얼 단계 진행을 시작했어요 ({n}단계)', en: '▶️ Started the manual steps of "{manual}" in {scope} ({n} steps)', ja: '▶️ {scope}で「{manual}」のマニュアル段階進行を始めました（{n}段階）', zh: '▶️ 已在{scope}开始按“{manual}”手册步骤进行（共 {n} 步）' },
+  'chat.threadMoved': { ko: '➡️ 여기서 하신 말은 새 업무 "{title}"(으)로 옮겨 이어가요', en: '➡️ What you said here moved to a new task, "{title}", and continues there', ja: '➡️ ここでのお話は新しい業務「{title}」に移して進めます', zh: '➡️ 您在这里说的内容已转到新任务“{title}”继续处理' },
   'chat.runFinished': { ko: '🏁 "{manual}" 매뉴얼 단계 진행을 마쳤어요 ({scope})', en: '🏁 Finished the manual steps of "{manual}" ({scope})', ja: '🏁 「{manual}」のマニュアル段階進行を終えました（{scope}）', zh: '🏁 已完成“{manual}”手册步骤（{scope}）' },
   'notify.chatDone': { ko: '업무를 마쳤어요.', en: 'Finished the work.', ja: '作業を終えました。', zh: '已完成工作。' },
   'notify.approval': { ko: '허락 요청 · {name}', en: 'Permission request · {name}', ja: '許可の依頼 · {name}', zh: '许可请求 · {name}' },
