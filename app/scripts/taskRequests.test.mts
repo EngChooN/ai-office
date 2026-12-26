@@ -68,3 +68,15 @@ test('저장된 요청 읽기: 모양이 안 맞는 줄은 버리고 빈 값은 
   assert.deepEqual(parseRequests(null), [])
   assert.deepEqual(parseRequests({}), [])
 })
+
+test('저장 후 다시 읽기: 다시 연 요청의 원래 상태(reopenedFrom)는 검토·완료만 남긴다', () => {
+  const base = { kind: 'add', text: 'x', at: 1, state: 'todo', toStaffId: null }
+  const saved = JSON.parse(JSON.stringify([
+    { ...base, id: 'r', reopenedFrom: 'review' },
+    { ...base, id: 'd', reopenedFrom: 'done' },
+    { ...base, id: 'w', reopenedFrom: 'doing' },
+    { ...base, id: 'n' },
+  ]))
+  assert.deepEqual(parseRequests(saved).map((r) => r.reopenedFrom), ['review', 'done', undefined, undefined])
+  assert.equal('reopenedFrom' in parseRequests(saved)[2], false)
+})

@@ -106,6 +106,7 @@ export function parseRequests(raw: unknown): TaskRequest[] {
         ...(typeof v.note === 'string' && v.note ? { note: v.note } : {}),
         ...(typeof v.checkedAt === 'number' ? { checkedAt: v.checkedAt } : {}),
         ...(v.isUnsorted === true ? { isUnsorted: true } : {}),
+        ...(v.reopenedFrom === 'review' || v.reopenedFrom === 'done' ? { reopenedFrom: v.reopenedFrom } : {}),
       },
     ]
   })
