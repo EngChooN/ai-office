@@ -23,6 +23,7 @@ const { Office } = await import('../src/main/office.ts')
 const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const { t } = await import('../src/shared/i18n/index.ts')
 const db = await import('../src/main/db.ts')
+const { pendingQueue } = await import('../src/shared/todayQueue.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 const { pickFields } = await import('../src/main/remote/v2.ts')
 type Task = import('../src/shared/types.ts').Task
@@ -513,6 +514,57 @@ test('다시 연 업무의 대기를 취소하면 원래 상태로 돌아간다 
   assert.equal(card(id)?.status, 'done')
   assert.equal(card('review-task')?.status, 'review')
   assert.equal(reqOfChat(id, c1), undefined)
+})
+
+// ── 취소 뒤에도 보고 시각 지키기 (staff-chat 24절) ──
+
+const lastReviewAt = (id: string) => card(id)?.history?.filter((h) => h.state === 'review').at(-1)?.at
+
+/** 10분 전에 보고가 온 확인 대기 카드 + 리더가 질문으로 다시 받은 상태 (대기 말) */
+async function reopenReviewed() {
+  const s = await start()
+  rt(s.a).result('끝')
+  await settle()
+  const base = priv().tasks.get(s.id)!
+  const at = Date.now() - 10 * 60_000
+  const rv: Task = { ...base, status: 'review', needsReview: true, updatedAt: at, work: { ...base.work!, state: 'review' }, history: [{ state: 'working', at: at - 1000 }, { state: 'review', at }] }
+  priv().tasks.set(rv.id, rv)
+  db.upsertTask(rv)
+  // 리더는 다른 일로 바쁘다 — 다음 말은 대기한다
+  office.sendChat('@정리드 다른 일 해 주세요', [], s.team.id, 'wait', undefined, undefined, { kind: 'new' })
+  await flush()
+  rt(s.a).init()
+  await flush()
+  office.sendChat('@정리드 하나만 더요', [], s.team.id, 'wait', undefined, undefined, { kind: 'task', taskId: s.id })
+  await flush()
+  assert.equal(card(s.id)?.status, 'doing')
+  return { ...s, at, msg: waiting(s.a).at(-1) as unknown as { id: string } }
+}
+
+test('다시 연 확인 대기 카드의 말을 보내기 전에 취소하면 보고 시각이 그대로다', async () => {
+  const { a, id, at, msg } = await reopenReviewed()
+  await office.waitingAction(a, msg.id, 'cancel')
+  assert.equal(card(id)?.status, 'review')
+  assert.equal(lastReviewAt(id), at)
+  assert.equal(card(id)?.history?.at(-1)?.state, 'review')
+  assert.equal(pendingQueue({ staff: [], tasks: [card(id)!], runs: [], meetings: [] }).find((i) => i.kind === 'review')?.since, at)
+})
+
+test('되돌릴 원래 상태 없이 확인 대기로 닫혀도 새 보고가 없으면 보고 시각이 그대로다', async () => {
+  const { a, id, at, msg } = await reopenReviewed()
+  const cur = priv().tasks.get(id)!
+  priv().tasks.set(id, { ...cur, requests: cur.requests?.map((r) => ({ ...r, reopenedFrom: undefined })) })
+  await office.waitingAction(a, msg.id, 'cancel')
+  assert.equal(card(id)?.status, 'review')
+  assert.equal(lastReviewAt(id), at)
+})
+
+test('다시 연 사이에 담당의 새 보고가 있었으면 취소 뒤 보고 시각은 새 시각이다', async () => {
+  const { team, a, id, at, msg } = await reopenReviewed()
+  db.insertChat(a, '그사이 고쳤어요', undefined, undefined, team.id, true, { taskId: id, reportKind: 'reply' })
+  await office.waitingAction(a, msg.id, 'cancel')
+  assert.equal(card(id)?.status, 'review')
+  assert.ok(lastReviewAt(id)! > at)
 })
 
 // ── 10. 뒤쪽 보완 4가지 ──

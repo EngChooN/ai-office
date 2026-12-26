@@ -252,7 +252,7 @@ import { cleanSize, planSizeWarnings } from '../shared/planSize'
 import { evidenceOf } from '../shared/evidence'
 import { countedLine, fullLine, lineAlertOf, moveCandidates } from '../shared/lineAlert'
 import { ownerWaitDue, waitLabel, waitTime } from '../shared/workWait'
-import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
+import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, rewindTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
 import { commitAll, folderState, headCommit, pushAndPr, repoRoot, restoreFiles, snapshotTree, treeDiff, workBaseStillValid, workChanges } from './review'
 import { readCodexExternalDay, readExternalDay } from './transcript'
 import { Tutorial } from './tutorial'
@@ -8230,7 +8230,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (!card || card.status !== 'doing' || (card.plan && !card.plan.isAggregating) || this.isWorkingOn(staffId, card.id) || this.queuedTaskIdsOf(staffId).includes(card.id)) return
     if (this.waitingMsgs.list(staffId).some((w) => w.origin.cardId === card.id)) return
     const plan = card.plan ? { plan: closedPlan(card.plan) } : {}
-    this.saveTask({ ...card, ...plan, status: card.needsReview ? 'review' : finishedStatusOf(card), updatedAt: Date.now() })
+    this.closeWithoutReport({ ...card, ...plan }, card.needsReview ? 'review' : finishedStatusOf(card))
   }
 
   /**
@@ -8341,6 +8341,15 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
   }
 
   /**
+   * 취소·이동으로 카드를 다시 닫는다. 다시 연 뒤 담당의 새 보고가 없었으면 보고 시각(history의 마지막 확인 대기·완료 줄)은 예전 그대로 둔다
+   */
+  private closeWithoutReport(task: Task, status: 'review' | 'done') {
+    const back = rewindTaskHistory(task.history, status)
+    const isReported = back && db.taskReportChats(task.id).some((m) => m.from === task.assigneeId && m.ts >= back.since)
+    this.saveTask({ ...task, status, ...(back && !isReported ? { history: back.history } : {}), updatedAt: Date.now() })
+  }
+
+  /**
    * 요청을 업무에서 뗀다 (처음 요청은 떼지 않는다). 떼어도 리더가 옛 id로 부르면 그 말을 찾도록 말에 옛 id를 남기고,
    * 이 요청 때문에 다시 열었던 업무는 다른 열린 요청이 없으면 원래 상태(확인 대기·완료)로 돌려 준다 — 진행 중에 갇히지 않게
    */
@@ -8356,7 +8365,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (later && req.reopenedFrom && !later.reopenedFrom) rest = rest.map((r) => (r === later ? { ...r, reopenedFrom: req.reopenedFrom } : r))
     const restore = !opts.keepOpen && !later && task.status === 'doing' ? req.reopenedFrom : undefined
     const plan = restore && task.plan ? { plan: closedPlan(task.plan) } : {}
-    this.saveTask({ ...task, requests: rest, ...(restore ? { status: restore, ...plan } : {}), updatedAt: Date.now() })
+    if (restore) this.closeWithoutReport({ ...task, requests: rest, ...plan }, restore)
+    else this.saveTask({ ...task, requests: rest, updatedAt: Date.now() })
     if (req.chatId) this.rememberMovedRequest(req.chatId, req.id)
   }
 
@@ -8598,7 +8608,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     if (unresolvedCountOf(card) > 0 || this.isCardAwaitingTeam(card.id, staffId)) return
     if ([...this.hired.keys()].some((id) => cardIdsOf(this.origins.get(id) ?? []).includes(card.id) || this.waitingMsgs.list(id).some((w) => w.origin.cardId === card.id))) return
     const plan = card.plan ? { plan: closedPlan(card.plan) } : {}
-    this.saveTask({ ...card, ...plan, status: card.needsReview ? 'review' : finishedStatusOf(card), updatedAt: Date.now() })
+    this.closeWithoutReport({ ...card, ...plan }, card.needsReview ? 'review' : finishedStatusOf(card))
   }
 
   /**
