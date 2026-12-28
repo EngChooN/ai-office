@@ -23,7 +23,7 @@ export default ({ chata: a, work: w, again: q, card: c, browse: b, 'p-use': u, '
       { id: 'browse', raw: 'browse', chip: team, from: b.browser - 1.3, to: b.browser + 0.3, crop: [50, 392], taps: [b.browser], caps: [{ text: '브라우저로 열면\n바로 쓸 수 있어요' }] },
       { id: 'write', raw: 'p-use', bg: 'purple', chip: app, from: u.type - 0.1, to: u.ok + 0.3, crop: [44, 396], taps: [u.ok], caps: [{ text: '새해 목표를\n적고' }] },
       { id: 'check', raw: 'p-use', bg: 'purple', chip: app, from: u.d0 - 0.35, to: u.d2 + 0.7, crop: [44, 396], taps: [u.d0, u.d1, u.d2], caps: [{ text: '한 날은\n콕 눌러 표시' }] },
-      { id: 'back', raw: 'p-again', bg: 'purple', chip: app, from: g.back - 0.3, to: g.back + 1.6, crop: [44, 396], dings: [g.back], caps: [{ text: '껐다 켜도\n그대로 남아 있어요' }] },
+      { id: 'back', raw: 'p-again', bg: 'purple', chip: app, from: g.back - 0.3, to: g.back + 1.6, crop: [44, 396], dings: [g.back], caps: [{ text: '같은 브라우저에\n목표가 저장돼요' }] },
     ],
     ending: '새해 목표,\n뭐 적을까요?',
     cover: { raw: 'p-again', at: g.full + 1.55, crop: [50, 312], title: '말해서 만든\n새해 목표 앱', note: 'AI 직원들이 약 7분 30초 만에 완성' },
