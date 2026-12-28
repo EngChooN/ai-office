@@ -22,8 +22,9 @@ const ff = (args) => new Promise((ok, fail) => {
 const FPS = 30
 const X = 80, W = 920, TOP = 600, R = 52 // 앱 화면 조각의 자리
 const SAFE_R = 900 // 자막은 오른쪽 180px을 비운다
-const ev = Object.fromEntries(['use', 'excel', 'pick'].map((k) => [k, JSON.parse(readFileSync(`${REC}/${k}.json`, 'utf8')).events]))
-const { scenes, cover, ending } = (await import(pathToFileURL(join(DAY, 'reel.mjs')).href)).default(ev)
+const table = await import(pathToFileURL(join(DAY, 'reel.mjs')).href) // 녹화 이름이 다르면 reel.mjs에서 raws로 내보낸다
+const ev = Object.fromEntries((table.raws ?? ['use', 'excel', 'pick']).map((k) => [k, JSON.parse(readFileSync(`${REC}/${k}.json`, 'utf8')).events]))
+const { scenes, cover, ending, endingSize = 112 } = table.default(ev)
 
 // ── 바탕·자막 그림 ──
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -69,7 +70,7 @@ const local = join(TMP, 'local.html') // file:// 그림을 쓰려면 파일에�
 writeFileSync(local, '<!doctype html>')
 await page.goto(pathToFileURL(local).href)
 await shot(`${TMP}/ending.png`, `<img src="${icon}" style="position:absolute;left:54px;top:270px;width:270px;height:270px">
-  <div data-in style="position:absolute;left:80px;top:560px;font-size:112px;line-height:1.2;font-weight:800;letter-spacing:-.035em;color:#fff;white-space:nowrap">${br(ending)}</div>
+  <div data-in style="position:absolute;left:80px;top:560px;font-size:${endingSize}px;line-height:1.2;font-weight:800;letter-spacing:-.035em;color:#fff;white-space:nowrap">${br(ending)}</div>
   <div data-in style="position:absolute;left:80px;top:878px;padding:22px 36px;border-radius:36px;background:#fff;color:#6041DB;font-size:50px;line-height:1.3;font-weight:800;white-space:nowrap">프로필 링크 →<br>AI Office 무료 다운로드</div>
   <div data-in style="position:absolute;left:80px;top:1096px;font-size:42px;line-height:1.4;font-weight:600;color:#E6DFFF;white-space:nowrap">맥(M1 이후)·윈도우<br>AI 사용량은 내 계정에 잡혀요</div>${STAFF}`, { bg: '#6041DB', bottom: 1240 })
 
@@ -120,7 +121,7 @@ const ch = Math.round(((cover.crop[1] - cover.crop[0]) * W) / 360)
 await ff(['-ss', String(cover.at), '-i', `${REC}/${cover.raw}.mp4`, '-frames:v', '1', '-vf', `crop=1080:${(cover.crop[1] - cover.crop[0]) * 3}:0:${cover.crop[0] * 3}${cover.white ? `,format=gbrp,lutrgb=${['r', 'g', 'b'].map((c) => `${c}='if(gt(val,${cover.white}),255,val)'`).join(':')}` : ''}`, `${TMP}/cover-part.png`])
 await shot(join(DAY, 'cover.jpg'), `${chip('AI Office 2.0', COLOR.purple)}<div data-in style="position:absolute;left:80px;top:372px;font-size:112px;line-height:1.2;font-weight:800;letter-spacing:-.035em;color:#fff;white-space:nowrap">${br(cover.title)}</div>
   <img src="${pathToFileURL(`${TMP}/cover-part.png`).href}" style="position:absolute;left:80px;top:720px;width:${W}px;height:${ch}px;border-radius:${R}px;box-shadow:0 24px 70px rgba(27,18,86,.45)">
-  <div style="position:absolute;left:80px;top:${720 + ch + 34}px;font-size:42px;font-weight:600;color:#E6DFFF">화면은 예시 회사 데이터예요</div>${STAFF}`, { bg: '#6041DB', right: 1000, bottom: 700 })
+  <div style="position:absolute;left:80px;top:${720 + ch + 34}px;font-size:42px;font-weight:600;color:#E6DFFF">${cover.note ?? '화면은 예시 회사 데이터예요'}</div>${STAFF}`, { bg: '#6041DB', right: 1000, bottom: 700 })
 await browser.close()
 await ff(['-i', OUT, '-vf', `fps=1,scale=270:-1,tile=7x${Math.ceil(total / 7)}`, '-frames:v', '1', join(DAY, 'overview.png')])
 const round = (x) => +x.toFixed(2)
