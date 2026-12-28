@@ -131,4 +131,4 @@ const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').rep
 
 /** 직원이 만든 웹 문서를 가두는 껍데기: 안쪽(sandbox)은 다른 문서·사이트로 옮겨 가거나 새 창을 열 수 없다. 바깥 통신은 부르는 쪽이 CSP로 막는다 */
 export const sandboxedHtml = (title: string, html: string) =>
-  `<!doctype html><html><head><meta charset="utf-8"><title>${attr(title)}</title><style>html,body{margin:0;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><iframe sandbox="allow-scripts" srcdoc="${attr(html)}"></iframe></body></html>`
+  `<!doctype html><html><head><meta charset="utf-8"><title>${attr(title)}</title><style>html,body{margin:0;height:100%}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><iframe sandbox="allow-scripts allow-forms" srcdoc="${attr(html)}"></iframe></body></html>`

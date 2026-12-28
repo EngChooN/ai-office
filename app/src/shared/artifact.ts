@@ -10,7 +10,8 @@ export const ARTIFACT_CDNS = ['https://cdnjs.cloudflare.com', 'https://unpkg.com
 
 /**
  * 전용 주소 응답에 붙이는 CSP. 인라인 script·style은 허용하고, 네트워크 전송(connect)·폼·페이지 안의 base는 막는다.
- * sandbox 지시문으로 iframe 속성과 상관없이 팝업·페이지 이동·다운로드·폼 제출을 막고 앱과 다른 출처로 가둔다.
+ * sandbox 지시문으로 iframe 속성과 상관없이 팝업·상위 창 이동·다운로드를 막고 앱과 다른 출처로 가둔다.
+ * allow-forms는 [더하기]·[저장] 단추의 submit 처리 코드가 불리게만 한다 — 실제 전송은 form-action 'none'이 막는다.
  */
 export const ARTIFACT_CSP = [
   "default-src 'none'",
@@ -23,7 +24,7 @@ export const ARTIFACT_CSP = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  'sandbox allow-scripts',
+  'sandbox allow-scripts allow-forms',
 ].join('; ')
 
 export function artifactKindOf(file: string): ArtifactKind | null {

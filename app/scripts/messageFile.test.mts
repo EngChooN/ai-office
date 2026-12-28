@@ -125,6 +125,6 @@ test('웹 문서는 가둔 틀 안에만 들어가고, 글자가 틀 밖으로 �
   const out = withCspMeta(sandboxedHtml('a"<b>', '"></iframe><script>location.href="file:///x"</script>&amp;'))
   assert.equal(out.match(/<script/g), null)
   assert.equal(out.match(/<\/iframe>/g)?.length, 1)
-  assert.match(out, /<iframe sandbox="allow-scripts" srcdoc="/)
+  assert.match(out, /<iframe sandbox="allow-scripts allow-forms" srcdoc="/)
   assert.ok(out.indexOf('Content-Security-Policy') < out.indexOf('<iframe'))
 })
