@@ -1,6 +1,6 @@
 // 녹화(record.mjs)를 잘라 붙여 매일 릴스(1080×1920)와 표지를 만든다. 색·글자 크기·비울 자리는 ../style.md를 따른다.
 //   사용: node reel/edit.mjs <월일 폴더, 예: 1226> [--rec /tmp/daily/rec]  → <폴더>/reel.mp4, cover.jpg, timeline.json, overview.png
-// 장면표는 <폴더>/reel.mjs의 default 함수가 돌려준다. 초는 녹화 파일의 시각, 자리(crop)는 360폭 화면의 [위, 아래] 픽셀이다. x: [왼쪽, 오른쪽]을 주면 그 폭만큼 더 크게 보인다.
+// 장면표는 <폴더>/reel.mjs의 default 함수가 돌려준다. 초는 녹화 파일의 시각, 자리(crop)는 360폭 화면의 [위, 아래] 픽셀이다. x: [왼쪽, 오른쪽]을 주면 그 폭만큼 더 크게 보인다. w: 화면 조각의 폭(기본 920)을 줄이면 가운데에 작게 놓인다.
 import { homedir } from 'node:os'
 const { chromium } = await import(`${homedir()}/gwanak-hiking/node_modules/@playwright/test/index.mjs`)
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -45,7 +45,7 @@ const shot = async (file, body, opt = {}) => {
 }
 // 인스타 버튼·글에 가려도 되는 아래쪽은 앱의 직원 그림으로 채운다 (1225/make-staff.mts로 만든 네 명)
 const STAFF = `<div style="position:absolute;left:80px;top:1512px;width:1152px;height:288px;background:url(data:image/png;base64,${readFileSync(join(HERE, '../1225/shots/03-staff.png')).toString('base64')}) 0 0/1152px 288px;image-rendering:pixelated;clip-path:inset(0 232px 0 0)"></div>`
-const plate = (h) => `position:absolute;left:${X}px;top:${TOP}px;width:${W}px;height:${h}px;border-radius:${R}px`
+const plate = (h, w = W) => `position:absolute;left:${X + (W - w) / 2}px;top:${TOP}px;width:${w}px;height:${h}px;border-radius:${R}px`
 let t = 0
 for (const s of scenes) {
   const speed = s.speed ?? 1
@@ -53,12 +53,13 @@ for (const s of scenes) {
   s.start = t
   t += s.len
   s.x ??= [0, 360] // 가로로도 확대할 때만 [왼쪽, 오른쪽]
-  s.h = Math.round(((s.crop[1] - s.crop[0]) * W) / (s.x[1] - s.x[0]) / 2) * 2
+  s.w ??= W
+  s.h = Math.round(((s.crop[1] - s.crop[0]) * s.w) / (s.x[1] - s.x[0]) / 2) * 2
   if (TOP + s.h > 1690) throw new Error(`${s.id}: 화면 조각이 너무 아래까지 감`)
   const c = COLOR[s.bg ?? 'light']
-  await shot(`${TMP}/base-${s.id}.png`, `<div style="${plate(s.h)};background:#fff;box-shadow:0 24px 70px rgba(27,18,86,.${s.bg === 'purple' ? 45 : 20})"></div>${chip(s.chip ?? '예시 회사 데이터', c)}${STAFF}`, { bg: c.bg })
+  await shot(`${TMP}/base-${s.id}.png`, `<div style="${plate(s.h, s.w)};background:#fff;box-shadow:0 24px 70px rgba(27,18,86,.${s.bg === 'purple' ? 45 : 20})"></div>${chip(s.chip ?? '예시 회사 데이터', c)}${STAFF}`, { bg: c.bg })
   // 위 끝에 반쯤 걸린 줄은 흰 바탕으로 서서히 지운다
-  await shot(`${TMP}/mask-${s.id}.png`, `<div style="position:absolute;inset:0;background:#000"></div><div style="${plate(s.h)};background:${s.fadeTop ? 'linear-gradient(#000 0,#000 26px,#fff 110px)' : '#fff'}"></div>`)
+  await shot(`${TMP}/mask-${s.id}.png`, `<div style="position:absolute;inset:0;background:#000"></div><div style="${plate(s.h, s.w)};background:${s.fadeTop ? 'linear-gradient(#000 0,#000 26px,#fff 110px)' : '#fff'}"></div>`)
   for (const [i, cap] of s.caps.entries()) {
     cap.file = `${TMP}/cap-${s.id}-${i}.png`
     await shot(cap.file, title(cap.text, c))
@@ -80,7 +81,7 @@ const enc = ['-r', String(FPS), '-c:v', 'libx264', '-crf', '12', '-preset', 'fas
 const still = (f) => ['-loop', '1', '-framerate', String(FPS), '-i', f]
 await Promise.all([
   ...scenes.map((s) => ff(['-i', `${REC}/${s.raw}.mp4`, ...still(`${TMP}/base-${s.id}.png`), ...still(`${TMP}/mask-${s.id}.png`), '-filter_complex', [
-    `[0:v]trim=start=${s.from.toFixed(3)}:end=${s.to.toFixed(3)},setpts=(PTS-STARTPTS)/${s.speed ?? 1},fps=${FPS},tpad=start_duration=${s.hold ?? 0}:start_mode=clone:stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone,crop=${(s.x[1] - s.x[0]) * 3}:${(s.crop[1] - s.crop[0]) * 3}:${s.x[0] * 3}:${s.crop[0] * 3},scale=${W}:${s.h}:flags=lanczos,setsar=1,pad=1080:1920:${X}:${TOP},format=gbrp[v]`,
+    `[0:v]trim=start=${s.from.toFixed(3)}:end=${s.to.toFixed(3)},setpts=(PTS-STARTPTS)/${s.speed ?? 1},fps=${FPS},tpad=start_duration=${s.hold ?? 0}:start_mode=clone:stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone,crop=${(s.x[1] - s.x[0]) * 3}:${(s.crop[1] - s.crop[0]) * 3}:${s.x[0] * 3}:${s.crop[0] * 3},scale=${s.w}:${s.h}:flags=lanczos,setsar=1,pad=1080:1920:${X + (W - s.w) / 2}:${TOP},format=gbrp[v]`,
     '[2:v]format=gray[m]', '[v][m]alphamerge,format=gbrap[p]', '[1:v]format=gbrp[b]', '[b][p]overlay=format=gbrp[out]',
   ].join(';'), '-map', '[out]', '-t', s.len.toFixed(4), ...enc, `${TMP}/${s.id}.mp4`])),
   ff([...still(`${TMP}/ending.png`), '-t', String(end.len), ...enc, `${TMP}/ending.mp4`]),
@@ -97,7 +98,8 @@ for (const s of scenes) {
 
 // ── 잇기 ──
 const AUDIO = resolve(HERE, '../../v2-teaser/video/audio')
-const caps = scenes.flatMap((s) => s.caps.map((c, i) => ({ ...c, from: s.start + (c.at ?? 0), to: s.start + (s.caps[i + 1]?.at ?? s.len) })))
+const caps = scenes.flatMap((s) => s.caps.map((c, i) => ({ ...c, white: s.bg === 'purple', from: s.start + (c.at ?? 0), to: s.start + (s.caps[i + 1]?.at ?? s.len) })))
+for (let i = caps.length - 1; i > 0; i--) if (caps[i].text === caps[i - 1].text && caps[i].white === caps[i - 1].white) caps[i - 1].to = caps.splice(i, 1)[0].to // 이어지는 같은 자막은 하나로 (사이에 한 장 비는 것을 막음)
 const files = [...scenes.map((s) => `${TMP}/${s.id}.mp4`), `${TMP}/ending.mp4`]
 const inputs = files.flatMap((f) => ['-i', f])
 let n = files.length

@@ -16,6 +16,7 @@
   "2026-12-27": { "title": "주말 심부름", "instagram": { "images": ["1227/cards/01.png", "1227/cards/02.png", "1227/cards/03.png", "1227/cards/04.png", "1227/cards/05.png"], "caption": "1227/caption.md" }, "threads": { "text": "1227/threads.md", "media": ["1227/cards/02.png", "1227/cards/03.png"] } },
   "2026-12-29": { "title": "단체방에 말해서 웹사이트 만들기", "instagram": { "video": "1229-v2/reel.mp4", "cover": "1229-v2/cover.jpg", "caption": "1229-v2/caption.md" }, "threads": { "text": "1229-v2/threads.md", "media": ["1229-v2/reel.mp4"] } },
   "2026-12-30": { "title": "이렇게 말했어요", "instagram": { "images": ["1230-v2/cards/01.png", "1230-v2/cards/02.png", "1230-v2/cards/03.png", "1230-v2/cards/04.png", "1230-v2/cards/05.png", "1230-v2/cards/06.png", "1230-v2/cards/07.png"], "caption": "1230-v2/caption.md" }, "threads": { "text": "1230-v2/threads.md", "media": ["1230-v2/cards/03.png", "1230-v2/cards/04.png"] } },
-  "2026-12-31": { "title": "말해서 만든 새해 목표 체크 앱", "instagram": { "video": "1231-v2/reel.mp4", "cover": "1231-v2/cover.jpg", "caption": "1231-v2/caption.md" }, "threads": { "text": "1231-v2/threads.md", "media": ["1231-v2/reel.mp4"] } }
+  "2026-12-31": { "title": "말해서 만든 새해 목표 체크 앱", "instagram": { "video": "1231-v2/reel.mp4", "cover": "1231-v2/cover.jpg", "caption": "1231-v2/caption.md" }, "threads": { "text": "1231-v2/threads.md", "media": ["1231-v2/reel.mp4"] } },
+  "2027-01-01": { "title": "말해서 만든 새해 덕담 뽑기", "instagram": { "video": "0101-v2/reel.mp4", "cover": "0101-v2/cover.jpg", "caption": "0101-v2/caption.md" }, "threads": { "text": "0101-v2/threads.md", "media": ["0101-v2/reel.mp4"] } }
  }
 }
