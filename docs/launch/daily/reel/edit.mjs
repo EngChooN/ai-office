@@ -1,6 +1,6 @@
 // 녹화(record.mjs)를 잘라 붙여 매일 릴스(1080×1920)와 표지를 만든다. 색·글자 크기·비울 자리는 ../style.md를 따른다.
 //   사용: node reel/edit.mjs <월일 폴더, 예: 1226> [--rec /tmp/daily/rec]  → <폴더>/reel.mp4, cover.jpg, timeline.json, overview.png
-// 장면표는 <폴더>/reel.mjs의 default 함수가 돌려준다. 초는 녹화 파일의 시각, 자리(crop)는 360폭 화면의 [위, 아래] 픽셀이다.
+// 장면표는 <폴더>/reel.mjs의 default 함수가 돌려준다. 초는 녹화 파일의 시각, 자리(crop)는 360폭 화면의 [위, 아래] 픽셀이다. x: [왼쪽, 오른쪽]을 주면 그 폭만큼 더 크게 보인다.
 import { homedir } from 'node:os'
 const { chromium } = await import(`${homedir()}/gwanak-hiking/node_modules/@playwright/test/index.mjs`)
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -52,7 +52,8 @@ for (const s of scenes) {
   s.len = Math.round(((s.to - s.from) / speed + (s.hold ?? 0) + (s.freeze ?? 0)) * FPS) / FPS
   s.start = t
   t += s.len
-  s.h = Math.round(((s.crop[1] - s.crop[0]) * W) / 360 / 2) * 2
+  s.x ??= [0, 360] // 가로로도 확대할 때만 [왼쪽, 오른쪽]
+  s.h = Math.round(((s.crop[1] - s.crop[0]) * W) / (s.x[1] - s.x[0]) / 2) * 2
   if (TOP + s.h > 1690) throw new Error(`${s.id}: 화면 조각이 너무 아래까지 감`)
   const c = COLOR[s.bg ?? 'light']
   await shot(`${TMP}/base-${s.id}.png`, `<div style="${plate(s.h)};background:#fff;box-shadow:0 24px 70px rgba(27,18,86,.${s.bg === 'purple' ? 45 : 20})"></div>${chip(s.chip ?? '예시 회사 데이터', c)}${STAFF}`, { bg: c.bg })
@@ -79,7 +80,7 @@ const enc = ['-r', String(FPS), '-c:v', 'libx264', '-crf', '12', '-preset', 'fas
 const still = (f) => ['-loop', '1', '-framerate', String(FPS), '-i', f]
 await Promise.all([
   ...scenes.map((s) => ff(['-i', `${REC}/${s.raw}.mp4`, ...still(`${TMP}/base-${s.id}.png`), ...still(`${TMP}/mask-${s.id}.png`), '-filter_complex', [
-    `[0:v]trim=start=${s.from.toFixed(3)}:end=${s.to.toFixed(3)},setpts=(PTS-STARTPTS)/${s.speed ?? 1},fps=${FPS},tpad=start_duration=${s.hold ?? 0}:start_mode=clone:stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone,crop=1080:${(s.crop[1] - s.crop[0]) * 3}:0:${s.crop[0] * 3},scale=${W}:${s.h}:flags=lanczos,setsar=1,pad=1080:1920:${X}:${TOP},format=gbrp[v]`,
+    `[0:v]trim=start=${s.from.toFixed(3)}:end=${s.to.toFixed(3)},setpts=(PTS-STARTPTS)/${s.speed ?? 1},fps=${FPS},tpad=start_duration=${s.hold ?? 0}:start_mode=clone:stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone,crop=${(s.x[1] - s.x[0]) * 3}:${(s.crop[1] - s.crop[0]) * 3}:${s.x[0] * 3}:${s.crop[0] * 3},scale=${W}:${s.h}:flags=lanczos,setsar=1,pad=1080:1920:${X}:${TOP},format=gbrp[v]`,
     '[2:v]format=gray[m]', '[v][m]alphamerge,format=gbrap[p]', '[1:v]format=gbrp[b]', '[b][p]overlay=format=gbrp[out]',
   ].join(';'), '-map', '[out]', '-t', s.len.toFixed(4), ...enc, `${TMP}/${s.id}.mp4`])),
   ff([...still(`${TMP}/ending.png`), '-t', String(end.len), ...enc, `${TMP}/ending.mp4`]),
