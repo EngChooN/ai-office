@@ -34,12 +34,12 @@ function OfficeSettingsBody() {
       {HAS_OFFICE_3D && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-3">
-            <b id="office-3d" className="font-semibold">
-              {t('v3office.d3.title')}
+            <b id="office-old" className="font-semibold">
+              {t('v3office.d3.old')}
             </b>
-            <Switch aria-labelledby="office-3d" checked={is3d} onCheckedChange={setOffice3d} />
+            <Switch aria-labelledby="office-old" checked={!is3d} onCheckedChange={(isOld) => setOffice3d(!isOld)} />
           </div>
-          <p className="text-muted-foreground m-0 text-[13px] leading-5">{t('v3office.d3.desc')}</p>
+          <p className="text-muted-foreground m-0 text-[13px] leading-5">{t('v3office.d3.oldDesc')}</p>
         </div>
       )}
       <label className="flex flex-col gap-1.5">

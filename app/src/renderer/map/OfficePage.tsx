@@ -1,4 +1,4 @@
-// 사무실 보기 화면 — 3D 사무실을 켰으면 3D로, 아니면(또는 이 기기에서 못 그리면) 지금 사무실로
+// 사무실 보기 화면 — 3D 사무실이 기본. 설정에서 골랐거나 이 기기에서 못 그리면 예전 사무실로
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { LoadingNote } from '@/features/today/parts'
 import { showToast } from '@/lib/toast'
@@ -6,7 +6,7 @@ import { t } from '@shared/i18n'
 import { OfficeMap } from './OfficeMap'
 import { failOffice3d, useOffice3dMode } from './office3d/office3dMode'
 
-// three.js는 3D를 켠 사람만 받는다
+// three.js는 3D로 볼 때만 받는다
 const Office3dView = lazy(() => import('./office3d/Office3dView').then((m) => ({ default: m.Office3dView })))
 
 const handleFail = () => {
