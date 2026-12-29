@@ -9,7 +9,7 @@ type Loader = () => Promise<ComponentType>
 const LOADERS: Record<View, Loader> = {
   today: () => import('@/features/today/TodayPage').then((m) => m.TodayPage),
   memo: () => import('@/features/memo/MemoPage').then((m) => m.MemoPage),
-  map: () => import('@/map/OfficeMap').then((m) => m.OfficeMap),
+  map: () => import('@/map/OfficePage').then((m) => m.OfficePage),
   secretary: () => import('@/features/secretary/SecretaryPage').then((m) => m.SecretaryPage),
   dashboard: () => import('@/features/Dashboard').then((m) => m.Dashboard),
   org: () => import('@/features/OrgPage').then((m) => m.OrgPage),

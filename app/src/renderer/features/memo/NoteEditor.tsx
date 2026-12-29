@@ -217,7 +217,7 @@ function NoteBody({ session, state, focusSeq, scrollRef, assigning, setAssigning
   return (
     <div className="flex min-h-0 flex-col">
       {isOneColumn && head}
-      <Pane className="relative flex min-h-0 flex-1 flex-col phone:rounded-b-none" aria-label={state.title || t('memo.untitled')}>
+      <Pane data-esc={(isPicking && !assigning) || undefined} className="relative flex min-h-0 flex-1 flex-col phone:rounded-b-none" aria-label={state.title || t('memo.untitled')}>
         {!isOneColumn && head}
         <StateBands session={session} state={state} isOffline={isOffline} />
         {IS_TOUCH && isPicking && (

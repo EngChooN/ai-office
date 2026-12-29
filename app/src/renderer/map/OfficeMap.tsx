@@ -46,13 +46,13 @@ const GLOW_SPEED = 5
 const MAP_LOAD_TIMEOUT_MS = 20_000
 
 /** 지도 확대·축소 손잡이 — 건물 안은 장면, 밖은 외관이 채운다 (폰 지도 아래 줄·PC 지도 위 버튼이 같이 쓴다) */
-interface ZoomHandle {
+export interface ZoomHandle {
   zoom: (factor: number) => void
   fit: () => void
 }
 
 /** 낮밤 자동이면 1분마다 다시 본다 (외관을 켜 둔 채 저녁이 돼도 바뀌게) */
-function usePhase(): TimeOfDay {
+export function usePhase(): TimeOfDay {
   const dayNight = useOffice((s) => s.settings.dayNight)
   const [phase, setPhase] = useState(() => timeOfDay({ dayNight }))
   useEffect(() => {
@@ -70,7 +70,7 @@ const DRAG_PX = 8
 /** 지도 위 오른쪽 아래 확대·축소·전체 보기 (40px) — 폰도 지도 위에 둔다 (A안: 지도 아래 줄을 없애 지도 카드를 첫 화면에 넣는다).
  * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다.
  * 단추마다 작은 유리 (12-15 대표: 어두운 판 → 유리) — 뒤에 판을 깔지 않고 지도 위에 띄운다 */
-function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
+export function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
   const btn = 'glass-field flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-50'
   return (
     <div role="group" aria-label={t('v3office.zoom.group')} className="absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row">
@@ -334,14 +334,14 @@ function ExteriorStreet({ layout, level, phase, zoomRef }: { layout: BlockLayout
 }
 
 /** 다음 위층이 열리는 레벨 (지금이 가장 높은 층수면 null) */
-function nextFloorUnlock(level: number): { floor: number; level: number } | null {
+export function nextFloorUnlock(level: number): { floor: number; level: number } | null {
   const floors = officeOf(level).floors
   const i = LEVEL_TABLE.findIndex((r, idx) => idx + 1 > level && r.floors > floors)
   return i < 0 ? null : { floor: floors + 1, level: i + 1 }
 }
 
 /** 층 칩 이름: '1층'만 — 팀 이름은 아래 안내 줄(FloorNote)에 (12-15 대표: 층 칩·층 카드 중복) */
-function floorName(f: { floor: number }) {
+export function floorName(f: { floor: number }) {
   return t('v3office.floorTab', { floor: f.floor })
 }
 
@@ -401,7 +401,7 @@ function FloorRow() {
 }
 
 /** 다음 확장 설명 상자 (글자 버튼을 눌러야 열린다 — 마우스 올림만으로 열지 않음) */
-function NextBox() {
+export function NextBox() {
   const level = useOffice((s) => s.company.level)
   if (level >= MAX_LEVEL) return null
   const next = level + 1
@@ -416,7 +416,7 @@ function NextBox() {
 }
 
 /** 회사 레벨 줄: 회사 Lv.n · 이름 · 진행 막대 · 다음 확장까지 경험치 · [다음 확장 보기] (경험치 기준) */
-function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleNext: () => void }) {
+export function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleNext: () => void }) {
   const company = useOffice((s) => s.company)
   const previewLevel = useOffice((s) => s.previewLevel)
   const pct = Math.round(Math.min(1, Math.max(0, company.progress)) * 100)
@@ -480,7 +480,7 @@ function FloorNote() {
 }
 
 /** 지도 아래: 조작 안내 한 줄 + 범례(상태별 수 · 회의 · 누르면 직원 패널) */
-function MapFoot({ className }: { className?: string }) {
+export function MapFoot({ className }: { className?: string }) {
   const staff = useOfficeStaff()
   const running = useOffice((s) => s.meetings.find(isMeetingLive))
   const c = toneCounts(staff, useHeldStaffIds())
@@ -516,7 +516,7 @@ function MapFoot({ className }: { className?: string }) {
 }
 
 /** 빈 사무실: 지도 대신 중립 빈 면 + 안내 하나 (직원 추가 입구인 직원·조직 화면으로 — 12-09 B4) */
-function EmptyStage() {
+export function EmptyStage() {
   const setView = useOffice((s) => s.setView)
   return (
     <Pane pad aria-label={t('v3office.empty.label')} className="flex flex-col gap-3">

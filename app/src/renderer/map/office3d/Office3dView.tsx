@@ -1,0 +1,404 @@
+// 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
+// 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeftIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { FloatLayer } from '@/components/ui/layer'
+import { Segmented } from '@/components/ui/segmented'
+import { NAV_GROUPS, useNavBadges, useOpenGroup } from '@/features/nav'
+import { groupBadge, groupOfView } from '@/features/navGroups'
+import { catchOfficeMoves, closeOfficeWindow, useOfficeWindow } from '@/features/officeWindow'
+import { SIDEBAR_ID } from '@/features/Sidebar'
+import { staffStatusText } from '@/features/staffPanel/staffTone'
+import { useNow } from '@/features/status'
+import { isReducedMotion } from '@/lib/reducedMotion'
+import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
+import { useOffice, useViewLevel, type View } from '@/store'
+import { t, type TKey } from '@shared/i18n'
+import { awaitingTasks } from '@shared/workWait'
+import { canOpenOfficeAsk } from '@shared/officeAskUi'
+import { roofFloorOf } from '@shared/officeLevel'
+import { isMeetingLive } from '@shared/types'
+import { useDecor } from '../iso/decor'
+import { openOfficeAsk } from '../officeAskOpen'
+import { OfficeAskPanel } from '../OfficeAskPanel'
+import { EmptyStage, floorName, LevelRow, MapFoot, NextBox, nextFloorUnlock, usePhase, ZoomButtons, type ZoomHandle } from '../OfficeMap'
+import { OfficeSettingsButton } from '../OfficeSettings'
+import { useOfficeSettingsOpen } from '../officeSettingsOpen'
+import { OfficeStaffList, useOfficeStaff, useStaffFloors } from '../OfficeStaffList'
+import { personLook } from './look3d'
+import { Office3dWindow } from './Office3dWindow'
+import type { PropCounts } from './furniture'
+import type { Person3d } from './people3d'
+import { planOffice, type Room3d } from './plan3d'
+import { Office3dScene, type Pick3d } from './scene3d'
+import { actOf, isOffHours, roomFor } from './state3d'
+
+const CLOCK_MS = 60_000
+/** 소속 팀이 없는 직원의 옷 색 */
+const NO_TEAM_COLOR = '#8fa3bf'
+/** 이름표끼리 비우는 거리 (px) */
+const TAG_GAP = 3
+
+const words = () => ({
+  today: t('v3office.d3.sign.today'),
+  inbox: t('v3office.d3.sign.inbox'),
+  memo: t('v3office.d3.sign.memo'),
+  org: t('v3office.d3.sign.org'),
+  cost: t('v3office.d3.sign.cost'),
+  settings: t('v3office.d3.sign.settings'),
+  month: (m: number) => t('v3office.d3.sign.month', { m }),
+  poster: [t('v3office.d3.sign.poster1'), t('v3office.d3.sign.poster2')] as const,
+})
+
+const ROOM_NAMES: Partial<Record<Room3d['kind'], TKey>> = { lounge: 'v3office.d3.room.lounge', archive: 'v3office.d3.room.archive', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', boss: 'v3office.d3.room.boss', lobby: 'v3office.d3.room.lobby' }
+
+/** 실제 회사 → 배치·직원 자리 */
+function useOffice3dData() {
+  const level = useViewLevel()
+  const staff = useOfficeStaff()
+  const teams = useOffice((s) => s.teams)
+  const meetings = useOffice((s) => s.meetings)
+  const workHours = useOffice((s) => s.settings.workHours)
+  const viewFloor = useOffice((s) => s.viewFloor)
+  const isInside = useOffice((s) => s.isInside)
+  const { floors } = useStaffFloors()
+  const now = useNow(CLOCK_MS)
+  const plan = useMemo(() => planOffice(level, floors), [level, floors])
+  // 옥상은 건물 밖에서 내려다본다
+  const isRoof = viewFloor === roofFloorOf(level)
+  const floor = isInside && !isRoof ? Math.min(viewFloor, plan.floors.length) : null
+  const people = useMemo(() => {
+    const f = floor === null ? undefined : plan.floors[floor - 1]
+    if (!f) return []
+    const live = meetings.filter(isMeetingLive)
+    const off = isOffHours(workHours, new Date(now))
+    const byId = new Map(staff.map((s) => [s.id, s]))
+    const out: Person3d[] = []
+    let resting = 0
+    for (const home of f.rooms)
+      home.staffIds.forEach((id, seat) => {
+        const s = byId.get(id)
+        if (!s) return
+        const { act, mark } = actOf(s, live)
+        if (off && (act === 'rest' || act === 'off')) return
+        const room = roomFor(f, id, act, act === 'rest' ? resting++ : 0) ?? home
+        out.push({ id, look: personLook(s.avatar), color: teams.find((x) => x.id === s.teamId)?.color ?? NO_TEAM_COLOR, act, mark, roomId: room.id, homeId: home.id, seat })
+      })
+    return out
+  }, [floor, plan, staff, teams, meetings, workHours, now])
+  const today = new Date(now)
+  return { level, staff, teams, plan, floor, isRoof, people, month: today.getMonth() + 1, day: today.getDate() }
+}
+
+export function Office3dView({ onFail }: { onFail: () => void }) {
+  const isLoaded = useOffice((s) => s.isLoaded)
+  const hasStaff = useOfficeStaff().length > 0
+  if (!isLoaded) return null
+  if (!hasStaff)
+    return (
+      <div className="@container/page h-full overflow-y-auto p-6">
+        <EmptyStage />
+      </div>
+    )
+  return <Stage onFail={onFail} />
+}
+
+function Stage({ onFail }: { onFail: () => void }) {
+  const { level, staff, teams, plan, floor, isRoof, people, month, day } = useOffice3dData()
+  const tasks = useOffice((s) => s.tasks)
+  const select = useOffice((s) => s.select)
+  const selectedId = useOffice((s) => s.selectedId)
+  const badges = useNavBadges()
+  const phase = usePhase()
+  const [isListOpen, setIsListOpen] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const tagsRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<Office3dScene | null>(null)
+  const zoomRef = useRef<ZoomHandle | null>(null)
+  const isSettingsOpen = useOfficeSettingsOpen((s) => s.open !== null)
+
+  const awaiting = useMemo(() => new Set(awaitingTasks(tasks).map((x) => x.assigneeId)), [tasks])
+  const canAsk = (id: string) => {
+    const s = staff.find((x) => x.id === id)
+    return s !== undefined && canOpenOfficeAsk(s, awaiting.has(id))
+  }
+  const doing = staff.filter((s) => s.status === 'working').length
+  const doneToday = staff.reduce((n, s) => n + (s.todayDone || 0), 0)
+  const mine = badges.today ?? 0
+  const inbox = badges.inbox ?? 0
+  const counts = useMemo(
+    () => ({
+      inbox,
+      memo: 3,
+      date: [month, day] as const,
+      board: [
+        [t('v3office.d3.sign.mine'), mine, '#fdebd0', '#8a4b00'],
+        [t('v3office.d3.sign.doing'), doing, '#dfebfc', '#0a55b5'],
+        [t('v3office.d3.sign.done'), doneToday, '#ddf1e2', '#1b6a32'],
+      ] satisfies PropCounts['board'],
+    }),
+    [inbox, mine, doing, doneToday, month, day],
+  )
+
+  const handlePick = (pick: Pick3d, x: number, y: number) => {
+    if (pick.kind === 'building') {
+      const st = useOffice.getState()
+      st.setViewFloor(1)
+      st.setInside(true)
+    } else if (pick.kind === 'prop') useOffice.getState().setView(pick.view)
+    else if (canAsk(pick.id)) openOfficeAsk(pick.id, x, y)
+    else select(pick.id)
+  }
+  const pickRef = useRef(handlePick)
+  pickRef.current = handlePick
+  const failRef = useRef(onFail)
+  failRef.current = onFail
+
+  useEffect(() => {
+    const host = stageRef.current
+    if (!host) return
+    let scene: Office3dScene
+    try {
+      scene = new Office3dScene(host, {
+        words: words(),
+        // 켜 둔 동안 시스템 설정을 바꿔도 따라간다
+        get isCalm() {
+          return isReducedMotion()
+        },
+        onPick: (pick, x, y) => pickRef.current(pick, x, y),
+        onFrame: () => tagsRef.current && placeTags(scene, tagsRef.current),
+        onLost: () => failRef.current(),
+      })
+    } catch {
+      failRef.current()
+      return
+    }
+    sceneRef.current = scene
+    zoomRef.current = { zoom: (f) => scene.zoomBy(f), fit: () => scene.fit() }
+    if (import.meta.env.DEV) (window as { office3d?: Office3dScene }).office3d = scene
+    return () => {
+      sceneRef.current = null
+      zoomRef.current = null
+      scene.dispose()
+    }
+  }, [])
+  // 직원을 먼저 알려야 새 층이 처음부터 제자리에 앉은 모습으로 열린다
+  useEffect(() => sceneRef.current?.setStaff(people), [people])
+  useEffect(() => sceneRef.current?.setWorld({ plan, floor, colorOf: (id) => teams.find((x) => x.id === id)?.color, counts }), [plan, floor, teams, counts])
+  useEffect(() => sceneRef.current?.setPhase(phase), [phase])
+
+  // 3D에서는 아직 꾸밀 수 없다 — 상점 '놓기'나 예전 사무실에서 켠 꾸미기가 남으면 직원을 누를 수 없으므로 바로 끈다
+  const isDecorating = useOffice((s) => s.isDecorating)
+  useEffect(() => {
+    if (!isDecorating || !useOffice.getState().isDecorating) return
+    useDecor.setState({ pendingTake: null })
+    useOffice.getState().setDecorating(false)
+    showToast({ title: t('v3office.d3.noDecor') })
+  }, [isDecorating])
+
+  // 다른 화면으로 가는 이동은 창으로 받는다. 사무실 설정을 열면 창을 비켜 준다
+  useEffect(() => catchOfficeMoves(SIDEBAR_ID), [])
+  useEffect(() => {
+    if (isSettingsOpen) closeOfficeWindow()
+  }, [isSettingsOpen])
+
+  // 고른 직원이 다른 층에 있으면 그 층으로, 같은 층이면 그 직원 쪽으로
+  const { floorOf } = useStaffFloors()
+  const homeFloor = selectedId ? floorOf.get(selectedId) : undefined
+  useEffect(() => {
+    if (homeFloor !== undefined) useOffice.getState().setViewFloor(homeFloor)
+  }, [selectedId, homeFloor])
+  useEffect(() => {
+    if (selectedId && floor === homeFloor) sceneRef.current?.focusStaff(selectedId)
+  }, [selectedId, floor, homeFloor])
+
+  const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
+  return (
+    <div className="@container/page relative h-full p-3 pt-0" data-tour="hud">
+      <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden rounded-(--r-card) bg-(--surface-2)">
+        <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
+          {rooms.filter((r) => r.kind !== 'meet').map((r) => (
+            <span key={r.id} data-tag={`room:${r.id}`} data-rank={r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground')}>
+              {roomName(r, teams)}
+            </span>
+          ))}
+          {floor !== null && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} />}
+          {people.map((p) => {
+            const s = staff.find((x) => x.id === p.id)
+            if (!s) return null
+            const isSelected = p.id === selectedId
+            const isAsking = canAsk(p.id)
+            const rank = isSelected ? 0 : isAsking ? 1 : p.mark === 'stop' ? 2 : p.act === 'rest' || p.act === 'off' ? 50 : 30
+            const label = isAsking ? t('v3office.d3.ask', { name: s.name }) : `${s.name} · ${staffStatusText(s)}`
+            return (
+              <Button
+                key={p.id}
+                variant="ghost"
+                size="sm"
+                data-tag={`staff:${p.id}`}
+                data-rank={rank}
+                aria-label={label}
+                title={label}
+                onClick={(e) => handlePick({ kind: 'staff', id: p.id }, e.clientX, e.clientY)}
+                className={cn(TAG, 'pointer-events-auto cursor-pointer', isAsking ? 'bg-(--wait) text-white shadow-lg dark:text-black' : p.mark === 'stop' ? 'bg-(--err) text-white shadow-lg dark:text-black' : GLASS_TAG, isSelected && 'ring-primary ring-2')}
+              >
+                {isAsking ? <b aria-hidden>?</b> : p.mark === 'stop' ? <b aria-hidden>!</b> : <i aria-hidden className={cn('size-1.5 rounded-full', p.act === 'work' || p.act === 'meet' ? 'bg-primary' : 'bg-(--grabber)')} />}
+                {s.name}
+              </Button>
+            )
+          })}
+        </div>
+        <TopBar level={level} isRoof={isRoof} isListOpen={isListOpen} onToggleList={() => setIsListOpen((v) => !v)} onTurn={(dir) => sceneRef.current?.turn(dir)} />
+        {isListOpen && (
+          <div data-hud className="absolute top-16 right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start">
+            <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
+          </div>
+        )}
+        <Dock badges={badges} />
+        <ZoomButtons zoom={zoomRef} />
+      </div>
+      {floor !== null && <OfficeAskPanel mapRef={stageRef} />}
+      <Office3dWindow stageRef={stageRef} />
+    </div>
+  )
+}
+
+const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-40 items-center gap-1 truncate rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform'
+const GLASS_TAG = 'glass-field text-foreground'
+
+const roomName = (r: Room3d, teams: readonly { id: string; name: string }[]) => {
+  const key = ROOM_NAMES[r.kind]
+  if (key) return t(key)
+  const names = r.teamIds.map((id) => teams.find((x) => x.id === id)?.name).filter(Boolean)
+  return names.length ? names.join(' · ') : t('v3office.d3.room.none')
+}
+
+const PROP_VIEWS: Partial<Record<View, TKey>> = { today: 'v3office.d3.sign.today', memo: 'v3office.d3.sign.memo', schedule: 'nav.schedule', org: 'v3office.d3.sign.org', payroll: 'v3office.d3.sign.cost', settings: 'v3office.d3.sign.settings', inbox: 'v3office.d3.sign.inbox', secretary: 'nav.secretary', gallery: 'navGroup.results', manuals: 'nav.manuals', meeting: 'v3office.d3.room.meet', chat: 'nav.chat' }
+
+/** 눌러서 기능을 여는 물건의 이름표. 그 층에 없는 물건은 placeTags가 숨긴다 */
+function PropTags({ badges, floor, onOpen }: { badges: Partial<Record<View, number>>; floor: number; onOpen: (view: View) => void }) {
+  return (Object.entries(PROP_VIEWS) as [View, TKey][]).map(([view, key]) => {
+    const n = badges[view] ?? 0
+    return (
+      <Button key={`${floor}:${view}`} variant="ghost" size="sm" data-tag={`prop:${view}`} data-rank={n > 0 ? 10 : 20} onClick={() => onOpen(view)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer')}>
+        {t(key)}
+        {n > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 tabular-nums">{n}</span>}
+      </Button>
+    )
+  })
+}
+
+type Box = [x0: number, y0: number, x1: number, y1: number]
+
+/** 이름표를 그림에 맞춘다: 급한 것부터 놓고, 먼저 놓인 것과 겹치면 숨긴다 */
+function placeTags(scene: Office3dScene, host: HTMLElement) {
+  const props = new Map<string, readonly [number, number]>(scene.propPoints().map((p) => [p.view, p.at]))
+  // 막대·단추 밑에는 이름표를 깔지 않는다
+  const base = host.getBoundingClientRect()
+  const placed: Box[] = [...(host.parentElement?.querySelectorAll('[data-hud]') ?? [])].map((el) => {
+    const b = el.getBoundingClientRect()
+    return [b.left - base.left, b.top - base.top, b.right - base.left, b.bottom - base.top]
+  })
+  const tags = [...host.querySelectorAll<HTMLElement>('[data-tag]')].sort((a, b) => Number(a.dataset.rank) - Number(b.dataset.rank))
+  // 크기를 먼저 모두 잰 다음 옮긴다 (재고 옮기기를 번갈아 하면 매번 배치를 다시 계산한다)
+  const sizes = tags.map((el) => [el.offsetWidth, el.offsetHeight])
+  tags.forEach((el, i) => {
+    const [kind, ...rest] = (el.dataset.tag ?? '').split(':')
+    const id = rest.join(':')
+    const at = kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : scene.roomPointById(id)
+    const [w, h] = sizes[i]
+    const box: Box | null = at && [at[0] - w / 2, at[1] - h, at[0] + w / 2, at[1]]
+    const isFree = box !== null && !placed.some((q) => box[0] < q[2] + TAG_GAP && q[0] < box[2] + TAG_GAP && box[1] < q[3] + TAG_GAP && q[1] < box[3] + TAG_GAP)
+    el.style.visibility = isFree ? 'visible' : 'hidden'
+    if (!isFree || !box) return
+    placed.push(box)
+    el.style.transform = `translate(${Math.round(box[0])}px, ${Math.round(box[1])}px)`
+  })
+}
+
+/** 위 막대: 왼쪽 층 고르기·회사 레벨, 오른쪽 돌리기·직원 목록·설정 */
+function TopBar({ level, isRoof, isListOpen, onToggleList, onTurn }: { level: number; isRoof: boolean; isListOpen: boolean; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
+  const isInside = useOffice((s) => s.isInside)
+  const viewFloor = useOffice((s) => s.viewFloor)
+  const setInside = useOffice((s) => s.setInside)
+  const setViewFloor = useOffice((s) => s.setViewFloor)
+  const { floors } = useStaffFloors()
+  const [isNextOpen, setIsNextOpen] = useState(false)
+  const roof = roofFloorOf(level)
+  const lock = nextFloorUnlock(level)
+  return (
+    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 *:pointer-events-auto">
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        {isInside ? (
+          <div data-hud className="flex max-w-full min-w-0 items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setInside(false)}>
+              <ChevronLeftIcon /> {t('v3office.outside')}
+            </Button>
+            <Segmented
+              aria-label={t('v3office.floors')}
+              value={String(isRoof ? roof : viewFloor)}
+              onValueChange={(v) => setViewFloor(Number(v))}
+              options={[...floors.map((f) => ({ value: String(f.floor), label: floorName(f) })), ...(roof ? [{ value: String(roof), label: t('v3office.floorRoof') }] : [])]}
+            />
+            {lock && (
+              <span aria-label={t('v3office.floorLockAria', lock)} title={t('v3office.floorLock', lock)} className="glass-field text-muted-foreground inline-flex h-8 shrink-0 items-center gap-1 rounded-(--r-pill) px-2.5 text-xs @max-[879px]/floorbar:hidden">
+                <LockIcon aria-hidden className="size-3.5" /> {t('v3office.floorLockShort', lock)}
+              </span>
+            )}
+          </div>
+        ) : (
+          <Button
+            onClick={() => {
+              setViewFloor(1)
+              setInside(true)
+            }}
+          >
+            {t('v3office.out.enter')}
+          </Button>
+        )}
+        <div data-hud className="glass-panel panel-glass flex w-fit max-w-[420px] flex-col gap-2 rounded-(--r-in) px-3 py-2">
+          <LevelRow isNextOpen={isNextOpen} onToggleNext={() => setIsNextOpen((v) => !v)} />
+          {isNextOpen && <NextBox />}
+          <MapFoot className="[&>p]:hidden" />
+        </div>
+      </div>
+      <div data-hud className="flex shrink-0 items-center gap-2">
+        <Button variant="secondary" size="icon" aria-label={t('v3office.d3.turnLeft')} title={t('v3office.d3.turnLeft')} onClick={() => onTurn(-1)}>
+          <RotateCcwIcon />
+        </Button>
+        <Button variant="secondary" size="icon" aria-label={t('v3office.d3.turnRight')} title={t('v3office.d3.turnRight')} onClick={() => onTurn(1)}>
+          <RotateCwIcon />
+        </Button>
+        <Button variant="secondary" size="icon" aria-pressed={isListOpen} aria-label={t('v3office.d3.staffList')} title={t('v3office.d3.staffList')} onClick={onToggleList}>
+          <UsersIcon />
+        </Button>
+        {/* 설정 창은 안쪽 화면에서만 열린다 (officeSettingsOpen) */}
+        {isInside && <OfficeSettingsButton />}
+      </div>
+    </FloatLayer>
+  )
+}
+
+/** 아래 기능 막대 — 메뉴와 같은 묶음. 누르면 사무실 위에 창으로 열린다 */
+function Dock({ badges }: { badges: Partial<Record<View, number>> }) {
+  const openGroup = useOpenGroup()
+  const opened = useOfficeWindow((s) => s.view)
+  const openedId = opened && groupOfView(NAV_GROUPS, opened)?.id
+  return (
+    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-144px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-(--r-card) p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {NAV_GROUPS.filter((g) => g.id !== 'map').map((g) => {
+        const n = groupBadge(g, badges, false)
+        return (
+          <Button key={g.id} variant="ghost" aria-pressed={openedId === g.id} onClick={() => openGroup(g)} className={cn('text-foreground relative h-auto w-16 cursor-pointer flex-col gap-1 rounded-(--r-in) px-1 py-1.5 text-[11px] leading-4 font-normal', openedId === g.id && 'text-primary bg-(--sel) font-semibold')}>
+            <g.icon aria-hidden className="size-5" />
+            <span className="max-w-full truncate">{g.label}</span>
+            {n > 0 && <span className="bg-primary text-primary-foreground absolute top-0.5 right-1.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 tabular-nums">{n}</span>}
+          </Button>
+        )
+      })}
+    </nav>
+  )
+}

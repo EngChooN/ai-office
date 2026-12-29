@@ -11,6 +11,7 @@ import { useSceneExport } from '@/features/sceneExport/useSceneExport'
 import type { DayNight, Settings } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { setOfficeSettingsOpen, useOfficeSettingsOpen } from './officeSettingsOpen'
+import { HAS_OFFICE_3D, setOffice3d, useOffice3dMode } from './office3d/office3dMode'
 
 const DAY_NIGHT: { value: DayNight; labelKey: TKey }[] = [
   { value: 'auto', labelKey: 'settingsPage.dayNight.auto' },
@@ -27,8 +28,20 @@ function OfficeSettingsBody() {
   const dayNight = useOffice((s) => s.settings.dayNight)
   const workHours = useOffice((s) => s.settings.workHours)
   const setWorkHours = (patch: Partial<typeof workHours>) => save({ workHours: { ...workHours, ...patch } })
+  const is3d = useOffice3dMode((s) => s.isOn && !s.hasFailed)
   return (
     <div className="phone:text-base flex flex-col gap-4 text-sm">
+      {HAS_OFFICE_3D && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <b id="office-3d" className="font-semibold">
+              {t('v3office.d3.title')}
+            </b>
+            <Switch aria-labelledby="office-3d" checked={is3d} onCheckedChange={setOffice3d} />
+          </div>
+          <p className="text-muted-foreground m-0 text-[13px] leading-5">{t('v3office.d3.desc')}</p>
+        </div>
+      )}
       <label className="flex flex-col gap-1.5">
         <b className="font-semibold">{t('settingsPage.dayNight.title')}</b>
         <NativeSelect value={dayNight} onChange={(e) => save({ dayNight: e.target.value as DayNight })} className="w-full">

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { useOffice } from '@/store'
+import { useShownView } from '@/features/officeWindow'
 import { browserOwner, OwnerBadge, OwnerIcon } from './BrowserOwner'
 import { DoneButton } from './BrowserStatus'
 import { closeRoomBrowser, isElsewhere, isGuardedWait, isInRoomOf, isMyTurn, isTalkingWith, openBrowserPane, useBrowserPane } from './browserStore'
@@ -24,7 +25,7 @@ export function BrowserBand() {
   const { states, openId, openView } = useBrowserPane()
   const office = useOffice(useShallow((s) => ({ staff: s.staff, teams: s.teams, labs: s.labs, chatGroups: s.chatGroups })))
   const { staff } = office
-  const view = useOffice((s) => s.view)
+  const view = useShownView()
   const selectedId = useOffice((s) => s.selectedId)
   // 방을 바꾸면 '이 직원과 대화 중'을 다시 본다
   const chatRoom = useOffice((s) => s.chatRoom)

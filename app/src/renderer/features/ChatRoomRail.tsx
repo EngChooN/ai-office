@@ -102,7 +102,7 @@ export function ChatRoomRail({ current }: { current: string | undefined }) {
   }
 
   return (
-    <div ref={ref} className="relative flex shrink-0">
+    <div ref={ref} data-esc={isPeekOpen || undefined} className="relative flex shrink-0">
       <Pane as="aside" label={t('chat.rooms')} className={cn('flex w-[88px] flex-col transition-opacity duration-200 motion-reduce:transition-none', peek === 'on' && 'opacity-60')}>
         {/* 세로 스크롤만: 세로 스크롤바가 자리를 차지해도 칸이 옆으로 넘치지 않게(칸 폭은 w-full·max-w 76) 가로 스크롤은 잠근다 (12-07 대표) */}
         <nav aria-label={t('chat.rooms')} onScroll={hideTip} onKeyDown={roomArrowKeys} className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-x-hidden overflow-y-auto pb-3.5">

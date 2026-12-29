@@ -14,6 +14,7 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { useLeaveLayer } from '@/lib/leaveLayers'
 import { useOffice } from '@/store'
+import { shownViewNow, useShownView } from '@/features/officeWindow'
 import { askConfirm } from '../settingsKit'
 import { hhmm, isPhoneNow } from '../talkKit'
 import { useThread } from '../roomWork/thread'
@@ -49,7 +50,8 @@ export function BrowserPane({ isPhone = false }: { isPhone?: boolean }) {
   const { openId, openView, states } = useBrowserPane()
   const office = useOffice(useShallow((s) => ({ staff: s.staff, teams: s.teams, labs: s.labs, chatGroups: s.chatGroups })))
   const owner = openId ? browserOwner(openId, office) : null
-  const isHere = useOffice((s) => (openId && isRoomBrowser(openId) ? isInRoomOf(openId, s) : s.view === openView || s.selectedId === openId))
+  const view = useShownView()
+  const isHere = useOffice((s) => (openId && isRoomBrowser(openId) ? isInRoomOf(openId, { view, chatRoom: s.chatRoom }) : view === openView || s.selectedId === openId))
   useEffect(() => {
     void window.officeBrowser?.state().then(receiveStates)
     return window.officeBrowser?.onState(receiveStates)
@@ -144,7 +146,7 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
     setPickedAt(null)
     if (tab) goToInput(elementNote(el, tab))
   }
-  const inputOf = () => markTarget(id, useOffice.getState(), useThread.getState().openId)
+  const inputOf = () => markTarget(id, { ...useOffice.getState(), view: shownViewNow() }, useThread.getState().openId)
   /** 이 직원·방의 대화 입력칸으로 간다. 글이 있으면 쓰던 글 뒤에 붙인다 */
   const goToInput = (text: string) => {
     const office = useOffice.getState()

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { useOffice } from '@/store'
+import { shownViewNow, useOfficeWindow } from '@/features/officeWindow'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useMobileUi } from '@/mobile/ui'
 import { showToast } from '@/lib/toast'
@@ -45,9 +46,15 @@ export const useResults = create<ResultsState>((set) => ({
   pick: (pickId) => set({ pickId }),
 }))
 
+const resetTabAway = () => {
+  // 본문이 먼저 바뀌고 창이 따라오는 사이에는 둘 중 하나만 결과물 화면이다
+  const views = [useOffice.getState().view, shownViewNow()]
+  if (!views.includes('gallery') && !views.includes('report')) useResults.setState({ tab: 'items' })
+}
 useOffice.subscribe((s, prev) => {
-  if (s.view !== prev.view && s.view !== 'gallery' && s.view !== 'report') useResults.setState({ tab: 'items' })
+  if (s.view !== prev.view) resetTabAway()
 })
+useOfficeWindow.subscribe(resetTabAway)
 
 /** 다른 화면(오늘의 업무·보드 등)에서 결과 하나를 골라 보고·결과물 화면의 '보고' 탭을 연다 (ResultsPage가 pickId를 받아 고른다) */
 export function openResult(id: string) {

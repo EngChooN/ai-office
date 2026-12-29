@@ -1,3 +1,4 @@
+import { useIsViewOpen } from '@/features/officeWindow'
 import { Fragment, useMemo, useState } from 'react'
 import { SearchIcon } from 'lucide-react'
 import { PhoneSearchButton, usePhoneSearch } from '@/components/ui/phone-search'
@@ -96,7 +97,7 @@ export type RoomPreview = { text: string; isErr?: boolean; isWait?: boolean }
 export function ChatRoomList({ className, current, onPicked }: { className?: string; current: string | undefined; onPicked?: () => void }) {
   const { rows, preview } = useRoomRows(current)
   const isLoaded = useOffice((s) => s.isLoaded)
-  const isChatView = useOffice((s) => s.view === 'chat')
+  const isChatView = useIsViewOpen('chat')
   const setPhoneList = useChatView((s) => s.setPhoneList)
   const meeting = useMeetingEntry()
   const quick = useQuickEntry()

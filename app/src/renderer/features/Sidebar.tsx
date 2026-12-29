@@ -163,7 +163,7 @@ const iconStroke = (isWide: boolean) => (isWide ? 1.7 : 1.8)
 /** 넓은 메뉴 묶음 제목('업무'·'더 보기') — 12 굵게 회색(숫자와 같은 색, 대비 4.5 이상) */
 const GROUP_TITLE = 'px-2 pb-1 text-xs font-semibold text-(--sb-count)'
 const SUB_MENU_ID = 'sidebar-more-menu'
-const SIDEBAR_ID = 'app-sidebar'
+export const SIDEBAR_ID = 'app-sidebar'
 
 /** isTablet: 휴대폰 앱의 PC 배치(App DesktopShell이 넘긴다) — 폭과 상관없이 아이콘 줄, 글자 없이 아이콘만, 높이는 목록만큼 (114절, 12-11 대표 지시) */
 export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
