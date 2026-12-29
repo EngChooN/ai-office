@@ -245,6 +245,9 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   pickFolder: exclude('screen', 'dashboard'),
   // 책상 세트 옮기기는 꾸미기 화면 전용 — 비서는 moveGridItem으로 하나씩
   moveSeatSet: exclude('layout'),
+  // 3D 사무실 꾸미기는 문서를 통째로 저장하는 화면 전용 기능 (손님 선물도 화면에서 누르는 재미)
+  saveOffice3d: exclude('layout'),
+  office3dGift: exclude('layout'),
   // 채팅 자동완성용 (직원 세션을 잠깐 띄운다) — 비서에게는 필요 없다
   loadStaffCommands: exclude('screen', 'dashboard'),
   // 연결 도구: 확인은 Claude를 잠깐 띄우고, 직접 추가 목록엔 비밀값(env·headers)이 있고, 추가·삭제는 PC에 명령을 심는 일이라 대표가 장비 탭에서만

@@ -268,6 +268,8 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   refreshPlanUsage: 'write',
   ledger: 'read',
   buyItem: 'write',
+  saveOffice3d: 'write',
+  office3dGift: 'write',
   applySurface: 'write',
   placeItem: 'write',
   moveItem: 'write',

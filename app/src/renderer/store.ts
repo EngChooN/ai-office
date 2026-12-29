@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { approvalsFromFocus, AUTO_APPROVE_OFF, companyFromXp, DEFAULT_SETTINGS, SECRETARY_FOCUS, SECRETARY_PAGE_FOCUS, viewFromFocus, linkFromFocus, withSettingsDefaults, type ChatMessage, type ChatTaskTarget, type LogEntry, type Manual, type OfficeSnapshot, type StaffDraft } from '@shared/types'
 import { EMPTY_SHOP } from '@shared/economy'
+import { EMPTY_OFFICE_3D } from '@shared/office3d'
 import { clampViewFloor, roofFloorOf } from '@shared/officeLevel'
 import { applyLanguage } from '@/lib/i18n'
 import { applyUiTheme } from '@/lib/uiTheme'
@@ -175,6 +176,7 @@ export const useOffice = create<OfficeState>((set) => ({
   funds: 0,
   claimable: 0,
   shop: EMPTY_SHOP,
+  office3d: EMPTY_OFFICE_3D,
   autoApprove: AUTO_APPROVE_OFF,
   selectedId: null,
   view: 'today',

@@ -2,18 +2,37 @@
 // 실제 회사 자료를 받기만 한다: 여기서 직원·업무를 바꾸는 일은 없다
 import * as T from 'three'
 import type { TimeOfDay } from '@shared/dayNight'
+import type { Rot4 } from '@shared/office3d'
 import type { View } from '@/store'
 import { Batcher, freeObject } from './batch'
-import { buildOutdoors, buildRoofGarden, buildWalls, entryCells, FLOOR_H, Grounds, type Outdoors, type Walls } from './building'
-import { furnish, type Furnished, type PropCounts } from './furniture'
+import { checkRoom, checkSpot, rectOf, roomAt, zoneAt, type No3d } from './build3d'
+import { buildOutdoors, buildRoofGarden, buildWalls, buildYard, entryCells, FLOOR_H, Grounds, type Outdoors, type Walls, type Yard } from './building'
+import type { ModelRef } from './catalog3d'
+import { furnish, placeRef, solidsOf, type Decor3d, type Furnished, type Movable, type PropCounts } from './furniture'
+import { footOf } from './make3d'
 import { makeModels, type Models, type ModelWords } from './models'
-import { makeNav, type Point } from './nav3d'
+import { makeNav, type Point, type Solid } from './nav3d'
 import { People, type Person3d } from './people3d'
-import { planKey, type Plan3d, type Room3d } from './plan3d'
+import { insideFoot, planKey, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
+import { shopModels } from './shopModels'
 import { makeTiles } from './surfaces'
 
-export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' }
-export interface World3d {
+export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'guest' }
+/** 꾸미기 도구. moving = 놓여 있던 물건을 옮기는 중 */
+export type Tool3d =
+  | { kind: 'pick' }
+  | { kind: 'place'; ref: ModelRef; rot: Rot4; isFlat: boolean; isYard: boolean; isIndoor?: boolean; moving: string | null }
+  | { kind: 'room' }
+  | { kind: 'finish' }
+export type ToolEvent3d =
+  | { type: 'select'; key: string | null }
+  | { type: 'place'; floor: number; x: number; z: number; rot: Rot4 }
+  | { type: 'turn'; key: string; floor: number; x: number; z: number; rot: Rot4 }
+  | { type: 'room'; floor: number; r: Rect }
+  | { type: 'zone'; id: string }
+  /** 지금 가리키는 자리에 놓을 수 없는 까닭과, 그리는 방의 칸 */
+  | { type: 'hover'; no: No3d | null; r: Rect | null }
+export interface World3d extends Decor3d {
   plan: Plan3d
   /** 보는 층. null = 건물 밖 */
   floor: number | null
@@ -24,6 +43,7 @@ interface Options {
   words: ModelWords
   readonly isCalm: boolean
   onPick: (pick: Pick3d, x: number, y: number) => void
+  onTool: (e: ToolEvent3d) => void
   /** 매번 그린 뒤 — 이름표 자리를 맞춘다 */
   onFrame: () => void
   /** 그래픽 장치를 잃었을 때 */
@@ -65,6 +85,17 @@ const LIGHTS: Record<TimeOfDay, Light> = {
   night: { sky: '#93aee6', ground: '#4d5f8c', ambient: 1.2, sun: '#bfd0ff', strength: 0.95, from: [-12, 32, 26], windows: 1.25 },
 }
 const LAMP_COUNT = 8
+/** 레벨이 올랐을 때 새 건물이 솟는 시간 */
+const RISE_SECONDS = 1.6
+const MARK = { ok: '#0A64D6', bad: '#e04a3f' } as const
+/** 물건을 놓는 간격 (칸) */
+const STEP = 0.25
+const GUEST_SCALE = 1.1
+/** 손님이 손을 흔드는 간격 (초) */
+const GUEST_WAVE = 5
+const THUMB_PX = 144
+const toScreen = (n: number) => Math.min(255, Math.round((n <= 0.0031308 ? n * 12.92 : 1.055 * n ** (1 / 2.4) - 0.055) * 255))
+const snap = (n: number) => Math.round(n / STEP) * STEP
 
 export class Office3dScene {
   readonly canvas = document.createElement('canvas')
@@ -84,7 +115,24 @@ export class Office3dScene {
   private outdoors: Outdoors | null = null
   private outdoorsKey = ''
   private world: World3d | null = null
-  private worldKey = ''
+  private shellKey = ''
+  private furnishKey = ''
+  private yardKey = ''
+  private yard: Yard | null = null
+  private tool: Tool3d | null = null
+  private ghost: T.Group | null = null
+  private ghostKey = ''
+  /** 놓을 자리·고른 물건·그리는 방을 바닥에 칠한다 */
+  private readonly mark = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false, depthTest: false }))
+  private selected: string | null = null
+  private hoverKey = ''
+  private roomFrom: Point | null = null
+  /** 지금 배치에서 걸어서 갈 수 있는 자리 */
+  private open: { seats: Point[]; skip: string | null } | null = null
+  private guest: T.Group | null = null
+  /** 레벨이 올라 건물이 솟는 중 (0~1) */
+  private rise = 1
+  private readonly ray = new T.Raycaster()
   private walls: Walls | null = null
   private place: Furnished | null = null
   private people: People | null = null
@@ -120,14 +168,19 @@ export class Office3dScene {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = T.PCFSoftShadowMap
     this.K = makeModels(options.words)
+    this.K.build = { ...shopModels(this.K), ...this.K.build }
+    this.mark.rotation.x = -Math.PI / 2
+    this.mark.renderOrder = 5
+    this.mark.visible = false
+    this.mark.userData.live = 1
     this.grounds = new Grounds(this.K, makeTiles())
     this.sun.castShadow = true
     Object.assign(this.sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 140 })
     this.sun.shadow.radius = 2.5
     this.lamps = Array.from({ length: LAMP_COUNT }, () => new T.PointLight('#ffd08a', 15, 9.5, 1.6))
     this.outside.add(this.grounds.group, this.facades)
-    this.scene.add(this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck)
-    this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...(this.outdoors?.cars ?? [])])
+    this.scene.add(this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
+    this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...(this.guest ? [this.guest] : []), ...(this.outdoors?.cars ?? [])])
     this.setQuality(0)
     this.setPhase('day')
     host.prepend(this.canvas)
@@ -136,6 +189,7 @@ export class Office3dScene {
     this.canvas.addEventListener('pointermove', this.handleMove)
     this.canvas.addEventListener('pointerup', this.handleUp)
     this.canvas.addEventListener('pointercancel', this.handleUp)
+    this.canvas.addEventListener('pointerleave', this.handleLeave)
     this.canvas.addEventListener('wheel', this.handleWheel, { passive: false })
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(host)
@@ -149,23 +203,48 @@ export class Office3dScene {
   setWorld(world: World3d) {
     const isFirst = !this.world
     const was = this.world
-    const key = planKey(world.plan, world.floor ?? 0) + JSON.stringify([world.plan.floors.flatMap((f) => f.rooms.flatMap((r) => r.teamIds.map((id) => world.colorOf(id))))])
+    const { plan, floor, doc } = world
+    const f = floor === null ? null : (plan.floors.find((x) => x.floor === floor) ?? plan.floors[0])
     this.world = world
-    if (key === this.worldKey) {
-      if (was && JSON.stringify(was.counts) !== JSON.stringify(world.counts)) this.place?.setCounts(world.counts)
-      return
-    }
-    this.worldKey = key
-    const { plan, floor } = world
+    const isGrown = !!was && plan.level > was.plan.level
+
     const outdoorsKey = JSON.stringify([plan.level, plan.lot, plan.gate, plan.floors[0].foot])
-    if (outdoorsKey !== this.outdoorsKey) {
+    const isNewLand = outdoorsKey !== this.outdoorsKey
+    if (isNewLand) {
       this.outdoorsKey = outdoorsKey
       if (this.outdoors) this.drop(this.outdoors.group)
       this.outdoors = buildOutdoors(this.K, plan)
       this.outside.add(this.outdoors.group)
     }
-    this.rebuild(world)
-    if (isFirst || was?.plan.level !== plan.level || (was.floor === null) !== (floor === null)) this.fit(isFirst)
+    const yardKey = JSON.stringify([outdoorsKey, doc.items.filter((i) => i.floor === 0), Object.entries(doc.base).filter(([k]) => k.startsWith('yard/'))])
+    const isNewYard = yardKey !== this.yardKey
+    if (isNewYard) {
+      this.yardKey = yardKey
+      if (this.yard) this.drop(this.yard.group)
+      this.yard = buildYard(this.K, plan, doc)
+      this.outside.add(this.yard.group)
+    }
+    const shellKey = planKey(plan, floor ?? 0) + JSON.stringify([plan.lot, doc.surfaces])
+    const isNewShell = shellKey !== this.shellKey
+    if (isNewShell) {
+      this.shellKey = shellKey
+      this.buildShell(world, f)
+    }
+    const staffIds = f?.rooms.flatMap((r) => r.staffIds) ?? []
+    const furnishKey = JSON.stringify([shellKey, f?.floor === 1 && yardKey, doc.items.filter((i) => i.floor === f?.floor), doc.base, staffIds.map(world.gearOf), f?.rooms.flatMap((r) => r.teamIds.map(world.colorOf))])
+    if (furnishKey !== this.furnishKey) {
+      this.furnishKey = furnishKey
+      this.furnishFloor(world, f)
+    } else if (was && JSON.stringify(was.counts) !== JSON.stringify(world.counts)) this.place?.setCounts(world.counts)
+    if (isNewShell || isNewYard) {
+      this.batcher.reset()
+      this.applyGlow()
+      this.lightRooms()
+    }
+    this.showGuest()
+    this.refreshTool()
+    if (isGrown && !this.options.isCalm) this.rise = 0
+    if (isFirst || isGrown || (was?.floor === null) !== (floor === null)) this.fit(isFirst)
   }
 
   setStaff(staff: readonly Person3d[]) {
@@ -285,32 +364,52 @@ export class Office3dScene {
     freeObject(g)
   }
 
-  private rebuild({ plan, floor, colorOf, counts }: World3d) {
-    this.people?.dispose()
-    this.people = null
-    for (const o of [...this.inside.children, ...this.facades.children]) this.drop(o)
+  /** 바닥과 벽, 아래층 겉모습 */
+  private buildShell({ plan, doc }: World3d, f: Floor3d | null) {
+    if (this.walls) this.drop(this.walls.group)
     this.walls = null
-    this.place = null
-    const f = floor === null ? null : (plan.floors.find((x) => x.floor === floor) ?? plan.floors[0])
-    this.grounds.paint(plan, f)
-    const shown = f ? f.floor - 1 : plan.floors.length
+    for (const o of [...this.facades.children]) this.drop(o)
+    this.grounds.paint(plan, f, doc.surfaces)
     this.outside.position.y = f ? -(f.floor - 1) * FLOOR_H : 0
+    const shown = f ? f.floor - 1 : plan.floors.length
     for (let i = 1; i <= shown; i++) this.facades.add(this.grounds.facade(plan, i))
     if (!f && plan.hasRoof) this.facades.add(buildRoofGarden(this.K, plan))
+    if (!f) return
+    this.walls = buildWalls(this.K, plan, f, doc.surfaces)
+    this.walls.cut(this.yaw)
+    this.inside.add(this.walls.group)
+  }
+
+  /** 가구와 직원 */
+  private furnishFloor(world: World3d, f: Floor3d | null) {
+    this.people?.dispose()
+    if (this.people) this.drop(this.people.group)
+    if (this.place) this.drop(this.place.group)
+    this.people = null
+    this.place = null
+    this.open = null
     if (f) {
-      this.walls = buildWalls(this.K, plan, f)
-      this.walls.cut(this.yaw)
-      this.place = furnish(this.K, plan, f, colorOf, counts)
-      const nav = makeNav(f, [...this.place.solids, ...(f.floor === 1 ? (this.outdoors?.solids ?? []) : [])], f.floor === 1 ? entryCells(plan) : [])
-      const gate: Point = f.floor === 1 ? [plan.gate[0], 13] : [f.foot[0][0] + 2.4, -2.5]
-      this.people = new People(this.K, this.place, nav, gate, this.options)
-      this.inside.add(this.walls.group, this.place.group, this.people.group)
+      const { plan } = world
+      this.place = furnish(this.K, plan, f, world.colorOf, world.counts, world)
+      const nav = makeNav(f, this.solidsWithout(null), f.floor === 1 ? entryCells(plan) : [])
+      this.people = new People(this.K, this.place, nav, this.gateOf(f), this.options)
+      this.inside.add(this.place.group, this.people.group)
       this.people.sync(this.staff, true)
       this.showScreen()
     }
     this.batcher.reset()
     this.applyGlow()
     this.lightRooms()
+  }
+  private gateOf(f: Floor3d): Point {
+    return f.floor === 1 && this.world ? [this.world.plan.gate[0], 13] : [f.foot[0][0] + 2.4, -2.5]
+  }
+  /** 직원이 돌아가야 하는 자리. key = 지금 옮기는 물건은 빼고 */
+  private solidsWithout(key: string | null): Solid[] {
+    if (!this.place) return []
+    const moving = key && this.place.movables.find((m) => m.key === key)?.solids
+    const yard = this.world?.floor === 1 ? [...(this.outdoors?.solids ?? []), ...(this.yard?.solids ?? [])] : []
+    return [...this.place.solids.filter((q) => !moving || !moving.includes(q)), ...yard]
   }
 
   /** 회의가 있는 동안만 회의실 화면을 켠다 */
@@ -400,6 +499,14 @@ export class Office3dScene {
     const dt = Math.min(0.06, gap / 1000)
     this.clock += dt
     this.people?.step(this.clock, dt)
+    if (this.guest) this.K.drive(this.guest, dt, this.K.motionAt('wave', this.clock % GUEST_WAVE) ?? this.K.REST)
+    if (this.rise < 1) {
+      this.fastUntil = ms + 200
+      this.rise = Math.min(1, this.rise + dt / RISE_SECONDS)
+      const k = 1 - (1 - this.rise) ** 3
+      this.facades.scale.y = Math.max(0.02, k)
+      if (this.walls) this.walls.group.scale.y = Math.max(0.02, k)
+    }
     if (!this.options.isCalm)
       for (const c of this.outdoors?.cars ?? []) {
         c.position.x += c.userData.dir * 4 * dt
@@ -440,6 +547,278 @@ export class Office3dScene {
     return [((this.v.x + 1) / 2) * this.size.w, ((1 - this.v.y) / 2) * this.size.h]
   }
 
+  // ── 꾸미기 ──
+
+  setTool(tool: Tool3d | null) {
+    const was = this.tool
+    this.tool = tool
+    this.hoverKey = ''
+    this.roomFrom = null
+    const key = tool?.kind === 'place' ? tool.ref.join() : ''
+    if (key !== this.ghostKey) {
+      if (this.ghost) this.drop(this.ghost)
+      this.ghost = null
+      this.ghostKey = key
+      if (tool?.kind === 'place') {
+        this.ghost = placeRef(this.K, tool.ref, { x: 0, z: 0, rot: 0 })
+        this.ghost.visible = false
+        this.scene.add(this.ghost)
+      }
+    }
+    if ((was?.kind === 'place' ? was.moving : null) !== (tool?.kind === 'place' ? tool.moving : null)) this.open = null
+    this.refreshTool()
+  }
+  setSelected(key: string | null) {
+    this.selected = key
+    this.refreshTool()
+  }
+  /** 돌린 방향·새로 지은 방이 바로 보이게 마지막 자리에서 다시 그린다 */
+  private refreshTool() {
+    const moving = this.tool?.kind === 'place' ? this.tool.moving : null
+    for (const m of this.movables()) m.o.visible = m.key !== moving
+    if (this.tool?.kind === 'place' && this.ghost?.visible) return this.showGhost([this.ghost.position.x, this.ghost.position.z])
+    if (this.tool?.kind !== 'pick') {
+      this.mark.visible = false
+      return
+    }
+    const r = this.selected?.startsWith('room:') ? this.floorNow()?.rooms.find((q) => `room:${q.id}` === this.selected)?.r : this.movables().find((m) => m.key === this.selected)?.r
+    this.showMark(r ?? null, true)
+  }
+  /** 고른 물건·방의 이름표 자리 */
+  selectedPoint(): Point | null {
+    if (!this.selected) return null
+    const m = this.movables().find((q) => q.key === this.selected)
+    if (m) return this.project(m.o.position.x, m.box.max.y + 0.15, m.o.position.z)
+    const r = this.floorNow()?.rooms.find((q) => `room:${q.id}` === this.selected)
+    return r ? this.project((r.r[0] + r.r[2]) / 2, 0.8, (r.r[1] + r.r[3]) / 2) : null
+  }
+  /** 고른 물건을 제자리에서 90도 돌린다. 못 돌리면 까닭을 알린다 */
+  turnInPlace(key: string) {
+    const m = this.movableOf(key)
+    if (!m) return
+    const rot = ((m.spot.rot + 1) % 4) as Rot4
+    const { x, z } = m.spot
+    const at = { x: snap(x), z: snap(z) }
+    const { no } = this.checkPlace({ kind: 'place', ref: m.ref, rot, isFlat: m.isFlat, isYard: false, moving: key }, at.x, at.z)
+    this.open = null
+    if (no) this.options.onTool({ type: 'hover', no, r: null })
+    else this.options.onTool({ type: 'turn', key, floor: m.floor, ...at, rot })
+  }
+  ghostPoint(): Point | null {
+    return this.mark.visible ? this.project(this.mark.position.x, (this.ghost?.visible ? 1.4 : 0.3) + 0.2, this.mark.position.z) : null
+  }
+  movableOf(key: string): Movable | undefined {
+    return this.movables().find((m) => m.key === key)
+  }
+  private movables(): Movable[] {
+    const f = this.world?.floor
+    return [...(this.place?.movables ?? []), ...(f === null || f === 1 ? (this.yard?.movables ?? []) : [])]
+  }
+  private floorNow(): Floor3d | null {
+    const w = this.world
+    return (w && w.floor !== null && w.plan.floors.find((f) => f.floor === w.floor)) || null
+  }
+  private showMark(r: Rect | null, isOk: boolean) {
+    this.mark.visible = r !== null
+    if (!r) return
+    this.mark.position.set((r[0] + r[2]) / 2, 0.05, (r[1] + r[3]) / 2)
+    this.mark.scale.set(r[2] - r[0], r[3] - r[1], 1)
+    this.mark.material.color.set(isOk ? MARK.ok : MARK.bad)
+  }
+  private aim(clientX: number, clientY: number) {
+    const box = this.canvas.getBoundingClientRect()
+    this.ray.setFromCamera(new T.Vector2(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2), this.camera)
+  }
+  /** 화면의 점 → 바닥의 점 */
+  private groundAt(clientX: number, clientY: number): Point {
+    this.aim(clientX, clientY)
+    const { origin: o, direction: d } = this.ray.ray
+    const k = -o.y / d.y
+    return [o.x + d.x * k, o.z + d.z * k]
+  }
+  private movableAt(clientX: number, clientY: number): Movable | null {
+    this.aim(clientX, clientY)
+    let best: { m: Movable; d: number } | null = null
+    for (const m of this.movables()) {
+      const at = this.ray.ray.intersectBox(m.box, this.v)
+      // 깔개는 위에 놓인 물건에 양보한다
+      const d = at ? at.distanceTo(this.ray.ray.origin) + (m.isFlat ? 50 : 0) : Infinity
+      if (at && (!best || d < best.d)) best = { m, d }
+    }
+    return best?.m ?? null
+  }
+
+  /** 그 자리에 놓을 수 있는지: 벽·문·겹침 → 직원이 다닐 길 */
+  private checkPlace(tool: Tool3d & { kind: 'place' }, x: number, z: number): { floor: number; r: Rect; no: No3d | null } {
+    const { plan } = this.world!
+    const f = this.floorNow()
+    const isIn = f !== null && insideFoot(f.foot, x, z)
+    const floor = isIn ? f.floor : f && f.floor > 1 ? f.floor : 0
+    const r = rectOf(x, z, tool.rot, footOf(this.K, tool.ref).size)
+    if (tool.isYard && floor > 0) return { floor, r, no: 'yard' }
+    // 처음부터 있던 실내 가구는 그 층 안에서만 옮긴다
+    if (tool.isIndoor && !isIn) return { floor, r, no: 'inside' }
+    const blocks = [...this.movables().filter((m) => m.key !== tool.moving), ...(this.place?.blocks ?? [])]
+    const no = checkSpot(plan, floor, r, tool.isFlat, blocks)
+    if (no || tool.isFlat || !f || !isIn) return { floor, r, no }
+    // 지금 갈 수 있는 자리는 놓은 뒤에도 갈 수 있어야 한다
+    const entry = f.floor === 1 ? entryCells(plan) : []
+    const solids = this.solidsWithout(tool.moving)
+    const gate = this.gateOf(f)
+    if (!this.open || this.open.skip !== tool.moving) {
+      const can = makeNav(f, solids, entry).reach(gate)
+      const all = [...(this.place?.seats.values() ?? [])].flatMap((q) => [...q.desks, ...q.others.filter((s) => s.kind !== 'stand')]).map((q) => q.exit)
+      const doors = f.rooms.flatMap((q): Point[] => (q.door ? [q.door.side === 'h' ? [q.door.from + q.door.width / 2, q.door.at + 0.3] : [q.door.at + 0.3, q.door.from + q.door.width / 2]] : []))
+      this.open = { seats: [...all, ...doors].filter(can), skip: tool.moving }
+    }
+    const can = makeNav(f, [...solids, ...solidsOf(r)], entry).reach(gate)
+    return { floor, r, no: this.open.seats.every(can) ? null : 'path' }
+  }
+  private showGhost([gx, gz]: Point) {
+    const { tool } = this
+    if (tool?.kind !== 'place' || !this.ghost) return null
+    const [x, z] = [snap(gx), snap(gz)]
+    const got = this.checkPlace(tool, x, z)
+    this.ghost.visible = true
+    this.ghost.position.set(x, 0, z)
+    this.ghost.rotation.y = (tool.rot * Math.PI) / 2
+    this.showMark(got.r, !got.no)
+    this.tellHover(got.no, null)
+    return { ...got, x, z }
+  }
+  private tellHover(no: No3d | null, r: Rect | null) {
+    const key = JSON.stringify([no, r])
+    if (key === this.hoverKey) return
+    this.hoverKey = key
+    this.options.onTool({ type: 'hover', no, r })
+  }
+  private roomRect(to: Point): Rect {
+    const [a, b] = this.roomFrom ?? to
+    return [Math.floor(Math.min(a, to[0])), Math.floor(Math.min(b, to[1])), Math.floor(Math.max(a, to[0])) + 1, Math.floor(Math.max(b, to[1])) + 1]
+  }
+  private showRoom(to: Point) {
+    const f = this.floorNow()
+    if (!f || !this.world) return null
+    const r = this.roomRect(to)
+    const got = checkRoom(this.world.plan, f.floor, r)
+    const no = 'no' in got ? got.no : null
+    this.showMark(r, !no)
+    this.tellHover(this.roomFrom ? no : null, this.roomFrom ? r : null)
+    return { floor: f.floor, r, no }
+  }
+  private hoverTool(e: PointerEvent) {
+    const at = this.groundAt(e.clientX, e.clientY)
+    if (this.tool?.kind === 'place') this.showGhost(at)
+    else if (this.tool?.kind === 'room') this.showRoom(at)
+    else if (this.tool?.kind === 'finish') this.showMark(this.zoneRect(at), true)
+    this.canvas.style.cursor = this.tool?.kind === 'pick' ? (this.movableAt(e.clientX, e.clientY) ? 'pointer' : 'grab') : 'crosshair'
+  }
+  private zoneRect([x, z]: Point): Rect | null {
+    const f = this.floorNow()
+    return f ? (roomAt(f, x, z)?.r ?? f.foot.find((q) => insideFoot([q], x, z)) ?? null) : null
+  }
+  private clickTool(e: PointerEvent) {
+    const { tool } = this
+    const at = this.groundAt(e.clientX, e.clientY)
+    const f = this.floorNow()
+    if (tool?.kind === 'place') {
+      const got = this.showGhost(at)
+      if (got && !got.no) this.options.onTool({ type: 'place', floor: got.floor, x: got.x, z: got.z, rot: tool.rot })
+    } else if (tool?.kind === 'finish') {
+      const id = f && zoneAt(f, ...at)
+      if (id) this.options.onTool({ type: 'zone', id })
+    } else if (tool?.kind === 'pick') {
+      const room = f && roomAt(f, ...at)
+      this.options.onTool({ type: 'select', key: this.movableAt(e.clientX, e.clientY)?.key ?? (room ? `room:${room.id}` : null) })
+    }
+  }
+  private handleLeave = () => {
+    if (this.pointers.size || !this.tool || this.tool.kind === 'pick') return
+    this.mark.visible = false
+    if (this.ghost) this.ghost.visible = false
+    this.tellHover(null, null)
+  }
+
+  // ── 손님 ──
+
+  private hasGuest = false
+  setGuest(has: boolean) {
+    this.hasGuest = has
+    this.showGuest()
+  }
+  /** 선물을 든 손님은 정문 앞에 선다 (1층이나 밖에서만) */
+  private showGuest() {
+    const w = this.world
+    const isShown = this.hasGuest && !!w && (w.floor === null || w.floor === 1)
+    if (!isShown && this.guest) {
+      this.drop(this.guest)
+      this.guest = null
+    }
+    if (!isShown || !w) return
+    if (!this.guest) {
+      this.guest = this.K.person({ style: 'bob', hair: '#6b5344', skin: '#f3cfb3', fit: 'cardigan', bot: 'wide', shoes: 'loafer', top: '#f2c1b0', big: 1, mood: 'grin' })
+      this.guest.scale.setScalar(GUEST_SCALE)
+      this.guest.userData.live = 1
+      this.scene.add(this.guest)
+    }
+    this.guest.position.set(w.plan.gate[0] + 2.1, 0, w.plan.gate[1] + 1.2)
+  }
+  guestPoint(): Point | null {
+    return this.guest ? this.project(this.guest.position.x, 1.35, this.guest.position.z) : null
+  }
+
+  // ── 물건 그림 ──
+
+  /** 서랍에 보일 물건 그림 (투명 바탕) */
+  thumb(ref: ModelRef): string {
+    const size = THUMB_PX
+    const scene = new T.Scene()
+    const o = placeRef(this.K, ref, { x: 0, z: 0, rot: 0 })
+    scene.add(new T.HemisphereLight('#ffffff', '#dfe5f0', 2.1), o)
+    const sun = new T.DirectionalLight('#ffffff', 1.6)
+    sun.position.set(3, 6, 5)
+    scene.add(sun)
+    const b = new T.Box3().setFromObject(o)
+    const c = b.getCenter(new T.Vector3())
+    const q = b.getSize(new T.Vector3()).length() / 2
+    const cam = new T.OrthographicCamera(-q, q, q, -q, 0.1, 60)
+    cam.position.set(c.x + 12, c.y + 11, c.z + 16)
+    cam.lookAt(c)
+    const target = new T.WebGLRenderTarget(size, size, { samples: 4 })
+    const color = this.renderer.getClearColor(new T.Color())
+    const alpha = this.renderer.getClearAlpha()
+    const isAuto = this.renderer.shadowMap.autoUpdate
+    this.renderer.shadowMap.autoUpdate = false
+    this.renderer.setRenderTarget(target)
+    this.renderer.setClearColor('#ffffff', 0)
+    this.renderer.clear()
+    this.renderer.render(scene, cam)
+    const px = new Uint8Array(size * size * 4)
+    this.renderer.readRenderTargetPixels(target, 0, 0, size, size, px)
+    this.renderer.setRenderTarget(null)
+    this.renderer.setClearColor(color, alpha)
+    this.renderer.shadowMap.autoUpdate = isAuto
+    target.dispose()
+    freeObject(o)
+    sun.dispose()
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const g = canvas.getContext('2d')
+    if (!g) return ''
+    const img = g.createImageData(size, size)
+    // 그림판에 그린 값은 밝기가 곧은(선형) 값이라 화면 값으로 바꾸고, 위아래를 뒤집는다
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const from = ((size - 1 - y) * size + x) * 4
+        const to = (y * size + x) * 4
+        const a = px[from + 3] / 255
+        for (let i = 0; i < 3; i++) img.data[to + i] = a ? toScreen(px[from + i] / 255 / a) : 0
+        img.data[to + 3] = px[from + 3]
+      }
+    g.putImageData(img, 0, 0)
+    return canvas.toDataURL()
+  }
+
   // ── 누르기 ──
 
   private handleLost = (e: Event) => {
@@ -453,6 +832,8 @@ export class Office3dScene {
     this.isDragged = this.pointers.size > 1
     this.pinch = this.spread()
     this.canvas.setPointerCapture(e.pointerId)
+    if (this.tool?.kind === 'room' && !this.isDragged) this.roomFrom = this.groundAt(e.clientX, e.clientY)
+    if (this.isDragged) this.roomFrom = null
   }
   private spread() {
     const [a, b] = [...this.pointers.values()]
@@ -460,8 +841,13 @@ export class Office3dScene {
   }
   private handleMove = (e: PointerEvent) => {
     const p = this.pointers.get(e.pointerId)
+    if (!p && this.tool) return this.hoverTool(e)
     if (!p) {
       this.canvas.style.cursor = this.pickAt(e.clientX, e.clientY) ? 'pointer' : 'grab'
+      return
+    }
+    if (this.roomFrom && this.pointers.size === 1) {
+      this.showRoom(this.groundAt(e.clientX, e.clientY))
       return
     }
     const dx = e.clientX - p.x
@@ -489,7 +875,17 @@ export class Office3dScene {
     }
   }
   private handleUp = (e: PointerEvent) => {
-    if (!this.pointers.delete(e.pointerId) || this.pointers.size || this.isDragged || e.type === 'pointercancel') return
+    if (!this.pointers.delete(e.pointerId)) return
+    if (this.roomFrom && e.type === 'pointerup') {
+      const got = this.showRoom(this.groundAt(e.clientX, e.clientY))
+      this.roomFrom = null
+      this.tellHover(null, null)
+      if (got && !got.no) this.options.onTool({ type: 'room', floor: got.floor, r: got.r })
+      return
+    }
+    this.roomFrom = null
+    if (this.pointers.size || this.isDragged || e.type === 'pointercancel') return
+    if (this.tool) return this.clickTool(e)
     const pick = this.pickAt(e.clientX, e.clientY)
     if (pick) this.options.onPick(pick, e.clientX, e.clientY)
   }
@@ -505,6 +901,8 @@ export class Office3dScene {
     const x = clientX - box.left
     const y = clientY - box.top
     if (!this.world) return null
+    const guest = this.guestPoint()
+    if (guest && Math.hypot(guest[0] - x, guest[1] + 20 - y) < PICK_PX) return { kind: 'guest' }
     if (this.world.floor === null) {
       const foot = this.world.plan.floors[0].foot
       const top = this.world.plan.floors.length * FLOOR_H

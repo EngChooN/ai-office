@@ -1,0 +1,344 @@
+// 3D 사무실 꾸미기 서랍 — 아래쪽에 떠서 가구·바깥·방 짓기·벽과 바닥을 고른다. 고른 것은 사무실에서 자리를 눌러 놓는다
+import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { SquareDashedIcon, StarIcon, Undo2Icon, XIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { Segmented } from '@/components/ui/segmented'
+import { coinText } from '@/features/shop/coin'
+import { SWATCH } from '@/features/shop/items'
+import { cn } from '@/lib/utils'
+import { useOffice } from '@/store'
+import { isInSeason, priceOf, SHOP_ITEMS, shopItem } from '@shared/economy'
+import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, isPlaceable3d, LAND_PRICE, ownedOf, ROOM_MAX, ROOM_MIN, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
+import { t, type TKey } from '@shared/i18n'
+import { canGrowLand, countStars, roomKey, starsOf, WANTS, type No3d } from './build3d'
+import { catOf, modelRefOf, wantOf } from './catalog3d'
+import { buyLand, hasMoved, holdThing, leftOf, nameOf, refundHidden, restoreBase, stowThing, undo, useDecor3d, wreckRoom, type DecorTab } from './decor3d'
+import type { Plan3d, Room3d } from './plan3d'
+import type { Office3dScene } from './scene3d'
+
+type SceneRef = RefObject<Office3dScene | null>
+type Cat = Cat3d | 'mine'
+const TABS: readonly DecorTab[] = ['in', 'out', 'room', 'finish']
+const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', free: 'd3.room.free' }
+/** 방 종류를 보여 주는 모형 */
+const ROOM_MODEL: Partial<Record<BuildKind, string>> = { lounge: 'sofa', cafe: 'coffee', play: 'pingpong', archive: 'shelf' }
+
+export const noText = (no: No3d) => t(`d3.no.${no}`, { n: no === 'small' ? ROOM_MIN : ROOM_MAX })
+
+const CARD = 'glass-field flex h-auto w-28 shrink-0 cursor-pointer flex-col items-stretch gap-1 rounded-(--r-in) p-2 text-left text-xs leading-4 font-normal whitespace-normal text-foreground'
+
+/** 한 번 그린 물건 그림은 앱을 끌 때까지 다시 쓴다 */
+const pictures = new Map<string, string>()
+/** 카드가 보일 때 하나씩 그린다 — 한꺼번에 그리면 화면이 멈춘다 */
+const queue: (() => void)[] = []
+let isDrawing = false
+function drawNext() {
+  const job = queue.shift()
+  isDrawing = !!job
+  if (!job) return
+  job()
+  requestAnimationFrame(drawNext)
+}
+
+function Picture({ model, sceneRef }: { model: string; sceneRef: SceneRef }) {
+  const [src, setSrc] = useState(pictures.get(model))
+  useEffect(() => {
+    const known = pictures.get(model)
+    setSrc(known)
+    if (known) return
+    let isGone = false
+    queue.push(() => {
+      if (isGone || !sceneRef.current) return
+      const url = pictures.get(model) ?? sceneRef.current.thumb(JSON.parse(model))
+      pictures.set(model, url)
+      setSrc(url)
+    })
+    if (!isDrawing) drawNext()
+    return () => {
+      isGone = true
+    }
+  }, [model, sceneRef])
+  return <span className="flex h-16 items-center justify-center">{src && <img src={src} alt="" draggable={false} className="size-16 object-contain" />}</span>
+}
+
+function ItemCard({ itemId, left, isHeld, sceneRef }: { itemId: string; left: number; isHeld: boolean; sceneRef: SceneRef }) {
+  const level = useOffice((s) => s.company.level)
+  const funds = useOffice((s) => s.funds)
+  const item = shopItem(itemId)
+  const extra = extra3d(itemId)
+  const price = extra?.price ?? (item ? priceOf(item) : 0)
+  const minLevel = extra?.minLevel ?? item?.minLevel ?? 1
+  const isLocked = left === 0 && level < minLevel
+  const short = left === 0 ? price - funds : 0
+  const note = left > 0 ? t('d3.left', { n: left }) : isLocked ? t('d3.lock', { level: minLevel }) : coinText(price)
+  return (
+    <Button
+      variant="ghost"
+      aria-pressed={isHeld}
+      disabled={isLocked || short > 0}
+      title={short > 0 && !isLocked ? t('d3.short', { amount: coinText(short) }) : nameOf(itemId)}
+      onClick={() => holdThing(isHeld ? null : { kind: 'item', itemId, rot: 0 })}
+      className={cn(CARD, isHeld && 'ring-primary ring-2', (isLocked || short > 0) && 'opacity-60')}
+    >
+      <Picture model={JSON.stringify(modelRefOf(itemId))} sceneRef={sceneRef} />
+      <span className="truncate font-semibold">{nameOf(itemId)}</span>
+      <span className={cn('truncate tabular-nums', left > 0 ? 'text-primary' : 'text-muted-foreground')}>{note}</span>
+    </Button>
+  )
+}
+
+function Items({ isYard, cat, plan, sceneRef }: { isYard: boolean; cat: Cat; plan: Plan3d; sceneRef: SceneRef }) {
+  const shop = useOffice((s) => s.shop)
+  const doc = useOffice((s) => s.office3d)
+  const hold = useDecor3d((s) => s.hold)
+  const list = useMemo(() => {
+    if (!doc) return []
+    const isSold = (id: string) => {
+      const item = shopItem(id)
+      return item?.category === 'furniture' && isInSeason(item)
+    }
+    const ids = [...EXTRAS_3D.map((e) => e.id), ...new Set([...SHOP_ITEMS.map((i) => i.id), ...Object.keys(shop.owned)])].filter((id) => isPlaceable3d(id) && modelRefOf(id))
+    return ids
+      .filter((id) => (cat === 'mine' ? ownedOf(doc, shop, id) > 0 : (extra3d(id)?.isYard ?? false) === isYard && catOf(id) === cat))
+      .map((id) => ({ id, left: leftOf(doc, shop, plan, id) }))
+      .filter(({ id, left }) => left > 0 || (cat !== 'mine' && (extra3d(id) || isSold(id))))
+      .sort((a, b) => Number(b.left > 0) - Number(a.left > 0))
+  }, [doc, shop, plan, cat, isYard])
+  if (!list.length) return <p className="text-muted-foreground px-1 py-8 text-sm">{t('d3.empty')}</p>
+  return list.map(({ id, left }) => <ItemCard key={id} itemId={id} left={left} isHeld={hold?.kind === 'item' && hold.itemId === id} sceneRef={sceneRef} />)
+}
+
+function Rooms({ basePlan, sceneRef }: { basePlan: Plan3d; sceneRef: SceneRef }) {
+  const hold = useDecor3d((s) => s.hold)
+  const doc = useOffice((s) => s.office3d)
+  const funds = useOffice((s) => s.funds)
+  return (
+    <>
+      {BUILD_KINDS.map((kind) => {
+        const isHeld = hold?.kind === 'room' && hold.room === kind
+        return (
+          <Button key={kind} variant="ghost" aria-pressed={isHeld} onClick={() => holdThing(isHeld ? null : { kind: 'room', room: kind })} className={cn(CARD, 'w-36', isHeld && 'ring-primary ring-2')}>
+            {ROOM_MODEL[kind] ? (
+              <Picture model={JSON.stringify([ROOM_MODEL[kind]])} sceneRef={sceneRef} />
+            ) : (
+              <span className="flex h-16 items-center justify-center">
+                <SquareDashedIcon aria-hidden className="text-muted-foreground size-9 stroke-1" />
+              </span>
+            )}
+            <span className="truncate font-semibold">{t(ROOM_LABEL[kind])}</span>
+            <span className="text-muted-foreground tabular-nums">{t('d3.room.per', { amount: coinText(ROOM_PRICE[kind]) })}</span>
+          </Button>
+        )
+      })}
+      <div className="glass-field flex w-60 shrink-0 flex-col justify-between gap-2 rounded-(--r-in) p-3 text-xs leading-4">
+        <div>
+          <p className="font-semibold">{t('d3.land.title')}</p>
+          <p className="text-muted-foreground mt-1">{t(doc?.land ? 'd3.land.done' : canGrowLand(basePlan) ? 'd3.land.desc' : 'd3.land.max')}</p>
+        </div>
+        {!doc?.land && canGrowLand(basePlan) && (
+          <Button variant="secondary" size="sm" disabled={funds < LAND_PRICE} title={funds < LAND_PRICE ? t('d3.short', { amount: coinText(LAND_PRICE - funds) }) : undefined} onClick={buyLand}>
+            {t('d3.land.buy', { amount: coinText(LAND_PRICE) })}
+          </Button>
+        )}
+      </div>
+    </>
+  )
+}
+
+function Finishes({ slot }: { slot: keyof Finish3d }) {
+  const owned = useOffice((s) => s.shop.owned)
+  const level = useOffice((s) => s.company.level)
+  const funds = useOffice((s) => s.funds)
+  const hold = useDecor3d((s) => s.hold)
+  const list = SHOP_ITEMS.filter((i) => i.category === (slot === 'wall' ? 'wallpaper' : 'floor') && (owned[i.id] || isInSeason(i)))
+  const isHeld = (itemId: string | null) => hold?.kind === 'finish' && hold.slot === slot && hold.itemId === itemId
+  const card = (itemId: string | null, name: string, note: string, why?: string) => (
+    <Button key={itemId ?? 'base'} variant="ghost" aria-pressed={isHeld(itemId)} disabled={!!why} title={why ?? name} onClick={() => holdThing(isHeld(itemId) ? null : { kind: 'finish', slot, itemId })} className={cn(CARD, isHeld(itemId) && 'ring-primary ring-2', why && 'opacity-60')}>
+      <span className="block h-16 rounded-(--r-in) bg-(--surface-2)" style={itemId ? { background: SWATCH[itemId] } : undefined} />
+      <span className="truncate font-semibold">{name}</span>
+      <span className="text-muted-foreground truncate tabular-nums">{note}</span>
+    </Button>
+  )
+  return [
+    card(null, t('d3.finish.base'), t('d3.basic')),
+    ...list.map((i) => {
+      if (owned[i.id]) return card(i.id, nameOf(i.id), t('d3.owned'))
+      const short = priceOf(i) - funds
+      if (level < i.minLevel) return card(i.id, nameOf(i.id), t('d3.lock', { level: i.minLevel }), t('d3.lock', { level: i.minLevel }))
+      return card(i.id, nameOf(i.id), coinText(priceOf(i)), short > 0 ? t('d3.short', { amount: coinText(short) }) : undefined)
+    }),
+  ]
+}
+
+function hintOf(tab: DecorTab, floor: number | null): TKey {
+  if (tab === 'room') return floor === null ? 'd3.hint.outside' : 'd3.hint.room'
+  if (tab === 'finish') return floor === null ? 'd3.hint.outside' : 'd3.hint.finish'
+  if (tab === 'out' && floor !== null && floor > 1) return 'd3.hint.upper'
+  return 'd3.hint.pick'
+}
+
+export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, onClose }: { plan: Plan3d; basePlan: Plan3d; floor: number | null; hiddenCount: number; sceneRef: SceneRef; onClose: () => void }) {
+  const { tab, hold, no, rect, history } = useDecor3d()
+  const doc = useOffice((s) => s.office3d)
+  const [cats, setCats] = useState<{ in: Cat; out: Cat }>({ in: 'rest', out: 'tree' })
+  const [slot, setSlot] = useState<keyof Finish3d>('wall')
+  const isItems = tab === 'in' || tab === 'out'
+  const size = rect && hold?.kind === 'room' ? t('d3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: coinText(roomCost({ kind: hold.room, r: [...rect] })) }) : null
+  const hint = no ? noText(no) : (size ?? t(hold && 'rot' in hold ? 'd3.hint.item' : hintOf(tab, floor)))
+  return (
+    <section data-hud aria-label={t('d3.decor.title')} className="glass-panel panel-glass absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-[1080px] flex-col gap-2 rounded-(--r-card) p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          size="sm"
+          aria-label={t('d3.decor.tabs')}
+          value={tab}
+          onValueChange={(v) => {
+            holdThing(null)
+            useDecor3d.setState({ tab: v })
+          }}
+          options={TABS.map((value) => ({ value, label: t(`d3.tab.${value}`) }))}
+        />
+        <p role="status" className={cn('min-w-0 flex-1 truncate text-xs', no ? 'text-(--err) font-semibold' : 'text-muted-foreground')}>
+          {hint}
+        </p>
+        {hold && (
+          <Button variant="secondary" size="sm" onClick={() => holdThing(null)}>
+            {t('d3.act.stop')}
+          </Button>
+        )}
+        {tab === 'out' && doc && hasMoved(doc, 'yard') && (
+          <Button variant="secondary" size="sm" onClick={() => restoreBase('yard')}>
+            {t('d3.finish.base')}
+          </Button>
+        )}
+        <Button variant="secondary" size="sm" disabled={!history.length} onClick={undo}>
+          <Undo2Icon /> {t('d3.decor.undo')}
+        </Button>
+        <Button size="sm" onClick={onClose}>
+          {t('d3.decor.done')}
+        </Button>
+      </div>
+      {hiddenCount > 0 && (
+        <p className="flex items-center gap-2 text-xs">
+          {t('d3.hidden', { n: hiddenCount })}
+          <Button variant="ghost" size="sm" onClick={() => refundHidden(basePlan)}>
+            {t('d3.hidden.back')}
+          </Button>
+        </p>
+      )}
+      {isItems && (
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {(['mine', ...(tab === 'in' ? INDOOR_CATS : YARD_CATS)] as Cat[]).map((c) => (
+            <Chip key={c} className="min-h-8 px-3 text-xs" selected={cats[tab] === c} onClick={() => setCats((v) => ({ ...v, [tab]: c }))}>
+              {t(`d3.cat.${c}`)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {tab === 'finish' && (
+        <div className="flex gap-1.5">
+          {(['wall', 'floor'] as const).map((s) => (
+            <Chip
+              key={s}
+              className="min-h-8 px-3 text-xs"
+              selected={slot === s}
+              onClick={() => {
+                holdThing(null)
+                setSlot(s)
+              }}
+            >
+              {t(`d3.${s}`)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <div className="flex min-h-[124px] gap-2 overflow-x-auto p-0.5 pb-1">
+        {isItems && <Items key={tab + cats[tab]} isYard={tab === 'out'} cat={cats[tab]} plan={plan} sceneRef={sceneRef} />}
+        {tab === 'room' && <Rooms basePlan={basePlan} sceneRef={sceneRef} />}
+        {tab === 'finish' && <Finishes slot={slot} />}
+      </div>
+    </section>
+  )
+}
+
+/** 고른 물건·방 위에 뜨는 작은 메뉴. 자리는 placeTags가 맞춘다 */
+export function PickedMenu({ plan, floor, nameOfRoom, sceneRef }: { plan: Plan3d; floor: number | null; nameOfRoom: (r: Room3d) => string; sceneRef: SceneRef }) {
+  const selected = useDecor3d((s) => s.selected)
+  const doc = useOffice((s) => s.office3d)
+  if (!selected || !doc) return null
+  const room = selected.startsWith('room:') && floor !== null ? plan.floors[floor - 1]?.rooms.find((r) => `room:${r.id}` === selected) : undefined
+  return (
+    <div data-tag="picked:" data-rank={-1} className="glass-panel panel-glass pointer-events-auto absolute top-0 left-0 flex items-center gap-1 rounded-(--r-in) p-1.5 text-xs">
+      {room && floor !== null ? <RoomMenu room={room} floor={floor} plan={plan} name={nameOfRoom(room)} /> : <ThingMenu id={selected} sceneRef={sceneRef} />}
+      <Button variant="ghost" size="icon" className="size-8" aria-label={t('d3.close')} title={t('d3.close')} onClick={() => useDecor3d.setState({ selected: null })}>
+        <XIcon />
+      </Button>
+    </div>
+  )
+}
+
+function ThingMenu({ id, sceneRef }: { id: string; sceneRef: SceneRef }) {
+  const doc = useOffice((s) => s.office3d)
+  const item = doc?.items.find((i) => i.uid === id)
+  const lift = (turn: 0 | 1) => {
+    const m = sceneRef.current?.movableOf(id)
+    if (m) holdThing({ kind: 'move', key: id, itemId: m.itemId, ref: m.ref, isFlat: m.isFlat, rot: ((m.spot.rot + turn) % 4) as 0 | 1 | 2 | 3 })
+  }
+  return (
+    <>
+      {item && <b className="max-w-40 truncate px-2">{nameOf(item.itemId)}</b>}
+      <Button variant="secondary" size="sm" onClick={() => lift(0)}>
+        {t('d3.act.move')}
+      </Button>
+      <Button variant="secondary" size="sm" onClick={() => sceneRef.current?.turnInPlace(id)}>
+        {t('d3.act.turn')}
+      </Button>
+      <Button variant="secondary" size="sm" onClick={() => stowThing(id)}>
+        {t('d3.act.stow')}
+      </Button>
+    </>
+  )
+}
+
+function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; plan: Plan3d; name: string }) {
+  const doc = useOffice((s) => s.office3d)
+  if (!doc) return null
+  const stars = starsOf(floor, room, doc, wantOf)
+  const built = doc.rooms.find((r) => r.id === room.id)
+  return (
+    <div className="flex max-w-72 flex-col gap-1.5 p-1">
+      <p className="flex items-center gap-2 font-semibold">
+        <span className="truncate">{name}</span> <Stars n={countStars(stars)} />
+      </p>
+      <ul className="text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5">
+        {WANTS.map((w) => (
+          <li key={w} className={cn(stars[w] && 'text-foreground font-semibold')}>
+            <span aria-hidden>{stars[w] ? '★' : '☆'}</span> {t(`d3.star.${w}`)}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-1 empty:hidden">
+        {hasMoved(doc, roomKey(floor, room)) && (
+          <Button variant="secondary" size="sm" onClick={() => restoreBase(roomKey(floor, room))}>
+            {t('d3.finish.base')}
+          </Button>
+        )}
+        {built && (
+          <Button variant="secondary" size="sm" onClick={() => wreckRoom(room.id, plan)}>
+            {t('d3.act.wreck.back', { amount: coinText(roomCost(built)) })}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function Stars({ n, isRoom = true }: { n: number; isRoom?: boolean }) {
+  return (
+    <span role="img" aria-label={isRoom ? t('d3.star.label', { n, max: WANTS.length }) : t('d3.stars', { n })} className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
+      <StarIcon aria-hidden className="size-3 fill-current text-(--wait)" />
+      {n}
+    </span>
+  )
+}

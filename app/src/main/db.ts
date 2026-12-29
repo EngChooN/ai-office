@@ -56,6 +56,7 @@ import {
 } from '../shared/types'
 import { parseResume } from '../shared/secretaryProgress'
 import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '../shared/economy'
+import { EMPTY_OFFICE_3D, type Office3dDoc } from '../shared/office3d'
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
@@ -1955,8 +1956,8 @@ export function countLedgerKeys(prefix: string, since: number) {
   return get<{ n: number }>('SELECT COUNT(*) n FROM ledger WHERE key LIKE ? AND ts >= ?', `${prefix}%`, since)!.n
 }
 
-export function countLedgerKind(kind: LedgerKind, since: number) {
-  return get<{ n: number }>('SELECT COUNT(*) n FROM ledger WHERE kind = ? AND ts >= ?', kind, since)!.n
+export function countLedgerKind(kind: LedgerKind, since: number, exceptLabel = '') {
+  return get<{ n: number }>('SELECT COUNT(*) n FROM ledger WHERE kind = ? AND ts >= ? AND label <> ?', kind, since, exceptLabel)!.n
 }
 
 export function tokensSince(since: number) {
@@ -1975,6 +1976,15 @@ export function loadShop(): ShopState {
 
 export function saveShop(shop: ShopState) {
   run("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(shop))
+}
+
+export function loadOffice3d(): Office3dDoc {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'office3d'")
+  return row ? { ...EMPTY_OFFICE_3D, ...(JSON.parse(row.value) as Partial<Office3dDoc>) } : EMPTY_OFFICE_3D
+}
+
+export function saveOffice3d(doc: Office3dDoc) {
+  run("INSERT INTO setting (key, value) VALUES ('office3d', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(doc))
 }
 
 /** 칸 배치로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */

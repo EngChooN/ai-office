@@ -9,6 +9,7 @@ import type { DemoReaction } from '../shared/gallery'
 import type { KnowledgeInput } from '../shared/knowledge'
 import type { MemoAssignInput, MemoClaimInput, MemoDeviceRef, MemoSaveInput, MemoSendEditInput } from '../shared/memo'
 import type { Zone } from '../shared/economy'
+import type { Office3dDoc } from '../shared/office3d'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
 import type { RoomMediaKind } from '../shared/roomMedia'
@@ -245,6 +246,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     refreshPlanUsage: () => office.refreshPlanUsage(),
     ledger: () => office.ledger(),
     buyItem: (itemId: string) => office.buyItem(itemId),
+    saveOffice3d: (doc: Office3dDoc) => office.saveOffice3d(doc),
+    office3dGift: () => office.office3dGift(),
     applySurface: (zone: Zone, slot: 'wallpaper' | 'floor', itemId: string | null) => office.applySurface(zone, slot, itemId),
     placeItem: (itemId: string, x?: number, y?: number) => office.placeItem(itemId, x, y),
     moveItem: (uid: string, x: number, y: number) => office.moveItem(uid, x, y),

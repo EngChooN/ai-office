@@ -6,6 +6,7 @@ import type { ScheduleResultItem } from './scheduleResultQueue'
 import type { ApprovalDetail } from './approvalDetail'
 import { EMPTY_COMPANY, sanitizeCompany, type CompanyInfo } from './companyInfo.ts'
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
+import type { Office3dDoc } from './office3d'
 import type { RoomMediaKind } from './roomMedia'
 import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
@@ -1382,6 +1383,8 @@ export interface OfficeSnapshot {
   /** 회사 자금 잔액 (원) */
   funds: number
   shop: ShopState
+  /** 3D 사무실 꾸미기 (옛 main이면 없다) */
+  office3d?: Office3dDoc
   /** 받을 수 있는 미션·업적 보상 수 */
   claimable: number
   /** 자동결재(대표 부재 중) 상태 — 앱 상단·메뉴바·설정이 같은 값을 본다 */
@@ -2028,6 +2031,10 @@ export interface OfficeApi {
   /** 회사 자금 입출금 내역 (최근 순) */
   ledger(): Promise<LedgerRow[]>
   buyItem(itemId: string): Promise<{ ok: boolean; message: string }>
+  /** 3D 사무실 꾸미기를 통째로 저장한다. 방·땅 값은 바뀐 만큼 치르거나 돌려받는다 */
+  saveOffice3d(doc: Office3dDoc): Promise<{ ok: boolean; message: string }>
+  /** 3D 사무실 손님의 하루 한 번 선물 */
+  office3dGift(): Promise<{ ok: boolean; message: string }>
   /** 구역 벽지·바닥 적용 (null = 레벨 기본으로) */
   applySurface(zone: Zone, slot: 'wallpaper' | 'floor', itemId: string | null): Promise<void>
   /** 산 가구를 맵에 꺼내 놓는다 (x·y 생략 시 빈 곳) */

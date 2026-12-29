@@ -639,5 +639,5 @@ if (big) { b.add(box(0.74, 0.31, 0.03, 0.012), '#2b323b', 0, 0.71, 0.6, { rx: 0.
   }
   for (const [k, f] of Object.entries(Fresh)) build[k] = exact(f)
   for (const [k, f] of Object.entries(FreshPlant)) plant[k] = exact(f)
-  return { WEAR, BOT0, SHOE0, HAT0, board, textBoard, ART, skins, SKIN, facadeWall, parapet, seeded, mat, glass, glow, Bits, plant, person, sit, drive, shift, walkAt, WALK_LEN, motionAt, PLAY, hand, REST, SEAT, build, mix, hex }
+  return { WEAR, BOT0, SHOE0, HAT0, board, textBoard, ART, skins, SKIN, facadeWall, parapet, seeded, mat, glass, glow, Bits, plant, person, sit, drive, shift, walkAt, WALK_LEN, motionAt, PLAY, hand, REST, SEAT, build, mix, hex, Kit, exact, soft, geo: { box, cyl, sph, tor, slab, cap } }
 }

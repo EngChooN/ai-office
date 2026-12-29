@@ -15,7 +15,7 @@ export interface ModelWords {
 export type Pose = Record<string, number | undefined>
 /** 도형을 한 덩어리로 모으는 통 */
 export interface BitsLike {
-  add(g: T.BufferGeometry, color: string, x?: number, y?: number, z?: number, o?: { rx?: number; ry?: number; rz?: number; s?: number | number[] }): this
+  add(g: T.BufferGeometry, color: string | T.Color, x?: number, y?: number, z?: number, o?: { rx?: number; ry?: number; rz?: number; s?: number | number[] }): this
   geo(): T.BufferGeometry
   mesh(): T.Mesh
 }
@@ -27,6 +27,19 @@ export interface Models {
   WEAR: Record<'style' | 'fit' | 'bot' | 'shoes' | 'hat' | 'face', [string, string][]>
   ART: Record<string, unknown>
   Bits: new () => BitsLike
+  /** 유리·빛나는 부분까지 나눠 담는 통 (m 보통, g 유리, l 빛) */
+  Kit: new () => { m: BitsLike; g: BitsLike; l: BitsLike; group(): T.Group }
+  /** 색을 바꾸지 않고 적은 그대로 칠한다 */
+  exact<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R
+  soft(color: string, t?: number): T.Color
+  geo: {
+    box(w: number, h: number, d: number, r?: number): T.BufferGeometry
+    cyl(top: number, bottom: number, h: number, n?: number): T.BufferGeometry
+    sph(a?: number, b?: number): T.BufferGeometry
+    tor(r: number, tube: number, arc?: number): T.BufferGeometry
+    slab(w: number, d: number, h: number, r: number): T.BufferGeometry
+    cap(r: number, l: number): T.BufferGeometry
+  }
   build: Record<string, (...args: any[]) => T.Object3D>
   plant: Record<string, (...args: any[]) => BitsLike>
   facadeWall(skin: string, length: number, height: number, seed: number, o?: { awning?: boolean }): T.Group

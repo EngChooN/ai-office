@@ -258,6 +258,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   refreshPlanUsage: R(),
   ledger: R(),
   buyItem: R('s'),
+  saveOffice3d: R('o'),
+  office3dGift: R(),
   applySurface: R('s s ~s'),
   placeItem: R('s n? n?'),
   moveItem: R('s n n'),
@@ -336,6 +338,8 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
  * 한 단계(맨 위 필드)만 고른다. answerQuestion(질문 → 답 표)은 키가 질문이라 고르지 않는다
  */
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
+  // owned·giftDay는 메인이 가진 값만 쓴다
+  saveOffice3d: { 0: ['v', 'items', 'base', 'rooms', 'surfaces', 'land'] },
   // 원격은 작업 폴더·승인 방식을 정하지 못한다 (restrict가 기본 폴더와 'ask'로 채운다)
   hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true, effort: true }) },
   startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },

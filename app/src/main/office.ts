@@ -227,6 +227,7 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
+import { BUILD_LABEL, checkDoc, docCost, extra3d, extraName, GIFT_COINS, GIFT_LABEL, UNBUILD_LABEL, type Extra3d, type Office3dDoc } from '../shared/office3d'
 import { ASK_USER_TOOL, askToolOf, HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
@@ -444,6 +445,8 @@ export class Office extends EventEmitter<{
   /** 촬영용 데모(CLAUDE_OFFICE_DEMO=1)가 채운 결재 — 세션이 없으니 누르면 카드만 처리한다 */
   private demoApprovalIds = new Set<string>()
   private shop!: ShopState
+  /** 3D 사무실 꾸미기 (docs/design-refresh/office-tycoon-3d) */
+  private office3d!: Office3dDoc
   /** 레벨업 보상을 어디까지 챙겼는지 (매 갱신마다 DB를 두드리지 않게) */
   private rewardedLevel = 0
   /** 기본 지급을 확인한 레벨 (메모리 — 중복은 DB 키 levelgrant:{n}이 막는다) */
@@ -791,6 +794,7 @@ export class Office extends EventEmitter<{
     this.praise = db.loadPraise()
     this.unreadReports = db.loadUnreadReports()
     this.shop = db.loadShop()
+    this.office3d = db.loadOffice3d()
     this.companyLevelMax = db.loadCompanyLevelMax()
     for (const s of db.loadSchedules()) this.schedules.set(s.id, s)
     this.settleScheduleRunsOnStart()
@@ -941,6 +945,7 @@ export class Office extends EventEmitter<{
       funds: this.funds(),
       claimable: this.claimableCount(),
       shop: this.shop,
+      office3d: this.office3d,
       autoApprove: this.autoApproveStatus(),
       secretary: this.secretaryState(),
       staffCommands: Object.fromEntries([...this.commands].map(([id, c]) => [id, c.list.map((cmd) => ({ ...cmd, localizedDescription: this.describeCommand(cmd) }))])),
@@ -5499,7 +5504,50 @@ export class Office extends EventEmitter<{
     this.scheduleEmit()
   }
 
+  // ── 3D 사무실 꾸미기 ──
+
+  private saveOffice3dDoc(next: Office3dDoc) {
+    this.office3d = next
+    db.saveOffice3d(next)
+    this.scheduleEmit()
+  }
+
+  /** 꾸민 결과를 통째로 저장한다. 방·땅 값은 바뀐 만큼만 치르거나 돌려준다 (되돌리기도 같은 길) */
+  saveOffice3d(input: Office3dDoc) {
+    const next = checkDoc(input, this.office3d, this.shop)
+    if (!next) return { ok: false, message: t('d3.save.fail') }
+    const cost = docCost(next) - docCost(this.office3d)
+    const funds = this.funds()
+    if (cost > 0 && funds < cost) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(cost - funds) }) }
+    if (cost) db.addLedger(-cost, cost > 0 ? 'purchase' : 'refund', cost > 0 ? BUILD_LABEL : UNBUILD_LABEL)
+    this.saveOffice3dDoc(next)
+    return { ok: true, message: '' }
+  }
+
+  /** 3D 사무실에 찾아온 손님의 선물 — 하루 한 번 */
+  office3dGift() {
+    const day = todayKey()
+    if (this.office3d.giftDay === day) return { ok: false, message: t('d3.gift.done') }
+    db.addLedger(GIFT_COINS, 'bonus', GIFT_LABEL, `gift3d:${day}`)
+    this.saveOffice3dDoc({ ...this.office3d, giftDay: day })
+    return { ok: true, message: t('d3.gift.got', { reward: coinLabel(GIFT_COINS) }) }
+  }
+
+  /** 3D에서만 파는 물건 사기 */
+  private buyExtra3d(item: Extra3d) {
+    const level = this.company().level
+    if (level < item.minLevel) return { ok: false, message: t('officeMsg.shopMinLevel', { level: item.minLevel }) }
+    const funds = this.funds()
+    if (funds < item.price) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(item.price - funds) }) }
+    const name = extraName(item)
+    db.addLedger(-item.price, 'purchase', `구매: ${name}`)
+    this.saveOffice3dDoc({ ...this.office3d, owned: { ...this.office3d.owned, [item.id]: (this.office3d.owned[item.id] ?? 0) + 1 } })
+    return { ok: true, message: t('officeMsg.shopBought', { name, where: '', bonus: '' }) }
+  }
+
   buyItem(itemId: string) {
+    const extra = extra3d(itemId)
+    if (extra) return this.buyExtra3d(extra)
     const item = shopItem(itemId)
     if (!item) return { ok: false, message: t('officeMsg.shopNoItem') }
     const level = this.company().level
@@ -5598,7 +5646,8 @@ export class Office extends EventEmitter<{
       case 'instructions':
         return db.countLogs('instruction', since)
       case 'purchases':
-        return db.countLedgerKind('purchase', since)
+        // 방 짓기는 허물면 값이 돌아오므로 '사기'로 세지 않는다
+        return db.countLedgerKind('purchase', since, BUILD_LABEL)
       case 'staff':
         return [...this.hired.values()].filter(countsAsStaff).length
       case 'level':

@@ -1,17 +1,22 @@
 // 3D 사무실의 건물과 바깥 — 보는 층의 벽, 아래층 겉벽과 지붕, 땅, 동네. 가구는 furniture.ts, 사람은 people3d.ts
 import * as T from 'three'
 import type { Models } from './models'
+import type { Finish3d, Office3dDoc } from '@shared/office3d'
+import { baseKey, hallId, isShown, overlaps, rectOf, roomKey, zoneAt } from './build3d'
+import type { ModelRef } from './catalog3d'
+import { buildItem, solidsOf, type Movable } from './furniture'
+import { footOf, make } from './make3d'
 import { doorCells, type Solid } from './nav3d'
 import { insideFoot, type Floor3d, type Plan3d, type Rect } from './plan3d'
-import { canvasTexture, makeCanvas, PX, tiledMaterial, type TileName, type Tiles } from './surfaces'
+import { canvasTexture, makeCanvas, PX, tiledMaterial, WALL_BAND, wallPattern, type TileName, type Tiles } from './surfaces'
 
 /** 한 층 높이 */
 export const FLOOR_H = 2.2
 const HP = Math.PI / 2
 /** 그림을 그려 두는 땅: 폭·깊이·가운데 */
-const LAND = { w: 62, d: 36, x: 6, z: -3 }
+const LAND = { w: 66, d: 36, x: 4, z: -3 }
 /** 벽을 찾아 훑는 범위 */
-const SCAN = { x0: -17, x1: 34, z0: -16, z1: 14 }
+const SCAN = { x0: -27, x1: 34, z0: -16, z1: 14 }
 const ROAD_Z = 13.8
 
 type Side = 'N' | 'S' | 'W' | 'E'
@@ -22,6 +27,8 @@ interface Edge {
   z: number
   n: number
   isFlat: boolean
+  /** 벽지: 서쪽(북쪽) 방 | 동쪽(남쪽) 방 */
+  tone: string
 }
 const TURN: Record<Side, number> = { N: 0, S: Math.PI, W: HP, E: -HP }
 const OUTWARD: Record<Side, readonly [number, number]> = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }
@@ -30,7 +37,7 @@ const OUTWARD: Record<Side, readonly [number, number]> = { N: [0, -1], S: [0, 1]
 export const entryCells = (p: Plan3d) => [-1.5, -0.5, 0.5].map((q) => `h${p.gate[0] + q},${p.gate[1]}`)
 
 /** 칸마다 주인을 물어, 주인이 바뀌는 자리를 벽으로 잇는다. skip = 문이라 비우는 칸 */
-function scanWalls(owner: (x: number, z: number) => string | null, skip: ReadonlySet<string>): Edge[] {
+function scanWalls(owner: (x: number, z: number) => string | null, skip: ReadonlySet<string>, toneOf: (x: number, z: number) => string = () => ''): Edge[] {
   const out: Edge[] = []
   for (const isFlat of [true, false]) {
     const [u0, u1, v0, v1] = isFlat ? [SCAN.z0, SCAN.z1, SCAN.x0, SCAN.x1] : [SCAN.x0, SCAN.x1, SCAN.z0, SCAN.z1]
@@ -42,11 +49,12 @@ function scanWalls(owner: (x: number, z: number) => string | null, skip: Readonl
         const b = owner(x, z)
         const isGap = a === b || skip.has(`${isFlat ? 'h' : 'v'}${x},${z}`)
         const side: Edge['side'] | null = isGap ? null : a === null ? (isFlat ? 'N' : 'W') : b === null ? (isFlat ? 'S' : 'E') : 'g'
-        if (run && run.side === side) {
+        const tone = side ? `${isFlat ? toneOf(x, z - 1) : toneOf(x - 1, z)}|${toneOf(x, z)}` : ''
+        if (run && run.side === side && run.tone === tone) {
           run.n++
           continue
         }
-        run = side && { side, x, z, n: 1, isFlat }
+        run = side && { side, x, z, n: 1, isFlat, tone }
         if (run) out.push(run)
       }
     }
@@ -66,7 +74,21 @@ export interface Walls {
   cut(yaw: number): void
 }
 
-export function buildWalls(K: Models, plan: Plan3d, f: Floor3d): Walls {
+export type Surfaces = Readonly<Record<string, Finish3d>>
+
+const WALL_H = 2
+const GLASS_BAND = 0.5
+/** 방 안쪽 벽면에 바르는 벽지 한 장. 그림과 재질은 이 벽만 쓴다 */
+function paper(itemId: string, w: number, h: number): T.Mesh {
+  const m = tiledMaterial(wallPattern(itemId), w, h)
+  m.userData.isOwn = true
+  const o = new T.Mesh(new T.PlaneGeometry(w, h), m)
+  o.position.y = h / 2
+  o.receiveShadow = true
+  return o
+}
+
+export function buildWalls(K: Models, plan: Plan3d, f: Floor3d, surfaces: Surfaces): Walls {
   const group = new T.Group()
   const skip = new Set([...(f.floor === 1 ? entryCells(plan) : []), ...f.rooms.flatMap((r) => doorCells(r.door))])
   const sides = {} as Record<Side, { high: T.Group; low: T.Group }>
@@ -75,15 +97,31 @@ export function buildWalls(K: Models, plan: Plan3d, f: Floor3d): Walls {
     group.add(sides[s].high, sides[s].low)
   }
   const owner = (x: number, z: number) => f.rooms.find((r) => !r.isOpen && insideFoot([r.r], x, z))?.id ?? (insideFoot(f.foot, x, z) ? '-' : null)
-  for (const e of scanWalls(owner, skip)) {
+  const toneOf = (x: number, z: number) => surfaces[zoneAt(f, x, z) ?? '']?.wall ?? ''
+  for (const e of scanWalls(owner, skip, toneOf)) {
+    const [before, after] = e.tone.split('|')
     if (e.side === 'g') {
       group.add(placeOn(K.build.glassWall(e.n), e, e.isFlat ? 0 : HP))
+      // 유리벽에는 아래쪽에만 벽지를 두른다
+      for (const [id, side] of [[before, -1], [after, 1]] as const) {
+        if (!id) continue
+        const o = paper(id, e.n, GLASS_BAND)
+        o.position.z = 0.045
+        group.add(placeOn(new T.Group().add(o), e, (e.isFlat ? 0 : HP) + (side < 0 ? Math.PI : 0)))
+      }
       continue
     }
     // 그림을 거는 자리에는 창문을 내지 않는다
     const art = e.side === 'N' ? f.rooms.filter((r) => r.r[1] === e.z).map((r) => (r.kind === 'meet' ? r.r[0] + 1.9 : (r.r[0] + r.r[2]) / 2) - e.x - e.n / 2) : []
     const seed = Math.abs(e.x * 3 + e.z)
-    sides[e.side].high.add(placeOn(K.build.wall(e.n, seed, 0, K.SKIN[plan.skin].base, art), e, TURN[e.side]))
+    const id = before || after
+    const high = K.build.wall(e.n, seed, 0, K.SKIN[plan.skin].base, art)
+    if (id) {
+      const o = paper(id, e.n, WALL_H)
+      o.position.z = WALL_BAND
+      high.add(o)
+    }
+    sides[e.side].high.add(placeOn(high, e, TURN[e.side]))
     sides[e.side].low.add(placeOn(K.build.wall(e.n, seed, 1, K.SKIN[plan.skin].base, art), e, TURN[e.side]))
   }
   return {
@@ -98,7 +136,7 @@ export function buildWalls(K: Models, plan: Plan3d, f: Floor3d): Walls {
   }
 }
 
-const floorTile: Record<string, TileName> = { meet: 'grey', boss: 'wood', lobby: 'tile', lounge: 'wood', cafe: 'wood', play: 'wood', archive: 'grey', work: 'grey' }
+const floorTile: Record<string, TileName> = { meet: 'grey', boss: 'wood', lobby: 'tile', lounge: 'wood', cafe: 'wood', play: 'wood', archive: 'grey', work: 'grey', free: 'wood' }
 const HALLS: TileName[] = ['wood', 'wood', 'terra', 'tile', 'wood', 'wood']
 
 export class Grounds {
@@ -149,7 +187,7 @@ export class Grounds {
   }
 
   /** 땅과 보는 층의 바닥을 다시 그린다. f가 없으면 건물 밖 */
-  paint(plan: Plan3d, f: Floor3d | null) {
+  paint(plan: Plan3d, f: Floor3d | null, surfaces: Surfaces) {
     const isUpper = f !== null && f.floor > 1
     // 비워 둔 그림판을 다시 편다 (크기를 정하면 깨끗이 지워진다)
     for (const c of isUpper ? [this.land, this.upper] : [this.land]) {
@@ -181,8 +219,12 @@ export class Grounds {
     }
     if (f) {
       const to = f.floor > 1 ? u : g
-      for (const r of f.foot) fill(to, r, HALLS[f.floor] ?? 'wood')
-      for (const r of f.rooms) fill(to, r.r, floorTile[r.kind])
+      const tileOf = (zone: string, base: TileName) => {
+        const id = surfaces[zone]?.floor
+        return id && id in this.tiles ? (id as TileName) : base
+      }
+      for (const r of f.foot) fill(to, r, tileOf(hallId(f.floor), HALLS[f.floor] ?? 'wood'))
+      for (const r of f.rooms) fill(to, r.r, tileOf(roomKey(f.floor, r), floorTile[r.kind]))
     }
     this.landMap.needsUpdate = true
     // 1층·건물 밖에서는 위층 바닥을 그래픽 장치에서도 내린다
@@ -248,7 +290,8 @@ export class Grounds {
   }
 }
 
-const hasParking = (p: Plan3d) => p.level >= 10
+/** 지은 방이 주차장에 걸리면 주차장을 없앤다 */
+const hasParking = (p: Plan3d) => p.level >= 10 && !p.floors[0].foot.some((r) => overlaps(r, PARKING))
 
 type Item = readonly [x: number, z: number, name: string, ry?: number, r?: number, ...args: unknown[]]
 const YARD: Item[] = [
@@ -268,20 +311,12 @@ export interface Outdoors {
   cars: T.Object3D[]
 }
 
-/** 이름으로 가구나 나무를 만든다 */
-export const make = (K: Models, name: string, ...args: unknown[]): T.Object3D => {
-  if (K.build[name]) return K.build[name](...args)
-  if (K.plant[name]) return K.plant[name](...args).mesh()
-  throw new Error(`3D 모형이 없습니다: ${name}`)
-}
-
 /** 회사 땅과 동네. 배치가 바뀔 때만 다시 만든다 */
 export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
   const group = new T.Group()
   const solids: Solid[] = []
   const cars: T.Object3D[] = []
-  const [lx0, lz0, lx1, lz1] = plan.lot
-  const foot = plan.floors[0].foot
+  const [lx0, , lx1] = plan.lot
   const add = (o: T.Object3D, x: number, z: number, ry = 0, s = 1) => {
     o.position.set(x, 0, z)
     o.rotation.y = ry
@@ -292,15 +327,6 @@ export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
   const [gx, gz] = plan.gate
   add(K.build.entrance(plan.level > 1, plan.level), gx, gz)
 
-  const isClear = (x: number, z: number, r: number) =>
-    !foot.some((q) => x > q[0] - r - 0.3 && x < q[2] + r + 0.3 && z > q[1] - r - 0.3 && z < q[3] + r + 0.3) &&
-    !(Math.abs(x - gx) < 1.6 + r && z > gz - 1) &&
-    x > lx0 + r * 0.5 && x < lx1 - r * 0.5 && z > lz0 + r * 0.5 && z < lz1 - r * 0.5
-  for (const [x, z, name, ry = 0, r = 0.5, ...args] of YARD) {
-    if (!isClear(x, z, r) || (hasParking(plan) && insideFoot([PARKING], x, z))) continue
-    add(make(K, name, ...args), x, z, ry)
-    solids.push([x, z, r])
-  }
   if (hasParking(plan))
     [['#e5604d', 0], ['#f4efe6', 1], ['#4fa96b', 3]].forEach(([c, i]) => {
       add(K.build.car(c), -14.1 + Number(i) * 1.98, 2.8, HP)
@@ -331,6 +357,42 @@ export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
     cars.push(o)
   }
   return { group, solids, cars }
+}
+
+export interface Yard {
+  group: T.Group
+  solids: Solid[]
+  movables: Movable[]
+}
+
+/** 마당의 물건: 놓은 것 + 처음부터 있던 것 (치우거나 옮길 수 있다) */
+export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
+  const group = new T.Group()
+  const movables = doc.items.filter((i) => i.floor === 0 && isShown(plan, i)).flatMap((i) => buildItem(K, i) ?? [])
+  const [lx0, lz0, lx1, lz1] = plan.lot
+  const [gx, gz] = plan.gate
+  const isClear = (x: number, z: number, r: number) =>
+    !plan.floors[0].foot.some((q) => x > q[0] - r - 0.3 && x < q[2] + r + 0.3 && z > q[1] - r - 0.3 && z < q[3] + r + 0.3) &&
+    !(Math.abs(x - gx) < 1.6 + r && z > gz - 1) &&
+    x > lx0 + r * 0.5 && x < lx1 - r * 0.5 && z > lz0 + r * 0.5 && z < lz1 - r * 0.5
+  YARD.forEach(([x, z, name, ry = 0, r = 0.5, ...args], i) => {
+    const key = baseKey('yard', String(i))
+    const saved = doc.base[key]
+    if (saved === 'off') return
+    const moved = saved && isShown(plan, { floor: 0, x: saved.x, z: saved.z }) ? saved : null
+    if (!moved && (!isClear(x, z, r) || (hasParking(plan) && insideFoot([PARKING], x, z)))) return
+    const ref = [name, ...args] as unknown as ModelRef
+    const spot = moved ?? { x, z, rot: (((Math.round(ry / HP) % 4) + 4) % 4) as 0 | 1 | 2 | 3 }
+    const rect = rectOf(spot.x, spot.z, spot.rot, footOf(K, ref).size)
+    if (!moved && movables.some((m) => !m.isFlat && overlaps(m.r, rect))) return
+    const o = make(K, ...ref)
+    o.position.set(spot.x, 0, spot.z)
+    o.rotation.y = moved ? moved.rot * HP : ry
+    o.updateMatrixWorld(true)
+    movables.push({ key, ref, floor: 0, spot, r: rect, isFlat: false, o, box: new T.Box3().setFromObject(o), solids: moved ? solidsOf(rect) : [[x, z, r]] })
+  })
+  for (const m of movables) group.add(m.o)
+  return { group, solids: movables.flatMap((m) => m.solids), movables }
 }
 
 function scatterTrees(K: Models, to: T.Group, plan: Plan3d) {

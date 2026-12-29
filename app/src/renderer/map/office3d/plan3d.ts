@@ -14,7 +14,7 @@ export interface Door {
   from: number
   width: number
 }
-export type RoomKind = 'work' | 'meet' | 'lounge' | 'archive' | 'cafe' | 'play' | 'boss' | 'lobby'
+export type RoomKind = 'work' | 'meet' | 'lounge' | 'archive' | 'cafe' | 'play' | 'boss' | 'lobby' | 'free'
 
 export interface Room3d {
   id: string
@@ -29,6 +29,8 @@ export interface Room3d {
   staffIds: string[]
   /** 책상 수 */
   seats: number
+  /** 대표가 지은 방 */
+  isBuilt?: boolean
 }
 
 export interface Floor3d {
@@ -141,7 +143,7 @@ function workRoom(u: Unit, r: Rect, doorZ: number): Room3d {
   return { id: roomIdOf(u), kind: 'work', r, door: doorOn(doorZ, r[0], r[2]), isOpen: false, teamIds: u.teamIds, staffIds: u.staffIds, seats }
 }
 
-const plainRoom = (id: string, kind: RoomKind, r: Rect, door: Door | null): Room3d => ({ id, kind, r, door, isOpen: kind === 'lobby', teamIds: [], staffIds: [], seats: 0 })
+export const plainRoom = (id: string, kind: RoomKind, r: Rect, door: Door | null): Room3d => ({ id, kind, r, door, isOpen: kind === 'lobby', teamIds: [], staffIds: [], seats: 0 })
 
 /** 남는 폭에 두는 방 — 위층일수록, 회사가 클수록 다르게 */
 const fillerKind = (level: number, floor: number): RoomKind => (floor === 1 ? (level >= 15 ? 'cafe' : level >= 12 ? 'archive' : 'lounge') : (['archive', 'lounge', 'cafe'] as const)[(floor + level) % 3])

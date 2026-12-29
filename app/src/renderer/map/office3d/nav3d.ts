@@ -6,8 +6,8 @@ export type Point = readonly [x: number, z: number]
 /** [x, z, 반지름] */
 export type Solid = readonly [x: number, z: number, r: number]
 
-const ORIGIN = [-17, -15] as const
-const W = 100
+const ORIGIN = [-27, -15] as const
+const W = 122
 const H = 61
 const CELL = 0.5
 /** 출발·도착 바로 옆 가구는 막지 않는다 (제 의자에서 일어나야 하므로) */
@@ -24,6 +24,8 @@ export const doorCells = (d: Door | null): string[] => (d ? Array.from({ length:
 export interface Nav {
   isStopped(p: Point): boolean
   route(from: Point, to: Point): Point[] | null
+  /** from에서 걸어서 닿을 수 있는지 묻는 함수. 가구에 막힌 점은 바로 옆 칸으로 본다 */
+  reach(from: Point): (p: Point) => boolean
 }
 
 /** entry = 정문 벽 칸 (1층만). 위층에서는 건물 밖으로 나갈 수 없다 */
@@ -107,5 +109,31 @@ export function makeNav(f: Floor3d, solids: readonly Solid[], entry: readonly st
     }
     return out
   }
-  return { isStopped, route }
+  const reach = (from: Point) => {
+    const seen = new Uint8Array(W * H)
+    const s = cellAt(from)
+    if (isOut(...s)) return () => false
+    const queue = [s[1] * W + s[0]]
+    seen[queue[0]] = 1
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q] % W
+      const j = Math.floor(queue[q] / W)
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = (j + dj) * W + i + di
+        if (isOut(i + di, j + dj) || seen[n] || stop[n] || !canPass(...middle(i, j), ...middle(i + di, j + dj))) continue
+        seen[n] = 1
+        queue.push(n)
+      }
+    }
+    return (p: Point) => {
+      const [i, j] = cellAt(p)
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          if (isOut(i + di, j + dj) || !seen[(j + dj) * W + i + di]) continue
+          if ((!di && !dj) || canPass(...middle(i + di, j + dj), ...middle(i, j))) return true
+        }
+      return false
+    }
+  }
+  return { isStopped, route, reach }
 }

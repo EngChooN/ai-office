@@ -161,6 +161,8 @@ export const OFFICE_METHODS = [
   'refreshPlanUsage',
   'ledger',
   'buyItem',
+  'saveOffice3d',
+  'office3dGift',
   'applySurface',
   'placeItem',
   'moveItem',
