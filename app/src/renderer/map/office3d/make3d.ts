@@ -1,13 +1,17 @@
 // 이름으로 3D 모형을 만들고, 바닥에서 차지하는 크기를 잰다
 import * as T from 'three'
 import type { ModelRef } from './catalog3d'
+import { fxOf } from './fx3d'
 import type { Models } from './models'
+import { boundsOf } from './motion3d'
 
-/** 이름으로 가구나 나무를 만든다 */
+/** 이름으로 가구나 나무를 만든다. 물줄기·김 같은 효과도 함께 단다 */
 export const make = (K: Models, name: string, ...args: unknown[]): T.Object3D => {
-  if (K.build[name]) return K.build[name](...args)
-  if (K.plant[name]) return K.plant[name](...args).mesh()
-  throw new Error(`3D 모형이 없습니다: ${name}`)
+  const o: T.Object3D | undefined = K.build[name] ? K.build[name](...args) : K.plant[name]?.(...args).mesh()
+  if (!o) throw new Error(`3D 모형이 없습니다: ${name}`)
+  const fx = fxOf(K, name)
+  if (fx) o.add(fx)
+  return o
 }
 
 export interface Foot {
@@ -28,8 +32,7 @@ export function footOf(K: Models, ref: ModelRef): Foot {
   const old = map.get(key)
   if (old) return old
   const o = make(K, ...ref)
-  o.updateMatrixWorld(true)
-  const b = new T.Box3().setFromObject(o)
+  const b = boundsOf(o)
   o.traverse((q) => (q as T.Mesh).isMesh && (q as T.Mesh).geometry.dispose())
   const isPlant = !K.build[ref[0]]
   const fit = (n: number) => Math.max(MIN, isPlant ? Math.min(TREE_MAX, n) : n)

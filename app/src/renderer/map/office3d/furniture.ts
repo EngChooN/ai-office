@@ -7,6 +7,7 @@ import { baseKey, roomKey, checkSpot, isShown, overlaps, rectOf, type Block3d } 
 import { CHAIR_COLORS, DESK_COLORS, isFlatItem, modelRefOf, SITS, type ModelRef } from './catalog3d'
 import { footOf, make } from './make3d'
 import type { Models } from './models'
+import { boundsOf } from './motion3d'
 import type { Point, Solid } from './nav3d'
 import { insideFoot, islandCount, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
 
@@ -100,7 +101,7 @@ export function buildItem(K: Models, i: Placed3d): Movable | null {
   const isFlat = isFlatItem(i.itemId)
   const r = rectOf(i.x, i.z, i.rot, footOf(K, ref).size)
   const o = placeRef(K, ref, i)
-  return { key: i.uid, itemId: i.itemId, ref, floor: i.floor, spot: { x: i.x, z: i.z, rot: i.rot }, r, isFlat, o, box: new T.Box3().setFromObject(o), solids: isFlat ? [] : solidsOf(r) }
+  return { key: i.uid, itemId: i.itemId, ref, floor: i.floor, spot: { x: i.x, z: i.z, rot: i.rot }, r, isFlat, o, box: boundsOf(o), solids: isFlat ? [] : solidsOf(r) }
 }
 /** 모형의 한가운데가 놓은 자리에 오게 둔다 */
 export function placeRef(K: Models, ref: ModelRef, at: Spot3d): T.Group {
@@ -177,7 +178,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     o.updateMatrixWorld(true)
     const own: Solid[] = r ? [[at.x, at.z, r]] : []
     solids.push(...own)
-    movables.push({ key, ref, floor: f.floor, spot, r: rect, isFlat: false, o, box: new T.Box3().setFromObject(o), solids: own })
+    movables.push({ key, ref, floor: f.floor, spot, r: rect, isFlat: false, o, box: boundsOf(o), solids: own })
     return at
   }
   /** 기능이 달려 옮길 수 없는 물건. 지은 방에서는 들어갈 때만 놓는다 */

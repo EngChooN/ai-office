@@ -1,6 +1,7 @@
 // 상점 가구 가운데 시안에 없던 모형 — 예전 도트 그림의 물건을 3D로 새로 그렸다. 앞은 +z, 바닥은 y 0
 import * as T from 'three'
 import type { BitsLike, Models } from './models'
+import type { Move } from './motion3d'
 
 const HP = Math.PI / 2
 const WHITE = '#ffffff'
@@ -28,7 +29,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       draw(k.m, k)
       return k.group()
     })()
-  const ball = (b: BitsLike, c: string, [x, y, z]: At, s: number | number[]) => b.add(sph(16, 12), c, x, y, z, { s })
+  const ball = (b: BitsLike, c: string, [x, y, z]: At, s: number | number[], mv?: Move) => b.add(sph(16, 12), c, x, y, z, { s, mv })
   const legs = (b: BitsLike, w: number, d: number, h: number, c = DARK) => {
     for (const x of [-w, w]) for (const z of [-d, d]) b.add(cyl(0.02, 0.016, h, 8), c, x, h / 2, z)
   }
@@ -48,19 +49,22 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
   return {
     fishbowl: kit((b, k) => {
       b.add(cyl(0.24, 0.2, 0.62, 24), OAK, 0, 0.31, 0).add(cyl(0.2, 0.2, 0.03, 24), '#f0dfb8', 0, 0.7, 0)
-      ball(b, '#f29a55', [0.05, 0.84, 0.03], [0.07, 0.045, 0.03])
+      b.mv = { k: 'ride', rx: 0.09, rz: 0.09, v: -1.1, ph: HP, isTurning: true, at: [0, 0.9, 0.09] }
+      ball(b, '#f29a55', [0, 0.9, 0.09], [0.06, 0.042, 0.028])
+      b.add(cyl(0.004, 0.03, 0.05, 8), '#f29a55', -0.065, 0.9, 0.09, { rz: -HP })
+      b.mv = null
       ball(b, BLUE, [0, 0.8, 0], [0.19, 0.1, 0.19])
       k.g.add(sph(20, 14), WHITE, 0, 0.84, 0, { s: 0.24 })
     }),
     lavaLamp: kit((b, k) => {
       b.add(cyl(0.12, 0.17, 0.26, 20), GREY, 0, 0.13, 0).add(cyl(0.05, 0.09, 0.12, 20), GREY, 0, 1.02, 0)
-      k.l.add(sph(12, 9), '#ff9fb4', 0, 0.44, 0, { s: [0.08, 0.1, 0.08] }).add(sph(12, 9), '#ffb48f', 0.02, 0.66, 0, { s: 0.07 }).add(sph(10, 8), '#ff9fb4', -0.02, 0.84, 0, { s: 0.045 })
+      k.l.add(sph(12, 9), '#ff9fb4', 0, 0.44, 0, { s: [0.08, 0.1, 0.08], mv: { k: 'slide', a: 'y', v: 0.6, amp: 0.08, at: [0, 0.44, 0] } }).add(sph(12, 9), '#ffb48f', 0.02, 0.66, 0, { s: 0.06, mv: { k: 'slide', a: 'y', v: 0.8, amp: 0.18, ph: 2, at: [0.02, 0.66, 0] } }).add(sph(10, 8), '#ff9fb4', -0.02, 0.8, 0, { s: 0.045, mv: { k: 'slide', a: 'y', v: 1, amp: 0.13, ph: 4, at: [-0.02, 0.8, 0] } })
       k.g.add(cyl(0.08, 0.13, 0.72, 20), WHITE, 0, 0.62, 0)
     }),
     popcorn: kit((b, k) => {
       b.add(box(0.7, 0.62, 0.56, 0.05), '#f3a597', 0, 0.42, 0).add(box(0.78, 0.16, 0.64, 0.06), '#f3a597', 0, 1.42, 0)
       for (const x of [-0.24, 0, 0.24]) b.add(box(0.1, 0.6, 0.58, 0.02), WHITE, x, 0.42, 0)
-      for (let i = 0; i < 16; i++) ball(b, i % 3 ? '#fff3cf' : '#ffe6a0', [Math.sin(i * 2.4) * 0.24, 0.8 + (i % 4) * 0.035, Math.cos(i * 1.7) * 0.18], 0.065)
+      for (let i = 0; i < 16; i++) ball(b, i % 3 ? '#fff3cf' : '#ffe6a0', [Math.sin(i * 2.4) * 0.24, 0.8 + (i % 4) * 0.035, Math.cos(i * 1.7) * 0.18], 0.065, i % 2 ? { k: 'hop', v: 5 + (i % 5), h: 0.28, ph: i * 1.9, at: [0, 0, 0] } : undefined)
       k.g.add(box(0.66, 0.6, 0.52, 0.02), WHITE, 0, 1.03, 0)
       legs(b, 0.28, 0.2, 0.14)
     }),
@@ -68,7 +72,9 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(box(0.96, 0.8, 0.44, 0.03), OAK, 0, 0.5, 0)
       legs(b, 0.4, 0.15, 0.12)
       for (let i = 0; i < 16; i++) b.add(box(0.036, 0.3, 0.3, 0.004), [BLUE, PINK, GOLD, GREEN, WHITE][i % 5], -0.4 + (i % 8) * 0.112, i < 8 ? 0.3 : 0.68, 0.1)
-      b.add(box(0.44, 0.07, 0.34, 0.02), WHITE, -0.12, 0.94, 0).add(cyl(0.14, 0.14, 0.015, 26), INK, -0.14, 0.985, 0).add(cyl(0.045, 0.045, 0.02, 16), RED, -0.14, 0.99, 0)
+      b.add(box(0.44, 0.07, 0.34, 0.02), WHITE, -0.12, 0.94, 0)
+      b.mv = { k: 'spin', a: 'y', v: -3.2, at: [-0.14, 0.985, 0] }
+      b.add(cyl(0.14, 0.14, 0.015, 26), INK, -0.14, 0.985, 0).add(cyl(0.045, 0.045, 0.02, 16), RED, -0.14, 0.99, 0).add(box(0.02, 0.004, 0.26, 0.002), DARK, -0.14, 0.9935, 0)
     }),
     iceFridge: kit((b, k) => {
       b.add(box(1, 0.76, 0.62, 0.07), '#cfe6fb', 0, 0.42, 0).add(box(1.02, 0.06, 0.64, 0.02), WHITE, 0, 0.82, 0)
@@ -77,12 +83,13 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     }),
     jukebox: kit((b, k) => {
       b.add(box(0.76, 0.86, 0.5, 0.06), '#f2b8a6', 0, 0.43, 0).add(cyl(0.38, 0.38, 0.5, 30), '#f2b8a6', 0, 0.86, 0, { rx: HP }).add(cyl(0.26, 0.26, 0.02, 30), PALE, 0, 0.88, 0.25, { rx: HP })
-      k.l.add(tor(0.32, 0.035, Math.PI), '#ffe08a', 0, 0.88, 0.25).add(box(0.05, 0.5, 0.03, 0.01), '#a9d8ff', -0.32, 0.6, 0.25).add(box(0.05, 0.5, 0.03, 0.01), '#a9d8ff', 0.32, 0.6, 0.25)
+      k.l.add(tor(0.32, 0.035, Math.PI), '#ffe08a', 0, 0.88, 0.25)
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.l.add(box(0.05, 0.1, 0.03, 0.01), ['#a9d8ff', '#ffb0d0', '#ffe08a', '#b9f0c0'][i], s * 0.32, 0.41 + i * 0.125, 0.25, { mv: { k: 'blink', v: 1.4, on: 0.7, ph: i / 4, at: [0, 0, 0] } })
       for (let i = 0; i < 5; i++) b.add(box(0.44, 0.03, 0.02, 0.005), WHITE, 0, 0.2 + i * 0.09, 0.255)
     }),
     gacha: kit((b, k) => {
       b.add(box(0.54, 0.6, 0.5, 0.06), '#f3a597', 0, 0.36, 0).add(box(0.56, 0.06, 0.52, 0.02), WHITE, 0, 1.22, 0).add(cyl(0.09, 0.09, 0.04, 20), WHITE, 0, 0.44, 0.26, { rx: HP }).add(box(0.2, 0.12, 0.03, 0.02), INK, 0, 0.2, 0.25)
-      for (let i = 0; i < 14; i++) ball(b, [BLUE, PINK, GOLD, GREEN, WHITE][i % 5], [Math.sin(i * 2.4) * 0.16, 0.74 + (i % 5) * 0.07, Math.cos(i * 1.9) * 0.14], 0.07)
+      for (let i = 0; i < 14; i++) ball(b, [BLUE, PINK, GOLD, GREEN, WHITE][i % 5], [Math.sin(i * 2.4) * 0.16, 0.74 + (i % 5) * 0.07, Math.cos(i * 1.9) * 0.14], 0.07, i % 3 ? undefined : { k: 'hop', v: 2.5 + i * 0.2, h: 0.1, ph: i, at: [0, 0, 0] })
       k.g.add(box(0.5, 0.54, 0.46, 0.05), WHITE, 0, 0.93, 0)
     }),
     lowWall: (c: string, w = 1.8) => wall(c, undefined, w, 0.86)(),
@@ -112,6 +119,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     miniFridge: kit((b) => b.add(box(0.56, 0.78, 0.52, 0.08), '#cfe6fb', 0, 0.42, 0).add(box(0.03, 0.24, 0.04, 0.01), WHITE, -0.19, 0.52, 0.27).add(box(0.4, 0.04, 0.4, 0.01), GREY, 0, 0.02, 0)),
     parrot: kit((b) => {
       b.add(cyl(0.2, 0.22, 0.04, 24), OAK2, 0, 0.02, 0).add(cyl(0.022, 0.022, 1, 10), OAK2, 0, 0.5, 0).add(cyl(0.02, 0.02, 0.46, 10), OAK2, 0, 1, 0, { rz: HP })
+      b.mv = { k: 'sway', a: 'z', v: 2.6, amp: 0.16, at: [0, 1.02, 0] }
       ball(b, '#8fcf9b', [0, 1.17, 0], [0.1, 0.16, 0.1])
       ball(b, '#f6d36b', [0, 1.33, 0.03], 0.085)
       ball(b, INK, [0.04, 1.36, 0.1], 0.014)
@@ -120,11 +128,11 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     }),
     dogBed: kit((b) => {
       b.add(tor(0.33, 0.1), '#cfdcf0', 0, 0.1, 0, { rx: HP }).add(cyl(0.32, 0.32, 0.08, 28), WHITE, 0, 0.06, 0)
-      ball(b, '#f1d9b8', [0, 0.2, -0.04], [0.24, 0.13, 0.17])
+      ball(b, '#f1d9b8', [0, 0.2, -0.04], [0.24, 0.13, 0.17], { k: 'pulse', v: 1.8, amp: 0.04, at: [0, 0.1, -0.04] })
       ball(b, '#f1d9b8', [0.2, 0.3, 0.09], 0.12)
       for (const s of [-1, 1]) ball(b, '#d9b58b', [0.2 + s * 0.1, 0.33, 0.06], [0.04, 0.08, 0.05])
       ball(b, INK, [0.22, 0.29, 0.21], 0.02)
-      b.add(cap(0.025, 0.12), '#f1d9b8', -0.26, 0.24, -0.02, { rz: 0.9 })
+      b.add(cap(0.025, 0.12), '#f1d9b8', -0.26, 0.24, -0.02, { rz: 0.9, mv: { k: 'sway', a: 'y', v: 4, amp: 0.4, at: [-0.2, 0.2, -0.02] } })
     }),
     trophyCase: kit((b, k) => {
       b.add(box(1.5, 1.4, 0.42, 0.04), OAK, 0, 0.72, 0).add(box(1.38, 1.26, 0.04, 0.01), WHITE, 0, 0.74, 0.2)
@@ -141,7 +149,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(cyl(0.09, 0.09, 0.02, 5), '#ffe7a3', 0.27, 1.24, 0, { rx: HP })
     }),
     vrBooth: kit((b) => {
-      b.add(cyl(0.44, 0.44, 0.07, 36), WHITE, 0, 0.035, 0).add(cyl(0.36, 0.36, 0.02, 36), PALE, 0, 0.08, 0).add(tor(0.32, 0.03), BLUE, 0, 0.86, 0, { rx: HP })
+      b.add(cyl(0.44, 0.44, 0.07, 36), WHITE, 0, 0.035, 0).add(cyl(0.36, 0.36, 0.02, 36), PALE, 0, 0.08, 0).add(tor(0.32, 0.03), BLUE, 0, 0.86, 0, { rx: HP, mv: { k: 'slide', a: 'y', v: 1.1, amp: 0.22, at: [0, 0.86, 0] } })
       for (let i = 0; i < 3; i++) b.add(cyl(0.022, 0.022, 0.84, 10), GREY, Math.sin(i * 2.09 + Math.PI) * 0.36, 0.44, Math.cos(i * 2.09 + Math.PI) * 0.36)
       b.add(cyl(0.02, 0.02, 1.5, 10), GREY, 0, 0.8, -0.38).add(box(0.24, 0.13, 0.12, 0.05), INK, 0, 1.4, -0.32)
     }),
@@ -155,7 +163,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       for (let i = 0; i < 13; i++) ball(b, bone, [-0.68 + i * 0.095, 0.62 + Math.sin(i * 0.24) * 0.24 + Math.max(0, i - 9) * 0.1, 0], 0.05)
       for (let i = 0; i < 5; i++) b.add(tor(0.13, 0.014, Math.PI * 1.3), bone, -0.12 + i * 0.09, 0.72, 0, { ry: HP, rz: -0.4 })
       for (const s of [-1, 1]) b.add(cap(0.032, 0.32), bone, -0.05, 0.42, s * 0.1, { rz: 0.35 }).add(cap(0.026, 0.24), bone, -0.03, 0.22, s * 0.1, { rz: -0.3 }).add(cap(0.02, 0.12), bone, 0.3, 0.66, s * 0.09, { rz: 0.9 })
-      b.add(box(0.34, 0.16, 0.18, 0.05), bone, 0.62, 1.3, 0).add(box(0.28, 0.05, 0.14, 0.02), bone, 0.63, 1.17, 0, { rz: -0.12 })
+      b.add(box(0.34, 0.16, 0.18, 0.05), bone, 0.62, 1.3, 0).add(box(0.28, 0.05, 0.14, 0.02), bone, 0.63, 1.17, 0, { rz: -0.12, mv: { k: 'sway', a: 'z', v: 1.6, amp: 0.12, mid: -0.1, at: [0.48, 1.2, 0] } })
       for (const s of [-1, 1]) ball(b, INK, [0.55, 1.33, s * 0.09], 0.028)
     }),
     goldVault: kit((b) => {
@@ -165,7 +173,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     airPurifier: kit((b, k) => {
       b.add(cyl(0.19, 0.21, 0.82, 30), WHITE, 0, 0.43, 0).add(cyl(0.14, 0.14, 0.02, 26), GREY, 0, 0.85, 0)
       for (let i = 0; i < 6; i++) b.add(tor(0.205, 0.006), GREY, 0, 0.14 + i * 0.06, 0, { rx: HP })
-      k.l.add(tor(0.1, 0.012), '#bfe6ff', 0, 0.865, 0, { rx: HP })
+      k.l.add(tor(0.1, 0.012), '#bfe6ff', 0, 0.865, 0, { rx: HP, mv: { k: 'pulse', v: 2, amp: 0.15, at: [0, 0.865, 0] } })
     }),
     climbWall: kit((b) => {
       b.add(box(1.9, 2, 0.2, 0.04), OAK, 0, 1, -0.2).add(box(1.9, 0.12, 0.9, 0.05), '#cfe0f7', 0, 0.06, 0.2)
@@ -180,13 +188,17 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       }
     }),
     droneDock: kit((b) => {
-      b.add(cyl(0.36, 0.38, 0.08, 34), WHITE, 0, 0.7, 0).add(cyl(0.06, 0.12, 0.68, 20), GREY, 0, 0.34, 0).add(cyl(0.24, 0.24, 0.03, 26), GREY, 0, 0.015, 0).add(tor(0.26, 0.012), BLUE, 0, 0.745, 0, { rx: HP }).add(box(0.26, 0.08, 0.18, 0.035), INK, 0, 0.92, 0)
+      b.add(cyl(0.36, 0.38, 0.08, 34), WHITE, 0, 0.7, 0).add(cyl(0.06, 0.12, 0.68, 20), GREY, 0, 0.34, 0).add(cyl(0.24, 0.24, 0.03, 26), GREY, 0, 0.015, 0).add(tor(0.26, 0.012), BLUE, 0, 0.745, 0, { rx: HP })
+      b.mv = { k: 'slide', a: 'y', v: 2.2, amp: 0.05, at: [0, 0.92, 0] }
+      b.add(box(0.26, 0.08, 0.18, 0.035), INK, 0, 0.92, 0)
       for (const x of [-1, 1]) for (const z of [-1, 1]) b.add(box(0.03, 0.02, 0.24, 0.008), DARK, x * 0.16, 0.94, z * 0.13, { ry: x * z * 0.8 }).add(cyl(0.11, 0.11, 0.012, 20), PALE, x * 0.24, 0.98, z * 0.21)
     }),
     cottonCandy: kit((b) => {
       b.add(box(0.7, 0.62, 0.52, 0.06), PINK, 0, 0.42, 0).add(cyl(0.3, 0.24, 0.16, 30), WHITE, 0, 0.8, 0)
       legs(b, 0.27, 0.18, 0.14)
+      b.mv = { k: 'spin', a: 'y', v: 2.4, at: [0, 1.1, 0] }
       for (const [x, y, z, s] of [[0, 1.12, 0, 0.2], [0.13, 1.02, 0.05, 0.14], [-0.13, 1.03, 0, 0.14], [0, 1.27, 0, 0.13]]) ball(b, '#ffdbe6', [x, y, z], s)
+      b.mv = null
       b.add(cyl(0.012, 0.012, 0.3, 6), WHITE, 0, 0.88, 0)
     }),
     sushiBelt: kit((b) => {
@@ -194,23 +206,28 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2
         const [x, z] = [Math.cos(a) * 1.1, Math.sin(a) * 0.31]
+        b.mv = { k: 'ride', rx: 1.1, rz: 0.31, v: 0.3, ph: a, at: [x, 0.73, z] }
         b.add(cyl(0.1, 0.07, 0.025, 18), [BLUE, WHITE, PINK, GOLD][i % 4], x, 0.73, z).add(box(0.09, 0.04, 0.05, 0.015), WHITE, x, 0.76, z).add(box(0.1, 0.02, 0.055, 0.008), ['#ffb7a2', '#ffd98f', '#f7a7a0'][i % 3], x, 0.79, z)
       }
     }),
     spotlight: kit((b, k) => {
-      b.add(cyl(0.022, 0.022, 1.4, 10), DARK, 0, 0.75, 0).add(cyl(0.13, 0.16, 0.3, 24), INK, 0, 1.5, 0.05, { rx: 1.1 })
-      k.l.add(cyl(0.15, 0.15, 0.02, 24), '#fff3cf', 0, 1.43, 0.19, { rx: 1.1 })
+      b.add(cyl(0.022, 0.022, 1.4, 10), DARK, 0, 0.75, 0)
+      const mv: Move = { k: 'sway', a: 'y', v: 0.7, amp: 0.55, at: [0, 1.45, 0] }
+      b.add(cyl(0.13, 0.16, 0.3, 24), INK, 0, 1.5, 0.05, { rx: 1.1, mv })
+      k.l.add(cyl(0.15, 0.15, 0.02, 24), '#fff3cf', 0, 1.43, 0.19, { rx: 1.1, mv })
       for (let i = 0; i < 3; i++) b.add(cyl(0.015, 0.015, 0.5, 8), DARK, Math.sin(i * 2.09) * 0.16, 0.17, Math.cos(i * 2.09) * 0.16, { rx: Math.cos(i * 2.09) * 0.75, rz: -Math.sin(i * 2.09) * 0.75 })
     }),
     holoGlobe: kit((b, k) => {
       b.add(cyl(0.3, 0.36, 0.3, 32), WHITE, 0, 0.15, 0)
-      k.l.add(cyl(0.22, 0.22, 0.02, 30), '#a9dcff', 0, 0.31, 0).add(tor(0.32, 0.01), '#a9dcff', 0, 0.86, 0, { rx: HP }).add(tor(0.32, 0.01), '#a9dcff', 0, 0.86, 0).add(tor(0.32, 0.01), '#a9dcff', 0, 0.86, 0, { ry: HP }).add(tor(0.27, 0.008), '#a9dcff', 0, 1.02, 0, { rx: HP })
+      k.l.add(cyl(0.22, 0.22, 0.02, 30), '#a9dcff', 0, 0.31, 0)
+      k.l.mv = { k: 'spin', a: 'y', v: 0.9, at: [0, 0.86, 0] }
+      k.l.add(tor(0.32, 0.01), '#a9dcff', 0, 0.86, 0, { rx: HP }).add(tor(0.32, 0.01), '#a9dcff', 0, 0.86, 0).add(tor(0.32, 0.01), '#a9dcff', 0, 0.86, 0, { ry: HP }).add(tor(0.27, 0.008), '#a9dcff', 0, 1.02, 0, { rx: HP })
       k.g.add(sph(24, 16), WHITE, 0, 0.86, 0, { s: 0.31 })
     }),
     firePit: kit((b, k) => {
       b.add(cyl(0.4, 0.3, 0.26, 32), GREY, 0, 0.22, 0).add(cyl(0.34, 0.34, 0.03, 30), INK, 0, 0.35, 0)
       for (let i = 0; i < 4; i++) b.add(cyl(0.035, 0.035, 0.42, 10), OAK2, 0, 0.4, 0, { rz: HP - 0.12, ry: i * 0.8 })
-      k.l.add(cyl(0, 0.13, 0.4, 14), '#ffc06b', 0, 0.58, 0).add(cyl(0, 0.08, 0.26, 12), '#ff9b6b', 0.1, 0.5, 0.04).add(cyl(0, 0.07, 0.22, 12), '#ffdf8a', -0.09, 0.5, 0.03)
+      for (const [r, h, c, x, z] of [[0.13, 0.4, '#ffc06b', 0, 0], [0.08, 0.26, '#ff9b6b', 0.1, 0.04], [0.07, 0.22, '#ffdf8a', -0.09, 0.03]] as const) k.l.add(cyl(0, r, h, 14), c, x, 0.38 + h / 2, z, { mv: { k: 'flame', ph: h * 20, at: [x, 0.38, z] } })
     }),
     greenhouse: kit((b, k) => {
       b.add(box(1.7, 0.2, 1.5, 0.03), OAK, 0, 0.1, 0)
@@ -236,7 +253,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       k.l.add(sph(20, 14), '#ffd98f', 0, 0.98, 0, { s: 0.2 })
       ;[[0.42, BLUE, 0.07, 0.5], [0.6, PINK, 0.09, 2.6], [0.78, GREEN, 0.075, 4.4]].forEach(([r, c, s, a], i) => {
         b.add(tor(Number(r), 0.008), GREY, 0, 0.98, 0, { rx: HP + (i - 1) * 0.16 })
-        ball(b, String(c), [Math.cos(Number(a)) * Number(r), 0.98 - Math.sin(Number(a)) * Number(r) * (i - 1) * 0.16, Math.sin(Number(a)) * Number(r)], Number(s))
+        ball(b, String(c), [Math.cos(Number(a)) * Number(r), 0.98 - Math.sin(Number(a)) * Number(r) * (i - 1) * 0.16, Math.sin(Number(a)) * Number(r)], Number(s), { k: 'ride', rx: Number(r), rz: Number(r), dy: Number(r) * (1 - i) * 0.16, v: 0.9 - i * 0.22, ph: Number(a), at: [Math.cos(Number(a)) * Number(r), 0.98 - Math.sin(Number(a)) * Number(r) * (i - 1) * 0.16, Math.sin(Number(a)) * Number(r)] })
       })
     }),
     redCarpet: kit((b) => {
@@ -246,27 +263,32 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     aiCore: kit((b, k) => {
       b.add(cyl(0.36, 0.42, 0.18, 6), WHITE, 0, 0.09, 0).add(cyl(0.42, 0.36, 0.14, 6), WHITE, 0, 1.62, 0)
       for (let i = 0; i < 3; i++) b.add(cyl(0.02, 0.02, 1.4, 8), GREY, Math.sin(i * 2.09) * 0.33, 0.86, Math.cos(i * 2.09) * 0.33)
-      k.l.add(new T.OctahedronGeometry(0.26, 0), '#9fd0ff', 0, 0.86, 0, { s: [1, 1.5, 1] }).add(tor(0.3, 0.012), '#cfe8ff', 0, 0.86, 0, { rx: HP })
+      k.l.add(new T.OctahedronGeometry(0.26, 0), '#9fd0ff', 0, 0.86, 0, { s: [1, 1.5, 1], mv: { k: 'spin', a: 'y', v: 1.3, at: [0, 0.86, 0] } }).add(tor(0.3, 0.012), '#cfe8ff', 0, 0.86, 0, { rx: HP, mv: { k: 'slide', a: 'y', v: 1.5, amp: 0.45, at: [0, 0.86, 0] } })
       k.g.add(cyl(0.34, 0.34, 1.36, 30), WHITE, 0, 0.86, 0)
     }),
     diamond: kit((b, k) => {
       b.add(cyl(0.3, 0.36, 0.3, 30), WHITE, 0, 0.15, 0).add(cyl(0.12, 0.12, 0.04, 20), GOLD, 0, 0.32, 0)
+      b.mv = { k: 'spin', a: 'y', v: 0.9, at: [0, 0.72, 0] }
       b.add(cyl(0.42, 0.01, 0.62, 8), '#bfe2ff', 0, 0.72, 0).add(cyl(0.26, 0.42, 0.2, 8), '#dff1ff', 0, 1.13, 0)
       k.l.add(sph(8, 6), WHITE, 0.24, 1.2, 0.2, { s: 0.03 })
     }),
     pumpkin: kit((b, k) => {
       for (let i = 0; i < 8; i++) ball(b, i % 2 ? '#f6b06e' : '#f2a25a', [Math.sin(i * 0.785) * 0.15, 0.24, Math.cos(i * 0.785) * 0.15], [0.17, 0.23, 0.17])
       b.add(cyl(0.025, 0.04, 0.12, 8), '#8fb890', 0, 0.5, 0, { rz: 0.2 })
+      k.l.mv = { k: 'pulse', v: 5, amp: 0.05, at: [0, 0.25, 0.31] }
       for (const s of [-1, 1]) k.l.add(cyl(0.045, 0.045, 0.03, 3), '#fff0a8', s * 0.1, 0.3, 0.31, { rx: HP })
       k.l.add(box(0.2, 0.05, 0.03, 0.01), '#fff0a8', 0, 0.17, 0.31)
     }),
     ghost: kit((b) => {
-      b.add(cyl(0.006, 0.006, 0.7, 6), GREY, 0, 0.35, 0).add(cap(0.23, 0.24), WHITE, 0, 0.98, 0)
+      b.add(cyl(0.006, 0.006, 0.7, 6), GREY, 0, 0.35, 0)
+      b.mv = { k: 'slide', a: 'y', v: 1.7, amp: 0.07, at: [0, 0.98, 0] }
+      b.add(cap(0.23, 0.24), WHITE, 0, 0.98, 0)
       for (let i = 0; i < 6; i++) ball(b, WHITE, [Math.sin(i * 1.05) * 0.17, 0.76, Math.cos(i * 1.05) * 0.17], 0.08)
       for (const s of [-1, 1]) {
         ball(b, INK, [s * 0.08, 1.1, 0.21], [0.03, 0.045, 0.02])
         ball(b, '#ffc6d2', [s * 0.14, 1.01, 0.19], [0.03, 0.02, 0.02])
       }
+      b.mv = null
       b.add(cyl(0.07, 0.07, 0.03, 16), GREY, 0, 0.015, 0)
     }),
     blossomPot: kit((b) => {
@@ -280,13 +302,14 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       for (let i = 0; i < 16; i++) {
         const y = 0.45 + (i % 4) * 0.3
         const r = [0.46, 0.37, 0.27, 0.17][i % 4]
-        k.l.add(sph(10, 8), ['#ffb0a2', '#ffe08a', '#a9d3ff', WHITE][(i * 3) % 4], Math.sin(i * 2.4) * r, y, Math.cos(i * 2.4) * r, { s: 0.04 })
+        k.l.add(sph(10, 8), ['#ffb0a2', '#ffe08a', '#a9d3ff', WHITE][(i * 3) % 4], Math.sin(i * 2.4) * r, y, Math.cos(i * 2.4) * r, { s: 0.04, mv: { k: 'blink', v: 0.8, on: 0.7, ph: (i % 4) / 4, at: [0, 0, 0] } })
       }
       k.l.add(sph(8, 6), '#ffe08a', 0, 1.78, 0, { s: 0.07 })
     }),
     lanterns: kit((b, k) => {
       b.add(cyl(0.02, 0.025, 1.6, 10), OAK2, 0, 0.8, 0).add(cyl(0.18, 0.2, 0.05, 22), GREY, 0, 0.025, 0).add(cyl(0.015, 0.015, 0.8, 8), OAK2, 0, 1.55, 0, { rz: HP })
       for (const s of [-1, 1]) {
+        b.mv = k.l.mv = { k: 'sway', a: 'z', v: 1.5, amp: 0.13, ph: s, at: [s * 0.33, 1.54, 0] }
         k.l.add(cyl(0.12, 0.12, 0.17, 20), '#ff9d92', s * 0.33, 1.33, 0).add(cyl(0.12, 0.12, 0.17, 20), '#9fc4f5', s * 0.33, 1.16, 0)
         b.add(cyl(0.07, 0.07, 0.03, 16), OAK2, s * 0.33, 1.43, 0).add(cyl(0.07, 0.07, 0.03, 16), OAK2, s * 0.33, 1.06, 0).add(cyl(0.004, 0.02, 0.14, 8), RED, s * 0.33, 0.98, 0)
       }
@@ -304,7 +327,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(cyl(0.018, 0.018, 1, 8), GREY, 0, 0.5, -0.02).add(slab(0.5, 0.26, 0.03, 0.08), GREY, 0, 0.03, 0)
     }),
     wallClock: kit((b) => {
-      b.add(cyl(0.26, 0.26, 0.05, 34), OAK2, 0, 1.34, 0, { rx: HP }).add(cyl(0.22, 0.22, 0.06, 34), WHITE, 0, 1.34, 0, { rx: HP }).add(box(0.02, 0.15, 0.01, 0.003), INK, 0, 1.4, 0.035).add(box(0.12, 0.02, 0.01, 0.003), INK, 0.05, 1.34, 0.035)
+      b.add(cyl(0.26, 0.26, 0.05, 34), OAK2, 0, 1.34, 0, { rx: HP }).add(cyl(0.22, 0.22, 0.06, 34), WHITE, 0, 1.34, 0, { rx: HP }).add(box(0.016, 0.17, 0.01, 0.003), INK, 0, 1.415, 0.035, { mv: { k: 'hand', of: 'minute', at: [0, 1.34, 0.035] } }).add(box(0.024, 0.11, 0.01, 0.003), INK, 0, 1.385, 0.035, { mv: { k: 'hand', of: 'hour', at: [0, 1.34, 0.035] } })
       b.add(cyl(0.018, 0.018, 1.1, 8), GREY, 0, 0.55, -0.02).add(cyl(0.18, 0.2, 0.03, 22), GREY, 0, 0.015, 0)
     }),
     chandelier: kit((b, k) => {
@@ -312,7 +335,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       for (let i = 0; i < 6; i++) {
         const [x, z] = [Math.sin(i * 1.047) * 0.32, Math.cos(i * 1.047) * 0.32]
         b.add(cyl(0.01, 0.01, 0.34, 6), GOLD, x / 2, 1.36, z / 2, { rx: z ? HP - 0.4 : 0, ry: i * 1.047 })
-        k.l.add(sph(10, 8), '#fff0c0', x, 1.42, z, { s: [0.05, 0.075, 0.05] })
+        k.l.add(sph(10, 8), '#fff0c0', x, 1.42, z, { s: [0.05, 0.075, 0.05], mv: { k: 'flame', ph: i, at: [x, 1.35, z] } })
         b.add(sph(8, 6), PALE, x, 1.2, z, { s: [0.025, 0.05, 0.025] })
       }
     }),
@@ -325,7 +348,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     }),
     spaceConsole: kit((b, k) => {
       b.add(box(1.8, 0.6, 0.5, 0.08), WHITE, 0, 0.3, 0).add(box(1.8, 0.08, 0.56, 0.03), GREY, 0, 0.66, 0.05, { rx: 0.35 })
-      for (let i = 0; i < 12; i++) k.l.add(cyl(0.025, 0.025, 0.02, 12), ['#ffb0a2', '#ffe08a', '#a9d3ff', '#bfe8c0'][i % 4], -0.72 + (i % 6) * 0.13, 0.72 - Math.floor(i / 6) * 0.045, 0.02 + Math.floor(i / 6) * 0.12, { rx: 0.35 })
+      for (let i = 0; i < 12; i++) k.l.add(cyl(0.025, 0.025, 0.02, 12), ['#ffb0a2', '#ffe08a', '#a9d3ff', '#bfe8c0'][i % 4], -0.72 + (i % 6) * 0.13, 0.72 - Math.floor(i / 6) * 0.045, 0.02 + Math.floor(i / 6) * 0.12, { rx: 0.35, mv: { k: 'blink', v: 0.9, on: 0.65, ph: ((i * 5) % 6) / 6, at: [0, 0, 0] } })
       for (const x of [-0.6, 0, 0.6]) {
         b.add(box(0.56, 0.42, 0.05, 0.03), GREY, x, 1.1, -0.18, { ry: -x * 0.4 })
         k.l.add(box(0.5, 0.36, 0.055, 0.015), x ? '#bcdcff' : '#a9d0ff', x, 1.1, -0.176, { ry: -x * 0.4 })
@@ -340,7 +363,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(slab(0.96, 1.9, 0.36, 0.3), WHITE, 0, 0.36, 0).add(slab(0.8, 1.7, 0.08, 0.26), PALE, 0, 0.44, 0).add(slab(0.5, 0.28, 0.1, 0.1), WHITE, 0, 0.53, -0.62)
       b.add(sph(24, 14), WHITE, 0, 0.44, -0.5, { s: [0.48, 0.52, 0.45] })
       k.g.add(sph(24, 14), WHITE, 0, 0.44, 0, { s: [0.47, 0.5, 0.94] })
-      k.l.add(box(0.7, 0.02, 0.02, 0.005), '#bfe6ff', 0, 0.2, 0.95)
+      k.l.add(box(0.7, 0.02, 0.02, 0.005), '#bfe6ff', 0, 0.2, 0.95, { mv: { k: 'pulse', v: 1.2, amp: 0.3, at: [0, 0.2, 0.95] } })
     }),
     shower: kit((b, k) => {
       b.add(box(0.9, 0.08, 0.9, 0.03), WHITE, 0, 0.04, 0).add(box(0.9, 1.9, 0.05, 0.01), PALE, 0, 1, -0.43).add(cyl(0.014, 0.014, 1.3, 8), DARK, 0, 1.1, -0.38).add(cyl(0.1, 0.05, 0.05, 20), GREY, 0, 1.76, -0.24).add(cyl(0.012, 0.012, 0.18, 8), DARK, 0, 1.76, -0.32, { rx: HP })
@@ -351,7 +374,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(box(3.8, 0.24, 1.8, 0.04), OAK, 0, 0.12, 0).add(box(1, 0.12, 0.3, 0.02), OAK2, 0, 0.06, 1.02).add(box(3.6, 1.7, 0.06, 0.02), '#f1b7b0', 0, 1.09, -0.84)
       for (let i = 0; i < 13; i++) b.add(cyl(0.09, 0.09, 1.7, 12), i % 2 ? '#f5c5be' : '#eeaaa2', -1.7 + i * 0.283, 1.09, -0.8)
       b.add(box(0.46, 0.7, 0.36, 0.04), WHITE, 1.1, 0.59, 0.2).add(cyl(0.01, 0.01, 0.22, 6), INK, 1.1, 1.04, 0.2).add(sph(8, 6), INK, 1.1, 1.17, 0.2, { s: 0.03 })
-      for (let i = 0; i < 6; i++) k.l.add(sph(8, 6), '#fff0c0', -1.6 + i * 0.64, 0.24, 0.88, { s: 0.04 })
+      for (let i = 0; i < 6; i++) k.l.add(sph(8, 6), '#fff0c0', -1.6 + i * 0.64, 0.24, 0.88, { s: 0.05, mv: { k: 'blink', v: 1, on: 0.7, ph: (i % 3) / 3, at: [0, 0, 0] } })
     }),
     hallSeats: kit((b) => {
       for (let i = 0; i < 6; i++) {
@@ -376,7 +399,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
         const [x, y] = [-0.96 + (i % 4) * 0.64, i < 4 ? 1.18 : 0.62]
         b.add(box(0.42, 0.44, 0.04, 0.015), OAK2, x, y, 0.08).add(box(0.34, 0.36, 0.05, 0.01), PALE, x, y, 0.08).add(sph(12, 9), '#f6dcc4', x, y + 0.04, 0.1, { s: [0.075, 0.085, 0.02] }).add(sph(12, 9), [BLUE, PINK, GREEN, GOLD][i % 4], x, y - 0.13, 0.1, { s: [0.12, 0.08, 0.02] })
       }
-      for (const x of [-0.96, 0, 0.96]) k.l.add(sph(8, 6), '#fff0c0', x, 1.8, 0.12, { s: 0.05 })
+      for (const x of [-0.96, 0, 0.96]) k.l.add(sph(8, 6), '#fff0c0', x, 1.8, 0.12, { s: 0.05, mv: { k: 'pulse', v: 2.4, amp: 0.25, ph: x * 3, at: [x, 1.8, 0.12] } })
     }),
     projector: kit((b, k) => {
       b.add(cyl(0.02, 0.02, 0.8, 10), DARK, 0, 0.4, 0).add(cyl(0.2, 0.22, 0.03, 22), GREY, 0, 0.015, 0).add(box(0.42, 0.16, 0.34, 0.05), WHITE, 0, 0.9, 0).add(cyl(0.06, 0.06, 0.06, 20), INK, 0.09, 0.91, 0.18, { rx: HP })
@@ -425,7 +448,7 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
     }),
     roofAc: kit((b) => {
       b.add(box(1.3, 0.8, 0.6, 0.04), WHITE, 0, 0.46, 0)
-      for (const x of [-0.32, 0.32]) b.add(cyl(0.24, 0.24, 0.02, 30), GREY, x, 0.48, 0.3, { rx: HP }).add(tor(0.24, 0.014), DARK, x, 0.48, 0.31).add(box(0.36, 0.05, 0.02, 0.01), DARK, x, 0.48, 0.32, { rz: 0.7 }).add(box(0.36, 0.05, 0.02, 0.01), DARK, x, 0.48, 0.32, { rz: -0.87 })
+      for (const x of [-0.32, 0.32]) b.add(cyl(0.24, 0.24, 0.02, 30), GREY, x, 0.48, 0.3, { rx: HP }).add(tor(0.24, 0.014), DARK, x, 0.48, 0.31).add(box(0.42, 0.06, 0.02, 0.01), DARK, x, 0.48, 0.32, { rz: 0.7, mv: { k: 'spin', a: 'z', v: 5, at: [x, 0.48, 0.32] } }).add(box(0.42, 0.06, 0.02, 0.01), DARK, x, 0.48, 0.32, { rz: -0.87, mv: { k: 'spin', a: 'z', v: 5, at: [x, 0.48, 0.32] } })
     }),
     waterTank: kit((b) => {
       b.add(cyl(0.42, 0.42, 0.8, 32), PALE, 0, 0.86, 0).add(cyl(0.02, 0.44, 0.22, 32), WHITE, 0, 1.37, 0)
@@ -433,9 +456,9 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       for (const y of [0.62, 1.1]) b.add(tor(0.425, 0.012), DARK, 0, y, 0, { rx: HP })
     }),
     antenna: kit((b, k) => {
-      b.add(cyl(0.03, 0.05, 1.7, 10), GREY, 0, 0.85, 0).add(cyl(0.2, 0.24, 0.08, 20), DARK, 0, 0.04, 0).add(sph(18, 10), WHITE, 0.12, 1.2, 0.12, { s: [0.24, 0.24, 0.08], ry: 0.7 })
+      b.add(cyl(0.03, 0.05, 1.7, 10), GREY, 0, 0.85, 0).add(cyl(0.2, 0.24, 0.08, 20), DARK, 0, 0.04, 0).add(sph(18, 10), WHITE, 0.12, 1.2, 0.12, { s: [0.24, 0.24, 0.08], ry: 0.7, mv: { k: 'sway', a: 'y', v: 0.6, amp: 0.7, at: [0, 1.2, 0] } })
       for (let i = 0; i < 4; i++) b.add(box(0.5 - i * 0.09, 0.02, 0.02, 0.005), DARK, 0, 1.4 + i * 0.09, 0)
-      k.l.add(sph(8, 6), '#ffb0a2', 0, 1.74, 0, { s: 0.045 })
+      k.l.add(sph(8, 6), '#ff8f80', 0, 1.74, 0, { s: 0.05, mv: { k: 'blink', v: 0.8, on: 0.5, at: [0, 1.74, 0] } })
     }),
     menuBoard: kit((b) => {
       b.add(box(0.6, 0.86, 0.04, 0.02), OAK2, 0, 0.62, 0.06, { rx: -0.16 }).add(box(0.5, 0.74, 0.045, 0.01), INK, 0, 0.62, 0.065, { rx: -0.16 }).add(box(0.6, 0.86, 0.04, 0.02), OAK2, 0, 0.62, -0.14, { rx: 0.16 })

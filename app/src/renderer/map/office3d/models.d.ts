@@ -1,4 +1,5 @@
 import type * as T from 'three'
+import type { Move } from './motion3d'
 
 /** 판에 쓰는 말 — 언어 설정을 따르게 밖에서 넣는다 */
 export interface ModelWords {
@@ -15,7 +16,9 @@ export interface ModelWords {
 export type Pose = Record<string, number | undefined>
 /** 도형을 한 덩어리로 모으는 통 */
 export interface BitsLike {
-  add(g: T.BufferGeometry, color: string | T.Color, x?: number, y?: number, z?: number, o?: { rx?: number; ry?: number; rz?: number; s?: number | number[] }): this
+  /** 켜 두면 그 뒤에 더한 것이 모두 이 움직이는 부품이 된다 */
+  mv: Move | null
+  add(g: T.BufferGeometry, color: string | T.Color, x?: number, y?: number, z?: number, o?: { rx?: number; ry?: number; rz?: number; s?: number | number[]; mv?: Move }): this
   geo(): T.BufferGeometry
   mesh(): T.Mesh
 }

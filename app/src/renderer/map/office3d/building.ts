@@ -1,6 +1,7 @@
 // 3D 사무실의 건물과 바깥 — 보는 층의 벽, 아래층 겉벽과 지붕, 땅, 동네. 가구는 furniture.ts, 사람은 people3d.ts
 import * as T from 'three'
 import type { Models } from './models'
+import { boundsOf } from './motion3d'
 import type { Finish3d, Office3dDoc } from '@shared/office3d'
 import { baseKey, hallId, isShown, overlaps, rectOf, roomKey, zoneAt } from './build3d'
 import type { ModelRef } from './catalog3d'
@@ -389,7 +390,7 @@ export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
     o.position.set(spot.x, 0, spot.z)
     o.rotation.y = moved ? moved.rot * HP : ry
     o.updateMatrixWorld(true)
-    movables.push({ key, ref, floor: 0, spot, r: rect, isFlat: false, o, box: new T.Box3().setFromObject(o), solids: moved ? solidsOf(rect) : [[x, z, r]] })
+    movables.push({ key, ref, floor: 0, spot, r: rect, isFlat: false, o, box: boundsOf(o), solids: moved ? solidsOf(rect) : [[x, z, r]] })
   })
   for (const m of movables) group.add(m.o)
   return { group, solids: movables.flatMap((m) => m.solids), movables }

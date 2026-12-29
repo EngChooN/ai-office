@@ -11,6 +11,7 @@ import type { ModelRef } from './catalog3d'
 import { furnish, placeRef, solidsOf, type Decor3d, type Furnished, type Movable, type PropCounts } from './furniture'
 import { footOf } from './make3d'
 import { makeModels, type Models, type ModelWords } from './models'
+import { boundsOf, Movers } from './motion3d'
 import { makeNav, type Point, type Solid } from './nav3d'
 import { People, type Person3d } from './people3d'
 import { insideFoot, planKey, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
@@ -108,6 +109,9 @@ export class Office3dScene {
   private readonly K: Models
   private readonly grounds: Grounds
   private readonly batcher: Batcher
+  /** 물건의 움직이는 부품 (물줄기·불꽃·바람개비…) */
+  private readonly movers = new Movers()
+  private isRebuilt = true
   /** 땅과 동네 — 위층을 볼 때 통째로 내려간다 */
   private readonly outside = new T.Group()
   private readonly inside = new T.Group()
@@ -180,7 +184,7 @@ export class Office3dScene {
     this.lamps = Array.from({ length: LAMP_COUNT }, () => new T.PointLight('#ffd08a', 15, 9.5, 1.6))
     this.outside.add(this.grounds.group, this.facades)
     this.scene.add(this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
-    this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...(this.guest ? [this.guest] : []), ...(this.outdoors?.cars ?? [])])
+    this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...(this.guest ? [this.guest] : []), ...(this.outdoors?.cars ?? []), ...this.movers.objects()])
     this.setQuality(0)
     this.setPhase('day')
     host.prepend(this.canvas)
@@ -237,7 +241,7 @@ export class Office3dScene {
       this.furnishFloor(world, f)
     } else if (was && JSON.stringify(was.counts) !== JSON.stringify(world.counts)) this.place?.setCounts(world.counts)
     if (isNewShell || isNewYard) {
-      this.batcher.reset()
+      this.rebuilt()
       this.applyGlow()
       this.lightRooms()
     }
@@ -364,6 +368,12 @@ export class Office3dScene {
     freeObject(g)
   }
 
+  /** 물건이 새로 놓였다: 다음 장에서 다시 합치고 움직이는 부품을 다시 모은다 */
+  private rebuilt() {
+    this.isRebuilt = true
+    this.batcher.reset()
+  }
+
   /** 바닥과 벽, 아래층 겉모습 */
   private buildShell({ plan, doc }: World3d, f: Floor3d | null) {
     if (this.walls) this.drop(this.walls.group)
@@ -397,7 +407,7 @@ export class Office3dScene {
       this.people.sync(this.staff, true)
       this.showScreen()
     }
-    this.batcher.reset()
+    this.rebuilt()
     this.applyGlow()
     this.lightRooms()
   }
@@ -512,6 +522,12 @@ export class Office3dScene {
         c.position.x += c.userData.dir * 4 * dt
         if (Math.abs(c.position.x - 4) > 48) c.position.x = 4 - c.userData.dir * 47
       }
+    if (this.isRebuilt) {
+      this.isRebuilt = false
+      this.scene.updateMatrixWorld()
+      this.movers.gather([this.outside, this.inside])
+    }
+    this.movers.step(dt, this.options.isCalm)
     this.moveCamera(dt)
     this.batcher.update(dt)
     this.renderer.render(this.scene, this.camera)
@@ -778,7 +794,7 @@ export class Office3dScene {
     const sun = new T.DirectionalLight('#ffffff', 1.6)
     sun.position.set(3, 6, 5)
     scene.add(sun)
-    const b = new T.Box3().setFromObject(o)
+    const b = boundsOf(o)
     const c = b.getCenter(new T.Vector3())
     const q = b.getSize(new T.Vector3()).length() / 2
     const cam = new T.OrthographicCamera(-q, q, q, -q, 0.1, 60)
@@ -887,7 +903,10 @@ export class Office3dScene {
     if (this.pointers.size || this.isDragged || e.type === 'pointercancel') return
     if (this.tool) return this.clickTool(e)
     const pick = this.pickAt(e.clientX, e.clientY)
-    if (pick) this.options.onPick(pick, e.clientX, e.clientY)
+    if (pick) return this.options.onPick(pick, e.clientX, e.clientY)
+    // 기능이 없는 가구도 누르면 반응한다
+    const m = this.movableAt(e.clientX, e.clientY)
+    if (m) this.movers.poke(m.o)
   }
   private handleWheel = (e: WheelEvent) => {
     e.preventDefault()
