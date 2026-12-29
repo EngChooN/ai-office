@@ -6,7 +6,7 @@ import { HIRED_ENV } from '../external'
 import { codexBinaryPath } from './codex'
 import { codexMcpConfig } from './codexMcp'
 import { parseRateLimits } from './codexAssets'
-import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState } from './codexEvents'
+import { approvalResponse, approvalTool, CODEX_APPROVAL_METHODS, endedBeforeFinal, newCodexState, toolOfItem, translateNotification, type CodexState, isPreamble } from './codexEvents'
 import { codexCostUsd } from './codexPricing'
 import { codexTierModel } from './aiSelect'
 import { faultInfoOf, StderrRing } from '../../shared/faultTriage.ts'
@@ -232,6 +232,9 @@ export class CodexBackend implements AiBackend {
     let limit: 'max_turns' | 'max_budget' | null = null
     let lastUsage = { costUsd: 0, tokensIn: 0, tokensOut: 0 }
     const prefix = `mcp__${o.toolsName}__`
+    // 비서 답에서 예고 한 줄은 붙잡아 두고 진짜 답이 오면 버린다. 끝까지 답이 없으면 빈 화면이 되지 않게 내보낸다
+    const held: string[] = []
+    let answered = false
     void runCodexOneShot({
       cwd: o.cwd,
       system: o.system,
@@ -252,8 +255,16 @@ export class CodexBackend implements AiBackend {
         return limit !== null
       },
       onEvent: (e) => {
-        if (e.type === 'text') push({ type: 'text', text: e.text.trim() })
+        if (e.type === 'text') {
+          const text = e.text.trim()
+          if (e.phase === 'commentary' && isPreamble(text)) held.push(text)
+          else {
+            answered = true
+            push({ type: 'text', text })
+          }
+        }
         if (e.type === 'result') {
+          if (!answered && e.ok && !limit) for (const text of held) push({ type: 'text', text })
           lastUsage = { costUsd: e.costUsd, tokensIn: e.tokensIn, tokensOut: e.tokensOut }
           push({ type: 'result', subtype: limit ?? (e.ok ? 'success' : 'error'), ...lastUsage })
         }

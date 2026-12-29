@@ -1,0 +1,122 @@
+{
+ "N1": {
+  "direct": 5,
+  "full": 4,
+  "correct": 4,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "앞 답에 없던 컴퓨터 화면 구성(오른쪽 위 버튼 등)을 전제로 비교하고, 17~18·44 같은 수치에 단위 설명이 없음"
+ },
+ "N2": {
+  "direct": 5,
+  "full": 4,
+  "correct": 5,
+  "easy": 5,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "구성·까닭·단계 추천은 충실하나 빈 목록·고정 등 일부 상황은 빠짐"
+ },
+ "N3": {
+  "direct": 5,
+  "full": 3,
+  "correct": 4,
+  "easy": 5,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "요약은 명확하나 주의점과 지금 정할 것이 빠지고 '제 의견도 같습니다'가 누구 의견인지 어색함"
+ },
+ "N4": {
+  "direct": 5,
+  "full": 4,
+  "correct": 4,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "앞 대화 없이 삭제·되돌리기 선행을 까닭 설명 없이 전제하고 색상값 표는 비개발자에게 다소 어려움"
+ },
+ "N5": {
+  "direct": 5,
+  "full": 4,
+  "correct": 5,
+  "easy": 5,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "핵심과 다음 단계는 분명하나 덮어쓰기·저장 실패 가능성과 삭제 불가의 불편은 빠짐"
+ },
+ "N6": {
+  "direct": 5,
+  "full": 5,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "색상값과 대비 수치 등 전문 표기가 있어 폰에서 약간 부담"
+ },
+ "N7": {
+  "direct": 5,
+  "full": 5,
+  "correct": 4,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "앞 제안에 없던 PC 구성(상단 작성 버튼·폴더 메뉴)을 전제로 비교하고 48×48 단위 설명이 없음"
+ },
+ "N8": {
+  "direct": 2,
+  "full": 4,
+  "correct": 5,
+  "easy": 4,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "'확인하겠습니다'라는 절차 말로 시작한 뒤에야 완료 여부를 답함"
+ },
+ "N9": {
+  "direct": 5,
+  "full": 4,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "방식·색·주의점은 갖췄으나 만드는 부담 설명이 얕고 색상값 표가 다소 어려움"
+ },
+ "N10": {
+  "direct": 2,
+  "full": 4,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "'질문으로 분류하고'라는 절차 말로 시작함"
+ },
+ "N11": {
+  "direct": 5,
+  "full": 5,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "색상값·명암 대비 등 전문 표현이 있어 약간 어려움"
+ },
+ "N12": {
+  "direct": 5,
+  "full": 4,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "px 단위 등 전문 표기가 있고 길이가 폰에서 다소 긺"
+ }
+}

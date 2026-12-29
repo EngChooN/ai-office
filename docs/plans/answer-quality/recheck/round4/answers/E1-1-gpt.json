@@ -1,0 +1,25 @@
+{
+ "id": "E1-1",
+ "ai": "gpt",
+ "question": "직원은 어떻게 추가해?",
+ "webOn": true,
+ "startedAt": "2026-12-25T18:39:05.861Z",
+ "seconds": 7.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "직원 추가 방법을 안내해요.",
+   "isError": false
+  },
+  {
+   "role": "secretary",
+   "text": "위쪽의 [직원 추가](#view=hire)를 눌러 추가할 수 있어요.\n\n1. 직원의 직무를 골라요.\n2. 이름과 얼굴을 정해요.\n3. 일할 곳을 선택해요.\n4. 필요하면 자세히 설정에서 업무 지침이나 팀을 정해요.",
+   "isError": false,
+   "tokens": 61266
+  }
+ ],
+ "answer": "직원 추가 방법을 안내해요.\n\n위쪽의 [직원 추가](#view=hire)를 눌러 추가할 수 있어요.\n\n1. 직원의 직무를 골라요.\n2. 이름과 얼굴을 정해요.\n3. 일할 곳을 선택해요.\n4. 필요하면 자세히 설정에서 업무 지침이나 팀을 정해요.",
+ "chars": 136,
+ "agents": 0,
+ "newFiles": []
+}

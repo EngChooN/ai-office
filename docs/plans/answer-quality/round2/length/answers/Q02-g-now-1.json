@@ -1,0 +1,28 @@
+{
+ "qid": "Q02",
+ "condition": "g-now",
+ "rep": 1,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 20.7,
+ "chars": 1188,
+ "searches": [
+  "NHS back pain morning stiffness red flags inflammatory back pain ..."
+ ],
+ "memo": [
+  "아침에 허리가 아픈 흔한 이유와 바로 진료가 필요한 신호를 살펴볼게요."
+ ],
+ "usage": {
+  "totalTokens": 45639,
+  "inputTokens": 44874,
+  "cachedInputTokens": 39750,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 765,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "아침 허리 통증은 밤새 같은 자세로 누워 있어 뻣뻣해지거나, 전날 무리해 근육에 부담이 생겨 나타날 수 있어요. 대부분 심각한 원인은 아니지만, **통증 양상과 지속 기간**을 봐야 원인을 가늠할 수 있어요. [출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/Back-pain/)\n\n**이렇게 살펴보세요**\n\n- 일어나서 조금 움직이면 가라앉는지 보세요. 잠자리 자세나 근육의 뻣뻣함이 영향을 줄 수 있지만, 이것만으로 원인을 확정할 수는 없어요.\n- 통증이 엉덩이나 다리로 뻗치거나 저리다면 신경이 눌리는 문제도 살펴봐야 해요.\n- 아침 뻣뻣함이 **30분 이상** 지속되고, 쉬면 심해지며 움직이면 나아지는 일이 반복된다면 염증성 질환도 확인해 볼 필요가 있어요. [출처: 영국 콘월 국민보건서비스](https://rms.cornwall.nhs.uk/primary_care_clinical_referral_criteria/primary_care_clinical_referral_criteria/rheumatology/inflammatory_back_pain_in_adults)\n\n**오늘부터 해볼 일**\n\n1. 오래 누워 쉬기보다는 통증이 심해지지 않는 범위에서 가볍게 걷고 움직여 보세요.\n2. 천으로 감싼 온찜질을 해 보세요. 자주 쓰는 자세가 불편하다면 바로 누울 때 무릎 아래에 베개를 받쳐 보세요.\n3. 매트리스가 눈에 띄게 꺼졌는지 살펴보고, 며칠간 자세를 바꿨을 때 차이가 있는지 기록해 보세요. 바로 새 매트리스를 살 필요는 없어요. [출처: 미국 국립의학도서관](https://medlineplus.gov/ency/article/007425.htm)\n\n통증이 계속 반복되거나 몇 주 안에 나아지지 않고, 잠이나 일상에 지장을 준다면 정형외과나 재활의학과에서 진료받으세요. 언제부터 아픈지, 아침에 얼마나 뻣뻣한지, 다리 저림이 있는지 함께 말하면 도움이 돼요.\n\n**바로 응급실에 가야 하는 경우**는 소변이나 대변을 조절하기 어렵거나, 회음부 감각이 둔해지거나, 양쪽 다리에 힘이 빠지거나 저림이 생기는 때예요. 심한 사고 후 통증이 시작됐거나 열이 나면서 심하게 아픈 경우에도 바로 진료받으세요. [출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/Back-pain/)\n\n언제부터 아팠고, 일어나서 움직이면 얼마나 지나야 나아지나요?"
+}

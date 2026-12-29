@@ -84,12 +84,13 @@ export function readSessionTail(file: string): { contextTokens: number; lastText
 }
 
 /** 새 대화의 첫 지시: 왜 새로 시작하는지 + 직전 보고 + 원래 지시 */
-export function handoffText(lastReport: string, instruction: string) {
+export function handoffText(lastReport: string, instruction: string, ownerWords: string[] = []) {
   const report = lastReport.trim()
   const clipped = report.length > HANDOFF_MAX ? `…${report.slice(-HANDOFF_MAX)}` : report
   return [
     t('staff.rotate.intro'),
     clipped && `${t('staff.rotate.last')}\n${clipped}`,
+    ownerWords.length > 0 && `${t('staff.rotate.owner')}\n${ownerWords.map((w) => `- ${w}`).join('\n')}`,
     `${t('staff.rotate.now')}\n${instruction}`,
   ]
     .filter(Boolean)

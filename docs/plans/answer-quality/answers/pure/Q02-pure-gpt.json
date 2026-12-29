@@ -1,0 +1,30 @@
+{
+ "qid": "Q2",
+ "condition": "pure-gpt",
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.3-astra",
+ "effort": "medium",
+ "verbosity": "medium",
+ "promptMode": "empty",
+ "modelsSeen": [
+  "gpt-6.3-astra"
+ ],
+ "seconds": 38.2,
+ "chars": 1407,
+ "searches": [
+  "site:nhs.uk back pain symptoms emergency back pain morning stiffness ankylosing spondylitis ...",
+  "https://www.nhs.uk/conditions/back-pain/",
+  "site:mayoclinic.org sleeping positions back pain pillow knees"
+ ],
+ "usage": {
+  "totalTokens": 32264,
+  "inputTokens": 31203,
+  "cachedInputTokens": 22424,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 1061,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "자고 일어났을 때 허리가 아프다면 수면 자세나 매트리스 문제일 수도 있고, 평소 생활 습관이나 허리 근육의 긴장이 원인일 수도 있어요.\n\n특히 **아침에 일어나서 움직이면 통증이 사라지는지, 아니면 하루 종일 지속되는지**가 원인을 구분하는 데 중요한 단서예요.\n\n### 아침에 허리가 아픈 대표적인 원인\n\n| 원인 | 특징 |\n|---|---|\n| 매트리스 문제 | 너무 푹신하거나 딱딱해서 허리가 불편하고, 자고 나면 뻐근함 |\n| 잘못된 수면 자세 | 엎드려 자거나 허리가 비틀어진 상태로 자는 경우 |\n| 허리 근육의 긴장 | 오래 앉아 있거나 전날 무리했을 때 아침에 뻣뻣함 |\n| 허리디스크 등 신경 압박 | 허리뿐 아니라 엉덩이, 다리까지 저리거나 당김 |\n| 염증성 허리 통증 | 아침에 뻣뻣함이 오래가고, 쉬는 것보다 움직일 때 편해짐 |\n\n아침마다 허리가 심하게 굳고 움직여야 풀리거나, 새벽에 통증 때문에 잠에서 깬다면 염증성 척추 질환도 확인해 볼 필요가 있어요. [영국 NHS 안내](https://www.nhs.uk/conditions/ankylosing-spondylitis/)\n\n### 오늘부터 해볼 수 있는 방법\n\n- **바로 누워 잘 때:** 무릎 아래에 베개 하나 받치기\n- **옆으로 잘 때:** 무릎 사이에 베개 끼우기\n- **엎드려 자는 자세는 가급적 피하기**\n- 아침에 일어나자마자 허리를 세게 숙이거나 비틀지 않기\n- 따뜻한 찜질을 15~20분 정도 하고 가볍게 걷기\n- 매트리스 가운데가 꺼져 있는지 확인하기\n\n수면 자세를 조금만 바꿔도 허리에 가해지는 부담이 줄어들 수 있어요. [메이요 클리닉 수면 자세 안내](https://www.mayoclinic.org/diseases-conditions/back-pain/in-depth/sleeping-positions/art-20546852)\n\n다만 몇 주가 지나도 호전되지 않거나 일상생활에 지장이 있다면 정형외과나 재활의학과에서 진료를 받아보세요. 양쪽 다리에 힘이 빠지거나, 회음부 감각 이상 또는 대소변 조절 문제가 생기면 즉시 응급실에 가야 해요. [NHS 허리 통증 안내](https://www.nhs.uk/conditions/back-pain/)\n\n---\n\n**원인을 조금 더 좁혀보고 싶은데, 몇 가지만 알려줄래요?**\n\n1. 아침에 일어나서 **10~30분 정도 움직이면 괜찮아지나요?** 아니면 낮에도 계속 아픈가요?\n2. 허리 정중앙이 아픈가요, 양옆이 아픈가요, 아니면 골반이나 엉덩이 쪽이 아픈가요?\n3. 뻐근하고 묵직한 느낌인가요, 아니면 찌릿하거나 날카롭게 아픈가요?\n4. 평소에 바로 누워 자나요, 옆으로 자나요, 엎드려 자나요?\n5. 이런 증상이 시작된 지는 얼마나 됐나요?\n\n이걸 알면 단순한 수면 환경 문제인지, 허리 자체의 문제일 가능성이 있는지 좀 더 구체적으로 짚어볼 수 있어요."
+}

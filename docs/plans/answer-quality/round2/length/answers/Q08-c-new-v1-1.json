@@ -1,0 +1,51 @@
+{
+ "qid": "Q08",
+ "condition": "c-new-v1",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 7.3,
+ "chars": 464,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0629247,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13823,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 751,
+  "output_tokens_details": {
+   "thinking_tokens": 271
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13823,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 751,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13823,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13823
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**하나만 산다면 무선청소기를 먼저 추천해요.** 지금 쓸 만한 청소기가 없다고 가정했어요.\n\n- **강아지 털이 쌓이는 곳:** 소파, 방석, 구석, 차 안은 로봇청소기가 못 치워요.\n- **바로 치우기:** 흘린 사료나 털 뭉치는 무선청소기로 바로 빨아들이면 돼요.\n- **배변 사고 위험:** 로봇청소기가 배변을 밟으면 집 전체에 번질 수 있어요.\n\n**이럴 땐 로봇청소기:** 이미 청소기가 있거나, 털이 많이 빠지는데 매일 청소할 시간이 없고 배변 실수가 거의 없다면 로봇이 훨씬 편해요.\n\n**고를 때 볼 것**\n- **무선:** 털이 덜 엉키는 솔, 침구·소파용 작은 흡입구, 직접 들어 봤을 때의 무게\n- **로봇:** 배변·장애물 피하기, 털 엉킴 방지, 먼지 자동 비움\n\n털 빨아들이는 용도라면 물걸레 기능보다 위의 항목을 먼저 보세요. 강아지가 청소기 소리에 예민하면 처음엔 멀리서 짧게 돌려 적응시켜 주세요."
+}

@@ -1,0 +1,54 @@
+{
+ "qid": "N1",
+ "condition": "c-new-v1",
+ "rep": 1,
+ "question": "다음 달 주말에 부모님 모시고 강릉이랑 속초 1박 2일 다녀오려고 해. 서울에서 내 차로 가고, 아버지가 오래 못 걸으셔. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 32.1,
+ "chars": 1452,
+ "searches": [
+  "WebSearch 강릉 오죽헌 아르떼뮤지엄 강릉 관람시간 휴관일 주차 2026",
+  "WebSearch 설악케이블카 운행시간 요금 겨울 권금성 걷는 거리 2026"
+ ],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0757288,
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 4058,
+  "cache_read_input_tokens": 31243,
+  "output_tokens": 3212,
+  "output_tokens_details": {
+   "thinking_tokens": 1623
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 4058,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2624,
+    "cache_read_input_tokens": 15956,
+    "cache_creation_input_tokens": 3389,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3389
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**1일차는 강릉을 보고 저녁에 속초로 올라가 자고, 2일차는 설악산 케이블카를 탄 뒤 서울로 오는 일정**을 추천해요. 1월 토·일, 속초 1박 기준이에요.\n\n**1일차 (토): 강릉 → 속초**\n\n| 시간 | 갈 곳과 할 일 | 아버지 걷기 |\n|---|---|---|\n| 오전 8:00 | 서울 출발, 휴게소 한 번 (약 3시간~3시간 30분) | 휴게소에서 몸 풀기 |\n| 11:30 | 초당마을에서 순두부 점심 (동화가든, 초당할머니순두부 등) | 가게 앞 조금 |\n| 오후 1:00 | 오죽헌 둘러보기 (차로 약 10분) | 평지 위주, 30~40분. 중간에 쉬기 |\n| 2:30 | 안목 커피거리에서 바다 보며 커피 (약 20분) | 주차 후 조금 |\n| 3:40 | 주문진 바닷가에 잠깐 들러 속초로 (이동 합쳐 약 1시간 30분) | 차에서 바다 구경 가능 |\n| 5:30 | 속초 숙소 도착, 쉬기 | 승강기 있는 곳 |\n| 6:30 | 생선구이 저녁 (88생선구이 등) | 주차 위치에 따라 5~10분 |\n\n**2일차 (일): 속초 → 서울**\n\n| 시간 | 갈 곳과 할 일 | 아버지 걷기 |\n|---|---|---|\n| 오전 8:00 | 숙소 근처나 숙소에서 아침 | 거의 없음 |\n| 9:00 | 설악산 케이블카 (차로 약 30분) | 주차장에서 조금. **위에서는 전망만 보고 내려오기** |\n| 11:00 | 델피노 리조트 카페에서 울산바위 보기 (약 20분) | 거의 없음 |\n| 12:30 | 인제 용대리에서 황태구이 점심 (약 30분) | 가게 앞 조금 |\n| 오후 2:00 | 서울로 출발 (약 3~4시간) | 휴게소 한 번 |\n\n**꼭 챙길 점**\n- **권금성 오르기는 빼세요.** 케이블카에서 내려 [10~20분쯤 바위길을 올라야 하고](https://travelmapjourney.com/seoraksan-gwongeumseong-cable-car-one-day-trip/) 겨울엔 미끄러워요.\n- **케이블카는 바람이 세면 멈춰요.** 전날 [운행 여부와 시간](https://gusle.kr/%EC%84%A4%EC%95%85%EC%82%B0-%EC%BC%80%EC%9D%B4%EB%B8%94%EC%B9%B4-%EC%9A%94%EA%B8%88-%ED%95%A0%EC%9D%B8-%EC%98%88%EC%95%BD-%EC%B4%9D%EC%A0%95%EB%A6%AC-2026%EB%85%84-%EC%B5%9C%EC%8B%A0/)을 확인하세요. 멈추면 카페에 먼저 가고 속초 시립박물관을 둘러보면 돼요.\n- **눈길 대비:** 겨울용 타이어나 체인을 준비하고, 폭설이면 미시령 쪽 통제를 확인하세요. 해가 5시 반쯤 지니 산길은 밝을 때 지나는 게 좋아요.\n- **예약:** 1월 1~3일 연휴 주말은 붐빌 수 있어 피하는 편이 좋아요. 숙소는 미리 잡으세요.\n\n이동 시간은 어림이고, 오죽헌과 식당의 쉬는 날은 확인하지 못했으니 출발 전에 한 번 보세요."
+}

@@ -2,7 +2,10 @@
 // 머리말([X의 도움 요청]·[X의 지시]·[업무 매뉴얼: X]) · 제목 · 보고 안내 줄을 떼어 본문만 남긴다.
 // 형식은 사전(staff.msg.helpRequest·delegated)에서 정규식을 만들어 사전 문구가 바뀌어도 따라간다.
 import staff from './i18n/dict/staff.ts'
+import autonomy from './i18n/dict/autonomy.ts'
+import workSteps from './i18n/dict/workSteps.ts'
 import { t } from './i18n/index.ts'
+import { REMOTE_MARK } from './recordDay.ts'
 
 export type InstructionSourceKind = 'help' | 'delegated' | 'manual'
 export type InstructionParts = {
@@ -35,6 +38,9 @@ const REPORT_RES = LANG_KEYS.map((l) => new RegExp(`^[ \\t]*${toPattern(staff['s
 
 const manualNote = (name: string) => new RegExp(`^[ \\t]*"${escape(name)}" 스킬\\(매뉴얼\\)을 사용해서 처리해 주세요\\.`)
 
+/** 휴대폰에서 시작한 일은 기록 맨 앞에 '📱 원격 '이 붙는다 — 떼고 판정한다 */
+const withoutRemoteMark = (text: string) => (text.startsWith(`${REMOTE_MARK} `) ? text.slice(REMOTE_MARK.length + 1) : text)
+
 /** 머리말 하나만 맞춰 본다 */
 function matchHead(text: string): { kind: InstructionSourceKind; name: string; len: number } | undefined {
   for (const h of HEADS) {
@@ -47,9 +53,10 @@ function matchHead(text: string): { kind: InstructionSourceKind; name: string; l
 export function splitInstruction(text: string): InstructionParts {
   if (typeof text !== 'string') return { body: text == null ? '' : String(text) }
   try {
-    const head = matchHead(text)
-    if (!head || !head.name) return { body: text }
-    let rest = text.slice(head.len)
+    const unmarked = withoutRemoteMark(text)
+    const head = matchHead(unmarked)
+    if (!head || !head.name) return { body: text } // 대표가 쓴 글은 휴대폰 표시까지 그대로
+    let rest = unmarked.slice(head.len)
     // 매뉴얼 안내 문장은 머리말의 일부로 보고, 그 뒤 줄바꿈 하나까지 뗀다 (본문 첫 줄의 [제목]도 제목으로 읽는다)
     if (head.kind === 'manual') {
       const note = manualNote(head.name).exec(rest)
@@ -91,8 +98,17 @@ export function splitInstruction(text: string): InstructionParts {
   }
 }
 
+/** 팀원이 보낸 지시·도움 요청이면 보낸 팀원 이름. 대표가 쓴 글(매뉴얼 지시 포함)·앱 안내문이면 undefined */
+export function teammateOf(text: string): string | undefined {
+  const source = splitInstruction(text).source
+  return source && source.kind !== 'manual' ? source.name : undefined
+}
+
 // ── 앱이 직원에게 보낸 안내문 → 화면용 쉬운 이름 (대표가 쓴 글은 undefined) ──
-export type InternalKey = 'autoCheck' | 'memberReport' | 'withdrawn' | 'textAnswer' | 'helpFailed' | 'helpDeclined' | 'rework' | 'board'
+// 새 안내 문구(staff.msg.*)를 더하면 INTERNALS에 넣는다. 지시 기록에 남지 않는 문구면 scripts/internalCoverage.test.mts 예외 목록에 까닭과 함께 적는다
+export type InternalKey =
+  | 'autoCheck' | 'memberReport' | 'withdrawn' | 'textAnswer' | 'helpFailed' | 'helpDeclined' | 'rework' | 'board'
+  | 'subDone' | 'stepReview' | 'delegateFailed' | 'netResume' | 'replaced' | 'approved' | 'rejected' | 'autonomous' | 'sorting' | 'sentCanceled' | 'planFeedback' | 'process'
 export type InternalLabel = { key: InternalKey; name?: string }
 
 const LINE_NAME = '([^\\n]+?)'
@@ -100,9 +116,18 @@ const LINE_NAME = '([^\\n]+?)'
 const namePattern = (tpl: string) => tpl.split(/(\{\w+\})/).map((p) => (/^\{\w+\}$/.test(p) ? LINE_NAME : escape(p))).join('')
 /** 머리 꼬리표 '[자동 점검]'만 — 뒤 문구가 바뀐 옛 기록도 잡는다 */
 const bracketOf = (tpl: string) => escape(/^\[[^\]\n]+\]/.exec(tpl)?.[0] ?? tpl)
+/** 이름 자리({title}·{name}) 하나만 잡고 그 문장 끝(또는 다음 자리)까지 맞춘다 — 앞에 있는 다른 자리({i}·{n})는 잡지 않는다 */
+const nameAt = (slot: string) => (tpl: string) => {
+  const end = tpl.indexOf(slot) + slot.length
+  const sentence = tpl.slice(0, end) + (/^[^{.。\n]*/.exec(tpl.slice(end))?.[0] ?? '')
+  return sentence.split(/(\{\w+\})/).map((p) => (p === slot ? LINE_NAME : /^\{\w+\}$/.test(p) ? '[^\\n]+?' : escape(p))).join('')
+}
+const TEMPLATES = { ...staff, ...autonomy, ...workSteps }
 type Internal = { key: InternalKey; re: RegExp }
-const internal = (key: InternalKey, tplKey: keyof typeof staff, head: (tpl: string) => string, tail = ''): Internal[] =>
-  LANG_KEYS.map((l) => ({ key, re: new RegExp(`^${head(staff[tplKey][l])}${tail}`) }))
+const internal = (key: InternalKey, tplKey: keyof typeof TEMPLATES, head: (tpl: string) => string, tail = ''): Internal[] =>
+  LANG_KEYS.map((l) => ({ key, re: new RegExp(`^${head(TEMPLATES[tplKey][l])}${tail}`) }))
+/** 이름까지 맞춰 보고, 어느 문구와도 다르면 꼬리표만으로 잡는다 (이름 없이) */
+const named = (key: InternalKey, slot: string, ...tplKeys: (keyof typeof TEMPLATES)[]) => [...tplKeys.flatMap((k) => internal(key, k, nameAt(slot))), ...tplKeys.flatMap((k) => internal(key, k, bracketOf))]
 const INTERNALS: Internal[] = [
   ...internal('autoCheck', 'staff.msg.leadNudge', bracketOf),
   ...internal('autoCheck', 'staff.msg.backgroundNudge', bracketOf),
@@ -115,13 +140,29 @@ const INTERNALS: Internal[] = [
   ...internal('board', 'staff.msg.board', namePattern, '(?=\\n|$)'),
   ...internal('helpFailed', 'staff.msg.helpFailed.error', namePattern),
   ...internal('helpFailed', 'staff.msg.helpFailed.stopped', namePattern),
+  // 리더에게 가는 업무 진행 안내
+  ...named('subDone', '{title}', 'staff.msg.subDone'),
+  ...named('stepReview', '{title}', 'staff.msg.stepReview', 'staff.msg.stepReviewMany'),
+  ...named('delegateFailed', '{name}', 'staff.msg.delegateFailed.error', 'staff.msg.delegateFailed.stopped'),
+  ...internal('netResume', 'staff.msg.netResume', bracketOf),
+  ...internal('replaced', 'staff.msg.replaced', bracketOf),
+  ...internal('approved', 'staff.msg.restoredApproved', bracketOf),
+  ...internal('rejected', 'staff.msg.restoredRejected', bracketOf),
+  ...internal('autonomous', 'staff.msg.autonomousContinue', bracketOf),
+  ...internal('sorting', 'staff.msg.requestLinked', bracketOf),
+  ...internal('sorting', 'staff.msg.requestToLeadNoTask', bracketOf),
+  ...internal('sentCanceled', 'staff.msg.sentCanceled', bracketOf),
+  // office.ts가 한국어로만 조립하는 안내 (사전에 없다)
+  { key: 'planFeedback', re: /^\[대표 피드백\] "([^\n]+?)" 기획안을 다시 봐 주세요\./ },
+  { key: 'process', re: /^\[프로세스 "[^\n]+?" · \d+\/\d+단계: ([^\n]+)\](?=\n|$)/ },
 ]
 
 /** 앱이 만든 안내문이면 종류와 이름, 대표가 쓴 글이면 undefined */
 export function internalLabel(text: string): InternalLabel | undefined {
   if (typeof text !== 'string') return undefined
+  const body = withoutRemoteMark(text)
   for (const it of INTERNALS) {
-    const m = it.re.exec(text)
+    const m = it.re.exec(body)
     if (!m) continue
     const name = m[1]?.trim()
     return name ? { key: it.key, name } : { key: it.key }
@@ -129,8 +170,11 @@ export function internalLabel(text: string): InternalLabel | undefined {
   return undefined
 }
 
-/** 글자만 필요할 때: 쉬운 이름(현재 앱 언어), 대표가 쓴 글이면 undefined */
+/** 쉬운 이름(현재 앱 언어). 이름을 못 읽었으면 끝의 ': '를 뗀다 */
+export const internalText = (label: InternalLabel) => t(`staffPanel.internal.${label.key}`, { name: label.name ?? '' }).replace(/[:：]\s*$/, '')
+
+/** 글자만 필요할 때: 쉬운 이름, 대표가 쓴 글이면 undefined */
 export function internalName(text: string): string | undefined {
   const label = internalLabel(text)
-  return label && t(`staffPanel.internal.${label.key}`, { name: label.name ?? '' })
+  return label && internalText(label)
 }

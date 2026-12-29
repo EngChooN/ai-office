@@ -1,0 +1,52 @@
+{
+ "qid": "Q5",
+ "condition": "cs0-as-is",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 6.7,
+ "chars": 308,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 625,
+  "cache_read_input_tokens": 12385,
+  "output_tokens": 700,
+  "output_tokens_details": {
+   "thinking_tokens": 415
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 625,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 700,
+    "cache_read_input_tokens": 12385,
+    "cache_creation_input_tokens": 625,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 625
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려서, 업무와 무관한 금리 비교는 하지 않아요.\n\n대신 여기서 바로 비교해 보실 수 있어요.\n\n- [금융감독원 금융상품 한눈에](https://finlife.fss.or.kr): 은행·저축은행의 정기예금을 1년 기준으로 비교해요.\n- [은행연합회 소비자포털](https://portal.kfb.or.kr): 은행 예금 금리를 비교해요.\n\n가입 전에는 우대 조건을 뺀 **기본 금리**와 예금자 보호 한도를 꼭 확인하세요.\n\n혹시 회사 자금을 맡기는 업무라면 말씀해 주세요. 최신 금리를 찾아볼게요."
+}

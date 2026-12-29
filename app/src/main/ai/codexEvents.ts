@@ -163,6 +163,9 @@ export function pickModel(list: { id: string; isDefault?: boolean; hidden?: bool
 /** 한 턴의 상태 → result 이벤트의 subtype */
 export const turnSubtype = (status: string) => (status === 'completed' ? 'success' : status === 'interrupted' ? 'interrupted' : 'error')
 
+/** "~살펴볼게요"·"~로 분류하고" 같은 예고 한 줄인가 — 여러 줄이거나 링크가 있거나 긴 글은 답 본문일 수 있어 아니다 */
+export const isPreamble = (text: string) => text.length <= 200 && !text.includes('\n') && !/https?:\/\/|\]\(/.test(text)
+
 const TOOL_ITEMS = ['mcpToolCall', 'commandExecution', 'fileChange', 'webSearch']
 
 /** 도구 호출이나 예고(commentary) 뒤 최종 답 없이 턴이 완료됐는가 */
@@ -181,7 +184,7 @@ export function translateNotification(method: string, params: Json, state: Codex
   if (method === 'item/completed') {
     const item = obj(params.item)
     if (item.type === 'agentMessage' && str(item.text).trim()) state.awaitingFinal = item.phase === 'commentary'
-    if (item.type === 'agentMessage') return str(item.text).trim() ? [{ type: 'text', text: str(item.text) }] : []
+    if (item.type === 'agentMessage') return str(item.text).trim() ? [{ type: 'text', text: str(item.text), ...(item.phase === 'commentary' ? { phase: 'commentary' as const } : {}) }] : []
     if (item.type === 'fileChange') {
       const paths = changePaths(item)
       state.fileChanges.delete(str(item.id))

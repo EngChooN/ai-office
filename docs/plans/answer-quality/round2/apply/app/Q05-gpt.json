@@ -1,0 +1,24 @@
+{
+ "id": "Q05",
+ "ai": "gpt",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "webOn": true,
+ "startedAt": "2026-12-25T17:50:25.564Z",
+ "seconds": 12.7,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "1년 만기 정기예금을 기준으로 현재 금리를 살펴보고 있어요.",
+   "isError": false
+  },
+  {
+   "role": "secretary",
+   "text": "1년 만기라면 **SC제일은행의 e-그린세이브예금**을 먼저 살펴보세요. 12월 25일 공시 자료 기준 기본 연 4.05%, 우대조건을 채우면 세전 최고 연 4.25%예요. 처음 거래하는 고객에게 우대금리가 적용됩니다. [출처: 금리타임](https://rate.tickettime.co.kr/%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-%EA%B8%88%EB%A6%AC%EB%B9%84%EA%B5%90-TOP5), [출처: VP매거진](https://www.vp-magazine.com/december-time-deposit-rates-compare-2026/)\n\nOK저축은행에도 최고 연 4.25% 상품이 있지만 **변동금리**라 맡기는 동안 금리가 바뀔 수 있어요. [출처: 쏠쏠셈](https://sssolsem.com/rates/deposit/)\n\n가입 전 은행에 실제 적용 금리와 우대조건을 확인해 주세요. 예금자 보호는 금융회사별로 한 사람당 원금과 이자를 합쳐 1억 원까지예요. [출처: 금융상품 비교](https://calc.kosuni.com/finance/rates/deposit/)",
+   "isError": false,
+   "tokens": 43814
+  }
+ ],
+ "answer": "1년 만기 정기예금을 기준으로 현재 금리를 살펴보고 있어요.\n\n1년 만기라면 **SC제일은행의 e-그린세이브예금**을 먼저 살펴보세요. 12월 25일 공시 자료 기준 기본 연 4.05%, 우대조건을 채우면 세전 최고 연 4.25%예요. 처음 거래하는 고객에게 우대금리가 적용됩니다. [출처: 금리타임](https://rate.tickettime.co.kr/%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-%EA%B8%88%EB%A6%AC%EB%B9%84%EA%B5%90-TOP5), [출처: VP매거진](https://www.vp-magazine.com/december-time-deposit-rates-compare-2026/)\n\nOK저축은행에도 최고 연 4.25% 상품이 있지만 **변동금리**라 맡기는 동안 금리가 바뀔 수 있어요. [출처: 쏠쏠셈](https://sssolsem.com/rates/deposit/)\n\n가입 전 은행에 실제 적용 금리와 우대조건을 확인해 주세요. 예금자 보호는 금융회사별로 한 사람당 원금과 이자를 합쳐 1억 원까지예요. [출처: 금융상품 비교](https://calc.kosuni.com/finance/rates/deposit/)",
+ "chars": 608,
+ "agents": 0
+}

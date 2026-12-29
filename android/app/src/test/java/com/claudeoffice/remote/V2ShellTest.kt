@@ -176,7 +176,10 @@ class V2ShellTest {
         views.put("c")
         assertNull(views.get(first))
         // 미리보기는 앱과 다른 출처로 갇히고, 인라인 스크립트와 세 CDN만 허용
-        assertTrue(ARTIFACT_CSP.endsWith("sandbox allow-scripts"))
+        assertTrue(ARTIFACT_CSP.endsWith("; sandbox allow-scripts allow-forms"))
+        // 양식 단추는 눌리되 밖으로 보내기·같은 출처·팝업·상위 이동은 계속 막는다
+        assertTrue(ARTIFACT_CSP.contains("form-action 'none'"))
+        listOf("allow-same-origin", "allow-popups", "allow-top-navigation").forEach { assertFalse(ARTIFACT_CSP.contains(it)) }
         assertTrue(ARTIFACT_CSP.contains("script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net;"))
         assertTrue(ARTIFACT_CSP.contains("connect-src 'none'"))
     }

@@ -684,7 +684,10 @@ test('XSS: 화면 어디에도 HTML 문자열을 그대로 넣는 곳이 없고,
   assert.deepEqual(risky, [])
   const md = read('src/renderer/components/markdown.tsx')
   // react-markdown 기본값: 원문 HTML은 글자로, javascript: 같은 주소는 비운다 — 이 기본값을 끄지 않는다
-  assert.doesNotMatch(md, /rehypePlugins|skipHtml=\{false\}|urlTransform|allowDangerousHtml/)
+  assert.doesNotMatch(md, /rehypePlugins|skipHtml=\{false\}|allowDangerousHtml/)
+  // 링크 주소는 기본 거르기를 거친 뒤 못 여는 까닭만 남긴다 (shared/messageLink linkHref — 동작은 messageLink.test.mts가 본다). 그림 등은 기본 그대로
+  assert.deepEqual(md.match(/const urlTransform.*/g), ["const urlTransform: UrlTransform = (url, key) => (key === 'href' ? linkHref(url, defaultUrlTransform) : defaultUrlTransform(url))"])
+  assert.deepEqual(md.match(/urlTransform=\S+/g), ['urlTransform={urlTransform}'])
 })
 
 test('CSP: mobile.html의 CSP가 안드로이드 셸 머리글과 같고, 인라인 스크립트·외부 연결을 막는다', () => {

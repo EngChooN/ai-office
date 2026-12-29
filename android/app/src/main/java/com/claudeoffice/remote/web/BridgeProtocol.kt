@@ -161,7 +161,7 @@ val ARTIFACT_CDN_HOSTS = setOf("cdnjs.cloudflare.com", "unpkg.com", "cdn.jsdeliv
  */
 val ARTIFACT_CSP: String = ARTIFACT_CDN_HOSTS.joinToString(" ") { "https://$it" }.let { cdns ->
     "default-src 'none'; script-src 'unsafe-inline' $cdns; style-src 'unsafe-inline' $cdns; img-src data: blob:; " +
-        "font-src data: $cdns; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts"
+        "font-src data: $cdns; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-forms"
 }
 
 /** 맡은 미리보기 문서 — 최근 몇 개만 메모리에 둔다 (WebView 스레드에서도 읽으므로 잠근다) */

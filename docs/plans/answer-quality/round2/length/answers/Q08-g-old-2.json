@@ -1,0 +1,28 @@
+{
+ "qid": "Q08",
+ "condition": "g-old",
+ "rep": 2,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.2,
+ "chars": 591,
+ "searches": [
+  "robot vacuum pet hair stairs furniture cordless vacuum pet hair buying guide"
+ ],
+ "memo": [
+  "30평 아파트에서 강아지 털을 관리하기에 어느 쪽이 편한지 비교해 드릴게요."
+ ],
+ "usage": {
+  "totalTokens": 43903,
+  "inputTokens": 43489,
+  "cachedInputTokens": 38480,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 414,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "**이미 쓸 만한 청소기가 있다면 로봇청소기를 추천해요.** 강아지 털은 매일 조금씩 쌓이니까, 바닥을 자주 자동으로 청소해 주는 편리함이 커요.\n\n다만 **청소기가 하나도 없다면 무선청소기를 먼저** 사는 게 활용도가 높아요. 소파나 침구에 붙은 털, 구석, 사료를 흘린 자리까지 바로 청소할 수 있어요.\n\n로봇청소기를 고른다면 털이 엉키기 쉬운 솔을 청소하기 편한지, 먼지통을 자동으로 비우는지 살펴보세요. 강아지 장난감이나 배변 사고가 있을 수 있다면 작동 전에 바닥을 살피는 게 좋아요. 장애물 감지 기능이 있어도 모든 것을 피한다고 장담하기는 어려워요.\n\n지금 집에 청소기가 있는지, 강아지 털이 많이 빠지는 편인지 알려주시면 어느 쪽이 더 맞을지 좁혀 드릴게요.\n\n[출처: 컨슈머리포트 청소기 구매 안내](https://scplva-media.s3.amazonaws.com/20251230141812/Consumer_Reports_Buying_Guide_2026.pdf#page=51) · [출처: 커리스 청소기 구매 안내](https://www.currys.co.uk/buying-guides/floorcare-buying-guide.html)"
+}

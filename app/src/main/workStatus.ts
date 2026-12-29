@@ -68,6 +68,18 @@ export function appendTaskHistory(list: Task['history'], state: WorkState, at: n
 }
 
 /**
+ * 취소·이동으로 다시 state(확인 대기·완료)에 돌아갈 때: 그 뒤 진행 줄만 있으면 걷어내 예전 보고 시각이 남게 한다.
+ * since는 다시 열린 시각. 그런 줄이 없거나, 그 사이에 다른 단계·까닭 붙은 줄이 있으면 undefined
+ */
+export function rewindTaskHistory(list: Task['history'], state: WorkState): { history: NonNullable<Task['history']>; since: number } | undefined {
+  const cur = list ?? []
+  const i = cur.map((h) => h.state).lastIndexOf(state)
+  const after = cur.slice(i + 1)
+  if (i < 0 || !after.length || after.some((h) => h.note || (h.state !== 'working' && h.state !== 'awaitingUser'))) return undefined
+  return { history: cur.slice(0, i + 1), since: after[0].at }
+}
+
+/**
  * 방금(since 이후) 더해진 마지막 단계 줄에 까닭을 붙인다 — '다시 요청'처럼 단계가 바뀌며 생긴 줄에 이유를 달 때.
  * 그런 줄이 없으면(단계가 그대로였으면) state로 까닭 붙은 새 줄을 더한다
  */

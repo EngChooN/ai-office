@@ -23,7 +23,8 @@ import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { manualLabel } from '@shared/manualName'
 import { commandItem, manualItem, SlashMenu, useManualLabelOf, usePersonalManuals, useSlashKeys, useStaffCommands, type SlashMode } from '@/components/slash-menu'
 import { matchCommands, parseSlash, runsOnEnter } from '@shared/slashCommands'
-import { oneLineQuote, quoteBodyOf } from '@shared/replyQuote'
+import { replyTargetOf } from '@shared/replyQuote'
+import { teammateOf } from '@shared/instructionHead'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { ApprovalBand } from './ApprovalBand'
@@ -40,6 +41,7 @@ import { PanelMenu } from './staffPanel/PanelMenu'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
 import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold-badge'
 import { useBackLayer } from '@/mobile/backStack'
+import { useLeaveLayer } from '@/lib/leaveLayers'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { withLiveLogs } from '@shared/recordLogs'
@@ -224,7 +226,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const logPhotos = useMemo<ViewerList>(
     () => ({
       items: shownLogs.flatMap((l) =>
-        (l.attachments ?? []).filter((a) => !a.artifact && isImageAttachment(a)).map((a) => ({ attachment: a, messageId: l.id, meta: `${l.type === 'instruction' ? t('talk.me') : staff.name} · ${fmtDate(l.ts, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` })),
+        (l.attachments ?? []).filter((a) => !a.artifact && isImageAttachment(a)).map((a) => ({ attachment: a, messageId: l.id, meta: `${l.type === 'instruction' ? (teammateOf(l.text) ?? t('talk.me')) : staff.name} · ${fmtDate(l.ts, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` })),
       ),
       place: staff.name,
       onGoto: (item) => flashAttachment(document.querySelector('[data-staff-panel]'), item.attachment.id),
@@ -240,8 +242,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const [reply, setReply] = useState<LogReplyTo | null>(null)
   const handleReply = useCallback(
     (l: LogEntry) => {
-      const isMine = l.type === 'instruction'
-      setReply({ id: l.id, from: isMine ? 'me' : l.staffId, text: oneLineQuote(isMine ? quoteBodyOf(l.text) : l.text) })
+      setReply(replyTargetOf(l))
       focusComposer()
     },
     [focusComposer],
@@ -335,6 +336,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
 
   const handleClose = () => select(null)
   useBackLayer(true, handleClose, 'panel')
+  // 폰·좁은 창에서는 이 패널이 본문을 덮는다 — 글 속 화면 링크를 누르면 닫는다. 지시 글은 저장되고, 질문에 직접 쓰던 답만 묻는다
+  useLeaveLayer(true, {
+    isCovering: () => {
+      const panel = bodyRef.current?.closest('[data-staff-panel]')
+      return !!panel && getComputedStyle(panel).position !== 'relative'
+    },
+    isDirty: () => [...(bodyRef.current?.querySelectorAll<HTMLInputElement>('[data-unsaved]') ?? [])].some((f) => f.value.trim() !== ''),
+    close: handleClose,
+  })
   const draftFiles = useDraftAttachments(`staff:${staff.id}:files`)
   const [pickedManual, setPickedManual] = useDraft<ManualChoice | null>(`staff:${staff.id}:manual`, null)
   /** 일하는 방식 칸의 '중간 확인 없이 끝까지'(자율 진행) — 켜고 보내면 묻지 않고 끝까지 (위험 작업은 건너뛰고 보고). 지시마다 붙는 값 — 직원 설정 창에서 켜도 여기 붙도록 store에 둔다 */
@@ -727,7 +737,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                     {(shownReply || reviewTask || draftFiles.files.length > 0 || draftFiles.tooBig.length > 0 || pickedManual || isAutonomous) && (
                       // 쓰는 중 정보(답장·검토·첨부·매뉴얼·자율 진행)는 한 장의 떠 있는 유리 판에 — 뒤로 대화가 지나가도 읽히게 (단체방과 같게)
                       <div className="lg-plate flex flex-col gap-2 rounded-2xl px-3 py-2 empty:hidden">
-                        {shownReply && <ReplyBarLine title={t('chat.reply.to', { name: shownReply.from === 'me' ? t('chat.reply.me') : staff.name })} text={shownReply.text} onCancel={() => setReply(null)} />}
+                        {shownReply && <ReplyBarLine title={t('chat.reply.to', { name: shownReply.from === 'me' ? t('chat.reply.me') : (shownReply.name ?? staff.name) })} text={shownReply.text} onCancel={() => setReply(null)} />}
                         {reviewTask && <ReviewRow key={reviewTask.id} task={reviewTask} />}
                         <DraftAttachments files={draftFiles.files} onRemove={draftFiles.remove} />
                         <TooBigNote draft={draftFiles} />

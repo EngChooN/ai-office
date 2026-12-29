@@ -633,11 +633,13 @@ export interface LogEntry {
   isRetracted?: true
 }
 
-/** 직원 패널 답장 대상 (저장용 — 말풍선 위 한 줄 인용). from = 'me'(대표) 또는 직원 id */
+/** 직원 패널 답장 대상 (저장용 — 말풍선 위 한 줄 인용). from = 'me'(대표) · 직원 id · 'teammate'(다른 팀원이 보낸 지시·도움 요청 — 이름은 name) */
 export interface LogReplyTo {
   /** 원래 기록 id (그 직원의 log id) */
   id: number
   from: string
+  /** from이 'teammate'일 때 보낸 팀원 이름 (기록에는 id가 없고 이름만 남는다) */
+  name?: string
   /** 한 줄로 줄인 글 (140자) */
   text: string
 }
@@ -690,6 +692,8 @@ export interface Task {
   isAutonomous?: boolean
   /** 대화방 지시로 직원이 일을 시작하며 저절로 만든 카드 — 어느 방의 어느 메시지인지 */
   fromChat?: { room: string | null; chatId: number }
+  /** 대화에서 온 카드인데 대표 확인이 필요하다(새 일로 뗀 카드 등) — 앱을 다시 켜도 '확인 대기'가 남는다. 완료로 가면 지운다 */
+  needsReview?: boolean
   /** 이 일이 시작된 말에 방 브라우저 화면이 함께 왔으면 그 말 — 맡은 직원도 같은 화면을 받는다 (fromChat이 없는 카드) */
   screenChatId?: number
   /** 직원이 일하다 만든 카드(add_task·기획안)면 그 일이 온 방 ('' = 전체 방) — 보고가 소속 방으로 새지 않게 */
@@ -2388,6 +2392,12 @@ export const VIEW_FOCUS_PREFIX = '__view__:'
 
 /** onFocus로 온 값이 화면 이동 표시면 그 뷰 이름, 아니면 null (직원 id와 구분) */
 export const viewFromFocus = (focus: string): string | null => (focus.startsWith(VIEW_FOCUS_PREFIX) ? focus.slice(VIEW_FOCUS_PREFIX.length) : null)
+
+/** 바탕화면 비서 글 속 화면 링크(#view=키) → 큰 창에서 그 링크를 열라는 표시 (뒤에 링크 키가 붙는다, onFocus로 온다) */
+export const LINK_FOCUS_PREFIX = '__link__:'
+
+/** onFocus로 온 값이 화면 링크 표시면 그 키, 아니면 null */
+export const linkFromFocus = (focus: string): string | null => (focus.startsWith(LINK_FOCUS_PREFIX) ? focus.slice(LINK_FOCUS_PREFIX.length) : null)
 
 /** 바탕화면 비서 결재 카드 "앱에서 열기" → 그 직원 창을 결재 탭으로 열라는 표시 (뒤에 직원 id가 붙는다, onFocus로 온다) */
 export const APPROVALS_FOCUS_PREFIX = '__approvals__:'

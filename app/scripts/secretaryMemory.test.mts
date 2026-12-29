@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CONTEXT_MESSAGES, contextParts, nextSummary, priorMessages, shouldSummarize, splitPrior, summaryAlive, summaryInput, SUMMARY_BATCH, SUMMARY_MAX_CHARS } from '../src/main/secretaryMemory.ts'
+import { CONTEXT_MESSAGES, CONTEXT_TEXT_MAX, contextParts, memoryLine, RECENT_EXTRA_MAX, RECENT_TEXT_MAX, nextSummary, priorMessages, shouldSummarize, splitPrior, summaryAlive, summaryInput, SUMMARY_BATCH, SUMMARY_MAX_CHARS } from '../src/main/secretaryMemory.ts'
 
 const msg = (id: number, text = `말${id}`, role: 'me' | 'secretary' | 'notice' = id % 2 ? 'me' : 'secretary') => ({ id, ts: id * 1000, role, text })
 const convo = (n: number) => Array.from({ length: n }, (_, i) => msg(i + 1))
@@ -53,4 +53,29 @@ test('보관 기간이 지난 요약은 없는 것으로', () => {
   assert.equal(summaryAlive(s, 31 * 86_400_000, 30), null)
   assert.equal(summaryAlive(s, 29 * 86_400_000, 30), s)
   assert.equal(summaryAlive(null, 0, 30), null)
+})
+
+const long = (id: number, n: number) => msg(id, '가'.repeat(n))
+const bodyLength = (line: string) => (line.match(/가/g) ?? []).length
+test('긴 최근 답은 질문을 끼운 뒤에도 잘리지 않는다', () => {
+  const prior = [msg(1), long(2, 990), msg(3), msg(4)]
+  assert.equal(bodyLength(contextParts(prior, null).lines[1]), 990)
+})
+test('최근 대화 한 줄은 RECENT_TEXT_MAX까지', () => {
+  const { lines } = contextParts([long(1, RECENT_TEXT_MAX + 500)], null)
+  assert.equal(bodyLength(lines[0]), RECENT_TEXT_MAX)
+  assert.ok(lines[0].endsWith('…'))
+})
+test('더 주는 몫의 합은 상한 안, 새 것부터 준다', () => {
+  const prior = Array.from({ length: CONTEXT_MESSAGES }, (_, i) => long(i + 1, 3000))
+  const lengths = contextParts(prior, null).lines.map(bodyLength)
+  assert.deepEqual(lengths.slice(-3), [3000, 3000, 3000])
+  assert.ok(lengths.slice(0, -3).every((n) => n === CONTEXT_TEXT_MAX))
+  assert.ok(lengths.reduce((sum, n) => sum + Math.max(0, n - CONTEXT_TEXT_MAX), 0) <= RECENT_EXTRA_MAX)
+})
+test('아직 요약 안 된 오래된 것과 요약기 입력은 그대로 짧게', () => {
+  const prior = [long(1, 990), ...convo(CONTEXT_MESSAGES).map((m) => ({ ...m, id: m.id + 1 }))]
+  assert.equal(bodyLength(contextParts(prior, null).lines[0]), CONTEXT_TEXT_MAX)
+  assert.equal(bodyLength(summaryInput(null, [long(1, 990)])), CONTEXT_TEXT_MAX)
+  assert.equal(bodyLength(memoryLine(long(1, 990))), CONTEXT_TEXT_MAX)
 })

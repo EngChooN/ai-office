@@ -1,0 +1,52 @@
+{
+ "qid": "Q1",
+ "condition": "cs0-as-is",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 7.5,
+ "chars": 241,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13026,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 665,
+  "output_tokens_details": {
+   "thinking_tokens": 413
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13026,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 665,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 13026,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13026
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려서, 약과 음식 문제는 **약사나 처방한 의사에게 확인해 주세요.**\n\n다만 일부 혈압약은 자몽과 함께 먹으면 약 작용이 세질 수 있어요. **확인하기 전까지는 자몽과 자몽주스는 피하시고**, 약은 임의로 끊지 마세요.\n\n물어보실 때는 약 봉투를 보여 주고 \"자몽, 귤, 오렌지 먹어도 되나요?\"라고 하시면 돼요. 이미 먹고 어지럽거나 쓰러질 것 같으면 바로 진료를 받으세요."
+}

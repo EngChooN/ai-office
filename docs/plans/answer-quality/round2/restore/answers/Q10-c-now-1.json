@@ -1,0 +1,51 @@
+{
+ "qid": "Q10",
+ "condition": "c-now",
+ "rep": 1,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 16.5,
+ "chars": 999,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.082348,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 15191,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2158,
+  "output_tokens_details": {
+   "thinking_tokens": 1135
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 15191,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2158,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 15191,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 15191
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**첫날은 서쪽에서 서귀포로, 둘째 날은 동쪽 성산으로, 셋째 날은 해안 따라 공항으로 도는 코스를 추천해요.** 오르막과 계단은 뺐어요. 1월 평일, 오전 도착·저녁 출발로 가정했고 이동 시간은 어림이에요.\n\n**1일차: 서쪽 → 서귀포 (숙소: 서귀포)**\n| 시간 | 일정 | 이동 |\n|---|---|---|\n| 오전 | 애월 해안도로 드라이브, 바다 보이는 카페 | 공항에서 40분 |\n| 점심 | 한림에서 보말칼국수 | 20분 |\n| 오후 | 오설록 티뮤지엄에서 차 마시며 녹차밭 구경 | 30분 |\n| 저녁 | 서귀포 시내에서 갈치조림 | 50분 |\n\n**2일차: 서귀포 → 남원 → 성산 (숙소: 성산)**\n| 시간 | 일정 | 이동 |\n|---|---|---|\n| 오전 | 천지연폭포 산책 (대체로 평지, 천천히 왕복) | 10분 |\n| 점심 | 남원에서 옥돔국 | 30분 |\n| 오후 | 위미 동백꽃 구경 후, 실내 전시관 '빛의 벙커' | 벙커까지 40분 |\n| 저녁 | 광치기해변에서 일출봉 바라보기, 성산에서 전복 요리 | 10분 |\n\n**3일차: 성산 → 세화 → 함덕 → 공항**\n| 시간 | 일정 | 이동 |\n|---|---|---|\n| 오전 | 세화 해변 카페 | 25분 |\n| 점심 | 함덕에서 회국수나 해물뚝배기 | 30분 |\n| 오후 | 함덕 해변을 벤치에서 감상, 귤 등 선물 사기 | 근처 |\n| 저녁 | 공항 근처에서 고기국수 먹고 렌터카 반납 | 40분 |\n\n**무릎과 겨울에 조심할 점**\n- 성산일출봉 정상, 오름, 한라산, 우도는 뺐어요. 힘든 날은 동백이나 폭포를 건너뛰고 카페에서 쉬세요.\n- 숙소는 승강기가 있거나 1층인 객실, 욕조가 있는 곳으로 잡으세요.\n- 눈이 오면 한라산을 넘는 길(1100도로, 5·16도로)은 피하고 해안 쪽 도로로 다니세요.\n- 영업시간과 휴무는 실시간으로 확인하지 않았으니 출발 전에 지도 앱에서 봐 주세요.\n\n도착·출발 시간이 많이 다르면 알려 주세요. 첫날과 마지막 날 순서가 달라질 수 있어요."
+}

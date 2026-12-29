@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>새해 복 주머니</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #7A0A14; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  main {
+    --bag: min(70vw, 280px, 36vh);
+    min-height: 100vh; min-height: 100dvh;
+    background: linear-gradient(#B3121F, #7A0A14);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 32px 20px 32px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  @supports (height: 1dvh) { main { --bag: min(70vw, 280px, 36dvh); } }
+  h1 { color: #FFE9A8; font-size: 28px; line-height: 1.3; }
+  .space { flex: 1; }
+
+  /* 카드 자리: 높이를 고정해 두고 카드는 아래에 붙여, 길어지면 위로만 자란다 */
+  .slot { position: relative; width: min(86vw, 340px); height: 120px; flex: none; z-index: 2; }
+  .card {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: #FFF8E7; border: 3px solid #F5C451; border-radius: 20px;
+    padding: 24px 18px; color: #4A1015;
+    font-size: 20px; font-weight: 700; line-height: 1.5; text-align: center; word-break: keep-all; text-wrap: balance;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25);
+    opacity: 0; visibility: hidden; transform: translateY(60px) scale(.4);
+  }
+  .opening .card, .open .card {
+    opacity: 1; visibility: visible; transform: none;
+    transition: transform .3s cubic-bezier(.2,1.4,.4,1) .3s, opacity .3s .3s, visibility 0s .3s;
+  }
+  .closing .card { transition: transform .25s, opacity .25s, visibility 0s .25s; }
+
+  .stage { position: relative; width: var(--bag); flex: none; }
+  .bag { display: block; width: 100%; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  .bag:disabled { cursor: default; }
+  .bag:focus-visible, .again:focus-visible { outline: 3px solid #FFE9A8; outline-offset: 4px; border-radius: 24px; }
+  .bag svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 90%; }
+  .closed .bag svg { animation: wiggle 2.4s ease-in-out infinite; }
+  .opening .bag svg { animation: squash .15s ease-in-out, shake .45s ease-in-out .15s; }
+  @keyframes wiggle { 0%, 33.3%, 100% { transform: rotate(0); } 8% { transform: rotate(-5deg); } 17% { transform: rotate(5deg); } 25% { transform: rotate(-3deg); } }
+  @keyframes squash { 50% { transform: scale(1.08, .92); } }
+  @keyframes shake { 20% { transform: rotate(-11deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-7deg); } 80% { transform: rotate(4deg); } }
+
+  /* 닫힌 입구(#top)와 벌어진 입구(#mouth)를 바꿔 보여 준다. 두 모양 모두 목(y=90)에 붙어 있다 */
+  #top, #mouth { transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .2s, transform .25s; }
+  #knot, #bead { transition: opacity .2s; }
+  #mouth { opacity: 0; transform: scale(.6, 1.1); }
+  .opening #top, .open #top { opacity: 0; transform: scaleX(1.25); transition-delay: .15s; }
+  .opening #mouth, .open #mouth { opacity: 1; transform: none; transition-delay: .15s; }
+  .opening #knot, .opening #bead, .open #knot, .open #bead { opacity: 0; transition-delay: .15s; }
+
+  .sparks { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .star { position: absolute; width: 20px; height: 20px; margin: -10px; overflow: visible; opacity: 0; }
+  .burst { animation: burst .9s ease-out forwards; }
+  .twinkle { animation: twinkle 1.6s ease-in-out infinite; }
+  @keyframes burst {
+    0% { opacity: 0; transform: translate(0,0) scale(.2); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--s)); }
+  }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(1.1); } }
+
+  .foot { height: 64px; flex: none; display: grid; place-items: center; }
+  .foot > * { grid-area: 1 / 1; }
+  .hint { color: #FFE9A8; font-size: 18px; }
+  .again {
+    width: min(70vw, 260px); height: 56px; border: 0; border-radius: 999px;
+    background: #F5C451; color: #4A1015; font-family: inherit; font-size: 18px; font-weight: 700;
+    box-shadow: 0 5px 0 #C8912A; cursor: pointer; touch-action: manipulation; visibility: hidden;
+  }
+  .again:active { transform: translateY(4px); box-shadow: 0 1px 0 #C8912A; }
+  .open .again { visibility: visible; }
+  .open .hint, .opening .hint, .closing .hint { visibility: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bag svg { animation: none !important; }
+    .card, #top, #mouth, #knot, #bead { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main id="app" class="closed">
+  <h1>새해 복 주머니</h1>
+  <div class="space"></div>
+
+  <div class="slot" aria-live="polite"><p class="card" id="card"></p></div>
+
+  <div class="stage">
+    <button type="button" class="bag" id="bag" aria-label="복주머니 열기">
+      <svg viewBox="0 0 240 260" aria-hidden="true">
+        <ellipse cx="120" cy="244" rx="78" ry="10" fill="#000" opacity=".22"/>
+        <path d="M86 90 C40 112 18 156 26 192 C36 232 74 242 120 242 C166 242 204 232 214 192 C222 156 200 112 154 90 Z" fill="#E0303A" stroke="#F5C451" stroke-width="4"/>
+        <path d="M100 96 Q84 118 78 140 M120 98 L120 122 M140 96 Q156 118 162 140" fill="none" stroke="#B81D2B" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="120" cy="176" r="34" fill="#F5C451" stroke="#C8912A" stroke-width="3"/>
+        <text x="120" y="190" text-anchor="middle" font-size="40" font-weight="700" fill="#B3121F">福</text>
+        <path id="top" d="M86 90 C72 66 64 48 76 40 C88 34 92 50 100 46 C106 30 114 28 120 40 C126 28 134 30 140 46 C148 50 152 34 164 40 C176 48 168 66 154 90 Z" fill="#E0303A" stroke="#F5C451" stroke-width="4" stroke-linejoin="round"/>
+        <g id="mouth" stroke="#F5C451" stroke-width="4" stroke-linejoin="round">
+          <ellipse cx="120" cy="58" rx="62" ry="17" fill="#B81D2B"/>
+          <path d="M58 58 Q72 74 90 70 Q105 82 120 74 Q135 82 150 70 Q168 74 182 58 C176 72 162 80 154 90 L86 90 C78 80 64 72 58 58 Z" fill="#E0303A"/>
+          <path d="M84 90 Q120 100 156 90" fill="none" stroke-width="7" stroke-linecap="round"/>
+        </g>
+        <g id="knot" stroke="#F5C451" stroke-width="7" fill="none" stroke-linecap="round">
+          <path d="M84 90 Q120 102 156 90"/>
+          <path d="M118 96 C92 80 82 112 116 100 M122 96 C148 80 158 112 124 100"/>
+          <path d="M116 100 Q104 122 102 140 M124 100 Q136 122 138 140"/>
+        </g>
+        <circle id="bead" cx="120" cy="97" r="8" fill="#FFE9A8" stroke="#C8912A" stroke-width="3"/>
+      </svg>
+    </button>
+    <div class="sparks" id="sparks" aria-hidden="true"></div>
+  </div>
+
+  <div class="space"></div>
+  <div class="foot">
+    <p class="hint">복주머니를 눌러 보세요</p>
+    <button type="button" class="again" id="again">다시 뽑기</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var WISHES = [
+    "새해 복 많이 받으세요!",
+    "올 한 해 웃을 일이 가득하길 바라요.",
+    "하루하루가 따뜻한 날이 되길 빌어요.",
+    "바라는 일이 하나씩 이루어지길 응원해요.",
+    "좋은 소식이 자꾸 찾아오는 한 해 되세요.",
+    "마음 편안한 날이 더 많아지길 바라요.",
+    "작은 행복을 자주 만나는 새해 되세요.",
+    "가는 길마다 고운 볕이 들기를 빌어요.",
+    "새로 시작하는 마음에 복이 깃들길!",
+    "뜻밖의 기쁜 일이 찾아오길 바라요.",
+    "애쓴 만큼 흐뭇한 순간이 함께하길 빌어요.",
+    "곁에 다정한 사람들이 늘 함께하길 바라요.",
+    "복주머니가 넘치도록 행운이 담기길!",
+    "어떤 날에도 든든한 행운이 함께하길 빌어요.",
+    "올해는 스스로를 더 아껴 주는 한 해 되세요.",
+    "걱정은 가볍게, 기쁨은 크게 오길 바라요.",
+    "새해에도 걸음걸음 응원할게요.",
+    "편안하고 넉넉한 날들이 이어지길 바라요.",
+    "오늘의 웃음이 일 년 내내 이어지길 바라요.",
+    "늘 고맙습니다. 복 가득한 새해 되세요."
+  ];
+  var app = document.getElementById("app");
+  var bag = document.getElementById("bag");
+  var again = document.getElementById("again");
+  var card = document.getElementById("card");
+  var sparks = document.getElementById("sparks");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var state = "closed"; // closed → opening → open → closing → closed
+  var last = -1;
+  var timers = [];
+
+  function setState(next) { state = next; app.className = next; }
+  function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function pick() {
+    var i = Math.floor(Math.random() * (last < 0 ? WISHES.length : WISHES.length - 1));
+    if (last >= 0 && i >= last) i++;
+    last = i;
+    return WISHES[i];
+  }
+
+  function star(x, y, cls, color, delay) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    var path = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "-10 -10 20 20");
+    svg.setAttribute("class", "star " + cls);
+    path.setAttribute("d", "M0 -10 Q2 -2 10 0 Q2 2 0 10 Q-2 2 -10 0 Q-2 -2 0 -10Z");
+    path.setAttribute("fill", color);
+    svg.appendChild(path);
+    svg.style.left = x + "px";
+    svg.style.top = y + "px";
+    svg.style.animationDelay = delay + "s";
+    sparks.appendChild(svg);
+    return svg;
+  }
+
+  function burst() {
+    var box = sparks.getBoundingClientRect();
+    var x = box.width / 2, y = box.height * 0.23; // 주머니 입구
+    for (var i = 0; i < 18; i++) {
+      // 위쪽 반원을 중심으로 살짝 아래까지 퍼진다
+      var angle = Math.PI * (0.9 + 1.2 * (i + Math.random() * 0.6) / 18);
+      var dist = 60 + Math.random() * 100;
+      var s = star(x, y, "burst", i % 2 ? "#FFE9A8" : "#F5C451", Math.random() * 0.2);
+      s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      s.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+      s.style.setProperty("--s", 0.7 + Math.random() * 0.8);
+    }
+  }
+
+  function twinkle() {
+    sparks.textContent = "";
+    var box = sparks.getBoundingClientRect();
+    var c = card.getBoundingClientRect();
+    var left = c.left - box.left, right = c.right - box.left;
+    var top = c.top - box.top, bottom = c.bottom - box.top;
+    [[left, top], [right, top + 14], [left + 16, bottom], [right - 8, bottom - 4]].forEach(function (p, i) {
+      var s = star(p[0], p[1], "twinkle", i % 2 ? "#F5C451" : "#FFE9A8", i * 0.4);
+      if (reduced.matches) { s.style.animation = "none"; s.style.opacity = 1; }
+    });
+  }
+
+  function open() {
+    if (state !== "closed") return;
+    clearTimers();
+    card.textContent = pick();
+    bag.disabled = true;
+    function done() {
+      setState("open");
+      again.focus({ preventScroll: true });
+    }
+    if (reduced.matches) { done(); twinkle(); return; }
+    setState("opening");
+    later(300, burst);
+    later(600, done);
+    later(1500, twinkle);
+  }
+
+  function close() {
+    if (state !== "open") return;
+    clearTimers();
+    sparks.textContent = "";
+    function done() {
+      card.textContent = "";
+      setState("closed");
+      bag.disabled = false;
+      bag.focus({ preventScroll: true });
+    }
+    if (reduced.matches) { done(); return; }
+    setState("closing");
+    later(250, done);
+  }
+
+  bag.addEventListener("click", open);
+  again.addEventListener("click", close);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+ "qid": "Q03",
+ "condition": "g-new-v3",
+ "rep": 1,
+ "question": "겨울에 집 비울 때 보일러를 끄는 게 나아 외출로 해 두는 게 나아? 가스비 아끼고 싶어",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.7,
+ "chars": 489,
+ "searches": [
+  "겨울 외출 보일러 외출모드 동파 가스비 실내 온도 장기간"
+ ],
+ "memo": [
+  "가스비와 동파 위험을 함께 고려해 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45673,
+  "inputTokens": 45312,
+  "cachedInputTokens": 41088,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 361,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "겨울에는 **보일러를 완전히 끄기보다, 짧게 비울 땐 온도를 낮추고 오래 비울 땐 외출로 두는 쪽**을 추천해요. 가스비를 줄이면서 보일러와 배관이 얼 위험도 살필 수 있어요.\n\n- **하루 정도 외출:** 평소보다 실내 설정 온도를 몇 도 낮춰 두세요.\n- **며칠 이상 외출:** 외출 기능을 쓰되, 제품마다 작동 방식이 달라 설명서를 확인하세요.\n- **한파가 심할 때:** 외출 기능만으로 모든 배관의 동파를 막을 수는 없어요. 노출된 배관을 보온하고 보일러 전원과 가스 공급은 유지하세요.\n\n난방을 덜 하면 대체로 가스 사용량은 줄지만, 절약되는 금액은 집의 단열과 날씨에 따라 달라요. [출처: 연합뉴스](https://www.yna.co.kr/view/AKR20251129024100518), [출처: 린나이 사용설명서](https://rhpa2.rinnai.co.kr/upload/explain/1752139496587_20250710182508145.pdf)"
+}

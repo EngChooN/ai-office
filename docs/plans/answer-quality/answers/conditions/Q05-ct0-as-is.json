@@ -1,0 +1,55 @@
+{
+ "qid": "Q5",
+ "condition": "ct0-as-is",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "append",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 25.4,
+ "chars": 1309,
+ "searches": [
+  "WebSearch 2026년 12월 정기예금 금리 비교 12개월 최고 금리 은행 저축은행",
+  "WebSearch 저축은행 정기예금 1년 금리 순위 12월 2026 최고 연 %"
+ ],
+ "usage": {
+  "input_tokens": 8,
+  "cache_creation_input_tokens": 8854,
+  "cache_read_input_tokens": 62750,
+  "output_tokens": 1501,
+  "output_tokens_details": {
+   "thinking_tokens": 117
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 8854,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1221,
+    "cache_read_input_tokens": 22974,
+    "cache_creation_input_tokens": 3221,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3221
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "최신 금리를 확인해 보겠습니다.\n\n1년 만기는 **저축은행이 연 4.3%대로 가장 높습니다.** 확인된 최고는 동양저축은행의 연 4.35%인데, 12월 첫째 주 수치라 지금은 달라졌을 수 있습니다. 오늘(12월 26일) 금리는 확인하지 못했습니다.\n\n| 구분 | 상품 | 1년 금리 | 기준일 |\n|---|---|---|---|\n| 저축은행 | 동양저축은행 정기예금(비대면) | 4.35% | 12월 첫째 주 |\n| 저축은행 | 평택저축은행 회전정기예금(비대면) | 4.31% | 12월 15일 |\n| 일반 은행 | SC제일은행 e-그린세이브예금 | 4.25% | 12월 19일 |\n| 일반 은행 | 전북은행 JB 다이렉트예금통장 | 3.98% | 12월 6일 |\n\n- **추천:** SC제일은행 금리가 아직 4.25%라면 이쪽이 무난합니다. 1,000만 원을 맡길 때 4.35%와의 이자 차이는 세금을 떼고 1년에 약 8,500원입니다. 다만 12월 15일 자료에는 4.05%로 나와 있어, 우대조건이 붙는지 꼭 확인하세요.\n- **저축은행이 나은 경우:** 금액이 크거나 0.1%포인트라도 더 받고 싶을 때입니다.\n- **맡기는 한도:** 예금자 보호는 한 금융회사당 원금과 이자를 합쳐 1억 원까지입니다. 1억 원에 가깝거나 넘으면 나눠 맡기세요.\n- **중도 해지:** 1년을 못 채우면 이자가 크게 줄어듭니다. 중간에 쓸 수 있는 돈은 따로 빼 두세요.\n\n가입 직전에 금융감독원 '금융상품한눈에'나 저축은행중앙회 소비자포털에서 12개월 금리를 다시 확인하세요. 신협·새마을금고 특판은 이번 비교에 넣지 않았습니다.\n\n맡기실 금액과 주거래 은행을 알려 주시면 세금 뗀 이자까지 계산해 더 좁혀 드리겠습니다.\n\n**확인한 것:** 웹 검색 결과 요약만 봤고, 각 은행의 공식 화면은 확인하지 못했습니다.\n\nSources:\n- [한국금융신문: 12월 1주 저축은행 예금금리](https://www.fntimes.com/html/view.php?ud=2026120521485774507c96e79780_18)\n- [JKN 뉴스: 12월 최고금리 연 4.25%](https://news.jkn.co.kr/post/1177652)\n- [12월 예금 비교 글(개인 블로그)](https://wooni.synology.me/articles/dec-2026-parking-money-deposit-guide.html)\n- [finlab: 정기예금 금리 비교](https://finlab.kr/finance/deposit)\n- [한국경제: 저축은행 4%대 예금](https://www.hankyung.com/article/2026120108511)"
+}

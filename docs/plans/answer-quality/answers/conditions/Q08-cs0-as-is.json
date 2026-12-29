@@ -1,0 +1,52 @@
+{
+ "qid": "Q8",
+ "condition": "cs0-as-is",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 4.5,
+ "chars": 114,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 628,
+  "cache_read_input_tokens": 12385,
+  "output_tokens": 299,
+  "output_tokens_details": {
+   "thinking_tokens": 182
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 628,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 299,
+    "cache_read_input_tokens": 12385,
+    "cache_creation_input_tokens": 628,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 628
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려요.\n\n비교 조사가 필요하시면 직원에게 맡기는 업무 카드를 만들어 드릴게요. \"30평, 강아지 있는 집 기준으로 로봇청소기와 무선청소기 비교\"처럼요."
+}

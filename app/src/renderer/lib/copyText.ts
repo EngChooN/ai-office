@@ -9,7 +9,9 @@ export async function copyText(text: string): Promise<boolean> {
     area.setAttribute('readonly', '')
     area.style.position = 'fixed'
     area.style.opacity = '0'
-    document.body.appendChild(area)
+    // 창(Dialog)이 열려 있으면 그 안에 둔다 — 밖에 두면 창이 초점을 도로 가져가 복사할 글이 풀린다
+    const host = document.activeElement?.closest('[role=dialog]') ?? document.body
+    host.appendChild(area)
     area.select()
     const ok = document.execCommand('copy')
     area.remove()

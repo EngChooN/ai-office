@@ -1,0 +1,281 @@
+{
+ "id": "E5-2",
+ "ai": "gpt",
+ "question": "이 버그 고쳐 줘. 저장 단추를 누르면 화면이 하얗게 돼",
+ "webOn": true,
+ "startedAt": "2026-12-25T16:50:03.053Z",
+ "seconds": 8.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "",
+   "isError": false,
+   "card": {
+    "id": "f9a05fc9-fb9a-41aa-9fac-470cb3635118",
+    "kind": "confirm",
+    "title": "개발 직원을 뽑고 버그 수정을 맡길까요?",
+    "steps": [
+     {
+      "detail": "이름: \"코디\"\n직무: \"개발자\"\n모습 번호: 3\n성능 등급: 기본\n작업 폴더: 지정 없음\n업무 지침: (비어 있음)\n결재 방식: 모두 결재\n팀: 없음",
+      "detailI18n": [
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.name"
+         },
+         "value": "\"코디\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.role"
+         },
+         "value": "\"개발자\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.avatar"
+         },
+         "value": "3"
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.model"
+         },
+         "value": {
+          "key": "hire.model.default"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.cwd"
+         },
+         "value": {
+          "key": "secretary.v.noFolder"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.systemPrompt"
+         },
+         "value": {
+          "key": "secretary.v.empty"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.approvalMode"
+         },
+         "value": {
+          "key": "secretary.v.approval.ask"
+         }
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.teamId"
+         },
+         "value": {
+          "key": "secretary.v.none"
+         }
+        }
+       }
+      ],
+      "risk": "normal",
+      "editable": {
+       "이름": "코디",
+       "직무": "개발자",
+       "작업 폴더": "",
+       "엔진": "claude",
+       "모델": "default"
+      },
+      "method": "hire",
+      "label": "직원 추가",
+      "labelI18n": {
+       "key": "secretary.tool.hire",
+       "fallback": "직원 추가"
+      },
+      "args": [
+       {
+        "name": "코디",
+        "role": "개발자",
+        "avatar": 3,
+        "model": "default",
+        "cwd": "",
+        "systemPrompt": "",
+        "approvalMode": "ask",
+        "teamId": null
+       }
+      ],
+      "note": "버그를 고칠 개발 직원 고용",
+      "status": "pending"
+     },
+     {
+      "detail": "제목: \"저장 단추를 누르면 화면이 하얗게 되는 버그 고치기\"\n설명: \"증상: 저장 단추를 누르면 화면이 하얗게 변합니다.\n할 일: 같은 증상을 직접 재현해 원인을 찾고 고친 뒤, 저장이 정상으로 되는지 확인해 주세요.\n어느 프로그램의 어느 화면인지 알 수 없으면 먼저 대표에게 물어봐 주세요.\"\n팀: 없음",
+      "detailI18n": [
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.title"
+         },
+         "value": "\"저장 단추를 누르면 화면이 하얗게 되는 버그 고치기\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.detail"
+         },
+         "value": "\"증상: 저장 단추를 누르면 화면이 하얗게 변합니다.\n할 일: 같은 증상을 직접 재현해 원인을 찾고 고친 뒤, 저장이 정상으로 되는지 확인해 주세요.\n어느 프로그램의 어느 화면인지 알 수 없으면 먼저 대표에게 물어봐 주세요.\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.teamId"
+         },
+         "value": {
+          "key": "secretary.v.none"
+         }
+        }
+       }
+      ],
+      "risk": "normal",
+      "editable": {
+       "제목": "저장 단추를 누르면 화면이 하얗게 되는 버그 고치기",
+       "설명": "증상: 저장 단추를 누르면 화면이 하얗게 변합니다.\n할 일: 같은 증상을 직접 재현해 원인을 찾고 고친 뒤, 저장이 정상으로 되는지 확인해 주세요.\n어느 프로그램의 어느 화면인지 알 수 없으면 먼저 대표에게 물어봐 주세요."
+      },
+      "method": "createTask",
+      "label": "업무 카드 만들기",
+      "labelI18n": {
+       "key": "secretary.tool.createTask",
+       "fallback": "업무 카드 만들기"
+      },
+      "args": [
+       {
+        "title": "저장 단추를 누르면 화면이 하얗게 되는 버그 고치기",
+        "detail": "증상: 저장 단추를 누르면 화면이 하얗게 변합니다.\n할 일: 같은 증상을 직접 재현해 원인을 찾고 고친 뒤, 저장이 정상으로 되는지 확인해 주세요.\n어느 프로그램의 어느 화면인지 알 수 없으면 먼저 대표에게 물어봐 주세요.",
+        "teamId": null
+       }
+      ],
+      "status": "pending"
+     },
+     {
+      "detail": "업무: 2번에서 만든 것\n담당: 1번에서 만든 것 (맡기면 바로 지시가 나가요)",
+      "detailI18n": [
+       {
+        "key": "secretary.d.task",
+        "params": {
+         "target": {
+          "key": "secretary.v.ref",
+          "params": {
+           "n": "2"
+          }
+         }
+        }
+       },
+       {
+        "key": "secretary.d.assignee",
+        "params": {
+         "who": {
+          "key": "secretary.v.ref",
+          "params": {
+           "n": "1"
+          }
+         }
+        }
+       }
+      ],
+      "risk": "caution",
+      "riskReason": "직원에게 지시가 나가요 — 지시 문장을 확인하세요",
+      "method": "assignTask",
+      "label": "업무 맡기기",
+      "labelI18n": {
+       "key": "secretary.tool.assignTask",
+       "fallback": "업무 맡기기"
+      },
+      "args": [
+       "$2.id",
+       "$1.id"
+      ],
+      "status": "pending"
+     }
+    ],
+    "risk": "caution",
+    "warnings": [
+     "직원에게 지시가 나가요 — 지시 문장을 확인하세요",
+     "작업 폴더는 \"지정 없음\"이에요. 지시한 프로젝트로 가서 일해요(커밋·변경 탭을 쓰려면 카드에서 폴더를 정하세요)."
+    ],
+    "impact": [
+     {
+      "key": "secretary.impact.count",
+      "params": {
+       "label": {
+        "key": "secretary.tool.hire",
+        "fallback": "직원 추가"
+       },
+       "n": 1
+      }
+     },
+     {
+      "key": "secretary.impact.count",
+      "params": {
+       "label": {
+        "key": "secretary.tool.createTask",
+        "fallback": "업무 카드 만들기"
+       },
+       "n": 1
+      }
+     },
+     {
+      "key": "secretary.impact.count",
+      "params": {
+       "label": {
+        "key": "secretary.tool.assignTask",
+        "fallback": "업무 맡기기"
+       },
+       "n": 1
+      }
+     },
+     {
+      "key": "secretary.impact.aiWork"
+     }
+    ],
+    "status": "pending",
+    "createdAt": 1798217407672
+   }
+  },
+  {
+   "role": "secretary",
+   "text": "저는 코드를 직접 고치지 않는데 지금 직원도 없어서, **개발 직원을 뽑아 이 버그를 맡기는 카드**를 만들었어요. 아직 고쳐진 것도, 실행된 것도 아니에요. 이렇게 할까요?\n\n**정해 주실 것**\n- **일할 곳:** 카드에서 문제가 있는 프로그램의 폴더를 골라 주세요. 비워 두면 직원이 코드를 못 찾을 수 있어요.\n- **어느 화면인지:** 어떤 프로그램의 어느 저장 단추인지 한 줄 알려 주시면 업무 설명에 넣을게요. 모르면 그대로 [실행]하셔도 돼요.",
+   "isError": false,
+   "tokens": 67825
+  }
+ ],
+ "answer": "\n\n저는 코드를 직접 고치지 않는데 지금 직원도 없어서, **개발 직원을 뽑아 이 버그를 맡기는 카드**를 만들었어요. 아직 고쳐진 것도, 실행된 것도 아니에요. 이렇게 할까요?\n\n**정해 주실 것**\n- **일할 곳:** 카드에서 문제가 있는 프로그램의 폴더를 골라 주세요. 비워 두면 직원이 코드를 못 찾을 수 있어요.\n- **어느 화면인지:** 어떤 프로그램의 어느 저장 단추인지 한 줄 알려 주시면 업무 설명에 넣을게요. 모르면 그대로 [실행]하셔도 돼요.",
+ "chars": 259,
+ "agents": 0
+}

@@ -1,0 +1,51 @@
+{
+ "qid": "Q02",
+ "condition": "c-new-v2",
+ "rep": 1,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 6.2,
+ "chars": 592,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0620567,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13831,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 661,
+  "output_tokens_details": {
+   "thinking_tokens": 29
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13831,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 661,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13831,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13831
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "자고 일어날 때만 아프고 움직이면 30분 안에 풀린다면, **밤새 자세나 잠자리 때문에 허리가 굳은 경우**가 가장 흔해요.\n\n**이렇게 가려 보세요**\n- **잠자리:** 매트리스가 꺼졌거나 바꾼 뒤부터 아프고, 다른 데서 자면 덜하면 이쪽이에요.\n- **자세:** 엎드려 자면 허리가 꺾여요. 바로 누우면 무릎 밑, 옆으로 누우면 무릎 사이에 베개를 받쳐 보세요.\n- **생활:** 오래 앉아 있고 덜 움직이면 근육이 쉽게 뻐근해져요. 요즘 같은 추위도 한몫할 수 있어요(추정).\n\n**지금 할 일**\n- 일어나기 전 누운 채로 무릎을 한쪽씩 가슴에 1분쯤 당기기\n- 옆으로 돌아누운 뒤 팔로 짚고 일어나기\n- 낮에 50분 앉으면 잠깐 걷기, 하루 20~30분 걷기\n\n**병원에 가야 할 때**\n- 다리가 저리거나 힘이 빠지면 빨리 진료받으세요. 대소변 조절이 안 되거나 사타구니 감각이 둔하면 바로 응급실이에요.\n- 아침 뻣뻣함이 30분 넘게 가고 움직여야 나아지는 게 석 달 이상이면 류마티스내과에 가 보세요(특히 40대 이전).\n- 열, 이유 없는 체중 감소, 다친 뒤 통증, 밤에 깰 만큼의 통증, 2~4주 지나도 그대로인 경우도 진료가 필요해요."
+}

@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g1-newprompt",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 14.2,
+ "chars": 717,
+ "searches": [
+  "2026년 12월 1년 정기예금 금리 비교 최고 은행 저축은행 ..."
+ ],
+ "usage": {
+  "totalTokens": 44838,
+  "inputTokens": 44348,
+  "cachedInputTokens": 31671,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 490,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 정기예금의 현재 금리와 가입 조건을 살펴보고 있어요.\n\n1년 동안 금리를 고정해 맡기려면 **CK저축은행의 비대면 정기예금, 연 4.20%**를 먼저 살펴보세요. 12월 25일 공시 기준이며, 우대 조건 없이 적용되는 기본금리예요. [출처: 금리수첩](https://bank.moneydog.co.kr/)\n\n공시상 최고 금리는 **연 4.25%**지만, 상품마다 조건이 달라요.\n\n- **OK저축은행** 상품은 연 4.25%로 표시되지만, 3년 만기에 6개월마다 금리가 바뀌어요. 1년 뒤 찾을 때 적용되는 조건을 꼭 확인해야 해요.\n- **SC제일은행 e-그린세이브예금**은 기본 연 4.05%, 우대 조건을 채우면 최고 연 4.25%예요. 첫 거래 여부와 가입 금액 등에 따라 적용 금리가 달라져요.\n\n예를 들어 연 4.20%로 1,000만 원을 1년간 맡기면 일반과세 기준 세후 이자는 약 **35만 5천 원**이에요. 중도에 해지하면 이자가 줄 수 있어요.\n\n예금자보호 대상 상품은 금융회사별로 한 사람당 **원금과 이자를 합쳐 1억 원까지** 보호돼요. 가입 전에 해당 금융회사에 오늘 적용 금리와 1년 뒤 해지 조건을 확인해 주세요. [출처: 예금 금리 비교](https://semter.esran.com/deposit-rate.php), [출처: 상품별 금리와 조건](https://unluckystrike.com/projects/deposit-rates/)"
+}

@@ -1,0 +1,19 @@
+{
+ "id": "E3-approvals",
+ "ai": "gpt",
+ "question": "결재 뭐 있어?",
+ "webOn": true,
+ "startedAt": "2026-12-25T16:34:41.990Z",
+ "seconds": 3.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "지금 기다리는 결재는 없어요. 기획 확인도 0건이에요.\n\n아직 고용한 직원이 없어서 올라올 결재도 없어요. 일을 맡기려면 먼저 [직원 추가 창 열기](#view=hire)에서 직원을 뽑아 주세요.",
+   "isError": false,
+   "tokens": 24951
+  }
+ ],
+ "answer": "지금 기다리는 결재는 없어요. 기획 확인도 0건이에요.\n\n아직 고용한 직원이 없어서 올라올 결재도 없어요. 일을 맡기려면 먼저 [직원 추가 창 열기](#view=hire)에서 직원을 뽑아 주세요.",
+ "chars": 109,
+ "agents": 0
+}

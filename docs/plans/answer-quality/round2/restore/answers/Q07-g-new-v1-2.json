@@ -1,0 +1,24 @@
+{
+ "qid": "Q07",
+ "condition": "g-new-v1",
+ "rep": 2,
+ "question": "윗집이 밤 11시 넘어서도 쿵쿵거려. 기분 안 상하게 문 앞에 붙일 쪽지 써 줘",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 3.8,
+ "chars": 144,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "totalTokens": 21150,
+  "inputTokens": 21067,
+  "cachedInputTokens": 20224,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 83,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "안녕하세요, 아래층에 살고 있습니다.\n\n늦은 시간에 발걸음 소리가 조금 크게 들려 조심스럽게 쪽지 남깁니다. 밤 11시 이후에는 조금만 신경 써 주시면 감사하겠습니다.\n\n서로 편안하게 지낼 수 있으면 좋겠습니다. 읽어 주셔서 감사합니다. 좋은 하루 보내세요."
+}

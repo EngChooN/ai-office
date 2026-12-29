@@ -5,6 +5,7 @@ import type {
   PetFlashFace,
   PetOpenTarget,
 } from "./shared/deskPet";
+import type { OfficeLinksApi } from "./shared/messageLink";
 import { petPanelGlass } from "./main/petPlatform";
 
 // 바탕화면 비서 창(캐릭터·펼침 창) 전용 preload — 앱 창 preload보다 좁게 연다.
@@ -128,3 +129,9 @@ const pet: OfficePetApi = {
   },
 };
 contextBridge.exposeInMainWorld("officePet", pet);
+
+// 메시지 속 파일·메일·이 PC 주소 링크 열기 — 다른 PC를 보는 중이면 메일 말고는 열지 않는다 (main/messageLinks)
+const links: OfficeLinksApi = {
+  open: (href) => ipcRenderer.invoke("link:open", href),
+};
+contextBridge.exposeInMainWorld("officeLinks", links);

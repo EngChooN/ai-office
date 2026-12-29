@@ -1,0 +1,51 @@
+{
+ "qid": "H1",
+ "condition": "c-new-v1",
+ "rep": 1,
+ "question": "다음 주에 엄마랑 제주도 2박 3일 가. 숙소는 이미 서귀포에 잡았어. 렌터카 타고 다닐 건데 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 12.4,
+ "chars": 835,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0194724,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 655,
+  "cache_read_input_tokens": 14384,
+  "output_tokens": 1541,
+  "output_tokens_details": {
+   "thinking_tokens": 717
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 655,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1541,
+    "cache_read_input_tokens": 14384,
+    "cache_creation_input_tokens": 655,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 655
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**서쪽(첫날) → 서귀포 주변(둘째 날) → 동쪽을 거쳐 공항(마지막 날)** 순서를 추천해요. 첫날 오전 도착, 마지막 날 저녁 비행기로 가정했고, 이동 시간은 어림이에요.\n\n**1일차: 서쪽**\n- **오전:** 공항에서 렌터카 받기 → 애월 해안도로 드라이브 (40분)\n- **점심:** 애월에서 갈치조림이나 성게미역국\n- **오후:** 카멜리아힐에서 동백 구경 (40분) → 오설록 티 뮤지엄에서 차 (15분)\n- **저녁:** 서귀포로 이동 (45분), 시내에서 흑돼지\n\n**2일차: 서귀포와 남원**\n- **오전:** 위미 동백 군락지 산책 (30분)\n- **점심:** 남원·위미에서 옥돔구이 정식\n- **오후:** 서귀포로 돌아와 (30분) 천지연폭포 → 새연교 산책 (5분)\n- **저녁:** 매일올레시장 구경, 회나 전복죽 (10분)\n\n**3일차: 동쪽 → 공항**\n- **오전:** 성산 광치기해변에서 일출봉 보기 (1시간)\n- **점심:** 성산에서 전복죽이나 보말칼국수\n- **오후:** 함덕해변 카페에서 쉬기 (50분)\n- **저녁:** 동문시장 근처에서 고기국수 (30분) → 렌터카 반납, 공항 (15분)\n\n**꼭 확인하세요**\n- **눈길:** 겨울엔 한라산을 넘는 1100도로·5·16도로는 피하고, 출발 전에 도로 통제를 확인하세요.\n- **연말연시:** 1월 1일이 끼면 성산 일대가 해맞이로 붐비고 통제될 수 있어요. 렌터카도 미리 예약하세요.\n- **어머니 체력:** 일출봉 정상은 계단이 가팔라서 아래에서 보는 일정으로 넣었어요. 바람이 세니 따뜻한 겉옷도 챙기세요.\n\n비행기 시간이 낮이면 마지막 날은 성산을 빼고 공항 쪽으로 바로 가는 게 좋아요."
+}

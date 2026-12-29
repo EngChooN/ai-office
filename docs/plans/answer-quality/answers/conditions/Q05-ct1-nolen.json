@@ -1,0 +1,61 @@
+{
+ "qid": "Q5",
+ "condition": "ct1-nolen",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "append",
+ "modelsSeen": [
+  "claude-haiku-5-5",
+  "claude-opus-5-6"
+ ],
+ "seconds": 79.6,
+ "chars": 1371,
+ "searches": [
+  "WebSearch 2026년 12월 정기예금 금리 비교 12개월 최고 금리 은행",
+  "WebSearch 2026년 12월 저축은행 정기예금 1년 금리 순위 최고",
+  "WebFetch https://www.bankboard.kr/",
+  "WebFetch https://loanarchives.com/savings/deposit/savings_bank/12/all",
+  "WebFetch https://news.jkn.co.kr/post/1177652",
+  "WebFetch https://www.fntimes.com/html/view.php?ud=2026120521485774507c96e79780_18",
+  "WebFetch https://vyomakesa.com/%EA%B8%88%EC%9C%B5%EA%B8%B0%EA%B4%80%EB%B3%84-%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-best-10/"
+ ],
+ "usage": {
+  "input_tokens": 10,
+  "cache_creation_input_tokens": 13602,
+  "cache_read_input_tokens": 88876,
+  "output_tokens": 2247,
+  "output_tokens_details": {
+   "thinking_tokens": 241
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13602,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1354,
+    "cache_read_input_tokens": 26216,
+    "cache_creation_input_tokens": 4696,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4696
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "지금 금리를 검색해서 확인하겠습니다.\n\n12월 초 자료가 섞여 있어, 최신 순위표를 직접 열어 확인하겠습니다.\n\n12월 23~25일 비교표 기준으로, 1년 정기예금은 **공주신협 4.41%** 가 가장 높고 **안양저축은행 최고 4.40%** 가 바로 다음입니다. 다만 안양은 기본 금리가 4.10%이고, 나머지 0.30%p의 우대조건은 확인하지 못했습니다.\n\n| 구분 | 상품 | 기본 금리 | 최고 금리 | 1,000만 원 세후 이자 |\n|---|---|---|---|---|\n| 신협 | 공주신협 유니온정기예탁금 | 확인 못 함 | 4.41% | 약 37만 3천 원 |\n| 저축은행 | 안양저축은행 정기예금 | 4.10% | 4.40% | 34만 7천~37만 2천 원 |\n| 저축은행 | 부림저축은행 톡톡정기예금 | **4.23%** | - | 약 35만 8천 원 |\n| 저축은행 | 조흥저축은행 e-정기예금 | 4.22% | 4.22% | 약 35만 7천 원 |\n| 시중은행 | SC제일은행 e-그린세이브예금 | **4.05%** | 4.25% | 34만 3천~36만 원 |\n\n금리는 세전이고, 이자는 일반 세율 15.4%를 뗀 단리 계산입니다.\n\n**추천**\n- **금리 우선:** 조건 없이 받는 금리가 높은 부림이나 조흥저축은행부터 보세요. 안양은 우대조건을 채울 수 있을 때만 유리합니다.\n- **큰 은행이 편하다면:** SC제일은행이 좋습니다. 기본 금리끼리 비교하면 부림과의 차이는 1,000만 원에 1년 약 1만 5천 원입니다.\n\n**가입 전에 볼 것**\n- **당일 금리:** 12월 초 4.35%로 1위였던 동양저축은행이 최근 상위표에는 없을 만큼 자주 바뀝니다. 해당 금융사 앱이나 금융감독원 '금융상품한눈에'에서 확인하세요.\n- **보호 한도:** 원금과 이자를 합쳐 금융사 한 곳당 1억 원까지 보호되니, 원금은 9,500만 원 정도까지만 넣는 편이 안전합니다.\n- **신협:** 조합원 가입이 필요한지, 비대면 가입이 되는지는 확인하지 못했습니다.\n\n맡길 금액과 급여이체·첫 거래 같은 우대조건이 가능한지 알려 주시면 한두 곳으로 좁혀 드리겠습니다.\n\n**출처**\n- [뱅보드 차트](https://www.bankboard.kr/) (12월 23일, 기본 금리 기준)\n- [은행별 정기예금 금리 비교](https://vyomakesa.com/%EA%B8%88%EC%9C%B5%EA%B8%B0%EA%B4%80%EB%B3%84-%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-best-10/) (12월 25일, 개인 운영 사이트로 추정)\n- [한국금융신문](https://www.fntimes.com/html/view.php?ud=2026120521485774507c96e79780_18) (12월 6일)"
+}

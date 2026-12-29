@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g4-newprompt-verbmed",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 17.5,
+ "chars": 787,
+ "searches": [
+  "2026년 12월 26일 정기예금 12개월 최고 금리 은행 저축은행 ..."
+ ],
+ "usage": {
+  "totalTokens": 44909,
+  "inputTokens": 44360,
+  "cachedInputTokens": 26167,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 549,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 정기예금의 최신 금리와 가입 조건을 살펴보고 있어요.\n\n1년 동안 맡기신다면 **OK저축은행의 ‘OK e-안심앱플러스정기예금6’**을 먼저 살펴보세요. 12월 25일 공시를 모은 비교 자료에서는 기본금리와 최고금리가 모두 **세전 연 4.25%**로 가장 높게 나왔어요. 다만 **변동금리**라 맡기는 동안 금리가 달라질 수 있어요. [출처: 정기예금 금리 비교](https://semter.esran.com/deposit-rate.php?all=1)\n\n일반 은행을 원하시면 **한국스탠다드차타드은행의 ‘e-그린세이브예금’**도 최고 세전 연 4.25%예요. 기본금리는 연 4.05%이므로 우대조건을 채울 수 있는지 확인해야 해요. [출처: 은행별 정기예금 비교](https://rate.tickettime.co.kr/%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-%EA%B8%88%EB%A6%AC%EB%B9%84%EA%B5%90-TOP5)\n\n예를 들어 1,000만 원을 연 4.25%로 1년 내내 단리로 맡기면, 일반과세 기준 세후 이자는 약 **35만 9,550원**이에요. 실제 이자는 금리 변동과 상품의 이자 계산 방식에 따라 달라져요.\n\n가입 전에는 해당 금융회사에서 **현재 금리, 변동 주기, 가입 한도와 중도해지 금리**를 확인해 주세요. 예금자 보호는 같은 금융회사에 맡긴 보호 대상 예금의 원금과 이자를 합쳐 1인당 1억 원까지예요. [출처: 예금 금리와 보호 한도 안내](https://calc.kosuni.com/finance/rates/deposit/)"
+}

@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-now",
+ "rep": 3,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.7,
+ "chars": 443,
+ "searches": [
+  "에어프라이어 오븐 겸용 전자레인지 차이 사용 편의 청소"
+ ],
+ "memo": [
+  "두 분이 평소 쓰기 편한 쪽을 기준으로 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45386,
+  "inputTokens": 45033,
+  "cachedInputTokens": 41130,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 353,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "부모님 댁에 전자레인지가 이미 있다면 **바구니형 에어프라이어**를 추천해요. 두 분이 드실 만두나 생선, 고구마를 간편하게 굽기 좋고, 바구니를 꺼내 씻을 수 있어 관리도 편해요. [출처: 위즈웰](https://www.wiswell.co.kr/board/faq/list.html?board_no=3&page=20)\n\n전자레인지가 없거나 오래돼 바꾸실 때는 **오븐 겸용 전자레인지**가 더 유용해요. 밥과 반찬을 데우고 해동하면서 굽는 기능도 쓸 수 있어요. 다만 제품마다 바삭하게 굽는 기능과 사용법이 다르니 살 때 확인해 주세요. [출처: LG전자](https://www.lge.co.kr/story/faq/ovens-faq)\n\n고르실 땐 부모님이 보기 편한 **큰 글씨와 간단한 버튼**, 무리 없이 꺼낼 수 있는 **바구니 무게**를 먼저 살펴보세요. 전자레인지는 이미 있으신가요?"
+}

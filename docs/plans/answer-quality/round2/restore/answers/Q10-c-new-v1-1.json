@@ -1,0 +1,51 @@
+{
+ "qid": "Q10",
+ "condition": "c-new-v1",
+ "rep": 1,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 18.7,
+ "chars": 996,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.087872,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 15947,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2408,
+  "output_tokens_details": {
+   "thinking_tokens": 1402
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 15947,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2408,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 15947,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 15947
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**도착한 날은 서쪽을 지나 중문, 둘째 날은 서귀포를 거쳐 표선, 마지막 날은 동쪽을 돌아 공항**으로 가는 일정을 추천해요. 섬을 한 방향으로 돌아 되짚는 길이 거의 없어요. 1월, 오전 도착·늦은 오후 출발로 잡았고 이동 시간은 어림이에요.\n\n**1일차: 애월 → 협재 → 안덕 → 중문 (숙박)**\n- **오전:** 차를 받아 애월 해안도로 드라이브 (공항에서 40분). 바다는 차에서도 잘 보여요.\n- **점심:** 한림에서 고기국수나 보말칼국수\n- **오후:** 협재해변 바다 구경(주차장 바로 앞) → 30분 → 오설록 티뮤지엄에서 녹차밭 보며 차 한잔 (평지, 조금 걸음)\n- **저녁:** 중문으로 30분, 흑돼지구이\n\n**2일차: 중문 → 서귀포 → 위미 → 표선 (숙박)**\n- **오전:** 대포 주상절리 (10~20분 걷기, 계단 일부) → 30분 → 천지연폭포 (평탄한 길, 왕복 30분쯤)\n- **점심:** 서귀포항 근처에서 갈치조림\n- **오후:** 30분 → 위미 동백수목원 (겨울 동백, 천천히 30~40분) → 근처 바다 전망 카페\n- **저녁:** 표선으로 20분, 옥돔구이\n\n**3일차: 표선 → 성산 → 함덕 → 공항**\n- **오전:** 30분 → 광치기해변에서 성산일출봉 감상(오르지 않아요) → 아쿠아플라넷 (실내, 쉬어 가며 1~2시간)\n- **점심:** 성산에서 전복죽\n- **오후:** 50분 → 함덕해변 카페 → 35분 → 공항. 비행기 2시간 전에는 함덕에서 나오세요.\n\n**무릎과 겨울에 조심할 점**\n- 성산일출봉 오르기, 오름, 천지연 외의 긴 폭포 길은 뺐어요. 주상절리는 계단이 부담되면 건너뛰세요.\n- 눈이나 빙판이 있으면 한라산을 넘는 길(1100도로·516도로)은 피하고 해안 쪽 길로 다니세요. 강풍·폭설에는 비행기가 늦어질 수 있어요.\n- 해가 오후 6시 전에 져요. 동백수목원과 아쿠아플라넷의 운영일·시간은 가기 전에 확인하세요.\n\n비행기 시간이나 이미 잡은 숙소가 있으면 거기에 맞춰 순서를 바꿔야 해요."
+}

@@ -7,6 +7,7 @@ import type { OfficeSceneApi } from './shared/sceneExport'
 import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi, WorkspacesState } from './shared/workspace'
 import type { OfficeBrowserApi } from './shared/browserView'
+import type { OfficeLinksApi } from './shared/messageLink'
 
 // 메서드는 office:<이름> invoke, on* 은 같은 이름 채널 구독으로 연결한다 (목록은 shared/officeApiShape — 원격 v2와 같은 목록)
 const METHODS = OFFICE_METHODS
@@ -42,7 +43,12 @@ contextBridge.exposeInMainWorld('officeWindow', {
     }
   },
   isShown: () => ipcRenderer.invoke('window:isShown'),
+  ready: () => ipcRenderer.send('window:ready'),
 })
+
+// 메시지 속 파일·메일·이 PC 주소 링크 열기 — 원격 v2와 상관없어 OfficeApi 밖에 둔다 (main/messageLinks)
+const links: OfficeLinksApi = { open: (href) => ipcRenderer.invoke('link:open', href) }
+contextBridge.exposeInMainWorld('officeLinks', links)
 
 // 바탕화면 비서 다시 불러오기 (맥, 설정 화면) — 원격 v2와 상관없어 OfficeApi 밖에 둔다
 contextBridge.exposeInMainWorld('officeDeskPet', { summon: () => ipcRenderer.invoke('pet:summon') })

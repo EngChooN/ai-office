@@ -1,0 +1,28 @@
+{
+ "qid": "Q02",
+ "condition": "g-new-v3",
+ "rep": 1,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 14.1,
+ "chars": 621,
+ "searches": [
+  "NHS back pain morning stiffness causes emergency symptoms self care"
+ ],
+ "memo": [
+  "아침에만 아픈 경우에 흔한 원인과 바로 진료가 필요한 신호를 살펴볼게요."
+ ],
+ "usage": {
+  "totalTokens": 45749,
+  "inputTokens": 45285,
+  "cachedInputTokens": 32109,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 464,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "자고 일어난 뒤 허리가 아픈 건 근육이 뻣뻣해졌거나 잠자리 자세가 불편해서일 수 있어요. 다만 통증의 양상에 따라 다른 원인도 생각해 볼 수 있어요.\n\n- **근육의 긴장:** 전날 무거운 것을 들거나 오래 앉아 있었고, 움직일 때 특정 부위가 아픈지 살펴보세요.\n- **잠자리 자세:** 자세를 바꾸거나 다른 곳에서 잤을 때 통증이 달라지는지 살펴보세요.\n- **허리 관절의 염증:** 아침에 오래 뻣뻣하고 움직이면 나아지는 일이 반복된다면 진료가 필요해요.\n\n일단 아침에 천천히 일어나 가볍게 걸어 보세요. 따뜻한 찜질을 하고, 옆으로 누울 때 무릎 사이에 베개를 끼워 보는 것도 좋아요. 오래 누워 쉬기보다는 통증이 심해지지 않는 범위에서 움직여 주세요.\n\n몇 주째 낫지 않거나 자주 반복되면 정형외과나 재활의학과에서 언제부터 아픈지, 다리 저림이 있는지 알려 주세요. **양쪽 다리에 힘이 빠지거나 회음부가 저리고 소변·대변을 조절하기 어렵다면 즉시 응급실에 가세요.** 열이 나거나 통증이 갑자기 심해져도 빨리 진료받으세요.\n\n[출처: 영국 국민보건서비스 허리 통증 안내](https://www.nhs.uk/conditions/Back-pain/)\n\n일어나서 움직이면 얼마나 지나야 통증이 나아지나요?"
+}

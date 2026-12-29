@@ -1,0 +1,50 @@
+{
+ "qid": "Q10",
+ "condition": "c1b-newprompt2",
+ "rep": 1,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 17.7,
+ "chars": 1220,
+ "searches": [],
+ "usage": {
+  "costUsd": 0.07658670000000001,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13216,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 2360,
+  "output_tokens_details": {
+   "thinking_tokens": 1124
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13216,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2360,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13216,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13216
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**제주를 한 바퀴 도는 순서(서쪽 → 남쪽 → 동쪽 → 공항)로, 차에서 내려 조금만 걷는 곳 위주로 짰어요.** 1월 평일, 첫날 오전 도착, 마지막 날 저녁 출발로 가정했어요. 이동 시간은 어림이에요.\n\n**1일차: 서쪽 (숙소는 중문)**\n\n| 시간 | 갈 곳과 할 일 | 이동 | 걷기 |\n|---|---|---|---|\n| 오전 | 공항에서 차 받고 애월 해안도로 드라이브 | 약 40분 | 거의 없음 |\n| 점심 | 애월·한림에서 고기국수나 해물뚝배기 | | |\n| 오후 | 협재 바다 보이는 카페에서 비양도 보기, 이어서 오설록 차밭 | 25분 + 30분 | 적음 |\n| 저녁 | 중문에서 흑돼지 | 30분 | |\n\n**2일차: 남쪽 → 동쪽 (숙소는 성산)**\n\n| 시간 | 갈 곳과 할 일 | 이동 | 걷기 |\n|---|---|---|---|\n| 오전 | 주상절리대 바다 구경, 천지연폭포 산책 | 10분 + 30분 | 보통 (폭포는 왕복 20~30분) |\n| 점심 | 서귀포에서 갈치조림 | | |\n| 오후 | 위미 동백 구경 (1월이 볼 철), 광치기해변에서 성산일출봉 바라보기 | 25분 + 45분 | 적음~보통 |\n| 저녁 | 성산에서 전복죽이나 전복 뚝배기 | 10분 | |\n\n**3일차: 동쪽 → 공항**\n\n| 시간 | 갈 곳과 할 일 | 이동 | 걷기 |\n|---|---|---|---|\n| 오전 | 아쿠아플라넷 제주 (실내) | 10분 | 보통, 중간에 앉아 쉬기 |\n| 점심 | 세화에서 해물라면이나 덮밥 | 25분 | |\n| 오후 | 월정·함덕 바다 앞 카페 | 30분 | 거의 없음 |\n| 저녁 | 공항 근처에서 식사 후 차 반납 | 35분 | |\n\n**무릎을 위해**\n- 성산일출봉·오름·올레길은 뺐어요. 계단과 경사가 부담돼요.\n- 숙소는 엘리베이터가 있거나 1층인 방, 주차장이 가까운 곳으로 잡으세요.\n- 아쿠아플라넷 휠체어 대여는 미리 전화로 확인하세요.\n- 아프거나 붓기 시작하면 천지연이나 동백은 건너뛰어도 동선이 그대로예요.\n\n**겨울이라 조심할 점**\n- 눈이 오면 한라산을 넘는 1100도로·516도로는 피하세요.\n- 렌터카는 보험의 보장 범위와 눈길 대비(체인 등)를 확인하세요.\n- 바람이 세면 바다 일정은 줄이고 차 안이나 카페에서 보세요.\n- 문 여는 시간과 쉬는 날은 가기 전에 확인하세요. 이번에는 최신 정보를 검색하지 않았어요.\n\n비행기 시간이 정해졌다면 알려 주세요. 첫날과 마지막 날을 거기에 맞춰 고칠게요."
+}

@@ -1,0 +1,26 @@
+{
+ "qid": "Q5",
+ "condition": "gs0-as-is",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "promptMode": "dev",
+ "modelsSeen": [
+  "gpt-6.1-terra"
+ ],
+ "seconds": 5.2,
+ "chars": 33,
+ "searches": [],
+ "usage": {
+  "totalTokens": 17850,
+  "inputTokens": 17803,
+  "cachedInputTokens": 10240,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 47,
+  "reasoningOutputTokens": 20
+ },
+ "errors": [],
+ "answer": "그건 제가 알 수 없어요. 저는 이 사무실 일만 도와드려요."
+}

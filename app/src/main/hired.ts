@@ -30,6 +30,7 @@ import { countsAsStaff } from '../shared/quickChat.ts'
 import { lightCodexModel } from './ai/codexPricing'
 import { createRuntime, modelIdFor, type AgentRuntime, type RateLimitInfo, type RuntimeEvent, type RuntimeMcpServer, type ToolDecision } from './ai'
 import type { RuntimeTuning } from './ai/types'
+import { isPreamble } from './ai/codexEvents'
 
 const ACTIVITY_MAX = 80
 /** 인수인계 글이 차지하는 토큰 (직전 보고 상한 4000자 안팎) */
@@ -47,11 +48,20 @@ const capPrompt = (text: string, max: number) => (text.length > max ? `${text.sl
 const LIGHT_WORDS = /분류|요약|정리|취합|집계|번역|classif|summar|tidy|organi[sz]e|translat|分類|要約|整理|分类|摘要/i
 const HEAVY_WORDS = /구현|수정|개발|코드|버그|리뷰|테스트|설계|디버|리팩|implement|refactor|debug|\bfix\b|\bcode\b|\bbuild\b|review|test|design|実装|修正|开发|修复/i
 const LIGHT_TEXT_MAX = 800
+/** 묻는 말에 답하는 법은 지시문 맨 끝에 붙인다 — 앞의 보고·자율 문단에 덮이지 않고, 길이 한도(PROMPT_MAX)에 잘리지도 않게 한도 밖에 둔다 */
+export function withAnswerGuide(staff: Staff, prompt: string) {
+  if (!countsAsStaff(staff)) return prompt
+  const guide = staff.provider === 'codex' ? `${t('staff.answerGuide')} ${t('staff.answerGuide.length')}` : t('staff.answerGuide')
+  return `${prompt}\n${guide}`
+}
+
 export function isLightTask(text: string) {
   const mark = `[${t('staff.msg.boardMark')}]`
   return text.startsWith(mark) && text.length <= LIGHT_TEXT_MAX && LIGHT_WORDS.test(text) && !HEAVY_WORDS.test(text)
 }
 export interface HiredHooks {
+  /** 새 대화로 넘길 때 함께 적을 대표의 최근 말 (없으면 빈 배열) */
+  ownerWords?(staffId: string, instruction: string, sendId: string): string[]
   update(staffId: string, patch: Partial<Staff>): void
   log(staffId: string, type: 'reply' | 'tool' | 'result' | 'error' | 'status', text: Exclude<I18nArg, number>): void
   requestApproval(approval: Approval): void
@@ -85,6 +95,8 @@ export interface HiredHooks {
   finished(staffId: string, summary: string, backgroundTasks: string[], pending: number, isError?: boolean): void
   /** 손이 빈 직원이 새 지시를 받아 일을 시작함 (작업 전 상태를 기록하는 시점) */
   workStarted(staffId: string): void
+  /** 일을 시작하는 도구(파일 수정·바꾸는 명령·계획·맡기기)를 쓰기 직전 */
+  workTool?(staffId: string): void
   /** 직원이 파일 수정 도구로 건드린 파일 경로 (같은 폴더를 쓰는 다른 직원의 변경과 가르는 용도) */
   touched(staffId: string, filePath: string): void
   /** 한 턴에 쓴 토큰·비용 (업무 카드별 비용에 더한다) */
@@ -123,6 +135,8 @@ export interface HiredHooks {
   isScreenCaptureOn(): boolean
   /** 설정의 '보고 말투' (없으면 쉬운 말) */
   reportStyle?(): ReportStyle | undefined
+  /** 지금 턴이 대표의 말(대화방·직원 창)에서 시작했는가 — 그런 턴의 GPT 예고 줄은 일을 시작할 때까지 붙잡는다 */
+  isTalkTurn?(id: string): boolean
   /** 마지막으로 확인한 GPT(Codex) 모델 목록·기본 모델 — 쉬운 일을 가벼운 모델로 돌릴 때 */
   codexModels?(): { models: string[]; defaultModel: string } | null
   equippedMcp(staffId: string): Record<string, RuntimeMcpServer>
@@ -145,6 +159,11 @@ const QUESTION_TOOL = 'AskUserQuestion'
 export const ASK_USER_TOOL = 'ask_user'
 /** 직원에게 알려 줄 묻기 도구 이름 */
 export const askToolOf = (provider: Staff['provider'] | undefined) => (provider === 'codex' ? `${OFFICE_TOOL_PREFIX}${ASK_USER_TOOL}` : QUESTION_TOOL)
+
+/** 묻는 말에 답하느라 읽는 것이 아니라 일을 시작한 도구인가: 파일 수정·바꾸는 명령·계획·맡기기 */
+const WORK_OFFICE_TOOLS = ['propose_plan', 'delegate', 'request_help', ASK_USER_TOOL].map((n) => `${OFFICE_TOOL_PREFIX}${n}`)
+const isWorkStart = (toolName: string, command: unknown) =>
+  isEditTool(toolName) || (typeof command === 'string' && !isReadOnlyCommand(command)) || WORK_OFFICE_TOOLS.includes(toolName) || toolName === QUESTION_TOOL
 
 /** 끊고 이어 보낼 지시. id가 있으면 그 번호로 나중에 회수할 수 있다 */
 type FollowUp = { text: string; attachments: Attachment[]; id?: string }
@@ -221,7 +240,7 @@ class Worker {
     // 손이 빈 상태에서 받은 새 지시만 — 일하는 중 끼어든 말은 같은 대화에 이어야 한다. /명령은 앞에 인수인계를 붙이면 명령이 깨지므로 넘기지 않는다
     // 모델 판정은 인수인계를 붙이기 전 원문 지시로 한다 (붙인 뒤엔 길이·단어 규칙이 깨진다)
     const light = !this.isRunning && !slash ? this.pickModel(text) : this.modelNow
-    if (!this.isRunning && !slash) text = this.rotateIfLong(text, fresh)
+    if (!this.isRunning && !slash) text = this.rotateIfLong(text, fresh, sendId)
     if (light !== this.modelNow) {
       this.modelNow = light
       this.rt.setModel(this.modelId(light))
@@ -274,6 +293,7 @@ class Worker {
   /** 응답 없는 엔진을 강제로 닫고 오류로 정리한다 — 받은 일 정리·대표 알림은 failed가 맡고, 다음 지시는 세션을 새로 열어 받는다 */
   private abandonSession(error: string) {
     this.clearFirstResponseTimer()
+    this.dropPreambles()
     this.interruptSeq++
     this.stopping = null
     this.isRunning = false
@@ -350,6 +370,7 @@ class Worker {
       this.stopping = null
       this.isRunning = false
       this.hooks.log(this.staff.id, 'status', tk(!isStop ? 'staff.err.forceClosed' : 'staff.err.forceStopped'))
+      this.dropPreambles()
       this.clearDraft()
       if (isStop) {
         this.followUps.clear()
@@ -418,7 +439,7 @@ class Worker {
   }
 
   /** 대화가 길어졌으면 새 대화로 시작하고, 지시 앞에 직전 보고를 인수인계로 붙인다 (이전 대화는 기록에 그대로 남는다) */
-  private rotateIfLong(text: string, fresh: boolean) {
+  private rotateIfLong(text: string, fresh: boolean, sendId: string) {
     const sessionId = this.staff.sessionId
     // 대화 기억 '최대'면 넘기지 않는다
     const limits = rotateLimits(this.staff.memory)
@@ -436,7 +457,7 @@ class Worker {
     this.hooks.log(this.staff.id, 'status', tk('log.rotated', { k: Math.round(this.contextTokens / 1000) }))
     this.resetSession()
     this.hooks.update(this.staff.id, { sessionId: null })
-    return handoffText(this.lastReport, text)
+    return handoffText(this.lastReport, text, this.hooks.ownerWords?.(this.staff.id, text, sendId))
   }
 
   /** 작업 폴더가 바뀌면 그 폴더에서 새 대화로 시작한다 (대화 기록은 폴더별로 저장돼 이어받을 수 없다) */
@@ -499,6 +520,21 @@ class Worker {
     this.draftTimer.unref?.()
   }
 
+  /** 붙잡아 둔 GPT 예고 줄("~로 분류하고", "확인하겠습니다") — 답만 하고 끝나면 버리고, 일을 시작하면 착수 보고로 내보낸다 */
+  private heldPreambles: string[] = []
+  /** 이 턴에서 일을 시작했다 — 그 뒤 진행 글은 붙잡지 않는다 */
+  private hasStartedWork = false
+
+  private dropPreambles() {
+    this.heldPreambles = []
+    this.hasStartedWork = false
+  }
+
+  private releasePreambles() {
+    this.hasStartedWork = true
+    for (const text of this.heldPreambles.splice(0)) this.hooks.log(this.staff.id, 'reply', text)
+  }
+
   /** 다 쓴 글이 기록으로 가거나 턴이 끝나면 쓰고 있던 글을 지운다 */
   private clearDraft() {
     if (this.draftTimer) clearTimeout(this.draftTimer)
@@ -510,6 +546,7 @@ class Worker {
 
   /** 다음 지시 때 새 설정으로 다시 열리도록 세션을 닫는다 (결재 대기는 취소) */
   private closeSession() {
+    this.dropPreambles()
     this.modelNow = this.staff.model
     this.abortAsks()
     for (const id of this.pending.keys()) this.hooks.cancelApproval(id)
@@ -626,7 +663,7 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX),
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
@@ -643,6 +680,11 @@ class Worker {
       },
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
         this.lookStarted(toolName, toolInput, callId)
+        // 일을 시작하는 도구면 붙잡은 예고를 착수 보고로 낸다 — 아래 결재·막힘 갈래보다 앞서. 중단 중 늦게 온 도구는 빼고
+        if (!fromHelper && !this.stopping && isWorkStart(toolName, (toolInput as { command?: unknown } | undefined)?.command)) {
+          this.releasePreambles()
+          this.hooks.workTool?.(s.id)
+        }
         // 도우미 쓰기가 켜진 직원의 도우미는 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
         if (fromHelper && isHelpersOn(s) && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
           this.hooks.log(s.id, 'tool', `막힘 (도우미): ${toolName}`.slice(0, ACTIVITY_MAX))
@@ -790,6 +832,9 @@ class Worker {
     if (m.type === 'text' || m.type === 'textDelta' || m.type === 'fileTouched' || m.type === 'autoTurn') this.isErrorEchoExpected = false
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
     if (m.type === 'error' || m.type === 'result') {
+      // 답 없이 예고만 하고 끝났으면 빈 화면이 되지 않게 내보낸다. 실패·중단한 턴의 예고는 버린다
+      if (m.type === 'result' && m.ok && !this.stopping) this.releasePreambles()
+      this.dropPreambles()
       this.clearDraft()
       this.abortAsks()
       this.looks.clear()
@@ -851,6 +896,14 @@ class Worker {
     }
     if (m.type === 'text') {
       // 다 쓴 글(단체방 메시지)을 먼저 보내고 '쓰는 중' 상자를 지운다 — 글이 잠깐 사라지는 틈이 없게
+      if (m.phase === 'commentary' && !this.hasStartedWork && isPreamble(m.text.trim()) && this.hooks.isTalkTurn?.(id)) {
+        this.heldPreambles.push(m.text)
+        this.clearDraft()
+        return
+      }
+      // 긴 진행 글이 먼저 나가면 순서가 뒤바뀐다 — 붙잡은 줄을 앞에 낸다. 최종 답이면 붙잡은 줄은 버린다
+      if (m.phase === 'commentary') this.releasePreambles()
+      else this.heldPreambles = []
       this.hooks.log(id, 'reply', m.text)
       this.clearDraft()
       this.hooks.update(id, { activity: m.text.replace(/\s+/g, ' ').slice(0, ACTIVITY_MAX) })
@@ -862,7 +915,10 @@ class Worker {
     }
     // Codex 단계 목록 — 끊는 중인 턴의 늦은 목록은 버린다 (Claude는 onToolUse에서 같은 처리)
     if (m.type === 'steps') {
-      if (!this.stopping) this.hooks.steps?.(id, m.input)
+      if (!this.stopping) {
+        this.releasePreambles()
+        this.hooks.steps?.(id, m.input)
+      }
       return
     }
     // 손이 빈 뒤 엔진이 스스로 연 턴(Codex 목표 이어 하기)은 새 업무로 받는다 — 안 그러면 끝 결과를 버려 '작업 중'에 멈춘다

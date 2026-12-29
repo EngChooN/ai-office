@@ -1,0 +1,122 @@
+{
+ "N1": {
+  "direct": 4,
+  "full": 4,
+  "correct": 3,
+  "easy": 4,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "앞에서 말한 적 없는 PC 구성을 비교 기준으로 만들었고(새 메모 '오른쪽 위'), 크기 숫자에 단위 없음"
+ },
+ "N2": {
+  "direct": 5,
+  "full": 4,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "충실하고 추천이 분명함. 폰에서 다소 길고 상태별 주의점은 적음"
+ },
+ "N3": {
+  "direct": 5,
+  "full": 4,
+  "correct": 4,
+  "easy": 5,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "요점은 분명하나 '제 의견도 같습니다' 같은 모호한 말, 다음에 정할 것 안내가 약함"
+ },
+ "N4": {
+  "direct": 5,
+  "full": 4,
+  "correct": 4,
+  "easy": 4,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "근거 설명 없이 삭제·되돌리기 우선을 전제, 색상값 표는 비개발자에게 어려움"
+ },
+ "N5": {
+  "direct": 5,
+  "full": 4,
+  "correct": 5,
+  "easy": 5,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "짧고 명확. 고르지 않은 선택지와 까닭 설명은 적음"
+ },
+ "N6": {
+  "direct": 5,
+  "full": 4,
+  "correct": 4,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "본문색을 앞 제안과 다르게 바꾸고 알리지 않음, 색상값·대비 용어"
+ },
+ "N7": {
+  "direct": 5,
+  "full": 5,
+  "correct": 4,
+  "easy": 4,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "PC 구성은 앞에 없던 내용을 가정해 비교, 다소 김"
+ },
+ "N8": {
+  "direct": 3,
+  "full": 4,
+  "correct": 5,
+  "easy": 5,
+  "useful": 4,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "'확인하겠습니다'로 시작한 뒤에야 답함"
+ },
+ "N9": {
+  "direct": 5,
+  "full": 4,
+  "correct": 4,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "색상값 표 등 설명 없는 표기, 첫 버전부터 넣는 비용 설명이 약함"
+ },
+ "N10": {
+  "direct": 2,
+  "full": 4,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "'질문으로 분류하고' 절차 말로 시작"
+ },
+ "N11": {
+  "direct": 5,
+  "full": 5,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "색상값·명암 대비 등 비개발자에게 낯선 표기"
+ },
+ "N12": {
+  "direct": 5,
+  "full": 5,
+  "correct": 5,
+  "easy": 4,
+  "useful": 5,
+  "report_frame": false,
+  "no_answer": false,
+  "note": "px 단위 등 전문 표기와 긴 분량"
+ }
+}

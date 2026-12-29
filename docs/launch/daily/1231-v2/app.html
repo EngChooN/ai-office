@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>새해 목표 체크</title>
+<style>
+:root{--bg:#FFF9F2;--card:#FFF;--text:#2B2A4C;--sub:#66647F;--line:#8B89A6;--soft:#F1F0F7;--main:#D6336C;--danger:#C62828;--off:#E4E2EC;--off-text:#55536E;--g1:#D6336C;--g2:#1D6FD1;--g3:#0F7F5C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:430px;margin:0 auto;padding:20px 16px calc(130px + env(safe-area-inset-bottom))}
+button{font-family:inherit;color:inherit;min-height:44px;touch-action:manipulation;cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+h1{margin:0;font-size:22px;font-weight:800;text-align:center}
+.ring{position:relative;width:176px;height:176px;margin:16px auto}
+.ring circle{fill:none;stroke-width:16}
+#arc{stroke:var(--main);stroke-linecap:round;transition:stroke-dashoffset .4s ease}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pct{font-size:40px;font-weight:800}
+#label{font-size:14px;font-weight:600;color:var(--sub)}
+#list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:12px;box-shadow:0 4px 14px rgba(43,42,76,.08)}
+.head{display:flex;align-items:center}
+.mark{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);margin:0 8px 0 4px}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;font-size:18px;font-weight:700}
+.icon{flex:none;width:44px;height:44px;border:0;background:none;padding:0;font-size:18px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.day{height:60px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--soft);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:900;line-height:1}
+.day[aria-pressed="true"] .dot{background:var(--c);border-color:var(--c)}
+.day[aria-pressed="true"] .dot::after{content:"✓"}
+.day:active .dot{transform:scale(.88)}
+.pop .dot{animation:pop .42s ease-out}
+@keyframes pop{0%{transform:scale(.7)}45%{transform:scale(1.25)}70%{transform:scale(.92)}100%{transform:scale(1)}}
+.empty{border:2px dashed var(--line);border-radius:20px;padding:32px 16px;text-align:center}
+.empty span{font-size:48px}
+.empty b{display:block;font-size:18px;margin:8px 0 4px}
+.empty small{font-size:14px;color:var(--sub)}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+#full{margin:0 0 8px;font-size:14px;text-align:center;word-break:keep-all}
+#add{display:block;width:100%;max-width:398px;margin:0 auto;height:58px;border:0;border-radius:29px;background:var(--main);color:#fff;font-size:18px;font-weight:800}
+dialog{width:calc(100% - 32px);max-width:360px;border:0;border-radius:24px;padding:20px;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(43,42,76,.45)}
+#edit{margin-top:12vh}
+dialog h2{margin:0 0 16px;font-size:18px}
+dialog p{margin:0;overflow-wrap:anywhere;word-break:keep-all;line-height:1.5}
+input{width:100%;height:50px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font-size:17px;font-family:inherit;color:var(--text);background:#fff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.actions button{height:50px;border:0;border-radius:16px;font-size:16px;font-weight:800;background:var(--soft)}
+.actions .ok{background:var(--main);color:#fff}
+.actions .del{background:var(--danger);color:#fff}
+button.ok:disabled,#add:disabled{background:var(--off);color:var(--off-text)}
+#confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10}
+#confetti div{position:absolute;top:-20px;width:8px;height:14px;animation:fall var(--t) ease-in var(--d) forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.pop .dot{animation:none}#arc{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>새해 목표 체크 ✨</h1>
+  <div class="ring">
+    <svg viewBox="0 0 176 176" width="176" height="176" aria-hidden="true">
+      <circle cx="88" cy="88" r="78" style="stroke:var(--soft)"/>
+      <circle id="arc" cx="88" cy="88" r="78" transform="rotate(-90 88 88)"/>
+    </svg>
+    <div><span id="pct">0%</span><span id="label">이번 주 달성</span></div>
+  </div>
+  <div id="list"></div>
+</main>
+
+<div class="bottom">
+  <p id="full" hidden>목표는 3개까지예요. 하나를 지우면 더할 수 있어요 😊</p>
+  <button type="button" id="add">＋ 목표 더하기</button>
+</div>
+
+<dialog id="edit" aria-labelledby="editTitle">
+  <form id="editForm">
+    <h2 id="editTitle"></h2>
+    <input id="input" maxlength="20" placeholder="예: 물 8잔" autocomplete="off" aria-label="목표 이름">
+    <div class="actions">
+      <button type="button" data-close>취소</button>
+      <button type="submit" class="ok" id="ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="remove" aria-labelledby="removeTitle">
+  <h2 id="removeTitle">지울까요?</h2>
+  <p id="removeText"></p>
+  <div class="actions">
+    <button type="button" data-close autofocus>취소</button>
+    <button type="button" class="del" id="del">지우기</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const KEY = 'newyear-goals-v1';
+  const DAYS = '월화수목금토일';
+  const $ = id => document.getElementById(id);
+  const C = 2 * Math.PI * 78;
+
+  // 이번 주 월요일 날짜(휴대폰 시간 기준). toISOString()은 날짜가 밀릴 수 있어 쓰지 않음
+  function weekKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // 저장이 막힌 환경에서는 메모리(state)만으로 동작
+  function read() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (!s || !Array.isArray(s.goals)) return null;
+      const goals = s.goals.filter(g => g && typeof g.name === 'string').slice(0, 3);
+      goals.forEach((g, i) => {
+        g.id = String(g.id || i);
+        g.color = [1, 2, 3].includes(g.color) ? g.color : i + 1;
+        g.days = Array.from({length: 7}, (_, d) => !!(g.days && g.days[d]));
+      });
+      return {week: s.week, goals};
+    } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let state = read() || {week: weekKey(), goals: []};
+  let target = null; // 고치거나 지우는 목표 id
+
+  function newWeek() {
+    const now = weekKey();
+    if (state.week === now) return false;
+    state.week = now;
+    state.goals.forEach(g => g.days.fill(false));
+    save();
+    return true;
+  }
+
+  const done = () => state.goals.reduce((n, g) => n + g.days.filter(Boolean).length, 0);
+  const complete = () => state.goals.length > 0 && done() === state.goals.length * 7;
+
+  function renderRing() {
+    const ratio = state.goals.length ? done() / (state.goals.length * 7) : 0;
+    $('pct').textContent = Math.round(ratio * 100) + '%';
+    $('label').textContent = complete() ? '모두 달성! 🎉' : '이번 주 달성';
+    $('arc').style.strokeDasharray = C;
+    $('arc').style.strokeDashoffset = C * (1 - ratio);
+    $('arc').style.visibility = ratio ? 'visible' : 'hidden';
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    if (tag === 'button') e.type = 'button';
+    return e;
+  }
+
+  function render() {
+    const list = $('list');
+    list.textContent = '';
+    if (!state.goals.length) {
+      const box = el('div', 'empty');
+      box.append(el('span', '', '🌱'), el('b', '', '아직 목표가 없어요'), el('small', '', '아래 단추로 첫 목표를 심어 보세요'));
+      list.append(box);
+    }
+    state.goals.forEach(g => {
+      const card = el('section', 'card');
+      card.style.setProperty('--c', 'var(--g' + g.color + ')');
+      const head = el('div', 'head');
+      const edit = el('button', 'icon', '✏️');
+      edit.setAttribute('aria-label', '고치기');
+      edit.onclick = () => openEdit(g);
+      const del = el('button', 'icon', '🗑️');
+      del.setAttribute('aria-label', '지우기');
+      del.onclick = () => openRemove(g);
+      head.append(el('span', 'mark'), el('h2', 'name', g.name), edit, del);
+
+      const days = el('div', 'days');
+      g.days.forEach((on, i) => {
+        const b = el('button', 'day');
+        b.setAttribute('aria-label', DAYS[i] + '요일');
+        b.setAttribute('aria-pressed', on);
+        b.append(el('span', '', DAYS[i]), el('span', 'dot'));
+        b.onclick = () => toggle(g.id, i, b);
+        b.addEventListener('animationend', () => b.classList.remove('pop'));
+        days.append(b);
+      });
+      card.append(head, days);
+      list.append(card);
+    });
+    const full = state.goals.length >= 3;
+    $('add').disabled = full;
+    $('full').hidden = !full;
+    renderRing();
+  }
+
+  // 화면을 켜 둔 채 주가 바뀌었으면 비우고 다시 그림
+  function refresh() {
+    if (newWeek()) render();
+  }
+
+  function toggle(id, i, button) {
+    // 주가 바뀐 뒤 첫 누름: 지난 주 화면에 대한 조작이므로 비우기만 함
+    if (newWeek()) return render();
+    const g = state.goals.find(g => g.id === id);
+    if (!g) return;
+    const before = complete();
+    g.days[i] = !g.days[i];
+    save();
+    button.setAttribute('aria-pressed', g.days[i]);
+    button.classList.remove('pop');
+    void button.offsetWidth; // 연달아 눌러도 다시 튀게
+    button.classList.add('pop');
+    renderRing();
+    if (!before && complete()) confetti();
+  }
+
+  function openEdit(goal) {
+    target = goal ? goal.id : null;
+    $('editTitle').textContent = goal ? '목표 고치기' : '새 목표';
+    $('ok').textContent = goal ? '저장' : '더하기';
+    $('input').value = goal ? goal.name : '';
+    $('ok').disabled = !$('input').value.trim();
+    $('edit').showModal();
+    $('input').focus();
+  }
+
+  function openRemove(goal) {
+    target = goal.id;
+    $('removeText').textContent = "'" + goal.name + "' 목표와 이번 주 체크가 함께 지워져요.";
+    $('remove').showModal();
+  }
+
+  $('add').onclick = () => openEdit(null);
+  $('input').oninput = () => $('ok').disabled = !$('input').value.trim();
+  $('input').onkeydown = e => {
+    // 한글 조합 중 Enter는 저장하지 않음
+    if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+  };
+  $('editForm').onsubmit = e => {
+    e.preventDefault();
+    const name = $('input').value.trim().slice(0, 20);
+    if (!name || !$('edit').open) return;
+    newWeek();
+    const g = state.goals.find(g => g.id === target);
+    if (g) g.name = name;
+    else if (state.goals.length < 3) {
+      const color = [1, 2, 3].find(c => !state.goals.some(g => g.color === c));
+      state.goals.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, color, days: Array(7).fill(false)});
+    }
+    save();
+    $('edit').close();
+    render();
+  };
+  $('del').onclick = () => {
+    newWeek();
+    const before = complete();
+    state.goals = state.goals.filter(g => g.id !== target);
+    save();
+    $('remove').close();
+    render();
+    if (!before && complete()) confetti();
+  };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if ($('confetti')) $('confetti').remove();
+    const box = el('div');
+    box.id = 'confetti';
+    const colors = ['#FF6B9A', '#FFC83D', '#4DABF7', '#51CF66', '#B197FC'];
+    for (let i = 0; i < 80; i++) {
+      const p = el('div');
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.left = Math.random() * 100 + '%';
+      p.style.setProperty('--d', Math.random() * .5 + 's');
+      p.style.setProperty('--t', 1.8 + Math.random() + 's');
+      p.style.setProperty('--dx', Math.random() * 120 - 60 + 'px');
+      box.append(p);
+    }
+    document.body.append(box);
+    setTimeout(() => box.remove(), 3500);
+  }
+
+  newWeek();
+  render();
+
+  // 다시 볼 때 + 화면을 계속 켜 둔 때
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  addEventListener('focus', refresh);
+  addEventListener('pageshow', refresh);
+  setInterval(refresh, 60000);
+})();
+</script>
+</body>
+</html>

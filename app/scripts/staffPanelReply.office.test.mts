@@ -24,6 +24,7 @@ register('./officeLoaderHooks.mjs', import.meta.url)
 const { Office } = await import('../src/main/office.ts')
 const { ClaudeRuntime } = await import('../src/main/ai/claude.ts')
 const db = await import('../src/main/db.ts')
+const { t } = await import('../src/shared/i18n/index.ts')
 const { startLocalMcp, stopLocalMcp } = await import('../src/main/mcp/localMcp.ts')
 
 await startLocalMcp()
@@ -132,6 +133,22 @@ test('내 말에 답장: 보낸 쪽이 me, 단체방 머리말·답장 인용·�
   assert.equal(reply.replyTo.text, '로그인 화면 고쳐 줘')
   assert.equal(reply.context, '로그인 화면 고쳐 줘')
   assert.ok(!reply.context.includes('[새 지시]'))
+})
+
+test('팀원 지시·도움 요청에 답장: 보낸 쪽이 그 팀원 이름으로 저장·전달되고, 대화 기록 파일에도 그 이름으로 남는다', async () => {
+  const a = hire('가')
+  const mine = seed(a, '내가 쓴 말', 'instruction')
+  const r = seed(a, `📱 원격 ${t('staff.msg.helpRequest', { from: '이디자', text: '버튼 색을 확인해 주세요' })}`, 'instruction')
+  const reply = office.replyFor(a, r.id)!
+  assert.deepEqual(reply, { replyTo: { id: r.id, from: 'teammate', name: '이디자', text: '버튼 색을 확인해 주세요' }, context: '버튼 색을 확인해 주세요' })
+  office.instructFromPanel(a, '파란색으로 해요', [], undefined, undefined, reply)
+  await flush()
+  assert.ok(runtimes.get(a)!.sent[0].startsWith(t('chat.reply.context', { name: '이디자', text: '버튼 색을 확인해 주세요' })))
+  assert.deepEqual(db.logsPage(a, 50).logs.find((l) => l.text === '파란색으로 해요')?.replyTo, reply.replyTo, '저장소를 거쳐도 이름이 남는다')
+  const lines = office.staffChatLog(a)!.text.split('\n')
+  const headOf = (text: string) => lines.slice(0, lines.findIndex((x) => x.includes(text)) + 1).join('\n').split('이디자').length - 1
+  assert.equal(headOf(mine.text), 0, '내 말은 나로')
+  assert.ok(headOf('버튼 색을 확인해 주세요') >= 2, '머리말과 별개로 보낸 사람도 이디자')
 })
 
 test('여러 문단 보고에 답장한 단체방 지시를 다시 인용하면 내 글만 나온다 (옛 보고의 뒷문단이 섞이지 않는다)', async () => {
@@ -347,4 +364,38 @@ test('예전 DB: reply_to 열이 없어도 열리고 예전 기록이 그대로 
   assert.equal(db.logOfStaff('s2', n.id), undefined)
   // 대화 기록 내보내기 등이 쓰는 목록 조회도 깨지지 않는다
   assert.equal(db.logsAllOf('s1', ['instruction']).length, 2)
+})
+
+test('단체방 말에는 그 방의 앞 글이 직원에게 가는 글에만 붙고, /명령에는 붙지 않는다', async () => {
+  const a = hire('가')
+  office.sendChat('@가 상단 버튼 색 어때', [], undefined, 'wait')
+  await settle()
+  const sent = runtimes.get(a)!.sent
+  runtimes.get(a)!.sent.length = 0
+  office.sendChat('@가 저거 왜 그래', [], undefined, 'now')
+  await settle()
+  const later = sent.join('\n')
+  assert.ok(later.includes('[방의 앞 글]') && later.includes('- 대표: @가 상단 버튼 색 어때'), later)
+  assert.equal(db.recentChat(5).some((m) => m.text.includes('[방의 앞 글]')), false, '대표 말풍선은 그대로')
+  sent.length = 0
+  office.sendChat('@가 /clear', [], undefined, 'now')
+  await settle()
+  assert.ok(!sent.join('\n').includes('[방의 앞 글]'))
+})
+
+test('단체방 앞 글은 받는 직원별: 자기 글은 빼고, 남의 글은 새 머리말과 본문, 답장한 말은 옛 머리말', async () => {
+  const a = hire('가')
+  const b = hire('나')
+  const report = office.postChat(a, '**결과: 됐습니다.**\n화면은 그대로입니다', undefined, undefined, undefined)
+  const ask = async (text: string, replyToId?: number) => {
+    for (const id of [a, b]) runtimes.get(id)!.sent.length = 0
+    office.sendChat(text, [], undefined, 'now', replyToId)
+    await settle()
+    return (id: string) => runtimes.get(id)!.sent.join('\n')
+  }
+  const sent = await ask('@가 @나 요점이 뭐야?')
+  assert.ok(sent(b).includes(t('staff.msg.roomContext')) && sent(b).includes('화면은 그대로입니다'), sent(b))
+  assert.ok(!sent(a).includes('화면은 그대로입니다') && !sent(a).includes(t('staff.msg.roomContext')), sent(a))
+  const replied = await ask('@나 이건 왜?', report.id)
+  assert.ok(replied(b).includes(t('staff.msg.roomContext.plain')) && !replied(b).includes(t('staff.msg.roomContext')), replied(b))
 })

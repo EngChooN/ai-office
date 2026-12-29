@@ -60,6 +60,7 @@ test('재시작: 검토에 쌓인 대화 지시 카드만 완료로 — 보드 �
     { ...card('chatDoing', 'doing'), fromChat },
     { ...card('chatPractice', 'review', { isPractice: true } as Partial<Task>), fromChat },
     card('boardReview', 'review'),
+    { ...card('chatNeedsReview', 'review', { needsReview: true } as Partial<Task>), fromChat },
   ]
   assert.deepEqual(chatReviewsToSettle(tasks), ['chatReview', 'chatPlan'])
 })

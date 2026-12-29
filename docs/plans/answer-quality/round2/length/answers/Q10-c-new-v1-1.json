@@ -1,0 +1,51 @@
+{
+ "qid": "Q10",
+ "condition": "c-new-v1",
+ "rep": 1,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 14.4,
+ "chars": 1063,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0228224,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 660,
+  "cache_read_input_tokens": 14384,
+  "output_tokens": 1874,
+  "output_tokens_details": {
+   "thinking_tokens": 791
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 660,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1874,
+    "cache_read_input_tokens": 14384,
+    "cache_creation_input_tokens": 660,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 660
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**많이 걷지 않게, 서쪽 → 서귀포 → 동쪽으로 한 방향으로 도는 일정을 추천해요.** 1월, 오전 10시쯤 도착해 셋째 날 저녁 비행기로 돌아온다고 가정했어요. 숙소는 **첫날 서귀포, 둘째 날 성산**이에요. 이동 시간은 어림이에요.\n\n**1일차: 서쪽 → 서귀포**\n| 시간 | 할 일 | 이동 |\n|---|---|---|\n| 오전 | 렌터카 받고 애월 해안도로 드라이브, 바다 보이는 카페 | 공항에서 40분 |\n| 점심 | 한림에서 갈치조림이나 보말칼국수 | 25분 |\n| 오후 | 협재해변은 차 근처에서 보고, 오설록 티뮤지엄에서 차 한잔 | 10분 + 30분 |\n| 저녁 | 서귀포에서 흑돼지, 숙소 휴식 | 40분 |\n\n**2일차: 서귀포 → 성산**\n| 시간 | 할 일 | 이동 |\n|---|---|---|\n| 오전 | 천지연폭포 (길이 평평한 편, 왕복 30분쯤 걸어요) | 시내 10분 안팎 |\n| 점심 | 서귀포에서 전복뚝배기나 고등어회 | 10분 |\n| 오후 | 위미에서 동백 구경과 카페, 성산의 빛의 벙커(실내 전시) | 25분 + 35분 |\n| 저녁 | 성산에서 해산물이나 고기국수 | 10분 |\n\n**3일차: 성산 → 공항**\n| 시간 | 할 일 | 이동 |\n|---|---|---|\n| 오전 | 광치기해변에서 성산일출봉 바라보기, 아쿠아플라넷(실내) | 10분 안팎 |\n| 점심 | 세화에서 해물라면이나 돌문어 덮밥 | 25분 |\n| 오후 | 함덕해변 카페에서 쉬기 | 30분 |\n| 저녁 | 공항 근처에서 몸국 먹고 차 반납 | 40분 |\n\n**무릎과 겨울에 조심할 점**\n- **피할 곳:** 성산일출봉 오르기, 오름, 정방폭포(계단)는 빼세요.\n- **걷는 양:** 아쿠아플라넷이 힘들면 쉬엄쉬엄 보거나 휠체어를 빌릴 수 있는지 미리 물어보세요.\n- **눈길:** 한라산을 넘는 1100도로·5·16도로는 피하세요. 눈이 오면 다른 길도 미끄러우니 출발 전에 도로 상황을 확인하세요.\n- **예약:** 숙소는 승강기나 1층 객실로 잡고, 렌터카는 보험 보장 범위를 확인하세요.\n\n전시관과 시설의 운영 시간·휴무는 확인하지 않았으니 가기 전에 한 번 살펴보세요."
+}

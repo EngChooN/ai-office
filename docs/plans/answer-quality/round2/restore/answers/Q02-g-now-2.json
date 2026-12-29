@@ -1,0 +1,28 @@
+{
+ "qid": "Q02",
+ "condition": "g-now",
+ "rep": 2,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.5,
+ "chars": 657,
+ "searches": [
+  "NHS back pain morning stiffness red flags exercise ..."
+ ],
+ "memo": [
+  "아침에만 아픈 경우의 흔한 원인과 바로 진료가 필요한 신호를 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45980,
+  "inputTokens": 45499,
+  "cachedInputTokens": 41105,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 481,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "자고 일어나 허리가 아픈 건 **근육이 뭉쳤거나 자는 자세가 불편해서** 생기는 경우가 많아요. 다만 증상만으로 원인을 단정할 수는 없어요.\n\n- **근육 부담:** 전날 오래 앉아 있었거나 무거운 물건을 든 뒤라면 근육통일 수 있어요.\n- **자는 자세나 침대:** 자세를 바꾸거나 다른 곳에서 잤을 때 덜 아픈지 살펴보세요.\n- **허리 염증:** 아침에 30분 넘게 뻣뻣하고 움직이면 풀리는 일이 반복되면 진료를 받아 보세요.\n\n우선 아침에 천천히 일어나 가볍게 걸어 보세요. 따뜻한 찜질을 하고, 옆으로 잘 때는 무릎 사이에 베개를 끼워 보세요. 오래 누워 쉬기보다는 통증이 심해지지 않는 범위에서 움직이는 게 좋아요.\n\n몇 주째 낫지 않거나 잠을 깰 만큼 아프면 진료를 받으세요. **소변·대변 조절이 갑자기 어려워지거나, 사타구니 감각이 둔해지거나, 양쪽 다리에 힘이 빠지면 바로 응급실로 가세요.** 열이 나거나 이유 없이 체중이 줄어도 빨리 진료받으세요.\n\n[출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/back-pain/) · [출처: 허리 통증 관리 안내](https://www.berkshirehealthcare.nhs.uk/advice/low-back-pain)\n\n아침에 일어난 뒤 얼마나 지나면 통증이 줄어드나요?"
+}

@@ -1,0 +1,25 @@
+{
+ "qid": "Q08",
+ "condition": "g0-now",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.4,
+ "chars": 669,
+ "searches": [
+  "robot vacuum pet hair obstacles stairs cordless vacuum pet hair buying guide"
+ ],
+ "usage": {
+  "totalTokens": 44070,
+  "inputTokens": 43603,
+  "cachedInputTokens": 38480,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 467,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "강아지 털 관리와 30평 아파트의 청소 동선을 기준으로 비교해요.\n\n**이미 쓸 만한 청소기가 있다면 로봇청소기**를 추천해요. 강아지 털은 매일 조금씩 쌓이기 때문에, 30평 아파트 바닥을 자주 자동으로 청소해 주는 편이 편리해요.\n\n다만 **청소기가 아예 없고 하나만 살 계획이라면 무선청소기**가 더 실용적이에요. 바닥뿐 아니라 소파, 침구, 구석에 붙은 털과 갑자기 쏟은 사료까지 치울 수 있어요. 로봇청소기는 이런 곳을 따로 청소하기 어려워요.\n\n로봇청소기를 고른다면 이것들을 살펴보세요.\n\n- **털 관리:** 먼지통을 자동으로 비우는 기능과 털이 덜 엉키는 솔이 있으면 관리가 편해요.\n- **집 구조:** 문턱 높이와 가구 아래 틈을 재서 제품이 다닐 수 있는지 확인하세요.\n- **강아지 생활:** 장난감이나 배변을 피하는 기능이 있어도 완벽하지 않을 수 있어요. 처음에는 지켜보며 바닥을 정리하고, 강아지가 소리를 무서워하는지도 살펴보세요.\n- **카펫:** 카펫이 많다면 털 제거 성능과 물걸레가 카펫을 피하는지 확인하세요.\n\n[출처: Vacuum Wars 로봇청소기 구매 안내](https://vacuumwars.com/robot-vacuum-buyers-guide/)\n\n지금 집에 쓰는 청소기가 있는지, 강아지 털이 많이 빠지는 편인지 알려주시면 더 딱 맞게 골라드릴게요."
+}

@@ -1,0 +1,28 @@
+{
+ "qid": "Q08",
+ "condition": "g-new-v2",
+ "rep": 2,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.2,
+ "chars": 468,
+ "searches": [
+  "robot vacuum pet hair dog accidents obstacle avoidance cordless vacuum pet hair advice"
+ ],
+ "memo": [
+  "강아지 털과 집 크기에 맞춰 두 청소기의 쓰임을 비교해요."
+ ],
+ "usage": {
+  "totalTokens": 45710,
+  "inputTokens": 45370,
+  "cachedInputTokens": 41045,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 340,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "**무선청소기를 먼저 추천해요.** 한 대만 산다고 가정하면, 30평 집의 바닥뿐 아니라 강아지 털이 붙기 쉬운 소파와 방석, 구석까지 청소할 수 있어요. 털이 엉키기 어려운 솔과 소파용 작은 흡입구가 있는지 살펴보세요.\n\n이미 쓸 만한 청소기가 있고 **매일 바닥에 쌓이는 털을 치우는 게 가장 번거롭다면 로봇청소기**가 더 편해요. 다만 소파와 구석은 따로 청소해야 하고, 작동 전에는 강아지 배변이나 장난감을 치워야 해요. 장애물 회피 기능이 있어도 놓칠 수 있어요.\n\n[출처: 반려동물 털 청소기 비교](https://www.idealhome.co.uk/buying-guide-reviews/best-vacuum-cleaners-for-pet-hair-283961) · [출처: 로봇청소기 장애물 회피 시험](https://vacuumwars.com/best-robot-vacuums-with-obstacle-avoidance/)"
+}

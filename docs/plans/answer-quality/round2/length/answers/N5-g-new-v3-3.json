@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-new-v3",
+ "rep": 3,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 12.8,
+ "chars": 451,
+ "searches": [
+  "에어프라이어 전자레인지 오븐 겸용 조작 청소 예열 소비자"
+ ],
+ "memo": [
+  "두 분이 쓰실 때의 편의성과 구입할 때 살펴볼 점을 기준으로 비교해요."
+ ],
+ "usage": {
+  "totalTokens": 45406,
+  "inputTokens": 45042,
+  "cachedInputTokens": 41094,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 364,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "두 분이 쓰신다면 **에어프라이어를 먼저 추천해요.** 집에 전자레인지가 이미 있다는 가정이에요. 고구마나 생선, 냉동식품을 소량씩 굽기 좋고, 꺼내 씻는 바구니가 있어 관리도 비교적 간편해요.\n\n고르실 때는 이것만 살펴보세요.\n\n- **조작:** 글씨가 잘 보이고 시간과 온도를 쉽게 맞출 수 있는지 확인해요.\n- **크기와 무게:** 두 분이 드실 양이 들어가면서 바구니를 한 손으로 꺼내기 부담스럽지 않은지 살펴봐요.\n- **세척:** 바구니와 받침을 쉽게 분리해 씻을 수 있는지 확인해요.\n\n전자레인지가 없거나 오래되어 바꿔야 한다면 **오븐 겸용 전자레인지**가 더 실용적이에요. 다만 제품마다 에어프라이 기능과 조작 방식이 다르니 구입 전 확인해 주세요. [출처: LG전자 제품 안내](https://www.lge.co.kr/product/microwaves-and-ovens/mlj32ewso)"
+}

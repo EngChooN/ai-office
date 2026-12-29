@@ -1,0 +1,28 @@
+{
+ "qid": "N3",
+ "condition": "g-now",
+ "rep": 3,
+ "question": "아버지가 당뇨약 드시는데 홍삼 선물해도 괜찮을까?",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.1,
+ "chars": 601,
+ "searches": [
+  "ginseng diabetes medications hypoglycemia interactions NCCIH ..."
+ ],
+ "memo": [
+  "당뇨약과 함께 드실 때 주의할 점을 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45352,
+  "inputTokens": 44899,
+  "cachedInputTokens": 40525,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 453,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "홍삼은 **선물하기 전에 아버지의 주치의나 약사에게 먼저 확인하는 편이 안전해요.** 당뇨약과 함께 드시면 혈당이 너무 낮아질 수 있어요. 특히 인슐린이나 혈당을 많이 낮출 수 있는 약을 쓰신다면 더 주의해야 해요. [출처: 미국 국립의학도서관](https://medlineplus.gov/druginfo/natural/1000.html)\n\n- 드시는 **약 이름 전체와 홍삼 제품의 성분표**를 보여 주고 함께 드셔도 되는지 물어보세요. 혈액 응고를 막는 약 등 다른 약도 함께 알려 주세요.\n- 홍삼 음료나 진액에는 당이 들어간 제품도 있으니 성분표와 당 함량을 살펴보세요. 당이 없더라도 약과의 상호작용 확인은 필요해요.\n- 드시기로 했다면 혈당을 얼마나 자주 확인할지 의료진에게 물어보세요. 당뇨약을 임의로 줄이거나 끊지는 마세요.\n\n드신 뒤 식은땀, 떨림, 심한 허기가 생기면 혈당이 낮아졌을 수 있어요. 의식이 있고 삼킬 수 있다면 주스 반 컵처럼 빨리 흡수되는 당을 드시고 15분 뒤 혈당을 다시 확인하세요. **의식이 흐리거나 삼키기 어렵다면 입에 음식이나 물을 넣지 말고 119를 부르세요.**\n\n아버지가 드시는 당뇨약 이름과 생각하신 홍삼 제품을 아시나요?"
+}

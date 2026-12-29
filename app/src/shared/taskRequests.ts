@@ -1,3 +1,4 @@
+import { isDoneNotQuit } from './taskQuit.ts'
 import type { Task, TaskRequest, TaskRequestKind } from './types'
 
 // 업무 요청 목록 (dev-reference 49절, 대표 확정 12-07 '리더가 총괄'): 맨 위 업무 카드에 처음 요청·일하는 중 붙은 추가·수정 요청을 쌓는다.
@@ -55,7 +56,12 @@ export function requestCountsOf(t: Pick<Task, 'requests'>): { add: number; chang
  */
 export function normalizeRequests<T extends Task>(t: T): T {
   const needsInitial = !t.parentId && !t.isPractice && !t.requests?.length
-  const next = needsInitial ? { ...t, requests: [initialRequestOf(t)] } : t
+  const base = needsInitial ? { ...t, requests: [initialRequestOf(t)] } : t
+  // 끝난 카드(그만둔 것 제외)의 처음 요청은 반영된 것 — 리더가 따로 체크하지 않아 '하는 중'으로 남았다
+  const isOpenInitial = (r: TaskRequest) => r.kind === 'initial' && (r.state === 'todo' || r.state === 'doing')
+  const next = isDoneNotQuit(base) && base.requests?.some(isOpenInitial)
+    ? { ...base, requests: base.requests.map((r) => (isOpenInitial(r) ? { ...r, state: 'done' as const } : r)) }
+    : base
   const n = next.status === 'review' || next.status === 'done' ? unresolvedCountOf(next) : 0
   if (n > 0) return next.unresolvedRequests === n ? next : { ...next, unresolvedRequests: n }
   if (next.unresolvedRequests === undefined) return next
@@ -84,6 +90,13 @@ export function sortedRequest(r: TaskRequest): TaskRequest {
   return rest
 }
 
+/** 메모 고친 글 표식(줄 기록 id → 글 지문) — 다시 켠 뒤 같은 글을 또 보내지 않는 근거. 글자가 아닌 값은 버린다 */
+function parseMemoEdit(raw: unknown): Pick<TaskRequest, 'memoEdit'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const list = Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string')
+  return list.length ? { memoEdit: Object.fromEntries(list) } : {}
+}
+
 /** 저장된 요청 목록 JSON을 읽는다 — 깨졌거나 모양이 안 맞는 줄은 버린다 */
 export function parseRequests(raw: unknown): TaskRequest[] {
   if (!Array.isArray(raw)) return []
@@ -106,6 +119,8 @@ export function parseRequests(raw: unknown): TaskRequest[] {
         ...(typeof v.note === 'string' && v.note ? { note: v.note } : {}),
         ...(typeof v.checkedAt === 'number' ? { checkedAt: v.checkedAt } : {}),
         ...(v.isUnsorted === true ? { isUnsorted: true } : {}),
+        ...(v.reopenedFrom === 'review' || v.reopenedFrom === 'done' ? { reopenedFrom: v.reopenedFrom } : {}),
+        ...parseMemoEdit(v.memoEdit),
       },
     ]
   })

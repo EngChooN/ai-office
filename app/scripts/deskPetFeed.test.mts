@@ -148,9 +148,10 @@ test("요약 한 줄: 마크다운 기호·빈 줄·구분선을 걷어 내고 �
   assert.ok(long.endsWith("…"));
 });
 
+const log = (id: number, type: LogEntry["type"], text: string) =>
+  ({ id, staffId: "a", ts: id, type, text }) as LogEntry;
+
 test("직원 대화: 지시는 내 말풍선, 답은 직원 말풍선, 끝난 기록은 앞 답을 요약한 완료 카드", () => {
-  const log = (id: number, type: LogEntry["type"], text: string) =>
-    ({ id, staffId: "a", ts: id, type, text }) as LogEntry;
   const feed = staffFeed(
     [
       log(1, "instruction", "해 줘"),
@@ -173,6 +174,22 @@ test("직원 대화: 지시는 내 말풍선, 답은 직원 말풍선, 끝난 �
   // 답 없이 끝나면 요약이 비어 있다 (화면이 '앱에서 확인' 문구를 보인다)
   const bare = staffFeed([log(5, "result", "작업 완료")], "에이", 10);
   assert.equal(bare[0].kind === "done" && bare[0].summary, "");
+});
+
+test("직원 대화: 팀원이 보낸 지시·도움 요청은 내 말이 아니라 그 팀원 이름으로", () => {
+  const feed = staffFeed(
+    [
+      log(1, "instruction", "해 줘"),
+      log(2, "instruction", "[박팀장의 지시] 배너 교체"),
+      log(3, "instruction", "📱 원격 [이디자의 도움 요청] 색 확인"),
+    ],
+    "에이",
+    10,
+  );
+  assert.deepEqual(
+    feed.map((i) => i.kind === "message" && [i.isMine, i.author]),
+    [[true, undefined], [false, "박팀장"], [false, "이디자"]],
+  );
 });
 
 const msg = (

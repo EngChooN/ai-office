@@ -1,0 +1,28 @@
+{
+ "qid": "Q8",
+ "condition": "gs2-norefuse-nolen",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "promptMode": "dev",
+ "modelsSeen": [
+  "gpt-6.1-terra"
+ ],
+ "seconds": 12.1,
+ "chars": 587,
+ "searches": [
+  "robot vacuum pet hair obstacles dog accidents vacuum cordless stairs pet hair advice"
+ ],
+ "usage": {
+  "totalTokens": 40117,
+  "inputTokens": 39729,
+  "cachedInputTokens": 27976,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 388,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "강아지 털과 집 크기를 고려해 어떤 청소기가 더 편할지 확인해 볼게요.\n\n**이미 쓸 만한 청소기가 있다면 로봇청소기**를 추천해요. 30평 아파트에서 강아지 털이 매일 바닥에 쌓이는 걸 자주 치워 주기 편해요. 다만 소파나 구석은 따로 청소해야 해요.\n\n반대로 **청소기가 하나도 없다면 무선청소기를 먼저** 사는 편이 활용도가 높아요. 바닥뿐 아니라 소파, 강아지 방석, 틈새까지 바로 청소할 수 있거든요. [출처: Ideal Home](https://www.idealhome.co.uk/buying-guide-reviews/best-vacuum-cleaners-for-pet-hair-283961)\n\n로봇청소기를 고른다면 털이 덜 엉키는 솔과 먼지통을 살펴보세요. 강아지 장난감이나 배변이 바닥에 있으면 작동 전에 치워야 해요. 장애물 회피 기능이 있어도 배변을 항상 알아보는 건 아니에요. [출처: Petful](https://www.petful.com/pet-products/best-robot-vacuums-for-pet-hair/)\n\n지금 집에 쓰는 청소기가 있는지, 강아지 털이 많이 빠지는 편인지 알려주시면 더 딱 맞게 골라드릴게요."
+}

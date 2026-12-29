@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g4-newprompt-verbmed",
+ "rep": 2,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 16.8,
+ "chars": 735,
+ "searches": [
+  "2026년 12월 26일 정기예금 금리 비교 12개월 최고 은행 저축은행"
+ ],
+ "usage": {
+  "totalTokens": 44972,
+  "inputTokens": 44482,
+  "cachedInputTokens": 40247,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 490,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 정기예금의 최신 금리와 가입 조건을 살펴볼게요.\n\n1년 동안 금리를 확정해 두고 싶다면 **대한저축은행의 인터넷 정기예금**을 먼저 추천해요. 12월 25일 공시 비교 기준으로 우대조건 없이 **세전 연 4.20%**예요. [출처: 12개월 정기예금 금리 비교](https://premiuminfo.co.kr/rates/deposit/)\n\n같은 비교에서 표시된 최고 금리는 **연 4.25%**지만 조건을 살펴야 해요.\n\n- **SC제일은행 e-그린세이브예금:** 기본 연 4.05%, 조건을 채우면 최고 연 4.25%예요.\n- **OK저축은행 OK e-안심앱플러스정기예금6:** 연 4.25%로 표시되지만, **3년 만기이고 6개월마다 금리가 바뀌는 상품**이라 1년 고정 예금과는 달라요. [출처: 예금 금리 비교](https://unluckystrike.com/projects/deposit-rates/)\n\n대한저축은행 상품에 1,000만 원을 1년간 연 4.20% 단리로 맡기면, 일반 이자소득세를 뗀 이자는 약 **35만 5천 원**이에요. 실제 금리는 바뀔 수 있으니 가입 직전 은행에 적용 금리와 1년 만기를 확인해 주세요.\n\n예금자 보호는 **금융회사별로 한 사람당 원금과 이자를 합쳐 1억 원까지**예요. 이미 같은 회사에 예금이 있다면 함께 합산해서 살펴보세요. [출처: 예금자 보호 및 금리 비교](https://calc.kosuni.com/finance/rates/deposit/)"
+}

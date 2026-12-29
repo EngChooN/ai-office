@@ -1,0 +1,28 @@
+{
+ "qid": "Q02",
+ "condition": "g-new-v1",
+ "rep": 2,
+ "question": "요즘 자고 일어나면 허리가 아픈데 왜 그런 걸까",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.9,
+ "chars": 527,
+ "searches": [
+  "NHS back pain morning stiffness emergency symptoms exercise"
+ ],
+ "memo": [
+  "아침에만 아픈지와 함께 나타나는 증상에 따라 원인이 달라져요."
+ ],
+ "usage": {
+  "totalTokens": 45863,
+  "inputTokens": 45452,
+  "cachedInputTokens": 40252,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 411,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "아침 허리 통증은 잠자는 동안 몸이 굳거나, 전날 무리해서 허리 근육에 부담이 쌓였을 때 생길 수 있어요. 잠자리 자세나 꺼진 매트리스가 불편함을 더하기도 하지만, 증상만으로 원인을 단정할 수는 없어요.\n\n- 일어나서 움직이면 가벼워지는지 살펴보고, 무리하지 않는 범위에서 가볍게 걸어 보세요.\n- 옆으로 잘 때는 무릎 사이에, 바로 누울 때는 무릎 아래에 베개를 놓아 편한지 살펴보세요.\n- 따뜻한 찜질도 뻣뻣함을 줄이는 데 도움이 될 수 있어요.\n\n몇 주째 계속되거나 잠을 자주 깰 정도라면 정형외과나 재활의학과에서 언제부터 아픈지, 움직이면 나아지는지 말씀하고 진료받으세요. 열이 나거나 통증이 빠르게 심해져도 서둘러 진료받으세요.\n\n**양쪽 다리에 힘이 빠지거나, 샅 부위 감각이 둔해지거나, 소변·대변 조절이 갑자기 어려워지면 즉시 응급실로 가세요.** [출처: 영국 국민보건서비스](https://www.nhs.uk/conditions/back-pain/)\n\n일어나서 조금 움직이면 통증이 나아지나요, 아니면 낮에도 계속 아픈가요?"
+}

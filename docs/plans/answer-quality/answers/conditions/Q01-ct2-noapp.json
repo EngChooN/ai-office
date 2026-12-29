@@ -1,0 +1,52 @@
+{
+ "qid": "Q1",
+ "condition": "ct2-noapp",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "none",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 10.6,
+ "chars": 966,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 7447,
+  "cache_read_input_tokens": 12513,
+  "output_tokens": 1022,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 7447,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1022,
+    "cache_read_input_tokens": 12513,
+    "cache_creation_input_tokens": 7447,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 7447
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "네, 진짜예요. 다만 **모든 혈압약이 그런 건 아니고 약 종류에 따라 달라요.** 일반적인 귤과 오렌지는 대체로 괜찮아요.\n\n**자몽을 피해야 하는 혈압약**\n\n주로 **칼슘채널차단제** 중 일부예요. 자몽이 장에서 약을 분해하는 효소(CYP3A4)를 막아 약효가 지나치게 세질 수 있어요. 그러면 저혈압, 어지럼증, 두통, 얼굴 화끈거림, 다리 부종 등이 생길 수 있어요.\n\n| 성분 | 자몽 영향 |\n|---|---|\n| 펠로디핀, 니페디핀, 니솔디핀 | 큰 편, 피하세요 |\n| 레르카니디핀, 베라파밀 등 | 피하는 것이 안전 |\n| 암로디핀(노바스크 등) | 대체로 작지만, 많이 먹는 건 피하는 게 무난 |\n| 로사르탄, 발사르탄 등 '~사르탄' | 대체로 큰 문제 없음 |\n\n복합제도 많으니 약 이름보다 **성분명**을 확인하세요. 심바스타틴, 아토르바스타틴 같은 고지혈증약을 함께 드신다면 이 약들도 자몽의 영향을 받을 수 있어요.\n\n**시간 간격을 두면 될까?**\n\n안 돼요. 자몽의 효과는 하루 이상, 길면 2~3일까지 가서 아침에 약, 저녁에 자몽처럼 나눠 먹어도 소용없어요. 주스뿐 아니라 생과일, 자몽청, 자몽차도 마찬가지예요.\n\n**다른 감귤류**\n- **괜찮은 편:** 귤, 일반 오렌지(네이블, 발렌시아), 레몬\n- **자몽처럼 주의:** 포멜로, 스위티(오로블랑코), 세빌 오렌지(쓴 오렌지, 주로 마멀레이드에 사용)\n\n예외로 **알리스키렌**이나 일부 베타차단제(아테놀롤, 셀리프롤롤)는 오렌지 주스가 흡수를 떨어뜨릴 수 있어, 약은 물과 함께 드시는 게 좋아요. 신장 기능이 떨어져 칼륨 제한을 받고 있다면 귤과 오렌지 양도 의사와 상의하세요.\n\n이미 자몽을 드셨더라도 약을 임의로 끊지는 마세요. 심하게 어지럽거나 쓰러질 것 같거나 맥박이 이상하면 바로 진료를 받으세요.\n\n드시는 약의 이름이나 성분명을 알려주시면 해당되는지 봐 드릴게요. 약국에 전화해서 물어보셔도 바로 확인할 수 있어요."
+}

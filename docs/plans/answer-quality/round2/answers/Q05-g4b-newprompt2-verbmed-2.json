@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g4b-newprompt2-verbmed",
+ "rep": 2,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 13.6,
+ "chars": 650,
+ "searches": [
+  "2026년 12월 1년 정기예금 금리 가장 높은 은행 비교 ..."
+ ],
+ "usage": {
+  "totalTokens": 45107,
+  "inputTokens": 44636,
+  "cachedInputTokens": 40297,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 471,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 정기예금의 최신 금리를 살펴보고, 우대 조건도 함께 짚어드릴게요.\n\n1년 동안 맡길 예금이라면, 제가 확인한 공시 비교에서 **SC제일은행의 ‘e-그린세이브예금’이 최고 연 4.25%**로 가장 높아요. 다만 이 금리는 우대 조건을 채워야 받을 수 있어요. 기본금리는 연 4.05%예요. [출처: 스미스 금리 연구소](https://rate.smithlab.co.kr/today/)\n\n**조건을 챙기기 어렵다면 부림저축은행의 ‘톡톡정기예금’도 살펴볼 만해요.** 기본금리가 연 4.23%로, SC제일은행의 최고금리와 차이가 작아요. 위 비교는 2026년 12월 24일 수집된 공시 기준이고, 금리는 세전이에요. [출처: 스미스 금리 연구소](https://rate.smithlab.co.kr/today/)\n\n가입 전에는 해당 금융회사에서 **오늘 적용 금리와 가입 조건**을 다시 확인해 주세요. 예금은 금융회사별로 한 사람당 원금과 이자를 합쳐 1억 원까지 보호돼요. 중간에 해지하면 약속받은 금리보다 낮은 금리가 적용될 수 있어요. [출처: 금리타임](https://rate.tickettime.co.kr/%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-%EA%B8%88%EB%A6%AC%EB%B9%84%EA%B5%90-TOP5)"
+}

@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g1b-newprompt2",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.8,
+ "chars": 626,
+ "searches": [
+  "정기예금 금리 비교 12개월 최고 금리 2026 12월 은행 저축은행 ..."
+ ],
+ "usage": {
+  "totalTokens": 48963,
+  "inputTokens": 48528,
+  "cachedInputTokens": 31721,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 435,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 예금의 현재 금리와 가입 조건을 살펴보고 있어요.\n\n1년 뒤 찾을 예정이라면 **SC제일은행의 ‘e-그린세이브예금’**을 먼저 살펴보세요. 12월 25일 공시 비교 기준으로 12개월 **최고 연 4.25%**예요. 세금 떼기 전 금리이고, 우대 조건을 채워야 해요. [출처: 12개월 정기예금 비교](https://premiuminfo.co.kr/rates/deposit/)\n\n기본금리는 연 4.05%이며, 처음 거래하는 신규 고객에게 연 0.2%포인트를 더하는 조건이 안내돼 있어요. 가입 전에 은행에서 본인이 우대 대상인지와 실제 적용 금리를 확인해 주세요.\n\n같은 연 4.25%로 표시된 OK저축은행 상품도 있지만, **3년 만기에 6개월마다 금리가 바뀌는 상품**이라 1년 뒤 찾을 계획이라면 해지 조건을 따로 확인해야 해요. [출처: 정기예금 상품 비교](https://statnorth.kr/rates/deposit)\n\n참고로 보호 대상 예금은 같은 금융회사에서 한 사람당 **원금과 이자를 합쳐 1억 원까지** 보호돼요. 중간에 해지하면 약속된 이자보다 적게 받을 수 있어요. [출처: 예금 금리와 보호 한도](https://calc.kosuni.com/finance/rates/deposit/)"
+}

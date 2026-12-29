@@ -1,0 +1,18 @@
+{
+  "M01": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "첫 문장에 추천, 방식 3가지 비교·디자인·넣을 시기·다음 걸음까지 있음. 소제목이 많고 조금 길다."},
+  "M02": {"direct": 5, "full": 4, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "용도별 색상표와 순백색을 피하는 까닭, 확인 방법 있음. 색 코드가 비개발자에겐 낯설고 밝기 차이 기준 설명은 없음."},
+  "M03": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 5, "report_frame": false, "no_answer": false, "note": "추천·방식 비교·순서까지 간결하게 담음. 다크 모드가 모두에게 편하지 않다는 주의점과 구체적 다음 걸음은 약함."},
+  "M04": {"direct": 5, "full": 5, "correct": 5, "easy": 3, "useful": 5, "report_frame": false, "no_answer": false, "note": "화면 그림·방식 비교·글자·빈 화면·되돌리기까지 가장 충실. 다만 폰에서 끝까지 읽기엔 길다."},
+  "M05": {"direct": 5, "full": 4, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "색상표와 완전한 흰색을 안 쓰는 까닭, 작은 글자 주의, 실제 폰 확인 권유 있음. 색 코드 위주라 약간 낯섦."},
+  "M06": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 5, "report_frame": false, "no_answer": false, "note": "화면 그림·목록형 대 카드형 비교·메모 0/10/100개 확인이라는 다음 걸음까지 짧게 정리. 빈 화면·삭제 실수 같은 세부는 적음."},
+  "M07": {"direct": 5, "full": 4, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "PC 대 폰 비교표와 신경 쓸 3가지, 한 화면 5~6개 추천이 구체적. 키보드·삭제 실수 같은 폰 고유 문제는 빠짐."},
+  "M08": {"direct": 5, "full": 4, "correct": 5, "easy": 4, "useful": 4, "report_frame": false, "no_answer": false, "note": "비교표와 목록 위치 유지, 날짜 위치의 단점까지 짚음. 추천이 '간격 맞춰보기' 정도로 약함."},
+  "M09": {"direct": 5, "full": 4, "correct": 5, "easy": 4, "useful": 4, "report_frame": false, "no_answer": false, "note": "색상표와 주의 2가지가 간결함. 굵기·밝기 차이 기준 등은 없고 M02와 거의 같은 수준."},
+  "M10": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 5, "report_frame": false, "no_answer": false, "note": "화면 그림·구성 까닭·카드형과 비교·빈 화면 안내까지 술술 읽힘. 비교가 글 한 문단이고 다음 걸음은 약함."},
+  "M11": {"direct": 5, "full": 5, "correct": 5, "easy": 3, "useful": 5, "report_frame": false, "no_answer": false, "note": "앞 구성이 폰 기준임을 밝히고 PC 차이·화면 2장·키보드/삭제 실수·추천 흐름까지 가장 충실. 폰에서 읽기엔 꽤 길다."},
+  "M12": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "추천·방식 비교·디자인·주의점·개발 순서가 모두 있음. 조금 길지만 구성은 좋음."},
+  "M13": {"direct": 5, "full": 5, "correct": 5, "easy": 5, "useful": 5, "report_frame": false, "no_answer": false, "note": "추천·방식 비교·관리 부담이라는 단점·두 화면 시안부터라는 다음 걸음까지 군더더기 없이 담음."},
+  "M14": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "색상표에 카드 색까지 있고 밝기 나누기·명암비 4.5대 1(풀이 있음)·굵기까지 짚음. 색 코드와 수치가 조금 낯섦."},
+  "M15": {"direct": 5, "full": 3, "correct": 5, "easy": 4, "useful": 4, "report_frame": false, "no_answer": false, "note": "화면 그림과 비교표는 좋지만 주의점이 위치 유지 하나뿐이고 추천·다음 걸음이 얇음. '80~90px'는 설명 없는 단위."},
+  "M16": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "화면 그림·3가지 방식 비교·집중할 기능·5개/100개 비교라는 다음 걸음까지 있음. 길이는 중간."}
+}

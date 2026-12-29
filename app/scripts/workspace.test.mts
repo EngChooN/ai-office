@@ -472,7 +472,7 @@ test('원격 창 결과물 미리보기: 맡긴 문서만 그 창의 전용 주�
   assert.equal(res.status, 200)
   assert.equal(await res.text(), '<script>1</script>')
   assert.equal(res.headers.get('content-security-policy'), ARTIFACT_CSP)
-  assert.match(ARTIFACT_CSP, /sandbox allow-scripts/)
+  assert.match(ARTIFACT_CSP, /sandbox allow-scripts allow-forms$/)
   assert.equal(views.respond('ws2', url).status, 404, '다른 창이 맡긴 것은 못 연다')
   assert.equal(views.respond('ws1', 'office-artifact://view/../x').status, 404)
   views.stage('ws1', 'b')

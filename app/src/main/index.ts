@@ -19,6 +19,7 @@ import { quickTaskDialog, stopAllDialog, stopAllResult, updateDialog } from './d
 import { PetWindows } from './petWindow'
 import { createPetSource } from './petSource'
 import { openLinksInBrowser } from './externalLinks'
+import { registerMessageLinks } from './messageLinks'
 import { isPetPlatform } from './petPlatform'
 import { petOpenFocus } from '../shared/deskPet'
 import { createOfficeHandlers, type OfficeHandlers } from './officeHandlers'
@@ -146,17 +147,21 @@ const remoteApi = () => {
   if (!remote) throw new Error('remote not ready')
   return remote
 }
-/** 앱 창을 띄우고(없으면 만들고) focus가 있으면 그 직원·비서를 연다 — 새로 연 창은 화면이 뜬 뒤에 보낸다 */
+/** 앱 창 화면이 onFocus를 들을 준비가 됐는지 (window:ready) — 그 전에 온 focus는 pendingFocus에 두었다가 준비되면 보낸다 */
+let isWinReady = false
+let pendingFocus: string | null = null
+
+/** 앱 창을 띄우고(없으면 만들고) focus가 있으면 그 직원·비서·화면을 연다 — 새로 연 창은 화면이 준비된 뒤에 보낸다 */
 function showWindow(focus?: string) {
-  const isNew = !win
-  if (isNew) createWindow()
+  if (!win) createWindow()
+  if (win?.isMinimized()) win.restore()
   win?.show()
   win?.focus()
   // 보던 원격 창이 있으면 숨기고 이 PC로 돌아온 것으로 친다 (트레이·알림·바탕화면 비서로 열 때 두 창이 겹치지 않게)
   workspaces?.localShown()
   if (!focus) return
-  if (isNew) win?.webContents.once('did-finish-load', () => win?.webContents.send('office:onFocus', focus))
-  else win?.webContents.send('office:onFocus', focus)
+  if (isWinReady) win?.webContents.send('office:onFocus', focus)
+  else pendingFocus = focus
 }
 
 /** 메뉴에서 완전 자율을 켜고 끈다 — 저장 실패 같은 일이 생기면 알림으로 알린다 */
@@ -270,7 +275,11 @@ const pet = new PetWindows({
   approveAlways: (approvalId) => (petSource.isRemote() ? (petSource.call('approveAlways', [approvalId]) as Promise<boolean>) : (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId)),
   interrupt: (staffId) => (petSource.isRemote() ? (petSource.call('interrupt', [staffId]) as Promise<void>) : (handlers!.interrupt as (id: string) => Promise<void>)(staffId)),
   // 다른 PC를 보는 중이면 그 PC 창을 앞으로 (이 PC 창이 겹쳐 뜨지 않게)
-  openApp: (target) => (petSource.isRemote() && workspaces?.showCurrent() ? undefined : showWindow(petOpenFocus(target))),
+  openApp: (target) => {
+    // 글 속 화면 링크는 그 PC의 글이므로 그 PC 창에서 연다. 직원 창 같은 나머지는 창만 앞으로
+    if (petSource.isRemote() && workspaces?.showCurrent(target.kind === 'link' ? target.key : undefined)) return
+    showWindow(petOpenFocus(target))
+  },
   setOn: (isOn) => office.updateSettings({ isDeskPetOn: isOn }),
   load: (w, view) => {
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) void w.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}?view=${view}`)
@@ -340,12 +349,15 @@ function createWindow(isHidden = false) {
     if (!isQuitting) viewAsk.hold(false)
   }
   win.webContents.on('did-start-navigation', (e) => {
-    if (e.isMainFrame && !e.isSameDocument) releaseViewAsk()
+    if (!e.isMainFrame || e.isSameDocument) return
+    isWinReady = false
+    releaseViewAsk()
   })
   win.webContents.on('render-process-gone', releaseViewAsk)
   win.webContents.on('destroyed', releaseViewAsk)
   win.on('closed', () => {
     win = null
+    isWinReady = false
     // 원격 창만 남아 앱이 안 꺼지거나 Dock으로 다시 열 창이 꼬이지 않게 함께 닫는다
     workspaces?.closeAll()
     // 끝낼 때는 다음에 켤 때 settleStaleMeeting이 닫는다
@@ -377,6 +389,22 @@ function registerIpc() {
     })
   // 화면을 다시 불러오면 지난 window:shown을 모른다 — 시작할 때 지금 값을 묻는다
   ipcMain.handle('window:isShown', (e) => isLocalSender(e.sender) && Boolean(win?.isVisible() && !win.isMinimized()))
+  // 화면이 onFocus를 듣기 시작했다 — 창을 새로 띄우며 넘긴 것이 있으면 이제 보낸다
+  ipcMain.on('window:ready', (e) => {
+    if (e.sender !== win?.webContents) return
+    isWinReady = true
+    if (pendingFocus) e.sender.send('office:onFocus', pendingFocus)
+    pendingFocus = null
+  })
+  // 메시지 속 파일·메일·이 PC 주소 링크 (원격 v2와 상관없어 OfficeApi 밖에 둔다)
+  registerMessageLinks({
+    snapshot: () => office.snapshot(),
+    sourceOf: (sender) => {
+      if (isPetSender(sender)) return petSource.isRemote() ? 'other' : 'self'
+      if (sender === win?.webContents) return 'self'
+      return workspaces?.isRemoteSender(sender.id) ? 'other' : null
+    },
+  })
   // 설정 › 바탕화면 비서 "다시 불러오기" (앱 창에서만 — 원격 v2와 상관없어 OfficeApi 밖에 둔다)
   ipcMain.handle('pet:summon', (e) => {
     if (e.sender === win?.webContents) pet.summon()

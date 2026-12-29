@@ -12,6 +12,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
+import { useLeaveLayer } from '@/lib/leaveLayers'
 import { useOffice } from '@/store'
 import { askConfirm } from '../settingsKit'
 import { hhmm, isPhoneNow } from '../talkKit'
@@ -81,6 +82,7 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
   // 휴대폰 뒤로 가기와 같은 규칙: 덮은 화면은 하나씩 접힌다
   const leaveCover = owner.kind === 'room' ? hideBrowserPane : foldBrowserPane
   useBackLayer(isCover, leaveCover, 'panel')
+  useLeaveLayer(isCover, { isCovering: () => true, isDirty: () => marks.length > 0, close: leaveCover })
   // 덮인 본문은 탭 키로 들어가지 못하게
   useEffect(() => {
     const main = document.querySelector<HTMLElement>('.app-body > main')

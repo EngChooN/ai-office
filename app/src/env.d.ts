@@ -8,12 +8,15 @@ import type { OfficePetApi } from './shared/deskPet'
 import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi } from './shared/workspace'
 import type { OfficeBrowserApi } from './shared/browserView'
+import type { OfficeLinksApi } from './shared/messageLink'
 
 declare global {
   interface Window {
     office: OfficeApi
     /** 데스크톱 창 상태 (preload — 모바일 빌드에는 없다) */
-    officeWindow?: { onShown(cb: (isShown: boolean) => void): () => void; isShown?(): Promise<boolean> }
+    officeWindow?: { onShown(cb: (isShown: boolean) => void): () => void; isShown?(): Promise<boolean>; ready?(): void }
+    /** 메시지 속 파일·메일·이 PC 주소 링크 열기 (preload — 모바일 빌드에는 없다) */
+    officeLinks?: OfficeLinksApi
     /** 바탕화면 비서 다시 불러오기 (데스크톱 앱 창만) */
     officeDeskPet?: { summon(): Promise<void> }
     /** 앱 업데이트 확인 (preload — 모바일 빌드에는 없다) */

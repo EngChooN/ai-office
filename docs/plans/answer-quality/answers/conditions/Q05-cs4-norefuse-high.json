@@ -1,0 +1,58 @@
+{
+ "qid": "Q5",
+ "condition": "cs4-norefuse-high",
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "high",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 30.3,
+ "chars": 851,
+ "searches": [
+  "WebSearch 정기예금 12개월 최고금리 2026년 12월",
+  "WebSearch 저축은행 정기예금 금리 1년 최고 2026년 12월",
+  "WebFetch https://www.bankboard.kr/",
+  "WebSearch 이주의 저축은행 예금금리 12월 3주 4주 2026 12개월 최고 연",
+  "WebFetch https://news.jkn.co.kr/post/1177652"
+ ],
+ "usage": {
+  "input_tokens": 6,
+  "cache_creation_input_tokens": 6463,
+  "cache_read_input_tokens": 41731,
+  "output_tokens": 2091,
+  "output_tokens_details": {
+   "thinking_tokens": 825
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 6463,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1460,
+    "cache_read_input_tokens": 16166,
+    "cache_creation_input_tokens": 2912,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2912
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**1년이라면 지금 확인한 곳 중에서는 저축은행이 연 4.2%대로 가장 높아요.** 모두 세금 떼기 전 금리예요.\n\n| 상품 | 연 금리 | 알아둘 점 |\n|---|---|---|\n| OK저축은행 OK e-안심앱플러스정기예금6 | 4.25% | 변동금리라 1년 사이에 바뀔 수 있어요 |\n| 부림저축은행 톡톡정기예금(복리식) | 4.23% | 12월 23일 기준 |\n| CK저축은행·조흥저축은행 비대면 정기예금 | 4.22% | 앱·인터넷으로 가입 |\n| SC제일은행 e-그린세이브예금(일반 은행) | 4.05~4.25% | 기본은 4.05%, 4.25%는 조건 확인이 필요해요 |\n\n- **추천:** 1년 동안 금리를 묶고 싶다면 **4.22~4.23% 상품**이 무난해요. OK저축은행과 차이는 1,000만 원에 세전 2,000~3,000원이에요.\n- **받는 이자:** 1,000만 원을 4.23%로 1년 맡기면 세금을 떼고 약 35만 8천 원이에요(단순 계산).\n- **안전:** 예금자 보호는 금융회사 한 곳당 이자까지 합쳐 1억 원이에요. 더 크면 나눠 맡기세요.\n\n새마을금고·신협은 따로 확인하지 못했어요. 금리는 자주 바뀌니 가입 직전에 [금융감독원 금리 비교](https://finlife.fss.or.kr)나 해당 앱에서 다시 확인해 주세요.\n\n출처: [뱅보드(12월 23일 기준)](https://www.bankboard.kr/) · [한국금융신문 12월 3주](https://www.fntimes.com/html/view.php?ud=2026121920583694477c96e79780_18) · [JKN 뉴스(12월 19일 기준)](https://news.jkn.co.kr/post/1177652)"
+}

@@ -1,0 +1,28 @@
+{
+ "qid": "Q09",
+ "condition": "g-now",
+ "rep": 1,
+ "question": "1억을 1년짜리 정기예금 연 3.5%에 넣으면 세금 떼고 이자 얼마 받아?",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 9.7,
+ "chars": 272,
+ "searches": [
+  "정기예금 이자소득세 지방소득세 15.4% 금융소득 종합과세 2000만원"
+ ],
+ "memo": [
+  "일반적인 이자소득세를 적용해 세후 이자를 계산해요."
+ ],
+ "usage": {
+  "totalTokens": 46917,
+  "inputTokens": 46647,
+  "cachedInputTokens": 33030,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 270,
+  "reasoningOutputTokens": 8
+ },
+ "errors": [],
+ "answer": "1년을 채워 받으면 **세후 이자는 296만 1,000원**이에요. 원금까지 합치면 **1억 296만 1,000원**을 받아요.\n\n- 세전 이자: 350만 원\n- 세금 15.4%: 53만 9,000원\n- 세후 이자: 296만 1,000원\n\n일반적인 과세를 적용한 계산이에요. 같은 해에 받는 다른 이자와 배당을 합쳐 2,000만 원을 넘으면 추가 세금이 생길 수 있어요. [출처: 부산은행](https://www.busanbank.co.kr/ib20/mnu/FPMDPO020001000)"
+}

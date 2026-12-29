@@ -1,0 +1,52 @@
+{
+ "qid": "Q8",
+ "condition": "pure-claude",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "empty",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 9.6,
+ "chars": 791,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 624,
+  "cache_read_input_tokens": 1321,
+  "output_tokens": 820,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 624,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 820,
+    "cache_read_input_tokens": 1321,
+    "cache_creation_input_tokens": 624,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 624
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**하나만 산다면 로봇청소기를 추천해요.** 강아지 털은 매일 빠지는데, 무선청소기를 매일 돌리기는 쉽지 않거든요. 30평 아파트는 문턱이 낮고 바닥이 대부분 평평해서 로봇이 다니기도 좋고, 물걸레 겸용이면 발자국이나 침 자국까지 닦아줘요.\n\n**이런 경우엔 무선청소기가 나아요**\n- **배변 실수가 잦을 때:** 로봇이 밟고 지나가면 온 집에 퍼져요. 회피 기능이 있어도 완벽하지 않아서 가장 중요한 기준이에요.\n- **소파나 침대에 털이 많을 때:** 로봇은 바닥만 청소해요.\n- **바닥에 물건이 많거나 가구 밑이 낮을 때:** 로봇이 못 들어가는 곳이 많아져요.\n- **강아지가 기계 소리나 움직임을 많이 무서워할 때**\n\n**강아지 있는 집에서 볼 기능**\n\n| 로봇청소기 | 무선청소기 |\n|---|---|\n| 털 엉킴 방지 브러시 | 털 엉킴 방지 헤드 |\n| 카메라 기반 장애물·배변 회피 | 침구·소파용 소형 브러시 |\n| 자동 먼지 비움 | 헤파급 필터 |\n| 물걸레 자동 세척·열풍 건조 | 가벼운 무게, 교체형 배터리 |\n| 카펫에서 물걸레 들림 (러그가 있다면) | 먼지 비움 스테이션 |\n\n로봇청소기는 스테이션 놓을 자리와 먼지봉투, 브러시 같은 소모품 비용도 미리 확인하세요.\n\n예산이 된다면 **로봇청소기를 메인으로 두고 10만~20만 원대 무선청소기를 보조로** 쓰는 조합이 가장 편해요. 바닥은 로봇이 매일 맡고, 소파와 구석, 흘린 사료는 무선으로 바로 치우면 돼요.\n\n강아지가 배변은 잘 가리는 편인가요? 예산도 알려주시면 요즘 가격을 찾아보고 모델을 2~3개로 좁혀드릴게요."
+}

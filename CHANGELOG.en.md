@@ -11,6 +11,28 @@ Writing rules
 - Leave out: internal or development matters, re-fixes of features added in the same version, how a security hole worked (if needed, one line on the result), minor wording or spacing tweaks.
 - Couldn't do it before → new feature; easier than before → improvement; was working wrongly → bug fix.
 
+## [2.0.1] - 2026-12-29
+
+Please update the PC and phone apps together.
+
+### At a glance
+- **Fixed** Buttons in staff-made apps work
+- **Fixed** Links in messages now open
+- **Better** Secretary answers any question
+- **Fixed** Cleaner chat bubbles and notices
+- **Fixed** Task cards keep their status
+
+### Improvements
+- The secretary now answers general questions unrelated to the office, with shorter replies.
+- Staff and group chats are tuned to answer what you ask. A task chat now carries over the earlier messages of that task.
+- Tapping a result preview opens the report on that card right away.
+
+### Bug fixes
+- Fixed [Add] and [Save] buttons not working in apps made by staff. Sending content outside is still blocked.
+- Fixed links in messages doing nothing. Now the screen or document opens, or you see why it can't be opened.
+- Fixed app notices showing as your own words, and the secretary forgetting long recent answers. Teammates appear on the left.
+- Fixed "waiting for review" being lost after a restart, new work in a task chat overwriting old cards, and active cards closing.
+
 ## [2.0.0] - 2026-12-24
 
 Please update the PC and phone apps together. You can write memos only on the PC. While the phone app is closed, usage alerts don't arrive; you see them when you open the app.

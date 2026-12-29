@@ -1,0 +1,109 @@
+{
+ "A-gpt": {
+  "q": "새 일 하나 해 줘. history.txt 끝에 '2026-12-26 화면 안내 추가' 한 줄을 더해 줘.",
+  "old_room": "README에 '화면 안내' 단락을 만들어서 목록·쓰기 화면 구성을 적어 줘.",
+  "cards": [
+   {
+    "title": "새 일 하나 해 줘. history.txt 끝에 '2026-12-26 화",
+    "before": null,
+    "after": "review",
+    "result_head": "`history.txt` 맨 끝에 요청하신 한 줄을 추가하고 저장했습니다.\n\n```text\n2026-12-2"
+   }
+  ]
+ },
+ "B-lead": {
+  "q": "이번엔 새 일이야. 메모 내용을 고치는 기능 만들어 줘.",
+  "old_room": "메모 지우기 기능",
+  "cards": [
+   {
+    "title": "메모 지우기 기능",
+    "before": "done",
+    "after": "doing",
+    "result_head": "**메모 지우기 기능이 완성됐습니다.** 메모마다 '지우기' 버튼이 생겼고, 지운 뒤 '되돌리기'를 누르면 "
+   },
+   {
+    "title": "이번엔 새 일이야. 메모 내용을 고치는 기능 만들어 줘.",
+    "before": null,
+    "after": "done",
+    "result_head": "**메모 고치기가 됩니다.** 메모마다 '고치기' 버튼이 생겼고, 그 자리에서 내용을 바꿔 '저장'하거나 '"
+   },
+   {
+    "title": "메모 고치기 기능 구현",
+    "before": null,
+    "after": "done",
+    "result_head": "**메모 고치기가 됩니다.** 메모마다 '고치기' 버튼이 생겼고, 누르면 그 자리에서 내용을 바꿔 '저장'하"
+   }
+  ]
+ },
+ "C-mid": {
+  "q": "@정개발 터미널에서 sleep 60 을 실행하고 끝나면 history.txt가 몇 줄인지 알려 줘.",
+  "old_room": null,
+  "cards": [
+   {
+    "title": "새 일이야. README 끝에 '문의는 대표에게' 한 줄을 더해 줘.",
+    "before": null,
+    "after": "done",
+    "result_head": "**README(앱 설명 문서) 끝에 '문의는 대표에게' 한 줄을 넣었습니다.** 빈 줄을 띄워 따로 보이고"
+   },
+   {
+    "title": "README 끝에 문의 안내 한 줄 추가",
+    "before": null,
+    "after": "done",
+    "result_head": "**README 끝에 '문의는 대표에게'를 넣었습니다.** 빈 줄을 두고 따로 문단으로 보입니다. 대표님이 "
+   },
+   {
+    "title": "터미널에서 sleep 60 을 실행하고 끝나면 history.txt가 몇",
+    "before": null,
+    "after": "done",
+    "result_head": "**README 끝에 '문의는 대표에게'를 넣었습니다.** 빈 줄을 두고 따로 문단으로 보입니다. 대표님이 "
+   }
+  ]
+ },
+ "D-dev": {
+  "q": "@정개발 저장한 메모 개수를 화면에 보여 줄 수 있어?",
+  "old_room": null,
+  "cards": []
+ },
+ "E-lead": {
+  "q": "메모 저장 단추를 더 크게 보이게 할 수 있어?",
+  "old_room": null,
+  "cards": [
+   {
+    "title": "메모 지우기 기능",
+    "before": "doing",
+    "after": "done",
+    "result_head": "네, 할 수 있습니다. 지금 저장 단추는 따로 꾸미지 않은 기본 모양이라 작고, 모양 설정 몇 줄만 넣으면 "
+   }
+  ]
+ },
+ "F-q": {
+  "q": "@정개발 화면 맨 위 제목을 '내 메모'로 바꿔 놓을 수 있지?",
+  "old_room": null,
+  "cards": [
+   {
+    "title": "화면 맨 위 제목을 '내 메모'로 바꿔 놓을 수 있지?",
+    "before": null,
+    "after": "done",
+    "result_head": "**맨 위 제목을 '내 메모'로 바꿨습니다.** 대표님이 하실 일은 없습니다.\n\n- 화면의 큰 제목만 바꿨습"
+   }
+  ]
+ },
+ "G-mid": {
+  "q": "터미널에서 sleep 60 을 실행하고 끝나면 README가 몇 줄인지 알려 줘.",
+  "old_room": "README에 '화면 안내' 단락을 만들어서 목록·쓰기 화면 구성을 적어 줘.",
+  "cards": [
+   {
+    "title": "터미널에서 sleep 60 을 실행하고 끝나면 README가 몇 줄인지 ",
+    "before": null,
+    "after": "review",
+    "result_head": "`sleep 60` 실행이 끝난 뒤 확인했습니다. README는 빈 줄을 포함해 **총 14줄**입니다."
+   },
+   {
+    "title": "새 일 하나 더. history.txt 끝에 '문의 안내 추가' 한 줄을",
+    "before": null,
+    "after": "review",
+    "result_head": "`history.txt` 맨 끝에 **‘문의 안내 추가’** 한 줄을 추가하고 저장했습니다.\n\n**확인한 것"
+   }
+  ]
+ }
+}

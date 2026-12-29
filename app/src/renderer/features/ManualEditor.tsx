@@ -197,6 +197,7 @@ export function ManualEditor({ open = true, initial, previousPath, projectDirs, 
       <WorkDialog
         open={open}
         onOpenChange={(o) => !o && handleClose()}
+        leave={{ isDirty: dirty, close: onClose }}
         title={previousPath ? t('v3know.editor.editTitle', { name: title }) : t('v3know.editor.newTitle', { kind: t(KIND_LABEL[form.kind]) })}
         desc={form.kind === 'process' ? t('v3know.editor.descProcess') : t('v3know.editor.descPersonal')}
         left={<SavedState at={draftAt} isFailed={!!error} />}

@@ -19,7 +19,7 @@ import { sendTextOf } from '@shared/approvalEffectUi'
 import { BROWSER_TOOL_PREFIX } from '@shared/browserTools'
 import { LANGS, t, type Lang } from '@shared/i18n'
 import { OFFICE_SENDER } from '@shared/mention'
-import { oneLineQuote, quoteBodyOf } from '@shared/replyQuote'
+import { replyTargetOf } from '@shared/replyQuote'
 import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { isMediaOf, type RoomMediaKind } from '@shared/roomMedia'
@@ -1314,7 +1314,7 @@ const pushInstruction = (staffId: string, text: string, attachments?: LogEntry['
     type: 'instruction',
     text,
     ...(attachments?.length ? { attachments } : {}),
-    ...(to ? { replyTo: { id: to.id, from: to.type === 'instruction' ? 'me' : staffId, text: oneLineQuote(to.type === 'instruction' ? quoteBodyOf(to.text) : to.text) } } : {}),
+    ...(to ? { replyTo: replyTargetOf(to) } : {}),
   }
   sentLogs.push(entry)
   setTimeout(() => port.onmessage?.({ data: JSON.stringify({ type: 'event', name: 'log', data: entry }) }), 30)
@@ -1637,6 +1637,31 @@ const impl: Record<string, (...args: never[]) => unknown> = {
             { id: 23, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[자동 점검] 보고에 남은 일이 있는데 지금 맡겨진 일이 없습니다. 지금 팀원에게 맡기거나 업무 카드로 올리세요. 대표 결정을 기다리는 중이면 아무것도 하지 말고 한 줄로만 답하세요.' },
             { id: 24, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[대표 답변] 질문: 지금 커밋할까요?\n답: 푸시까지 해\n이 답으로 이어서 진행하세요.' },
             { id: 25, staffId: id, ts: now, type: 'instruction', text: '알림 배너도 정식 배포 때 같이 봐 주세요' },
+            { id: 26, staffId: id, ts: now, type: 'instruction', text: `${t('staff.msg.subDone', { title: '메모 지우기 기능' })}\n\n### 화면 만들기 — 최가독\n지우기 버튼을 넣었습니다.\n- 목록에서 바로 지웁니다.\n- 지우기 전에 한 번 묻습니다.\n\n### 품질 확인 — 오큐에이\n모두 통과했습니다.` },
+            { id: 27, staffId: id, ts: now, type: 'instruction', text: `📱 원격 ${t('staff.msg.board', { title: '첫 화면 문구 다듬기' })}\n첫 화면 제목을 더 짧게 고칩니다.\n\n## 완료 기준\n제목이 한 줄에 들어갑니다.` },
+            { id: 28, staffId: id, ts: now, type: 'instruction', text: '📱 원격 다 되면 알려 주세요' },
+            { id: 29, staffId: id, ts: now, type: 'instruction', text: `📱 원격 ${t('staff.msg.delegated', { lead: '정리드', instruction: '[로그인 버그] 로그인 화면이 멈추는 문제를 고쳐 주세요.' })}` },
+            { id: 30, staffId: id, ts: now, type: 'instruction', text: `📱 원격 ${t('staff.msg.helpRequest', { from: '이디자', text: '버튼 색을 확인해 주세요.' })}` },
+          ]
+        : []),
+      // teammate=1: 팀원이 보낸 지시·도움 요청(왼쪽, 보낸 팀원 얼굴) — 매뉴얼 지시와 대표가 쓴 말은 오른쪽 '나' 그대로
+      ...(params.get('teammate') === '1'
+        ? [
+            { id: 61, staffId: id, ts: now - 3 * min, type: 'instruction', text: '첫 화면 문구를 더 짧게 고쳐 주세요' },
+            { id: 62, staffId: id, ts: now - 3 * min, type: 'instruction', text: t('staff.msg.delegated', { lead: '최가독', instruction: '[로그인 버그] 로그인 화면이 멈추는 문제를 고쳐 주세요.\n재현 순서는 업무 카드에 적어 두었습니다.' }) },
+            { id: 63, staffId: id, ts: now - 2 * min, type: 'instruction', text: `📱 원격 ${t('staff.msg.delegated', { lead: '최가독', instruction: '비밀번호 찾기 화면도 같이 봐 주세요.' })}` },
+            { id: 64, staffId: id, ts: now - 2 * min, type: 'instruction', text: `📱 원격 ${t('staff.msg.helpRequest', { from: '이디자', text: '버튼 색을 확인해 주세요.' })}` },
+            { id: 65, staffId: id, ts: now - 1 * min, type: 'reply', text: '네, 로그인 화면부터 보겠습니다.' },
+            { id: 66, staffId: id, ts: now - 1 * min, type: 'instruction', text: '[업무 매뉴얼: fix-qa] "fix-qa" 스킬(매뉴얼)을 사용해서 처리해 주세요.\n로그인 버그를 고쳐 주세요' },
+            { id: 67, staffId: id, ts: now, type: 'instruction', text: '📱 원격 다 되면 알려 주세요', replyTo: { id: 62, from: 'teammate', name: '최가독', text: '로그인 화면이 멈추는 문제를 고쳐 주세요. 재현 순서는 업무 카드에 적어 두었습니다.' } },
+          ]
+        : []),
+      // notes=1: 단체방에서 보낸 말 뒤에 앱이 붙인 안내(방의 앞 글·붙이기·계획 먼저·분류) — 말풍선엔 대표가 쓴 말만
+      ...(params.get('notes') === '1'
+        ? [
+            { id: 51, staffId: id, ts: now - 3 * min, type: 'instruction', text: `[단체방] 그래서 어느 안이 더 나아요?\n\n${t('staff.msg.roomContext')}\n- 대표: 시안 두 개를 비교해 줘\n바로 앞 글 — 이디자 (48자 중 앞 48자):\nA안은 글자가 크고, B안은 한 화면에 더 많이 보입니다.\n\n${t('staff.msg.requestAttachHint', { chatId: 77, list: '- 첫 화면 시안 (id: t1, 하는 중)' })}\n\n${t('staff.msg.chatPlanFirst', { chatId: 77 })}` },
+            { id: 52, staffId: id, ts: now - 2 * min, type: 'reply', text: 'B안을 권합니다. 한 화면에서 비교하기 쉽습니다.' },
+            { id: 53, staffId: id, ts: now - 1 * min, type: 'instruction', text: `[단체방] B안으로 해 주세요.\n제목은 조금 더 크게\n버튼은 아래로\n색은 그대로\n사진은 빼고\n금요일까지 부탁해요\n\n${t('staff.msg.requestLinkedSelf', { title: '첫 화면 시안', requestId: 'r1' })}` },
           ]
         : []),
       ...sentLogs.filter((l) => l.staffId === id),

@@ -1,0 +1,53 @@
+{
+ "qid": "Q10",
+ "condition": "c1b-newprompt2",
+ "rep": 2,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 32.7,
+ "chars": 1340,
+ "searches": [
+  "WebSearch 제주 무장애 관광 휠체어 대여 걷기 편한 관광지 2026 겨울",
+  "WebSearch 아쿠아플라넷 제주 카멜리아힐 천지연폭포 오설록 운영시간 휴무 2026"
+ ],
+ "usage": {
+  "costUsd": 0.12826539999999997,
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 17291,
+  "cache_read_input_tokens": 15590,
+  "output_tokens": 3311,
+  "output_tokens_details": {
+   "thinking_tokens": 1757
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 17291,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2551,
+    "cache_read_input_tokens": 14403,
+    "cache_creation_input_tokens": 4075,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4075
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**서귀포에서 1박, 성산에서 1박 하며 제주를 한 방향으로 도는 일정**을 추천해요. 길을 되돌아가지 않고, 계단이나 오르막이 있는 곳은 뺐어요. 1월, 오전 도착, 셋째 날 오후 5시쯤 출발로 가정했고, 이동 시간은 어림이에요.\n\n**1일차: 애월 → 안덕 → 서귀포**\n| 시간 | 할 일 | 이동 |\n|---|---|---|\n| 오전 | 렌터카 받고 애월 해안도로 드라이브 | 공항에서 약 40분 |\n| 점심 | 애월에서 고기국수나 전복죽 | |\n| 오후 | 오설록 티뮤지엄: 녹차밭 구경하고 앉아서 차 한잔 | 약 45분 |\n| 저녁 | 서귀포에서 갈치조림, 서귀포 숙박 | 약 50분 |\n\n**2일차: 서귀포 → 남원 → 성산**\n| 시간 | 할 일 | 이동 |\n|---|---|---|\n| 오전 | 천지연폭포: 평탄한 산책길, 왕복 30~40분 | 숙소에서 약 10분 |\n| 점심 | 남원 위미에서 옥돔구이, 식후 동백길 잠깐 | 약 25분 |\n| 오후 | 아쿠아플라넷 제주: 실내라 춥지 않고 중간에 쉬기 좋아요 | 약 40분 |\n| 저녁 | 광치기해변에서 성산일출봉 바라보기, 흑돼지, 성산 숙박 | 약 10분 |\n\n**3일차: 성산 → 함덕 → 공항**\n| 시간 | 할 일 | 이동 |\n|---|---|---|\n| 오전 | 숙소에서 느긋하게 쉬고 세화 해안도로 드라이브 | 약 25분 |\n| 점심 | 함덕에서 해물칼국수 | 약 30분 |\n| 오후 | 함덕 바다가 보이는 카페, 3시쯤 출발해 차 반납 | 공항까지 약 40분 |\n\n**무릎을 위해 챙길 것**\n- **뺀 곳:** 성산일출봉 오르기, 용머리해안, 오름은 무릎에 부담이 커요.\n- **숙소:** 승강기가 있거나 1층 객실인지, 주차장에서 가까운지 확인하세요. 욕조가 있으면 저녁에 쉬기 좋아요.\n- **휠체어:** 천지연폭포와 아쿠아플라넷에 빌릴 수 있는지 전화로 물어보세요. 겨울 대여 여부는 확인하지 못했어요. 평소 쓰는 지팡이나 무릎 보호대는 챙기세요.\n- **추위와 눈:** 핫팩과 무릎 담요를 챙기세요. 눈이 오면 한라산을 넘는 도로(1100도로, 516도로)는 피하세요.\n- **통증:** 붓거나 열이 나거나 디디기 힘들면 일정을 멈추고 병원에 가세요.\n\n**숲길을 원하시면** 사려니숲길의 무장애 데크길(약 1.3km)을 2일차 오전에 천지연 대신 넣을 수 있어요. 겨울에는 입장 시간 제한이 있다는 안내가 있으니 확인하고 가세요([출처: jeju.com](https://www.jeju.com/blog/itinerary-jeju-barrier-free-course)).\n\n운영 시간과 휴무일은 출발 전에 한 번 더 확인하세요. 비행기 시간이 정해졌다면 알려 주세요. 첫날과 마지막 날을 맞춰 드릴게요."
+}

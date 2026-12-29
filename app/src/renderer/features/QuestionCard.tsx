@@ -140,6 +140,7 @@ function InstantAnswer({ approval, question: q, isBusy, onAnswer }: { approval: 
       </div>
       <div className="flex min-w-0 items-center gap-2">
         <Input
+          data-unsaved
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => {

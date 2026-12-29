@@ -29,7 +29,8 @@ export type RuntimeEvent =
   | { type: 'helpers'; helpers: HelperRun[] }
   /** 직전 모델 호출에 실은 문맥 크기 */
   | { type: 'context'; tokens: number }
-  | { type: 'text'; text: string }
+  /** phase: Codex가 도구를 부르기 전에 하는 중간 말이면 'commentary' (그 밖에는 없음) */
+  | { type: 'text'; text: string; phase?: 'commentary' }
   /** 쓰고 있는 답 글 조각 (글자가 나오는 대로). 다 쓰면 같은 글이 text로 한 번 더 온다 */
   | { type: 'textDelta'; text: string }
   | { type: 'fileTouched'; path: string }

@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-new-v1",
+ "rep": 1,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 14.1,
+ "chars": 668,
+ "searches": [
+  "에어프라이어 전자레인지 오븐 겸용 사용 편의 청소 조리 차이"
+ ],
+ "memo": [
+  "두 분이 쓰시기 편한 쪽을 기준으로 살펴볼게요."
+ ],
+ "usage": {
+  "totalTokens": 45655,
+  "inputTokens": 45143,
+  "cachedInputTokens": 40277,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 512,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "두 분이 쓰실 거라면 **이미 전자레인지가 있다는 전제로 에어프라이어를 추천해요.** 냉동식품이나 생선, 고구마처럼 소량을 굽기 편하고, 꺼내는 통을 분리해 씻을 수 있어 관리도 수월해요.\n\n반대로 **전자레인지가 없거나 교체할 때이고 주방이 좁다면 오븐 겸용 전자레인지**가 좋아요. 데우기와 굽기를 한 대로 할 수 있지만, 기능에 따라 조작과 청소가 조금 더 번거로울 수 있어요.\n\n고르실 때는 부모님이 글씨와 버튼을 쉽게 볼 수 있는지, 조리통을 무리 없이 꺼내고 씻을 수 있는지 먼저 살펴보세요. 겸용 제품은 굽기 기능이 실제로 들어 있는지도 확인해 주세요.\n\n[출처: 에어프라이어와 전자레인지 비교](https://www.ajd.co.kr/contents/basic-tip/detail/%EC%97%90%EC%96%B4%ED%94%84%EB%9D%BC%EC%9D%B4%EC%96%B4_vs_%EC%98%A4%EB%B8%90_vs_%EC%A0%84%EC%9E%90%EB%A0%88%EC%9D%B8%EC%A7%80_%EC%B0%A8%EC%9D%B4%EC%A0%90_%3A_%EC%9E%91%EB%8F%99_%EC%9B%90%EB%A6%AC%EB%B6%80%ED%84%B0_%EC%9A%94%EB%A6%AC%2C_%EC%84%B8%EC%B2%99%EA%B9%8C%EC%A7%80-47773)"
+}

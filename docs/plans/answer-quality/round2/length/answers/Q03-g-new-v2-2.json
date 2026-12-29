@@ -1,0 +1,26 @@
+{
+ "qid": "Q03",
+ "condition": "g-new-v2",
+ "rep": 2,
+ "question": "겨울에 집 비울 때 보일러를 끄는 게 나아 외출로 해 두는 게 나아? 가스비 아끼고 싶어",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.6,
+ "chars": 564,
+ "searches": [
+  "겨울 보일러 외출 모드 동파 가스비 실내온도 가스안전공사"
+ ],
+ "memo": [],
+ "usage": {
+  "totalTokens": 45781,
+  "inputTokens": 45402,
+  "cachedInputTokens": 40282,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 379,
+  "reasoningOutputTokens": 9
+ },
+ "errors": [],
+ "answer": "겨울에는 **보일러를 완전히 끄기보다, 집을 비우는 시간에 맞춰 온도를 낮추거나 외출 기능을 쓰는 편이 좋아요.** 가스비도 아끼면서 배관이 어는 위험을 줄일 수 있어요.\n\n- **몇 시간 정도 외출할 때:** 평소보다 실내 설정 온도를 2~3도 낮춰 두세요. 돌아와서 집이 너무 차갑지 않아 편해요.\n- **며칠 이상 비울 때:** 외출 기능을 쓰세요. 다만 작동 방식은 보일러마다 달라서 설명서를 살펴보는 게 좋아요.\n- **추운 날에는:** 보일러 전원과 가스 밸브를 열어 두고, 밖으로 드러난 배관을 보온해 주세요. 외출 기능만으로 모든 배관의 동파를 막을 수는 없어요.\n\n집을 오래 비우거나 한파가 예상되면 보일러 제조사에 동파 예방 방법을 문의하세요.\n\n[출처: 경동나비엔 사용설명서](https://www.kdnavien.co.kr/upload/products/product-doc/20250609043248170.pdf) · [출처: 린나이 사용설명서](https://rhpa2.rinnai.co.kr/upload/explain/1616746812696_20210326172018562.pdf)"
+}

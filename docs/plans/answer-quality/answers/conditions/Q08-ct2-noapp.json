@@ -1,0 +1,52 @@
+{
+ "qid": "Q8",
+ "condition": "ct2-noapp",
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "opus",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "none",
+ "modelsSeen": [
+  "claude-opus-5-6"
+ ],
+ "seconds": 7.5,
+ "chars": 652,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 5097,
+  "cache_read_input_tokens": 14850,
+  "output_tokens": 675,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 5097,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 675,
+    "cache_read_input_tokens": 14850,
+    "cache_creation_input_tokens": 5097,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5097
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**하나만 산다면 무선청소기**를 추천해요. 강아지가 있으면 소파나 침대, 방석에 붙은 털과 구석에 뭉친 털, 쏟은 사료까지 치워야 하는데, 로봇청소기는 바닥만 청소할 수 있어요.\n\n다만 30평이면 로봇청소기의 효과도 커요. 털은 매일 빠지는데 그 면적을 매일 직접 밀기는 힘드니까요. 예산이 된다면 **로봇청소기로 매일 바닥을 관리하고, 저렴한 무선청소기로 소파와 구석을 치우는 조합**이 가장 편해요.\n\n**로봇청소기를 먼저 사도 좋은 경우**\n- 이미 쓸 만한 청소기가 있을 때\n- 바닥에 물건이 적고 문턱이 낮을 때\n- 청소할 시간이 거의 없을 때\n\n**강아지가 배변 실수를 한다면** 로봇청소기는 신중하게 고르세요. 변을 밟고 온 집에 묻히고 다닐 수 있어요. 카메라로 배설물을 피하는 모델도 있지만 완벽하진 않아서, 집에 사람이 있을 때만 돌리는 게 안전해요.\n\n**고를 때 볼 점**\n- **무선청소기:** 털 엉킴 방지 브러시, 침구·소파용 전동 헤드, 헤파 필터, 1.5kg 안팎의 본체 무게, 배터리 교체 가능 여부\n- **로봇청소기:** 엉킴 방지 브러시, 장애물 회피, 자동 먼지 비움, 물걸레 자동 세척·건조, 국내 AS\n\n지금 집에 청소기가 있는지, 강아지가 배변을 잘 가리는지, 예산은 어느 정도인지 알려주시면 더 구체적으로 좁혀드릴게요."
+}

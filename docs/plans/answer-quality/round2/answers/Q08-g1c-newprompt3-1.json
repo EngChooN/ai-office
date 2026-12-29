@@ -1,0 +1,25 @@
+{
+ "qid": "Q08",
+ "condition": "g1c-newprompt3",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 15.0,
+ "chars": 690,
+ "searches": [
+  "robot vacuum pets dog hair stairs obstacles cordless vacuum pet hair advice"
+ ],
+ "usage": {
+  "totalTokens": 45141,
+  "inputTokens": 44692,
+  "cachedInputTokens": 31806,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 449,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "강아지 털과 30평대 집의 청소 범위를 기준으로 비교해요.\n\n하나만 산다면 **무선청소기를 먼저 추천해요.** 강아지 털은 바닥뿐 아니라 소파와 방석에도 쌓이는데, 무선청소기는 그런 곳과 구석까지 두루 청소할 수 있어요.\n\n30평 아파트에서 매일 바닥을 청소하는 일이 부담이라면 로봇청소기가 편해요. 다만 소파나 좁은 구석은 따로 청소해야 하고, 바닥의 장난감이나 배변을 미리 치워야 해요. 장애물 피하기 기능이 있어도 배변을 항상 알아본다고 믿기는 어려워요. [출처: Good Housekeeping](https://www.goodhousekeeping.com/what-to-buy/g44129251/best-robot-vacuums-for-pet-hair/)\n\n무선청소기를 고를 때는 이것부터 보세요.\n\n- **털 청소용 작은 솔:** 소파와 강아지 방석을 청소하기 편해요.\n- **무게와 손잡이:** 직접 들어 보고 손목이 편한지 살펴보세요.\n- **배터리:** 평소 쓰는 흡입 세기로 집 전체를 청소할 수 있는지 확인하세요.\n- **먼지통과 솔:** 털을 비우고 엉킨 털을 떼기 쉬운 제품이 좋아요.\n\n이미 소파와 구석을 청소할 도구가 있다면, 매일 바닥 털을 줄여 주는 **로봇청소기** 쪽을 추천해요. [출처: Narwal](https://us.narwal.com/pages/robot-vacuum-for-pet-hair)"
+}

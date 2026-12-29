@@ -1,0 +1,51 @@
+{
+ "qid": "H1",
+ "condition": "c-now",
+ "rep": 1,
+ "question": "다음 주에 엄마랑 제주도 2박 3일 가. 숙소는 이미 서귀포에 잡았어. 렌터카 타고 다닐 건데 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 15.9,
+ "chars": 974,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.024205900000000002,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 655,
+  "cache_read_input_tokens": 13919,
+  "output_tokens": 2019,
+  "output_tokens_details": {
+   "thinking_tokens": 1062
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 655,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2019,
+    "cache_read_input_tokens": 13919,
+    "cache_creation_input_tokens": 655,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 655
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**서쪽으로 내려가서 동쪽으로 올라오는 일정**을 추천해요. 서귀포 숙소는 그대로 두고, 같은 길을 되돌아가지 않아요. 첫날 오전 제주공항 도착, 셋째 날 저녁 출발로 가정했고 이동 시간은 어림이에요.\n\n**1일차: 서쪽 (공항 → 애월 → 한림 → 안덕 → 서귀포)**\n- **오전:** 차를 받고 애월 해안 산책 (공항에서 40분)\n- **점심:** 애월·한림에서 갈치조림이나 보말칼국수\n- **오후:** 협재 해변(30분) → 오설록 녹차밭에서 차 한잔(25분)\n- **저녁:** 서귀포로 이동(45분), 숙소 근처에서 흑돼지\n\n**2일차: 서귀포에서 여유 있게**\n- **오전:** 남원 쪽에서 귤 따기 체험 (30분)\n- **점심:** 서귀포 시내에서 옥돔구이 정식 (30분)\n- **오후:** 중문 주상절리(25분) → 산방산 근처 탄산온천(25분)\n- **저녁:** 서귀포 매일올레시장에서 회·오메기떡 (40분)\n\n**3일차: 동쪽 (서귀포 → 위미 → 성산 → 함덕 → 공항)**\n- **오전:** 위미 동백 구경(25분) → 성산일출봉 아래나 광치기 해변 산책(45분)\n- **점심:** 성산에서 전복죽이나 성게미역국\n- **오후:** 함덕 해변 카페(50분)\n- **저녁:** 동문시장에서 식사와 선물 사기(30분) → 차 반납, 공항\n\n**겨울이라 조심할 점**\n- **산길:** 한라산을 넘는 길(1100도로·5·16도로)은 눈이나 얼음이 있을 수 있으니 피하고, 아침에 도로 통제를 확인하세요.\n- **해:** 5시 반쯤 지니 바깥 구경은 그 전에 끝내세요.\n- **어머니 체력:** 성산일출봉 정상은 계단이 가팔라요. 힘들면 아래 산책로만 걸어도 좋아요.\n- **예약·휴무:** 귤 체험과 온천은 가기 전에 운영 여부를 확인하세요. 1월 1일이 끼면 성산은 해맞이 인파로 붐벼요.\n- **비행기가 낮이면:** 3일차는 성산을 빼고 함덕·동문시장만 들르세요.\n\n도착·출발 시간을 알려 주시면 거기에 맞춰 다시 짤게요."
+}

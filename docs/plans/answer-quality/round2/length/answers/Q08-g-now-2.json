@@ -1,0 +1,28 @@
+{
+ "qid": "Q08",
+ "condition": "g-now",
+ "rep": 2,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.2,
+ "chars": 557,
+ "searches": [
+  "robot vacuum vs cordless vacuum pet hair stairs upholstery obstacles dog waste"
+ ],
+ "memo": [
+  "강아지 털과 30평 공간을 기준으로 관리 편의와 청소 범위를 비교해요."
+ ],
+ "usage": {
+  "totalTokens": 45056,
+  "inputTokens": 44646,
+  "cachedInputTokens": 40532,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 410,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "**이미 쓸 만한 청소기가 있다면 로봇청소기를 추천해요.** 30평 아파트 바닥에 매일 쌓이는 강아지 털을 자동으로 치워 줘서 손이 덜 가요. 다만 소파나 침구, 구석은 따로 청소해야 해요.\n\n반대로 **집에 청소기가 하나도 없다면 무선청소기부터** 사는 게 실용적이에요. 바닥뿐 아니라 소파와 틈새까지 한 대로 청소할 수 있어요.\n\n로봇청소기를 고른다면 이것만 살펴보세요.\n\n- **털 관리:** 브러시에 털이 덜 감기는지, 먼지통을 자동으로 비워 주는지 확인해요.\n- **집 구조:** 문턱을 넘을 수 있는지, 충전대를 둘 공간이 있는지 살펴봐요.\n- **강아지 안전:** 장난감과 배변을 치운 뒤 돌려요. 장애물 감지 기능이 있어도 배변을 항상 피한다고 믿기는 어려워요. 처음에는 강아지가 소리와 움직임을 무서워하지 않는지도 지켜봐 주세요.\n\n[출처: 로봇청소기와 일반 청소기 비교](https://vacuumwars.com/robot-vacuums-vs-upright-vacuums-which-is-right-for-your-home/)\n\n지금 집에 쓰는 청소기가 있는지도 알려 주실래요?"
+}

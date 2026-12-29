@@ -1,0 +1,51 @@
+{
+ "qid": "Q08",
+ "condition": "c-new-v3",
+ "rep": 1,
+ "question": "로봇청소기 살까 무선청소기 살까 고민이야. 30평 아파트고 강아지 키워",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 6.7,
+ "chars": 534,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0629887,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13904,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 725,
+  "output_tokens_details": {
+   "thinking_tokens": 176
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13904,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 725,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13904,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13904
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**로봇청소기를 먼저 추천해요.** 개털은 매일 조금씩 쌓여서, 30평 바닥을 알아서 매일 돌려 주는 쪽이 체감이 커요. (집에 쓸 만한 청소기가 하나는 있다고 가정했어요.)\n\n- **매일 관리:** 손을 안 대도 되니 털이 뭉치기 전에 치워요.\n- **침대·소파 밑:** 높이만 맞으면 손 안 닿는 곳까지 들어가요.\n- **물걸레:** 걸레 겸용이면 발자국과 침 자국도 줄어요.\n\n**이런 경우엔 무선청소기:** 털이 주로 소파·침구·계단에 붙거나, 집에 청소기가 아예 없거나, 바닥에 물건이 많다면요.\n\n**고를 때 볼 것**\n- **배설물 피하기:** 강아지가 실내에서 배변한다면 가장 중요해요. 피하는 기능이 있어도 완벽하지 않으니, 배변 자리는 청소 금지 구역으로 정하세요.\n- **털 엉킴 방지 솔:** 없으면 솔에 감긴 털을 자주 잘라내야 해요.\n- **자동 먼지 비움:** 털이 많으면 작은 먼지통이 금방 차요. 물걸레 겸용은 걸레 자동 세척·건조까지 되면 편해요.\n\n처음 며칠은 강아지가 놀라거나 건드릴 수 있으니 지켜볼 때 돌려 주세요."
+}

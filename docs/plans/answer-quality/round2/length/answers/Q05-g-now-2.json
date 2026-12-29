@@ -1,0 +1,28 @@
+{
+ "qid": "Q05",
+ "condition": "g-now",
+ "rep": 2,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 12.8,
+ "chars": 564,
+ "searches": [
+  "정기예금 금리 비교 12개월 최고 금리 2026 12월 은행 저축은행"
+ ],
+ "memo": [
+  "1년 만기 상품의 최신 금리와 가입 조건을 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 44821,
+  "inputTokens": 44447,
+  "cachedInputTokens": 40525,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 374,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 동안 맡길 거라면 **SC제일은행의 ‘e-그린세이브예금’**을 먼저 살펴보세요. 12월 25일 기준 비교 자료에서 최고 **연 4.25%**로 나와 있어요. 세금을 떼기 전 금리이고, 최고 금리는 첫 거래 우대조건을 채워야 받을 수 있어요. [출처: 정기예금 금리 비교](https://sssolsem.com/rates/deposit/), [출처: 12월 예금 금리 비교](https://www.vp-magazine.com/december-time-deposit-rates-compare-2026/)\n\n저축은행까지 포함하면 더 높은 금리가 소개된 자료도 있지만, 발표 시점마다 금리가 달라 현재 가장 높은 곳으로 단정하기 어려워요. 가입 직전에 상품 화면이나 은행에 **12개월 적용 금리와 우대조건**을 확인해 주세요.\n\n예금자 보호 대상 상품은 같은 금융회사에서 원금과 이자를 합쳐 **1인당 1억 원까지** 보호돼요. 큰돈을 맡긴다면 해당 회사의 다른 예금까지 합산해 확인하세요. [출처: 예금 금리 비교 안내](https://calc.kosuni.com/finance/rates/deposit/)"
+}

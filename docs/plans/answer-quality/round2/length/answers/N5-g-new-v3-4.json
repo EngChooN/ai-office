@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-new-v3",
+ "rep": 4,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.5,
+ "chars": 583,
+ "searches": [
+  "microwave convection oven air fryer versus air fryer ease use cleaning elderly"
+ ],
+ "memo": [
+  "두 분이 평소 음식을 데우는 일과 조리하는 일에 쓰기 편한지 살펴볼게요."
+ ],
+ "usage": {
+  "totalTokens": 45866,
+  "inputTokens": 45504,
+  "cachedInputTokens": 41094,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 362,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "두 분이 쓰실 거라면 **오븐 겸용 전자레인지**를 추천해요. 밥이나 국, 반찬을 데우는 일부터 해동과 구이까지 한 대로 할 수 있어 활용도가 높고, 주방 자리도 아낄 수 있어요. [출처: CHOICE](https://www.choice.com.au/home-and-living/kitchen/microwaves/articles/should-you-buy-a-convection-microwave)\n\n이미 전자레인지가 있고 군만두나 생선처럼 바삭하게 구운 음식을 자주 드신다면 에어프라이어가 더 좋아요. 소량을 간편하게 굽기 좋고, 겸용 제품의 바삭하게 굽는 성능은 제품마다 차이가 있어요. [출처: CHOICE](https://www.choice.com.au/home-and-living/kitchen/all-in-one-kitchen-machines/articles/the-best-and-worst-multi-function-appliances)\n\n고르실 때는 **버튼 글씨가 크고 자주 쓰는 데우기 기능이 간단한지**, 문을 열고 닫기 편한지부터 부모님과 함께 살펴보세요. 놓을 자리와 제품 주변에 필요한 여유 공간도 확인하면 좋아요."
+}

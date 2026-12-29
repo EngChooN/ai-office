@@ -1,0 +1,28 @@
+{
+ "qid": "N5",
+ "condition": "g-new-v2",
+ "rep": 1,
+ "question": "부모님 댁에 놓아 드릴 건데 에어프라이어랑 오븐 겸용 전자레인지 중에 뭐가 나아? 두 분만 사셔",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.5,
+ "chars": 541,
+ "searches": [
+  "air fryer vs microwave convection oven elderly ease reheating two people"
+ ],
+ "memo": [
+  "두 분이 쓰시기 편한 쪽을 기준으로 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45683,
+  "inputTokens": 45332,
+  "cachedInputTokens": 40288,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 351,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "두 분이 쓰실 거라면 **이미 전자레인지가 있다는 가정으로 에어프라이어를 추천해요.** 생선이나 고구마, 냉동식품을 조금씩 굽기 좋고, 온도와 시간만 맞추는 단순한 제품을 고르면 쓰시기 편해요.\n\n고를 때는 두 분이 드실 양이 들어가는지와 조리통을 꺼내 씻기 편한지 보세요. 버튼 글씨가 잘 보이고 조리통이 너무 무겁지 않은지도 직접 살펴보면 좋아요.\n\n반대로 **전자레인지가 없거나 바꿀 때가 됐다면 오븐 겸용 전자레인지**가 나아요. 밥과 국을 빠르게 데우고 해동도 할 수 있어 쓰임새가 넓어요. 다만 기능이 많은 만큼 조작이 쉬운 제품인지 확인해 주세요.\n\n[출처: CHOICE](https://www.choice.com.au/home-and-living/kitchen/microwaves/articles/should-you-buy-a-convection-microwave), [출처: KitchenAid](https://www.kitchenaid.com/pinch-of-help/major-appliances/air-fryer-vs-microwave.html)"
+}

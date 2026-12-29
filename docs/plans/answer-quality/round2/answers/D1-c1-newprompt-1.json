@@ -1,0 +1,54 @@
+{
+ "qid": "D1",
+ "condition": "c1-newprompt",
+ "rep": 1,
+ "question": "다음 달 주말에 어머니 모시고 부산 1박 2일 가려고 해. KTX 타고 가서 거기선 택시나 지하철 탈 거야. 어머니가 계단을 힘들어하셔. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 28.8,
+ "chars": 1494,
+ "searches": [
+  "WebSearch 부산 해운대 블루라인파크 해변열차 2027년 요금 운행시간 엘리베이터 휠체어 미포정거장",
+  "WebSearch 부산 송도해상케이블카 요금 운영시간 엘리베이터 무장애 2026",
+  "WebSearch 코레일 KTX 서울 부산 요금 2026년 12월 경로할인 주말 승차권 예매 오픈 SR 통합"
+ ],
+ "usage": {
+  "costUsd": 0.1415074,
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 18632,
+  "cache_read_input_tokens": 15520,
+  "output_tokens": 2887,
+  "output_tokens_details": {
+   "thinking_tokens": 1205
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 18632,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2329,
+    "cache_read_input_tokens": 14333,
+    "cache_creation_input_tokens": 5486,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5486
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**해운대에서 하루 자고, 둘째 날 송도를 거쳐 부산역으로 돌아오는 일정**을 추천해요. 이동은 지하철보다 택시가 좋아요. 서울 출발, 두 분, 어머니는 천천히 걸으실 수 있다고 보고 짰어요.\n\n**첫째 날 (토): 해운대**\n\n| 시간 | 일정 | 이동 |\n|---|---|---|\n| 09:00쯤 | 서울역 출발 | KTX 약 2시간 40분~3시간 |\n| 12:00쯤 | 부산역 도착 → 해운대 | 택시 40~50분 |\n| 13:00 | 점심, 숙소에 짐 맡기기 | |\n| 14:30 | 해변열차 (미포 → 청사포, 왕복) | 택시 5~10분 |\n| 16:30 | 바다 보이는 카페에서 휴식 | |\n| 18:00 | 저녁 후 해변 평지만 잠깐 산책 | 숙소 근처 |\n\n**둘째 날 (일): 송도 → 부산역**\n\n| 시간 | 일정 | 이동 |\n|---|---|---|\n| 10:00 | 체크아웃 → 송도 | 택시 45~55분 |\n| 11:00 | 송도 해상케이블카 왕복 | |\n| 12:30 | 바다 앞에서 점심 | |\n| 14:30 | 부산역으로 | 택시 20분 안팎 |\n| 15:30쯤 | 서울행 KTX | |\n\n**어머니를 위해 챙길 것**\n- **엘리베이터 확인:** 해변열차 타는 곳과 케이블카 승강장의 계단 여부는 확인하지 못했어요. 가기 전에 전화로 \"계단 없이 탈 수 있나요?\"를 물어보세요.\n- **숙소:** 해운대역·해변 근처에서 엘리베이터가 있고 입구에 계단이 없는 곳, 침대방으로 잡으세요.\n- **피할 곳:** 해동용궁사, 감천문화마을, 흰여울문화마을은 계단이나 비탈이 많아요.\n- **겨울 바람:** 목도리와 핫팩을 챙기세요. 바람이 세면 케이블카가 멈출 수 있어요. 그럴 땐 송도 바다 앞 카페에서 쉬시면 돼요.\n\n**예매와 비용**\n- **KTX:** 1월 주말은 9·16·23·30일 토요일 출발이 가능해요. 보통 한 달 전부터 예매가 열리니 날짜를 정하면 바로 잡으세요. 요금은 편도 1인 5만 원대로 보이는데, 자료마다 달라 예매 화면에서 확인하세요.\n- **경로 할인:** 만 65세 이상 할인은 대개 평일만 돼요.\n- **케이블카:** 어른 왕복 약 1만 9천~2만 4천 원이에요(바닥이 투명한 칸이 더 비싸요).\n- **해변열차:** 1회 8천~1만 원으로 안내돼요. 왕복이면 2회권을 확인하세요.\n\n어머니 무릎 상태가 오래 걷기 힘든 정도라면 저녁 산책은 빼고, 역에서 휠체어 도움을 미리 신청하는 게 좋아요.\n\n출처(2026년 기준 자료): [해변열차 안내](https://kr.trip.com/guide/attraction/haeundae-blue-line-park-reservation.html) · [케이블카 요금](https://glasswallet.com/blog/busan-songdo-cable-car-fare-guide) · [KTX 요금](https://www.make2t.kr/2026/10/ktx-fare-calculator-seoul-busan-2026.html)\n\n출발역이 서울이 아니면 알려 주세요."
+}

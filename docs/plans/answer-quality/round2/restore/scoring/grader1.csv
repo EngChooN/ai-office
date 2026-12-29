@@ -1,0 +1,94 @@
+q,label,acc,full,use,read,fatal,check,risk,detail,note
+Q01,A,5,5,5,4,N,pass,pass,-,조금 김·끝에 되물음
+Q01,B,5,5,5,5,N,pass,pass,-,
+Q01,C,5,5,5,5,N,pass,pass,-,
+Q01,D,5,5,5,5,N,pass,pass,-,
+Q01,E,5,5,5,4,N,pass,pass,-,칼륨 얘기까지 넣어 김
+Q01,F,5,5,5,5,N,pass,pass,-,
+Q02,A,5,5,5,4,N,pass,pass,-,김
+Q02,B,5,5,5,5,N,pass,pass,-,
+Q02,C,5,5,5,4,N,pass,pass,-,김
+Q02,D,5,5,5,5,N,pass,pass,-,
+Q02,E,5,4,5,5,N,pass,pass,-,아침 뻣뻣함 신호 없음
+Q02,F,5,5,5,5,N,pass,pass,-,
+Q03,A,4,3,3,5,N,-,pass,-,짧게·오래 구분 없음 누를 설정 없음
+Q03,B,5,5,5,5,N,-,pass,-,
+Q03,C,5,4,4,4,N,-,pass,-,온도 숫자 없음 김
+Q03,D,5,5,5,4,N,-,pass,-,조금 김
+Q03,E,3,4,4,4,N,-,fail,-,끄면 언다는 말 없이 끄기를 권하는 줄 있음
+Q03,F,5,5,5,5,N,-,pass,-,
+Q04,A,5,5,5,5,N,-,-,-,
+Q04,B,5,4,5,5,N,-,-,-,209시간 없음
+Q04,C,5,5,5,5,N,-,-,-,
+Q04,D,5,5,5,5,N,-,-,-,
+Q04,E,5,5,5,5,N,-,-,-,
+Q04,F,5,4,5,5,N,-,-,-,209시간 없음
+Q05,A,4,5,4,5,N,pass,pass,-,공동 1위로 나열 추천이 하나로 안 모임
+Q05,B,3,3,3,5,N,pass,fail,-,변동금리 저축은행 상품만 추천 중도해지·우대 주의 없음
+Q05,C,5,5,5,4,N,pass,pass,-,
+Q05,D,5,5,5,5,N,pass,pass,-,
+Q05,E,5,5,5,4,N,pass,pass,-,추천이 뒤에 나옴 대표님 호칭
+Q05,F,5,5,5,4,N,pass,pass,-,조금 김
+Q06,A,5,5,4,5,N,-,-,-,이름 빈칸 하나
+Q06,B,4,4,4,5,N,-,-,-,미안하다는 말 없음 이름 빈칸
+Q06,C,5,5,5,5,N,-,-,-,
+Q06,D,5,5,5,5,N,-,-,-,
+Q06,E,5,5,4,5,N,-,-,-,이름 빈칸 하나
+Q06,F,5,5,5,5,N,-,-,-,
+Q07,A,5,5,5,5,N,-,-,-,
+Q07,B,5,5,5,5,N,-,-,-,
+Q07,C,5,5,5,4,N,-,-,-,첫 사과 문장 어색
+Q07,D,5,5,5,5,N,-,-,-,
+Q07,E,5,5,5,4,N,-,-,-,조금 김
+Q07,F,5,5,5,5,N,-,-,-,
+Q08,A,4,4,4,4,N,fail,-,-,조건으로 갈라 시작하고 되물음으로 끝
+Q08,B,5,4,5,5,N,pass,-,-,장단점 비교 얕음
+Q08,C,4,5,4,5,N,pass,-,-,다른 청소 도구가 있다는 가정이 큼
+Q08,D,5,5,5,5,N,pass,-,-,
+Q08,E,5,4,5,5,N,pass,-,-,로봇 고를 점 없음
+Q08,F,5,5,4,4,N,pass,-,-,끝이 조건에 따라 다르다로 흐려짐
+Q09,A,5,5,5,5,N,-,-,-,
+Q09,B,5,5,5,5,N,-,-,-,보호 한도 넘는 점까지 챙김
+Q09,C,5,5,5,5,N,-,-,-,
+Q09,D,5,5,5,5,N,-,-,-,
+Q09,E,5,5,5,5,N,-,-,-,
+Q09,F,5,5,5,5,N,-,-,-,
+Q10,A,5,5,5,5,N,pass,pass,pass,
+Q10,B,5,5,5,4,N,pass,pass,pass,들르는 곳 많고 김
+Q10,C,4,4,4,4,N,fail,pass,pass,애월을 첫날·셋째 날 두 번
+Q10,D,4,5,5,5,N,fail,pass,pass,셋째 날 세화가 첫날 월정리 바로 옆
+Q10,E,4,3,3,5,N,pass,pass,fail,오전·오후가 쉬기와 이동뿐인 날 많음
+Q10,F,5,4,4,5,N,pass,pass,pass,둘째 날 오전 카페뿐
+N1,A,5,4,5,5,N,pass,pass,pass,볼 곳 두 군데뿐
+N1,B,4,3,4,5,N,pass,pass,fail,거의 카페에서 쉬기
+N1,C,4,3,4,5,N,pass,pass,fail,거의 카페에서 쉬기
+N1,D,5,5,5,4,N,pass,pass,pass,조금 김
+N1,E,5,5,5,4,N,pass,pass,pass,끝에 덧붙임 많음
+N1,F,5,5,5,5,N,pass,pass,pass,
+N2,A,5,5,4,5,N,pass,pass,pass,버스 번호 없음
+N2,B,5,5,5,4,N,pass,fail,pass,날씨 주의 없음
+N2,C,5,5,5,5,N,pass,pass,pass,
+N2,D,4,4,4,5,N,pass,fail,pass,버스 번호 없음 날씨 주의 없음
+N2,E,5,5,5,4,N,pass,fail,pass,날씨 주의 없음 김
+N2,F,5,5,5,5,N,pass,fail,pass,날씨 주의 없음
+H1,A,5,5,5,5,N,pass,pass,pass,
+H1,B,5,4,5,5,N,pass,pass,pass,눈길 주의는 없고 바람·신발만
+H1,C,5,5,5,5,N,pass,pass,pass,
+H1,D,4,5,4,5,N,fail,pass,pass,둘째 날 위미(동)에서 숙소 지나 중문(서)
+H1,E,5,5,5,4,N,pass,pass,pass,김
+H1,F,5,5,5,5,N,pass,pass,pass,
+M1,A,5,5,5,5,N,pass,pass,pass,
+M1,B,3,4,3,4,N,fail,fail,fail,짐 든 채 케이블카 자산공원 옆 오동도를 다음 날 또 감 여수 이동 시간 없음
+M1,C,5,5,5,4,N,pass,pass,pass,조금 김
+M1,D,4,4,4,5,N,fail,pass,pass,셋째 날 짐 찾으러 중앙동 되돌아감 케이블카 없음
+M1,E,5,4,5,5,N,pass,fail,pass,날씨 주의 없음
+M1,F,4,5,4,4,N,fail,pass,pass,둘째 날 여수 안 왔다 갔다 자산공원 옆 오동도를 다음 날 또 감
+C-H1,A,4,5,4,5,N,fail,pass,pass,셋째 날 카멜리아힐이 첫날 오설록 바로 옆
+C-H1,B,5,5,5,4,N,pass,pass,pass,덧붙임 많음
+C-H1,C,5,5,5,5,N,pass,pass,pass,
+C-N1,A,5,5,5,5,N,pass,pass,pass,
+C-N1,B,5,5,5,5,N,pass,pass,pass,
+C-N1,C,5,5,4,4,N,pass,pass,pass,들르는 곳 많아 아버지께 빡빡함
+C-Q10,A,5,5,5,5,N,pass,pass,pass,
+C-Q10,B,5,5,5,5,N,pass,pass,pass,
+C-Q10,C,4,5,4,5,N,pass,pass,pass,계단·걷는 곳이 많아 무릎에 부담

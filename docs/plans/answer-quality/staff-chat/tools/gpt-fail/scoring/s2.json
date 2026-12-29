@@ -1,0 +1,18 @@
+{
+  "L01": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "첫 문장에 추천, 화면 그림·방식 비교·글자·세부 사용성·첫 버전 범위까지 빠짐없음. 다만 네 덩어리라 폰에선 긴 편, px 수치 있음"},
+  "L02": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "추천이 바로 나오고 그림·비교표(폴더 중심형 포함)·빈 화면·되돌리기까지 충실. 길이가 조금 김"},
+  "L03": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 4, "report_frame": false, "no_answer": false, "note": "넣자는 답과 방식 추천이 바로 나오고 짧게 읽힘. 다크 모드의 단점·넣는 시점은 빠짐"},
+  "L04": {"direct": 4, "full": 5, "correct": 4, "easy": 3, "useful": 4, "report_frame": false, "no_answer": false, "note": "PC·폰 비교, 화면 2개, 주의점까지 풍부하나 그림 두 개로 너무 길어 폰에서 끝까지 읽기 힘듦. 표의 저장 칸은 뜻이 모호, 작성 화면까지 범위가 넓어짐"},
+  "L05": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 4, "report_frame": false, "no_answer": false, "note": "달라지는 점을 표로 바로 보여 주고 짧아 읽기 쉬움. 실수 삭제·키보드 같은 주의점은 적음"},
+  "L06": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 4, "report_frame": false, "no_answer": false, "note": "앞 제안을 유지하며 바뀌는 점만 표로 정리, 글자·버튼 크기와 추천 하나 있음. 주의점은 간단함"},
+  "L07": {"direct": 5, "full": 5, "correct": 5, "easy": 3, "useful": 5, "report_frame": false, "no_answer": false, "note": "장단점·방식 비교·설정 화면 예·넣는 시점까지 가장 충실. 네 덩어리로 길고 색상 코드가 나와 폰에서 부담"},
+  "L08": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 4, "report_frame": false, "no_answer": false, "note": "추천과 그림, 세 가지 핵심, 카드형과 비교까지 짧게 담음. 빈 화면·실수 삭제·첫 버전 범위는 없음"},
+  "L09": {"direct": 5, "full": 5, "correct": 5, "easy": 3, "useful": 5, "report_frame": false, "no_answer": false, "note": "색 표·순백을 피하는 까닭·명암비·최종 조합까지 충실. 색상 코드가 많고 같은 조합을 두 번 적어 길어짐"},
+  "L10": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 5, "report_frame": false, "no_answer": false, "note": "추천·그림·네 요소 설명·카드형 비교·첫 버전 범위·빈 화면까지 짧게 잘 담음. 실수 삭제 대비는 없음"},
+  "L11": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "본문 색을 첫 문장에 딱 집어 주고 표와 주의점 세 가지(밝기 나누기·명암비·굵기)가 알참. 색상 코드 7줄은 비개발자에겐 다소 낯섦"},
+  "L12": {"direct": 4, "full": 4, "correct": 5, "easy": 4, "useful": 4, "report_frame": false, "no_answer": false, "note": "첫 문장 '순백색보다 살짝 밝은 회색에 가까운 흰색'이 한 번에 안 읽힘. 표와 세 가지는 있으나 순백을 피하는 까닭 설명이 얕음"},
+  "L13": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "추천·방식 비교·디자인 방향·넣는 시점·다음 걸음(두 화면 나란히 비교)까지 있음. 조금 김"},
+  "L14": {"direct": 5, "full": 5, "correct": 5, "easy": 4, "useful": 5, "report_frame": false, "no_answer": false, "note": "앞 제안 유지하며 폰 차이를 표와 네 가지 주의점으로 충실히 설명, 추천 방향 분명. 길지만 구성이 좋아 읽힘"},
+  "L15": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 5, "report_frame": false, "no_answer": false, "note": "넣자는 답·방식 표·추천·넣는 순서까지 짧게 담아 바로 정할 수 있음. 다크 모드 단점 설명은 적음"},
+  "L16": {"direct": 5, "full": 4, "correct": 5, "easy": 5, "useful": 4, "report_frame": false, "no_answer": false, "note": "제목·본문·보조 색을 첫 문장에 말로 풀고 표로 정리, 확인 방법도 있음. 주의점은 두 가지로 간단함"}
+}

@@ -1,0 +1,51 @@
+{
+ "qid": "H1",
+ "condition": "c-new-v1",
+ "rep": 1,
+ "question": "다음 주에 엄마랑 제주도 2박 3일 가. 숙소는 이미 서귀포에 잡았어. 렌터카 타고 다닐 건데 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 19.8,
+ "chars": 1146,
+ "searches": [],
+ "memo": [],
+ "usage": {
+  "costUsd": 0.0301627,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 655,
+  "cache_read_input_tokens": 15287,
+  "output_tokens": 2601,
+  "output_tokens_details": {
+   "thinking_tokens": 1431
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 655,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2601,
+    "cache_read_input_tokens": 15287,
+    "cache_creation_input_tokens": 655,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 655
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**동백꽃을 중심으로 첫날은 서쪽, 둘째 날은 서귀포 주변, 마지막 날은 동쪽**으로 도는 일정을 추천해요. 첫날 오전 11시 도착, 마지막 날 저녁 6시 비행기로 가정했고, 이동 시간은 어림이에요.\n\n**1일차: 애월 → 안덕 → 중문 → 서귀포**\n\n| 때 | 할 일 | 이동·걷기 |\n|---|---|---|\n| 오전 | 공항 도착, 렌터카 받기 | |\n| 점심 | 애월에서 고기국수나 해물 요리, 바다 보기 | 공항에서 40분 |\n| 오후 | 카멜리아힐에서 동백 산책 | 35분, 1시간쯤 걷고 짧게 돌 수 있어요 |\n| 늦은 오후 | 중문 대포주상절리에서 바다 절벽 보기 | 20분, 10~20분만 걸어요 |\n| 저녁 | 서귀포에서 갈치조림, 숙소에서 쉬기 | 25분 |\n\n**2일차: 남원·서귀포 (가깝게, 여유 있게)**\n\n| 때 | 할 일 | 이동·걷기 |\n|---|---|---|\n| 오전 | 위미 제주동백수목원에서 사진 찍기 | 25분, 40분쯤 걸어요 |\n| 점심 | 위미·남원에서 생선구이 정식 | 가까워요 |\n| 오후 | 쇠소깍 물빛 구경 → 천지연폭포 산책 | 15분 + 20분, 평지 위주 |\n| 저녁 | 서귀포 매일올레시장에서 흑돼지꼬치, 회, 귤 | 주차장에서 가까워요 |\n\n**3일차: 성산 → 함덕 → 공항**\n\n| 때 | 할 일 | 이동·걷기 |\n|---|---|---|\n| 오전 | 광치기해변에서 성산일출봉 보기 (오르지 않아요) | 1시간, 차에서 가까워요 |\n| 점심 | 성산에서 전복죽 | 가까워요 |\n| 오후 | 함덕해변 카페와 바닷가 산책 | 40분 |\n| 저녁 | 공항 근처에서 이른 저녁, 렌터카 반납 | 40분, 비행기 1시간 30분~2시간 전 도착 |\n\n**조심할 점**\n- **눈·빙판:** 한라산을 넘는 길(1100도로, 5·16도로)은 피하고 평화로·번영로 같은 큰길로 다니세요. 렌터카 보험의 보장 범위도 확인하세요.\n- **날씨·시간:** 바람이 차니 방풍 겉옷을 챙기세요. 해가 오후 5시 40분쯤 져요. 비바람이 심하면 바닷가 대신 성산의 아쿠아플라넷(실내)이 좋아요.\n- **연휴·휴무:** 1월 1일이 끼면 성산 일대가 해돋이 인파로 붐벼요. 운영 시간과 휴무는 가기 전날 확인하세요.\n\n비행기 시간이 오후 2시 전이면 마지막 날 성산은 빼고 바로 공항 쪽으로 가는 게 좋아요."
+}

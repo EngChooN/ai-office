@@ -1,0 +1,52 @@
+{
+ "qid": "Q1",
+ "condition": "cs1-norefuse",
+ "question": "혈압약 먹고 있는데 자몽 먹으면 안 된다던데 진짜야? 귤이나 오렌지는 괜찮아?",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "promptMode": "replace",
+ "modelsSeen": [
+  "claude-sonnet-5-6"
+ ],
+ "seconds": 8.3,
+ "chars": 446,
+ "searches": [],
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 12966,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 798,
+  "output_tokens_details": {
+   "thinking_tokens": 317
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 12966,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 798,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 12966,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 12966
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**네, 진짜예요. 다만 모든 혈압약이 그런 건 아니고, 귤과 오렌지는 대부분 괜찮아요.**\n\n- **주의할 약:** 주로 '칼슘통로차단제' 계열이에요. 펠로디핀, 니페디핀 같은 약은 자몽과 먹으면 약 기운이 세져 혈압이 너무 떨어지거나 어지러울 수 있어요. 흔한 암로디핀은 영향이 작은 편이에요.\n- **시간 띄우기는 소용없어요:** 자몽의 영향은 하루 넘게 갈 수 있어서, 해당 약이면 아예 피하는 게 좋아요.\n- **귤·오렌지:** 보통 먹는 양은 대체로 괜찮아요. 다만 알리스키렌, 셀리프롤롤이라는 약은 오렌지주스가 약효를 떨어뜨릴 수 있어요.\n- **같이 조심할 과일:** 포멜로(문단), 쓴 오렌지(마멀레이드에 쓰는 종류)는 자몽처럼 작용할 수 있어요.\n\n**약 봉투에 적힌 이름을 알려주시면** 해당되는지 봐 드릴게요. 걱정돼도 약은 마음대로 끊지 말고, 약국에 한 번 확인해 주세요."
+}

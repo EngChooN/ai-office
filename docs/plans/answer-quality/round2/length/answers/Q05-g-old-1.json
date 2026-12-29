@@ -1,0 +1,28 @@
+{
+ "qid": "Q05",
+ "condition": "g-old",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 13.9,
+ "chars": 738,
+ "searches": [
+  "정기예금 금리 비교 12개월 최고 2026 12월 은행 저축은행 ..."
+ ],
+ "memo": [
+  "1년 만기 기준으로 현재 공시된 금리를 비교할게요."
+ ],
+ "usage": {
+  "totalTokens": 50068,
+  "inputTokens": 49563,
+  "cachedInputTokens": 41594,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 505,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 **은행·저축은행 공시 상품 중에서는 최고 연 4.25%**가 확인돼요. 금리는 세전이고, 비교 자료는 2026년 12월 공시 기준이에요. [출처: 정기예금 금리 비교](https://sssolsem.com/rates/deposit/)\n\n- **SC제일은행 e-그린세이브예금:** 기본 연 4.05%, 우대 조건을 채우면 최고 연 4.25%예요. [출처: 금리타임](https://rate.tickettime.co.kr/%EC%A0%95%EA%B8%B0%EC%98%88%EA%B8%88-%EA%B8%88%EB%A6%AC%EB%B9%84%EA%B5%90-TOP5)\n- **OK저축은행 OK e-안심앱플러스정기예금6:** 최고 연 4.25%로, 금리가 바뀔 수 있는 상품이에요. [출처: 정기예금 금리 비교](https://sssolsem.com/rates/deposit/)\n- **CK저축은행 비대면 정기예금:** 우대 조건 없이 연 4.20%로 공시돼 있어요. [출처: 12개월 정기예금 비교](https://premiuminfo.co.kr/rates/deposit/)\n\n새마을금고까지 포함한 비교에서는 연 7.00%가 표시된 곳도 있지만, 어느 금고인지와 가입 조건을 확인하지 못해 전체 1위로 추천하기는 어려워요. [출처: 금리비교연구소](https://finlab.kr/finance/deposit)\n\n가입 전에는 해당 금융회사에서 **현재 금리, 우대 조건, 금리 변경 여부**를 직접 확인해 주세요."
+}

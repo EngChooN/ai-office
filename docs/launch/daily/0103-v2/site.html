@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모락모락 빵집</title>
+<style>
+  :root { --cream:#ffe9ee; --paper:#fff7f9; --line:#f6c3cf; --brown:#6b4226; --dark:#43281a; --crust:#c98a4b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--cream); color:var(--dark); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; word-break:keep-all; line-height:1.5; }
+  main { max-width:430px; margin:0 auto; overflow:hidden; }
+  h1 { font-size:2rem; color:var(--brown); }
+  h2 { font-size:1.25rem; color:var(--brown); margin-bottom:14px; }
+  section { padding:28px 20px; }
+
+  header { text-align:center; padding:36px 20px 24px; }
+  .stage { position:relative; height:252px; margin-bottom:12px; }
+  .bread { position:absolute; left:50%; bottom:26px; margin-left:-80px; width:160px; font-size:132px; line-height:156px; animation:float 3s ease-in-out infinite; }
+  .plate { position:absolute; left:50%; bottom:4px; width:228px; height:34px; margin-left:-114px; border-radius:50%; background:var(--line); }
+  .steam { position:absolute; left:50%; bottom:166px; width:23px; height:56px; fill:none; stroke:#d9849a; stroke-width:4; stroke-linecap:round; opacity:0; animation:steam 2.7s ease-in-out infinite; }
+  .steam:nth-of-type(1) { margin-left:-48px; }
+  .steam:nth-of-type(2) { margin-left:-12px; bottom:176px; animation-delay:.9s; }
+  .steam:nth-of-type(3) { margin-left:24px; animation-delay:1.8s; }
+  @keyframes float { 50% { transform:translateY(-14px); } }
+  @keyframes steam { 0% { opacity:0; transform:translateY(8px) scaleY(.7); } 40% { opacity:1; } 100% { opacity:0; transform:translate(4px,-22px) scaleY(1.1); } }
+
+  .today { padding-left:0; padding-right:0; }
+  .today h2 { padding:0 20px; }
+  .belt { overflow:hidden; }
+  .track { display:flex; width:max-content; animation:slide 16s linear infinite; }
+  .set { display:flex; list-style:none; }
+  .set li { width:120px; margin-right:12px; padding:14px 0; text-align:center; background:var(--paper); border:2px solid var(--line); border-radius:60px 60px 18px 18px; font-weight:700; }
+  .set span { display:block; font-size:44px; }
+  @keyframes slide { to { transform:translateX(-50%); } }
+
+  /* 단팥빵: 이모지 대신 직접 그린 둥근 빵과 검은깨 */
+  .anpan { display:inline-block; width:1em; height:.84em; vertical-align:middle; border-radius:50% 50% 44% 44% / 62% 62% 38% 38%; background:radial-gradient(ellipse 4% 5% at 50% 14%,#4a2c18 85%,transparent),radial-gradient(ellipse 4% 5% at 33% 27%,#4a2c18 85%,transparent),radial-gradient(ellipse 4% 5% at 67% 27%,#4a2c18 85%,transparent),radial-gradient(ellipse 4% 5% at 43% 40%,#4a2c18 85%,transparent),radial-gradient(ellipse 4% 5% at 59% 41%,#4a2c18 85%,transparent),radial-gradient(ellipse at 45% 25%,#e8a653,#c07a32 55%,#98571f); box-shadow:inset 0 -.1em 0 #e3b778; }
+  /* 소금빵: 직접 그린 그림 (모양은 본문 맨 위의 #salt) */
+  .salt { display:inline-block; width:1.3em; height:.9em; vertical-align:middle; }
+  .menu .icon { width:38px; text-align:center; }
+  /* 누르고 있는 동안 띠를 멈춘다. */
+  .belt { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .belt.hold .track { animation-play-state:paused; }
+
+  .menu { list-style:none; }
+  .menu li { display:flex; align-items:center; gap:12px; margin-bottom:10px; padding:14px 16px; background:var(--paper); border:2px solid var(--line); border-radius:18px; }
+  .menu .icon { flex:none; font-size:28px; }
+  .menu b { margin-left:auto; color:var(--brown); white-space:nowrap; }
+  .js .menu li { opacity:0; transform:translateY(28px); transition:opacity .5s, transform .5s; }
+  .js .menu li.show { opacity:1; transform:none; }
+
+  .ask { display:flex; flex-direction:column; gap:8px; padding:18px 16px; background:var(--paper); border:2px solid var(--line); border-radius:18px; }
+  .ask label { font-weight:700; color:var(--brown); }
+  .ask input, .ask textarea { width:100%; margin-bottom:6px; padding:10px 12px; font:inherit; font-size:16px; color:var(--dark); background:#fff; border:2px solid var(--line); border-radius:12px; }
+  .ask input:focus-visible, .ask textarea:focus-visible, .ask button:focus-visible { outline:3px solid #b8456a; outline-offset:1px; }
+  .ask textarea { resize:vertical; }
+  .ask button { padding:12px; font:inherit; font-weight:800; color:var(--cream); background:var(--brown); border:0; border-radius:99px; cursor:pointer; }
+  .ask p { min-height:1.5em; text-align:center; font-weight:700; color:var(--brown); }
+
+  .hours { text-align:center; background:var(--brown); color:var(--cream); border-radius:28px; margin:8px 16px 0; }
+  .hours h2 { color:var(--cream); }
+  .badge { display:inline-flex; align-items:center; gap:8px; margin-top:14px; padding:8px 20px; border-radius:99px; background:var(--cream); color:var(--brown); font-weight:800; }
+  .badge::before { content:""; width:10px; height:10px; border-radius:50%; background:#a87f89; }
+  .badge.open { background:#ffabc0; color:var(--dark); }
+  .badge.open::before { background:#1f6b2c; }
+  footer { padding:28px 20px 36px; text-align:center; font-size:.875rem; color:var(--brown); }
+
+  @media (prefers-reduced-motion:reduce) {
+    .bread, .steam, .track { animation:none; }
+    .steam { opacity:.85; }
+    .belt { overflow-x:auto; }
+    .set[aria-hidden] { display:none; }
+    .set { padding:0 20px; }
+    .js .menu li { transition:none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="salt" viewBox="0 0 104 72">
+    <!-- 반달처럼 말린 몸통 -->
+    <path fill="#e7a550" stroke="#8a4f1d" stroke-width="3.5" stroke-linejoin="round" d="M4 58C3 36 23 8 52 8s49 28 48 50c-1 10-13 11-21 2-8 3-17 5-27 5s-19-2-27-5c-8 9-20 8-21-2Z"/>
+    <!-- 윗면 윤기 -->
+    <path fill="none" stroke="#f8d08a" stroke-width="7" stroke-linecap="round" d="M37 19q15-6 30 0"/>
+    <!-- 말린 결 -->
+    <path fill="none" stroke="#a9642a" stroke-width="3.5" stroke-linecap="round" d="M36 12C29 27 29 47 35 63M68 12c7 15 7 35 1 51M19 27c-4 10-4 22 4 32M85 27c4 10 4 22-4 32"/>
+    <!-- 굵은 소금 -->
+    <g fill="#fff" stroke="#a9642a" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M39 21l10-4 4 10-10 4zM57 25l10 3-3 10-10-3zM43 39l9-1 1 9-9 1zM20 35l9 2-2 9-9-2zM75 37l9-3 3 9-9 3z"/>
+    </g>
+  </symbol>
+</svg>
+<main>
+  <header>
+    <div class="stage" aria-hidden="true">
+      <svg class="steam" viewBox="0 0 18 44"><path d="M9 41C1 33 17 25 9 17S5 8 10 3"/></svg>
+      <svg class="steam" viewBox="0 0 18 44"><path d="M9 41C1 33 17 25 9 17S5 8 10 3"/></svg>
+      <svg class="steam" viewBox="0 0 18 44"><path d="M9 41C1 33 17 25 9 17S5 8 10 3"/></svg>
+      <div class="plate"></div>
+      <div class="bread">🍞</div>
+    </div>
+    <h1>모락모락 빵집</h1>
+    <p>매일 아침 7시에 굽습니다</p>
+  </header>
+
+  <section class="today">
+    <h2>오늘의 빵</h2>
+    <div class="belt">
+      <div class="track">
+        <ul class="set">
+          <li><span aria-hidden="true"><svg class="salt"><use href="#salt"/></svg></span>소금빵</li>
+          <li><span aria-hidden="true">🥐</span>크루아상</li>
+          <li><span aria-hidden="true"><i class="anpan"></i></span>단팥빵</li>
+          <li><span aria-hidden="true">🍞</span>식빵</li>
+          <li><span aria-hidden="true">🌭</span>소시지빵</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>메뉴</h2>
+    <ul class="menu">
+      <li><span class="icon" aria-hidden="true"><svg class="salt"><use href="#salt"/></svg></span>소금빵<b>3,200원</b></li>
+      <li><span class="icon" aria-hidden="true">🥐</span>크루아상<b>3,800원</b></li>
+      <li><span class="icon" aria-hidden="true"><i class="anpan"></i></span>단팥빵<b>2,500원</b></li>
+      <li><span class="icon" aria-hidden="true">🍞</span>식빵<b>5,500원</b></li>
+      <li><span class="icon" aria-hidden="true">☕</span>커피<b>3,000원</b></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>문의 남기기</h2>
+    <!-- 보내거나 저장하지 않는다. method="dialog"라서 스크립트가 없어도 새로고침되지 않는다. -->
+    <form class="ask" id="ask" method="dialog" novalidate>
+      <label for="ask-name">이름</label>
+      <input id="ask-name" type="text" autocomplete="name">
+      <label for="ask-text">하고 싶은 말</label>
+      <textarea id="ask-text" rows="4"></textarea>
+      <button type="submit">남기기</button>
+      <p id="ask-result" role="status"></p>
+    </form>
+  </section>
+
+  <section class="hours">
+    <h2>여는 시간</h2>
+    <p>화~일 07:00~19:00<br>월요일은 쉽니다</p>
+    <p class="badge" id="status" role="status">여는 시간을 확인하세요</p>
+  </section>
+
+  <footer>예시로 만든 가게예요</footer>
+</main>
+<script>
+  // 기기 시간대와 상관없이 한국 시각으로 판정한다.
+  const seoul = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+  function isOpen(date) {
+    const p = Object.fromEntries(seoul.formatToParts(date).map(x => [x.type, x.value]));
+    const minutes = Number(p.hour) * 60 + Number(p.minute);
+    return p.weekday !== 'Mon' && minutes >= 7 * 60 && minutes < 19 * 60;
+  }
+  const badge = document.getElementById('status');
+  function refresh() {
+    const open = isOpen(new Date());
+    const text = open ? '영업 중' : '준비 중';
+    if (badge.textContent !== text) badge.textContent = text;
+    badge.classList.toggle('open', open);
+  }
+  refresh();
+  setInterval(refresh, 1000);
+  document.addEventListener('visibilitychange', refresh);
+
+  // 띠가 끊기지 않게 같은 목록을 한 벌 더 붙인다.
+  const copy = document.querySelector('.set').cloneNode(true);
+  copy.setAttribute('aria-hidden', 'true');
+  document.querySelector('.track').appendChild(copy);
+
+  // 띠를 누르고 있는 동안만 멈춘다.
+  const belt = document.querySelector('.belt');
+  belt.addEventListener('pointerdown', () => belt.classList.add('hold'));
+  ['pointerup','pointercancel','pointerleave'].forEach(t => belt.addEventListener(t, () => belt.classList.remove('hold')));
+
+  // 문의는 어디에도 보내지 않고, 안내만 보여 준 뒤 칸을 비운다.
+  const ask = document.getElementById('ask');
+  ask.addEventListener('submit', e => {
+    e.preventDefault();
+    const fields = [document.getElementById('ask-name'), document.getElementById('ask-text')];
+    const empty = fields.find(f => !f.value.trim());
+    const result = document.getElementById('ask-result');
+    if (empty) {
+      result.textContent = empty.id === 'ask-name' ? '이름을 적어 주세요.' : '하고 싶은 말을 적어 주세요.';
+      empty.focus();
+      return;
+    }
+    ask.reset();
+    result.textContent = '잘 받았어요!';
+  });
+
+  // 메뉴는 화면에 들어오면 하나씩 떠오른다.
+  if ('IntersectionObserver' in window) {
+    document.documentElement.classList.add('js');
+    const io = new IntersectionObserver(entries => {
+      entries.filter(e => e.isIntersecting).forEach((e, i) => {
+        e.target.style.transitionDelay = i * 150 + 'ms';
+        e.target.classList.add('show');
+        io.unobserve(e.target);
+      });
+    }, { threshold:0.4 });
+    document.querySelectorAll('.menu li').forEach(li => io.observe(li));
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+ "qid": "Q10",
+ "condition": "c1c-newprompt3",
+ "rep": 2,
+ "question": "다음 달에 아내랑 제주도 2박 3일 가려고 해. 무릎이 안 좋아서 많이 못 걸어. 렌터카는 빌릴 거야. 일정 짜 줘",
+ "engine": "claude",
+ "model": "sonnet",
+ "effort": "medium",
+ "verbosity": null,
+ "seconds": 20.4,
+ "chars": 1148,
+ "searches": [],
+ "usage": {
+  "costUsd": 0.0796007,
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 13352,
+  "cache_read_input_tokens": 1187,
+  "output_tokens": 2607,
+  "output_tokens_details": {
+   "thinking_tokens": 1440
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 13352,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2607,
+    "cache_read_input_tokens": 1187,
+    "cache_creation_input_tokens": 13352,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 13352
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "errors": [],
+ "answer": "**서쪽 → 남쪽 → 동쪽으로 섬을 한 방향으로 도는 일정**을 추천해요. 숙소는 첫날 서귀포, 둘째 날 성산이에요. 1월 평일, 오전 10시쯤 도착해 저녁 비행기로 돌아온다고 가정했어요.\n\n**1일차: 서쪽 (애월 → 협재 → 안덕 → 서귀포)**\n- **오전:** 공항에서 차를 받아 애월로 이동 (약 40분)\n- **점심:** 애월에서 고기국수나 전복죽\n- **오후:** 협재 바닷가를 창 넓은 카페에서 보기 (약 25분) → 오설록 차 박물관에서 차 한 잔 (약 25분)\n- **저녁:** 서귀포로 이동 (약 50분), 갈치조림 먹고 숙박\n\n**2일차: 남쪽 (서귀포 → 위미 → 성산)**\n- **오전:** 천지연폭포. 길이 대체로 평탄하고, 왕복 30~40분이에요.\n- **점심:** 서귀포 시내에서 보말칼국수나 옥돔구이\n- **오후:** 위미에서 동백꽃 잠깐 보기 (약 25분) → 성산의 실내 전시 '빛의 벙커' (약 40분)\n- **저녁:** 성산에서 해물뚝배기 먹고 숙박\n\n**3일차: 동쪽 (성산 → 세화 → 함덕 → 공항)**\n- **오전:** 광치기해변에서 성산일출봉 바라보기 (오르지 않아요) → 해안도로를 따라 세화로 (약 30분)\n- **점심:** 함덕에서 흑돼지나 해물라면 (약 30분)\n- **오후:** 함덕 바다 앞 카페에서 쉬기\n- **저녁:** 공항으로 이동 (약 40분). 차 반납이 있으니 비행기 2시간 전에는 출발하세요.\n\n**무릎을 위해**\n- **뺀 곳:** 성산일출봉 등반, 정방폭포, 오름, 한라산은 계단이나 비탈이 부담돼요.\n- **걷기:** 한 번에 30분 안팎으로 잡고, 아프면 오후 일정 하나는 빼세요.\n- **챙길 것:** 무릎 보호대, 핫팩, 미끄럽지 않은 신발. 평소 지팡이를 쓰면 꼭 가져가세요.\n- **병원:** 무릎이 붓거나 열이 나거나 디디기 힘들면 일정을 멈추고 진료를 받으세요.\n\n**1월에 조심할 점**\n- 눈이 오면 한라산을 넘는 길(1100도로, 5·16도로)은 피하고 해안 쪽으로 다니세요.\n- 바람과 눈으로 비행기가 결항될 수 있으니, 숙소와 렌터카의 취소 조건을 확인하세요.\n- 이동 시간은 어림이에요. 영업시간과 휴관일은 지금 검색해 확인한 게 아니니 가기 전에 봐 주세요.\n\n도착·출발 시간이나 꼭 가고 싶은 곳이 있으면 말씀해 주세요. 거기에 맞춰 다시 짤게요."
+}

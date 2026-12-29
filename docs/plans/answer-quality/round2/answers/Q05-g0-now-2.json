@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g0-now",
+ "rep": 2,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 17.1,
+ "chars": 690,
+ "searches": [
+  "2026년 12월 정기예금 12개월 최고 금리 저축은행 은행 ..."
+ ],
+ "usage": {
+  "totalTokens": 43923,
+  "inputTokens": 43441,
+  "cachedInputTokens": 31177,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 482,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 정기예금의 최신 금리를 은행과 저축은행으로 나눠 살펴볼게요.\n\n12월 25일에 수집된 은행·저축은행 공시 기준으로, 12개월 예금의 **최고 금리는 세전 연 4.25%**예요. 다만 같은 금리라도 조건과 실제 만기가 달라요.\n\n- **SC제일은행 e-그린세이브예금**: 기본 연 4.05%, 우대 조건을 채우면 최고 연 4.25%예요. 최고 금리를 받으려면 5천만 원 이상 가입하고 정해진 시점에 펀드 3천만 원 이상을 보유하는 등의 조건이 있어요. [금리와 우대 조건 보기](https://premiuminfo.co.kr/rates/deposit/)\n- **OK저축은행 OK e-안심앱플러스정기예금6**: 공시 금리는 연 4.25%지만, **3년 만기에 6개월마다 금리가 바뀌는 상품**이에요. 1년만 맡길 계획이라면 가입 전 1년 후 해지 조건과 적용 금리를 꼭 확인해야 해요. [상품 비교 보기](https://unluckystrike.com/projects/deposit-rates/)\n- **부림저축은행 톡톡정기예금(비대면)**: 공시된 12개월 금리가 연 4.23%예요. [금리 비교 보기](https://rate.smithlab.co.kr/today/)\n\n1년 뒤 찾을 금액과 우대 조건에 따라 유리한 상품이 달라져요. 금리는 수시로 바뀔 수 있으니 가입 직전에 금융회사에서 금리와 만기 조건을 확인해 주세요."
+}

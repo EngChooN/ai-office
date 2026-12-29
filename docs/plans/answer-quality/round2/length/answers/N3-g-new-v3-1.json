@@ -1,0 +1,28 @@
+{
+ "qid": "N3",
+ "condition": "g-new-v3",
+ "rep": 1,
+ "question": "아버지가 당뇨약 드시는데 홍삼 선물해도 괜찮을까?",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 11.3,
+ "chars": 357,
+ "searches": [
+  "NCCIH Asian ginseng diabetes medications blood sugar interactions"
+ ],
+ "memo": [
+  "당뇨약과 함께 드실 때 주의할 점을 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45762,
+  "inputTokens": 45488,
+  "cachedInputTokens": 41076,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 274,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "홍삼은 선물하기 전에 아버지가 드시는 약과 함께 먹어도 되는지 확인하는 게 좋아요. 홍삼이 혈당을 낮출 수 있어, 특히 인슐린이나 일부 당뇨약과 함께 먹으면 혈당이 너무 떨어질 수 있어요.\n\n다니시는 병원의 의사나 약사에게 **복용 중인 약 목록과 선물할 홍삼 제품의 성분표**를 보여 주고 물어보세요. 제품에 당분이 들어 있는지도 살펴보고, 당뇨약은 임의로 줄이거나 끊지 마세요.\n\n확인이 어렵다면 홍삼 대신 음식이 아닌 선물을 고르는 편이 마음 편해요.\n\n[출처: 미국 메모리얼 슬론 케터링 암센터](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/ginseng-asian)"
+}

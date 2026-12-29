@@ -86,6 +86,34 @@ export function staffTargetOf(k: string): { staffId: string; section: 'basic' | 
   return m ? { staffId: m[1], section: (m[2] as 'basic' | 'way' | undefined) ?? 'basic' } : null
 }
 
+/** 링크로 여는 화면 전부 (#view=inbox) — renderer store의 View와 같은 이름 (lib/openView가 타입으로 맞춘다) */
+export const LINK_VIEWS = ['today', 'memo', 'secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'services', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'] as const
+export type LinkView = (typeof LINK_VIEWS)[number]
+
+export type ViewLinkTarget =
+  | { kind: 'hire' }
+  | { kind: 'quick' }
+  | { kind: 'officeSettings' }
+  | { kind: 'view'; view: LinkView; section?: string }
+  | { kind: 'staff'; staffId: string; section: 'basic' | 'way' }
+  /** 열 수 없음 — 까닭을 알린다 */
+  | { kind: 'none'; why: 'noView' | 'noStaff' | 'workMode' }
+
+/** #view= 키가 어디로 가는지. 큰 창과 바탕화면 비서 창이 같은 판정을 쓴다 */
+export function viewLinkTarget(key: string, ctx: { staffIds: readonly string[]; isWorkMode: boolean }): ViewLinkTarget {
+  // 직원 고용은 화면이 아니라 창, providers는 설정의 AI 계정 칸(예전 비서 답의 키)
+  if (key === 'hire') return { kind: 'hire' }
+  const target = openTargetOf(key === 'providers' ? 'settings:providers' : key)
+  if (target?.view === 'quick') return { kind: 'quick' }
+  // 업무 모드에는 사무실이 없다
+  if (target?.view === 'map') return ctx.isWorkMode ? { kind: 'none', why: 'workMode' } : { kind: 'officeSettings' }
+  if (target) return { kind: 'view', view: target.view as LinkView, ...(target.section ? { section: target.section } : {}) }
+  const staff = staffTargetOf(key)
+  if (staff) return ctx.staffIds.includes(staff.staffId) ? { kind: 'staff', ...staff } : { kind: 'none', why: 'noStaff' }
+  if (key === 'map' && ctx.isWorkMode) return { kind: 'none', why: 'workMode' }
+  return (LINK_VIEWS as readonly string[]).includes(key) ? { kind: 'view', view: key as LinkView } : { kind: 'none', why: 'noView' }
+}
+
 /** 비서 지침에 넣는 칸 링크 목록 — 휴대폰에서 온 질문이면 PC 전용 칸은 링크 없이 이름만 */
 export function openTargetGuide(isRemote: boolean): string {
   const keys = Object.keys(OPEN_TARGETS) as OpenTargetKey[]

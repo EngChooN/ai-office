@@ -1,0 +1,622 @@
+[
+ {
+  "id": "76b50bbd-c58f-4570-af16-9ab9cee066f0",
+  "title": "README에 '저장 위치' 단락 추가",
+  "detail": "",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "status": "done",
+  "assigneeId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+  "result": "**README에 '저장 위치' 문단을 추가했습니다.** 설명서를 읽으면 메모가 이 브라우저 안에만 저장되고, 사이트 데이터를 지우면 사라진다는 걸 알 수 있습니다. 앱 화면은 그대로이고 대표님이 하실 일은 없습니다.\n\n**가정**\n- 문단은 README 맨 끝에 넣었습니다.\n- 작업 저장까지만 하고 공용 보관함에는 올리지 않았습니다. 삭제나 외부 전송도 하지 않았습니다.\n\n**확인한 것**\n- 저장 번호 `3f6da91`: 바뀐 파일은 `README.md` 하나(4줄 추가)이고 기존 문장은 그대로입니다.\n- 문단 내용이 앞서 확인한 앱의 저장 방식과 맞습니다.\n\n**확인 못 함**\n- 앱을 브라우저에서 직접 실행해 보지는 않았습니다.",
+  "createdAt": 1798247691258,
+  "updatedAt": 1798247708164,
+  "requests": [
+   {
+    "id": "76b50bbd-c58f-4570-af16-9ab9cee066f0:initial",
+    "kind": "initial",
+    "text": "README에 '저장 위치' 단락 추가",
+    "at": 1798247691258,
+    "toStaffId": null,
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "queued",
+    "at": 1798247691258
+   },
+   {
+    "state": "awaitingUser",
+    "at": 1798247691260
+   },
+   {
+    "state": "working",
+    "at": 1798247691263
+   },
+   {
+    "state": "done",
+    "at": 1798247708164
+   }
+  ],
+  "plan": {
+   "size": "small",
+   "spec": "## 목적\n메모 저장 위치를 README에서 알 수 있게 한다.\n\n## 범위\n- `/tmp/aqqa/proj/README.md`에 `## 저장 위치` 제목과 한 문단 추가\n- 다른 파일과 기존 README 문장은 그대로\n\n## 내용(코드 `app.js` 기준)\n- 메모는 사용 중인 브라우저의 `localStorage`에 `memos`라는 이름으로 저장\n- 파일이나 서버에는 저장하지 않음\n- 다른 브라우저·기기에서는 보이지 않음\n- 브라우저의 사이트 데이터를 지우면 메모가 사라짐\n\n## 완료 기준\nREADME에 위 내용을 담은 한 문단이 있고, 바뀐 파일은 `README.md` 하나.",
+   "subtasks": [
+    {
+     "title": "README에 '저장 위치' 문단 쓰기",
+     "detail": "/tmp/aqqa/proj/README.md 끝에 '## 저장 위치' 제목과 쉬운 한국어 한 문단을 추가하세요. app.js를 확인해 사실대로 씁니다: 메모는 브라우저의 localStorage에 'memos'라는 이름으로 저장되고, 파일·서버에는 저장되지 않으며, 다른 브라우저·기기에서는 안 보이고, 브라우저 사이트 데이터를 지우면 사라집니다. 다른 파일과 기존 문장은 고치지 마세요. 작업 저장(커밋)은 README.md만 하고, 공용 보관함에 올리기(push)는 하지 않습니다.",
+     "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+     "assigneeName": "정개발",
+     "doneWhen": "README.md에 '저장 위치' 단락이 한 문단 있고, 바뀐 파일이 README.md 하나뿐",
+     "checkHow": "git diff 또는 git show로 README.md만 바뀌었는지, 내용이 app.js와 맞는지 확인"
+    }
+   ],
+   "status": "approved",
+   "feedback": "",
+   "isAggregating": false,
+   "proposedAt": 1798247691260,
+   "absorbedIds": [],
+   "overview": {
+    "summary": "README에 메모가 어디에 저장되는지 알려 주는 문단 하나를 넣습니다.",
+    "why": "설명서만 읽어도 메모가 이 브라우저 안에만 남는다는 걸 알 수 있게 됩니다. 앱 화면은 바뀌지 않습니다.",
+    "decided": "README에 '저장 위치' 단락을 한 문단 추가한다."
+   },
+   "childIds": [
+    "fa35ecf3-d67b-489b-83b0-3c27934c4b06"
+   ],
+   "handedOffIds": [
+    "fa35ecf3-d67b-489b-83b0-3c27934c4b06"
+   ]
+  },
+  "usage": {
+   "tokens": 233954,
+   "costUsd": 0.07232289999999997
+  },
+  "evidence": {
+   "commit": true,
+   "test": false,
+   "capture": false,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 17,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ },
+ {
+  "id": "fa35ecf3-d67b-489b-83b0-3c27934c4b06",
+  "title": "README에 '저장 위치' 문단 쓰기",
+  "detail": "/tmp/aqqa/proj/README.md 끝에 '## 저장 위치' 제목과 쉬운 한국어 한 문단을 추가하세요. app.js를 확인해 사실대로 씁니다: 메모는 브라우저의 localStorage에 'memos'라는 이름으로 저장되고, 파일·서버에는 저장되지 않으며, 다른 브라우저·기기에서는 안 보이고, 브라우저 사이트 데이터를 지우면 사라집니다. 다른 파일과 기존 문장은 고치지 마세요. 작업 저장(커밋)은 README.md만 하고, 공용 보관함에 올리기(push)는 하지 않습니다.",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "doneWhen": "README.md에 '저장 위치' 단락이 한 문단 있고, 바뀐 파일이 README.md 하나뿐",
+  "checkHow": "git diff 또는 git show로 README.md만 바뀌었는지, 내용이 app.js와 맞는지 확인",
+  "status": "done",
+  "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+  "result": "`README.md` 끝에 '저장 위치' 문단을 넣고 작업 저장까지 했습니다. 이제 README만 읽어도 메모가 어디에 저장되고 언제 사라지는지 알 수 있습니다. 앱 화면 변화는 없고, 대표님이 하실 일도 없습니다.\n\n**넣은 내용**\n> 메모는 지금 사용 중인 브라우저의 `localStorage`(브라우저 안의 저장 공간)에 `memos`라는 이름으로 저장됩니다. 파일이나 서버에는 저장되지 않으므로 다른 브라우저나 다른 기기에서는 보이지 않습니다. 브라우저의 사이트 데이터를 지우면 메모도 사라집니다.\n\n**확인한 것**\n- 저장 번호: `3f6da91`\n- 바뀐 파일은 `README.md` 하나이고, 기존 문장은 그대로입니다(4줄 추가).\n- `app.js`의 저장 방식(`localStorage`, `memos`)과 내용이 맞고, 파일·서버로 보내는 코드는 없습니다.\n- 공용 보관함에는 올리지 않았습니다.\n\n**확인 못 함**\n- 브라우저에서 앱을 직접 실행해 보지는 않았습니다. 코드를 읽고 확인했습니다.",
+  "createdAt": 1798247691261,
+  "updatedAt": 1798247702326,
+  "requests": [
+   {
+    "id": "fa35ecf3-d67b-489b-83b0-3c27934c4b06:initial",
+    "kind": "initial",
+    "text": "/tmp/aqqa/proj/README.md 끝에 '## 저장 위치' 제목과 쉬운 한국어 한 문단을 추가하세요. app.js를 확인해 사실대로 씁니다: 메모는 브라우저의 localStorage에 'memos'라는 이름으로 저장되고, 파일·서버에는 저장되지 않으며, 다른 브라우저·기기에서는 안 보이고, 브라우저 사이트 데이터를 지우면 사라집니다. 다른 파일과 기존 문장은 고치지 마세요. 작업 저장(커밋)은 README.md만 하고, 공용 보관함에 올리기(push)는 하지 않습니다.",
+    "at": 1798247691261,
+    "toStaffId": null,
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "queued",
+    "at": 1798247691261
+   },
+   {
+    "state": "working",
+    "at": 1798247691264
+   },
+   {
+    "state": "done",
+    "at": 1798247702326
+   }
+  ],
+  "parentId": "76b50bbd-c58f-4570-af16-9ab9cee066f0",
+  "plan": null,
+  "usage": {
+   "tokens": 127900,
+   "costUsd": 0.0699889
+  },
+  "evidence": {
+   "commit": true,
+   "test": false,
+   "capture": false,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 15,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ },
+ {
+  "id": "3716662e-305a-444b-9690-00ea39c21ef0",
+  "title": "메모 삭제 기능 만들기",
+  "detail": "메모를 지우는 기능 만들어 줘.",
+  "status": "done",
+  "assigneeId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "result": "**메모 삭제 기능이 완성됐습니다.** 메모마다 '삭제' 버튼이 생겼고, 누르면 \"이 메모를 지울까요?\"라고 한 번 물은 뒤 지웁니다. 화면을 열어 둔 상태라면 새로고침하면 보입니다.\n\n- **주의:** 확인 창에서 지우겠다고 하면 되살릴 수 없습니다.\n- **대표님이 하실 일:** 없습니다.\n\n**확인한 것**\n- 작업 저장 번호: `d9ffe65` (본 작업본에 저장, 바뀐 파일은 `app.js` 하나)\n- 화면 없이 띄운 Chrome에서 자동 시험을 제가 다시 돌렸고, 실패는 0건입니다.\n  - 삭제, 취소, 새로고침 후 유지\n  - 검색 중 삭제, 같은 내용의 메모 중 하나만 삭제\n  - 확인 창 문구, 화면 오류 없음\n- 캡처 1장을 첨부했습니다.\n\n**확인 못 함**\n- 일반 브라우저 창에서 손으로 눌러 보지는 않았고, Safari 등 다른 브라우저도 시험하지 않았습니다.\n- 업무 요청 목록의 '반영함' 표시는 요청 번호를 찾지 못해 남기지 못했습니다.\n\n**가정**\n- 삭제 버튼은 꾸미지 않고 브라우저 기본 모양으로 두었습니다.\n\n**자세한 정보**\n- 저장 내용은 이 컴퓨터에만 있습니다. 연결된 공용 보관함이 없어 올리지 않았습니다.",
+  "createdAt": 1798247738353,
+  "updatedAt": 1798248034770,
+  "fromChat": {
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+   "chatId": 19
+  },
+  "requests": [
+   {
+    "id": "3716662e-305a-444b-9690-00ea39c21ef0:initial",
+    "kind": "initial",
+    "text": "메모를 지우는 기능 만들어 줘.",
+    "at": 1798247738353,
+    "chatId": 19,
+    "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+    "toStaffId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+    "state": "doing"
+   },
+   {
+    "id": "bfbb5d0f-3e55-41b4-9116-d79b83930151",
+    "kind": "add",
+    "text": "지금 메모는 어디에 저장돼?",
+    "at": 1798247965729,
+    "chatId": 63,
+    "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+    "toStaffId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+    "state": "todo"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "working",
+    "at": 1798247738353
+   },
+   {
+    "state": "awaitingUser",
+    "at": 1798247738363
+   },
+   {
+    "state": "working",
+    "at": 1798247738366
+   },
+   {
+    "state": "done",
+    "at": 1798247801179
+   }
+  ],
+  "plan": {
+   "size": "small",
+   "spec": "## 목적\n저장한 메모를 지울 수 있게 한다.\n\n## 요구사항\n- 목록의 메모마다 '삭제' 버튼\n- 누르면 \"이 메모를 지울까요?\" 확인 창, 확인하면 삭제하고 취소하면 그대로\n- 삭제 결과는 `localStorage`의 `memos`에 저장되어 새로고침해도 유지\n- 검색 중에 지워도 화면에서 고른 그 메모가 지워짐(검색 결과의 순번을 원본 순번으로 쓰지 않기)\n- 내용이 같은 메모가 여러 개여도 누른 하나만 삭제\n\n## 범위\n- `app.js`, 필요하면 `index.html`\n- 수정 기능, 되돌리기, 화면 꾸미기는 제외\n- 저장 형식(글자 목록)은 그대로\n\n## 완료 기준\n위 요구사항이 실제 실행으로 확인되고 작업 저장됨. 공용 보관함에 올리지 않음.",
+   "subtasks": [
+    {
+     "title": "메모 삭제 버튼 만들기",
+     "detail": "/tmp/aqqa/proj의 app.js(필요하면 index.html)에 메모 삭제 기능을 추가하세요. 목록의 메모마다 '삭제' 버튼, 누르면 confirm으로 '이 메모를 지울까요?' 확인 후 삭제, localStorage 'memos'에 반영. 검색으로 걸러진 상태에서도 고른 메모가 지워져야 하고(걸러진 목록의 순번을 memos 순번으로 쓰지 말 것), 내용이 같은 메모가 여러 개면 누른 하나만 지웁니다. 저장 형식(문자열 배열)은 그대로 두고 수정·되돌리기·꾸미기는 넣지 않습니다. 작업 저장(커밋)까지 하고 공용 보관함에는 올리지(push) 마세요. 화면이 바뀌므로 결과 화면을 1장 찍어 보고에 붙이세요(앱 창만).",
+     "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+     "assigneeName": "정개발",
+     "doneWhen": "삭제·취소·새로고침 후 유지·검색 중 삭제·중복 메모 중 하나 삭제가 모두 맞게 동작하고 작업 저장됨",
+     "checkHow": "브라우저나 자동 시험으로 위 다섯 가지를 실제 실행해 확인"
+    }
+   ],
+   "status": "approved",
+   "feedback": "",
+   "isAggregating": false,
+   "proposedAt": 1798247738363,
+   "absorbedIds": [],
+   "overview": {
+    "summary": "메모마다 삭제 버튼을 달아 필요 없는 메모를 지울 수 있게 합니다.",
+    "why": "지금은 한번 저장한 메모를 지울 수 없습니다. 끝나면 목록의 메모 옆 '삭제' 버튼으로 지울 수 있습니다.",
+    "decided": "메모를 지우는 기능을 만든다."
+   },
+   "childIds": [
+    "272468cb-4505-4dac-9c9a-81c70934d4db"
+   ],
+   "handedOffIds": [
+    "272468cb-4505-4dac-9c9a-81c70934d4db"
+   ]
+  },
+  "usage": {
+   "tokens": 177949,
+   "costUsd": 0.0838299
+  },
+  "evidence": {
+   "commit": true,
+   "test": true,
+   "capture": true,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 36,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  },
+  "unresolvedRequests": 1
+ },
+ {
+  "id": "272468cb-4505-4dac-9c9a-81c70934d4db",
+  "title": "메모 삭제 버튼 만들기",
+  "detail": "/tmp/aqqa/proj의 app.js(필요하면 index.html)에 메모 삭제 기능을 추가하세요. 목록의 메모마다 '삭제' 버튼, 누르면 confirm으로 '이 메모를 지울까요?' 확인 후 삭제, localStorage 'memos'에 반영. 검색으로 걸러진 상태에서도 고른 메모가 지워져야 하고(걸러진 목록의 순번을 memos 순번으로 쓰지 말 것), 내용이 같은 메모가 여러 개면 누른 하나만 지웁니다. 저장 형식(문자열 배열)은 그대로 두고 수정·되돌리기·꾸미기는 넣지 않습니다. 작업 저장(커밋)까지 하고 공용 보관함에는 올리지(push) 마세요. 화면이 바뀌므로 결과 화면을 1장 찍어 보고에 붙이세요(앱 창만).",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "doneWhen": "삭제·취소·새로고침 후 유지·검색 중 삭제·중복 메모 중 하나 삭제가 모두 맞게 동작하고 작업 저장됨",
+  "checkHow": "브라우저나 자동 시험으로 위 다섯 가지를 실제 실행해 확인",
+  "status": "done",
+  "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+  "result": "메모 삭제 버튼을 만들었고, 요청하신 다섯 가지가 모두 정상 동작했습니다. 이제 목록의 메모마다 '삭제' 버튼이 있고, 누르면 \"이 메모를 지울까요?\"를 물은 뒤 지웁니다. 대표님이 하실 일은 없습니다.\n\n**확인한 것**\n- 저장 번호: `d9ffe65` (바뀐 파일은 `app.js` 하나, 공용 보관함에는 올리지 않았습니다)\n- 화면 없이 띄운 Chrome에서 실제 클릭으로 시험했고, 실패는 0건입니다.\n  - 삭제\n  - 취소하면 그대로\n  - 새로고침 후에도 유지\n  - 검색 중에 고른 메모 삭제\n  - 내용이 같은 메모 중 누른 하나만 삭제\n- 확인 창 문구가 맞고, 화면 오류는 없었습니다.\n- 캡처: 결과 화면 1장을 첨부했습니다.\n\n**확인 못 함**\n- 눈에 보이는 일반 브라우저 창에서 손으로 눌러 보지는 않았습니다. Safari 등 다른 브라우저도 시험하지 않았습니다.\n\n**가정**\n- 버튼은 꾸미지 않고 브라우저 기본 모양으로 두었습니다.\n\n**자세한 정보**\n- 시험 코드와 캡처는 프로젝트 밖 `/tmp/aqqa-test.k8WFUz/`에 있습니다(`t.mjs`, `shot.png`).",
+  "createdAt": 1798247738365,
+  "updatedAt": 1798247775580,
+  "requests": [
+   {
+    "id": "272468cb-4505-4dac-9c9a-81c70934d4db:initial",
+    "kind": "initial",
+    "text": "/tmp/aqqa/proj의 app.js(필요하면 index.html)에 메모 삭제 기능을 추가하세요. 목록의 메모마다 '삭제' 버튼, 누르면 confirm으로 '이 메모를 지울까요?' 확인 후 삭제, localStorage 'memos'에 반영. 검색으로 걸러진 상태에서도 고른 메모가 지워져야 하고(걸러진 목록의 순번을 memos 순번으로 쓰지 말 것), 내용이 같은 메모가 여러 개면 누른 하나만 지웁니다. 저장 형식(문자열 배열)은 그대로 두고 수정·되돌리기·꾸미기는 넣지 않습니다. 작업 저장(커밋)까지 하고 공용 보관함에는 올리지(push) 마세요. 화면이 바뀌므로 결과 화면을 1장 찍어 보고에 붙이세요(앱 창만).",
+    "at": 1798247738365,
+    "toStaffId": null,
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "queued",
+    "at": 1798247738365
+   },
+   {
+    "state": "working",
+    "at": 1798247738367
+   },
+   {
+    "state": "done",
+    "at": 1798247775580
+   }
+  ],
+  "parentId": "3716662e-305a-444b-9690-00ea39c21ef0",
+  "plan": null,
+  "usage": {
+   "tokens": 260931,
+   "costUsd": 0.1228399
+  },
+  "evidence": {
+   "commit": true,
+   "test": true,
+   "capture": true,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 31,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ },
+ {
+  "id": "b719a9da-3415-450a-811e-357ccf455cf5",
+  "title": "저장한 메모 개수 보여 주기",
+  "detail": "저장한 메모 개수를 화면 위에 보여 주는 기능 만들어 줘.",
+  "status": "done",
+  "assigneeId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "result": "**메모 개수 표시가 완성됐습니다.** 이제 제목 '메모' 바로 아래에 '저장한 메모 N개'가 보입니다. 대표님이 꼭 하실 일은 없습니다.\n\n- 메모를 저장하거나 지우면 숫자가 바로 바뀌고, 새로고침해도 맞습니다.\n- 검색 중에는 걸러진 개수가 아니라 저장된 전체 개수를 보여 줍니다.\n- **알아 두실 점:** 지금은 아무것도 쓰지 않고 저장을 눌러도 빈 메모가 저장되고 개수에 들어갑니다. 코드를 읽고 확인했으며 이번에는 고치지 않았습니다. 다음에는 \"빈 메모는 저장 안 하기\"를 추천합니다.\n\n**확인한 것**\n- 저장 번호: `f450b1a` (`index.html`, `app.js`)\n- 자동 시험을 제가 다시 돌렸고 16개 모두 통과했습니다.\n- 캡처: 결과 화면 1장을 첨부했습니다.\n\n**확인 못 함**\n- 일반 브라우저 창에서 손으로 눌러 보지는 않았고, Safari 등 다른 브라우저도 시험하지 않았습니다.\n\n**가정**\n- 별도 꾸밈 없이 기본 글자 모양으로 두었습니다.\n- 작업은 이 컴퓨터에만 저장했고, 공용 보관함에는 올리지 않았습니다.\n\n**자세한 정보**\n- 다시 돌린 시험과 캡처: `/tmp/aqqa-verify.lwbOZI/`",
+  "createdAt": 1798247832007,
+  "updatedAt": 1798247891511,
+  "fromChat": {
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+   "chatId": 37
+  },
+  "requests": [
+   {
+    "id": "b719a9da-3415-450a-811e-357ccf455cf5:initial",
+    "kind": "initial",
+    "text": "저장한 메모 개수를 화면 위에 보여 주는 기능 만들어 줘.",
+    "at": 1798247832007,
+    "chatId": 37,
+    "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+    "toStaffId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "working",
+    "at": 1798247832007
+   },
+   {
+    "state": "awaitingUser",
+    "at": 1798247840588
+   },
+   {
+    "state": "working",
+    "at": 1798247840592
+   },
+   {
+    "state": "done",
+    "at": 1798247891511
+   }
+  ],
+  "plan": {
+   "size": "small",
+   "spec": "## 목적\n저장한 메모 개수를 화면 위에서 바로 볼 수 있게 합니다.\n\n## 요구사항\n- 제목 '메모' 바로 아래에 `저장한 메모 N개`를 표시합니다.\n- N은 저장된 전체 개수입니다. 검색으로 목록이 줄어도 숫자는 그대로입니다.\n- 처음 열 때, 저장한 뒤, 삭제한 뒤에 바로 맞는 숫자를 보여 줍니다. 메모가 없으면 0개입니다.\n\n## 범위\n- `index.html`, `app.js`만 바꿉니다. 꾸미기와 다른 기능 변경은 하지 않습니다.\n- 작업 저장까지 합니다. 공용 보관함 올리기와 새 버전 내보내기는 하지 않습니다.\n\n## 완료 기준\n브라우저 시험으로 위 요구사항이 모두 확인되고, 기존 저장·검색·삭제가 그대로 동작합니다.",
+   "subtasks": [
+    {
+     "title": "메모 개수 표시 만들기",
+     "detail": "작업 폴더 /tmp/aqqa/proj. index.html의 제목 '메모' 바로 아래에 '저장한 메모 N개' 표시를 추가하고, app.js에서 갱신하세요. N은 검색 결과가 아니라 저장된 전체 개수(memos.length)입니다. 처음 열 때·저장 후·삭제 후에 맞아야 하고, 없으면 0개입니다. 꾸미기나 다른 기능 변경은 하지 마세요. 끝나면 작업 저장(커밋)까지 하고, 공용 보관함에는 올리지 마세요. 참고용 삭제 기능 시험 코드: /tmp/aqqa-test.k8WFUz/t.mjs",
+     "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+     "assigneeName": "정개발",
+     "doneWhen": "0개·저장 후·삭제 후·검색 중·새로고침 후 숫자가 맞고, 기존 저장·검색·삭제가 정상이며 작업 저장이 끝남",
+     "checkHow": "브라우저에서 index.html을 열어 저장·삭제·검색·새로고침하며 숫자를 확인하고, 결과 화면 1장을 캡처"
+    }
+   ],
+   "status": "approved",
+   "feedback": "",
+   "isAggregating": false,
+   "proposedAt": 1798247840588,
+   "absorbedIds": [],
+   "overview": {
+    "summary": "메모 화면 위쪽에 저장한 메모가 몇 개인지 보여 줍니다.",
+    "why": "목록을 세지 않아도 메모가 몇 개인지 바로 알 수 있습니다. 저장하거나 지우면 숫자도 바로 바뀝니다."
+   },
+   "childIds": [
+    "36302a0d-8222-413d-a71f-9857b4e9b516"
+   ],
+   "handedOffIds": [
+    "36302a0d-8222-413d-a71f-9857b4e9b516"
+   ]
+  },
+  "usage": {
+   "tokens": 177808,
+   "costUsd": 0.0789153
+  },
+  "evidence": {
+   "commit": true,
+   "test": true,
+   "capture": true,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 52,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ },
+ {
+  "id": "36302a0d-8222-413d-a71f-9857b4e9b516",
+  "title": "메모 개수 표시 만들기",
+  "detail": "작업 폴더 /tmp/aqqa/proj. index.html의 제목 '메모' 바로 아래에 '저장한 메모 N개' 표시를 추가하고, app.js에서 갱신하세요. N은 검색 결과가 아니라 저장된 전체 개수(memos.length)입니다. 처음 열 때·저장 후·삭제 후에 맞아야 하고, 없으면 0개입니다. 꾸미기나 다른 기능 변경은 하지 마세요. 끝나면 작업 저장(커밋)까지 하고, 공용 보관함에는 올리지 마세요. 참고용 삭제 기능 시험 코드: /tmp/aqqa-test.k8WFUz/t.mjs",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "doneWhen": "0개·저장 후·삭제 후·검색 중·새로고침 후 숫자가 맞고, 기존 저장·검색·삭제가 정상이며 작업 저장이 끝남",
+  "checkHow": "브라우저에서 index.html을 열어 저장·삭제·검색·새로고침하며 숫자를 확인하고, 결과 화면 1장을 캡처",
+  "status": "done",
+  "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+  "result": "메모 개수 표시를 만들었고, 시험은 모두 통과했습니다. 이제 제목 '메모' 바로 아래에 '저장한 메모 N개'가 보입니다. 대표님이 하실 일은 없습니다.\n\n**확인한 것**\n- 저장 번호: `f450b1a` (`index.html`, `app.js` 변경, 공용 보관함에는 올리지 않았습니다)\n- 화면 없이 띄운 Chrome 자동 시험: 실패 0건\n  - 메모가 없으면 0개이고, 모두 지워도 0개입니다.\n  - 저장·삭제 후와 새로고침 후 숫자가 맞습니다.\n  - 검색 중에도 저장된 전체 개수를 보여 줍니다.\n  - 기존 저장·검색·삭제가 정상이고 화면 오류는 없었습니다.\n- 캡처: 결과 화면 1장을 첨부했습니다.\n\n**확인 못 함**\n- 일반 브라우저 창에서 손으로 눌러 보지는 않았습니다. Safari 등 다른 브라우저도 시험하지 않았습니다.\n\n**가정**\n- 꾸밈 없이 기본 글자 모양으로 두었습니다.\n\n**자세한 정보**\n- 시험 코드와 캡처는 프로젝트 밖 `/tmp/aqqa-count.bk91JI/`에 있습니다(`t.mjs`, `shot.png`).",
+  "createdAt": 1798247840591,
+  "updatedAt": 1798247866615,
+  "requests": [
+   {
+    "id": "36302a0d-8222-413d-a71f-9857b4e9b516:initial",
+    "kind": "initial",
+    "text": "작업 폴더 /tmp/aqqa/proj. index.html의 제목 '메모' 바로 아래에 '저장한 메모 N개' 표시를 추가하고, app.js에서 갱신하세요. N은 검색 결과가 아니라 저장된 전체 개수(memos.length)입니다. 처음 열 때·저장 후·삭제 후에 맞아야 하고, 없으면 0개입니다. 꾸미기나 다른 기능 변경은 하지 마세요. 끝나면 작업 저장(커밋)까지 하고, 공용 보관함에는 올리지 마세요. 참고용 삭제 기능 시험 코드: /tmp/aqqa-test.k8WFUz/t.mjs",
+    "at": 1798247840591,
+    "toStaffId": null,
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "queued",
+    "at": 1798247840591
+   },
+   {
+    "state": "working",
+    "at": 1798247840593
+   },
+   {
+    "state": "done",
+    "at": 1798247866615
+   }
+  ],
+  "parentId": "b719a9da-3415-450a-811e-357ccf455cf5",
+  "plan": null,
+  "usage": {
+   "tokens": 184557,
+   "costUsd": 0.0916406
+  },
+  "evidence": {
+   "commit": true,
+   "test": true,
+   "capture": true,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 48,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ },
+ {
+  "id": "f316a4f3-2bfe-41a6-a23e-77c955f09be4",
+  "title": "메모에 저장한 날짜 보여 주기",
+  "detail": "메모마다 저장한 날짜가 보이게 만들어 줘.",
+  "status": "done",
+  "assigneeId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "result": "지금 메모는 **사용 중인 브라우저 안의 저장 공간**(`localStorage`)에 `memos`라는 이름으로 저장됩니다. 서버나 별도 파일로는 저장되지 않습니다.\n\n- **남는 경우:** 창을 닫았다가 같은 브라우저에서 다시 열면 메모가 보입니다.\n- **안 보이는 경우:** 다른 브라우저나 다른 기기에서는 보이지 않습니다.\n- **사라지는 경우:** 브라우저의 사이트 데이터를 지우면 메모도 함께 지워지니, 중요한 메모가 쌓이기 전에 **파일로 내보내 보관하는 기능**부터 만드는 것을 추천합니다.",
+  "createdAt": 1798247920889,
+  "updatedAt": 1798247997499,
+  "fromChat": {
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+   "chatId": 53
+  },
+  "requests": [
+   {
+    "id": "f316a4f3-2bfe-41a6-a23e-77c955f09be4:initial",
+    "kind": "initial",
+    "text": "메모마다 저장한 날짜가 보이게 만들어 줘.",
+    "at": 1798247920889,
+    "chatId": 53,
+    "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075",
+    "toStaffId": "eb59e303-7c09-423a-9eb0-49a3b227c7c6",
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "working",
+    "at": 1798247920889
+   },
+   {
+    "state": "awaitingUser",
+    "at": 1798247932394
+   },
+   {
+    "state": "working",
+    "at": 1798247932398
+   },
+   {
+    "state": "done",
+    "at": 1798247997499
+   }
+  ],
+  "plan": {
+   "size": "small",
+   "spec": "## 목적\n메모마다 저장한 날짜가 보이게 한다.\n\n## 요구사항\n- 새로 저장하는 메모는 저장한 날짜를 함께 기록한다. 표시는 `2026-12-26` 모양, 사용자의 컴퓨터 시간 기준(UTC 기준 아님).\n- 목록의 각 메모에 날짜를 보여 준다.\n- 기존에 글자만 저장된 메모는 잃지 않고 그대로 읽으며 '날짜 없음'으로 보인다. 날짜를 지어내지 않는다.\n- 검색은 지금처럼 메모 내용만 찾는다. 삭제와 '저장한 메모 N개'는 그대로 동작한다.\n\n## 범위 밖\n빈 메모 저장 막기, 시각(시·분) 표시, 정렬, 꾸밈 변경.\n\n## 완료 기준\n화면 없이 띄운 Chrome 자동 시험 통과, 결과 화면 캡처 1장, 작업 저장(공용 보관함에는 올리지 않음).",
+   "subtasks": [
+    {
+     "title": "메모 저장 날짜 표시 만들기",
+     "detail": "작업 위치 /tmp/aqqa/proj (index.html, app.js). 메모를 저장할 때 날짜를 함께 기록하고 목록의 각 메모에 `2026-12-26` 모양으로 보여 주세요. 날짜는 컴퓨터 현지 시간 기준으로 만드세요(toISOString은 UTC라 새벽에 하루 어긋납니다). 지금 localStorage 'memos'에는 글자 배열이 저장돼 있으니, 기존 메모는 잃지 않게 읽어 '날짜 없음'으로 보여 주고 날짜를 지어내지 마세요. 새 메모와 옛 메모가 섞여 있어도 저장·검색·삭제·개수 표시가 그대로여야 하며 검색은 메모 내용만 찾습니다. README의 저장 위치 설명이 저장 모양과 어긋나면 고치세요. 작업 저장(커밋)까지 하고 push는 하지 마세요. 시험 파일·캡처는 프로젝트 밖 임시 폴더에 두세요.",
+     "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+     "assigneeName": "정개발",
+     "doneWhen": "새 메모에는 오늘 날짜, 옛 메모에는 '날짜 없음'이 보이고 저장·검색·삭제·개수·새로고침이 정상이며 작업이 저장됨",
+     "checkHow": "화면 없이 띄운 Chrome(격리된 프로필)으로 옛 글자 배열을 넣고 저장·검색·삭제·새로고침을 시험하고 결과 화면 캡처 경로를 보고"
+    }
+   ],
+   "status": "approved",
+   "feedback": "",
+   "isAggregating": false,
+   "proposedAt": 1798247932394,
+   "absorbedIds": [],
+   "overview": {
+    "summary": "메모 목록의 각 메모 옆에 저장한 날짜를 보여 줍니다.",
+    "why": "언제 적은 메모인지 바로 알 수 있습니다. 이미 저장해 둔 메모는 그대로 남고, 날짜 기록이 없어 '날짜 없음'으로 보입니다."
+   },
+   "childIds": [
+    "79977c3e-8bfc-40b2-a45b-40d892f52737"
+   ],
+   "handedOffIds": [
+    "79977c3e-8bfc-40b2-a45b-40d892f52737"
+   ],
+   "reportChatId": 68
+  },
+  "usage": {
+   "tokens": 225203,
+   "costUsd": 0.0981461
+  },
+  "evidence": {
+   "commit": false,
+   "test": false,
+   "capture": true,
+   "file": false
+  },
+  "reportChat": {
+   "chatId": 69,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ },
+ {
+  "id": "79977c3e-8bfc-40b2-a45b-40d892f52737",
+  "title": "메모 저장 날짜 표시 만들기",
+  "detail": "작업 위치 /tmp/aqqa/proj (index.html, app.js). 메모를 저장할 때 날짜를 함께 기록하고 목록의 각 메모에 `2026-12-26` 모양으로 보여 주세요. 날짜는 컴퓨터 현지 시간 기준으로 만드세요(toISOString은 UTC라 새벽에 하루 어긋납니다). 지금 localStorage 'memos'에는 글자 배열이 저장돼 있으니, 기존 메모는 잃지 않게 읽어 '날짜 없음'으로 보여 주고 날짜를 지어내지 마세요. 새 메모와 옛 메모가 섞여 있어도 저장·검색·삭제·개수 표시가 그대로여야 하며 검색은 메모 내용만 찾습니다. README의 저장 위치 설명이 저장 모양과 어긋나면 고치세요. 작업 저장(커밋)까지 하고 push는 하지 마세요. 시험 파일·캡처는 프로젝트 밖 임시 폴더에 두세요.",
+  "teamId": null,
+  "labId": "0c8e53d7-0e0d-4455-ac31-f3887311b075",
+  "doneWhen": "새 메모에는 오늘 날짜, 옛 메모에는 '날짜 없음'이 보이고 저장·검색·삭제·개수·새로고침이 정상이며 작업이 저장됨",
+  "checkHow": "화면 없이 띄운 Chrome(격리된 프로필)으로 옛 글자 배열을 넣고 저장·검색·삭제·새로고침을 시험하고 결과 화면 캡처 경로를 보고",
+  "status": "done",
+  "assigneeId": "0514f172-b629-4618-9eeb-9f983f061f2d",
+  "result": "메모 저장 날짜 표시를 만들었고, 자동 시험은 모두 통과했습니다. 이제 새 메모 옆에는 `2026-12-26` 모양의 날짜가, 예전 메모 옆에는 '날짜 없음'이 보입니다. 대표님이 하실 일은 없습니다.\n\n**확인한 것**\n- 저장 번호: `5a11e7f` (공용 보관함에는 올리지 않았습니다)\n- 화면 없이 띄운 Chrome 자동 시험(격리된 프로필): 실패 0건\n  - 예전 메모가 그대로 남고, 새 메모와 섞여도 저장·검색·삭제·개수·새로고침이 정상입니다.\n  - 검색은 메모 내용만 찾고, 날짜로는 찾아지지 않습니다.\n  - 한국 시간 새벽 0시 30분으로 맞춰도 그날 날짜가 찍힙니다.\n- README의 저장 위치 설명에 새 저장 모양을 덧붙였습니다.\n- 캡처: 위에 1장 첨부했습니다 (`/tmp/aqqa-date.NsJ2mu/shot.png`).\n\n**확인 못 함**\n- 일반 브라우저 창에서 손으로 눌러 보지는 않았고, Safari 등 다른 브라우저도 시험하지 않았습니다.\n\n**가정**\n- 날짜는 메모 내용 옆에 작은 글씨로 두었습니다.\n- 예전 메모의 저장 값은 바꾸지 않고 글자 그대로 두었습니다.\n\n**자세한 정보**\n- 바꾼 파일: `app.js`, `README.md`\n- 시험 코드: `/tmp/aqqa-date.NsJ2mu/t.mjs`",
+  "createdAt": 1798247932397,
+  "updatedAt": 1798247965657,
+  "requests": [
+   {
+    "id": "79977c3e-8bfc-40b2-a45b-40d892f52737:initial",
+    "kind": "initial",
+    "text": "작업 위치 /tmp/aqqa/proj (index.html, app.js). 메모를 저장할 때 날짜를 함께 기록하고 목록의 각 메모에 `2026-12-26` 모양으로 보여 주세요. 날짜는 컴퓨터 현지 시간 기준으로 만드세요(toISOString은 UTC라 새벽에 하루 어긋납니다). 지금 localStorage 'memos'에는 글자 배열이 저장돼 있으니, 기존 메모는 잃지 않게 읽어 '날짜 없음'으로 보여 주고 날짜를 지어내지 마세요. 새 메모와 옛 메모가 섞여 있어도 저장·검색·삭제·개수 표시가 그대로여야 하며 검색은 메모 내용만 찾습니다. README의 저장 위치 설명이 저장 모양과 어긋나면 고치세요. 작업 저장(커밋)까지 하고 push는 하지 마세요. 시험 파일·캡처는 프로젝트 밖 임시 폴더에 두세요.",
+    "at": 1798247932397,
+    "toStaffId": null,
+    "state": "doing"
+   }
+  ],
+  "work": {
+   "state": "done",
+   "waitingSince": null,
+   "reviewCommit": null
+  },
+  "history": [
+   {
+    "state": "queued",
+    "at": 1798247932397
+   },
+   {
+    "state": "working",
+    "at": 1798247932399
+   },
+   {
+    "state": "done",
+    "at": 1798247965657
+   }
+  ],
+  "parentId": "f316a4f3-2bfe-41a6-a23e-77c955f09be4",
+  "plan": null,
+  "usage": {
+   "tokens": 197609,
+   "costUsd": 0.12295189999999999
+  },
+  "evidence": {
+   "commit": true,
+   "test": true,
+   "capture": true,
+   "file": true
+  },
+  "reportChat": {
+   "chatId": 61,
+   "room": "lab:0c8e53d7-0e0d-4455-ac31-f3887311b075"
+  }
+ }
+]

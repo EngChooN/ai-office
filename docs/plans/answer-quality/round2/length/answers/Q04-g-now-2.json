@@ -1,0 +1,28 @@
+{
+ "qid": "Q04",
+ "condition": "g-now",
+ "rep": 2,
+ "question": "내년 최저임금 얼마로 정해졌어? 한 달 월급으로는 얼마야?",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "low",
+ "seconds": 9.7,
+ "chars": 248,
+ "searches": [
+  "2027년 최저임금 결정 2026 12 월급 209시간"
+ ],
+ "memo": [
+  "내년 최저임금이 고시됐는지와 월급 환산 기준을 살펴보고 있어요."
+ ],
+ "usage": {
+  "totalTokens": 45008,
+  "inputTokens": 44772,
+  "cachedInputTokens": 39756,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 236,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "대한민국의 **2027년 최저임금은 시급 10,700원**이에요.\n\n주 40시간 일하면 월급으로는 **세전 2,236,300원**이에요. 일주일에 정해진 날을 일했을 때 받는 유급휴일을 포함해, 한 달 209시간으로 계산한 금액이에요. 실제 받는 돈은 세금과 보험료 등을 뗀 뒤라 이보다 적을 수 있어요.\n\n[출처: 고용노동부 최저임금 고시](https://www.law.go.kr/LSW/flDownload.do?flSeq=167847381)"
+}

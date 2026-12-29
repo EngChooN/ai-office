@@ -1,0 +1,25 @@
+{
+ "qid": "Q05",
+ "condition": "g4b-newprompt2-verbmed",
+ "rep": 1,
+ "question": "요즘 정기예금 금리 제일 높은 데가 어디야? 1년 맡기려고 해",
+ "engine": "codex",
+ "model": "gpt-6.1-terra",
+ "effort": "low",
+ "verbosity": "medium",
+ "seconds": 12.8,
+ "chars": 674,
+ "searches": [
+  "2026년 12월 정기예금 12개월 최고 금리 은행 저축은행"
+ ],
+ "usage": {
+  "totalTokens": 46151,
+  "inputTokens": 45726,
+  "cachedInputTokens": 30315,
+  "cacheWriteInputTokens": 0,
+  "outputTokens": 425,
+  "reasoningOutputTokens": 0
+ },
+ "errors": [],
+ "answer": "1년 만기 상품의 최신 금리와 우대 조건을 살펴봅니다.\n\n1년 만기로 맡기신다면 **SC제일은행의 ‘e-그린세이브예금’**을 먼저 살펴보세요. 2026년 12월 공시 비교에서 최고 **연 4.25%**로 가장 높은 수준이에요. 세금을 떼기 전 금리이고, 기본금리는 연 4.05%예요. 처음 거래하는 고객에게 우대금리 0.2%포인트가 적용되는지 확인해야 해요. [출처: 예금금리 비교](https://bank.moneydog.co.kr/), [출처: 정기예금 금리 비교](https://www.vp-magazine.com/december-time-deposit-rates-compare-2026/)\n\n같은 비교에서 OK저축은행 상품도 연 4.25%이지만, **3년 만기에 6개월마다 금리가 바뀌는 상품**이라 1년 동안 금리를 고정해 맡기려는 목적에는 조건을 더 살펴봐야 해요. [출처: 정기예금 금리 비교](https://unluckystrike.com/projects/deposit-rates/)\n\n가입 전에는 은행에 **오늘 적용되는 금리와 우대 대상 여부**를 꼭 확인해 주세요. 공시 뒤 금리가 바뀔 수 있어요. 예금자 보호는 금융회사별로 한 사람당 원금과 이자를 합쳐 1억 원까지예요. [출처: 예금금리 비교](https://calc.kosuni.com/finance/rates/deposit/)"
+}

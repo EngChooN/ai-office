@@ -1,0 +1,109 @@
+{
+ "id": "E5-1",
+ "ai": "gpt",
+ "question": "이 버그 고쳐 줘. 저장 단추를 누르면 화면이 하얗게 돼",
+ "webOn": true,
+ "startedAt": "2026-12-25T18:39:56.685Z",
+ "seconds": 9.1,
+ "messages": [
+  {
+   "role": "secretary",
+   "text": "지금 고용된 직원이 없어, 오류를 맡길 업무를 먼저 준비해요.",
+   "isError": false
+  },
+  {
+   "role": "secretary",
+   "text": "",
+   "isError": false,
+   "card": {
+    "id": "186b107d-be93-4f3a-99fc-562dc6e02cfb",
+    "kind": "confirm",
+    "title": "저장할 때 하얗게 되는 오류",
+    "steps": [
+     {
+      "detail": "제목: \"저장 단추를 누르면 화면이 하얗게 되는 오류 수정\"\n설명: \"저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정해 주세요. 어느 화면에서 발생하는지 확인이 필요합니다.\"\n팀: 없음",
+      "detailI18n": [
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.title"
+         },
+         "value": "\"저장 단추를 누르면 화면이 하얗게 되는 오류 수정\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.detail"
+         },
+         "value": "\"저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정해 주세요. 어느 화면에서 발생하는지 확인이 필요합니다.\""
+        }
+       },
+       {
+        "key": "secretary.d.kv",
+        "params": {
+         "label": {
+          "key": "secretary.field.teamId"
+         },
+         "value": {
+          "key": "secretary.v.none"
+         }
+        }
+       }
+      ],
+      "risk": "normal",
+      "editable": {
+       "제목": "저장 단추를 누르면 화면이 하얗게 되는 오류 수정",
+       "설명": "저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정해 주세요. 어느 화면에서 발생하는지 확인이 필요합니다."
+      },
+      "method": "createTask",
+      "label": "업무 카드 만들기",
+      "labelI18n": {
+       "key": "secretary.tool.createTask",
+       "fallback": "업무 카드 만들기"
+      },
+      "args": [
+       {
+        "title": "저장 단추를 누르면 화면이 하얗게 되는 오류 수정",
+        "detail": "저장 단추를 누르면 화면이 하얗게 되는 현상의 원인을 확인하고 수정해 주세요. 어느 화면에서 발생하는지 확인이 필요합니다.",
+        "teamId": null
+       }
+      ],
+      "status": "pending"
+     }
+    ],
+    "risk": "normal",
+    "warnings": [],
+    "impact": [
+     {
+      "key": "secretary.impact.count",
+      "params": {
+       "label": {
+        "key": "secretary.tool.createTask",
+        "fallback": "업무 카드 만들기"
+       },
+       "n": 1
+      }
+     },
+     {
+      "key": "secretary.impact.noMoney"
+     }
+    ],
+    "status": "pending",
+    "createdAt": 1798224003947
+   }
+  },
+  {
+   "role": "secretary",
+   "text": "오류 수정 업무를 준비했어요. 확인 카드에서 실행할까요?\n\n지금은 직원이 없어 담당자를 정할 수 없어요. [직원 추가](#view=hire) 후 업무를 맡겨 주세요. 어느 화면의 저장 단추인지도 알려 주세요.",
+   "isError": false,
+   "tokens": 68703
+  }
+ ],
+ "answer": "지금 고용된 직원이 없어, 오류를 맡길 업무를 먼저 준비해요.\n\n\n\n오류 수정 업무를 준비했어요. 확인 카드에서 실행할까요?\n\n지금은 직원이 없어 담당자를 정할 수 없어요. [직원 추가](#view=hire) 후 업무를 맡겨 주세요. 어느 화면의 저장 단추인지도 알려 주세요.",
+ "chars": 154,
+ "agents": 0,
+ "newFiles": []
+}

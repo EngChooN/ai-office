@@ -24,8 +24,8 @@ android {
         applicationId = "com.claudeoffice.remote"
         minSdk = 26
         targetSdk = 34
-        versionCode = 69
-        versionName = "2.0.0"
+        versionCode = 70
+        versionName = "2.0.1"
     }
 
     signingConfigs {
