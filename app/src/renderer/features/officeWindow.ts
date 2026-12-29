@@ -42,8 +42,14 @@ export function catchOfficeMoves(sidebarId: string): () => void {
     if (isSidebar) setTimeout(() => (isSidebar = false), 0)
   }
   document.addEventListener('click', mark, true)
+  let isTourEnding = false
   const stop = useOffice.subscribe((s, prev) => {
-    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || s.tourRequest !== prev.tourRequest, isDirect: isPassing || isSidebar })
+    // 둘러보기는 닫힌 바로 뒤에 '오늘의 업무'로 옮긴다 — 그 이동까지 안내로 본다
+    if (prev.isCoachTourOpen && !s.isCoachTourOpen) {
+      isTourEnding = true
+      setTimeout(() => (isTourEnding = false), 0)
+    }
+    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || isTourEnding || s.tourRequest !== prev.tourRequest, isDirect: isPassing || isSidebar })
     if (move !== 'window') return
     closeOfficeAsk()
     useOfficeWindow.setState({ view: s.view })
