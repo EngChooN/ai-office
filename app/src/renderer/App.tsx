@@ -29,7 +29,8 @@ import { ConnectDraftWatch } from '@/features/connect/ConnectDraftWatch'
 import { ConnectGuideDialog } from './features/connect/ConnectGuideDialog'
 import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
-import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
+import { IS_MOBILE_SHELL, IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
+import { PocketBar } from '@/pocket/PocketBar'
 import { OfficeNoticeToast } from '@/features/OfficeNoticeToast'
 import { PcIsland } from '@/features/PcIsland'
 import { HelpButton } from '@/features/HelpMenu'
@@ -116,17 +117,18 @@ function AppBody() {
       <TutorialPicker isOpen={isPickerOpen} onClose={() => setIsPickerOpen(false)} />
       <TutorialGuide />
       <TutorialDone />
-      <WhatsNew isBusy={isTourOpen || isPickerOpen} />
-      <UpdateNotice isBusy={isTourOpen || isPickerOpen} />
-      <LevelUp isBusy={isTourOpen || isPickerOpen} />
+      {/* 앱 창에도 뜨는 안내·축하는 비서 창에서 빼 한 번만 보인다 */}
+      {!IS_POCKET && <WhatsNew isBusy={isTourOpen || isPickerOpen} />}
+      {!IS_POCKET && <UpdateNotice isBusy={isTourOpen || isPickerOpen} />}
+      {!IS_POCKET && <LevelUp isBusy={isTourOpen || isPickerOpen} />}
       {/* 빠른 비서(⌘K): PC는 가운데 창, 폰은 아래 시트 (폰은 위 막대 찾기 버튼으로 연다) */}
       <QuickSecretary />
       {/* PC 주인에게만 (휴대폰에서 QR을 다시 만들면 그 휴대폰이 끊긴다) */}
-      {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
+      {!IS_REMOTE_SCREEN && !IS_POCKET && <RemoteUpgradeNotice />}
       {/* 다른 기기 화면: PC 앱 알림 대신 못 본 안내를 한 줄로 */}
       {IS_REMOTE_SCREEN && <OfficeNoticeToast />}
-      {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
-      {!IS_REMOTE_SCREEN && <DeviceRequestDialog />}
+      {!IS_REMOTE_SCREEN && !IS_POCKET && <RemoteLanNotice />}
+      {!IS_REMOTE_SCREEN && !IS_POCKET && <DeviceRequestDialog />}
       {/* 휴대폰·PC 연결 안내 창 (오늘 카드·메뉴판 줄·도움말·설정·PC 전환에서 openConnectGuide로 연다) */}
       {!IS_REMOTE_SCREEN && <ConnectGuideDialog />}
       {!IS_REMOTE_SCREEN && <ConnectDraftWatch />}
@@ -151,7 +153,7 @@ function AppBody() {
   // 휴대폰 앱: 폰↔태블릿 배치가 바뀌어도(회전·폴드 펼침) 고용 창 같은 대화상자는 다시 만들지 않게 틀 밖 형제로 둔다 (모두 Portal·fixed라 자리는 같다)
   return (
     <>
-      {isPhone ? <PhoneShell /> : <DesktopShell isTablet />}
+      {isPhone ? <PhoneShell bar={IS_POCKET && <PocketBar />} /> : <DesktopShell isTablet />}
       {overlays}
     </>
   )

@@ -28,7 +28,7 @@ export function SavedState({ at, isFailed, label }: { at?: number | null; isFail
 /** 네모 체크 한 줄 (시안 .dlg-knowhow-ck): 상자 · 글 · 작은 설명. 누르는 칸 40, 폰 48 */
 export function CheckRow({ checked, onChange, label, sub, className }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <label className={cn('phone:min-h-12 phone:text-base flex min-h-10 min-w-0 cursor-pointer items-start gap-2.5 py-2 text-sm leading-5', className)}>
+    <label className={cn('phone:min-h-10 phone:text-base flex min-h-10 min-w-0 cursor-pointer items-start gap-2.5 py-2 text-sm leading-5', className)}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span
         aria-hidden

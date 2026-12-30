@@ -50,7 +50,7 @@ export function ModelSelect({ staff }: { staff: Staff }) {
       <NativeSelect
         value={staff.model}
         onChange={(e) => void window.office.updateStaff(staff.id, { model: e.target.value as ModelChoice })}
-        className="[&_optgroup]:text-foreground [&_option]:text-foreground phone:h-full phone:min-h-12 col-start-1 row-start-1 h-full min-h-11 w-full min-w-0 text-transparent"
+        className="[&_optgroup]:text-foreground [&_option]:text-foreground phone:h-full phone:min-h-10 col-start-1 row-start-1 h-full min-h-11 w-full min-w-0 text-transparent"
       >
         {isCodex ? (
           <CodexModelOptions codex={status?.codex} saved={staff.model} isDetailed />
@@ -401,11 +401,11 @@ function NameRole({ staff }: { staff: Staff }) {
       <div className="grid grid-cols-2 gap-2 @max-[379px]/panel:grid-cols-1">
         <label className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('staffPanel.profile.name')}</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-12 phone:text-base" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-10 phone:text-base" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('staffPanel.profile.role')}</span>
-          <Input value={role} maxLength={40} onChange={(e) => setRole(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-12 phone:text-base" />
+          <Input value={role} maxLength={40} onChange={(e) => setRole(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-10 phone:text-base" />
         </label>
       </div>
       {isDirty && (

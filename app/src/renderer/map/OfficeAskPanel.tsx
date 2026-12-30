@@ -348,7 +348,7 @@ function QuestionAsk({ approval, taskTitle, back, send, onSend }: { approval: Ap
                       disabled={isBusy}
                       title={o.description || undefined}
                       onClick={() => setPicked((p) => togglePick(p, q.question, o.label, q.multiSelect))}
-                      className="phone:min-h-12 phone:w-full phone:justify-start phone:text-base h-auto max-w-full py-2 text-left text-sm whitespace-normal [overflow-wrap:anywhere]"
+                      className="phone:min-h-10 phone:w-full phone:justify-start phone:text-base h-auto max-w-full py-2 text-left text-sm whitespace-normal [overflow-wrap:anywhere]"
                     >
                       {o.label}
                     </Chip>

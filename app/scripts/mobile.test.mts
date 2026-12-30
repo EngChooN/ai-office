@@ -673,7 +673,7 @@ test('데스크톱은 그대로: 데스크톱 진입·설정에는 모바일 상
   assert.match(css, /@custom-variant short \(&:where\(\[data-layout=phone\]\[data-short\] \*\)\);/)
   assert.doesNotMatch(css, /@media \([^)]*height/)
   const layoutSetters = walk('src/renderer').filter((f) => /dataset\.layout\s*=/.test(read(f)))
-  assert.deepEqual(layoutSetters, ['src/renderer/mobile/install.ts'])
+  assert.deepEqual(layoutSetters.sort(), ['src/renderer/mobile/install.ts', 'src/renderer/pocket/install.ts'])
   // data-shell은 모바일 설치(install.ts)만 붙인다
   const setters = walk('src/renderer').filter((f) => /dataset\.shell\s*=/.test(read(f)))
   assert.deepEqual(setters, ['src/renderer/mobile/install.ts'])
@@ -867,9 +867,9 @@ test('축소형: 대화방·직원 패널은 한 벌 마크업 — 입력칸은 
   const panel = read('src/renderer/features/StaffPanel.tsx')
   assert.match(panel, /<ApprovalBand /)
   assert.equal((panel.match(/<Textarea\n\s+ref=\{bindComposer\}/g) ?? []).length, 1)
-  // 2.0 틀: 아래 탭은 세로 폰·축소형 모두 같은 떠 있는 유리 알약(62)이라 slim: 높이가 따로 없다
+  // 2.0 틀: 아래 탭은 세로 폰·축소형 모두 같은 떠 있는 유리 알약(54)이라 slim: 높이가 따로 없다
   // 12-06 7단계: 탭바는 B안 유리(glass-lg)
-  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass glass-lg short:h-\[52px\] grid h-\[62px\]/)
+  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass glass-lg short:h-\[48px\] grid h-\[54px\]/)
 })
 
 // ── 좌우 분할 (폴드 와이드 커버 624×986 등: 폰 배치 중 폭 600 이상, 가로 폰 아님) ──

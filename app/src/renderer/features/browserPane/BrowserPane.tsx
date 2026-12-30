@@ -194,7 +194,7 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
           <PhoneAddressBar id={id} state={state} isUsable={isUsable} isHeld={!!shot} onChat={toChat} onFold={() => void leaveCover()} />
           <div className="glass glass-lg flex h-[52px] min-w-0 items-center rounded-full short:flex-1 [&>*]:min-w-0 [&>*]:flex-1">
             {tools(
-              <Button type="button" size="sm" variant="ghost" className="text-foreground px-2.5 text-[13px] phone:min-h-11 phone:min-w-11 phone:text-[13px]" onClick={toChat}>
+              <Button type="button" size="sm" variant="ghost" className="text-foreground px-2.5 text-[13px] phone:min-h-9 phone:min-w-9 phone:text-[13px]" onClick={toChat}>
                 {t('browserView.phone.chat')}
               </Button>,
             )}

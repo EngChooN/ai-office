@@ -243,7 +243,7 @@ export function UpdateNotice({ isBusy }: { isBusy: boolean }) {
             <p className="phone:text-base m-0 rounded-(--r-in) bg-(--sel) px-3 py-2.5 text-[13px] leading-5">{t('v3upd.notice.hint')}</p>
             {status.canInstall && (
               <details className="group min-w-0 rounded-(--r-in) bg-(--surface-2)">
-                <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
+                <summary className="text-muted-foreground phone:min-h-10 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
                   {t('update.download')}
                   <ChevronDownIcon aria-hidden className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                 </summary>

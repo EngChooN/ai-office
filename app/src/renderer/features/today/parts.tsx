@@ -237,7 +237,7 @@ export function Row({
 /** 판 아래 '더 보기' 글자 버튼 (시안 .more-link) */
 export function MoreLink({ children, onClick, className }: { children: ReactNode; onClick: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cn('text-primary phone:min-h-12 phone:text-base min-h-9 cursor-pointer bg-transparent py-2 text-left text-[13px] font-semibold hover:underline', className)}>
+    <button type="button" onClick={onClick} className={cn('text-primary phone:min-h-10 phone:text-base min-h-9 cursor-pointer bg-transparent py-2 text-left text-[13px] font-semibold hover:underline', className)}>
       {children}
     </button>
   )
@@ -574,7 +574,7 @@ export function ImpactTable({ rows }: { rows: [string, ReactNode][] }) {
 export function Adv({ tag, note, children, isOpen }: { tag: string; note?: string; children: ReactNode; isOpen?: boolean }) {
   return (
     <details open={isOpen} className="group min-w-0 rounded-(--r-card) bg-(--surface)">
-      <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground phone:min-h-10 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
         <span className="text-foreground inline-flex h-[22px] shrink-0 items-center rounded-full bg-(--fill) px-2.5 text-xs">{tag}</span>
         {note && <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>}
         <ChevronDownIcon aria-hidden className="ml-auto size-4 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180" />

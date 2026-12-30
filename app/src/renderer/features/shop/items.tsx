@@ -347,7 +347,7 @@ const MANY = 8
 /** 한 번에 보이는 물건 수 (더 보기로 늘린다) */
 const STEP = 24
 /** 칩처럼 보이는 고르기 (시안 '정렬: 싼 순 ▾' 칩: 높이 40·13px 굵게, 폰 48·16) */
-const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base'
+const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-10 phone:text-base'
 
 const sortItems = (items: ShopItem[], sort: SortKey) => {
   if (sort === 'default') return items

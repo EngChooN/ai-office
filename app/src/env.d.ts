@@ -4,7 +4,7 @@ import type { OfficeApi } from './shared/types'
 import type { OfficeUpdateApi } from './shared/updateCheck'
 import type { OfficePackApi } from './shared/staffPack'
 import type { OfficeSceneApi } from './shared/sceneExport'
-import type { OfficePetApi } from './shared/deskPet'
+import type { OfficePetApi, OfficePocketApi } from './shared/deskPet'
 import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi } from './shared/workspace'
 import type { OfficeBrowserApi } from './shared/browserView'
@@ -31,6 +31,8 @@ declare global {
     officeBrowser?: OfficeBrowserApi
     /** 바탕화면 비서 창 통로 (petPreload — 비서 창에만 있다) */
     officePet?: OfficePetApi
+    /** 바탕화면 비서 옆 작은 창의 창 조작 (preload — 그 창에만 있다) */
+    officePocket?: OfficePocketApi
     /** 안드로이드 셸이 넣는 메시지 통로 (모바일 빌드만, docs/specs/android-bridge.md) */
     OfficeBridge?: { postMessage(text: string): void; onmessage: ((e: { data: string }) => void) | null }
     /** 워크스페이스 목록·전환 (이 PC 창은 추가·수정·삭제까지, 원격 창은 보기·전환만 — 모바일 빌드에는 없다) */

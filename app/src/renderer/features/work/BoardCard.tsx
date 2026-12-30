@@ -294,7 +294,7 @@ function CardTags({ task, parent, isPlanWaiting }: { task: Task; parent: Task | 
     )
   if (parent)
     items.push(
-      <button key="parent" type="button" onClick={() => openWorkCard(parent.id)} className="text-primary focus-ring inline-flex min-h-8 max-w-full items-center gap-1 rounded-sm text-xs font-semibold phone:min-h-12 phone:text-base">
+      <button key="parent" type="button" onClick={() => openWorkCard(parent.id)} className="text-primary focus-ring inline-flex min-h-8 max-w-full items-center gap-1 rounded-sm text-xs font-semibold phone:min-h-10 phone:text-base">
         <CornerDownRightIcon className="size-3.5 shrink-0" />
         <span className="truncate">{t('wk.tag.parent', { title: parent.title })}</span>
       </button>,
@@ -377,7 +377,7 @@ function ResultPreview({ task }: { task: Task }) {
               key={`${a.id}-${a.version}`}
               type="button"
               onClick={() => openArtifactViewer(a)}
-              className="focus-ring inline-flex min-w-0 items-center gap-1 rounded-full bg-(--surface) px-2.5 py-0.5 text-xs leading-[18px] [overflow-wrap:anywhere] hover:bg-(--fill) phone:min-h-12 phone:text-sm"
+              className="focus-ring inline-flex min-w-0 items-center gap-1 rounded-full bg-(--surface) px-2.5 py-0.5 text-xs leading-[18px] [overflow-wrap:anywhere] hover:bg-(--fill) phone:min-h-10 phone:text-sm"
             >
               <FileIcon className="size-3.5 shrink-0" />
               {a.title}
@@ -406,12 +406,12 @@ function PlanSummary({ task }: { task: Task }) {
     <div className="flex min-w-0 flex-col gap-1.5 rounded-(--r-in) bg-(--surface-2) px-3 py-2">
       <dl className="m-0 flex flex-col gap-0.5 text-[13px] leading-5 phone:text-base phone:leading-6">
         <div className="flex min-w-0 gap-2">
-          <dt className="text-muted-foreground w-9 shrink-0 font-semibold phone:w-11">{t('wk.plan.scope')}</dt>
+          <dt className="text-muted-foreground w-9 shrink-0 font-semibold phone:w-9">{t('wk.plan.scope')}</dt>
           <dd className="m-0 line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{plan.subtasks.map((s) => s.title).join(', ')}</dd>
         </div>
         {who.length > 0 && (
           <div className="flex min-w-0 gap-2">
-            <dt className="text-muted-foreground w-9 shrink-0 font-semibold phone:w-11">{t('wk.plan.who')}</dt>
+            <dt className="text-muted-foreground w-9 shrink-0 font-semibold phone:w-9">{t('wk.plan.who')}</dt>
             <dd className="m-0 min-w-0 flex-1">{who.map((w) => t('wk.plan.whoCount', w)).join(' · ')}</dd>
           </div>
         )}
@@ -428,7 +428,7 @@ function HelpersChip({ staff }: { staff: Staff }) {
   const list = isDone ? head.list : head.list.filter((h) => h.endedAt === undefined)
   return (
     <details className="group max-w-full self-start rounded-(--r-in) bg-(--surface-2)">
-      <summary className={cn('flex min-h-8 cursor-pointer list-none items-center gap-1.5 px-2.5 text-xs font-semibold phone:min-h-12 phone:text-base [&::-webkit-details-marker]:hidden', isDone ? 'text-(--ok)' : 'text-(--primary-press)')}>
+      <summary className={cn('flex min-h-8 cursor-pointer list-none items-center gap-1.5 px-2.5 text-xs font-semibold phone:min-h-10 phone:text-base [&::-webkit-details-marker]:hidden', isDone ? 'text-(--ok)' : 'text-(--primary-press)')}>
         {isDone ? <CheckIcon className="size-4" /> : <HelperIcon className="size-4" />}
         {t(isDone ? 'wk.helpers.done' : 'wk.helpers.running', { n: head.n })}
       </summary>
@@ -453,7 +453,7 @@ function CardMenuButton({ task, isOpen, onMenu }: { task: Task; isOpen: boolean;
       aria-expanded={isOpen}
       data-menu-button={task.id}
       onClick={() => onMenu(isOpen ? null : task.id)}
-      className="text-muted-foreground focus-ring absolute top-1.5 right-1.5 inline-flex size-10 items-center justify-center rounded-full phone:top-1 phone:right-1 phone:size-12"
+      className="text-muted-foreground focus-ring absolute top-1.5 right-1.5 inline-flex size-10 items-center justify-center rounded-full phone:top-1 phone:right-1 phone:size-10"
     >
       <span className={cn('inline-flex size-8 items-center justify-center rounded-full hover:bg-(--fill)', isOpen && 'text-foreground bg-(--fill)')}>
         <MoreHorizontalIcon className="size-5" />
@@ -462,7 +462,7 @@ function CardMenuButton({ task, isOpen, onMenu }: { task: Task; isOpen: boolean;
   )
 }
 
-const itemClass = 'focus-ring flex min-h-10 w-full min-w-0 items-center gap-2 rounded-(--r-menu-item) border-0 bg-transparent px-2.5 text-left text-sm leading-5 text-foreground hover:bg-(--fill) disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent phone:min-h-12 phone:px-2 phone:text-base phone:leading-6'
+const itemClass = 'focus-ring flex min-h-10 w-full min-w-0 items-center gap-2 rounded-(--r-menu-item) border-0 bg-transparent px-2.5 text-left text-sm leading-5 text-foreground hover:bg-(--fill) disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent phone:min-h-10 phone:px-2 phone:text-base phone:leading-6'
 
 /** 카드 ⋯ 메뉴 — PC: 카드 위 떠 있는 메뉴(단계 바꾸기 ▸ 펼침) / 폰: 카드 이름이 제목인 아래 시트에 단계 목록을 한 번에 */
 /** 열고 닫을 때: PC 떠 있는 메뉴는 ⋯ 쪽(오른쪽 위)에서 펼쳐지고, 폰 시트는 아래에서 올라온다 (29절). 닫히는 동안(state=closed)엔 누르기·키를 받지 않는다 */

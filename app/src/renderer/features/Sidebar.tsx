@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BellIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon } from 'lucide-react'
+import { BellIcon, BriefcaseBusinessIcon, Building2Icon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon, type LucideIcon } from 'lucide-react'
 import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -425,7 +425,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
     )
   }
 
-  const small = 'hover:bg-fill flex min-h-8 shrink-0 items-center gap-2 rounded-full px-3 text-left text-xs font-semibold'
+  const small = 'hover:bg-fill flex min-h-8 shrink-0 items-center gap-2 rounded-[10px] px-2 text-left text-[14px] font-medium'
   return (
     <>
       <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1.5 empty:hidden">
@@ -434,7 +434,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
         <TutorialChip />
         {waitingCount > 0 && (
           <button type="button" onClick={() => setView('inbox')} className={cn(small, 'text-status-waiting')}>
-            <BellIcon className="size-3.5 shrink-0" aria-hidden />
+            <BellIcon className="size-[19px] shrink-0" strokeWidth={1.7} aria-hidden />
             <span className="min-w-0 truncate">{attentionLabel}</span>
           </button>
         )}
@@ -445,20 +445,29 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
   )
 }
 
+const ModeLabel = ({ icon: Icon, text }: { icon: LucideIcon; text: string }) => (
+  <>
+    <Icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
+    <span className="min-w-0 truncate">{text}</span>
+  </>
+)
+
 /** 업무 모드 ↔ 사무실 모드 — 설정 화면과 같은 값(settings.isWorkMode). 메뉴 폭에 맞게 짧은 이름을 쓴다.
  * 휴대폰·다른 PC 원격 창에서는 숨긴다: 이 PC 한 대의 값이라 원격에서 바꾸면 PC 화면도 바뀐다 (원격은 설정 화면에서만) */
 function WorkModeRow() {
   const isWorkMode = useWorkMode()
   return (
-    <div data-slot="work-mode-row" title={t('sidebar.workMode.tip')} className="flex min-w-0 px-2 pt-1">
+    <div data-slot="work-mode-row" title={t('sidebar.workMode.tip')} className="flex min-w-0 pt-1.5">
       <Segmented
         size="sm"
+        block
+        className="w-full"
         aria-label={t('mode.title')}
         value={isWorkMode ? 'work' : 'office'}
         onValueChange={(v) => void window.office.updateSettings({ isWorkMode: v === 'work' })}
         options={[
-          { value: 'work', label: t('mode.workShort'), ariaLabel: t('settingsPage.workMode.title') },
-          { value: 'office', label: t('mode.officeShort'), ariaLabel: t('mode.office') },
+          { value: 'work', label: <ModeLabel icon={BriefcaseBusinessIcon} text={t('mode.workShort')} />, ariaLabel: t('settingsPage.workMode.title') },
+          { value: 'office', label: <ModeLabel icon={Building2Icon} text={t('mode.officeShort')} />, ariaLabel: t('mode.office') },
         ]}
       />
     </div>

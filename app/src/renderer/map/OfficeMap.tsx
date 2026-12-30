@@ -438,7 +438,7 @@ export function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; on
         {/* 좁은 한 칸 배치는 막대·남은 경험치 글을 빼 한 줄로 (직원 칸 자리를 남긴다 — 자세한 것은 [다음 확장 보기]) */}
         <span className={cn('whitespace-nowrap', !isMax && '@max-[639px]/page:hidden')}>{isMax ? t('v3office.lv.max') : t('v3office.lv.left', { xp: Math.max(0, company.nextXp - company.xp).toLocaleString() })}</span>
         {!isMax && (
-          <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-12 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold whitespace-nowrap hover:underline">
+          <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-10 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold whitespace-nowrap hover:underline">
             {t('v3office.lv.next')}
           </button>
         )}
@@ -697,7 +697,7 @@ export function OfficeMap() {
               <b className="text-lg leading-[26px]">{t('v3office.out.title', { level: company.level, title: levelTitle(company.level, company.title) })}</b>
               {/* 좁은 한 칸 배치: 설명 줄 대신 '다음 확장 보기'를 제목 옆 글자 단추로 (지도 아래 줄을 한 줄로 줄여 직원 칸 자리를 만든다) */}
               {company.level < MAX_LEVEL && (
-                <button type="button" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)} className="text-primary phone:min-h-12 phone:text-base min-h-9 cursor-pointer bg-transparent text-[13px] font-semibold hover:underline @min-[640px]/page:hidden">
+                <button type="button" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)} className="text-primary phone:min-h-10 phone:text-base min-h-9 cursor-pointer bg-transparent text-[13px] font-semibold hover:underline @min-[640px]/page:hidden">
                   {t('v3office.lv.next')} ›
                 </button>
               )}

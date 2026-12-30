@@ -1,5 +1,4 @@
 // 글 속 화면 이동 링크(#view=키)를 연다. 열기만 하고 스위치·결재는 건드리지 않는다.
-// 바탕화면 비서 창에는 옮길 화면이 없어 큰 창에 넘기고(officePet.openApp), 큰 창은 useLinkFocus로 받아 같은 함수를 부른다
 import { useEffect } from 'react'
 import { useOffice } from '@/store'
 import { requestSettingsSection } from '@/features/SettingsPage'
@@ -21,7 +20,6 @@ export async function openView(key: string): Promise<void> {
   const s = useOffice.getState()
   const target = viewLinkTarget(key, { staffIds: s.staff.filter((x) => x.kind === 'hired').map((x) => x.id), isWorkMode: s.settings.isWorkMode })
   if (target.kind === 'none') return showLinkNotice(t(`link.fail.${target.why}`))
-  if (window.officePet) return window.officePet.openApp({ kind: 'link', key })
   // 바탕화면 비서 창에서 넘어온 키는 글자로 바꿔 두지 못했다 — 여기서 알린다
   if (IS_REMOTE_SCREEN && isPcOnlyPlace(key)) return showLinkNotice(t('link.fail.pcOnly'))
 

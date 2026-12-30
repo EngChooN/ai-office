@@ -48,7 +48,8 @@ const RECONNECTED_MS = 1500
 const labelOf = (view: View) =>
   view === 'updates' ? t('shell.updates') : view === 'dashboard' || view === 'org' ? t('navGroup.staffOrg') : (NAV_ITEMS.find((i) => i.view === view)?.label ?? '')
 
-export function PhoneShell({ children }: { children?: React.ReactNode }) {
+/** bar: 화면 맨 위 창 막대 (바탕화면 비서 옆 작은 창) */
+export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?: React.ReactNode }) {
   const view = useOffice((s) => s.view)
   const connection = useMobileUi((s) => s.connection)
   const wasOpen = useMobileUi((s) => s.wasOpen)
@@ -98,6 +99,7 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
     // 대화방(data-phone-room)·비서(data-phone-full) 화면이면 위 막대와 아래 탭을 숨긴다 — index.css .phone-shell:has(…)
     <div className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+      {bar}
       <div className="relative min-h-0 flex-1">
         <main ref={mainRef} className={cn('phone-main absolute inset-0 flex min-w-0 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
           <div className="min-h-0 flex-1">
@@ -286,11 +288,11 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   if (isKeyboardOpen || isDecorOpen) return null
   if (view === 'map' && isOffice3d) return <OfficeMenu ref={ref} />
   return (
-    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
-    // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
-    // 폭은 화면을 따라 늘지 않고 390 폰의 폭(358)까지만 — 더 넓은 화면(가로·태블릿)에선 그 폭 그대로 가운데 (12-11 대표 지시)
-    <div ref={ref} className="phone-tabbar absolute inset-x-4 mx-auto max-w-[358px] bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-(--tabbar-inset)">
+    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 54, 안 여백 4 — 12-30 대표: 폰 부품을 작게). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
+    // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 54, 사이 8)
+    // 폭은 화면을 따라 늘지 않고 340까지만 — 더 넓은 화면(가로·태블릿)에선 그 폭 그대로 가운데 (12-11 대표 지시)
+    <div ref={ref} className="phone-tabbar absolute inset-x-4 mx-auto max-w-[340px] bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
+      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[48px] grid h-[54px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-(--tabbar-inset)">
         {/* 고른 탭의 회색 알약 — 탭을 바꾸면 옆으로 미끄러진다 (29절 8번) */}
         <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {
@@ -299,8 +301,8 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
-      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[52px] inline-flex size-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full">
-        <PlusIcon className="short:size-[27px] size-[22px]" strokeWidth={2} />
+      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[48px] inline-flex size-[54px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full">
+        <PlusIcon className="short:size-[24px] size-5" strokeWidth={2} />
         <span className="short:hidden max-w-[56px] truncate text-[10px] leading-none font-semibold">{view === 'memo' && fabNewLabel ? fabNewLabel : t('shell.newTaskShort')}</span>
       </button>
     </div>
@@ -319,13 +321,13 @@ function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { l
       aria-current={isSelected ? 'page' : undefined}
       className={cn('relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full', isSelected ? 'text-primary' : 'text-foreground')}
     >
-      <NavGlyph name={glyph} isFilled={isSelected} size={23} />
+      <NavGlyph name={glyph} isFilled={isSelected} size={21} />
       {/* 대표 결정 12-05: 아이콘 아래 짧은 이름, 두 줄 금지(한 줄 고정) */}
       <span aria-hidden className="max-w-full truncate px-0.5 text-[10px] leading-none font-medium whitespace-nowrap">
         {shortLabel}
       </span>
       {Boolean(badge) && (
-        <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground absolute top-0.5 left-[calc(50%+5px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold')}>
+        <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground absolute top-0 left-[calc(50%+4px)] inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold')}>
           {badge! > 99 ? '99+' : badge}
         </span>
       )}

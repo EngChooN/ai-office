@@ -118,8 +118,8 @@ test('작은 창의 화면 링크는 큰 창으로 넘어가고, 여는 통로�
   assert.equal(linkFromFocus('s1'), null)
   assert.ok(!(OFFICE_METHODS as readonly string[]).some((m) => /link/i.test(m)))
   assert.ok(!src('main/remote/v2.ts').includes('link:open'))
-  // 안내는 앱 창(다른 PC 창·휴대폰 포함)과 바탕화면 비서 창 둘 다에서 그린다
-  for (const f of ['renderer/App.tsx', 'renderer/deskPet/PetRoot.tsx']) assert.ok(src(f).includes('<LinkNoticeHost />'), f)
+  // 안내는 앱 화면(다른 PC 창·휴대폰·비서 작은 창 포함)이 그린다
+  assert.ok(src('renderer/App.tsx').includes('<LinkNoticeHost />'))
 })
 
 function layer(log: string[], name: string, o: { dirty?: boolean; stuck?: boolean; covering?: boolean } = {}) {

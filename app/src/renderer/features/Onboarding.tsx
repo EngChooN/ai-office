@@ -545,7 +545,7 @@ function LoginStep({
       </div>
       {/* 다른 AI 계정은 접어 둔다 (ChatGPT). 고른 것이 ChatGPT면 펼친 채 */}
       <details open={isOthersOpen || picked === 'codex'} onToggle={(e) => setIsOthersOpen(e.currentTarget.open)} className="group min-w-0 rounded-(--r-card) bg-(--surface-2)">
-        <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
+        <summary className="text-muted-foreground phone:min-h-10 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
           {t('v3onb.account.others')}
           <span aria-hidden className="ml-auto transition-transform group-open:rotate-180">
             ▾

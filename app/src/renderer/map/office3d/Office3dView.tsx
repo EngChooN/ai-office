@@ -16,16 +16,18 @@ import { isReducedMotion } from '@/lib/reducedMotion'
 import { keyName } from '@/lib/keyName'
 import { cn } from '@/lib/utils'
 import { useBackLayer } from '@/mobile/backStack'
-import { IS_TOUCH } from '@/shell'
+import { IS_POCKET, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, type View } from '@/store'
 import { t, type TKey } from '@shared/i18n'
 import { awaitingTasks } from '@shared/workWait'
 import { canOpenOfficeAsk } from '@shared/officeAskUi'
-import { roofFloorOf } from '@shared/officeLevel'
+import { buildFloors, roofFloorOf } from '@shared/officeLevel'
 import { TASK_BONUS, todayKey } from '@shared/economy'
-import { extra3d, fullDoc, type Office3dDoc } from '@shared/office3d'
+import { extra3d, fullDoc, LAND_EDGES, type Office3dDoc } from '@shared/office3d'
+import { shownDoc, stepOf, workOf, type Work3d } from '@shared/office3dWorks'
 import { eventsOf, giftsLeft, hasGot, isPartyDay, yearOf, type Event3d } from '@shared/office3dEvents'
 import { isMeetingLive } from '@shared/types'
+import { showToast } from '@/lib/toast'
 import { useDecor } from '../iso/decor'
 import { openOfficeAsk } from '../officeAskOpen'
 import { OfficeAskPanel } from '../OfficeAskPanel'
@@ -36,17 +38,20 @@ import { OfficeStaffList, useOfficeStaff, useStaffFloors } from '../OfficeStaffL
 import { personLook } from './look3d'
 import { Office3dWindow } from './Office3dWindow'
 import type { PropCounts } from './furniture'
-import type { Person3d } from './people3d'
+import type { Person3d, Say3d } from './people3d'
 import { useAlbumShots } from './Album3d'
 import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d'
 import { Biz3d, type Fame } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
 import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawer3d'
-import { planOffice, type Room3d } from './plan3d'
+import { planOffice, type Plan3d, type Room3d } from './plan3d'
 import { Office3dScene, type Best3dView, type Pick3d, type ToolEvent3d } from './scene3d'
+import { useShownLevel, useWorksNow, WorkLeft } from './shown3d'
+import { talkText } from '@shared/office3dTalk'
 import { actOf, isOffHours, roomFor } from './state3d'
 import type { Visitor3d } from './visitors'
+import { groundSites, type Site3d } from './works3d'
 
 const CLOCK_MS = 60_000
 /** 소속 팀이 없는 직원의 옷 색 */
@@ -67,9 +72,43 @@ const words = () => ({
 
 const ROOM_NAMES: Partial<Record<Room3d['kind'], TKey>> = { lounge: 'v3office.d3.room.lounge', archive: 'v3office.d3.room.archive', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', boss: 'v3office.d3.room.boss', lobby: 'v3office.d3.room.lobby' }
 
+/** 하고 있는 공사를 배치에 표시한다 */
+function siteOf(doc: Office3dDoc, plan: Plan3d, now: number, nextPlan: (() => Plan3d) | null): { plan: Plan3d; site: Site3d } {
+  const level = nextPlan && workOf(doc, 'level', now)
+  const next = level ? nextPlan() : null
+  const rooms: Site3d['rooms'] = []
+  const floors = plan.floors.map((f) => ({
+    ...f,
+    rooms: f.rooms.map((r) => {
+      const isNew = workOf(doc, `room:${r.id}`, now)
+      const work = isNew ?? workOf(doc, `grade:${roomKey(f.floor, r)}`, now)
+      if (!work) return r
+      rooms.push({ floor: f.floor, id: r.id, r: r.r, step: stepOf(work, now), isGrade: !isNew })
+      return { ...r, site: isNew ? ('new' as const) : ('grade' as const) }
+    }),
+  }))
+  const lands: Site3d['lands'] = []
+  let edge = plan.lot[0]
+  LAND_EDGES.forEach((x, i) => {
+    const work = workOf(doc, `land:${i + 1}`, now)
+    if (!work) return
+    lands.push({ r: [x, plan.lot[1], edge, plan.lot[3]], step: stepOf(work, now) })
+    edge = x
+  })
+  const site: Site3d = { level: level && next && { next, step: stepOf(level, now) }, lands, rooms }
+  if (!site.level && !lands.length && !rooms.length) return { plan, site }
+  // 넓어질 자리까지 미리 땅을 고른다
+  const [a, b, c, d] = plan.lot
+  const lot = next ? ([Math.min(a, next.lot[0]), b, Math.max(c, next.lot[2]), d] as const) : plan.lot
+  const out: Plan3d = { ...plan, lot, floors: rooms.length ? floors : plan.floors }
+  return { plan: { ...out, sites: groundSites(plan, site) }, site }
+}
+
 /** 실제 회사 → 배치·직원 자리 */
 function useOffice3dData() {
-  const level = useViewLevel()
+  const level = useShownLevel()
+  const goal = useViewLevel()
+  const worksNow = useWorksNow()
   const staff = useOfficeStaff()
   const teams = useOffice((s) => s.teams)
   const meetings = useOffice((s) => s.meetings)
@@ -79,10 +118,15 @@ function useOffice3dData() {
   const { floors } = useStaffFloors()
   const now = useNow(CLOCK_MS)
   const saved = useOffice((s) => s.office3d)
-  const doc = useMemo(() => fullDoc(saved), [saved])
+  const real = useMemo(() => fullDoc(saved), [saved])
+  // 공사가 끝나지 않은 땅과 방 단계는 아직 예전 모습
+  const doc = useMemo(() => shownDoc(real, worksNow), [real, worksNow])
   const basePlan = useMemo(() => planOffice(level, floors), [level, floors])
-  const { rooms: builtRooms, land } = doc
-  const { plan, hidden } = useMemo(() => applyDoc(basePlan, { rooms: builtRooms, land }), [basePlan, builtRooms, land])
+  const { plan, hidden, site } = useMemo(() => {
+    const now = applyDoc(basePlan, doc)
+    const works = siteOf(real, now.plan, worksNow, goal > level ? () => applyDoc(planOffice(goal, buildFloors(goal, staff, teams, meetings.filter(isMeetingLive))), doc).plan : null)
+    return { ...works, hidden: now.hidden }
+  }, [basePlan, doc, real, worksNow, goal, level, staff, teams, meetings])
   // 옥상은 건물 밖에서 내려다본다
   const isRoof = viewFloor === roofFloorOf(level)
   const floor = isInside && !isRoof ? Math.min(viewFloor, plan.floors.length) : null
@@ -106,7 +150,7 @@ function useOffice3dData() {
     return out
   }, [floor, plan, staff, teams, meetings, workHours, now])
   const today = new Date(now)
-  return { level, staff, teams, doc, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, now, month: today.getMonth() + 1, day: today.getDate() }
+  return { level, goal, staff, teams, doc, real, site, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, now, month: today.getMonth() + 1, day: today.getDate() }
 }
 
 export function Office3dView({ onFail }: { onFail: () => void }) {
@@ -123,7 +167,7 @@ export function Office3dView({ onFail }: { onFail: () => void }) {
 }
 
 function Stage({ onFail }: { onFail: () => void }) {
-  const { level, staff, teams, doc, plan, basePlan, hiddenCount, floor, isRoof, people, now, month, day } = useOffice3dData()
+  const { level, goal, staff, teams, doc, real, site, plan, basePlan, hiddenCount, floor, isRoof, people, now, month, day } = useOffice3dData()
   const gear = useOffice((s) => s.shop.gear)
   const isDecorating = useOffice((s) => s.isDecorating)
   const hold = useDecor3d((s) => s.hold)
@@ -172,7 +216,7 @@ function Stage({ onFail }: { onFail: () => void }) {
     [inbox, mine, doing, doneToday, month, day],
   )
 
-  const fame = useMemo(() => fameOf(plan, doc, wantOf), [plan, doc])
+  const fame = useMemo(() => fameOf(plan, real, wantOf), [plan, real])
   const { tier } = fame
   const date = todayKey(new Date(now))
   const isParty = useMemo(() => isPartyDay(tasks, doneToday, new Date(now)), [tasks, doneToday, now])
@@ -182,6 +226,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const events = useMemo(() => (eventKey ? (eventKey.split(',') as Event3d[]) : []), [eventKey])
   const openEvents = events.filter((e) => !hasGot(doc, e, date))
   const [visitors, setVisitors] = useState<Visitor3d[]>([])
+  const [says, setSays] = useState<Say3d[]>([])
   const takeFrom = async (id: string) => {
     sceneRef.current?.thankGuest(id)
     if (!(await takeGift('gift'))) sceneRef.current?.thankGuest(null)
@@ -225,10 +270,12 @@ function Stage({ onFail }: { onFail: () => void }) {
           return isReducedMotion()
         },
         isTouch: IS_TOUCH,
+        isLight: IS_TOUCH || IS_POCKET,
         foot: footRef.current,
         onPick: (pick, x, y) => pickRef.current(pick, x, y),
         onTool: (e) => toolRef.current(e),
         onVisitors: setVisitors,
+        onSay: setSays,
         onFrame: () => tagsRef.current && placeTags(scene, tagsRef.current),
         onLost: () => failRef.current(),
       })
@@ -247,7 +294,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   }, [])
   // 직원을 먼저 알려야 새 층이 처음부터 제자리에 앉은 모습으로 열린다
   useEffect(() => sceneRef.current?.setStaff(people), [people])
-  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best }), [plan, floor, doc, teams, gear, counts, best])
+  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site }), [plan, floor, doc, teams, gear, counts, best, site])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
 
   useEffect(() => sceneRef.current?.setDay(gifts, events), [gifts, events])
@@ -306,6 +353,7 @@ function Stage({ onFail }: { onFail: () => void }) {
     if (selectedId && floor === homeFloor) sceneRef.current?.focusStaff(selectedId)
   }, [selectedId, floor, homeFloor])
 
+  useWorkDone(real)
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   return (
@@ -316,12 +364,17 @@ function Stage({ onFail }: { onFail: () => void }) {
         <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
-            <span key={r.id} data-tag={`room:${r.id}`} data-rank={r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground')}>
+            <span key={r.id} data-tag={`room:${r.id}`} data-rank={r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
               {roomName(r, teams)}
               {floor !== null && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
+              {floor !== null && r.site && <RoomWork doc={real} id={r.site === 'new' ? `room:${r.id}` : `grade:${roomKey(floor, r)}`} />}
               {floor !== null && doc.grades[roomKey(floor, r)] && <span className="text-(--wait)">{t('d3.grade', { n: doc.grades[roomKey(floor, r)] })}</span>}
             </span>
           ))}
+          {(floor === null || floor === 1) && site.lands.map((l, i) => (
+            <SiteTag key={l.r[0]} doc={real} work={`land:${doc.land + i + 1}`} tag={`land:${i}`} label={t('d3.work.land')} />
+          ))}
+          {floor === null && site.level && <SiteTag doc={real} work="level" tag="level:" label={t('d3.work.level', { level: goal })} />}
           {floor !== null && !isDecorating && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} />}
           {isDecorating && <PickedMenu plan={plan} floor={floor} nameOfRoom={(r) => roomName(r, teams)} sceneRef={sceneRef} />}
           {isDecorating && <GhostNote />}
@@ -357,6 +410,11 @@ function Stage({ onFail }: { onFail: () => void }) {
               <CoinsIcon aria-hidden className="size-3.5" /> {coinSigned(TASK_BONUS)}
             </span>
           ))}
+          {!isDecorating && says.map((q) => (
+            <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={33} className={cn(TAG, SAY_TAG)}>
+              {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say)}
+            </span>
+          ))}
           {!isDecorating && people.map((p) => {
             const s = staff.find((x) => x.id === p.id)
             if (!s) return null
@@ -382,7 +440,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             )
           })}
         </div>
-        <TopBar level={level} isRoof={isRoof} fame={fame} isBizOpen={isBizOpen} isListOpen={isListOpen}
+        <TopBar level={level} work={site.level ? (real.works?.level ?? null) : null} goal={goal} nextFloors={site.level?.next.floors.length ?? 0} isRoof={isRoof} fame={fame} isBizOpen={isBizOpen} isListOpen={isListOpen}
           onToggleBiz={() => {
             setIsBizOpen((v) => !v)
             setIsListOpen(false)
@@ -446,6 +504,31 @@ function GhostNote() {
   ) : null
 }
 
+function RoomWork({ doc, id }: { doc: Office3dDoc; id: string }) {
+  const work = doc.works?.[id]
+  return work ? <WorkLeft work={work} className="text-(--wait)" /> : null
+}
+/** 바깥 공사장 이름표 */
+function SiteTag({ doc, work, tag, label }: { doc: Office3dDoc; work: string; tag: string; label: string }) {
+  const w = doc.works?.[work]
+  return w ? (
+    <span data-tag={`site-${tag}`} data-rank={3} className={cn(TAG, GLASS_TAG, 'max-w-64')}>
+      <WorkLeft work={w} label={label} className="text-(--wait)" />
+    </span>
+  ) : null
+}
+/** 보고 있는 동안 공사가 끝나면 알린다. 되돌려서 사라진 공사는 알리지 않는다 */
+function useWorkDone(doc: Office3dDoc) {
+  const now = useWorksNow()
+  const seen = useRef<string[]>([])
+  useEffect(() => {
+    const live = Object.keys(doc.works ?? {}).filter((k) => workOf(doc, k, now))
+    const done = seen.current.filter((k) => doc.works?.[k] && !live.includes(k))
+    seen.current = live
+    if (done.length) showToast({ kind: 'ok', title: t(done.includes('level') ? 'd3.work.done.level' : done.some((k) => k.startsWith('land:')) ? 'd3.work.done.land' : 'd3.work.done.room') })
+  }, [doc, now])
+}
+
 const POP_MS = 2200
 /** 직원이 일을 끝낼 때마다 머리 위에 코인을 띄운다 (보상은 이미 들어와 있다) */
 function useCoinPops(staff: readonly { id: string; todayDone: number }[]) {
@@ -465,6 +548,8 @@ function useCoinPops(staff: readonly { id: string; todayDone: number }[]) {
 }
 
 const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-40 items-center gap-1 truncate rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
+/** 직원의 말풍선: 이름표와 구분되게 꼬리가 있는 흰 말풍선 */
+const SAY_TAG = 'max-w-60 rounded-[10px] rounded-bl-[3px] bg-white text-[#1f2937] font-medium shadow-md'
 const GLASS_TAG = 'glass-field text-foreground'
 
 const roomName = (r: Room3d, teams: readonly { id: string; name: string }[]) => {
@@ -506,7 +591,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
   tags.forEach((el, i) => {
     const [kind, ...rest] = (el.dataset.tag ?? '').split(':')
     const id = rest.join(':')
-    const at = kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
+    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
     const [w, h] = sizes[i]
     let box: Box | null = at && [at[0] - w / 2, at[1] - h, at[0] + w / 2, at[1]]
     // 고른 물건의 메뉴는 숨기지 않고 화면 안으로 밀어 넣는다
@@ -525,7 +610,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
 }
 
 /** 위 막대: 왼쪽 층 고르기·회사 레벨, 오른쪽 돌리기·직원 목록·설정 */
-function TopBar({ level, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onToggleList, onTurn }: { level: number; isRoof: boolean; fame: Fame; isBizOpen: boolean; isListOpen: boolean; onToggleBiz: () => void; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
+function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onToggleList, onTurn }: { level: number; /** 회사가 커지는 공사 */ work: Work3d | null; goal: number; nextFloors: number; isRoof: boolean; fame: Fame; isBizOpen: boolean; isListOpen: boolean; onToggleBiz: () => void; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
   const isInside = useOffice((s) => s.isInside)
   const viewFloor = useOffice((s) => s.viewFloor)
   const setInside = useOffice((s) => s.setInside)
@@ -549,7 +634,12 @@ function TopBar({ level, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onTog
               onValueChange={(v) => setViewFloor(Number(v))}
               options={[...floors.map((f) => ({ value: String(f.floor), label: floorName(f) })), ...(roof ? [{ value: String(roof), label: t('v3office.floorRoof') }] : [])]}
             />
-            {lock && (
+            {nextFloors > floors.length && (
+              <Button variant="secondary" size="sm" title={t('d3.work.see')} className="@max-[699px]/floorbar:hidden" onClick={() => setInside(false)}>
+                <HammerIcon /> {t('d3.work.floor', { n: nextFloors })}
+              </Button>
+            )}
+            {lock && nextFloors <= floors.length && (
               <span aria-label={t('v3office.floorLockAria', lock)} title={t('v3office.floorLock', lock)} className="glass-field text-muted-foreground inline-flex h-8 shrink-0 items-center gap-1 rounded-(--r-pill) px-2.5 text-xs @max-[879px]/floorbar:hidden">
                 <LockIcon aria-hidden className="size-3.5" /> {t('v3office.floorLockShort', lock)}
               </span>
@@ -567,6 +657,7 @@ function TopBar({ level, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onTog
         )}
         <div data-hud className="glass-panel panel-glass phone:hidden flex w-fit max-w-[420px] flex-col gap-2 rounded-(--r-in) px-3 py-2">
           <LevelRow isNextOpen={isNextOpen} onToggleNext={() => setIsNextOpen((v) => !v)} />
+          {work && <WorkLeft work={work} hasBar label={t('d3.work.level', { level: goal })} className="text-[13px] text-(--wait)" />}
           {isNextOpen && <NextBox />}
           <MapFoot className="[&>p]:hidden" />
         </div>
@@ -577,7 +668,7 @@ function TopBar({ level, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onTog
             <Button variant="secondary" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
               <span className="phone:inline hidden">Lv.{level}</span> <span className="portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
             </Button>
-            <Button variant="secondary" aria-label={t('d3.decor')} className="phone:size-12 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
+            <Button variant="secondary" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
               <HammerIcon /> <span className="phone:hidden">{t('d3.decor')}</span>
             </Button>
           </>

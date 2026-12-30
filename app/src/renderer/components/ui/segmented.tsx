@@ -1,3 +1,4 @@
+import { PhoneHit } from '@/components/ui/button'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useSlideThumb } from '@/lib/motion'
@@ -51,11 +52,11 @@ if (typeof document !== 'undefined' && !document.documentElement.dataset.inputWa
 const trackClass =
   'relative flex w-max max-w-full min-w-0 data-overflow:overflow-x-auto data-overflow:overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-(--r-pill) glass-field p-(--tab-inset)'
 const itemClass =
-  'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--r-pill) border-0 font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:text-base'
-// 크기 단계 — 칸 높이(PC/폰): 작게 32/44, 보통 40/48. 폰 글자는 둘 다 16. 글자 양옆 여백은 크기와 상관없이 --tab-pad-x(16) — itemClassName으로 덮지 않는다 (97절)
+  'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--r-pill) border-0 font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:text-[15px]'
+// 크기 단계 — 칸 높이(PC/폰): 작게 32/36, 보통 40/40 (12-30 대표: 폰·비서 창 부품이 크다). 폰 누르는 영역은 PhoneHit로 위아래를 넓힌다. 폰 글자는 둘 다 15. 글자 양옆 여백은 크기와 상관없이 --tab-pad-x(16) — itemClassName으로 덮지 않는다 (97절)
 const itemSizeClass = {
-  sm: 'h-8 gap-1 px-(--tab-pad-x) text-[13px] phone:h-11 phone:min-w-11',
-  md: 'h-10 gap-1.5 px-(--tab-pad-x) text-sm phone:h-12 phone:min-w-12',
+  sm: 'h-8 gap-1 px-(--tab-pad-x) text-[13px] phone:h-9 phone:min-w-9',
+  md: 'h-10 gap-1.5 px-(--tab-pad-x) text-sm phone:h-10 phone:min-w-10',
 } as const
 // 고른 칸의 밝은 유리는 칸 대신 뒤에 깔린 알약(.mo-thumb)이 그리고, 고르면 옆으로 미끄러진다 (29절 7번)
 const itemOnClass = 'font-bold'
@@ -156,10 +157,11 @@ function Segmented<T extends string>({ value, onValueChange, options, role = 'gr
             disabled={o.disabled}
             onClick={() => onValueChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            // 꽉 채울 때도 칸은 글자보다 좁아지지 않는다 — 폰 min-w-12가 먹으면 글자끼리 겹친다. 넘치면 막대 안에서 밀어 본다
+            // 꽉 채울 때도 칸은 글자보다 좁아지지 않는다 — 폰 min-w가 먹으면 글자끼리 겹친다. 넘치면 막대 안에서 밀어 본다
             className={cn(itemClass, itemSizeClass[size], isPills ? (isOn ? pillsOnClass : pillsOffClass) : isOn ? itemOnClass : itemOffClass, block && 'flex-1 min-w-fit phone:min-w-fit', itemClassName)}
           >
             {o.label}
+            <PhoneHit className="inset-x-0" />
           </button>
         )
       })}

@@ -4,7 +4,6 @@ import { test } from 'node:test'
 import type { ChatMessage, LogEntry, Staff } from '../src/shared/types.ts'
 import type { WorkSteps } from '../src/shared/workSteps.ts'
 import { chatSteps, logSteps } from '../src/shared/stepsView.ts'
-import { roomFeed, staffFeed } from '../src/shared/deskPet.ts'
 
 const steps = (over: Partial<WorkSteps> = {}): WorkSteps => ({ items: [{ text: '하나', state: 'done' }, { text: '둘', state: 'doing' }], isLive: false, ...over })
 const msg = (id: number, from: string, over: Partial<ChatMessage> = {}): ChatMessage => ({ id, ts: id * 10, from, text: `글 ${id}`, room: 'r', ...over })
@@ -44,12 +43,4 @@ test('어느 일인지 안 적힌 옛 카드: 멈춘 채 남았고 더 새 카�
 test('정리할 것이 없으면 같은 목록을 그대로 돌려준다 (다시 그리지 않게)', () => {
   const rows = [msg(1, 'me'), msg(2, 'a', { steps: steps({ workId: 'w' }) })]
   assert.equal(room(rows).rows, rows)
-})
-
-test('바탕화면 비서의 직원 대화·대화방도 같은 규칙', () => {
-  const staff = live('a', 1, 'w')
-  const own = staffFeed([log(1, { type: 'tool', steps: steps({ workId: 'w' }) }), log(2)], '에이', 10, staff)
-  assert.deepEqual(own.map((x) => x.key), ['log:2', 'log:1'])
-  const shared = roomFeed([msg(1, 'a', { steps: steps({ workId: 'w' }) }), msg(2, 'me')], 'r', (x) => x, 1, [staff])
-  assert.deepEqual(shared.map((x) => x.key), ['chat:1'])
 })

@@ -69,7 +69,7 @@ export function impactShortItems(imp: ApprovalImpact): string[] {
 export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, className }: { note: string; label?: string; children: ReactNode; className?: string }) {
   return (
     <details className={cn('group bg-(--surface) min-w-0 rounded-(--r-in)', className)}>
-      <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-12 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-10 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
         <span className="bg-(--fill) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2.5 text-xs phone:h-auto phone:text-base">{label}</span>
         <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>
         <span aria-hidden className="ml-auto size-2 shrink-0 translate-x-[-2px] translate-y-[-2px] rotate-45 border-r-[1.6px] border-b-[1.6px] border-current transition-transform group-open:translate-y-[2px] group-open:rotate-[-135deg]" />
@@ -84,7 +84,7 @@ export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, class
 export function MoreDetails({ label = t('common.more'), children, className }: { label?: string; children: ReactNode; className?: string }) {
   return (
     <details className={cn('group min-w-0', className)}>
-      <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-12 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-10 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
         <span className="bg-(--fill) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2.5 text-xs phone:h-auto phone:text-base">{label}</span>
         <span aria-hidden className="ml-auto size-2 shrink-0 translate-x-[-2px] translate-y-[-2px] rotate-45 border-r-[1.6px] border-b-[1.6px] border-current transition-transform group-open:translate-y-[2px] group-open:rotate-[-135deg]" />
       </summary>
@@ -142,7 +142,7 @@ export function SwitchRow({ label, desc, badge, checked, onChange, disabled, cla
         {badge ? <SettingTitle badge={badge}>{label}</SettingTitle> : label}
         {desc && <span className={SETTING_DESC}>{desc}</span>}
       </span>
-      <span className="text-muted-foreground inline-flex min-h-10 items-center gap-2 text-[13px] phone:min-h-12 phone:text-base">
+      <span className="text-muted-foreground inline-flex min-h-10 items-center gap-2 text-[13px] phone:min-h-10 phone:text-base">
         <SwitchTrack checked={checked} />
         {t(checked ? 'v3tools.on' : 'v3tools.off')}
       </span>

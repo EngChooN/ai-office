@@ -41,7 +41,7 @@ export function ExampleGallery() {
           <div className="flex min-w-0 flex-col gap-3 pt-2">
             <div className="relative max-w-sm phone:max-w-none">
               <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
-              <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('taskEx.search')} aria-label={t('taskEx.search')} className="h-10 pl-10 phone:h-12" />
+              <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('taskEx.search')} aria-label={t('taskEx.search')} className="h-10 pl-10 phone:h-10" />
             </div>
             <div role="tablist" aria-label={t('taskEx.title')} className="-mr-14 -ml-6 flex gap-2 overflow-x-auto pr-14 pb-1 pl-6 [scrollbar-width:none] phone:-ml-4 phone:pl-4">
               {(['all', ...EX_ROLES] as const).map((r) => (

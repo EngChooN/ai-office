@@ -10,7 +10,7 @@ import { ResultPreview } from './ResultPreview'
 
 const GRID = 'grid grid-cols-1 gap-5 phone:gap-4 @min-[560px]/page:grid-cols-2 @min-[900px]/page:grid-cols-3 @min-[1500px]/page:grid-cols-4'
 /** 제목은 한 줄이어도 두 줄 자리, 아래 줄은 늘 한 줄 — 제목 길이와 상관없이 카드 높이가 같다 */
-const TITLE_H = 'h-11 phone:h-12'
+const TITLE_H = 'h-11 phone:h-10'
 const CARD = 'bg-card rounded-card min-w-0 overflow-hidden shadow-(--shadow-card)'
 
 /** 카드·크게 보기에 붙는 종류 글자: '화면' · '화면 1/3' · '문서 · 버전 3개' */

@@ -6,16 +6,6 @@ export default {
   'v3desk.bubble.doneMany': { ko: '{name} 외 {n}명 일 끝났어요', en: '{name} and {n} more finished', ja: '{name}ほか{n}人の仕事が終わりました', zh: '{name} 等 {n} 人完成了工作' },
 
   // ── 바탕화면 비서 펼침 창 (시안 desktop · pet-panel) ──
-  'v3desk.pet.autoOn': { ko: '완전 자율 켜짐', en: 'Full autonomy on', ja: '完全自律オン', zh: '完全自主已开启' },
-  'v3desk.pet.working': { ko: '일하는 중 {n}', en: 'Working {n}', ja: '作業中 {n}', zh: '工作中 {n}' },
-  'v3desk.pet.need': { ko: '확인 필요', en: 'Needs you', ja: '確認が必要', zh: '需要确认' },
-  'v3desk.pet.doneHead': { ko: '새로 끝난 일 {n}건', en: '{n} newly finished', ja: '新しく終わった仕事 {n}件', zh: '新完成的工作 {n} 件' },
-  'v3desk.pet.openResults': { ko: '결과 열기', en: 'Open results', ja: '結果を開く', zh: '打开结果' },
-  'v3desk.pet.who': { ko: '누구에게 말할까요?', en: 'Who do you want to talk to?', ja: '誰に話しますか?', zh: '要和谁说?' },
-  'v3desk.pet.whoHint': { ko: '비서 · 직원 · 단체방 중에서 골라요', en: 'Pick the secretary, a staff member, or a group room', ja: '秘書・スタッフ・グループルームから選びます', zh: '从秘书、员工、群聊中选择' },
-  'v3desk.pet.recent': { ko: '최근 대화', en: 'Recent conversation', ja: '最近の会話', zh: '最近的对话' },
-  'v3desk.pet.hide': { ko: '캐릭터 숨기기', en: 'Hide character', ja: 'キャラクターを隠す', zh: '隐藏角色' },
-  'v3desk.pet.openApp': { ko: 'AI Office 열기', en: 'Open AI Office', ja: 'AI Office を開く', zh: '打开 AI Office' },
 
   // ── 다른 PC 사무실 창 (52절 A안: 아일랜드 연결 칸 툴팁·창 제목) ──
   'v3desk.pc.hint': {

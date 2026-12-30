@@ -429,7 +429,7 @@ function ServiceDetail({ view, onBack, onList }: { view: ServiceView; onBack: ()
 
 function ToggleRow({ on, onToggle, text }: { on: boolean; onToggle: () => void; text: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="focus-ring flex min-h-11 items-center gap-3 rounded-(--r-in) text-left phone:min-h-12">
+    <button type="button" role="switch" aria-checked={on} onClick={onToggle} className="focus-ring flex min-h-11 items-center gap-3 rounded-(--r-in) text-left phone:min-h-10">
       <span className="min-w-0 flex-1 text-sm phone:text-base">{text}</span>
       <SwitchTrack checked={on} />
     </button>

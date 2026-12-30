@@ -389,7 +389,7 @@ function DemoDayFold() {
 function RangeInput({ min, max, step = 1, value, onChange, label, valueText }: { min: number; max: number; step?: number; value: number; onChange: (v: number) => void; label: string; valueText: string }) {
   return (
     <span className="flex w-[260px] max-w-full items-center gap-3">
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} aria-valuetext={valueText} className="accent-primary phone:h-12 h-10 min-w-0 flex-1 cursor-pointer" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} aria-valuetext={valueText} className="accent-primary phone:h-10 h-10 min-w-0 flex-1 cursor-pointer" />
       <output className="phone:text-base min-w-12 text-right text-sm font-bold tabular-nums">{valueText}</output>
     </span>
   )

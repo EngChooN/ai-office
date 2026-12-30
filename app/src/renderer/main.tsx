@@ -43,7 +43,9 @@ if (window.officePet) {
   const sheets = import('./map/iso/pixelLabSprite').then((m) => m.preloadPixelLab()).catch(() => {})
   // 사무실 그림(png 240장)은 뒤에서 미리 읽기만 한다 — 첫 화면은 기다리지 않는다. 사무실 화면은 다 읽은 뒤에만 그린다(예전 그림이 잠깐 보이지 않게)
   void import('./map/iso/officeSprite').then((m) => m.preloadOfficeArt()).catch(() => {})
-  void Promise.all([import('./App'), firstPage, sheets]).then(([{ default: App }]) =>
+  // 바탕화면 비서 옆 작은 창: 휴대폰 배치를 먼저 켠다
+  const pocket = window.officePocket ? import('./pocket/install') : null
+  void Promise.all([import('./App'), firstPage, sheets, pocket]).then(([{ default: App }]) =>
     root.render(
       <StrictMode>
         <App />

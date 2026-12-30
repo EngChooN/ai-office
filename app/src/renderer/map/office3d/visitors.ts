@@ -244,7 +244,7 @@ export class Visitors {
       const taken = this.guests.flatMap((q) => (q !== a && q.stand ? [q.stand.at.join()] : []))
       return (place.seats.get(id)?.others ?? []).filter((s) => s.kind === 'stand' && !taken.includes([s.x, s.z].join())).map((s) => ({ room: id, at: [s.x, s.z], ry: s.ry }))
     }
-    const rooms = floor.rooms.filter((r) => r.kind !== 'meet' && r.kind !== 'boss' && r.kind !== 'lobby').map((r) => ({ id: r.id, n: countStars(starsOf(1, r, doc, wantOf)) + (doc.grades[roomKey(1, r)] ?? 0) })).sort((p, q) => q.n - p.n)
+    const rooms = floor.rooms.filter((r) => r.kind !== 'meet' && r.kind !== 'boss' && r.kind !== 'lobby' && !r.site).map((r) => ({ id: r.id, n: countStars(starsOf(1, r, doc, wantOf)) + (doc.grades[roomKey(1, r)] ?? 0) })).sort((p, q) => q.n - p.n)
     const picked = rooms.slice(0, BEST_ROOMS).sort(() => Math.random() - 0.5).slice(0, 3)
     const lobby = floor.rooms.find((r) => r.kind === 'lobby')
     a.plan = [...picked.map((r) => r.id), ...(lobby ? [lobby.id] : [])].flatMap((id) => {

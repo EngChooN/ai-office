@@ -75,7 +75,7 @@ export function RefDocsEditor({ target, docs, audience, isCollapsible = false, s
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {isCollapsible ? (
-          <button type="button" onClick={() => setIsOpen((v) => !v)} aria-expanded={isOpen} className="text-foreground phone:min-h-12 phone:text-base flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold">
+          <button type="button" onClick={() => setIsOpen((v) => !v)} aria-expanded={isOpen} className="text-foreground phone:min-h-10 phone:text-base flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold">
             <ChevronRightIcon aria-hidden className={cn('text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')} />
             <FileTextIcon aria-hidden className="text-primary size-4 shrink-0" />
             <span className="min-w-0">{docs.length ? t('v3know.ref.titleN', { n: docs.length }) : t('v3know.ref.noneAdd')}</span>

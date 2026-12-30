@@ -340,7 +340,7 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
  * 한 단계(맨 위 필드)만 고른다. answerQuestion(질문 → 답 표)은 키가 질문이라 고르지 않는다
  */
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
-  // owned·today·founded·best는 메인이 가진 값만 쓴다
+  // owned·today·founded·works·best는 메인이 가진 값만 쓴다
   saveOffice3d: { 0: ['v', 'items', 'base', 'rooms', 'surfaces', 'land', 'grades'] },
   // 원격은 작업 폴더·승인 방식을 정하지 못한다 (restrict가 기본 폴더와 'ask'로 채운다)
   hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true, effort: true }) },

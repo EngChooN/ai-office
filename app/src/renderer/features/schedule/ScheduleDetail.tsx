@@ -346,7 +346,7 @@ export function ScheduleDetail({
                     aria-pressed={isOn}
                     onClick={() => update({ weekdays: isOn ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d].sort() })}
                     className={cn(
-                      'phone:h-12 phone:text-base flex h-10 items-center justify-center rounded-full text-[13px] font-semibold focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
+                      'phone:h-10 phone:text-base flex h-10 items-center justify-center rounded-full text-[13px] font-semibold focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
                       isOn ? 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground' : 'text-muted-foreground bg-(--fill)',
                     )}
                   >

@@ -203,7 +203,7 @@ export function SwitchRow({
     return (
       <SetRow id={id} rowKey={rowKey} icon={icon} label={label} desc={desc} isDisabled={disabled} after={after}>
         {extra}
-        <label className="phone:min-h-12 inline-flex min-h-10 items-center">
+        <label className="phone:min-h-10 inline-flex min-h-10 items-center">
           <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} aria-label={label} />
         </label>
       </SetRow>
@@ -220,7 +220,7 @@ export function SwitchRow({
         className="flex min-h-[52px] w-full min-w-0 flex-wrap items-center gap-3 px-4 py-2.5 text-left hover:bg-(--fill)/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed disabled:opacity-55"
       >
         <RowText label={label} desc={desc} icon={icon} />
-        <span className="phone:min-h-12 inline-flex min-h-10 items-center">
+        <span className="phone:min-h-10 inline-flex min-h-10 items-center">
           <SwitchTrack checked={checked} />
         </span>
       </button>

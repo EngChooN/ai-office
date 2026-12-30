@@ -621,7 +621,7 @@ export function HireDialog() {
                             type="button"
                             aria-pressed={isOn}
                             onClick={() => update({ labIds: isOn ? form.labIds?.filter((x) => x !== l.id) : [...(form.labIds ?? []), l.id] })}
-                            className={cn('focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold phone:min-h-12 phone:text-base', isOn ? 'bg-(--surface) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--fill)')}
+                            className={cn('focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold phone:min-h-10 phone:text-base', isOn ? 'bg-(--surface) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--fill)')}
                           >
                             <DuoIcon name="lab" size={13} className="mr-1" />
                             {l.name}
@@ -641,7 +641,7 @@ export function HireDialog() {
                           type="button"
                           onClick={() => handleTemplate(tpl)}
                           title={tpl.description}
-                          className={cn('focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-xs phone:min-h-12 phone:text-base', form.role === tpl.name ? 'bg-(--surface) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--fill)')}
+                          className={cn('focus-ring inline-flex min-h-9 items-center rounded-full px-3 text-xs phone:min-h-10 phone:text-base', form.role === tpl.name ? 'bg-(--surface) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--fill)')}
                         >
                           {tpl.name}
                         </button>

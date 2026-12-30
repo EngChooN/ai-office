@@ -26,9 +26,9 @@ export function actOf(s: StaffIn, meetings: readonly MeetingIn[]): { act: Act3d;
 
 const REST_KINDS = ['lounge', 'cafe', 'play', 'archive'] as const
 
-/** 쉬는 직원이 갈 방: 같은 층의 휴게실 → 카페 → 놀이방 → 자료실 → 로비. 없으면 제 방에 남는다 (층은 옮기지 않는다) */
+/** 쉬는 직원이 갈 방: 같은 층의 휴게실 → 카페 → 놀이방 → 자료실 → 로비. 없으면 제 방에 남는다 (층은 옮기지 않고, 공사 중인 방은 피한다) */
 export function restRoomOf(f: Floor3d, index: number): Room3d | null {
-  const rooms = REST_KINDS.flatMap((k) => f.rooms.filter((r) => r.kind === k))
+  const rooms = REST_KINDS.flatMap((k) => f.rooms.filter((r) => r.kind === k && !r.site))
   if (rooms.length) return rooms[index % rooms.length]
   return f.rooms.find((r) => r.kind === 'lobby') ?? null
 }

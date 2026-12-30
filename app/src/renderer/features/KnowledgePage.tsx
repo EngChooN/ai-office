@@ -577,7 +577,7 @@ function KnowledgeAside({ entries, onTag }: { entries: KnowledgeEntry[]; onTag: 
           <div className="text-muted-foreground phone:text-base mb-2 text-xs font-bold">{t('v3know.knowledge.topTags')}</div>
           <div className="flex flex-wrap gap-1.5">
             {tags.map(([g, n]) => (
-              <button key={g} type="button" onClick={() => onTag(g)} className="phone:text-base phone:min-h-12 max-w-full rounded-full bg-(--fill) px-2.5 py-[3px] text-xs leading-[18px] [overflow-wrap:anywhere] hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
+              <button key={g} type="button" onClick={() => onTag(g)} className="phone:text-base phone:min-h-10 max-w-full rounded-full bg-(--fill) px-2.5 py-[3px] text-xs leading-[18px] [overflow-wrap:anywhere] hover:bg-(--fill-hover) focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
                 #{g} <span className="tabular-nums">{n}</span>
               </button>
             ))}

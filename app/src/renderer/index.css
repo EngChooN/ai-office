@@ -95,7 +95,7 @@
   /* 탭바 안쪽 간격 — 막대 테두리~고른 칸 사이, 위·아래·좌·우 같게(애플 동심 규칙: 안쪽 곡률 = 바깥 − 간격, 알약끼리라 저절로 맞음).
      화면 안 탭바(Segmented·위 메뉴 탭·빠른 대화 탭)는 PC·폰 모두 3, 폰 맨 아래 큰 탭바만 5 (96절, 12-11 대표 결정) */
   --tab-inset: 3px;
-  --tabbar-inset: 5px;
+  --tabbar-inset: 4px;
   /* 탭 칸 안 글자 양옆 여백 — 모든 탭바 PC·폰 16(애플 기본 여백 16pt). 칸은 글자+양옆 16, 꽉 채워 똑같이 나누지 않는다 (97절, 12-11 대표 결정) */
   --tab-pad-x: 16px;
   /* 넘쳐서 옆으로 미는 탭 막대의 흐린 끝 폭 — 밀 거리가 남은 쪽만 (segmented.tsx data-fade-*, 12-15 QA 390) */
@@ -438,47 +438,22 @@
   animation: confetti-fall 2.4s ease-in forwards;
 }
 
-/* 바탕화면 비서 펼침 창 (docs/design/desktop-secretary/panel-concepts D2): 작은 글자가 많아 보조 글자·선을 진하게.
-   테마마다 색이 달라 고정값 대신 글자색과 바탕색을 섞는다 (라이트 ≈ 7:1) */
-.pet-panel {
-  --muted-foreground: color-mix(in oklab, var(--foreground) 74%, var(--background));
-  --border: color-mix(in oklab, var(--foreground) 22%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 38%, var(--background));
-}
-/* 117절(12-11 대표 지시 6번 "유리처럼 비치게"): 맥·윈도우 11은 창 자체가 운영체제 유리(petPanelGlass)라 판은 반투명으로만 —
-   바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
-.pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
-.pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
-/* 떠 있는 머리줄 뒤 띠 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 단체방 위 흐림(.room-fade-t, 아래 '채팅방 상단 A안')과 같은 값을 쓴다 —
-   그라디언트·마스크·높이는 .room-fade-t 규칙을 공유(1회 정의, 12-15 대표). 여기선 자리만 잡는다. */
-.pet-fade-t { position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none; }
-/* 빠른 버튼·입력 알약·탭바 (12-13 검수 '뒤 글자가 버튼 글자와 섞임'): 비서창 펼침 창도 굴절 유리(⑧, PetRoot startLiquidGlass)를 켠다(12-15).
-   아래 덮개는 굴절을 못 쓸 때(data-refract 꺼짐 — 움직임 줄이기 등)만 — 옛 B안 유리(어둠 흰 7~20%)가 그대로면 거의 투명했다. 대화방 같은 요소(.lgx-field·칩·막대, 굴절 켜짐)와 같은 덮개 진하기 —
-   밝음 흰 50%·어둠 판 색 70%, 올리면 +.15. 흐림은 B안 8px 그대로. 투명도 줄이기(data-solid)는 원래 불투명 규칙 */
-:root:not([data-skin='game']) .pet-panel { --pet-lg-ov: 255, 255, 255; --pet-lg-op: .5; }
-:root[data-mode='dark']:not([data-skin='game']) .pet-panel { --pet-lg-ov: 30, 33, 41; --pet-lg-op: .7; }
-:root:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel :is([data-slot='chip']:not([aria-pressed='true'], :disabled), .lgx-field, .pet-tabs .glass-field) {
-  background: linear-gradient(160deg, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .05)), rgba(var(--pet-lg-ov), var(--pet-lg-op)) 52%, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .03)));
-}
-:root:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .65; }
-:root[data-mode='dark']:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .85; }
-
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만
-   그림 한 장을 발밑 기준으로 움직이고, steps로 끊어 도트 그림처럼 보이게 한다. 클릭 영역(button)·말풍선은 움직이지 않는다 */
+   그림 한 장을 발밑 기준으로 부드럽게 움직인다. 클릭 영역(button)·말풍선은 움직이지 않는다 */
 .pet-motion {
   display: block;
   transform-origin: 50% 100%;
-  animation: pet-breathe var(--pet-breathe, 2.4s) steps(1, end) infinite;
+  animation: pet-breathe var(--pet-breathe, 2.4s) ease-in-out infinite;
 }
 .pet-motion[data-act='look'] {
-  animation: pet-look var(--pet-look, 900ms) steps(1, end) 1;
+  animation: pet-look var(--pet-look, 900ms) ease-in-out 1;
 }
 .pet-motion[data-act='hop'] {
-  animation: pet-hop var(--pet-hop, 400ms) steps(1, end) 1;
+  animation: pet-hop var(--pet-hop, 400ms) ease-in-out 1;
 }
 .pet-motion[data-act='alert'] {
-  animation: pet-hop var(--pet-alert-hop, 350ms) steps(1, end) var(--pet-alert-hops, 2);
+  animation: pet-hop var(--pet-alert-hop, 350ms) ease-in-out var(--pet-alert-hops, 2);
 }
 .pet-motion[data-held] {
   animation: none;
@@ -544,13 +519,13 @@
    표정마다 몸짓: 기쁨 점프 · 걱정 흔들기 · 놀람 통통 · 졸림 살랑살랑. 움직일 수 있을 때(data-live)만, 가끔 동작(data-act)이 이긴다.
    흔들림 폭은 캐릭터 바깥쪽 여백(pad = 16px × 배율) 안 — 캐릭터 키 80~160px 모두 창 밖으로 잘리지 않는다 */
 .pet-motion[data-live][data-fx='jump']:not([data-act]) {
-  animation: pet-fx-jump 550ms steps(1, end) 2;
+  animation: pet-fx-jump 550ms ease-in-out 2;
 }
 .pet-motion[data-live][data-fx='shake']:not([data-act]) {
-  animation: pet-fx-shake 500ms steps(1, end) 2;
+  animation: pet-fx-shake 500ms ease-in-out 2;
 }
 .pet-motion[data-live][data-fx='bounce']:not([data-act]) {
-  animation: pet-fx-bounce 360ms steps(1, end) 1;
+  animation: pet-fx-bounce 360ms ease-in-out 1;
 }
 .pet-motion[data-live][data-fx='sway']:not([data-act]) {
   animation: pet-fx-sway 2.4s ease-in-out infinite;
@@ -630,6 +605,11 @@
   }
 }
 /* 머리 옆 표시·하트: 나타날 때 톡 커지고, 말줄임표 점은 차례로 뛰고, zZ는 떠오르고, 하트는 위로 떠오르며 사라진다 */
+.pet-badge {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22));
+  transform-origin: 50% 100%;
+  animation: pet-fx-in 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
 .pet-fx-mark {
   animation: pet-fx-in 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -651,6 +631,7 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
+  .pet-badge,
   .pet-fx * {
     animation: none !important;
   }
@@ -1950,6 +1931,11 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root[data-mode='dark']:not([data-skin='game']) .dialog-surface [data-slot='segmented'] { --lg-on: #464A55; --lg-on-edge: 0 1px 2px rgba(0,0,0,.3); }
 :root:not([data-skin='game']) .dialog-surface [data-slot='segmented'] > .mo-thumb.lg-on:not(#lgx) { background: var(--lg-on); box-shadow: var(--lg-on-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root:not([data-skin='game']) .dialog-surface [data-slot='segmented'][data-variant='pills'] > button:not([aria-selected='true'], [aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
+/* 메뉴판 맨 아래 모드 전환: 유리 판 위 유리 알약이 겹쳐 떠 보이지 않게, 창 안 세그먼트처럼 평평한 두 칸. 모서리는 메뉴 줄(10)에 맞춘다 */
+:root:not([data-skin='game']) [data-slot='work-mode-row'] [data-slot='segmented'] { --r-pill: 10px; --tab-inset: 2px; --tab-pad-x: 6px; --lg-on: #fff; --lg-on-edge: 0 1px 2px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); }
+:root[data-mode='dark']:not([data-skin='game']) [data-slot='work-mode-row'] [data-slot='segmented'] { --lg-on: #464A55; --lg-on-edge: 0 1px 2px rgba(0,0,0,.3); }
+:root:not([data-skin='game']) [data-slot='work-mode-row'] .glass-field:not(#lgx):not(#mode) { background: var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root:not([data-skin='game']) [data-slot='work-mode-row'] .mo-thumb.lg-on:not(#lgx):not(#mode) { background: var(--lg-on); box-shadow: var(--lg-on-edge); border-radius: 8px; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-contrast: more) {
   .glass-select { box-shadow: inset 0 0 0 1.5px var(--text); }
   .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }
@@ -2116,68 +2102,6 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
   .mo-typing > i { animation: none !important; }
   .mo-press:active:not(:disabled) { scale: none; }
   .mo-flash { animation: none; background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }
-}
-
-/* ── 바탕화면 비서 펼침 창 탭·결재 카드 더미 (renderer/deskPet/PetPanel·PetApprovalTab, 시안 docs/design-refresh/secretary-window/mix.html #M) ──
-   색은 토큰만 쓴다 — 게임 테마는 data-slot='card'·'chip'·segmented(glass-field·lg-on) 규칙이 그대로 픽셀 틀을 입힌다 */
-/* 결재 탭 배지: 처리할 장수 (시안 .tabs .n) — 흰 글자가 늘 읽히게 위험 버튼 바탕색 */
-.pet-tabs .pet-tab-count {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  background: var(--danger-fill);
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-/* 더미: 맨 위 카드는 흐름 안(창 높이 재기), 뒤 카드 두 장은 그 뒤에 조금씩 내려 겹친다 (시안 .deck .card:nth-last-child) */
-.pet-deck { margin-bottom: 16px; }
-.pet-deck-sheet {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  transform: translateY(8px) scale(0.96);
-  transform-origin: 50% 100%;
-}
-.pet-deck-sheet[data-depth='2'] {
-  z-index: -2;
-  transform: translateY(16px) scale(0.92);
-  opacity: 0.7;
-}
-/* 카드 안 예전 부품: 결재 줄의 위 선·완료 카드의 겉 틀은 더미 카드가 대신한다 */
-.pet-deck-card > [data-approval] {
-  border-top: 0;
-  padding: 0;
-}
-.pet-deck-card .pet-card {
-  border: 0;
-  background: none;
-  box-shadow: none;
-  padding: 0;
-}
-/* 처리한 카드는 옆으로 날아가고, '나중에'는 아래로 내려간다 (PetApprovalTab FLY_MS와 같은 350ms) */
-.pet-deck-fly {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 2;
-  pointer-events: none;
-  animation: pet-deck-gone 350ms ease-in forwards;
-}
-.pet-deck-fly[data-how='later'] { animation-name: pet-deck-later; }
-@keyframes pet-deck-gone {
-  to { opacity: 0; transform: translateX(110%) rotate(8deg); }
-}
-@keyframes pet-deck-later {
-  to { opacity: 0; transform: translateY(40px) scale(0.9); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pet-deck-fly { display: none; }
 }
 
 /* ===== ⑪ 스크롤 잘림 페이드 (104절, 12-11 대표 A안·24px) =====

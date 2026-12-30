@@ -35,6 +35,8 @@ export interface Models {
   /** 색을 바꾸지 않고 적은 그대로 칠한다 */
   exact<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R
   soft(color: string, t?: number): T.Color
+  /** 멀리 있는 것: 둥근 모서리와 곡면 조각을 줄여 만든다 */
+  distant<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R
   geo: {
     box(w: number, h: number, d: number, r?: number): T.BufferGeometry
     cyl(top: number, bottom: number, h: number, n?: number): T.BufferGeometry
@@ -59,7 +61,7 @@ export interface Models {
   WALK_LEN: number
   motionAt(name: string, t: number): Pose | null
   PLAY: Record<string, [unknown[], number, ...unknown[]]>
-  hand(g: T.Group, what: 'paper' | 'bat' | 'book' | 'mug' | null): void
+  hand(g: T.Group, what: 'paper' | 'bat' | 'book' | 'mug' | 'hammer' | 'box' | 'can' | null): void
   REST: Pose
   SEAT: Pose
 }

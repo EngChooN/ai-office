@@ -44,7 +44,7 @@ export function CancelButton({ isStarted, onCancel, label = t('sent.cancel'), cl
   })
   const Icon = isStarted ? SquareIcon : Undo2Icon
   return (
-    <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={press} title={t(isStarted ? 'sent.cancelStartedTitle' : 'sent.cancelTitle')} className={cn('h-6 shrink-0 gap-1 rounded-full px-2 text-[11px] leading-4 font-semibold phone:h-auto phone:min-h-11 phone:px-4 phone:text-sm', className)}>
+    <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={press} title={t(isStarted ? 'sent.cancelStartedTitle' : 'sent.cancelTitle')} className={cn('h-6 shrink-0 gap-1 rounded-full px-2 text-[11px] leading-4 font-semibold phone:h-auto phone:min-h-9 phone:px-4 phone:text-sm', className)}>
       <Icon aria-hidden className={cn('size-3', isStarted && 'size-2.5 fill-current')} />
       {label}
     </Button>

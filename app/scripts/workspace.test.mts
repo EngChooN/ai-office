@@ -496,7 +496,8 @@ test('통로: 원격 창 preload는 office:* 채널을 열지 않고, 이 PC 핸
   assert.doesNotMatch(remote, /workspace:(add|update|remove)/, '원격 창은 목록을 바꾸지 못한다')
   const main = read('src/main/index.ts')
   assert.match(main, /ipcMain\.handle\(`office:\$\{name\}`, \(e, \.\.\.args\) => \{\s*if \(!isLocalSender\(e\.sender\)\)/)
-  assert.match(main, /'window:isShown', \(e\) => isLocalSender\(e\.sender\)/)
+  assert.match(main, /const isLocalSender = [^\n]*sender === win\?\.webContents \|\| isPetSender\(sender\)/)
+  assert.match(main, /'window:isShown', \(e\) => \(isPetSender\(e\.sender\) \? pet\.isPanelShown\(\) : isLocalSender\(e\.sender\)/)
   // 원격 창은 따로 만든 통로·파티션으로만 연다
   const glue = read('src/main/workspace/index.ts')
   assert.match(glue, /preload: deps\.preloadPath, partition/)
@@ -515,7 +516,7 @@ test('PC 전용 잠금: IS_MOBILE_SHELL은 배치 판정(useLayout·App 틀 고�
   }
   assert.deepEqual(found, ALLOWED)
   const shell = read('src/renderer/shell.ts')
-  assert.match(shell, /export const IS_REMOTE_SCREEN = SHELL !== 'desktop'/)
+  assert.match(shell, /export const IS_REMOTE_SCREEN = SHELL === 'mobile' \|\| SHELL === 'remote'\n/)
   assert.match(read('vite.remote.config.mts'), /__OFFICE_SHELL__: JSON\.stringify\('remote'\)/)
 })
 

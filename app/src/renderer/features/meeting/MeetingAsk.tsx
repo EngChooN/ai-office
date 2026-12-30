@@ -86,7 +86,7 @@ export function MeetingAsk({ ask, now, chairName }: { ask: Ask; now: number; cha
                   ask.setCustom('')
                 }}
                 className={cn(
-                  'phone:min-h-12 phone:text-base flex min-h-11 min-w-0 items-start gap-2.5 rounded-(--r-in) bg-(--surface) px-3 py-2.5 text-left text-sm leading-5 focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
+                  'phone:min-h-10 phone:text-base flex min-h-11 min-w-0 items-start gap-2.5 rounded-(--r-in) bg-(--surface) px-3 py-2.5 text-left text-sm leading-5 focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
                   isOn && 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]',
                 )}
               >

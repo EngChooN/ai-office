@@ -3,6 +3,7 @@
 // 화면(놓기 규칙)과 메인(저장·값 치르기)이 함께 쓰는 계산만 둔다. 테스트: scripts/office3dDecor.test.mts
 import { isGridFurniture, shopItem, type ShopState } from './economy.ts'
 import { tx } from './i18n/index.ts'
+import type { Works3d } from './office3dWorks.ts'
 
 export type Rot4 = 0 | 1 | 2 | 3
 export interface Spot3d {
@@ -46,6 +47,8 @@ export interface Office3dDoc {
   today?: { day: string; got: string[] }
   /** 회사를 연 날 (YYYY-MM-DD) — 메인만 바꾼다 */
   founded?: string
+  /** 하고 있는 공사 — 메인만 바꾼다 */
+  works?: Works3d
   /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
   best?: Best3d
 }
@@ -177,7 +180,7 @@ function roomOf(v: unknown): BuiltRoom3d | null {
   return { id: v.id, floor: v.floor, kind: v.kind as BuildKind, r: [a, b, c, d] }
 }
 
-/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날은 늘 저장된 값을 쓴다 */
+/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날·공사는 늘 저장된 값을 쓴다 */
 export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState, 'owned'>): Office3dDoc | null {
   if (!isObject(input) || !Array.isArray(input.items) || !Array.isArray(input.rooms) || !isObject(input.base) || !isObject(input.surfaces)) return null
   if (input.items.length > MAX_ITEMS || input.rooms.length > MAX_ROOMS || Object.keys(input.base).length > MAX_BASE) return null
@@ -227,5 +230,5 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
     if (!isId(key) || (g !== 2 && g !== 3)) return null
     grades[key] = g
   }
-  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}) }
+  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}) }
 }

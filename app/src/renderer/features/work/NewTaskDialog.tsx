@@ -297,18 +297,18 @@ export function NewTaskDialog() {
             const name = f.name || t('attach.pastedImage')
             // 긴 이름은 가운데를 줄이고(확장자는 남김) 마우스를 올리면 전체 이름
             return (
-              <span key={`${name}-${i}`} title={name} className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) pl-3 text-[13px] phone:min-h-12 phone:text-base">
+              <span key={`${name}-${i}`} title={name} className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) pl-3 text-[13px] phone:min-h-10 phone:text-base">
                 {isImg ? <ImageIcon className="size-4 shrink-0" /> : <FileIcon className="size-4 shrink-0" />}
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   {middleEllipsis(name, 24)} · {t(isImg ? 'wk.new.photo' : 'wk.new.file')}
                 </span>
-                <button type="button" onClick={() => files.remove(i)} aria-label={t('wk.new.remove', { name })} className="text-muted-foreground focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-(--fill-hover) phone:size-12">
+                <button type="button" onClick={() => files.remove(i)} aria-label={t('wk.new.remove', { name })} className="text-muted-foreground focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-(--fill-hover) phone:size-10">
                   <XIcon className="size-4" />
                 </button>
               </span>
             )
           })}
-          <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-(--fill) px-[18px] text-sm font-semibold text-primary hover:bg-(--fill-hover) hover:[--primary:var(--primary-hover)] phone:h-12 phone:text-base">
+          <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-full bg-(--fill) px-[18px] text-sm font-semibold text-primary hover:bg-(--fill-hover) hover:[--primary:var(--primary-hover)] phone:h-10 phone:text-base">
             <PaperclipIcon className="size-4" />
             {t('wk.new.attachBtn')}
           </AttachButton>
@@ -335,7 +335,7 @@ export function NewTaskDialog() {
       )}
       {!IS_REMOTE_SCREEN && (
         <Adv label={t('wk.new.adv')} note={t('wk.new.advNote')} defaultOpen={isAutonomous}>
-          <button type="button" role="switch" aria-checked={isAutonomous} onClick={() => setIsAutonomous(!isAutonomous)} className="focus-ring flex min-w-0 items-start gap-3 rounded-(--r-in) text-left phone:min-h-12 phone:items-center">
+          <button type="button" role="switch" aria-checked={isAutonomous} onClick={() => setIsAutonomous(!isAutonomous)} className="focus-ring flex min-w-0 items-start gap-3 rounded-(--r-in) text-left phone:min-h-10 phone:items-center">
             <span className="min-w-0 flex-1">
               <b className="block text-sm leading-5 phone:text-base phone:leading-6">{t('wk.new.auto')}</b>
               <span className="text-muted-foreground block text-xs leading-[18px] phone:text-base phone:leading-6">{t('wk.new.autoDesc')}</span>

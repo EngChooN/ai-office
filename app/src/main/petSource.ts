@@ -13,6 +13,9 @@ export interface PetSourceDeps {
   sendToPet(channel: string, payload: unknown): void
 }
 
+/** 비서 옆 작은 창(앱 화면)도 앱 창처럼 받는 이벤트 → 채널 */
+const APP_EVENTS = { chat: 'office:onChat', log: 'office:onLog', memoChanged: 'office:onMemoChanged' } as const
+
 export function createPetSource(deps: PetSourceDeps) {
   /** 보고 있는 원격 PC의 마지막 스냅샷 (누구 것인지 함께 — 다른 PC로 옮겨 가면 버린다) */
   let remote: { id: string; snapshot: OfficeSnapshot } | null = null
@@ -57,7 +60,7 @@ export function createPetSource(deps: PetSourceDeps) {
       if (m.name === 'snapshot' && m.data) {
         remote = { id: workspaceId, snapshot: m.data as OfficeSnapshot }
         deps.sendToPet('office:onSnapshot', m.data)
-      } else if (m.name === 'chat') deps.sendToPet('office:onChat', m.data)
+      } else if (typeof m.name === 'string' && m.name in APP_EVENTS) deps.sendToPet(APP_EVENTS[m.name as keyof typeof APP_EVENTS], m.data)
     },
     /** 비서 창이 부른 office:* 를 보는 PC로 */
     call: (method: string, args: unknown[]) => deps.call(deps.target(), method, args),

@@ -19,7 +19,7 @@ const TOOLS = [
 ] as const
 
 /** 폰은 버튼 최소 폭(48)을 풀어, 폭 320에서도 한 줄에 다 들어오게 나눠 갖는다 */
-const BUTTON = 'size-9 disabled:bg-transparent phone:min-h-11 phone:max-w-12 phone:min-w-0 phone:flex-1'
+const BUTTON = 'size-9 disabled:bg-transparent phone:min-h-9 phone:max-w-12 phone:min-w-0 phone:flex-1'
 
 interface Props {
   tool: PageTool | null

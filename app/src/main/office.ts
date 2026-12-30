@@ -229,6 +229,7 @@ import {
 } from '../shared/economy'
 import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
 import { eventsOf, giftsLeft, hasGot, isGift3d, isPartyDay, rewardOf, withGot, type Gift3d } from '../shared/office3dEvents'
+import { shownLevel, withDocWorks, withLevelWork } from '../shared/office3dWorks'
 import { applyDoc, fameOf } from '../renderer/map/office3d/build3d'
 import { wantOf } from '../renderer/map/office3d/catalog3d'
 import { planOffice } from '../renderer/map/office3d/plan3d'
@@ -1263,6 +1264,7 @@ export class Office extends EventEmitter<{
   private checkCompanyLevel() {
     const c = this.company()
     if (this.companyLevel && c.level > this.companyLevel) {
+      this.saveOffice3dDoc(withLevelWork(this.office3d, this.companyLevel, c.level, Date.now()))
       this.postChat('me', t('officeMsg.levelUp', { level: c.level, title: c.title }))
       if (!this.settings.isWorkMode) this.emit('notify', { title: t('notify.levelUp'), body: `Lv.${c.level} ${c.title}`, staffId: '' })
     }
@@ -5525,7 +5527,7 @@ export class Office extends EventEmitter<{
     const funds = this.funds()
     if (cost > 0 && funds < cost) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(cost - funds) }) }
     if (cost) db.addLedger(-cost, cost > 0 ? 'purchase' : 'refund', cost > 0 ? BUILD_LABEL : UNBUILD_LABEL)
-    this.saveOffice3dDoc(next)
+    this.saveOffice3dDoc(withDocWorks(this.office3d, next, Date.now()))
     return { ok: true, message: '' }
   }
 
@@ -5533,7 +5535,8 @@ export class Office extends EventEmitter<{
   private office3dState(now: Date) {
     const { company, staff: all, teams, meetings, tasks } = this.snapshot()
     const staff = all.filter((s) => !s.isQuick)
-    const plan = planOffice(company.level, buildFloors(company.level, staff, teams, meetings.filter(isMeetingLive)))
+    const level = shownLevel(company.level, this.office3d, now.getTime())
+    const plan = planOffice(level, buildFloors(level, staff, teams, meetings.filter(isMeetingLive)))
     const { tier } = fameOf(applyDoc(plan, this.office3d).plan, this.office3d, wantOf)
     return { tier, isParty: isPartyDay(tasks, staff.reduce((n, s) => n + (s.todayDone || 0), 0), now) }
   }

@@ -9,6 +9,8 @@ import { buildItem, solidsOf, type Movable } from './furniture'
 import { footOf, make } from './make3d'
 import { doorCells, type Solid } from './nav3d'
 import { insideFoot, type Floor3d, type Plan3d, type Rect } from './plan3d'
+import type { StreetLife } from './street3d'
+import { buildTown } from './town3d'
 import { canvasTexture, makeCanvas, PX, tiledMaterial, WALL_BAND, wallPattern, type TileName, type Tiles } from './surfaces'
 
 /** 한 층 높이 */
@@ -206,6 +208,10 @@ export class Grounds {
     if (!g || !u) return
     fill(g, [-40, -40, 60, 40], 'lawn')
     const [gx, gz] = plan.gate
+    // 회사 잔디는 깎은 결이 보인다
+    const [lx0, lz0, lx1, lz1] = plan.lot
+    g.fillStyle = 'rgba(255,255,255,0.34)'
+    for (let x = lx0; x < lx1; x += 2.4) g.fillRect(X(x), Z(lz0), 1.2 * PX, (lz1 - lz0) * PX)
     fill(g, [gx - 1.5, gz, gx + 1.5, ROAD_Z], 'pave')
     if (hasParking(plan)) {
       g.fillStyle = '#e1e5ea'
@@ -321,15 +327,14 @@ export interface Outdoors {
   blocks: Rect[]
   group: T.Group
   solids: Solid[]
-  cars: T.Object3D[]
+  street: StreetLife
 }
 
 /** 회사 땅과 동네. 배치가 바뀔 때만 다시 만든다 */
-export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
+export function buildOutdoors(K: Models, plan: Plan3d, isLight = false): Outdoors {
   const group = new T.Group()
   const solids: Solid[] = []
-  const cars: T.Object3D[] = []
-  const blocks: Rect[] = []
+  const blocks: Rect[] = [...(plan.sites ?? [])]
   const [lx0, lz0, lx1, lz1] = plan.lot
   const add = (o: T.Object3D, x: number, z: number, ry = 0, s = 1) => {
     o.position.set(x, 0, z)
@@ -348,31 +353,8 @@ export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
     })
 
   buildLand()
-  // 먼 건물, 길가 가게, 길 건너 공원
-  const FAR = [[-30, -26, 7, 6, 6, '#e9c9a4'], [-20, -27, 6, 4.5, 5, '#eef2f7'], [-9, -28, 8, 7, 5, '#f8f8fa'], [4, -28, 7, 5, 5, '#eff2f6'], [16, -28, 6, 8, 6, '#e6eef8'], [28, -27, 8, 5.5, 6, '#f6f7fa'], [43, -20, 6, 6, 7, '#eceff6'], [-36, -12, 6, 5, 7, '#f1f5f4']] as const
-  // 넓힌 땅에 걸리는 건물은 뺀다
-  FAR.forEach(([x, z, w, h, d, c], i) => (overlaps([x - w / 2, z - d / 2, x + w / 2, z + d / 2], [lx0 - 1, lz0 - 1, lx1 + 1, lz1]) ? null : add(K.build.tower(w, h, d, c, i + 2), x, z)))
-  const C = ['#5B9BEF', '#f0a08c', '#8dc09a', '#f2c94c', '#b7a9e6']
-  for (const s of [-1, 1]) {
-    let x = (s < 0 ? lx0 : lx1) + s * 3.6
-    for (let i = 0; i < 6 && x > -47 && x < 53; i++, x += s * 6.1) {
-      const k = i + (s > 0 ? 2 : 0)
-      add(K.build.shopHouse(5, [2.6, 3.7, 2.6, 3.3][k % 4], C[k % 5], k), x, 10.4)
-      add(K.build.house(C[(k + 2) % 5], k), x, 0)
-      if (Math.abs(x) < 34) add(K.build.house(C[(k + 4) % 5], k + 3), x, -10)
-    }
-  }
-  const PARK = [['gazebo', -7, 32.2, 0, 1.3], ['pond', 8.5, 32.4, 0, 1.9], ['swing', -18.6, 26, 0.2, 1.1], ['slide', -21.6, 32, 0.8, 1.1], ['picnic', 5, 25.6, 0.2, 1], ['kiosk', 12.6, 25, Math.PI, 1], ['foodTruck', 21, 24.6, Math.PI, 1.05], ['smallFountain', 1, 28.6, 0, 1.3], ['busStop', 14.5, 22.9, Math.PI, 1]] as const
-  for (const [name, x, z, ry, s] of PARK) add(make(K, name), x, z, ry, s)
-  for (const x of [-20, -9, 7, 18, 29]) add(K.build.lamp(), x, 15.1)
-
-  scatterTrees(K, group, plan)
-  for (const [c, z, dir, x] of [['#e5604d', 16.8, 1, -14], ['#4d8fd1', 19.2, -1, 9], ['#ffd23f', 16.8, 1, 24], ['bus', 19.2, -1, 34], ['#8dc09a', 19.2, -1, -20]] as const) {
-    const o = add(c === 'bus' ? K.build.bus() : K.build.car(c), x, z, dir > 0 ? 0 : Math.PI)
-    o.userData.dir = dir
-    cars.push(o)
-  }
-  return { group, solids, cars, blocks }
+  const street = buildTown(K, group, plan, isLight)
+  return { group, solids, street, blocks }
 
   /** 산 땅: 정원길, 주차장, 별관 */
   function buildLand() {
@@ -409,10 +391,11 @@ export interface Yard {
   movables: Movable[]
 }
 
+const isOnSite = (p: Plan3d, r: Rect) => !!p.sites?.some((s) => overlaps(s, r))
 /** 마당의 물건: 놓은 것 + 처음부터 있던 것 (치우거나 옮길 수 있다) */
 export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
   const group = new T.Group()
-  const movables = doc.items.filter((i) => i.floor === 0 && isShown(plan, i)).flatMap((i) => buildItem(K, i) ?? [])
+  const movables = doc.items.filter((i) => i.floor === 0 && isShown(plan, i)).flatMap((i) => buildItem(K, i) ?? []).filter((m) => !isOnSite(plan, m.r))
   const [lx0, lz0, lx1, lz1] = plan.lot
   const [gx, gz] = plan.gate
   const isClear = (x: number, z: number, r: number) =>
@@ -428,7 +411,7 @@ export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
     const ref = [name, ...args] as unknown as ModelRef
     const spot = moved ?? { x, z, rot: (((Math.round(ry / HP) % 4) + 4) % 4) as 0 | 1 | 2 | 3 }
     const rect = rectOf(spot.x, spot.z, spot.rot, footOf(K, ref).size)
-    if (!moved && movables.some((m) => !m.isFlat && overlaps(m.r, rect))) return
+    if (isOnSite(plan, rect) || (!moved && movables.some((m) => !m.isFlat && overlaps(m.r, rect)))) return
     const o = make(K, ...ref)
     o.position.set(spot.x, 0, spot.z)
     o.rotation.y = moved ? moved.rot * HP : ry
@@ -437,37 +420,6 @@ export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
   })
   for (const m of movables) group.add(m.o)
   return { group, solids: movables.flatMap((m) => m.solids), movables }
-}
-
-function scatterTrees(K: Models, to: T.Group, plan: Plan3d) {
-  const r = K.seeded(7)
-  const [x0, z0, x1, z1] = plan.lot
-  const spots: Record<string, number[][]> = {}
-  const put = (kind: string, x: number, z: number, s: number) => (spots[kind] ??= []).push([x, z, s])
-  const KINDS = ['oak', 'pine', 'birch', 'bush', 'maple', 'ginkgo']
-  for (let i = 0; i < 230; i++) {
-    const x = -46 + r() * 102
-    const z = -25 + r() * 8
-    put(KINDS[i % KINDS.length], x, z, 0.8 + r() * 0.5)
-  }
-  for (let i = 0; i < 60; i++) put(KINDS[i % KINDS.length], -44 + r() * 98, 35 + r() * 5, 0.85 + r() * 0.35)
-  for (let x = x0 + 1; x < x1; x += 2.4) put('bush', x, z0 - 0.5, 0.8)
-  for (let z = z0 + 1; z < z1; z += 2.4) for (const x of [x0 - 0.4, x1 + 0.4]) put('bush', x, z, 0.8)
-  for (let x = -45; x < 55; x += 6.5) put('birch', x, 22.9, 1)
-  const at = new T.Object3D()
-  for (const [kind, list] of Object.entries(spots)) {
-    const m = new T.InstancedMesh(K.plant[kind](6).geo(), K.mat, list.length)
-    list.forEach(([x, z, s], i) => {
-      at.position.set(x, 0, z)
-      at.rotation.y = x * 7 + z * 3
-      at.scale.setScalar(s)
-      at.updateMatrix()
-      m.setMatrixAt(i, at.matrix)
-    })
-    m.castShadow = m.receiveShadow = true
-    m.frustumCulled = false
-    to.add(m)
-  }
 }
 
 /** 옥상 정원 — 맨 위층 지붕에 쉬는 자리를 놓는다 (건물 밖에서 내려다볼 때만 그린다) */

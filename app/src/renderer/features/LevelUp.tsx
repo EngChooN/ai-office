@@ -146,7 +146,7 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
     setView(view)
   }
   const link = (label: string, view: 'shop' | 'map') => (
-    <button type="button" onClick={() => goTo(view)} className="text-primary phone:min-h-12 phone:text-base mt-1 min-h-8 cursor-pointer self-start bg-transparent text-[13px] font-semibold hover:underline">
+    <button type="button" onClick={() => goTo(view)} className="text-primary phone:min-h-10 phone:text-base mt-1 min-h-8 cursor-pointer self-start bg-transparent text-[13px] font-semibold hover:underline">
       {label}
     </button>
   )

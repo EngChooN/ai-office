@@ -1207,7 +1207,7 @@ function ClampMarkdown({ text }: { text: string }) {
         <Markdown isUntrusted>{text}</Markdown>
       </div>
       {isLong && (
-        <button type="button" onClick={() => setIsOpen((x) => !x)} className="text-primary phone:min-h-12 phone:text-base mt-1 min-h-9 text-[13px] font-semibold hover:underline">
+        <button type="button" onClick={() => setIsOpen((x) => !x)} className="text-primary phone:min-h-10 phone:text-base mt-1 min-h-9 text-[13px] font-semibold hover:underline">
           {isOpen ? t('pending.less') : t('pending.moreLines', { n: lines })}
         </button>
       )}

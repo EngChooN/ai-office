@@ -7,6 +7,7 @@ import { useOffice } from '@/store'
 import { priceOf, shopItem, todayKey } from '@shared/economy'
 import { extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
 import { withGot, type Gift3d } from '@shared/office3dEvents'
+import { withDocWorks } from '@shared/office3dWorks'
 import { t } from '@shared/i18n'
 import { itemName } from '@shared/i18n/names'
 import { artName } from '../iso/isoArt'
@@ -75,7 +76,8 @@ useOffice.subscribe((s) => {
 function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   if (!pending) saved = prev
   pending++
-  show(next)
+  // 메인이 적을 공사를 먼저 보여 준다 (다 지은 모습이 잠깐 비치지 않게)
+  show(withDocWorks(prev, next, Date.now()))
   const run = saving.then(async () => {
     const res = await window.office.saveOffice3d(next).catch(() => ({ ok: false, message: t('d3.save.fail') }))
     if (res.ok) saved = next
@@ -91,7 +93,7 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   return run
 }
 /** 메인이 바꾸는 값 — 되돌리기로 옛 값이 돌아오지 않게 */
-const mainOnly = ({ owned, today, founded, best }: Office3dDoc) => ({ owned, today, founded, best })
+const mainOnly = ({ owned, today, founded, best, works }: Office3dDoc) => ({ owned, today, founded, best, works })
 /** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 const textOf = ({ items, base, rooms, surfaces, land, grades }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades }, sorted)

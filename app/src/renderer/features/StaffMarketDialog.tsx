@@ -72,7 +72,7 @@ export function StaffMarketDialog({ open, onOpenChange, onHired }: { open: boole
             {fail.message} {t('v3hire.market.failDesc')}
           </FailBox>
         )}
-        <label className="flex h-10 min-w-0 items-center gap-2 rounded-(--r-pill) bg-(--fill) px-3.5 phone:h-12">
+        <label className="flex h-10 min-w-0 items-center gap-2 rounded-(--r-pill) bg-(--fill) px-3.5 phone:h-10">
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3hire.market.search')} aria-label={t('v3hire.market.search')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none phone:text-base" />
         </label>
@@ -94,7 +94,7 @@ export function StaffMarketDialog({ open, onOpenChange, onHired }: { open: boole
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {isBoth && <ProviderPicker status={providers.status} value={engineOf(item) ?? 'claude'} onChange={(p) => setPicked((m) => ({ ...m, [item.id]: p }))} role={item.role} />}
-                    <Button type="button" size="sm" variant={isFailed ? 'default' : 'secondary'} className="phone:h-12 phone:px-4" onClick={() => void handleHire(item)} disabled={busyId !== null}>
+                    <Button type="button" size="sm" variant={isFailed ? 'default' : 'secondary'} className="phone:h-10 phone:px-4" onClick={() => void handleHire(item)} disabled={busyId !== null}>
                       {isFailed && <RotateCwIcon />}
                       {isFailed ? t('v3hire.retry') : t('pack.market.hire')}
                     </Button>

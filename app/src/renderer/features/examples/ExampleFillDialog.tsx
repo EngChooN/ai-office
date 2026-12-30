@@ -223,7 +223,7 @@ export function ExampleFillDialog() {
                   className={cn('min-w-0 flex-1', common.className)}
                 />
                 {f.kind === 'file' && (
-                  <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-(--fill) px-4 text-sm font-semibold text-primary hover:bg-(--fill-hover) phone:h-12 phone:px-3 phone:text-base">
+                  <AttachButton onPick={files.add} className="focus-ring inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-(--fill) px-4 text-sm font-semibold text-primary hover:bg-(--fill-hover) phone:h-10 phone:px-3 phone:text-base">
                     <PaperclipIcon className="size-4" />
                     <span className="phone:sr-only">{t('taskEx.attach')}</span>
                   </AttachButton>
@@ -246,10 +246,10 @@ export function ExampleFillDialog() {
             {f.kind === 'file' && files.files.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {files.files.map((file, i) => (
-                  <span key={`${file.name}-${i}`} className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) pl-3 text-[13px] phone:min-h-12 phone:text-base">
+                  <span key={`${file.name}-${i}`} className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-(--fill) pl-3 text-[13px] phone:min-h-10 phone:text-base">
                     <FileIcon className="size-4 shrink-0" />
                     <span className="min-w-0 [overflow-wrap:anywhere]">{file.name}</span>
-                    <button type="button" onClick={() => files.remove(i)} aria-label={t('taskEx.removeFile', { name: file.name })} className="text-muted-foreground focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-(--fill-hover) phone:size-12">
+                    <button type="button" onClick={() => files.remove(i)} aria-label={t('taskEx.removeFile', { name: file.name })} className="text-muted-foreground focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-(--fill-hover) phone:size-10">
                       <XIcon className="size-4" />
                     </button>
                   </span>
@@ -318,7 +318,7 @@ export function ExampleFillDialog() {
           type="button"
           aria-expanded={isPreviewOpen}
           onClick={() => setIsPreviewOpen(!isPreviewOpen)}
-          className={cn('focus-ring flex min-h-10 items-center gap-2 rounded-(--r-in) text-left text-sm font-semibold phone:min-h-12 phone:text-base', !isPreviewOpen && 'self-start text-primary')}
+          className={cn('focus-ring flex min-h-10 items-center gap-2 rounded-(--r-in) text-left text-sm font-semibold phone:min-h-10 phone:text-base', !isPreviewOpen && 'self-start text-primary')}
         >
           <FileTextIcon className="size-[18px] shrink-0" />
           {isPreviewOpen ? t('taskEx.previewTitle') : t('taskEx.preview')}

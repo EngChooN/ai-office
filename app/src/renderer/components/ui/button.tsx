@@ -8,9 +8,9 @@ import { layerAttr, useLayer, type Layer } from '@/components/ui/layer'
  *  default = 주 버튼(꽉 찬 파랑), secondary = 보조(회색 채움 + 파란 글자), outline = 보조와 같음(회색 채움 + 파란 글자),
  *  ghost = 투명 + 파란 글자, destructive = 빨강.
  *  누르면 95%로 살짝 눌린다(29절 14번, index.css .mo-press — 움직임 줄이기면 그대로).
- *  끈 버튼은 흐리게 하지 않고 회색 채움 + 진회색 글자. 폰은 누르는 칸 48×48, 글자 16 */
+ *  끈 버튼은 흐리게 하지 않고 회색 채움 + 진회색 글자. 폰은 겉모양 40·글자 15, 누르는 영역은 PhoneHit로 48 */
 const buttonVariants = cva(
-  "mo-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-(--text-3) disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-12 phone:min-w-12 phone:text-base",
+  "mo-press relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 text-sm font-semibold transition-[color,background-color,box-shadow] duration-(--transition-fast) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-(--fill) disabled:text-(--text-3) disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 phone:min-h-10 phone:min-w-10 phone:text-[15px]",
   {
     variants: {
       variant: {
@@ -48,11 +48,21 @@ function Button({
   size,
   asChild = false,
   layer,
+  children,
   ...props
 }: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean; /** 놓인 층을 덮어쓴다(예외용) — 기본은 감싼 틀의 층(ui/layer) */ layer?: Layer }) {
   const Comp = asChild ? Slot : 'button'
   // data-variant·data-layer: 층별 재질용(index.css 머리 유리 규칙·⑦ plate). 내용층이면 data-layer 없음
-  return <Comp data-slot="button" data-variant={variant ?? 'default'} data-layer={layerAttr(useLayer(layer))} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  return (
+    <Comp data-slot="button" data-variant={variant ?? 'default'} data-layer={layerAttr(useLayer(layer))} className={cn(buttonVariants({ variant, size, className }))} {...props}>
+      {asChild ? children : (
+        <>
+          {children}
+          <PhoneHit />
+        </>
+      )}
+    </Comp>
+  )
 }
 
 /** 폰 40 둥근 버튼(입력칸 ＋·보내기 등)의 누르는 영역만 48로 넓힌다 — 겉모양은 그대로, PC에선 없다.

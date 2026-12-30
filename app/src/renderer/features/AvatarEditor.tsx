@@ -90,7 +90,7 @@ function ColorRow({ label, colors, names, value, onPick }: { label: string; colo
               aria-label={`${label} ${name}`}
               title={name}
               onClick={() => onPick(i)}
-              className={cn('focus-ring inline-flex flex-col items-center gap-0.5 rounded-(--r-in) phone:min-h-12 phone:min-w-12 phone:py-1', isOn && 'phone:bg-(--fill)')}
+              className={cn('focus-ring inline-flex flex-col items-center gap-0.5 rounded-(--r-in) phone:min-h-10 phone:min-w-10 phone:py-1', isOn && 'phone:bg-(--fill)')}
             >
               <i
                 aria-hidden

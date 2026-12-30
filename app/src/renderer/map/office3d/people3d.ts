@@ -4,6 +4,7 @@ import * as T from 'three'
 import { type Furnished, type Seat, type Stop3d } from './furniture'
 import type { PersonLook } from './look3d'
 import type { Gait, Models, Pose } from './models'
+import { TALKS } from '@shared/office3dTalk'
 import type { Nav, Point } from './nav3d'
 import type { Act3d, Mark3d } from './state3d'
 
@@ -21,6 +22,19 @@ export interface Person3d {
   seat: number
 }
 
+/** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
+export interface Say3d {
+  id: string
+  say: `${'rest' | 'work'}.${number}.${'a' | 'b'}` | 'zzz' | 'dots'
+}
+interface Chat {
+  a: string
+  b: string
+  kind: keyof typeof TALKS
+  n: number
+  t: number
+}
+
 interface Trip {
   path: Point[]
   i: number
@@ -28,7 +42,7 @@ interface Trip {
   stay: number
   t: number
   ry?: number
-  act?: Stop3d['act']
+  act?: Stop3d['act'] | 'chat'
   end?: () => void
 }
 interface Actor {
@@ -49,12 +63,25 @@ interface Actor {
   hands: { t: number; pose: Pose; hy: number }
   blinkAt: number
   shutUntil: number
+  isDozing: boolean
+  /** 뽑아 온 음료를 다 마실 때 */
+  drinkUntil: number
 }
 
 export const WALK_SPEED = 1.5
 /** 탁구공이 한 번 건너가는 초 */
 const PONG_SECONDS = 0.62
 const SCALE = 1.1
+/** 한마디가 떠 있는 초와 한 번에 이야기하는 쌍 */
+const LINE_SECONDS = 2.8
+const MAX_CHATS = 2
+/** 이만큼 가까우면 앉은 채로 이야기한다 */
+const NEAR = 3.4
+const DRINK_SECONDS = 24
+/** 빈백에서 조는 주기: 앞의 DOZE초는 존다 */
+const DOZE_CYCLE = 46
+const DOZE = 30
+const SLEEP: Pose = { tx: -0.2, hL: -1.25, kL: 0.95, hR: -1.32, kR: 1.15, aLx: -0.3, aLz: 0.12, eLx: -0.9, eLz: 0.5, aRx: -0.3, aRz: -0.12, eRx: -0.9, eRz: -0.5 }
 /** 한 번에 자리를 뜨는 직원 수 */
 const MAX_OUTINGS = 3
 export const between = (a: number, b: number) => a + Math.random() * (b - a)
@@ -73,6 +100,7 @@ const STAND_MAX = 2
 const TYPE: Pose = { aLx: -0.72, aLz: 0.1, eLx: -0.72, eLz: 0.16, aRx: -0.72, aRz: -0.1, eRx: -0.72, eRz: -0.16, tx: 0.1, hx: 0.1 }
 const PAPER: Pose = { aLx: -0.42, aLz: 0.02, eLx: -1.15, eLz: 0.42, aRx: -0.42, aRz: -0.02, eRx: -1.15, eRz: -0.42 }
 const MUG: Pose = { aRx: -0.4, aRz: 0.05, eRx: -1.45, eRz: -0.1 }
+const LEAN_BACK: Pose = { tx: -0.12, hL: -1.3, kL: 1.05, hR: -1.36, kR: 1.3 }
 const GESTURES: Pose[] = [
   {},
   { aRx: -0.5, aRz: 0.3, eRx: -1.25, eRz: 0.35 },
@@ -106,6 +134,9 @@ export class People {
   private talkLeft = 0
   private serveLeft = 4
   private cheerLeft = 0
+  private chats: Chat[] = []
+  private nextChat = 2.5
+  private saidKey = ''
 
   constructor(
     private readonly K: Models,
@@ -114,6 +145,7 @@ export class People {
     /** 드나드는 곳: 1층은 정문 밖, 위층은 계단·엘리베이터 앞 */
     private readonly gate: Point,
     private readonly motion: { readonly isCalm: boolean },
+    private readonly onSay: (list: Say3d[]) => void = () => {},
   ) {}
 
   /** 지금 층의 직원 목록. isFirst면 걷지 않고 바로 자리에 둔다 */
@@ -170,26 +202,108 @@ export class People {
   step(t: number, dt: number) {
     if ((this.nextOuting -= dt) < 0) {
       this.nextOuting = between(2, 5)
-      this.sendOut()
+      if (Math.random() < 0.4) this.fetchDrink()
+      else this.sendOut()
     }
+    this.talk(dt)
     this.serve(dt)
     this.cheerLeft = Math.max(0, this.cheerLeft - dt)
     this.rally(t)
     this.pickTalker(dt)
     for (const a of [...this.actors.values()]) {
+      a.isDozing = this.isAsleep(a, t)
       this.blink(a, t)
       if (a.trip) this.stepTrip(a, dt)
       else this.pose(a, t, dt)
     }
+    this.tellSays()
   }
 
   dispose() {
+    if (this.saidKey) this.onSay([])
     for (const a of [...this.actors.values()]) this.remove(a)
   }
 
   /** 다 같이 만세를 부른다 (축하 파티) */
   cheer(seconds: number) {
     this.cheerLeft = this.motion.isCalm ? 0 : seconds
+  }
+
+  // ── 이야기 ──
+
+  private isAsleep = (a: Actor, t: number) => !this.motion.isCalm && this.cheerLeft <= 0 && a.p.act === 'rest' && a.spot.kind === 'bean' && a.isSeated && !a.trip && !a.g.userData.held && !this.chatOf(a) && (t + hashOf(a.p.id, 7) * DOZE_CYCLE) % DOZE_CYCLE < DOZE
+  private chatOf = (a: Actor) => this.chats.find((c) => c.a === a.p.id || c.b === a.p.id)
+  /** 가까이서 함께 쉬는 둘이 이따금 이야기를 나눈다 */
+  private talk(dt: number) {
+    for (const c of this.chats) c.t += dt
+    const isOn = (id: string, act: Act3d) => {
+      const a = this.actors.get(id)
+      return !!a && !a.isLeaving && a.p.act === act && (!a.trip || a.trip.act === 'chat')
+    }
+    this.chats = this.chats.filter((c) => c.t < LINE_SECONDS * TALKS[c.kind].lines && isOn(c.a, c.kind) && isOn(c.b, c.kind))
+    if (this.motion.isCalm || (this.nextChat -= dt) > 0) return
+    this.nextChat = between(4, 8)
+    if (this.chats.length >= MAX_CHATS) return
+    const free = [...this.actors.values()].filter((a) => a.p.act === 'rest' && !a.trip && !a.isLeaving && !a.isDozing && !this.chatOf(a) && !['queue', 'pong', 'run', 'arcade', 'desk'].includes(a.spot.kind))
+    const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.roomId === b.p.roomId && Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) < NEAR ? [[a, b] as const] : [])))
+    if (pairs.length) this.startChat(...oneOf(pairs), 'rest')
+  }
+  private startChat(a: Actor, b: Actor, kind: Chat['kind']) {
+    this.chats.push({ a: a.p.id, b: b.p.id, kind, n: Math.floor(Math.random() * TALKS[kind].count), t: 0 })
+  }
+  /** 번갈아 한마디씩: a → b → … */
+  private speakerOf = (c: Chat) => (Math.floor(c.t / LINE_SECONDS) % 2 ? 'b' : 'a')
+  /** 화면에는 바뀔 때만 알린다 */
+  private tellSays() {
+    const list: Say3d[] = this.chats.flatMap((c): Say3d[] => {
+      const who = this.speakerOf(c)
+      return [{ id: c[who], say: `${c.kind}.${c.n}.${who}` }]
+    })
+    for (const a of this.actors.values()) if (a.isDozing) list.push({ id: a.p.id, say: 'zzz' })
+    const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined
+    if (talker && !talker.trip && talker.p.act === 'meet' && !this.motion.isCalm) list.push({ id: talker.p.id, say: 'dots' })
+    const key = list.map((q) => `${q.id}=${q.say}`).join()
+    if (key === this.saidKey) return
+    this.saidKey = key
+    this.onSay(list)
+  }
+  /** 이야기하는 동안의 자세: 말하는 쪽은 손짓하고, 듣는 쪽은 바라보며 끄덕인다 */
+  private chatPose(a: Actor, c: Chat, dt: number): Pose {
+    const other = this.actors.get(c.a === a.p.id ? c.b : c.a)
+    const turn = other ? this.lookAt(a, other.g) : 0
+    const held = a.g.userData.held
+    const base: Pose = held === 'mug' || held === 'can' ? MUG : held === 'book' ? (this.K.motionAt('book', 0.75) ?? {}) : {}
+    if (c[this.speakerOf(c)] !== a.p.id) return { ...base, hy: turn, ty: turn * 0.2, hx: c.t % 1.9 < 0.32 ? 0.2 : 0 }
+    if ((a.hands.t -= dt) < 0) a.hands = { t: between(0.5, 1.1), pose: oneOf(GESTURES), hy: between(-0.1, 0.1) }
+    return { ...base, ...(held ? {} : a.hands.pose), hy: turn + a.hands.hy, ty: turn * 0.2, hx: -0.04 }
+  }
+  /** 쉬는 직원이 자판기나 커피 기계에서 마실 것을 뽑아 제자리로 돌아온다 */
+  private fetchDrink() {
+    if (this.motion.isCalm) return
+    const all = [...this.actors.values()]
+    if (all.filter((a) => a.trip).length >= MAX_OUTINGS) return
+    const stops = this.place.stops.filter((q) => q.act === 'vending' || q.act === 'coffee')
+    const free = all.filter((a) => a.p.act === 'rest' && !a.trip && !a.isLeaving && !this.chatOf(a) && a.isSeated && (a.spot.kind === 'sofa' || a.spot.kind === 'bean') && (!a.g.userData.held || a.g.userData.held === 'book'))
+    if (!stops.length || !free.length) return
+    const a = oneOf(free)
+    const near = [...stops].sort((p, q) => Math.hypot(p.at[0] - a.g.position.x, p.at[1] - a.g.position.z) - Math.hypot(q.at[0] - a.g.position.x, q.at[1] - a.g.position.z))
+    const stop = near.slice(0, 2).find((q) => !all.some((o) => o !== a && Math.hypot(o.g.position.x - q.at[0], o.g.position.z - q.at[1]) < 0.6))
+    if (!stop) return
+    this.standUp(a)
+    const drink = stop.act === 'vending' ? 'can' : 'mug'
+    if (!this.go(a, stop.at, { stay: 2.6, act: stop.act, ry: stop.ry, end: () => this.walkToSpot(a, drink) })) this.settle(a)
+  }
+  /** 일하다가 옆자리 동료에게 들러 이야기한다 */
+  private visit(a: Actor, all: readonly Actor[]): boolean {
+    const mates = all.filter((b) => b !== a && b.p.act === 'work' && b.isSeated && !b.trip && b.spot.kind === 'desk' && !this.chatOf(b) && b.p.homeId === a.p.homeId)
+    if (!mates.length) return false
+    const b = oneOf(mates)
+    this.standUp(a)
+    const at = b.spot.exit
+    const ry = Math.atan2(b.spot.x - at[0], b.spot.z - at[1])
+    const isOk = this.go(a, at, { stay: LINE_SECONDS * TALKS.work.lines, act: 'chat', ry, end: () => this.walkToSpot(a) })
+    if (!isOk) this.settle(a)
+    return true
   }
 
   // ── 방마다 하는 일 ──
@@ -267,7 +381,7 @@ export class People {
   private spawn(p: Person3d, spotKey: string, spot: Seat): Actor {
     const g = this.build(p)
     this.group.add(g)
-    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, desk: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0 }
+    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, desk: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, drinkUntil: 0 }
     this.actors.set(p.id, a)
     return a
   }
@@ -320,7 +434,7 @@ export class People {
   }
 
   /** 자리에 앉히거나 세운다 */
-  private settle(a: Actor) {
+  private settle(a: Actor, drink: 'mug' | 'can' | null = null) {
     const { spot, g } = a
     const isLive = !!g.userData.live
     a.isSeated = spot.sitY !== undefined
@@ -333,13 +447,15 @@ export class People {
     g.userData.live = 1
     const isResting = a.p.act === 'rest'
     const isReading = spot.kind === 'read' || (spot.kind !== 'stand' && this.place.seats.get(a.p.roomId)?.others.some((q) => q.kind === 'read'))
-    this.K.hand(g, spot.kind === 'boss' ? 'paper' : isResting && spot.kind === 'pong' ? 'bat' : isResting && isReading ? 'book' : isResting && spot.kind === 'sofa' && hashOf(a.p.id, 6) < 0.5 ? 'book' : isResting && (spot.kind === 'cafe' || spot.kind === 'stand') ? 'mug' : null)
+    a.drinkUntil = drink ? DRINK_SECONDS : 0
+    this.K.hand(g, drink ?? (spot.kind === 'boss' ? 'paper' : isResting && spot.kind === 'pong' ? 'bat' : isResting && isReading ? 'book' : isResting && spot.kind === 'sofa' && hashOf(a.p.id, 6) < 0.5 ? 'book' : isResting && (spot.kind === 'cafe' || spot.kind === 'stand') ? 'mug' : null))
   }
 
-  private walkToSpot(a: Actor) {
+  private walkToSpot(a: Actor, drink: 'mug' | 'can' | null = null) {
     a.g.userData.live = 1
+    if (drink) this.K.hand(a.g, drink)
     if (a.spot.kind === 'boss') this.K.hand(a.g, 'paper')
-    if (!this.go(a, a.spot.exit, { end: () => this.settle(a) })) this.settle(a)
+    if (!this.go(a, a.spot.exit, { end: () => this.settle(a, drink) })) this.settle(a, drink)
   }
 
   private go(a: Actor, to: Point, o: Partial<Trip>): boolean {
@@ -355,9 +471,10 @@ export class People {
     if (this.motion.isCalm || !this.place.stops.length) return
     const all = [...this.actors.values()]
     if (all.filter((a) => a.trip).length >= MAX_OUTINGS) return
-    const free = all.filter((a) => a.p.act === 'work' && a.isSeated && a.spot.kind === 'desk' && !a.trip)
+    const free = all.filter((a) => a.p.act === 'work' && a.isSeated && a.spot.kind === 'desk' && !a.trip && !this.chatOf(a))
     if (!free.length) return
     const a = oneOf(free)
+    if (Math.random() < 0.4 && this.visit(a, all)) return
     const stop = oneOf(this.place.stops)
     this.standUp(a)
     if (!this.go(a, stop.at, { stay: between(2.6, 4.2), act: stop.act, ry: stop.ry, end: () => this.walkToSpot(a) })) this.settle(a)
@@ -373,14 +490,22 @@ export class People {
       if (this.stepTo(a, dt, to, t.i === t.path.length - 1)) t.i++
       return
     }
+    if (t.act === 'chat' && t.t === 0) this.meetMate(a)
     t.t += dt
     if (t.ry !== undefined) turnTo(a.g, t.ry, Math.min(1, dt * 8))
-    this.K.drive(a.g, dt, this.poseAtStop(a, t), 13)
+    const chat = this.chatOf(a)
+    this.K.drive(a.g, dt, chat ? this.chatPose(a, chat, dt) : this.poseAtStop(a, t), 13)
     if ((t.stay -= dt) > 0) return
     a.trip = null
     t.end?.()
   }
 
+  /** 동료 자리에 닿으면 이야기를 시작한다. 그 사이 동료가 떠났으면 바로 돌아간다 */
+  private meetMate(a: Actor) {
+    const b = [...this.actors.values()].find((q) => q !== a && q.isSeated && q.p.act === 'work' && !this.chatOf(q) && Math.hypot(q.g.position.x - a.g.position.x, q.g.position.z - a.g.position.z) < 1.4)
+    if (b && a.p.act === 'work') this.startChat(a, b, 'work')
+    else if (a.trip) a.trip.stay = 0.2
+  }
   /** 한 걸음: 출발할 때 붙고 도착할 때 줄고 꺾을 때 늦춘다. 간 거리만큼만 다리를 움직여 발이 미끄러지지 않는다 */
   private stepTo(a: Actor, dt: number, to: Point, isLast: boolean): boolean {
     const { g, gait } = a
@@ -399,7 +524,7 @@ export class People {
     }
     a.walked = (a.walked + (v / (this.K.WALK_LEN * gait.a * g.scale.x)) * 8) % 8
     const held = g.userData.held
-    this.K.drive(g, dt, this.K.walkAt(a.walked, held === 'paper' ? PAPER : held === 'mug' ? MUG : undefined, gait), 26)
+    this.K.drive(g, dt, this.K.walkAt(a.walked, held === 'paper' ? PAPER : held === 'mug' || held === 'can' ? MUG : undefined, gait), 26)
     return v >= d
   }
 
@@ -408,6 +533,13 @@ export class People {
       if (t.t < 1.1) return { aRx: -0.95, eRx: -0.55, hx: 0.12 }
       this.K.hand(a.g, 'mug')
       return this.K.motionAt('coffee', t.t - 1.1) ?? MUG
+    }
+    if (t.act === 'vending') {
+      // 단추를 누르고 → 몸을 숙여 꺼내고 → 들고 본다
+      if (t.t < 0.8) return { aRx: -1.35, eRx: -0.35, hx: 0.05 }
+      if (t.t < 1.9) return { aRx: -0.75, eRx: -0.2, tx: 0.55, hx: 0.15, hL: -0.35, kL: 0.5, hR: -0.35, kR: 0.5 }
+      this.K.hand(a.g, 'can')
+      return { ...MUG, hx: 0.18 }
     }
     if (t.act === 'shelf') {
       if (t.t < 0.9) return { aRx: -1.7, aRz: 0.15, eRx: -0.5, hx: -0.12 }
@@ -431,7 +563,7 @@ export class People {
     }
     const eyes = a.g.userData.part?.eyes as T.Object3D | undefined
     // 꺼진 직원은 눈을 감고 있다
-    if (eyes) eyes.scale.y = t < a.shutUntil || a.p.act === 'off' ? 0.1 : 1
+    if (eyes) eyes.scale.y = t < a.shutUntil || a.p.act === 'off' || a.isDozing ? 0.1 : 1
   }
 
   private pickTalker(dt: number) {
@@ -508,15 +640,21 @@ export class People {
     }
     if (p.act === 'stop') return K.drive(g, dt, this.loop('scratch', t + a.phase * 2, 2.2) ?? { ...TYPE, tx: 0.12, hx: 0.26 }, 15)
     if (p.act === 'off') return K.drive(g, dt, { ...TYPE, tx: 0.34, hx: 0.42, hz: 0.1 }, 6)
+    const chat = this.chatOf(a)
+    if (chat && (p.act === 'rest' || p.act === 'work')) return K.drive(g, dt, { ...(a.isSeated && p.act === 'rest' ? LEAN_BACK : {}), ...this.chatPose(a, chat, dt) }, 9)
     if (p.act === 'rest') {
+      if (a.drinkUntil > 0 && (a.drinkUntil -= dt) <= 0) K.hand(g, null)
+      if (a.isDozing) {
+        // 고개가 천천히 떨어졌다가 깜짝 들린다
+        const c = (t + a.phase * 2) % 7
+        return K.drive(g, dt, { ...SLEEP, hx: c < 6.3 ? 0.12 + Math.min(1, c / 5) * 0.34 : 0.04, hz: 0.16, tx: -0.2 + Math.sin(t * 1.5 + a.phase) * 0.018 }, c < 6.3 ? 3 : 12)
+      }
       const own = this.restPose(a, t, dt)
       if (own) return K.drive(g, dt, ...own)
       const held = g.userData.held
-      if (held === 'mug') return K.drive(g, dt, K.motionAt('coffee', (t + a.phase * 3) % 6) ?? MUG, 8)
-      const back: Pose = a.isSeated ? { tx: -0.12, hL: -1.3, kL: 1.05, hR: -1.36, kR: 1.3 } : {}
+      const back: Pose = a.isSeated ? LEAN_BACK : {}
+      if (held === 'mug' || held === 'can') return K.drive(g, dt, { ...(a.spot.kind === 'cafe' ? {} : back), ...(K.motionAt('coffee', (t + a.phase * 3) % 6) ?? MUG) }, 8)
       if (held === 'book') return K.drive(g, dt, { ...K.motionAt('book', t + a.phase), ...back }, 8)
-      // 휴게실 소파에서는 이따금 손짓하며 이야기한다
-      if (a.spot.kind === 'sofa' && (t + a.phase * 4) % 11 < 3) return K.drive(g, dt, { ...back, ...GESTURES[1 + (Math.floor((t + a.phase * 4) / 0.9) % 3)], hy: 0.4 }, 9)
       const glance = [0, 0, -0.5, 0.45, 0.2][Math.floor((t + a.phase * 5) / 2.7) % 5]
       return K.drive(g, dt, { ...back, hy: glance }, 8)
     }

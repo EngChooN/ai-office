@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  *  isOn = 거르기를 건 상태(전체가 아님): 밝은 유리 + 파란 글자. 정렬처럼 늘 값이 있는 단추는 isOn 없이 둔다.
  *  PopMenu buttonClassName처럼 클래스만 필요한 곳은 filterPillClass, select를 덮는 단추는 FilterSelect */
 const filterPillBase =
-  'glass-field inline-flex size-auto min-h-10 w-auto max-w-64 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-[13px] font-semibold text-foreground [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4 phone:min-h-12 phone:text-base'
+  'glass-field inline-flex size-auto min-h-10 w-auto max-w-64 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-(--r-pill) border-0 px-4 text-[13px] font-semibold text-foreground [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4 phone:min-h-10 phone:text-[15px]'
 
 export const filterPillClass = (isOn = false) => cn(filterPillBase, isOn && 'lg-on text-primary')
 

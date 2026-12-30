@@ -12,11 +12,13 @@ import { useOffice } from '@/store'
 import { isInSeason, priceOf, SHOP_ITEMS, shopItem } from '@shared/economy'
 import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, GRADE_PRICE, gradeCost, isPlaceable3d, LAND_MAX, LAND_PRICES, ownedOf, ROOM_MAX, ROOM_MIN, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
 import { t, type TKey } from '@shared/i18n'
+import { workOf } from '@shared/office3dWorks'
 import { countStars, fameOf, lostGrades, roomKey, starsOf, WANTS, type No3d } from './build3d'
 import { catOf, modelRefOf, wantOf } from './catalog3d'
 import { buyLand, hasMoved, holdThing, leftOf, nameOf, refundHidden, restoreBase, stowThing, turnHold, undo, upgradeRoom, useDecor3d, wreckRoom, type DecorTab } from './decor3d'
 import type { Plan3d, Room3d } from './plan3d'
 import type { Office3dScene } from './scene3d'
+import { useWorksNow, WorkLeft } from './shown3d'
 
 type SceneRef = RefObject<Office3dScene | null>
 type Cat = Cat3d | 'mine'
@@ -120,6 +122,8 @@ function Rooms({ sceneRef }: { sceneRef: SceneRef }) {
   const land = doc?.land ?? 0
   const nextLand = land < LAND_MAX ? ((land + 1) as 1 | 2 | 3) : null
   const landPrice = LAND_PRICES[land] ?? 0
+  const now = useWorksNow()
+  const landWork = doc && workOf(doc, `land:${land}`, now)
   return (
     <>
       {BUILD_KINDS.map((kind) => {
@@ -143,7 +147,7 @@ function Rooms({ sceneRef }: { sceneRef: SceneRef }) {
           <p className="font-semibold">{nextLand ? t('d3.land.next', { name: t(`d3.land.${nextLand}`) }) : t('d3.land.3')}</p>
           <p className="text-muted-foreground mt-1">{t(nextLand ? `d3.land.info${nextLand}` : 'd3.land.all')}</p>
         </div>
-        {nextLand && (
+        {landWork ? <WorkLeft work={landWork} className="text-(--wait)" /> : nextLand && (
           <Button variant="secondary" size="sm" disabled={funds < landPrice} title={funds < landPrice ? t('d3.short', { amount: coinText(landPrice - funds) }) : undefined} onClick={buyLand}>
             {t('d3.land.buy', { amount: coinText(landPrice) })}
           </Button>
@@ -329,11 +333,13 @@ function ThingMenu({ id, sceneRef }: { id: string; sceneRef: SceneRef }) {
 
 function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; plan: Plan3d; name: string }) {
   const doc = useOffice((s) => s.office3d)
+  const now = useWorksNow()
   if (!doc) return null
   const stars = starsOf(floor, room, doc, wantOf)
   const built = doc.rooms.find((r) => r.id === room.id)
   const key = roomKey(floor, room)
   const grade = doc.grades[key]
+  const gradeWork = workOf(doc, `grade:${key}`, now)
   const isFull = countStars(stars) === WANTS.length
   const nextGrade = grade ? 3 : 2
   return (
@@ -351,7 +357,8 @@ function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; pl
       </ul>
       {(grade === 3 || !isFull) && <p className="text-muted-foreground">{t(grade === 3 ? 'd3.grade.max' : 'd3.grade.need')}</p>}
       <div className="flex flex-wrap gap-1 empty:hidden">
-        {isFull && grade !== 3 && (
+        {gradeWork && <WorkLeft work={gradeWork} className="text-(--wait)" />}
+        {isFull && grade !== 3 && !gradeWork && (
           <Button size="sm" onClick={() => upgradeRoom(key)}>
             {t('d3.grade.up', { n: nextGrade, amount: coinText(GRADE_PRICE[nextGrade]) })}
           </Button>

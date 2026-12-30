@@ -71,7 +71,7 @@ export function Collection({ onFind }: { onFind: (item: ShopItem) => void }) {
                         <button
                           type="button"
                           onClick={() => handleFind(item)}
-                          className="text-primary phone:min-h-12 phone:justify-self-start phone:text-base min-h-8 cursor-pointer bg-transparent text-xs font-semibold hover:underline"
+                          className="text-primary phone:min-h-10 phone:justify-self-start phone:text-base min-h-8 cursor-pointer bg-transparent text-xs font-semibold hover:underline"
                         >
                           {t('v3shop.dex.where')}
                         </button>

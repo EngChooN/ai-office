@@ -40,7 +40,7 @@ export interface Prop3d {
 }
 /** 일하는 직원이 잠깐 들르는 곳 */
 export interface Stop3d {
-  act: 'coffee' | 'cooler' | 'printer' | 'shelf' | 'whiteboard'
+  act: 'coffee' | 'cooler' | 'printer' | 'shelf' | 'whiteboard' | 'vending'
   at: Point
   ry: number
 }
@@ -319,7 +319,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     sofa(others, a + 0.75, b + 3.3, HP, '#5B93DC')
     prop('chat', fixed('lowTable', a + 2.1, b + 2.9, 0, 0.5), 0.9)
     bean(others, a + 3.4, b + 3.4, -2, '#ffd23f')
-    thing('vending', c - 0.55, b + 1, -HP, 0.6)
+    stop('vending', thing('vending', c - 0.7, b + 0.5, 0, 0.6), 0.85)
     if (c - a > 7) {
       const bar = fixed('coffee', a + 6.6, d - 0.55, Math.PI, 1.6)
       if (bar) stop('coffee', { x: a + 6.6, z: d - 0.55, ry: Math.PI }, 0.95)
@@ -487,7 +487,8 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   for (const r of f.rooms) {
     room = r
     counted.clear()
-    const got = RULES[r.kind](r)
+    // 새로 짓는 방은 공사가 끝나야 채워진다
+    const got = RULES[r.site === 'new' ? 'free' : r.kind](r)
     // 놓아 준 소파·빈백에도 앉는다. 회의실·대표실은 앉는 순서가 정해져 있어 뺀다
     const extra: Seat[] = []
     if (r.kind !== 'meet' && r.kind !== 'boss') for (const m of placed) if (insideFoot([r.r], m.spot.x, m.spot.z)) {
@@ -495,7 +496,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
         sitOn(extra, m.ref[0], at)
         playOn(extra, m.ref[0], at)
       }
-    dress(r)
+    if (r.site !== 'new') dress(r)
     seats.set(r.id, { desks: got.desks, others: [...extra, ...got.others] })
   }
   room = null

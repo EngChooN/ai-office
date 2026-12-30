@@ -68,8 +68,9 @@ export function ConnectMenuRow({ isWide }: { isWide: boolean }) {
       </button>
     )
   return (
-    <button type="button" data-connect-entry="menu" onClick={open} title={label} className="focus-ring hover:bg-fill flex w-full min-w-0 shrink-0 items-start gap-2 rounded-2xl px-2 py-1.5 text-left">
-      <MonitorSmartphoneIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+    <button type="button" data-connect-entry="menu" onClick={open} title={label} className="focus-ring hover:bg-fill flex w-full min-w-0 shrink-0 items-start gap-2 rounded-[10px] px-2 py-1.5 text-left">
+      {/* 아이콘·글자 자리는 위 메뉴 줄(Sidebar itemShape)과 같게 */}
+      <MonitorSmartphoneIcon aria-hidden className="size-[19px] shrink-0 text-primary" strokeWidth={1.7} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm leading-5">{t('cg.entry')}</span>
         <span className="flex items-start gap-1.5 text-xs leading-[17px] text-(--text-2)">

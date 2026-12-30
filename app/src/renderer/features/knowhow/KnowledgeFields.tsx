@@ -64,7 +64,7 @@ export function TagChips({ id, tags, max, draft, onDraft, onChange }: { id: stri
     <div className="flex min-w-0 flex-col gap-1.5">
       <div role="group" aria-labelledby={`${id}-label`} className="flex min-w-0 flex-wrap items-center gap-2">
         {tags.map((g) => (
-          <span key={g} className="phone:min-h-12 phone:text-base dark:text-foreground inline-flex min-h-10 max-w-full items-center gap-0.5 rounded-(--r-pill) bg-foreground pr-1 pl-4 text-[13px] font-semibold text-white dark:bg-(--sel)">
+          <span key={g} className="phone:min-h-10 phone:text-base dark:text-foreground inline-flex min-h-10 max-w-full items-center gap-0.5 rounded-(--r-pill) bg-foreground pr-1 pl-4 text-[13px] font-semibold text-white dark:bg-(--sel)">
             <span className="min-w-0 [overflow-wrap:anywhere]">#{g}</span>
             <button
               type="button"

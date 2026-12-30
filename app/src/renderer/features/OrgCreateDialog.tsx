@@ -192,7 +192,7 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
             {!name.trim() && (
               <span className="-mt-2 flex flex-wrap gap-1.5">
                 {NAME_EXAMPLES[kind].map((k) => (
-                  <button key={k} type="button" onClick={() => setName(t(k))} className="phone:min-h-12 phone:text-base min-h-9 rounded-full bg-(--fill) px-3 text-xs hover:bg-(--fill-hover)">
+                  <button key={k} type="button" onClick={() => setName(t(k))} className="phone:min-h-10 phone:text-base min-h-9 rounded-full bg-(--fill) px-3 text-xs hover:bg-(--fill-hover)">
                     {t(k)}
                   </button>
                 ))}
@@ -217,7 +217,7 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
               {isPickingColor ? (
                 <ColorChoice color={color} onChange={(c) => (setColor(c), setIsPickingColor(false))} />
               ) : (
-                <button type="button" onClick={() => setIsPickingColor(true)} className="phone:min-h-12 flex min-h-9 items-center gap-2">
+                <button type="button" onClick={() => setIsPickingColor(true)} className="phone:min-h-10 flex min-h-9 items-center gap-2">
                   <span className="size-5 rounded-full" style={{ background: color }} />
                   <span className="text-muted-foreground">{t('orgCard.create.colorAuto')}</span>
                 </button>
@@ -306,7 +306,7 @@ export function ColorChoice({ color, onChange }: { color: string; onChange: (c: 
           onClick={() => onChange(c)}
           aria-label={c}
           aria-pressed={color === c}
-          className={cn('phone:size-12 flex size-8 items-center justify-center rounded-full text-white', color === c && 'ring-foreground ring-2 ring-offset-2 ring-offset-(--surface)')}
+          className={cn('phone:size-10 flex size-8 items-center justify-center rounded-full text-white', color === c && 'ring-foreground ring-2 ring-offset-2 ring-offset-(--surface)')}
           style={{ background: c }}
         >
           {color === c && <CheckIcon className="size-4" />}
@@ -322,7 +322,7 @@ export function WorkplaceChoice({ cwd, onChange }: { cwd: string | null; onChang
     const dir = await window.office.pickFolder()
     if (dir) onChange(dir)
   }
-  const chip = (isOn: boolean) => cn('phone:min-h-12 phone:text-base inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-normal', isOn ? 'bg-(--sel) font-semibold' : 'bg-(--fill) hover:bg-(--fill-hover)')
+  const chip = (isOn: boolean) => cn('phone:min-h-10 phone:text-base inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-normal', isOn ? 'bg-(--sel) font-semibold' : 'bg-(--fill) hover:bg-(--fill-hover)')
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1.5">

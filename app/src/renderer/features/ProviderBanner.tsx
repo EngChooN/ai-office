@@ -48,7 +48,7 @@ export function ProviderBanner() {
           <Button size="sm" onClick={handleOpen}>
             {t('provider.banner.open')}
           </Button>
-          <Button size="icon" variant="ghost" className="phone:size-12" onClick={markSeen} aria-label={t('v3onb.banner.close')} title={t('v3onb.banner.close')}>
+          <Button size="icon" variant="ghost" className="phone:size-10" onClick={markSeen} aria-label={t('v3onb.banner.close')} title={t('v3onb.banner.close')}>
             <XIcon />
           </Button>
         </div>

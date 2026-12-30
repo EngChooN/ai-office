@@ -126,7 +126,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
   const [drawerEl, setDrawerEl] = useState<HTMLDivElement | null>(null)
   useTallSheet(drawerEl)
   // 시안 dlg-system · help: 줄은 얼굴(아이콘) · 제목 + 보조 줄 · 오른쪽 표시, PC 44 / 폰 48 높이, 폰 글자 16
-  const row = 'hover:bg-(--fill) focus-visible:outline-(--focus) phone:min-h-12 phone:text-base flex min-h-11 w-full min-w-0 items-center gap-3 rounded-(--r-in) px-2.5 py-2 text-left text-sm leading-5 outline-none focus-visible:outline-3 focus-visible:outline-solid'
+  const row = 'hover:bg-(--fill) focus-visible:outline-(--focus) phone:min-h-10 phone:text-base flex min-h-11 w-full min-w-0 items-center gap-3 rounded-(--r-in) px-2.5 py-2 text-left text-sm leading-5 outline-none focus-visible:outline-3 focus-visible:outline-solid'
   const sub = 'text-muted-foreground phone:text-base block text-xs leading-[18px]'
   const label = 'text-muted-foreground phone:text-base px-2.5 pb-1 text-xs leading-[18px] font-semibold'
   const icon = 'flex size-8 shrink-0 items-center justify-center rounded-full bg-(--surface-2)'
@@ -150,7 +150,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
         <div className="flex items-center justify-between gap-2 pl-2.5">
           <h2 className="m-0 text-lg leading-[26px] font-semibold">{t('helpMenu.open')}</h2>
           {/* 눌리는 영역이 보이는 채운 동그라미 — 유리 동그라미(glass-field)는 끌기 띠와 겹쳐 안 눌리는 것처럼 보였다. 모달 ✕와 같은 판 위 질감(.mat-plate, 86절 후속) */}
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="mat-plate text-primary size-9 phone:size-12 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
+          <Button size="icon" variant="ghost" onClick={onClose} aria-label={t('helpMenu.close')} className="mat-plate text-primary size-9 phone:size-10 rounded-full bg-(--fill) hover:bg-(--fill-hover)">
             <XIcon className="size-5" />
           </Button>
         </div>

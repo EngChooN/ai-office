@@ -31,6 +31,8 @@ export interface Room3d {
   seats: number
   /** 대표가 지은 방 */
   isBuilt?: boolean
+  /** 공사 중: 새 방(아직 비어 있다) 또는 단계를 올리는 방 */
+  site?: 'new' | 'grade'
 }
 
 export interface Floor3d {
@@ -51,6 +53,8 @@ export interface Plan3d {
   up: 'stairs' | 'lift' | null
   hasRoof: boolean
   floors: Floor3d[]
+  /** 땅 위의 공사장: 마당 물건과 이웃집이 비켜 준다 */
+  sites?: Rect[]
 }
 
 type FloorIn = Pick<FloorData<Pick<Staff, 'id' | 'teamId'>, Pick<Team, 'id' | 'kind' | 'floor'>, Pick<Meeting, 'participantIds'>>, 'floor' | 'teams' | 'staff'>

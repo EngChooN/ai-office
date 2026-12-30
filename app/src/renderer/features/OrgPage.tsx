@@ -1034,7 +1034,7 @@ function OrgAside({
   const select = useOffice((s) => s.select)
   const free = hired.filter((s) => !s.teamId || !teams.some((tm) => tm.id === s.teamId))
   const external = staff.filter((s) => externalTeams.some((tm) => tm.id === s.teamId))
-  const line = 'phone:min-h-12 flex min-h-11 w-full min-w-0 items-center gap-2.5 py-1.5 text-left'
+  const line = 'phone:min-h-10 flex min-h-11 w-full min-w-0 items-center gap-2.5 py-1.5 text-left'
   return (
     <>
       <Pane pad className="flex flex-col gap-1">

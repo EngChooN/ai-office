@@ -45,11 +45,11 @@ import { PetSprite } from "./PetSprite";
 import { PetBadge, type PetBadgeKind } from "./PetBadge";
 import { PetFx } from "./PetFx";
 
-// 캐릭터 창: 캐릭터 그림(PetSprite) + 머리 위 도트 말풍선(PetBadge) + 글자 말풍선 하나. 누르면 펼침 창, 끌면 옮기기 (이동 거리로 구분 — shared/deskPet.ts isDragMove)
+// 캐릭터 창: 캐릭터 그림(PetSprite) + 머리 위 말풍선(PetBadge) + 글자 말풍선 하나. 누르면 작은 창, 끌면 옮기기 (이동 거리로 구분 — shared/deskPet.ts isDragMove)
 // 투명한 곳은 클릭이 뒤 창으로 지나가고, 캐릭터·말풍선 위에서만 마우스를 받는다 (setInteractive)
 // 움직임(숨쉬기·가끔 동작·결재 알림)은 button 안쪽 그림 래퍼에만 준다 — 클릭 영역·말풍선·결재 배지는 제자리 (usePetMotion)
 // 표정은 상황에 따라 얼굴 그림을 바꾼다 (usePetFace — 고르는 규칙은 shared/deskPet.ts pickFace)
-// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 일 끝났어요' 말풍선 · 펼침 창을 열 때까지 초록 ✓ 배지 (useDone)
+// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 일 끝났어요' 말풍선 · 작은 창을 열 때까지 초록 ✓ 배지 (useDone)
 // 말풍선 세 상태(시안 desktop · pet): '결재 n건'(주황 글자) · '○○ 일 끝났어요' · '생각하는 중…' — 흰 판 + 아래 꼬리
 // 대표 의견(12-04 '비서가 너무 가만히 있음'): 숨쉬기를 조금 크게, 가끔 동작(두리번·폴짝)을 더 자주. 움직임 줄이기·투명도 줄이기 설정이면 끈다
 // 캐릭터 반응(secretary-window/mix.html, 새 그림 없음): 표정마다 몸짓(data-fx)·머리 옆 표시, 머리 쓰다듬기 → 하트, 끄는 동안 대롱대롱(data-dangle),
@@ -103,8 +103,6 @@ export function PetCharacter() {
     }
     wasBusy.current = secretary.isBusy;
   }, [secretary.isBusy, secretary.messages, flash]);
-  // 펼침 창에서 결재·질문을 처리한 결과 (main이 알려 준다)
-  useEffect(() => pet().onFace(flash), [flash]);
   // 오랜만에 켜면(또는 화면 잠금을 풀고 돌아오면) 인사 — 대답 말풍선 자리를 빌린다
   const markUsed = useGreeting(isHidden, (text) => {
     setReply({ text, isError: false });
@@ -112,7 +110,7 @@ export function PetCharacter() {
   });
 
   const done = useDone(isLoaded, flash);
-  // 캐릭터·말풍선을 눌러 펼침 창을 열고 닫으면 완료 배지는 본 것으로 친다
+  // 캐릭터·말풍선을 눌러 작은 창을 열고 닫으면 완료 배지는 본 것으로 친다
   const togglePanel = useCallback(() => {
     done.clearUnread();
     pet().togglePanel();
@@ -141,7 +139,10 @@ export function PetCharacter() {
     const fresh = isFirst
       ? approvals
       : approvals.filter((a) => !seenIds.current!.has(a.id));
+    // 기다리던 결재가 하나라도 처리되면 기뻐한다 (앱·휴대폰 어디서 처리하든)
+    const isSettled = [...(seenIds.current ?? [])].some((id) => !ids.has(id));
     seenIds.current = ids;
+    if (isSettled) flash("happy");
     if (!approvals.length) return setNewApproval(null);
     if (!fresh.length) return;
     setNewApproval({
@@ -190,7 +191,7 @@ export function PetCharacter() {
   const size = useOffice((s) => s.settings.deskPetSize);
   const layout = petLayout(size);
   const align = useAlign();
-  // 생각 중도 글자 말풍선 '생각하는 중…' (시안 세 상태). 결재 대기 '!'·완료 '✓' 도트 배지는 글자 말풍선이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
+  // 생각 중도 글자 말풍선 '생각하는 중…' (시안 세 상태). 결재 대기 '!'·완료 '✓' 말풍선는 글자 말풍선이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
   const isTextBubble = bubble !== null;
   const badge: PetBadgeKind | null = isTextBubble
     ? null
@@ -295,8 +296,8 @@ function bubbleText(b: NonNullable<PetBubble>) {
   }
 }
 
-/** 직원 업무 완료: 안 읽은 보고 수가 늘면(main이 보고마다 올린다 — shared/deskPet.ts newReports) 기쁨 표정과 말풍선, 펼침 창을 열 때까지 배지 수.
- * 펼침 창이 열려 있는 동안 끝난 일은 창의 완료 카드로 이미 보이니 배지에 쌓지 않고, 창이 열리면 배지를 비운다 */
+/** 직원 업무 완료: 안 읽은 보고 수가 늘면(main이 보고마다 올린다 — shared/deskPet.ts newReports) 기쁨 표정과 말풍선, 작은 창을 열 때까지 배지 수.
+ * 작은 창이 열려 있는 동안 끝난 일은 창의 완료 카드로 이미 보이니 배지에 쌓지 않고, 창이 열리면 배지를 비운다 */
 function useDone(isLoaded: boolean, flash: (face: PetFlashFace) => void) {
   const staff = useOffice((s) => s.staff);
   const counts = useRef<Map<string, number> | null>(null);
@@ -431,7 +432,7 @@ function useIdleAnim(isOn: boolean) {
   return frame;
 }
 
-/** 누른 채 기준 거리 넘게 움직이면 끌기(창 옮기기), 아니면 클릭(펼침 창 열고 닫기) */
+/** 누른 채 기준 거리 넘게 움직이면 끌기(창 옮기기), 아니면 클릭(작은 창 열고 닫기) */
 function useDragOrClick(onPress: () => void, onClick: () => void) {
   const start = useRef<{ x: number; y: number; isDrag: boolean } | null>(null);
   // 끄는 동안 움직임을 멈추려고 화면에도 알린다 (start는 매 움직임마다 읽는 ref)
