@@ -38,7 +38,7 @@ const HANDOFF_TOKENS = 2_000
 /** 한 번 지시에 모델을 부르는 평균 횟수 — 아낀 양은 "문맥 × 이 횟수"로 보수적으로 추정한다 */
 const SAVED_CALLS_PER_TURN = 5
 /** 시스템 프롬프트에 덧붙이는 글 전체·직원 지침 길이 상한 (글자) */
-const PROMPT_MAX = 8000
+const PROMPT_MAX = 16_000
 const PERSONA_MAX = 4000
 /** 같은 화면 보기 요청인지 가리는 글: 도구 이름 + 넣은 값 (칸 순서는 상관없이) */
 const lookKey = (tool: string, input: unknown) => `${tool} ${JSON.stringify(Object.entries((input ?? {}) as object).sort(([a], [b]) => (a < b ? -1 : 1)))}`
@@ -663,7 +663,8 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX)),
+      // 직원 지침은 정체성 바로 뒤 — 맨 끝에 두면 참고 문서가 길 때 한도(PROMPT_MAX)에 먼저 잘려 특기가 사라진다
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,

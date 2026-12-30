@@ -1630,6 +1630,7 @@ export class Office extends EventEmitter<{
     const isNewCard =
       origin.kind === 'task' &&
       this.lastDoneTask.get(staffId) !== origin.taskId &&
+      !this.isSamePlanWork(staffId, origin.taskId) &&
       !(this.origins.get(staffId) ?? []).some((o) => o.kind === 'task' && o.taskId === origin.taskId)
     const s = this.hired.get(staffId)
     // 연습 직원은 AI를 부르지 않는다 (튜토리얼 진행은 대본이 맡는다)
@@ -1681,6 +1682,14 @@ export class Office extends EventEmitter<{
     // 일하는 동안 미뤄 둔 작업 폴더 변경은 손이 빈 뒤 첫 지시 전에 적용한다 (끝나자마자 이어 받은 다음 업무가 옛 폴더에서 돌지 않게)
     this.syncWorkDir(s)
     this.manager.instruct(staffId, text, attachments, isNewCard, sendId)
+  }
+
+  /** 이 직원이 이미 알고 있는 기획의 일인가: 자기가 세운 기획의 단계 검토·취합이거나, 방금 끝낸 단계와 같은 기획의 다음 단계 — 새 대화로 넘기지 않는다 */
+  private isSamePlanWork(staffId: string, taskId: string): boolean {
+    const task = this.tasks.get(taskId)
+    if (task?.plan && task.assigneeId === staffId && (task.plan.isAggregating || task.plan.handoffFor)) return true
+    const last = this.tasks.get(this.lastDoneTask.get(staffId) ?? '')
+    return Boolean(task?.parentId && last && (last.parentId === task.parentId || last.id === task.parentId))
   }
 
   // ── 자율 진행 (묻지 않고 끝까지) ───────────────────────
@@ -7970,7 +7979,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       const isFirst = !recorded
       const linked = isCommand || recorded ? undefined : this.linkChatRequest(mine.id, id, body || text, room ?? GLOBAL_ROOM, quotedTaskId, pick)
       if (linked) recorded = true
-      // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request). 붙지 않은 리더 지시는 '새 일은 계획부터' (대표 결정 12-09)
+      // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request). 붙지 않은 리더 지시는 '작은 일은 바로, 큰 일만 계획부터' (12-30)
       const linkNote = linked?.isOwner ? `\n\n${t('staff.msg.requestLinkedSelf', { title: linked.title, requestId: linked.requestId })}` : ''
       // 보인 대로 기록한다: '기록 안 함'은 계획 안내도 없고, 값을 보고 보낸 말에는 붙이기 안내를 빼고, 이미 다른 직원 몫으로 기록했으면 안내하지 않는다
       const noHint = !isFirst || pick !== undefined
@@ -8618,7 +8627,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return `${t('staff.tool.request.classified', { title: task.title, kind })}${kind === 'change' ? `\n${t('staff.tool.request.changeHint', { title: task.title })}` : addHint}`
   }
 
-  /** 새 일은 크기와 상관없이 계획부터 (76절): 리더 카드로 받아 이번 답에서 propose_plan(task)이 이 카드를 고르게 한다 — 승인 전엔 시작하지 않는다 */
+  /** 새 일: 리더 카드로 받는다. 작은 일은 이번 답에서 바로 하고, 큰 일은 propose_plan(task)이 이 카드를 고른다 (12-30: 크기와 상관없이 계획부터 → 큰 일만) */
   private planCardFor(staffId: string, card: Task): string {
     // 팀원 없는 직원은 계획 없이 그 카드를 이어받는다 (이미 있던 카드는 끝날 때 갈 칸을 바꾸지 않는다)
     if (!this.hasDelegates(staffId)) return this.takeSplitCard(staffId, card, card.fromChat?.chatId, false)
@@ -8694,6 +8703,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     // 이미 다른 업무에 붙어 있던 말이면 거기서 뗀다 (같은 업무면 그대로)
     if (chat.linkedTask?.taskId === task.id) return t('staff.tool.attach.done', { title: task.title, reopened: '' })
     if (chat.linkedTask) this.dropRequest(chat.linkedTask.taskId, chat.linkedTask.requestId)
+    this.foldAutoCard(staffId, chatId, task.id)
     const body = chat.text.replace(/(^|\s)@\S+/g, ' ').trim() || chat.text
     const req = makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: staffId })
     const reopen = task.status === 'review' || task.status === 'done'
@@ -8708,6 +8718,18 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       this.setDelivery(chatId, staffId, { taskId: task.id })
     }
     return t('staff.tool.attach.done', { title: task.title, reopened: reopen ? t('staff.tool.attach.reopened') : '' })
+  }
+
+  /** 이번 말로 방금 저절로 생긴 빈 카드는 그 말을 앞 업무에 붙이면 거둔다 — 두 카드가 되어 하나가 진행 중에 남지 않게. 이번 턴은 붙인 업무의 일로 잇는다 */
+  private foldAutoCard(staffId: string, chatId: number, intoId: string) {
+    const card = this.cardOfChat(chatId)
+    if (!card || card.id === intoId || card.assigneeId !== staffId || card.status !== 'doing' || card.plan || card.result) return
+    if ([...this.tasks.values()].some((x) => x.parentId === card.id)) return
+    for (const o of this.origins.get(staffId) ?? []) if (o.cardId === card.id) o.cardId = intoId
+    this.setDelivery(chatId, staffId, { taskId: intoId })
+    db.deleteTaskRow(card.id)
+    this.tasks.delete(card.id)
+    this.taskStartedAt.delete(card.id)
   }
 
   /** 그 대화 말로 이미 생긴 최상위 업무 카드 (끝난 것 포함, 가장 나중 것) */
@@ -9172,7 +9194,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const saved = db.insertLog(staffId, type, marked, attachments, i18n !== undefined && marked !== text ? remoteMarkedI18n(i18n) : i18n, replyTo)
     const entry = extra ? (db.updateLog(staffId, saved.id, extra) ?? saved) : saved
     this.emit('log', entry)
-    if (type === 'tool') this.cardForChatWork(staffId)
+    // 도구를 찾거나 말을 가르는 사무실 도구는 아직 일이 아니다 — 카드를 먼저 만들면 말을 앞 업무에 붙인 뒤 빈 카드가 진행 중으로 남는다
+    if (type === 'tool' && !/^(?:ToolSearch|mcp__office__(?:team|classify_request|attach_to_task))\b/.test(marked)) this.cardForChatWork(staffId)
     this.scheduleEmit()
     return entry
   }
