@@ -933,6 +933,8 @@ body:where(:root[data-solid] *) { background: var(--page); }
 
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
+/* 3D 사무실은 아래 탭 밑까지 화면 끝으로 깔리고 ⋯ 메뉴가 그 위에 뜬다 — 단추·카메라는 사무실 화면이 --phone-foot만큼 스스로 비킨다 (12-30) */
+.phone-main:has([data-office3d]) { padding-bottom: 0; }
 /* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */
 @media (max-width: 767px) {
   .phone-shell:has([data-phone-room]) .phone-tabbar { display: none; }
@@ -1624,7 +1626,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 /* 흐린 글자 보완: 탭 이름 굵게, '새 업무' 글자·입력칸 안내 글도 글자색(검정/흰색). ＋ 아이콘은 파랑 그대로 */
 :root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg span:not([data-nav-badge]) { font-weight: 600; }
 :root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] > span:not([data-nav-badge]) { font-weight: 700; }
-:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span { color: var(--lgx-ink); }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span:not([data-nav-badge]) { color: var(--lgx-ink); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field::placeholder,
 :root[data-refract='on']:not([data-skin='game']) .lgx-field ::placeholder { color: var(--lgx-ink); opacity: 1; }
 

@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { NAV_GROUPS, NAV_ITEMS, useNavBadges, useOpenGroup, type NavGroup } from '@/features/nav'
 import { NavGlyph, type NavGlyphName } from './NavGlyph'
+import { OfficeMenu } from './OfficeMenu'
+import { useIsOffice3d } from '@/map/office3d/office3dMode'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } from '@/features/navGroups'
 import { NavTabs } from '@/features/NavTabs'
 import { NavMoreList } from '@/features/NavMoreList'
@@ -279,8 +281,10 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const thumbRef = useSlideThumb(navRef)
   // 사무실 꾸미기 판(아래에서 올라오는 판)이 열려 있으면 그 판이 아래를 쓴다 — 탭을 숨긴다 (12-10 16번: 판이 탭에 가렸다)
   const isDecorOpen = useOffice((s) => s.isDecorating && s.isInside) && view === 'map'
+  const isOffice3d = useIsOffice3d()
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen || isDecorOpen) return null
+  if (view === 'map' && isOffice3d) return <OfficeMenu ref={ref} />
   return (
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)

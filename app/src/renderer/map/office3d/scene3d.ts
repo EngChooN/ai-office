@@ -57,6 +57,8 @@ interface Options {
   readonly isCalm: boolean
   /** 손가락으로 쓰는 기기: 물건은 자리를 짚은 뒤 단추로 놓고, 화질은 한 단계 낮게 시작한다 */
   isTouch: boolean
+  /** 화면 아래에 떠서 그림을 가리는 것(폰 아래 탭)의 높이를 알려 주는 칸 — 그만큼 위로 가운데를 맞춘다 */
+  foot: HTMLElement | null
   onPick: (pick: Pick3d, x: number, y: number) => void
   onTool: (e: ToolEvent3d) => void
   /** 매번 그린 뒤 — 이름표 자리를 맞춘다 */
@@ -176,6 +178,8 @@ export class Office3dScene {
   private readonly center = new T.Vector3()
   private goal: T.Vector3 | null = null
   private size = { w: 0, h: 0 }
+  /** 화면 아래 가려진 높이(px) */
+  private foot = 0
   private raf = 0
   private lostAt: number | null = null
   private last = 0
@@ -227,6 +231,7 @@ export class Office3dScene {
     this.canvas.addEventListener('wheel', this.handleWheel, { passive: false })
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(host)
+    if (options.foot) this.observer.observe(options.foot)
     this.resize()
     this.raf = requestAnimationFrame(this.frame)
   }
@@ -333,7 +338,7 @@ export class Office3dScene {
     const z1 = Math.max(...foot.map((r) => r[3]))
     const wide = (x1 - x0 + z1 - z0) * Math.SQRT1_2 + 3
     const tall = wide * Math.sin(TILT) + (floor === null ? plan.floors.length * FLOOR_H : FLOOR_H) + 2
-    const zoom = Math.min(MAX_ZOOM, Math.min(this.baseWidth() / wide, (this.baseWidth() * this.size.h) / Math.max(1, this.size.w) / tall))
+    const zoom = Math.min(MAX_ZOOM, Math.min(this.baseWidth() / wide, (this.baseWidth() * (this.size.h - this.foot)) / Math.max(1, this.size.w) / tall))
     return { at: new T.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), zoom }
   }
   /** 회사 전체가 보이게 */
@@ -506,6 +511,7 @@ export class Office3dScene {
   private resize() {
     const w = this.host.clientWidth
     const h = this.host.clientHeight
+    this.foot = this.options.foot?.offsetHeight ?? 0
     if (!w || !h || (w === this.size.w && h === this.size.h)) return
     const isFirst = !this.size.w
     this.size = { w, h }
@@ -612,8 +618,9 @@ export class Office3dScene {
     }
     const w = this.baseWidth() / this.zoom
     const h = (w * this.size.h) / this.size.w
+    const down = (h * this.foot) / this.size.h / 2
     const y = this.world?.floor === null ? (this.world.plan.floors.length * FLOOR_H) / 2 : 0.6
-    Object.assign(this.camera, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 })
+    Object.assign(this.camera, { left: -w / 2, right: w / 2, top: h / 2 - down, bottom: -h / 2 - down })
     this.camera.position.set(this.center.x + Math.sin(this.yaw) * Math.cos(TILT) * DISTANCE, y + Math.sin(TILT) * DISTANCE, this.center.z + Math.cos(this.yaw) * Math.cos(TILT) * DISTANCE)
     this.camera.lookAt(this.center.x, y, this.center.z)
     this.camera.updateProjectionMatrix()
@@ -913,7 +920,9 @@ export class Office3dScene {
     return new Promise((done) => this.photos.push({ roomId, done }))
   }
   private takePhotos() {
-    const was = { center: this.center.clone(), zoom: this.zoom, goal: this.goal, zoomTo: this.zoomTo, yaw: this.yaw, yawTo: this.yawTo }
+    const was = { center: this.center.clone(), zoom: this.zoom, goal: this.goal, zoomTo: this.zoomTo, yaw: this.yaw, yawTo: this.yawTo, foot: this.foot }
+    // 사진에는 아래 탭이 없다
+    this.foot = 0
     this.goal = null
     this.zoomTo = null
     this.yawTo = this.yaw
@@ -936,7 +945,7 @@ export class Office3dScene {
       done(canvas.toDataURL('image/jpeg', PHOTO_QUALITY))
     }
     this.center.copy(was.center)
-    Object.assign(this, { zoom: was.zoom, goal: was.goal, zoomTo: was.zoomTo, yaw: was.yaw, yawTo: was.yawTo })
+    Object.assign(this, { zoom: was.zoom, goal: was.goal, zoomTo: was.zoomTo, yaw: was.yaw, yawTo: was.yawTo, foot: was.foot })
     this.moveCamera(0)
   }
   /** 로비에 세우는 이달의 직원 액자 */

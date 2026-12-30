@@ -197,7 +197,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
   // 손가락으로 쓰는 기기에서는 놓을 자리가 보이게 든 동안 서랍을 한 줄로 접는다
   const isFolded = IS_TOUCH && hold !== null
   return (
-    <section data-hud aria-label={t('d3.decor.title')} className={cn('glass-panel panel-glass absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-[1080px] flex-col gap-2 rounded-(--r-card) p-3 phone:inset-x-2 phone:bottom-2 phone:gap-1.5 phone:p-2', !isFolded && 'short:top-2 short:left-auto short:w-[56%] short:overflow-y-auto short:*:shrink-0')}>
+    <section data-hud aria-label={t('d3.decor.title')} className={cn('glass-panel panel-glass absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-[1080px] flex-col gap-2 rounded-(--r-card) p-3 phone:inset-x-2 phone:bottom-[max(8px,env(safe-area-inset-bottom,0px))] phone:gap-1.5 phone:p-2', !isFolded && 'short:top-2 short:left-auto short:w-[56%] short:overflow-y-auto short:*:shrink-0')}>
       <div className="flex flex-wrap items-center gap-2">
         {!isFolded && (
           <Segmented

@@ -137,6 +137,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const [isListOpen, setIsListOpen] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const tagsRef = useRef<HTMLDivElement>(null)
+  const footRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<Office3dScene | null>(null)
   const zoomRef = useRef<ZoomHandle | null>(null)
   const isSettingsOpen = useOfficeSettingsOpen((s) => s.open !== null)
@@ -224,6 +225,7 @@ function Stage({ onFail }: { onFail: () => void }) {
           return isReducedMotion()
         },
         isTouch: IS_TOUCH,
+        foot: footRef.current,
         onPick: (pick, x, y) => pickRef.current(pick, x, y),
         onTool: (e) => toolRef.current(e),
         onVisitors: setVisitors,
@@ -307,8 +309,10 @@ function Stage({ onFail }: { onFail: () => void }) {
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   return (
-    <div className="@container/page relative h-full p-3 pt-0 phone:p-2 phone:pt-0" data-tour="hud">
-      <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden rounded-(--r-card) bg-(--surface-2)">
+    <div className="@container/page relative h-full p-3 pt-0 phone:p-0" data-tour="hud" data-office3d>
+      <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden rounded-(--r-card) bg-(--surface-2) phone:rounded-b-none">
+        {/* 떠 있는 아래 탭이 가리는 만큼: 카메라와 이름표가 이 자리를 피한다 */}
+        <div ref={footRef} data-hud aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0 phone:h-(--phone-foot)" />
         <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
@@ -388,21 +392,18 @@ function Stage({ onFail }: { onFail: () => void }) {
             setIsBizOpen(false)
           }} onTurn={(dir) => sceneRef.current?.turn(dir)} />
         {isListOpen && !isDecorating && (
-          <div data-hud className="absolute top-16 right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-2 phone:z-20 phone:max-h-[70%] phone:w-auto">
+          <div data-hud className="absolute top-16 right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
             <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
           </div>
         )}
         {isBizOpen && !isDecorating && (
-          <div className="absolute top-16 right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-2 phone:z-20 phone:max-h-[70%] short:max-h-[92%]">
+          <div className="absolute top-16 right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
         {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : <Dock badges={badges} />}
-        {!isDecorating && (
-          <div className="short:hidden">
-            <ZoomButtons zoom={zoomRef} />
-          </div>
-        )}
+        {/* 폰: 오른쪽 아래는 ⋯ 메뉴 자리라 왼쪽에, ⋯ 과 가운데를 맞춘다 */}
+        {!isDecorating && <ZoomButtons zoom={zoomRef} className="short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(27px+env(safe-area-inset-bottom,0px))]" />}
       </div>
       {floor !== null && <OfficeAskPanel mapRef={stageRef} />}
       <Office3dWindow stageRef={stageRef} />

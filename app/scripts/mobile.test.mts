@@ -952,6 +952,8 @@ test('폰 대화 탭(12-11): 아래 탭·단체방 칸은 폰 한 칸이면 목�
   const css = read('src/renderer/index.css')
   assert.match(css, /\.phone-shell:has\(\[data-phone-room\]\) \.phone-room-hide \{ display: none; \}/)
   assert.match(css, /\.phone-main:has\(\[data-phone-list\]\) \{ padding-bottom: 0; \}/)
+  // 3D 사무실도 탭 밑까지 깔린다 (12-30)
+  assert.match(css, /\.phone-main:has\(\[data-office3d\]\) \{ padding-bottom: 0; \}/)
   assert.match(css, /\.talk-tabs > \.mo-thumb \{ background: var\(--glass-sel\); box-shadow: var\(--glass-sel-edge\); \}/)
   assert.match(read('src/renderer/features/ChatPage.tsx'), /\{isPhoneList \? <span data-phone-list hidden \/> : <span data-phone-room hidden \/>\}/)
   // 폰 목록은 고른 줄을 칠하지 않는다 (PC는 그대로)

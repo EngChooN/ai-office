@@ -70,10 +70,10 @@ const DRAG_PX = 8
 /** 지도 위 오른쪽 아래 확대·축소·전체 보기 (40px) — 폰도 지도 위에 둔다 (A안: 지도 아래 줄을 없애 지도 카드를 첫 화면에 넣는다).
  * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다.
  * 단추마다 작은 유리 (12-15 대표: 어두운 판 → 유리) — 뒤에 판을 깔지 않고 지도 위에 띄운다 */
-export function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
+export function ZoomButtons({ zoom, isDisabled, className }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean; className?: string }) {
   const btn = 'glass-field flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-50'
   return (
-    <div role="group" aria-label={t('v3office.zoom.group')} className="absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row">
+    <div role="group" aria-label={t('v3office.zoom.group')} className={cn('absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row', className)}>
       <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.in')}>
         <PlusIcon className="size-5" />
       </button>
