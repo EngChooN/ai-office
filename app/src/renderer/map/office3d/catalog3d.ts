@@ -45,10 +45,6 @@ export const SITS: Record<string, { kind: 'sofa' | 'bean'; at: readonly (readonl
   beanbag: { kind: 'bean', at: [[0, 0, 0.02]] },
 }
 
-/** 책상·의자(직원별 장비) 색 */
-export const DESK_COLORS: Record<string, string> = { 'desk-white': '#ffffff', 'desk-pastel': '#cdeee4', 'desk-bamboo': '#e6dfae', 'desk-walnut': '#c49a78', 'desk-standing': '#dfe6ef', 'desk-gaming': '#b9a8e8', 'desk-glass': '#cfe8fa', 'desk-executive': '#b58a6c', 'desk-hologram': '#a9d8ff', 'desk-gold': '#f0cf7a' }
-export const CHAIR_COLORS: Record<string, string> = { 'chair-mesh': '#7d8a9c', 'chair-wood': '#c49a6c', 'chair-pink': '#f090ac', 'chair-ball': '#5fb8a0', 'chair-gaming': '#e0564f', 'chair-ergo': '#3f6fc4', 'chair-leather': '#8a5a3c', 'chair-egg': '#f2c94c', 'chair-neon': '#8a5cf0', 'chair-throne': '#d8a520' }
-
 const CATS: Partial<Record<Cat3d, readonly string[]>> = {
   work: ['whiteboard', 'lowWall', 'glassPanel', 'whiteWall', 'woodWall', 'brickWall', 'greenWall', 'corkBoard', 'foldTable', 'foldChair', 'chair', 'projector', 'meetTable', 'cubicle', 'glassTable', 'printer', 'floorSign', 'reception', 'stage', 'longTable', 'bossSuite', 'easel', 'spaceConsole', 'aiCore', 'roofAc', 'waterTank', 'antenna'],
   store: ['shelf', 'coffeeCart', 'popcorn', 'iceFridge', 'umbrellas', 'snackBasket', 'miniFridge', 'magazine', 'coldBrew', 'cottonCandy', 'sushiBelt', 'wineCellar', 'juiceBar', 'kettleShelf', 'toolShelf', 'coatRack', 'fridge', 'vending', 'mailbox', 'coffee', 'saladBar', 'cabinet', 'trash', 'kitchen', 'cooler', 'bookStack', 'movingBox', 'menuBoard'],

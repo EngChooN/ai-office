@@ -1,18 +1,9 @@
 // 바탕화면 비서 그림과 앱 아이콘을 3D 사무실 모델로 찍는다 (브라우저에서 도는 모듈 — 실행은 render.mjs)
 import * as T from 'three'
 import { makeModels } from '/src/renderer/map/office3d/models.js'
+import { SECRETARY_LOOK, slimDown } from '/src/renderer/map/office3d/secretary3d.ts'
 
 const K = makeModels({ today: '', inbox: '', memo: '', org: '', cost: '', settings: '', month: (m) => `${m}`, poster: ['', ''] })
-/** 비서 후보 (예전 도트 비서와 같은 금발 단발·남색 정장이 0번) */
-const MISS = { fine: 1, doll: 1, skin: '#ffd9c2', bot: 'pencil', shoes: 'dress', shoeC: '#1f2a44' }
-export const LOOKS = [
-  { ...MISS, style: 'missbob', hair: '#f2c65a', fit: 'suit', topC: '#1b3f8f', botC: '#1b3f8f', tie: '#4c93f5' },
-  { ...MISS, style: 'missup', hair: '#f2c65a', fit: 'suit', topC: '#1b3f8f', botC: '#1b3f8f', tie: '#4c93f5' },
-  { ...MISS, style: 'misslong', hair: '#8a5230', iris: '#8a5a34', fit: 'suit', topC: '#1f6fe5', botC: '#20386e', tie: '#9cc4ff' },
-  { ...MISS, style: 'missup', tail: 1, hair: '#4a2c20', iris: '#7a4a2c', fit: 'suit', topC: '#1b3f8f', botC: '#1b3f8f', tie: '#4c93f5' },
-  { ...MISS, style: 'missbob', hair: '#2b2430', iris: '#5a4a78', fit: 'cardigan', topC: '#6fa8f7', bot: 'pleats', botC: '#24407c', face: 'round', glasses: '#3a4766' },
-  { ...MISS, style: 'misslong', hair: '#f2c65a', fit: 'cardigan', topC: '#1f6fe5', bot: 'pleats', botC: '#f1f4fa' },
-]
 const pose = (g, p) => { for (let i = 0; i < 60; i++) K.drive(g, 0.1, p, 20) }
 
 function shoot(scene, cam, w, h, bg) {
@@ -62,14 +53,10 @@ export const PET = {
 const RISE = [0, 0.5, 0.85, 1, 1, 0.85, 0.5, 0.2]
 for (let i = 1; i < 8; i++) PET[`idle-${i}`] = [i === 3 || i === 4 ? 'calm' : 'smile', CLASP, RISE[i]]
 
-export function pet(name, w = 200, h = 510, look = LOOKS[0]) {
+export function pet(name, w = 200, h = 510, look = SECRETARY_LOOK) {
   const [mood, p, rise = 0] = PET[name], scene = new T.Scene(), g = K.person({ ...look, mood })
   if (look.doll) {
-    // 머리는 크게, 어깨와 몸통은 가늘게
-    const { torso, head } = g.userData.part, slim = 0.84
-    torso.scale.set(slim, 1, 0.92)
-    head.scale.set(0.93 / slim, 0.97, 0.93 / 0.92)
-    head.position.y -= 0.004
+    slimDown(g)
     // 머릿결과 옷감에 은은한 윤기
     g.traverse((o) => o.isMesh && (o.material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.52, metalness: 0 })))
   }

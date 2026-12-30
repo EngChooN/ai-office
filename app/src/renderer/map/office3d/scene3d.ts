@@ -16,6 +16,7 @@ import { boundsOf, Movers } from './motion3d'
 import { makeNav, type Point, type Solid } from './nav3d'
 import { People, type Person3d, type Say3d } from './people3d'
 import type { PersonLook } from './look3d'
+import { Secretary3d } from './secretary3d'
 import { Confetti, Visitors, type Visitor3d } from './visitors'
 import { insideFoot, planKey, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
 import { shopModels } from './shopModels'
@@ -165,6 +166,9 @@ export class Office3dScene {
   private roomFrom: Point | null = null
   /** 지금 배치에서 걸어서 갈 수 있는 자리 */
   private open: { seats: Point[]; skip: string | null } | null = null
+  private secretary: Secretary3d | null = null
+  private isSecretaryBusy = false
+  private readonly gearSeen = new Map<string, { desk?: string; chair?: string }>()
   private readonly visitors: Visitors
   /** 깜짝 사건으로 놓인 물건 */
   private party: { key: string; group: T.Group; points: Partial<Record<Event3d, T.Vector3>> } | null = null
@@ -225,7 +229,7 @@ export class Office3dScene {
     this.outside.add(this.grounds.group, this.facades)
     this.scene.add(this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
-    this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.movers.objects()])
+    this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.movers.objects()])
     this.setQuality(options.isLight ? 1 : 0)
     this.setPhase('day')
     host.prepend(this.canvas)
@@ -286,6 +290,7 @@ export class Office3dScene {
     if (isNewFloor) {
       this.furnishKey = furnishKey
       this.furnishFloor(world, f)
+      this.greetGear(staffIds, world)
     } else if (was && JSON.stringify(was.counts) !== JSON.stringify(world.counts)) this.place?.setCounts(world.counts)
     const { site } = world
     const worksKey = site.level || site.lands.length || site.rooms.length ? JSON.stringify([furnishKey, floor, site.lands, site.rooms, site.level && [site.level.step, site.level.next.floors.map((x) => x.foot)]]) : ''
@@ -486,8 +491,10 @@ export class Office3dScene {
     this.people?.dispose()
     if (this.people) this.drop(this.people.group)
     if (this.place) this.drop(this.place.group)
+    if (this.secretary) this.drop(this.secretary.g)
     this.people = null
     this.place = null
+    this.secretary = null
     this.open = null
     if (f) {
       const { plan } = world
@@ -496,6 +503,10 @@ export class Office3dScene {
       const nav = makeNav(f, this.solidsWithout(null), f.floor === 1 ? entryCells(plan) : [])
       this.people = new People(this.K, this.place, nav, this.gateOf(f), this.options, this.options.onSay)
       this.inside.add(this.place.group, this.people.group)
+      if (this.place.secretary) {
+        this.secretary = new Secretary3d(this.K, this.place.secretary, this.options)
+        this.inside.add(this.secretary.g)
+      }
       this.people.sync(this.staff, true)
       this.showScreen()
     }
@@ -611,6 +622,7 @@ export class Office3dScene {
     this.clock += dt
     this.people?.step(this.clock, dt)
     this.visitors.step(this.clock, dt)
+    this.secretary?.step(this.clock, dt, this.isSecretaryBusy)
     if (this.confetti && !this.confetti.step(dt)) {
       this.confetti.dispose()
       this.confetti = null
@@ -881,6 +893,20 @@ export class Office3dScene {
   /** 선물을 준 손님이 돌아가게 한다. 못 받았으면 null로 되돌린다 */
   thankGuest(id: string | null) {
     this.visitors.thank(id)
+  }
+  /** 책상·의자가 바뀐 직원을 찾아 기뻐하게 한다 (처음 볼 때는 그대로 둔다) */
+  private greetGear(staffIds: readonly string[], world: World3d) {
+    for (const id of staffIds) {
+      const { desk, chair } = world.gearOf(id) ?? {}
+      const was = this.gearSeen.get(id)
+      this.gearSeen.set(id, { desk, chair })
+      const fresh = was && (desk !== was.desk ? desk : chair !== was.chair ? chair : undefined)
+      if (fresh) this.people?.enjoy(id, fresh)
+    }
+  }
+  /** 비서가 답을 쓰는 중인가 */
+  setSecretaryBusy(isBusy: boolean) {
+    this.isSecretaryBusy = isBusy
   }
   celebrate() {
     const w = this.world

@@ -1,7 +1,8 @@
 // 직원 프로필·상점 물건 그림: 3D 사무실의 모형을 작은 그림으로 찍어 쓴다. 같은 것은 한 번만 찍는다
 import * as T from 'three'
 import { personLook } from './look3d'
-import { CHAIR_COLORS, DESK_COLORS, modelRefOf } from './catalog3d'
+import { modelRefOf } from './catalog3d'
+import { gearChair, gearDesk } from './gear3d'
 import { placeRef } from './furniture'
 import { makeModels, type Models } from './models.js'
 import { shopModels } from './shopModels'
@@ -82,8 +83,10 @@ function drawThing(itemId: string): string | null {
   }
   const { K } = openStudio()
   const ref = modelRefOf(itemId)
-  const o = DESK_COLORS[itemId] ? K.build.desk(DESK_COLORS[itemId], 0, 0, '#7d8a9c', true) : CHAIR_COLORS[itemId] ? placeRef(K, ['chair', CHAIR_COLORS[itemId]], { x: 0, z: 0, rot: 0 }) : ref ? placeRef(K, ref, { x: 0, z: 0, rot: 0 }) : null
+  const o = gearDesk(K, itemId) ?? gearChair(K, itemId) ?? (ref ? placeRef(K, ref, { x: 0, z: 0, rot: 0 }) : null)
   if (!o) return null
+  // 책상은 화면이 보이게 직원이 앉는 쪽에서 찍는다
+  if (itemId.startsWith('desk-')) o.rotation.y = Math.PI
   const box = new T.Box3().setFromObject(o)
   const c = box.getCenter(new T.Vector3())
   const half = box.getSize(new T.Vector3()).length() / 2

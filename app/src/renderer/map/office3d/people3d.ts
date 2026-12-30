@@ -4,7 +4,7 @@ import * as T from 'three'
 import { type Furnished, type Seat, type Stop3d } from './furniture'
 import type { PersonLook } from './look3d'
 import type { Gait, Models, Pose } from './models'
-import { TALKS } from '@shared/office3dTalk'
+import { GEAR_LINES, TALKS, type GearSay } from '@shared/office3dTalk'
 import type { Nav, Point } from './nav3d'
 import type { Act3d, Mark3d } from './state3d'
 
@@ -25,7 +25,7 @@ export interface Person3d {
 /** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
 export interface Say3d {
   id: string
-  say: `${'rest' | 'work'}.${number}.${'a' | 'b'}` | 'zzz' | 'dots'
+  say: `${'rest' | 'work'}.${number}.${'a' | 'b'}` | GearSay | 'zzz' | 'dots'
 }
 interface Chat {
   a: string
@@ -109,7 +109,24 @@ const GESTURES: Pose[] = [
 ]
 /** 오락에서 이겼을 때 */
 const K_CHEER: Pose = { aLx: 0, aLz: -2.5, eLx: 0, eLz: -0.2, aRx: 0, aRz: 2.5, eRx: 0, eRz: 0.2, hx: -0.18 }
-type DeskAct = 'type' | 'read' | 'think' | 'mouse' | 'look' | 'stretch'
+type DeskAct = 'type' | 'read' | 'think' | 'mouse' | 'look' | 'stretch' | GearAct
+/** 산 책상·의자에서만 나오는 몸짓 */
+type GearAct = 'screens' | 'swipe' | 'admire' | 'lean' | 'royal' | 'bounce' | 'cozy' | 'shift'
+/** 장비마다 어울리는 몸짓 */
+export const GEAR_ACTS: Record<string, GearAct> = {
+  'desk-white': 'admire', 'desk-pastel': 'cozy', 'desk-bamboo': 'admire', 'desk-walnut': 'admire', 'desk-standing': 'shift',
+  'desk-gaming': 'screens', 'desk-glass': 'admire', 'desk-executive': 'screens', 'desk-hologram': 'swipe', 'desk-gold': 'admire',
+  'chair-mesh': 'lean', 'chair-wood': 'cozy', 'chair-pink': 'cozy', 'chair-ball': 'bounce', 'chair-gaming': 'lean',
+  'chair-ergo': 'lean', 'chair-leather': 'lean', 'chair-egg': 'cozy', 'chair-neon': 'lean', 'chair-throne': 'royal',
+}
+/** 일하는 동안 장비 몸짓이 나올 확률과 길이, 혼잣말 간격 (초) */
+const GEAR_CHANCE = 0.32
+const GEAR_SECONDS = [2.8, 4.4] as const
+const SOLO_SECONDS = 3.4
+const SOLO_FRESH_SECONDS = 5
+const NEXT_SOLO = [7, 14] as const
+/** 짐볼에서 튀는 높이 */
+const BOUNCE = 0.05
 /** [동작, 자주 하는 정도, 가장 짧게, 가장 길게] */
 const DESK_ACTS: readonly (readonly [DeskAct, number, number, number])[] = [
   ['type', 5, 2.4, 6],
@@ -137,6 +154,9 @@ export class People {
   private chats: Chat[] = []
   private nextChat = 2.5
   private saidKey = ''
+  /** 산 장비를 두고 하는 혼잣말 */
+  private solo: { id: string; itemId: string; n: number; left: number } | null = null
+  private nextSolo = 4
 
   constructor(
     private readonly K: Models,
@@ -206,6 +226,7 @@ export class People {
       else this.sendOut()
     }
     this.talk(dt)
+    this.praise(dt)
     this.serve(dt)
     this.cheerLeft = Math.max(0, this.cheerLeft - dt)
     this.rally(t)
@@ -251,6 +272,30 @@ export class People {
   private startChat(a: Actor, b: Actor, kind: Chat['kind']) {
     this.chats.push({ a: a.p.id, b: b.p.id, kind, n: Math.floor(Math.random() * TALKS[kind].count), t: 0 })
   }
+  /** 이 직원이 지금 제 책상에서 일하고 있으면 가진 장비들 */
+  private gearsOf = (a: Actor): string[] => (a.p.act === 'work' && a.spot.kind === 'desk' && !a.trip && !a.isLeaving ? [a.spot.gear?.desk, a.spot.gear?.chair].filter((id): id is string => !!id && id in GEAR_ACTS) : [])
+  /** 산 책상·의자에 앉은 직원이 이따금 혼잣말하며 몸짓한다 */
+  private praise(dt: number) {
+    if (this.solo) {
+      const a = this.actors.get(this.solo.id)
+      if ((this.solo.left -= dt) <= 0 || !a || !this.gearsOf(a).includes(this.solo.itemId) || this.chatOf(a)) this.solo = null
+    }
+    if (this.motion.isCalm || this.solo || (this.nextSolo -= dt) > 0) return
+    this.nextSolo = between(...NEXT_SOLO)
+    const free = [...this.actors.values()].filter((a) => this.gearsOf(a).length && !this.chatOf(a))
+    if (!free.length) return
+    const a = oneOf(free)
+    this.say(a, oneOf(this.gearsOf(a)), Math.floor(Math.random() * GEAR_LINES), SOLO_SECONDS)
+  }
+  private say(a: Actor, itemId: string, n: number, left: number) {
+    this.solo = { id: a.p.id, itemId, n, left }
+    a.desk = { k: GEAR_ACTS[itemId], t: 0, d: left, n: 0, q: 0, side: 1 }
+  }
+  /** 방금 새 책상·의자를 받은 직원이 바로 기뻐한다 */
+  enjoy(id: string, itemId: string) {
+    const a = this.actors.get(id)
+    if (a && !this.motion.isCalm && this.gearsOf(a).includes(itemId)) this.say(a, itemId, 0, SOLO_FRESH_SECONDS)
+  }
   /** 번갈아 한마디씩: a → b → … */
   private speakerOf = (c: Chat) => (Math.floor(c.t / LINE_SECONDS) % 2 ? 'b' : 'a')
   /** 화면에는 바뀔 때만 알린다 */
@@ -259,6 +304,7 @@ export class People {
       const who = this.speakerOf(c)
       return [{ id: c[who], say: `${c.kind}.${c.n}.${who}` }]
     })
+    if (this.solo) list.push({ id: this.solo.id, say: `gear.${this.solo.itemId}.${this.solo.n}` })
     for (const a of this.actors.values()) if (a.isDozing) list.push({ id: a.p.id, say: 'zzz' })
     const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined
     if (talker && !talker.trip && talker.p.act === 'meet' && !this.motion.isCalm) list.push({ id: talker.p.id, say: 'dots' })
@@ -295,7 +341,7 @@ export class People {
   }
   /** 일하다가 옆자리 동료에게 들러 이야기한다 */
   private visit(a: Actor, all: readonly Actor[]): boolean {
-    const mates = all.filter((b) => b !== a && b.p.act === 'work' && b.isSeated && !b.trip && b.spot.kind === 'desk' && !this.chatOf(b) && b.p.homeId === a.p.homeId)
+    const mates = all.filter((b) => b !== a && b.p.act === 'work' && !b.trip && b.spot.kind === 'desk' && !this.chatOf(b) && b.p.homeId === a.p.homeId)
     if (!mates.length) return false
     const b = oneOf(mates)
     this.standUp(a)
@@ -471,7 +517,7 @@ export class People {
     if (this.motion.isCalm || !this.place.stops.length) return
     const all = [...this.actors.values()]
     if (all.filter((a) => a.trip).length >= MAX_OUTINGS) return
-    const free = all.filter((a) => a.p.act === 'work' && a.isSeated && a.spot.kind === 'desk' && !a.trip && !this.chatOf(a))
+    const free = all.filter((a) => a.p.act === 'work' && a.spot.kind === 'desk' && !a.trip && !this.chatOf(a))
     if (!free.length) return
     const a = oneOf(free)
     if (Math.random() < 0.4 && this.visit(a, all)) return
@@ -502,7 +548,7 @@ export class People {
 
   /** 동료 자리에 닿으면 이야기를 시작한다. 그 사이 동료가 떠났으면 바로 돌아간다 */
   private meetMate(a: Actor) {
-    const b = [...this.actors.values()].find((q) => q !== a && q.isSeated && q.p.act === 'work' && !this.chatOf(q) && Math.hypot(q.g.position.x - a.g.position.x, q.g.position.z - a.g.position.z) < 1.4)
+    const b = [...this.actors.values()].find((q) => q !== a && !q.trip && q.spot.kind === 'desk' && q.p.act === 'work' && !this.chatOf(q) && Math.hypot(q.g.position.x - a.g.position.x, q.g.position.z - a.g.position.z) < 1.4)
     if (b && a.p.act === 'work') this.startChat(a, b, 'work')
     else if (a.trip) a.trip.stay = 0.2
   }
@@ -658,7 +704,11 @@ export class People {
       const glance = [0, 0, -0.5, 0.45, 0.2][Math.floor((t + a.phase * 5) / 2.7) % 5]
       return K.drive(g, dt, { ...back, hy: glance }, 8)
     }
-    K.drive(g, dt, a.isSeated ? this.deskPose(a, dt) : { hy: 0.1 }, a.desk?.k === 'type' ? 24 : 9)
+    const isAtDesk = a.spot.kind === 'desk'
+    const pose = isAtDesk ? this.deskPose(a, dt) : { hy: 0.1 }
+    // 짐볼에서는 몸이 통통 튄다
+    if (a.isSeated && isAtDesk && a.spot.gear?.chair === 'chair-ball') g.position.y = (a.spot.sitY ?? 0) + (a.desk?.k === 'bounce' ? Math.abs(Math.sin(a.desk.t * 5)) * BOUNCE : 0)
+    K.drive(g, dt, pose, a.desk?.k === 'type' ? 24 : 9)
   }
 
   private deskPose(a: Actor, dt: number): Pose {
@@ -668,6 +718,8 @@ export class People {
       let next = DESK_ACTS.find((q) => (left -= q[1]) < 0) ?? DESK_ACTS[0]
       if (s?.k === next[0]) next = DESK_ACTS[s.k === 'type' ? 1 : 0]
       s = a.desk = { k: next[0], t: 0, d: between(next[2], next[3]), n: 0, q: 0, side: oneOf([-1, 1]) }
+      const gears = this.gearsOf(a)
+      if (gears.length && Math.random() < GEAR_CHANCE) s = a.desk = { ...s, k: GEAR_ACTS[oneOf(gears)], d: between(...GEAR_SECONDS) }
     }
     switch (s.k) {
       case 'type':
@@ -686,6 +738,30 @@ export class People {
           s.q = between(-0.12, 0.12)
         }
         return { ...TYPE, aRz: 0.18, eRz: s.q, eRx: -0.62, hy: 0.06 + s.q * 0.4 }
+      case 'screens': {
+        // 화면을 차례로 본다. 두 개면 왼쪽·오른쪽, 세 개면 왼쪽·가운데·오른쪽·가운데
+        const turns = a.spot.gear?.desk === 'desk-gaming' ? [0.42, -0.42] : [0.62, 0, -0.62, 0]
+        const turn = turns[Math.floor(s.t / 0.85) % turns.length]
+        return { ...TYPE, tx: 0.03, hx: -0.02, hy: turn, ty: turn * 0.22 }
+      }
+      case 'swipe': {
+        const wave = Math.sin(s.t * 3.2)
+        return { aLx: -1.15, aLz: -0.1, eLx: -0.75, eLz: 0.1, aRx: -1.45, aRz: 0.15 + wave * 0.4, eRx: -0.45, eRz: wave * 0.35, tx: 0.02, hx: -0.06, hy: -wave * 0.28 }
+      }
+      case 'admire':
+        // 책상을 쓱쓱 쓸어 본다
+        return { ...TYPE, aRx: -0.95, aRz: Math.sin(s.t * 4.2) * 0.34, eRx: -0.35, eRz: 0, tx: 0.16, hx: 0.2, hy: Math.sin(s.t * 4.2) * -0.16 }
+      case 'lean':
+        return { ...(a.isSeated ? LEAN_BACK : {}), tx: -0.2, aLx: -0.3, aLz: 0.05, eLx: -0.75, eLz: 0.4, aRx: -0.3, aRz: -0.05, eRx: -0.75, eRz: -0.4, hx: -0.12, hy: Math.sin(s.t * 1.1) * 0.2 }
+      case 'royal':
+        return { tx: -0.08, aLx: -0.35, aLz: -0.35, eLx: -1, eLz: 0, aRx: -0.35, aRz: 0.35, eRx: -1, eRz: 0, hx: -0.2, hy: Math.sin(s.t * 1.3) * 0.38 }
+      case 'bounce':
+        return { ...TYPE, tz: Math.sin(s.t * 2.5) * 0.07, hz: Math.sin(s.t * 2.5) * -0.08 }
+      case 'cozy':
+        return { ...TYPE, tx: -0.04, tz: Math.sin(s.t * 1.8) * 0.07, hz: Math.sin(s.t * 1.8) * 0.12, hx: -0.04 }
+      case 'shift':
+        // 서서 무게를 이쪽저쪽 옮긴다
+        return { ...TYPE, tz: Math.sin(s.t * 1.9) * 0.06, hz: Math.sin(s.t * 1.9) * -0.06, hL: -0.12, kL: 0.24, hx: 0 }
       case 'look':
         return { ...TYPE, hy: s.side * 0.75, ty: s.side * 0.12, hx: 0 }
       case 'stretch':

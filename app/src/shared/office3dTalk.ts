@@ -6,4 +6,7 @@ export const TALKS = {
   rest: { count: 8, lines: 2 },
   work: { count: 5, lines: 2 },
 } as const
-export const talkText = (say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}`) => t(`d3.talk.${say}` as TKey)
+/** 산 책상·의자에 앉은 직원의 혼잣말 수 (문구 d3.talk.gear.<물건 번호>.<n>). 0번은 처음 받았을 때 */
+export const GEAR_LINES = 2
+export type GearSay = `gear.${string}.${number}`
+export const talkText = (say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}` | GearSay) => t(`d3.talk.${say}` as TKey)

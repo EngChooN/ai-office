@@ -4,7 +4,8 @@ import type { Office3dDoc, Placed3d, Rot4, Spot3d } from '@shared/office3d'
 import type { View } from '@/store'
 import { freeObject } from './batch'
 import { baseKey, roomKey, checkSpot, isShown, overlaps, rectOf, type Block3d } from './build3d'
-import { CHAIR_COLORS, DESK_COLORS, isFlatItem, modelRefOf, SITS, type ModelRef } from './catalog3d'
+import { isFlatItem, modelRefOf, SITS, type ModelRef } from './catalog3d'
+import { gearChair, gearDesk, STANDING_DESK } from './gear3d'
 import { footOf, make } from './make3d'
 import type { Models } from './models'
 import { boundsOf } from './motion3d'
@@ -27,6 +28,8 @@ export interface Seat {
   ry: number
   /** 앉는 높이. 없으면 선다 */
   sitY?: number
+  /** 제 책상에 놓인 산 책상·의자 */
+  gear?: { desk?: string; chair?: string }
   /** 서 있는 높이 (러닝머신 위) */
   y?: number
   exit: Point
@@ -70,6 +73,8 @@ export interface Furnished {
   solids: Solid[]
   seats: Map<string, RoomSeats>
   props: Prop3d[]
+  /** 비서가 설 곳 (1층 로비에만) */
+  secretary: Spot | null
   stops: Stop3d[]
   /** 탁구공 — 둘이 칠 때만 보인다 */
   balls: { roomId: string; o: T.Object3D; from: Point; to: Point }[]
@@ -132,7 +137,7 @@ export interface Decor3d {
   /** 이달의 직원 액자. 아직 없으면 null */
   frame?: (() => T.Object3D) | null
 }
-interface Spot {
+export interface Spot {
   x: number
   z: number
   ry: number
@@ -143,6 +148,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const solids: Solid[] = []
   const seats = new Map<string, RoomSeats>()
   const props: Prop3d[] = []
+  let secretary: Spot | null = null
   const stops: Stop3d[] = []
   const movables: Movable[] = []
   const blocks: Block3d[] = []
@@ -267,9 +273,15 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
           const k = desks.length
           const at = { x: x + q * 0.6, z: z + s * 0.72, ry: s < 0 ? 0 : Math.PI }
           const gear = gearOf(r.staffIds[k] ?? '')
-          put(K.build.desk(DESK_COLORS[gear?.desk ?? ''] ?? '#f7f3ea', k, 0, CHAIR_COLORS[gear?.chair ?? ''] ?? color, k >= r.staffIds.length), at.x, at.z, at.ry)
+          const isStanding = gear?.desk === STANDING_DESK
+          const desk = gearDesk(K, gear?.desk)
+          const seat = gearChair(K, gear?.chair) ?? (isStanding ? K.build.desk('#f7f3ea', k, 0, color, true, 'desk') : null)
+          if (!desk || !seat) put(K.build.desk('#f7f3ea', k, 0, color, k >= r.staffIds.length, desk ? 'desk' : seat ? 'chair' : ''), at.x, at.z, at.ry)
+          if (desk) put(desk, at.x, at.z, at.ry)
+          // 서서 일하는 책상이면 의자는 뒤로 밀어 둔다
+          if (seat) put(seat, ...(isStanding ? inFrontOf(at, -0.46) : ([at.x, at.z] as Point)), at.ry)
           // 통로 쪽(섬 바깥)으로 일어난다
-          desks.push({ kind: 'desk', ...at, sitY: -0.03, exit: inFrontOf(at, -0.12, 0.78 * q * (s < 0 ? 1 : -1)) })
+          desks.push({ kind: 'desk', ...at, sitY: isStanding ? undefined : -0.03, gear, exit: inFrontOf(at, -0.12, 0.78 * q * (s < 0 ? 1 : -1)) })
         }
     }
     stop('whiteboard', thing('whiteboard', c - 1.3, b + 0.5, 0, 0.8), 0.95)
@@ -425,14 +437,21 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const lobby = (r: Room3d): RoomSeats => {
     const [a, b, c, d] = r.r
     const others: Seat[] = []
-    prop('secretary', fixed('reception', (a + c) / 2 - 1.3, b + 3.1, 0, 1.4), 1.2)
+    const desk = fixed('reception', (a + c) / 2 - 1.3, b + 3.1, 0, 1.4)
     prop('gallery', fixed('results', c - 0.45, b + 2, -HP, 0.8), 1.6)
     sofa(others, a + 0.75, d - 2.4, HP, '#5B93DC')
     thing('lowTable', a + 2, d - 2.4, 0, 0.5)
     thing('tree', a + 0.7, d - 0.8, 0, 0.4, 6)
     thing('tree', c - 0.7, d - 0.8, 0, 0.4, 6)
     hangFrame(r)
-    return { desks: [], others: [...others, ...standing(r)] }
+    // 데스크 자리를 다른 가구가 차지했으면 빈 자리에 비서만 선다
+    const free = standing(r)
+    const own = desk ? null : free.shift()
+    if (desk) secretary = { x: desk.position.x + 0.15, z: desk.position.z - 0.66, ry: 0 }
+    else if (own) secretary = { x: own.x, z: own.z, ry: 0 }
+    if (own) solids.push([own.x, own.z, 0.45])
+    prop('secretary', desk ?? (own ? put(new T.Group(), own.x, own.z) : null), 1.55)
+    return { desks: [], others: [...others, ...free] }
   }
 
   /** 이달의 직원 액자: 로비에서 비어 있는 벽 쪽 자리에 세운다 */
@@ -508,6 +527,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     solids,
     seats,
     props,
+    secretary,
     stops,
     balls,
     framePoint,
