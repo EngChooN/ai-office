@@ -6,12 +6,13 @@ import { NativeSelect } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { PopMenu } from '@/components/pop-menu'
 import { showToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { useSceneExport } from '@/features/sceneExport/useSceneExport'
 import type { DayNight, Settings } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { setOfficeSettingsOpen, useOfficeSettingsOpen } from './officeSettingsOpen'
-import { HAS_OFFICE_3D, setOffice3d, useOffice3dMode } from './office3d/office3dMode'
+import { setOffice3d, useIsOffice3d } from './office3d/office3dMode'
 
 const DAY_NIGHT: { value: DayNight; labelKey: TKey }[] = [
   { value: 'auto', labelKey: 'settingsPage.dayNight.auto' },
@@ -28,20 +29,20 @@ function OfficeSettingsBody() {
   const dayNight = useOffice((s) => s.settings.dayNight)
   const workHours = useOffice((s) => s.settings.workHours)
   const setWorkHours = (patch: Partial<typeof workHours>) => save({ workHours: { ...workHours, ...patch } })
-  const is3d = useOffice3dMode((s) => s.isOn && !s.hasFailed)
+  const is3d = useIsOffice3d()
+  // 3D를 모르는 예전 버전 PC에 이어 보는 중에는 고를 것이 없다
+  const hasDoc = useOffice((s) => s.office3d !== undefined)
   return (
     <div className="phone:text-base flex flex-col gap-4 text-sm">
-      {HAS_OFFICE_3D && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-3">
-            <b id="office-old" className="font-semibold">
-              {t('v3office.d3.old')}
-            </b>
-            <Switch aria-labelledby="office-old" checked={!is3d} onCheckedChange={(isOld) => setOffice3d(!isOld)} />
-          </div>
-          <p className="text-muted-foreground m-0 text-[13px] leading-5">{t('v3office.d3.oldDesc')}</p>
+      <div className={cn('flex flex-col gap-1.5', !hasDoc && 'hidden')}>
+        <div className="flex items-center justify-between gap-3">
+          <b id="office-old" className="font-semibold">
+            {t('v3office.d3.old')}
+          </b>
+          <Switch aria-labelledby="office-old" checked={!is3d} onCheckedChange={(isOld) => setOffice3d(!isOld)} />
         </div>
-      )}
+        <p className="text-muted-foreground m-0 text-[13px] leading-5">{t('v3office.d3.oldDesc')}</p>
+      </div>
       <label className="flex flex-col gap-1.5">
         <b className="font-semibold">{t('settingsPage.dayNight.title')}</b>
         <NativeSelect value={dayNight} onChange={(e) => save({ dayNight: e.target.value as DayNight })} className="w-full">

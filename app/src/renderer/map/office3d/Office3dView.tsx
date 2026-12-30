@@ -15,6 +15,8 @@ import { useNow } from '@/features/status'
 import { isReducedMotion } from '@/lib/reducedMotion'
 import { keyName } from '@/lib/keyName'
 import { cn } from '@/lib/utils'
+import { useBackLayer } from '@/mobile/backStack'
+import { IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, type View } from '@/store'
 import { t, type TKey } from '@shared/i18n'
 import { awaitingTasks } from '@shared/workWait'
@@ -138,6 +140,13 @@ function Stage({ onFail }: { onFail: () => void }) {
   const sceneRef = useRef<Office3dScene | null>(null)
   const zoomRef = useRef<ZoomHandle | null>(null)
   const isSettingsOpen = useOfficeSettingsOpen((s) => s.open !== null)
+  const isInsideWanted = useOffice((s) => s.isInside)
+  useBackLayer(isInsideWanted, () => useOffice.getState().setInside(false), 'page')
+  useBackLayer(isDecorating, stepBack, 'page')
+  useBackLayer(isListOpen || isBizOpen, () => {
+    setIsListOpen(false)
+    setIsBizOpen(false)
+  })
 
   const awaiting = useMemo(() => new Set(awaitingTasks(tasks).map((x) => x.assigneeId)), [tasks])
   const canAsk = (id: string) => {
@@ -214,6 +223,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         get isCalm() {
           return isReducedMotion()
         },
+        isTouch: IS_TOUCH,
         onPick: (pick, x, y) => pickRef.current(pick, x, y),
         onTool: (e) => toolRef.current(e),
         onVisitors: setVisitors,
@@ -264,10 +274,7 @@ function Stage({ onFail }: { onFail: () => void }) {
       if (e.defaultPrevented || isTyping || useOfficeWindow.getState().view) return
       const key = keyName(e)
       if (key === 'Escape') {
-        const now = useDecor3d.getState()
-        if (now.hold) holdThing(null)
-        else if (now.selected) selectThing(null)
-        else useOffice.getState().setDecorating(false)
+        stepBack()
       } else if (key === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey) {
         e.preventDefault()
         undo()
@@ -300,7 +307,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   return (
-    <div className="@container/page relative h-full p-3 pt-0" data-tour="hud">
+    <div className="@container/page relative h-full p-3 pt-0 phone:p-2 phone:pt-0" data-tour="hud">
       <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden rounded-(--r-card) bg-(--surface-2)">
         <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
@@ -381,22 +388,34 @@ function Stage({ onFail }: { onFail: () => void }) {
             setIsBizOpen(false)
           }} onTurn={(dir) => sceneRef.current?.turn(dir)} />
         {isListOpen && !isDecorating && (
-          <div data-hud className="absolute top-16 right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start">
+          <div data-hud className="absolute top-16 right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-2 phone:z-20 phone:max-h-[70%] phone:w-auto">
             <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
           </div>
         )}
         {isBizOpen && !isDecorating && (
-          <div className="absolute top-16 right-3 bottom-28 z-10 flex flex-col justify-start">
+          <div className="absolute top-16 right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-2 phone:z-20 phone:max-h-[70%] short:max-h-[92%]">
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
         {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : <Dock badges={badges} />}
-        {!isDecorating && <ZoomButtons zoom={zoomRef} />}
+        {!isDecorating && (
+          <div className="short:hidden">
+            <ZoomButtons zoom={zoomRef} />
+          </div>
+        )}
       </div>
       {floor !== null && <OfficeAskPanel mapRef={stageRef} />}
       <Office3dWindow stageRef={stageRef} />
     </div>
   )
+}
+
+/** 꾸미기에서 한 단계 물러난다: 든 것 → 고른 것 → 꾸미기 */
+function stepBack() {
+  const { hold, selected } = useDecor3d.getState()
+  if (hold) holdThing(null)
+  else if (selected) selectThing(null)
+  else useOffice.getState().setDecorating(false)
 }
 
 function eventName(e: Event3d, doc: Office3dDoc, day: string): string {
@@ -444,7 +463,7 @@ function useCoinPops(staff: readonly { id: string; todayDone: number }[]) {
   return pops
 }
 
-const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-40 items-center gap-1 truncate rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform'
+const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-40 items-center gap-1 truncate rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
 const GLASS_TAG = 'glass-field text-foreground'
 
 const roomName = (r: Room3d, teams: readonly { id: string; name: string }[]) => {
@@ -516,12 +535,12 @@ function TopBar({ level, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onTog
   const roof = roofFloorOf(level)
   const lock = nextFloorUnlock(level)
   return (
-    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 *:pointer-events-auto">
-      <div className="flex min-w-0 flex-col items-start gap-2">
+    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 *:pointer-events-auto phone:inset-x-2 phone:top-2 portrait:flex-col">
+      <div className="flex min-w-0 flex-col items-start gap-2 portrait:w-full">
         {isInside ? (
           <div data-hud className="flex max-w-full min-w-0 items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setInside(false)}>
-              <ChevronLeftIcon /> {t('v3office.outside')}
+            <Button variant="secondary" size="sm" aria-label={t('v3office.outside')} onClick={() => setInside(false)}>
+              <ChevronLeftIcon /> <span className="phone:hidden">{t('v3office.outside')}</span>
             </Button>
             <Segmented
               aria-label={t('v3office.floors')}
@@ -545,27 +564,27 @@ function TopBar({ level, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onTog
             {t('v3office.out.enter')}
           </Button>
         )}
-        <div data-hud className="glass-panel panel-glass flex w-fit max-w-[420px] flex-col gap-2 rounded-(--r-in) px-3 py-2">
+        <div data-hud className="glass-panel panel-glass phone:hidden flex w-fit max-w-[420px] flex-col gap-2 rounded-(--r-in) px-3 py-2">
           <LevelRow isNextOpen={isNextOpen} onToggleNext={() => setIsNextOpen((v) => !v)} />
           {isNextOpen && <NextBox />}
           <MapFoot className="[&>p]:hidden" />
         </div>
       </div>
-      <div data-hud className="flex shrink-0 items-center gap-2">
+      <div data-hud className="flex shrink-0 items-center gap-2 phone:gap-1.5 portrait:w-full">
         {!isDecorating && (
           <>
             <Button variant="secondary" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
-              {tierName(fame.tier)} <Stars n={fame.stars} isRoom={false} />
+              <span className="phone:inline hidden">Lv.{level}</span> <span className="portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
             </Button>
-            <Button variant="secondary" onClick={() => useOffice.getState().setDecorating(true)}>
-              <HammerIcon /> {t('d3.decor')}
+            <Button variant="secondary" aria-label={t('d3.decor')} className="phone:size-12 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
+              <HammerIcon /> <span className="phone:hidden">{t('d3.decor')}</span>
             </Button>
           </>
         )}
         <Button variant="secondary" size="icon" aria-label={t('v3office.d3.turnLeft')} title={t('v3office.d3.turnLeft')} onClick={() => onTurn(-1)}>
           <RotateCcwIcon />
         </Button>
-        <Button variant="secondary" size="icon" aria-label={t('v3office.d3.turnRight')} title={t('v3office.d3.turnRight')} onClick={() => onTurn(1)}>
+        <Button variant="secondary" size="icon" className="phone:hidden" aria-label={t('v3office.d3.turnRight')} title={t('v3office.d3.turnRight')} onClick={() => onTurn(1)}>
           <RotateCwIcon />
         </Button>
         {!isDecorating && (
@@ -586,7 +605,7 @@ function Dock({ badges }: { badges: Partial<Record<View, number>> }) {
   const opened = useOfficeWindow((s) => s.view)
   const openedId = opened && groupOfView(NAV_GROUPS, opened)?.id
   return (
-    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-144px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-(--r-card) p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-144px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-(--r-card) p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {NAV_GROUPS.filter((g) => g.id !== 'map').map((g) => {
         const n = groupBadge(g, badges, false)
         return (

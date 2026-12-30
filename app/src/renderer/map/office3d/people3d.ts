@@ -68,6 +68,8 @@ const hashOf = (id: string, n: number) => {
 /** 사람마다 다른 걸음 */
 const gaitOf = (id: string): Gait => ({ a: 0.84 + hashOf(id, 1) * 0.3, m: 0.6 + hashOf(id, 2) * 0.8, l: hashOf(id, 3) * 0.07 - 0.02, s: hashOf(id, 4) * 0.05, v: 0.88 + hashOf(id, 5) * 0.26 })
 
+/** 한 방에서 서서 쉬는 직원 수 */
+const STAND_MAX = 2
 const TYPE: Pose = { aLx: -0.72, aLz: 0.1, eLx: -0.72, eLz: 0.16, aRx: -0.72, aRz: -0.1, eRx: -0.72, eRz: -0.16, tx: 0.1, hx: 0.1 }
 const PAPER: Pose = { aLx: -0.42, aLz: 0.02, eLx: -1.15, eLz: 0.42, aRx: -0.42, aRz: -0.02, eRx: -1.15, eRz: -0.42 }
 const MUG: Pose = { aRx: -0.4, aRz: 0.05, eRx: -1.45, eRz: -0.1 }
@@ -244,7 +246,11 @@ export class People {
     const room = this.place.seats.get(p.roomId) ? p.roomId : p.homeId
     const seats = this.place.seats.get(room)?.others ?? []
     const used = setOf(taken, room)
-    let i = seats.findIndex((_, k) => !used.has(k))
+    const isFree = (_: Seat, k: number) => !used.has(k)
+    const standing = [...used].filter((k) => seats[k]?.kind === 'stand').length
+    // 쉬는 직원은 앉을 곳이 없으면 두엇만 서 있고 나머지는 제 책상에서 쉰다 (모두 서 있으면 방이 사람으로 막힌다)
+    let i = p.act === 'rest' && desk && standing >= STAND_MAX ? seats.findIndex((q, k) => q.kind !== 'stand' && isFree(q, k)) : seats.findIndex(isFree)
+    if (i < 0 && p.act === 'rest' && desk) return { key: `desk:${p.homeId}#${p.seat}`, spot: desk }
     if (i < 0) i = Math.max(0, seats.length - 1)
     used.add(i)
     return { key: `${room}#${i}`, spot: seats[i] ?? { kind: 'stand', x: this.gate[0], z: this.gate[1], ry: 0, exit: this.gate } }

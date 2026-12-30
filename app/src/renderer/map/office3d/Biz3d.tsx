@@ -66,7 +66,7 @@ export function Biz3d({ fame, gifts, events, best, sceneRef, staff, teams, onTak
     void load()
   }
   return (
-    <section data-hud aria-label={t('d3.biz')} className="glass-panel panel-glass flex max-h-full w-[320px] flex-col gap-4 overflow-y-auto rounded-(--r-card) p-4 text-sm">
+    <section data-hud aria-label={t('d3.biz')} className="glass-panel panel-glass flex max-h-full w-[320px] phone:w-full flex-col gap-4 overflow-y-auto rounded-(--r-card) p-4 text-sm">
       <header className="flex items-center justify-between">
         <h2 className="text-base font-semibold">{t('d3.biz')}</h2>
         <Button variant="ghost" size="icon" className="size-8" aria-label={t('d3.biz.close')} title={t('d3.biz.close')} onClick={onClose}>

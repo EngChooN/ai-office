@@ -4,7 +4,7 @@ import { LoadingNote } from '@/features/today/parts'
 import { showToast } from '@/lib/toast'
 import { t } from '@shared/i18n'
 import { OfficeMap } from './OfficeMap'
-import { failOffice3d, useOffice3dMode } from './office3d/office3dMode'
+import { failOffice3d, useIsOffice3d } from './office3d/office3dMode'
 
 // three.js는 3D로 볼 때만 받는다
 const Office3dView = lazy(() => import('./office3d/Office3dView').then((m) => ({ default: m.Office3dView })))
@@ -29,7 +29,7 @@ class Office3dBoundary extends Component<{ children: ReactNode }, { hasError: bo
 }
 
 export function OfficePage() {
-  const is3d = useOffice3dMode((s) => s.isOn && !s.hasFailed)
+  const is3d = useIsOffice3d()
   if (!is3d) return <OfficeMap />
   return (
     <Office3dBoundary>

@@ -11,6 +11,7 @@ import { LoadingNote } from '@/features/today/parts'
 import { NAV_GROUPS, menuTitle } from '@/features/nav'
 import { groupOfView, OWN_TAB_VIEWS, visibleTabs } from '@/features/navGroups'
 import { closeOfficeWindow, expandOfficeWindow, useOfficeWindow } from '@/features/officeWindow'
+import { useBackLayer } from '@/mobile/backStack'
 import { renderPage, retryPage } from '@/layout/pages'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
@@ -33,6 +34,7 @@ export function Office3dWindow({ stageRef }: { stageRef: RefObject<HTMLElement |
   const view = useOfficeWindow((s) => s.view)
   const [box, setBox] = useState<Box | null>(null)
   const isOpen = view !== null
+  useBackLayer(isOpen, closeOfficeWindow)
 
   useEffect(() => {
     const el = stageRef.current

@@ -23,6 +23,9 @@ export const useIsViewOpen = (view: View) => {
   return isPage || isWindow
 }
 
+/** 폰 배치는 화면이 좁아 창 대신 본문으로 옮긴다 (뒤로 가기로 사무실에 돌아온다) */
+const isPhoneNow = () => document.documentElement.matches('[data-layout=phone]')
+
 let isPassing = false
 /** 창에 띄운 화면을 본문으로 크게 연다 */
 export function expandOfficeWindow() {
@@ -49,7 +52,7 @@ export function catchOfficeMoves(sidebarId: string): () => void {
       isTourEnding = true
       setTimeout(() => (isTourEnding = false), 0)
     }
-    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || isTourEnding || s.tourRequest !== prev.tourRequest, isDirect: isPassing || isSidebar })
+    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || isTourEnding || s.tourRequest !== prev.tourRequest, isDirect: isPassing || isSidebar || isPhoneNow() })
     if (move !== 'window') return
     closeOfficeAsk()
     useOfficeWindow.setState({ view: s.view })

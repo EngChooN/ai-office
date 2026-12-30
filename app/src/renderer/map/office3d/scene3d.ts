@@ -55,6 +55,8 @@ export interface Best3dView {
 interface Options {
   words: ModelWords
   readonly isCalm: boolean
+  /** 손가락으로 쓰는 기기: 물건은 자리를 짚은 뒤 단추로 놓고, 화질은 한 단계 낮게 시작한다 */
+  isTouch: boolean
   onPick: (pick: Pick3d, x: number, y: number) => void
   onTool: (e: ToolEvent3d) => void
   /** 매번 그린 뒤 — 이름표 자리를 맞춘다 */
@@ -69,6 +71,8 @@ const TILT = 0.64
 const DISTANCE = 90
 const MIN_ZOOM = 0.45
 const MAX_ZOOM = 3.4
+/** 그래픽 장치를 잃고 이만큼 기다려도 안 돌아오면 포기한다 */
+const LOST_WAIT_MS = 6000
 /** 끌기로 보는 움직임 (px) */
 const DRAG_PX = 6
 /** 움직이는 동안 60장, 평소 30장 */
@@ -173,6 +177,7 @@ export class Office3dScene {
   private goal: T.Vector3 | null = null
   private size = { w: 0, h: 0 }
   private raf = 0
+  private lostAt: number | null = null
   private last = 0
   private clock = 0
   private fastUntil = 0
@@ -209,10 +214,11 @@ export class Office3dScene {
     this.scene.add(this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
     this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.outdoors?.cars ?? []), ...this.movers.objects()])
-    this.setQuality(0)
+    this.setQuality(options.isTouch ? 1 : 0)
     this.setPhase('day')
     host.prepend(this.canvas)
     this.canvas.addEventListener('webglcontextlost', this.handleLost)
+    this.canvas.addEventListener('webglcontextrestored', this.handleRestored)
     this.canvas.addEventListener('pointerdown', this.handleDown)
     this.canvas.addEventListener('pointermove', this.handleMove)
     this.canvas.addEventListener('pointerup', this.handleUp)
@@ -311,7 +317,7 @@ export class Office3dScene {
 
   zoomBy(f: number) {
     this.zoomTo = null
-    this.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.zoom * f))
+    this.zoom = Math.max(Math.min(MIN_ZOOM, this.world ? this.whole().zoom : MIN_ZOOM), Math.min(MAX_ZOOM, this.zoom * f))
   }
   /** 90도씩 돌린다 */
   turn(dir: 1 | -1) {
@@ -327,7 +333,7 @@ export class Office3dScene {
     const z1 = Math.max(...foot.map((r) => r[3]))
     const wide = (x1 - x0 + z1 - z0) * Math.SQRT1_2 + 3
     const tall = wide * Math.sin(TILT) + (floor === null ? plan.floors.length * FLOOR_H : FLOOR_H) + 2
-    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(this.baseWidth() / wide, (this.baseWidth() * this.size.h) / Math.max(1, this.size.w) / tall)))
+    const zoom = Math.min(MAX_ZOOM, Math.min(this.baseWidth() / wide, (this.baseWidth() * this.size.h) / Math.max(1, this.size.w) / tall))
     return { at: new T.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), zoom }
   }
   /** 회사 전체가 보이게 */
@@ -336,7 +342,8 @@ export class Office3dScene {
     const { at, zoom } = this.whole()
     if (isNow || this.options.isCalm) {
       this.center.copy(at)
-      this.zoom = zoom
+      // 처음에는 좁은 화면에서도 직원이 보일 만큼은 가까이서 연다
+      this.zoom = isNow ? Math.max(MIN_ZOOM, zoom) : zoom
       return
     }
     this.goal = at
@@ -380,6 +387,7 @@ export class Office3dScene {
     cancelAnimationFrame(this.raf)
     this.observer.disconnect()
     this.canvas.removeEventListener('webglcontextlost', this.handleLost)
+    this.canvas.removeEventListener('webglcontextrestored', this.handleRestored)
     this.people?.dispose()
     this.visitors.clear()
     this.confetti?.dispose()
@@ -544,6 +552,14 @@ export class Office3dScene {
     }
     if (this.pointers.size || this.goal || this.zoomTo !== null || Math.abs(this.yawTo - this.yaw) > 0.001) this.fastUntil = ms + 500
     const gap = ms - this.last
+    if (this.lostAt !== null) {
+      // 화면이 꺼져 있던 시간은 세지 않는다
+      if (gap > 1000) this.lostAt = ms
+      this.last = ms
+      if (ms - this.lostAt < LOST_WAIT_MS) return
+      cancelAnimationFrame(this.raf)
+      return this.options.onLost()
+    }
     if (gap < (ms < this.fastUntil ? FAST_GAP_MS : CALM_GAP_MS)) return
     this.last = ms
     this.govern(gap)
@@ -623,7 +639,8 @@ export class Office3dScene {
       this.ghostKey = key
       if (tool?.kind === 'place') {
         this.ghost = placeRef(this.K, tool.ref, { x: 0, z: 0, rot: 0 })
-        this.ghost.visible = false
+        this.ghost.visible = this.options.isTouch
+        this.ghost.position.set(this.center.x, 0, this.center.z)
         this.scene.add(this.ghost)
       }
     }
@@ -784,8 +801,8 @@ export class Office3dScene {
     const at = this.groundAt(e.clientX, e.clientY)
     const f = this.floorNow()
     if (tool?.kind === 'place') {
-      const got = this.showGhost(at)
-      if (got && !got.no) this.options.onTool({ type: 'place', floor: got.floor, x: got.x, z: got.z, rot: tool.rot })
+      if (this.options.isTouch) this.showGhost(at)
+      else this.placeAt(at)
     } else if (tool?.kind === 'finish') {
       const id = f && zoneAt(f, ...at)
       if (id) this.options.onTool({ type: 'zone', id })
@@ -794,8 +811,16 @@ export class Office3dScene {
       this.options.onTool({ type: 'select', key: this.movableAt(e.clientX, e.clientY)?.key ?? (room ? `room:${room.id}` : null) })
     }
   }
+  private placeAt(at: Point) {
+    const got = this.showGhost(at)
+    if (got && !got.no && this.tool?.kind === 'place') this.options.onTool({ type: 'place', floor: got.floor, x: got.x, z: got.z, rot: this.tool.rot })
+  }
+  /** 짚어 둔 자리에 놓는다 (손가락으로 쓰는 기기의 [놓기]) */
+  placeHere() {
+    if (this.ghost?.visible) this.placeAt([this.ghost.position.x, this.ghost.position.z])
+  }
   private handleLeave = () => {
-    if (this.pointers.size || !this.tool || this.tool.kind === 'pick') return
+    if (this.options.isTouch || this.pointers.size || !this.tool || this.tool.kind === 'pick') return
     this.mark.visible = false
     if (this.ghost) this.ghost.visible = false
     this.tellHover(null, null)
@@ -1005,8 +1030,15 @@ export class Office3dScene {
   // ── 누르기 ──
 
   private handleLost = (e: Event) => {
+    // 막아 두어야 브라우저가 장치를 돌려준다 (휴대폰은 앱을 내렸다 올리면 자주 잃는다)
     e.preventDefault()
-    this.options.onLost()
+    this.lostAt = performance.now()
+  }
+  private handleRestored = () => {
+    this.lostAt = null
+    this.setQuality(this.quality)
+    // 바닥 그림은 장치에 올린 뒤 비워 두었으므로 다시 그려야 한다 (안 그러면 바닥이 까맣다)
+    if (this.world) this.grounds.paint(this.world.plan, this.floorNow(), this.world.doc.surfaces)
   }
 
   private handleDown = (e: PointerEvent) => {
@@ -1042,9 +1074,13 @@ export class Office3dScene {
       const now = this.spread()
       if (this.pinch) this.zoomBy(now / this.pinch)
       this.pinch = now
-      return
+      // 두 손가락 가운데가 움직인 만큼 함께 옮긴다
+      return this.pan(dx / 2, dy / 2)
     }
-    // 잡은 땅이 손가락을 따라오게
+    this.pan(dx, dy)
+  }
+  /** 잡은 땅이 손가락을 따라오게 */
+  private pan(dx: number, dy: number) {
     const unit = this.baseWidth() / this.zoom / this.size.w
     const right = dx * unit
     const down = (dy * unit) / Math.sin(TILT)
