@@ -24,6 +24,7 @@ import {
   type PetOpenTarget,
   type Rect,
 } from '../shared/deskPet'
+import { PET_GAZE, petCursor, type PetCursor } from '../shared/petActs'
 
 // 바탕화면 비서(맥·윈도우): 캐릭터 창 + 누르면 옆에 뜨는 작은 창 두 개. 작은 창은 앱 화면을 휴대폰 배치로 그대로 띄운 것이다 (renderer/pocket).
 // 설정(isDeskPetOn)을 켜면 뜨고 끄면(숨기기 포함) 창·IPC·화면/전원 이벤트를 모두 정리한다
@@ -84,6 +85,8 @@ export class PetWindows {
   private isResetNext = false
   private unlisten: (() => void) | null = null
   private refitTimer: NodeJS.Timeout | null = null
+  private cursorTimer: NodeJS.Timeout | null = null
+  private cursor: PetCursor | null = null
 
   constructor(private deps: PetDeps) {}
 
@@ -221,6 +224,15 @@ export class PetWindows {
     if (this.pet && !this.pet.isDestroyed()) this.pet.webContents.send('pet:align', this.align)
   }
 
+  /** 마우스가 가까이 오면 비서가 쳐다본다: 창 밖 마우스는 화면이 모르니 여기서 위치만 읽어, 가까이 있고 움직였을 때만 알린다 (끄는 중은 쉰다) */
+  private watchCursor = () => {
+    if (!this.pet || this.pet.isDestroyed() || this.dragFrom) return
+    const next = petCursor(petCharRect(this.pet.getBounds(), this.size, this.align), screen.getCursorScreenPoint())
+    if (next?.dx === this.cursor?.dx && next?.dy === this.cursor?.dy) return
+    this.cursor = next
+    this.pet.webContents.send('pet:cursor', next)
+  }
+
   /** 크기 설정이 바뀌면: 캐릭터가 선 쪽 가장자리·아래쪽을 그대로 두고 창을 다시 잰다 */
   private resize(size: number) {
     if (!this.pet) return
@@ -326,6 +338,7 @@ export class PetWindows {
 
   private register() {
     if (this.unlisten) return
+    this.cursorTimer = setInterval(this.watchCursor, PET_GAZE.pollMs)
     this.on('pet:interactive', (isOn) => this.pet?.setIgnoreMouseEvents(!isOn, { forward: true }))
     // 끄는 동안 작은 창은 닫지 않고 캐릭터 옆을 따라온다 (놓은 뒤 자리는 placeSettled → place가 다시 잡는다)
     this.on('pet:dragStart', () => {
@@ -371,5 +384,8 @@ export class PetWindows {
     this.unlisten = null
     if (this.refitTimer) clearTimeout(this.refitTimer)
     this.refitTimer = null
+    if (this.cursorTimer) clearInterval(this.cursorTimer)
+    this.cursorTimer = null
+    this.cursor = null
   }
 }

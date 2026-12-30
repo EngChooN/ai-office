@@ -464,12 +464,6 @@
   transform-origin: 50% 100%;
   animation: pet-breathe var(--pet-breathe, 2.4s) ease-in-out infinite;
 }
-.pet-motion[data-act='look'] {
-  animation: pet-look var(--pet-look, 900ms) ease-in-out 1;
-}
-.pet-motion[data-act='hop'] {
-  animation: pet-hop var(--pet-hop, 400ms) ease-in-out 1;
-}
 .pet-motion[data-act='alert'] {
   animation: pet-hop var(--pet-alert-hop, 350ms) ease-in-out var(--pet-alert-hops, 2);
 }
@@ -496,24 +490,6 @@
     transform: scaleY(0.98);
   }
 }
-/* 두리번: 왼쪽으로 기울기 → 기본 → 오른쪽 → 기본 */
-@keyframes pet-look {
-  0% {
-    transform: none;
-  }
-  15% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: none;
-  }
-  65% {
-    transform: rotate(3deg);
-  }
-  100% {
-    transform: none;
-  }
-}
 /* 폴짝: 웅크림 → 위로 → 착지 */
 @keyframes pet-hop {
   0% {
@@ -534,7 +510,7 @@
 }
 
 /* ── 바탕화면 비서 캐릭터 반응 (shared/deskPet.ts PET_FX · renderer/deskPet/PetFx.tsx · secretary-window/mix.html) ──
-   표정마다 몸짓: 기쁨 점프 · 걱정 흔들기 · 놀람 통통 · 졸림 살랑살랑. 움직일 수 있을 때(data-live)만, 가끔 동작(data-act)이 이긴다.
+   표정마다 몸짓: 기쁨 점프 · 걱정 흔들기 · 놀람 통통 · 졸림 살랑살랑. 움직일 수 있을 때(data-live)만, 결재 알림(data-act)이 이긴다.
    흔들림 폭은 캐릭터 바깥쪽 여백(pad = 16px × 배율) 안 — 캐릭터 키 80~160px 모두 창 밖으로 잘리지 않는다 */
 .pet-motion[data-live][data-fx='jump']:not([data-act]) {
   animation: pet-fx-jump 550ms ease-in-out 2;

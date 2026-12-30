@@ -13,8 +13,6 @@ import {
   defaultPetBounds,
   isDragMove,
   listenAll,
-  mergeAct,
-  nextIdleDelay,
   PANEL_SIZE,
   petAlignFor,
   petCharRect,
@@ -24,7 +22,6 @@ import {
   petOpacity,
   petSize,
   pickBubble,
-  pickIdleAct,
   PET_MOTION,
   petMotionVars,
   placePanel,
@@ -313,30 +310,11 @@ test('화면·전원 이벤트: 켤 때 모두 걸고(모니터 연결·분리·
 
 const pa = (id: string): PetApproval => ({ ...approval(id), staffName: '김직원', staffRole: '개발' })
 
-test('움직임: 가끔 동작은 15~30초 사이, 두리번·폴짝 반반', () => {
-  assert.equal(nextIdleDelay(0), 15_000)
-  assert.ok(nextIdleDelay(0.9999) < 30_000)
-  assert.equal(nextIdleDelay(0.5), 22_500)
-  assert.equal(pickIdleAct(0), 'look')
-  assert.equal(pickIdleAct(0.49), 'look')
-  assert.equal(pickIdleAct(0.5), 'hop')
-  assert.equal(pickIdleAct(0.99), 'hop')
-  // 숨쉬기는 대표 지시 2~3초 안
+test('움직임: 숨쉬기 2~3초, 결재 알림 폴짝 두 번', () => {
   assert.ok(PET_MOTION.breatheMs >= 2000 && PET_MOTION.breatheMs <= 3000)
-  // 결재 알림은 폴짝 두 번, 약 0.7초
   assert.equal(PET_MOTION.alertHopMs * PET_MOTION.alertHops, 700)
   // CSS는 PET_MOTION 값을 변수로 받는다 (시간 값이 두 곳에서 어긋나지 않게)
-  assert.deepEqual(petMotionVars(), { '--pet-breathe': '2400ms', '--pet-look': '900ms', '--pet-hop': '400ms', '--pet-alert-hop': '350ms', '--pet-alert-hops': '2' })
-})
-
-test('움직임: 겹치면 결재 알림이 이기고, 동작 중 가끔 동작은 버리며, 결재가 연달아 와도 알림은 하나', () => {
-  assert.equal(mergeAct(null, 'hop'), 'hop')
-  assert.equal(mergeAct(null, 'alert'), 'alert')
-  assert.equal(mergeAct('look', 'alert'), 'alert')
-  assert.equal(mergeAct('hop', 'alert'), 'alert')
-  assert.equal(mergeAct('alert', 'look'), 'alert')
-  assert.equal(mergeAct('look', 'hop'), 'look')
-  assert.equal(mergeAct('alert', 'alert'), 'alert')
+  assert.deepEqual(petMotionVars(), { '--pet-breathe': '2400ms', '--pet-alert-hop': '350ms', '--pet-alert-hops': '2' })
 })
 
 test('움직임: 움직임 줄이기·창이 안 보임·끄는 중 하나라도면 멈춘다', () => {

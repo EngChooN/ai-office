@@ -33,6 +33,7 @@ const pet: OfficePetApi = {
   dragEnd: () => ipcRenderer.send('pet:dragEnd'),
   togglePanel: () => ipcRenderer.send('pet:togglePanel'),
   onPanelVisible: listen('pet:panelVisible'),
+  onCursor: listen('pet:cursor'),
   onAlign: (cb) => {
     alignListeners.add(cb)
     cb(align)

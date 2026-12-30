@@ -1,4 +1,5 @@
 import type { PetFace, PetLayout } from '@shared/deskPet'
+import { PetClip, type PetClipFrame } from './PetClip'
 import idleSrc from './sprites/body-idle.webp'
 import blinkSrc from './sprites/body-blink.webp'
 import surprisedSrc from './sprites/face-surprised.webp'
@@ -42,6 +43,7 @@ export function PetSprite({
   face,
   isBlinking,
   idleFrame,
+  clip,
   isFlipped,
   layout,
 }: {
@@ -49,6 +51,8 @@ export function PetSprite({
   isBlinking: boolean
   /** 평소 동작 중인 장 (null이면 정지 그림) */
   idleFrame: number | null
+  /** 동작 그림 한 칸 (있으면 정지 그림 대신) */
+  clip: PetClipFrame | null
   isFlipped: boolean
   layout: PetLayout
 }) {
@@ -68,9 +72,10 @@ export function PetSprite({
           {...char}
           className="pointer-events-none absolute inset-0"
           // 높이도 style로 — 기본 스타일(img height:auto)이 원본 비율로 높이를 다시 재지 않게
-          style={{ ...char, visibility: src === shown ? 'visible' : 'hidden' }}
+          style={{ ...char, visibility: !clip && src === shown ? 'visible' : 'hidden' }}
         />
       ))}
+      {clip && <PetClip clip={clip} layout={layout} />}
     </span>
   )
 }

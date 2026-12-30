@@ -264,6 +264,8 @@ export interface OfficePetApi {
   /** 옆 작은 창이 열리고 닫힐 때 (완료 배지 읽음 처리) */
   onPanelVisible(cb: (isVisible: boolean) => void): () => void;
   onAlign(cb: (align: PetAlign) => void): () => void;
+  /** 마우스가 가까이 있으면 머리에서의 거리, 멀어지면 null (움직일 때만 온다) */
+  onCursor(cb: (cursor: { dx: number; dy: number } | null) => void): () => void;
 }
 
 /** 캐릭터를 누르면 옆에 뜨는 작은 창(휴대폰 배치 앱 화면)의 창 조작 (window.officePocket) */
@@ -274,25 +276,17 @@ export interface OfficePocketApi {
   openApp(target: PetOpenTarget): void;
 }
 
-/** 캐릭터 움직임 (확정 그림 한 장에 CSS transform — renderer/index.css .pet-motion).
- * 평소엔 숨쉬기(발밑 기준 아주 작은 들썩임)를 되풀이하고, 가끔 동작(두리번 'look'·폴짝 'hop')이나 결재 알림('alert' 폴짝 두 번)이 그 자리를 잠깐 대신한다.
- * 시간 값은 디자인 README 동작 제안표를 따르되 숨쉬기는 대표 지시(2~3초)에 맞춰 2.4초 — 가끔 동작 15~30초 간격, 결재 알림은 폴짝(0.35초) 두 번.
- * 동작 시간은 여기 한 곳에서 정하고 CSS 변수로 넘긴다 (petMotionVars → index.css .pet-motion) */
-export type PetAct = "look" | "hop" | "alert";
+/** 캐릭터 움직임 (그림에 얹는 CSS transform — renderer/index.css .pet-motion): 숨쉬기(발밑 기준 아주 작은 들썩임)와 결재 알림('alert' 폴짝 두 번).
+ * 커피·기지개 같은 동작은 따로 찍은 그림이다 (petActs.ts). 동작 시간은 여기 한 곳에서 정하고 CSS 변수로 넘긴다 (petMotionVars → index.css) */
+export type PetAct = "alert";
 export const PET_MOTION = {
   breatheMs: 2400,
-  lookMs: 900,
-  hopMs: 400,
   alertHopMs: 350,
   alertHops: 2,
-  idleMinMs: 15_000,
-  idleMaxMs: 30_000,
 } as const;
 /** .pet-motion에 줄 CSS 변수 (동작 시간) */
 export const petMotionVars = () => ({
   "--pet-breathe": `${PET_MOTION.breatheMs}ms`,
-  "--pet-look": `${PET_MOTION.lookMs}ms`,
-  "--pet-hop": `${PET_MOTION.hopMs}ms`,
   "--pet-alert-hop": `${PET_MOTION.alertHopMs}ms`,
   "--pet-alert-hops": String(PET_MOTION.alertHops),
 });
@@ -316,14 +310,6 @@ export const idleBlinkGap = (r: number) => {
   return min + Math.floor(r * (max - min + 1));
 };
 
-/** 다음 가끔 동작까지 기다릴 시간 (r: 0 이상 1 미만 난수) */
-export const nextIdleDelay = (r: number) =>
-  PET_MOTION.idleMinMs + r * (PET_MOTION.idleMaxMs - PET_MOTION.idleMinMs);
-/** 가끔 동작 고르기: 두리번이나 폴짝 반반 */
-export const pickIdleAct = (r: number): PetAct => (r < 0.5 ? "look" : "hop");
-/** 동작이 겹칠 때: 결재 알림이 이기고, 다른 동작 중에 온 가끔 동작은 버린다 (결재 두 건이 연달아 와도 알림은 한 번) */
-export const mergeAct = (cur: PetAct | null, next: PetAct): PetAct =>
-  next === "alert" ? "alert" : (cur ?? next);
 /** 움직여도 되는지 — 움직임 줄이기·창이 안 보임·끄는 중이면 모두 멈춘다 */
 export const canPetMove = (s: {
   isReduced: boolean;
