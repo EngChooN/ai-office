@@ -67,8 +67,11 @@ const OFFICE_VIEW_TARGET: Partial<Record<TutorialView, string>> = { meeting: 'of
 const OFFICE_WATCH = new Set(['x2', 'b1', 'b4'])
 /** 사무실 옆 창(오른쪽 끝)에 있는 것을 가리킬 때는 사무실 쪽에 안내 상자를 놓는다 */
 const OFFICE_SIDES: readonly TipSide[] = ['left', 'below', 'above']
-/** 허락 단계: 직원을 눌러 여는 결재 판이 왼쪽 위에 뜨므로 알림 줄 오른쪽에 */
-const OFFICE_ASK_SIDES: readonly TipSide[] = ['right', 'below']
+/** 허락 단계: 직원을 눌러 여는 결재 판이 왼쪽이나 오른쪽 위에 뜨므로, 가운데 알림 줄 바로 아래에 */
+const OFFICE_ASK_SIDES: readonly TipSide[] = ['below']
+/** 결재 판을 연 뒤에는 판을 비추고 그 옆에 — 눌러야 할 [승인]이 어두워지거나 가려지지 않게 */
+const OFFICE_ASK_OPEN_SIDES: readonly TipSide[] = ['left', 'right', 'below']
+const ASK_PANEL_MIN_H = 120
 
 function targetOf(tut: TutorialSnapshot, isOffice: boolean, view: View): string | null {
   if (isOffice && tut.until === 'view' && tut.view) {
@@ -76,6 +79,7 @@ function targetOf(tut: TutorialSnapshot, isOffice: boolean, view: View): string 
     if (tut.view === 'board' && view === 'today') return 'office-tabs'
     return [OFFICE_VIEW_TARGET[tut.view], navTourTarget(tut.view === 'office' ? 'map' : tut.view)].filter(Boolean).join('|')
   }
+  if (isOffice && tut.step === 'x2') return ['tut-ask', STEP_TARGET.x2].filter(Boolean).join('|')
   // 회의록이 남는 곳을 가리킨다 (마무리 단추는 안내 상자 안에 있어 따로 가리키지 않는다)
   if (isOffice && tut.step === 'b5') return 'office-prop-meeting'
   // 탭이 보이면 탭, 아니면 사이드바(폰은 아래 탭·더보기) 묶음을 가리킨다
@@ -274,7 +278,7 @@ export function TutorialGuide() {
   // 여백을 넓힌 단계는 늘어난 만큼 대상을 키워 자리를 잡는다 (강조 테두리와 안내 상자 사이 간격은 다른 단계와 같게)
   const extra = pad - PAD
   const placeRect = rect && extra ? { left: rect.left - extra, top: rect.top - extra, width: rect.width + extra * 2, height: rect.height + extra * 2 } : rect
-  const tip = placeRect ? placeTip(placeRect, tipH, viewSize.w, viewSize.h, isOffice ? (tut.step === 'x2' ? OFFICE_ASK_SIDES : OFFICE_SIDES) : STEP_SIDES[tut.step]) : null
+  const tip = placeRect ? placeTip(placeRect, tipH, viewSize.w, viewSize.h, isOffice ? (tut.step !== 'x2' ? OFFICE_SIDES : placeRect.height > ASK_PANEL_MIN_H ? OFFICE_ASK_OPEN_SIDES : OFFICE_ASK_SIDES) : STEP_SIDES[tut.step]) : null
 
   return (
     <>

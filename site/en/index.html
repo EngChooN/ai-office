@@ -20,13 +20,13 @@ var DOWNLOADS = {
   donate: 'https://fairy.hada.io/@ai-office', // 앱의 [후원하기]와 같은 주소 (머리 막대·후원 띠·푸터 세 곳)
   changelog: '',  // 변경 기록 페이지 주소 (비우면 GitHub 저장소의 CHANGELOG.md)
   license: 'MIT', // 라이선스 이름
-  version: '2.0.0', // 기본값. 페이지가 열리면 GitHub 최신 Release의 tag_name으로 바뀜 (실패·시간 초과면 이 값)
+  version: '2.0.1', // 기본값. 페이지가 열리면 GitHub 최신 Release의 tag_name으로 바뀜 (실패·시간 초과면 이 값)
   latestApi: 'https://api.github.com/repos/EngChooN/ai-office/releases/latest'
 };
 </script>
 <!-- 공유 미리보기: 크롤러는 JS를 돌리지 않으니 정적 기본값(한국어)을 둔다. 언어를 바꾸면 render()가 제목·설명을 바꾼다 -->
-<title>AI Office — Your own office: hand work to AI staff and get the results back</title>
-<meta name="description" content="AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and when they’re done, send a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.">
+<title>AI Office — Your own office, staffed by AI</title>
+<meta name="description" content="A 3D office where AI staff walk around and do real work. Click someone to hand them a job. They work at their desk, come to you when they need permission, and finish with a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.">
 <meta name="theme-color" content="#F3F5FA">
 <link rel="canonical" href="https://engchoon.github.io/ai-office/en/">
 <link rel="alternate" hreflang="ko" href="https://engchoon.github.io/ai-office/">
@@ -38,32 +38,32 @@ var DOWNLOADS = {
 <meta name="google-site-verification" content="">
 <meta name="naver-site-verification" content="">
 -->
-<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png?v=20261220">
-<link rel="icon" type="image/png" sizes="512x512" href="../assets/icon.png?v=20261220">
-<link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png?v=20261220">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png?v=20261230">
+<link rel="icon" type="image/png" sizes="512x512" href="../assets/icon.png?v=20261230">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png?v=20261230">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AI Office">
 <meta property="og:url" content="https://engchoon.github.io/ai-office/en/">
-<meta property="og:title" content="AI Office — Your own office: hand work to AI staff and get the results back">
-<meta property="og:description" content="AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and when they’re done, send a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.">
-<meta property="og:image" content="https://engchoon.github.io/ai-office/assets/og.png?v=2.0.0">
+<meta property="og:title" content="AI Office — Your own office, staffed by AI">
+<meta property="og:description" content="A 3D office where AI staff walk around and do real work. Click someone to hand them a job. They work at their desk, come to you when they need permission, and finish with a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.">
+<meta property="og:image" content="https://engchoon.github.io/ai-office/assets/og.png?v=20261230">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AI Office 2.0 — 첫 화면 '오늘의 업무'">
+<meta property="og:image:alt" content="AI Office — AI 직원들이 일하는 3D 사무실">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:locale:alternate" content="ja_JP">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="AI Office — Your own office: hand work to AI staff and get the results back">
-<meta name="twitter:description" content="AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and when they’re done, send a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.">
-<meta name="twitter:image" content="https://engchoon.github.io/ai-office/assets/og.png?v=2.0.0">
+<meta name="twitter:title" content="AI Office — Your own office, staffed by AI">
+<meta name="twitter:description" content="A 3D office where AI staff walk around and do real work. Click someone to hand them a job. They work at their desk, come to you when they need permission, and finish with a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.">
+<meta name="twitter:image" content="https://engchoon.github.io/ai-office/assets/og.png?v=20261230">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Office","url":"https://engchoon.github.io/ai-office/en/","image":"https://engchoon.github.io/ai-office/assets/og.png?v=2.0.0","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Windows, Android","softwareVersion":"2.0.0","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/EngChooN/ai-office/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://github.com/EngChooN/ai-office/releases/latest"},"screenshot":["https://engchoon.github.io/ai-office/assets/screens/en/today.webp","https://engchoon.github.io/ai-office/assets/screens/en/thread.webp","https://engchoon.github.io/ai-office/assets/screens/en/memo.webp","https://engchoon.github.io/ai-office/assets/screens/en/docs.webp","https://engchoon.github.io/ai-office/assets/screens/en/office.webp"],"inLanguage":"en","description":"AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and when they’re done, send a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Office","url":"https://engchoon.github.io/ai-office/en/","image":"https://engchoon.github.io/ai-office/assets/og.png?v=20261230","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Windows, Android","softwareVersion":"2.0.1","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/EngChooN/ai-office/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://github.com/EngChooN/ai-office/releases/latest"},"screenshot":["https://engchoon.github.io/ai-office/assets/screens/en/o-main.webp","https://engchoon.github.io/ai-office/assets/screens/en/o-chat.webp","https://engchoon.github.io/ai-office/assets/screens/en/o-ask.webp","https://engchoon.github.io/ai-office/assets/screens/en/memo.webp","https://engchoon.github.io/ai-office/assets/screens/en/docs.webp"],"inLanguage":"en","description":"A 3D office where AI staff walk around and do real work. Click someone to hand them a job. They work at their desk, come to you when they need permission, and finish with a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup."}
 </script>
 <script type="application/ld+json" id="ld-faq">
-{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[{"@type":"Question","name":"What is AI Office?","acceptedAnswer":{"@type":"Answer","text":"It’s a free app where you hire AI staff and hand them work. Type what you need like a chat, and your staff do the work, ask you first about anything important, and send a report and files when they’re done. Staff work under the Claude or GPT account logged in on your computer."}},{"@type":"Question","name":"Do I give instructions out loud?","acceptedAnswer":{"@type":"Answer","text":"No. You type in a chat room, just like texting. There’s no way to give instructions by speaking."}},{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"The app is free. Your staff work under your own Claude or GPT account, so AI usage counts against that account. Practice runs use no AI quota."}},{"@type":"Question","name":"Can I use it with no dev background?","acceptedAnswer":{"@type":"Answer","text":"Yes. Hire staff, give them work by talking, and approve or reject in Approvals. You never type a command."}},{"@type":"Question","name":"Do I need to sign up or get an API key?","acceptedAnswer":{"@type":"Answer","text":"No. It uses the Claude or GPT (ChatGPT) account already logged in on your computer. Staff work under that account, and usage counts against it."}},{"@type":"Question","name":"Is one of Claude or GPT enough?","acceptedAnswer":{"@type":"Answer","text":"Yes. Log in to just one and you can start right away; connect the other later in Settings. With both, you choose for each staff member which one they work with."}},{"@type":"Question","name":"What kind of work can I give?","acceptedAnswer":{"@type":"Answer","text":"Hand off things like tidying meeting notes, research and first drafts of documents, just by saying it. Everyday errands work too, like comparing flights or lowest prices, or reviewing your subscriptions. Staff never pay or confirm bookings themselves."}},{"@type":"Question","name":"What do the results look like?","acceptedAnswer":{"@type":"Answer","text":"You get a written report, and you can also get Excel, PowerPoint or Word files. Preview them right on the task card, then open or download them. On your phone you can only download."}},{"@type":"Question","name":"Won’t staff change my files on their own?","acceptedAnswer":{"@type":"Answer","text":"High-impact actions go to Approvals first and only go ahead once you approve. You can undo all the files staff changed in one go with “Revert to before work”. Risky commands that can’t be undone, like deletions, wait until you confirm them (unless Full autonomy is on)."}},{"@type":"Question","name":"Do staff ever send posts or messages in my name?","acceptedAnswer":{"@type":"Answer","text":"Before anything is sent, the approval card shows the full text. It’s sent only after you read it and approve."}},{"@type":"Question","name":"Can staff control my screen freely?","acceptedAnswer":{"@type":"Answer","text":"No. Only staff given the computer kit can see your screen, and clicks and typing happen only after you approve them in Approvals."}},{"@type":"Question","name":"What does the secretary do?","acceptedAnswer":{"@type":"Answer","text":"It tells you how your staff are doing, approves or rejects requests, sums up what happened overnight, finds and opens files and folders, and leaves messages in team and project rooms. Bigger actions show a confirmation card first. The desktop secretary has three tabs: Ask, Assign and Approvals."}},{"@type":"Question","name":"Can the secretary open any file on my computer?","acceptedAnswer":{"@type":"Answer","text":"No. It only searches staff results, attachments and project folders, and a confirmation card appears once before opening. Program files aren’t opened — it only shows the folder. On a phone it can find files but can’t open them."}},{"@type":"Question","name":"Where is my data stored?","acceptedAnswer":{"@type":"Answer","text":"Staff, tasks and chats are stored on your computer. Phone connection is off by default and only connects when you turn it on. The app doesn’t keep your GPT sign-in; the login tool manages it."}},{"@type":"Question","name":"Can I connect my phone and other PCs?","acceptedAnswer":{"@type":"Answer","text":"Yes. Connect an Android phone by QR code from Settings on your PC. A new phone connects only after you allow it on the PC, and you can connect up to 8. You can also connect up to 3 other PCs and move between them with “Switch PC” (PC app only). The connected PC app must be running."}},{"@type":"Question","name":"Can I use the phone app alone?","acceptedAnswer":{"@type":"Answer","text":"No. It’s a remote for the AI Office running on your PC, so the PC app must be on. It also works away from home."}},{"@type":"Question","name":"I see a warning when installing.","acceptedAnswer":{"@type":"Answer","text":"The app isn’t code-signed yet. On Mac, choose “Open Anyway” in System Settings › Privacy & Security. On Windows, choose “More info › Run anyway”."}},{"@type":"Question","name":"Can I change the colors or use dark mode?","acceptedAnswer":{"@type":"Answer","text":"Yes. In Settings, under “Appearance”, choose Light or Dark, or match your device. At work, you can use “Work mode”, which hides the office art and the shop."}},{"@type":"Question","name":"Which languages are supported?","acceptedAnswer":{"@type":"Answer","text":"Korean, English, Japanese and Chinese. It starts in your computer’s (or phone’s) language, or in English if that isn’t supported. You can change it anytime under “Language” in Settings."}},{"@type":"Question","name":"Where do I report a problem or request something?","acceptedAnswer":{"@type":"Answer","text":"Press “Share your thoughts” at the bottom of this page or “Send feedback” in the app’s Settings, and a GitHub form opens."}}]}
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[{"@type":"Question","name":"What is AI Office?","acceptedAnswer":{"@type":"Answer","text":"It’s a free app where you hire AI staff and hand them work. Click someone in the 3D office and type what you need. They do the work, ask you first about anything important, and send a report and files when they’re done. Staff work under the Claude or GPT account logged in on your computer."}},{"@type":"Question","name":"Is this a game or a work app?","acceptedAnswer":{"@type":"Answer","text":"It’s a work app. The people moving around the office are AI staff doing the jobs you gave them. Levels, coins and decorating are just for fun and don’t affect the results or your AI usage."}},{"@type":"Question","name":"Can I use it without the office view?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press “Work” at the top to switch to Work mode, which shows lists and tables. Your staff, jobs and chats stay the same. Press “Office” to go back."}},{"@type":"Question","name":"Do I give instructions out loud?","acceptedAnswer":{"@type":"Answer","text":"No. You type in a chat room, just like texting. There’s no way to give instructions by speaking."}},{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"The app is free. Your staff work under your own Claude or GPT account, so AI usage counts against that account. Practice runs use no AI quota."}},{"@type":"Question","name":"Can I use it with no dev background?","acceptedAnswer":{"@type":"Answer","text":"Yes. Hire staff, give them work by talking, and approve or reject in Approvals. You never type a command."}},{"@type":"Question","name":"Do I need to sign up or get an API key?","acceptedAnswer":{"@type":"Answer","text":"No. It uses the Claude or GPT (ChatGPT) account already logged in on your computer. Staff work under that account, and usage counts against it."}},{"@type":"Question","name":"Is one of Claude or GPT enough?","acceptedAnswer":{"@type":"Answer","text":"Yes. Log in to just one and you can start right away; connect the other later in Settings. With both, you choose for each staff member which one they work with."}},{"@type":"Question","name":"What kind of work can I give?","acceptedAnswer":{"@type":"Answer","text":"Hand off things like tidying meeting notes, research and first drafts of documents, just by saying it. Everyday errands work too, like comparing flights or lowest prices, or reviewing your subscriptions. Staff never pay or confirm bookings themselves."}},{"@type":"Question","name":"What do the results look like?","acceptedAnswer":{"@type":"Answer","text":"You get a written report, and you can also get Excel, PowerPoint or Word files. Preview them right on the task card, then open or download them. On your phone you can only download."}},{"@type":"Question","name":"Won’t staff change my files on their own?","acceptedAnswer":{"@type":"Answer","text":"High-impact actions go to Approvals first and only go ahead once you approve. You can undo all the files staff changed in one go with “Revert to before work”. Risky commands that can’t be undone, like deletions, wait until you confirm them (unless Full autonomy is on)."}},{"@type":"Question","name":"Do staff ever send posts or messages in my name?","acceptedAnswer":{"@type":"Answer","text":"Before anything is sent, the approval card shows the full text. It’s sent only after you read it and approve."}},{"@type":"Question","name":"Can staff control my screen freely?","acceptedAnswer":{"@type":"Answer","text":"No. Only staff given the computer kit can see your screen, and clicks and typing happen only after you approve them in Approvals."}},{"@type":"Question","name":"What does the secretary do?","acceptedAnswer":{"@type":"Answer","text":"It tells you how your staff are doing, approves or rejects requests, sums up what happened overnight, finds and opens files and folders, and leaves messages in team and project rooms. Bigger actions show a confirmation card first. The desktop secretary has three tabs: Ask, Assign and Approvals."}},{"@type":"Question","name":"Can the secretary open any file on my computer?","acceptedAnswer":{"@type":"Answer","text":"No. It only searches staff results, attachments and project folders, and a confirmation card appears once before opening. Program files aren’t opened — it only shows the folder. On a phone it can find files but can’t open them."}},{"@type":"Question","name":"Where is my data stored?","acceptedAnswer":{"@type":"Answer","text":"Staff, tasks and chats are stored on your computer. Phone connection is off by default and only connects when you turn it on. The app doesn’t keep your GPT sign-in; the login tool manages it."}},{"@type":"Question","name":"Can I connect my phone and other PCs?","acceptedAnswer":{"@type":"Answer","text":"Yes. Connect an Android phone by QR code from Settings on your PC. A new phone connects only after you allow it on the PC, and you can connect up to 8. You can also connect up to 3 other PCs and move between them with “Switch PC” (PC app only). The connected PC app must be running."}},{"@type":"Question","name":"Can I use the phone app alone?","acceptedAnswer":{"@type":"Answer","text":"No. It’s a remote for the AI Office running on your PC, so the PC app must be on. It also works away from home."}},{"@type":"Question","name":"I see a warning when installing.","acceptedAnswer":{"@type":"Answer","text":"The app isn’t code-signed yet. On Mac, choose “Open Anyway” in System Settings › Privacy & Security. On Windows, choose “More info › Run anyway”."}},{"@type":"Question","name":"Can I change the colors or use dark mode?","acceptedAnswer":{"@type":"Answer","text":"Yes. In Settings, under “Appearance”, choose Light or Dark, or match your device. Day and night in the office follow the actual time."}},{"@type":"Question","name":"Which languages are supported?","acceptedAnswer":{"@type":"Answer","text":"Korean, English, Japanese and Chinese. It starts in your computer’s (or phone’s) language, or in English if that isn’t supported. You can change it anytime under “Language” in Settings."}},{"@type":"Question","name":"Where do I report a problem or request something?","acceptedAnswer":{"@type":"Answer","text":"Press “Share your thoughts” at the bottom of this page or “Send feedback” in the app’s Settings, and a GitHub form opens."}}]}
 </script>
 <style>
 /* 2.0 디자인: docs/plans/landing-readme-2.0/design.md (색·간격·글자 크기는 그 문서 값) */
@@ -387,7 +387,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
   .hero-shot{margin-top:20px}
   .hero-shot .full{display:none}
   .hero-shot .crop{display:block;aspect-ratio:16/10;position:relative}
-  .hero-shot .crop img{position:absolute;max-width:none;width:256%;left:-108%;top:-40%}
+  .hero-shot .crop img{position:absolute;max-width:none;width:190%;left:-52%;top:-62%}
   .card{border-radius:24px;padding:16px}
   .card .tx h3{font-size:21px;line-height:29px}
   .support{flex-direction:column;align-items:stretch;gap:16px;padding:20px}
@@ -449,7 +449,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
 <body>
 
 <header class="top" id="top"><div class="bar">
-  <a class="logo" href="#"><img src="../assets/icon.png?v=20261220" alt="" width="32" height="32"><span>AI Office</span></a>
+  <a class="logo" href="#"><img src="../assets/icon.png?v=20261230" alt="" width="32" height="32"><span>AI Office</span></a>
   <div class="mnu" id="mnu">
     <nav>
       <a href="#features" data-i18n="nav.new"><!--p-->Features<!--/p--></a>
@@ -472,15 +472,27 @@ footer .links .off{pointer-events:none;text-decoration:none}
 <!-- 1 · 첫 화면: 약속 한 줄 + 내려받기 + '오늘의 업무' 사진 (폰은 같은 사진에서 고른 업무 부분만 16:10으로) -->
 <section class="hero" id="hero"><div class="wrap">
   <p class="rank" data-i18n="hero.rank"><!--p-->AI Office 2.0 · Free · Open source<!--/p--></p>
-  <h1 data-i18n="hero.title"><!--p-->Hand work to AI staff<br><em>and get results back</em><!--/p--></h1>
-  <p class="lead" data-i18n="hero.lead"><!--p-->AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and send a report and files when they’re done.<!--/p--></p>
+  <h1 data-i18n="hero.title"><!--p-->Your own office,<br><em>staffed by AI</em><!--/p--></h1>
+  <p class="lead" data-i18n="hero.lead"><!--p-->Click a staff member and hand them a job. They work at their desk, come to your office when they need permission, and bring back a report and files. One look at the office tells you who is doing what.<!--/p--></p>
   <div class="cta" id="cta"></div>
   <ul class="promise"><li data-i18n="hero.p1"><!--p-->The app is free<!--/p--></li><li data-i18n="hero.p2"><!--p-->Just the Claude or GPT account you already use<!--/p--></li><li data-i18n="hero.p3"><!--p-->No commands, no hard setup<!--/p--></li></ul>
   <p class="cta-note" id="cta-note" hidden></p>
   <div class="hero-shot">
-    <a class="pic full" href="../assets/screens/ko/today.webp"><img src="../assets/screens/ko/today.webp" data-shot="today" data-i18n-alt="alt.hero" width="2800" height="1770"></a>
-    <a class="pic crop" href="../assets/screens/ko/today.webp"><img src="../assets/screens/ko/today.webp" data-shot="today" data-i18n-alt="alt.heroCrop" width="2800" height="1770" loading="lazy"></a>
-    <p class="cap"><span data-i18n="hero.cap"><!--p-->See what needs you and what your staff finished, all at a glance.<!--/p--></span><a class="zoom-link" href="../assets/screens/ko/today.webp" data-zoom="today" data-i18n="shot.full"><!--p-->View larger<!--/p--></a></p>
+    <a class="pic full" href="../assets/screens/ko/o-main.webp"><img src="../assets/screens/ko/o-main.webp" data-shot="o-main" data-i18n-alt="alt.hero" width="2160" height="1350"></a>
+    <a class="pic crop" href="../assets/screens/ko/o-main.webp"><img src="../assets/screens/ko/o-main.webp" data-shot="o-main" data-i18n-alt="alt.heroCrop" width="2160" height="1350" loading="lazy"></a>
+    <p class="cap"><span data-i18n="hero.cap"><!--p-->A staff member with a “?” by their name is waiting for your answer in the CEO office.<!--/p--></span><a class="zoom-link" href="../assets/screens/ko/o-main.webp" data-zoom="o-main" data-i18n="shot.full"><!--p-->View larger<!--/p--></a></p>
+  </div>
+</div></section>
+
+<!-- 2 · 사무실 모드: 앱의 기본 화면. 배치: 대화 전폭, 허락·물건 한 행, 회의·꾸미기 한 행 (docs/plans/site-office-mode) -->
+<section id="office"><div class="wrap">
+  <div class="head"><span class="rank" data-i18n="of.rank"><!--p-->Office mode<!--/p--></span><h2 class="h2" data-i18n="of.title"><!--p-->Run your work from the office<!--/p--></h2><p class="sub" data-i18n="of.sub"><!--p-->Click people and things to open what you need. No menus to memorize.<!--/p--></p></div>
+  <div class="cards">
+    <article class="card wide"><div class="tx"><h3 data-i18n="o1.t"><!--p-->Talk right beside the office<!--/p--></h3><p data-i18n="o1.p"><!--p-->Click a staff member or the sofa and a chat opens on the right. Type what you need, and they send reports at the start, along the way and at the end. Drag the panel to resize it, or expand it.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/o-chat.webp"><img src="../assets/screens/ko/o-chat.webp" data-shot="o-chat" data-i18n-alt="alt.o1" loading="lazy" width="1440" height="900"></a></article>
+    <article class="card"><div class="tx"><h3 data-i18n="o2.t"><!--p-->They come to you for permission<!--/p--></h3><p data-i18n="o2.p"><!--p-->When someone needs an answer, they walk to the CEO office and wait. Click them to see the question and reply on the spot.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/o-ask.webp"><img src="../assets/screens/ko/o-ask.webp" data-shot="o-ask" data-i18n-alt="alt.o2" loading="lazy" width="1200" height="750"></a></article>
+    <article class="card"><div class="tx"><h3 data-i18n="o3.t"><!--p-->Click things to open features<!--/p--></h3><p data-i18n="o3.p"><!--p-->The status board opens “Today”, the bookshelf opens “Reports & results”, and the CEO’s desk opens “Approvals”. The menu at the bottom opens them too.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/o-today.webp"><img src="../assets/screens/ko/o-today.webp" data-shot="o-today" data-i18n-alt="alt.o3" loading="lazy" width="1200" height="750"></a></article>
+    <article class="card"><div class="tx"><h3 data-i18n="o4.t"><!--p-->Meetings happen in the meeting room<!--/p--></h3><p data-i18n="o4.p"><!--p-->Click the meeting room, then pick a topic and who joins. Staff take turns giving their views and ask you to decide. Minutes are saved at the end.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/o-meet.webp"><img src="../assets/screens/ko/o-meet.webp" data-shot="o-meet" data-i18n-alt="alt.o4" loading="lazy" width="1200" height="750"></a></article>
+    <article class="card"><div class="tx"><h3 data-i18n="o5.t"><!--p-->Your company grows as you work<!--/p--></h3><p data-i18n="o5.p"><!--p-->As your staff work, the company levels up and gains floors. Use coins to place furniture, build rooms and change walls and floors. Guests and parcels show up too.<!--/p--></p><p class="note" data-i18n="o5.note"><!--p-->Good to know: coins aren’t real money, and skipping the decorating doesn’t affect the work.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/o-decor.webp"><img src="../assets/screens/ko/o-decor.webp" data-shot="o-decor" data-i18n-alt="alt.o5" loading="lazy" width="1200" height="750"></a></article>
   </div>
 </div></section>
 
@@ -503,13 +515,11 @@ footer .links .off{pointer-events:none;text-decoration:none}
   <div class="head"><span class="rank" data-i18n="new.rank"><!--p-->What you can do<!--/p--></span><h2 class="h2" data-i18n="new.title"><!--p-->Hand it off, follow along, get results<!--/p--></h2><p class="sub" data-i18n="new.sub"><!--p-->Say what needs doing and your AI staff get to work. You see the progress as it happens, and get files when it’s done.<!--/p--></p></div>
   <div class="cards">
     <article class="card wide"><div class="tx"><h3 data-i18n="n8.t"><!--p-->Browse the web with your staff, inside the app<!--/p--></h3><p data-i18n="n8.p"><!--p-->The page your staff is on appears next to the chat. Click and type right there, or mark it up with “Select element”, arrows, a pen, boxes and text, then add it to the chat. Staff wait while you work and carry on when you stop.<!--/p--></p><p class="note" data-i18n="n8.note"><!--p-->Good to know: the PC needs Chrome, and each staff member’s “Browser” equipment must be turned on. Choosing files and opening in a window work only on the PC. You can also see and use it from your phone.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/browser.webp"><img src="../assets/screens/ko/browser.webp" data-shot="browser" data-i18n-alt="alt.n8" loading="lazy" width="1320" height="720"></a></article>
-    <article class="card"><div class="tx"><h3 data-i18n="n2.t"><!--p-->Just say it, and reports come in<!--/p--></h3><p data-i18n="n2.p"><!--p-->Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages and keep talking there.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/thread.webp"><img src="../assets/screens/ko/thread.webp" data-shot="thread" data-i18n-alt="alt.n2" loading="lazy" width="1440" height="900"></a></article>
-    <article class="card"><div class="tx"><h3 data-i18n="n1.t"><!--p-->See it all at a glance in “Today”<!--/p--></h3><p data-i18n="n1.p"><!--p-->Open the app and see what you need to do, what AI is doing and what’s finished, all on one screen. “Office alerts” at the top shows who’s working, plus approvals, questions and finished work.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/island.webp"><img src="../assets/screens/ko/island.webp" data-shot="island" data-i18n-alt="alt.n1" loading="lazy" width="1120" height="700"></a></article>
     <article class="card wide"><div class="tx"><h3 data-i18n="n4.t"><!--p-->Get results as Excel, PowerPoint and Word files<!--/p--></h3><p data-i18n="n4.p"><!--p-->Get your results as document files. Preview them right on the task card, then open or download them.<!--/p--></p><p class="note" data-i18n="n4.note"><!--p-->Good to know: on your phone you can only download.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/docs.webp"><img src="../assets/screens/ko/docs.webp" data-shot="docs" data-i18n-alt="alt.n4" loading="lazy" width="1440" height="900"></a></article>
     <article class="card"><div class="tx"><h3 data-i18n="n3.t"><!--p-->Hand off work right from Memo<!--/p--></h3><p data-i18n="n3.p"><!--p-->While writing a note, hand the text you select or a to-do line straight to a person or a group room. See its progress right next to that text.<!--/p--></p><p class="note" data-i18n="n3.note"><!--p-->Good to know: you write memos on the PC. On your phone you can read, check off and assign.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/memo.webp"><img src="../assets/screens/ko/memo.webp" data-shot="memo" data-i18n-alt="alt.n3" loading="lazy" width="1120" height="700"></a></article>
     <article class="card"><div class="tx"><h3 data-i18n="n5.t"><!--p-->Errands and “Watch a page”<!--/p--></h3><p data-i18n="n5.p"><!--p-->Pick an errand example, like comparing flights or lowest prices, or reviewing your subscriptions, and hand it off. “Watch a page” checks a page you choose and sums up only what’s been updated, in 3 lines, on weekday mornings.<!--/p--></p><p class="note" data-i18n="n5.note"><!--p-->Good to know: staff never pay or confirm bookings themselves. “Watch a page” needs the PC app to be running.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/errands.webp"><img src="../assets/screens/ko/errands.webp" data-shot="errands" data-i18n-alt="alt.n5" loading="lazy" width="1120" height="700"></a></article>
-    <article class="card"><div class="tx"><h3 data-i18n="n6.t"><!--p-->A clear look, and an office where your staff work<!--/p--></h3><p data-i18n="n6.p"><!--p-->Use the see-through look in Light or Dark. In the office view, watch your staff working at their desks.<!--/p--></p><p class="note" data-i18n="n6.note"><!--p-->Good to know: the office is under “More › Office view”.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/office.webp"><img src="../assets/screens/ko/office.webp" data-shot="office" data-i18n-alt="alt.n6" loading="lazy" width="1600" height="1000"></a></article>
     <article class="card"><div class="tx"><h3 data-i18n="n7.t"><!--p-->Check in from your phone when you’re out<!--/p--></h3><p data-i18n="n7.p"><!--p-->Connect your phone with a QR code from Settings on your PC. Then read plans on your phone wherever you are, and approve them or ask for a redo.<!--/p--></p><p class="note" data-i18n="n7.note"><!--p-->Good to know: a phone connecting for the first time must be allowed on your PC. You can connect up to 8 phones, and the PC app needs to be running.<!--/p--></p></div><a class="pic phone" href="../assets/screens/ko/phone-inbox.webp"><img src="../assets/screens/ko/phone-inbox.webp" data-shot="phone-inbox" data-i18n-alt="alt.n7" loading="lazy" width="1170" height="2532"></a></article>
+    <article class="card"><div class="tx"><h3 data-i18n="n9.t"><!--p-->Prefer lists? Switch to Work mode<!--/p--></h3><p data-i18n="n9.p"><!--p-->Press “Work” at the top to see everything as lists and tables, without the office. Your staff, jobs and chats stay the same, and you can switch back any time.<!--/p--></p></div><a class="pic" href="../assets/screens/ko/today.webp"><img src="../assets/screens/ko/today.webp" data-shot="today" data-i18n-alt="alt.n9" loading="lazy" width="1400" height="885"></a></article>
   </div>
 </div></section>
 
@@ -551,8 +561,8 @@ footer .links .off{pointer-events:none;text-decoration:none}
       <div class="md-src" hidden data-md-shot="more-daily"><p data-i18n="m10.d.lead"><!--p-->See the work finished that day, your instructions, approvals and any problems by date. Then copy it all as a report.<!--/p--></p><p data-md-part="alt" data-i18n="m10.d.alt"><!--p-->Daily log screen. The work finished that day is organized by staff member, with a “Copy report” button.<!--/p--></p><ul data-md-part="w"><li data-i18n="m10.d.w1"><!--p-->When you need to sum up today’s work and send it to someone before you leave<!--/p--></li><li data-i18n="m10.d.w2"><!--p-->When you want to look back at what you handed off on a day last week<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m10.d.s1"><!--p-->Open “Reports & results › Daily log”.<!--/p--></li><li data-i18n="m10.d.s2"><!--p-->Pick a date to see that day’s log by staff member or in time order.<!--/p--></li><li data-i18n="m10.d.s3"><!--p-->Press “Copy report” and paste it into an email or messenger.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m10.d.n1"><!--p-->The log builds up as you hand work to staff. Days with no work stay empty.<!--/p--></li><li data-i18n="m10.d.n2"><!--p-->You can see result files, like Excel sheets and documents, separately in “Reports & results”.<!--/p--></li></ul></div></li>
     <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m11"><span class="mini-t" data-i18n="m11.t"><!--p-->Check your AI usage<!--/p--></span><span class="mini-p" data-i18n="m11.p"><!--p-->In “AI usage cost”, see how much of your plan you’ve used and each staff member’s usage. These are rough numbers, shown when you’re logged in with a subscription plan.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
       <div class="md-src" hidden data-md-shot="more-usage"><p data-i18n="m11.d.lead"><!--p-->See on one screen how much AI you’ve used, how much is left on your plan, and which staff used the most.<!--/p--></p><p data-md-part="alt" data-i18n="m11.d.alt"><!--p-->AI usage cost screen. Plan usage bars and usage by staff are shown.<!--/p--></p><ul data-md-part="w"><li data-i18n="m11.d.w1"><!--p-->When you’re worried you’re using too much AI this month<!--/p--></li><li data-i18n="m11.d.w2"><!--p-->When you want to check whether staff are waiting to start because of a usage limit<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m11.d.s1"><!--p-->Open “AI usage cost” from the menu.<!--/p--></li><li data-i18n="m11.d.s2"><!--p-->Press “Check now” to get your plan usage from your AI account.<!--/p--></li><li data-i18n="m11.d.s3"><!--p-->See who used the most in “Usage by staff”.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m11.d.n1"><!--p-->These numbers are for reference. They may differ from what you’re actually billed.<!--/p--></li><li data-i18n="m11.d.n2"><!--p-->Plan usage shows only when you’re logged in with a subscription plan. It also includes what you used elsewhere with the same account.<!--/p--></li><li data-i18n="m11.d.n3"><!--p-->As you near your limit, work that isn’t urgent waits. It continues automatically once the limit resets.<!--/p--></li></ul></div></li>
-    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m12"><span class="mini-t" data-i18n="m12.t"><!--p-->Decorate your office<!--/p--></span><span class="mini-p" data-i18n="m12.p"><!--p-->Buy furniture with coins in the “Decor shop” to decorate your office, and collect missions and achievements. Coins aren’t real money.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
-      <div class="md-src" hidden data-md-shot="more-shop"><p data-i18n="m12.d.lead"><!--p-->Use the coins you collect while handing off work to buy furniture and wallpaper for your office. Collecting missions and achievements is fun too.<!--/p--></p><p data-md-part="alt" data-i18n="m12.d.alt"><!--p-->Decor shop screen. Furniture and small items are on display, with your coins shown at the top.<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->When you want the office your staff work in to suit your taste<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->When you’d like the fun of hitting small goals while you hand off work<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->Open “Decor shop” from the menu.<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->Choose from furniture & decor, wallpaper, flooring, desks and chairs, and buy with coins.<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->Use “Place” or “Apply” to add what you bought to your office.<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->In “Missions & achievements”, press “Claim” on a finished mission to get coins.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->Coins aren’t real money.<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->Some items need a higher company level. The level goes up as your staff work.<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->If you don’t need decorating, turn on “Work mode” in Settings. The shop and the office art are hidden from the menu.<!--/p--></li></ul></div></li>
+    <li class="mini"><button type="button" class="mini-btn" aria-haspopup="dialog" data-md="m12"><span class="mini-t" data-i18n="m12.t"><!--p-->Decorate your office<!--/p--></span><span class="mini-p" data-i18n="m12.p"><!--p-->Buy furniture with coins in the “Decor shop”, place it in your 3D office, build rooms, and collect missions and achievements. Coins aren’t real money.<!--/p--></span><span class="mini-more"><span data-i18n="md.open"><!--p-->Details<!--/p--></span><span aria-hidden="true">›</span></span></button>
+      <div class="md-src" hidden data-md-shot="more-shop"><p data-i18n="m12.d.lead"><!--p-->Use the coins you collect while handing off work to buy furniture and wallpaper for your office. Collecting missions and achievements is fun too.<!--/p--></p><p data-md-part="alt" data-i18n="m12.d.alt"><!--p-->Decor shop screen. Furniture and small items are on display, with your coins shown at the top.<!--/p--></p><ul data-md-part="w"><li data-i18n="m12.d.w1"><!--p-->When you want the office your staff work in to suit your taste<!--/p--></li><li data-i18n="m12.d.w2"><!--p-->When you’d like the fun of hitting small goals while you hand off work<!--/p--></li></ul><ol data-md-part="s"><li data-i18n="m12.d.s1"><!--p-->Open “Decor shop” from the menu.<!--/p--></li><li data-i18n="m12.d.s2"><!--p-->Choose from furniture & decor, wallpaper, flooring, desks and chairs, and buy with coins.<!--/p--></li><li data-i18n="m12.d.s3"><!--p-->Use “Place” or “Apply” to add what you bought to your office.<!--/p--></li><li data-i18n="m12.d.s4"><!--p-->In “Missions & achievements”, press “Claim” on a finished mission to get coins.<!--/p--></li></ol><ul data-md-part="n"><li data-i18n="m12.d.n1"><!--p-->Coins aren’t real money.<!--/p--></li><li data-i18n="m12.d.n2"><!--p-->Some items need a higher company level. The level goes up as your staff work.<!--/p--></li><li data-i18n="m12.d.n3"><!--p-->If you don’t need decorating, press “Work” at the top to switch to Work mode. The shop and the office are hidden.<!--/p--></li></ul></div></li>
   </ul>
   <p class="more" data-i18n="new.more"><!--p-->See more details in <a data-link="changelog">Updates</a>.<!--/p--></p>
 </div></section>
@@ -563,7 +573,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
   <ol class="steps">
     <li class="step"><span class="no">1</span><h3 data-i18n="s1.t"><!--p-->Install and open<!--/p--></h3><p data-i18n="s1.p"><!--p-->Download the file for your computer and open it. You just need to be logged in to Claude or GPT (ChatGPT) on that computer.<!--/p--></p></li>
     <li class="step"><span class="no">2</span><h3 data-i18n="s2.t"><!--p-->Hire your first staff member<!--/p--></h3><p data-i18n="s2.p"><!--p-->Pick a job, then choose whether they work with Claude or GPT.<!--/p--></p></li>
-    <li class="step"><span class="no">3</span><h3 data-i18n="s3.t"><!--p-->Say what you need<!--/p--></h3><p data-i18n="s3.p"><!--p-->Tell a chat room or the secretary what to do. For important things, just press Approve. When the work is done, a report arrives.<!--/p--></p><blockquote data-i18n="s3.quote"><!--p-->Please put this month’s expenses into an Excel sheet<!--/p--></blockquote><p class="res" data-i18n="s3.result"><!--p-->→ You get kickoff and step reports, then an Excel sheet when it’s done.<!--/p--></p></li>
+    <li class="step"><span class="no">3</span><h3 data-i18n="s3.t"><!--p-->Click someone and hand it off<!--/p--></h3><p data-i18n="s3.p"><!--p-->Click a staff member in the office and type what you need. If they come to ask, just press Approve. When the work is done, a report arrives.<!--/p--></p><blockquote data-i18n="s3.quote"><!--p-->Please put this month’s expenses into an Excel sheet<!--/p--></blockquote><p class="res" data-i18n="s3.result"><!--p-->→ You get kickoff and step reports, then an Excel sheet when it’s done.<!--/p--></p></li>
   </ol>
   <p class="tip" data-i18n="start.tip"><!--p-->Not sure what to ask for? Pick an example in “Try asking for this” and just fill in the blanks. You can also try it first in a practice company, which uses no AI quota.<!--/p--></p>
   <p class="tip-cta"><a class="btn primary" href="#download" data-i18n="nav.cta"><!--p-->Free download<!--/p--></a></p>
@@ -583,7 +593,9 @@ footer .links .off{pointer-events:none;text-decoration:none}
 <section id="faq"><div class="wrap">
   <div class="head"><h2 class="h2" data-i18n="faq.title"><!--p-->Frequently asked questions<!--/p--></h2></div>
   <div class="faq">
-    <details><summary data-i18n="q18"><!--p-->What is AI Office?<!--/p--></summary><p data-i18n="a18"><!--p-->It’s a free app where you hire AI staff and hand them work. Type what you need like a chat, and your staff do the work, ask you first about anything important, and send a report and files when they’re done. Staff work under the Claude or GPT account logged in on your computer.<!--/p--></p></details>
+    <details><summary data-i18n="q18"><!--p-->What is AI Office?<!--/p--></summary><p data-i18n="a18"><!--p-->It’s a free app where you hire AI staff and hand them work. Click someone in the 3D office and type what you need. They do the work, ask you first about anything important, and send a report and files when they’re done. Staff work under the Claude or GPT account logged in on your computer.<!--/p--></p></details>
+    <details><summary data-i18n="q21"><!--p-->Is this a game or a work app?<!--/p--></summary><p data-i18n="a21"><!--p-->It’s a work app. The people moving around the office are AI staff doing the jobs you gave them. Levels, coins and decorating are just for fun and don’t affect the results or your AI usage.<!--/p--></p></details>
+    <details><summary data-i18n="q22"><!--p-->Can I use it without the office view?<!--/p--></summary><p data-i18n="a22"><!--p-->Yes. Press “Work” at the top to switch to Work mode, which shows lists and tables. Your staff, jobs and chats stay the same. Press “Office” to go back.<!--/p--></p></details>
     <details><summary data-i18n="q19"><!--p-->Do I give instructions out loud?<!--/p--></summary><p data-i18n="a19"><!--p-->No. You type in a chat room, just like texting. There’s no way to give instructions by speaking.<!--/p--></p></details>
     <details><summary data-i18n="q20"><!--p-->Does it cost anything?<!--/p--></summary><p data-i18n="a20"><!--p-->The app is free. Your staff work under your own Claude or GPT account, so AI usage counts against that account. Practice runs use no AI quota.<!--/p--></p></details>
     <details><summary data-i18n="q3"><!--p-->Can I use it with no dev background?<!--/p--></summary><p data-i18n="a3"><!--p-->Yes. Hire staff, give them work by talking, and approve or reject in Approvals. You never type a command.<!--/p--></p></details>
@@ -600,7 +612,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
     <details><summary data-i18n="q14"><!--p-->Can I connect my phone and other PCs?<!--/p--></summary><p data-i18n="a14"><!--p-->Yes. Connect an Android phone by QR code from Settings on your PC. A new phone connects only after you allow it on the PC, and you can connect up to 8. You can also connect up to 3 other PCs and move between them with “Switch PC” (PC app only). The connected PC app must be running.<!--/p--></p></details>
     <details><summary data-i18n="q8"><!--p-->Can I use the phone app alone?<!--/p--></summary><p data-i18n="a8"><!--p-->No. It’s a remote for the AI Office running on your PC, so the PC app must be on. It also works away from home.<!--/p--></p></details>
     <details><summary data-i18n="q4"><!--p-->I see a warning when installing.<!--/p--></summary><p data-i18n="a4"><!--p-->The app isn’t code-signed yet. On Mac, choose “Open Anyway” in System Settings › Privacy & Security. On Windows, choose “More info › Run anyway”.<!--/p--></p></details>
-    <details><summary data-i18n="q10"><!--p-->Can I change the colors or use dark mode?<!--/p--></summary><p data-i18n="a10"><!--p-->Yes. In Settings, under “Appearance”, choose Light or Dark, or match your device. At work, you can use “Work mode”, which hides the office art and the shop.<!--/p--></p></details>
+    <details><summary data-i18n="q10"><!--p-->Can I change the colors or use dark mode?<!--/p--></summary><p data-i18n="a10"><!--p-->Yes. In Settings, under “Appearance”, choose Light or Dark, or match your device. Day and night in the office follow the actual time.<!--/p--></p></details>
     <details><summary data-i18n="q9"><!--p-->Which languages are supported?<!--/p--></summary><p data-i18n="a9"><!--p-->Korean, English, Japanese and Chinese. It starts in your computer’s (or phone’s) language, or in English if that isn’t supported. You can change it anytime under “Language” in Settings.<!--/p--></p></details>
     <details><summary data-i18n="q11"><!--p-->Where do I report a problem or request something?<!--/p--></summary><p data-i18n="a11"><!--p-->Press “Share your thoughts” at the bottom of this page or “Send feedback” in the app’s Settings, and a GitHub form opens.<!--/p--></p></details>
   </div>
@@ -613,7 +625,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
 </main>
 
 <footer><div class="wrap">
-  <div class="brand"><img src="../assets/icon.png?v=20261220" alt="" width="20" height="20"><span>AI Office · v<span data-version></span></span></div>
+  <div class="brand"><img src="../assets/icon.png?v=20261230" alt="" width="20" height="20"><span>AI Office · v<span data-version></span></span></div>
   <div class="links">
     <a data-link="license"></a>
     <a data-link="changelog" data-i18n="foot.changelog"><!--p-->Updates<!--/p--></a>
@@ -644,8 +656,34 @@ footer .links .off{pointer-events:none;text-decoration:none}
 <script>
 var I18N = {
   ko: {
-    "meta.title": "AI Office — AI 직원에게 말로 맡기고 결과를 받는 내 사무실",
-    "meta.desc": "AI 직원을 뽑아 일을 맡기는 앱이에요. 채팅하듯 할 일을 적으면 직원들이 나눠서 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 엑셀·파워포인트·워드 파일로 알려 줘요. 무료 오픈소스, 어려운 설정은 필요 없어요.",
+    "of.rank": "사무실 모드",
+    "of.title": "사무실을 보면서 일을 맡겨요",
+    "of.sub": "직원과 물건을 누르면 필요한 기능이 바로 열려요. 메뉴를 외우지 않아도 돼요.",
+    "o1.t": "사무실 옆에서 바로 이야기해요",
+    "o1.p": "직원이나 소파를 누르면 오른쪽에 대화가 열려요. 채팅하듯 할 일을 적으면 직원이 시작, 중간, 끝 보고를 보내요. 창 크기는 끌어서 바꾸고, 크게 볼 수도 있어요.",
+    "alt.o1": "왼쪽은 3D 사무실, 오른쪽은 단체방 대화. 직원이 보낸 질문과 답 고르기가 보인다",
+    "o2.t": "허락이 필요하면 찾아와요",
+    "o2.p": "확인이 필요한 직원은 대표실로 걸어와 기다려요. 그 직원을 누르면 무엇을 묻는지 보고 바로 답할 수 있어요.",
+    "alt.o2": "대표실에서 기다리는 직원을 눌러 연 답변 창. 카드 내역 3건을 어느 항목에 넣을지 묻는다",
+    "o3.t": "물건을 누르면 기능이 열려요",
+    "o3.p": "상황판은 '오늘의 업무', 책장은 '보고·결과물', 대표실 책상은 '결재함'이에요. 아래 메뉴에서도 똑같이 열 수 있어요.",
+    "alt.o3": "사무실 옆에 연 '오늘의 업무'. 처리할 질문과 기획 확인 목록",
+    "o4.t": "회의는 회의실에서 해요",
+    "o4.p": "회의실을 누르고 주제와 참석 직원을 골라요. 직원들이 차례로 의견을 내고, 정할 일은 나에게 물어봐요. 끝나면 회의록이 남아요.",
+    "alt.o4": "회의실 옆에 연 회의 화면. 행사 첫날 무료 배송을 할지 대표의 결정을 묻는다",
+    "o5.t": "일할수록 회사가 자라요",
+    "o5.p": "직원들이 일하면 회사 레벨이 오르고 층이 늘어요. 모은 코인으로 가구를 놓고 방을 짓고 벽과 바닥을 바꿔요. 손님과 택배도 찾아와요.",
+    "o5.note": "알아 두세요 · 코인은 진짜 돈이 아니에요. 꾸미지 않아도 일하는 데는 차이가 없어요.",
+    "alt.o5": "사무실 꾸미기 화면. 아래에 소파와 의자 같은 가구가 놓여 있다",
+    "n9.t": "목록이 편하면 업무 모드로 바꿔요",
+    "n9.p": "화면 위 '업무'를 누르면 사무실 그림 없이 목록과 표로 볼 수 있어요. 직원과 업무, 대화는 그대로 이어지고, 언제든 다시 돌아와요.",
+    "alt.n9": "업무 모드의 '오늘의 업무'. 왼쪽에 할 일 목록, 가운데에 질문과 답 고르기",
+    "q21": "게임인가요, 일하는 앱인가요?",
+    "a21": "일하는 앱이에요. 사무실에서 움직이는 직원은 실제로 맡긴 일을 하고 있는 AI예요. 레벨과 코인, 꾸미기는 재미로 더한 것이라 일의 결과나 AI 사용량에 영향을 주지 않아요.",
+    "q22": "사무실 그림 없이 쓸 수도 있나요?",
+    "a22": "네. 화면 위에서 '업무'를 누르면 목록과 표로 보는 업무 모드로 바뀌어요. 직원과 업무, 대화는 그대로예요. '사무실'을 누르면 다시 돌아와요.",
+    "meta.title": "AI Office — AI 직원들이 일하는 내 사무실",
+    "meta.desc": "AI 직원들이 걸어 다니며 일하는 3D 사무실 앱이에요. 직원을 눌러 일을 맡기면 자리에서 일하고, 허락이 필요하면 찾아와 묻고, 끝나면 보고와 엑셀·파워포인트·워드 파일로 알려 줘요. 무료 오픈소스, 어려운 설정은 필요 없어요.",
     "nav.new": "기능 소개",
     "nav.start": "시작하기",
     "nav.faq": "FAQ",
@@ -655,16 +693,16 @@ var I18N = {
     "theme.toLight": "라이트 모드로 바꾸기",
     "theme.toDark": "다크 모드로 바꾸기",
     "hero.rank": "AI Office 2.0 · 무료 · 오픈소스",
-    "hero.title": "AI 직원에게 말로 맡기고<br><em>결과를 받는 내 사무실</em>",
-    "hero.lead": "AI Office는 AI 직원을 뽑아 일을 맡기는 앱이에요. 채팅하듯 할 일을 적으면 직원들이 나눠서 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 파일로 알려 줘요.",
+    "hero.title": "AI 직원들이 일하는<br><em>내 사무실</em>",
+    "hero.lead": "직원을 눌러 할 일을 맡기면 자리에서 일하고, 허락이 필요하면 대표실로 찾아와요. 끝나면 보고와 파일로 받아요. 누가 무슨 일을 하는지 사무실만 봐도 알 수 있어요.",
     "hero.other": "다른 기기용 보기",
     "hero.p1": "앱은 무료예요",
     "hero.p2": "쓰던 Claude나 GPT 계정 하나면 돼요",
     "hero.p3": "명령어도, 어려운 설정도 없어요",
-    "hero.cap": "내가 확인할 일과 직원이 끝낸 일을 한눈에 봐요.",
+    "hero.cap": "이름 앞에 ?가 뜬 직원이 대표실에서 답을 기다리고 있어요.",
     "shot.full": "크게 보기",
-    "alt.hero": "AI Office 첫 화면 '오늘의 업무' — 처리 대기 목록, 직원이 물어본 질문과 답 고르기, 사무실과 최근 결과",
-    "alt.heroCrop": "'오늘의 업무'에서 연 직원의 질문 — “카드 내역 3건, 어느 항목에 넣을까요?”와 답 고르기",
+    "alt.hero": "AI Office 첫 화면. 3D 사무실에서 직원들이 책상과 회의실에서 일하고, 한 명은 대표실에서 답을 기다린다",
+    "alt.heroCrop": "3D 사무실 가운데 모습. 상황판과 회의실, 답을 기다리는 직원",
     "btn.download": "{os}용 무료 내려받기",
     "btn.soon": "준비 중",
     "os.mac": "Mac",
@@ -698,12 +736,6 @@ var I18N = {
     "new.rank": "이런 걸 할 수 있어요",
     "new.title": "맡기고, 지켜보고, 결과를 받아요",
     "new.sub": "할 일을 말하면 직원이 일하고, 그동안 진행이 보이고, 끝나면 파일로 받아요.",
-    "n1.t": "'오늘의 업무'에서 한눈에 봐요",
-    "n1.p": "앱을 열면 내가 할 일, AI가 하는 일, 끝난 일이 한 화면에 보여요. 화면 위 '사무실 알림'은 누가 일하는지와 허락·질문·완료를 알려 줘요.",
-    "alt.n1": "펼친 '사무실 알림' — 일하는 직원 수, 승인 대기, 직원의 질문과 답 고르기",
-    "n2.t": "말로 맡기면 보고가 와요",
-    "n2.p": "대화방에 할 일을 말하면 직원이 시작·단계·끝 보고를 차례로 보내요. 대화방 옆 '이 방의 업무'에서 업무를 누르면 그 업무 대화만 모아 보고 이어서 말해요.",
-    "alt.n2": "업무 대화 — 대표의 요청, 착수 보고, 1/3·2/3단계 중간 보고",
     "n3.t": "메모하다가 바로 맡겨요",
     "n3.p": "노트를 쓰다가 고른 글이나 할 일 줄을 직원이나 단체방에 바로 맡겨요. 진행 상황도 그 글 옆에서 봐요.",
     "n3.note": "알아 두세요 · 메모 글쓰기는 PC에서 해요. 폰에서는 읽기·체크·일 시키기가 돼요.",
@@ -716,10 +748,6 @@ var I18N = {
     "n5.p": "항공권·최저가 비교, 구독 정리 같은 심부름 예시를 골라 맡겨요. '페이지 지켜보기'는 정해 둔 페이지에서 바뀐 것만 평일 아침 3줄로 알려 줘요.",
     "n5.note": "알아 두세요 · 결제와 예약 확정은 직원이 직접 하지 않아요. '페이지 지켜보기'는 PC 앱이 켜져 있어야 해요.",
     "alt.n5": "'이런 일 시켜 보세요'의 심부름 예시 카드 — 항공권 비교표, 상품 최저가 비교",
-    "n6.t": "맑은 화면과 직원들이 일하는 사무실",
-    "n6.p": "반투명한 화면을 라이트·다크 중에 골라 써요. 사무실 그림에서는 직원들이 책상에서 일하는 모습을 봐요.",
-    "n6.note": "알아 두세요 · 사무실은 '더 보기 › 사무실 보기'에 있어요.",
-    "alt.n6": "사무실 그림 — 책상에서 일하는 직원들",
     "n7.t": "밖에서는 폰으로 확인해요",
     "n7.p": "PC의 설정에서 QR로 폰을 연결해요. 밖에서도 폰으로 계획을 읽고 승인하거나 다시 요청해요.",
     "n7.note": "알아 두세요 · 처음 연결하는 폰은 PC에서 허락해야 해요. 폰은 8대까지 연결되고, PC 앱이 켜져 있어야 해요.",
@@ -767,7 +795,7 @@ var I18N = {
     "m11.t": "AI 사용량을 확인해요",
     "m11.p": "'AI 사용 비용'에서 요금제 사용률과 직원별 사용량을 봐요. 구독 요금제로 로그인했을 때 보이는 참고용 숫자예요.",
     "m12.t": "사무실을 꾸며요",
-    "m12.p": "'꾸미기 상점'에서 코인으로 가구를 사 사무실을 꾸미고, 미션과 업적을 모아요. 코인은 진짜 돈이 아니에요.",
+    "m12.p": "'꾸미기 상점'에서 코인으로 가구를 사 3D 사무실에 놓고, 방을 짓고, 미션과 업적을 모아요. 코인은 진짜 돈이 아니에요.",
     "md.when": "이럴 때 써요",
     "md.how": "이렇게 해요",
     "md.note": "알아둘 점",
@@ -878,7 +906,7 @@ var I18N = {
     "m12.d.s4": "'미션·업적'에서 끝낸 미션의 '받기'를 누르면 코인이 들어와요.",
     "m12.d.n1": "코인은 진짜 돈이 아니에요.",
     "m12.d.n2": "회사 레벨이 올라야 살 수 있는 물건도 있어요. 직원이 일할수록 레벨이 올라요.",
-    "m12.d.n3": "꾸미기가 필요 없으면 설정에서 '업무 모드'를 켜요. 상점과 사무실 그림이 메뉴에서 숨겨져요.",
+    "m12.d.n3": "꾸미기가 필요 없으면 화면 위에서 '업무'를 눌러 업무 모드로 바꿔요. 상점과 사무실 그림이 숨겨져요.",
     "m1.d.alt": "비서 화면. 질문에 비서가 답했고, 아래에 승인을 기다리는 확인 카드가 있다.",
     "m2.d.alt": "회의 화면. 직원들이 회의 주제를 두고 차례로 의견을 말하고 있다.",
     "m3.d.alt": "팀 구성 화면. 팀마다 리더와 팀원이 묶여 있고 '새 팀·프로젝트' 버튼이 있다.",
@@ -897,8 +925,8 @@ var I18N = {
     "s1.p": "내 컴퓨터용 파일을 받아 열어요. 그 컴퓨터에 Claude나 GPT(ChatGPT)가 로그인돼 있으면 돼요.",
     "s2.t": "첫 직원 뽑기",
     "s2.p": "직무를 고르고, Claude와 GPT 중 어느 쪽으로 일할지 정해요.",
-    "s3.t": "말로 맡기기",
-    "s3.p": "대화방이나 비서에게 할 일을 말해요. 중요한 일은 승인만 누르면 되고, 끝나면 보고가 와요.",
+    "s3.t": "직원을 눌러 맡기기",
+    "s3.p": "사무실에서 직원을 눌러 할 일을 적어요. 허락을 물으러 오면 승인만 누르면 되고, 끝나면 보고가 와요.",
     "s3.quote": "이번 달 지출을 엑셀로 정리해 줘",
     "s3.result": "→ 시작·단계 보고가 오고, 끝나면 엑셀 표로 받아요.",
     "start.tip": "무엇을 시킬지 모르겠으면 '이런 일 시켜 보세요'에서 예시를 고르고 빈칸만 채워요. 연습 회사에서 먼저 해 볼 수도 있고, 연습에는 AI 사용량이 들지 않아요.",
@@ -917,7 +945,7 @@ var I18N = {
     "and.3": "PC와 같은 버전을 쓰세요",
     "faq.title": "자주 묻는 질문",
     "q18": "AI Office는 어떤 앱인가요?",
-    "a18": "AI 직원을 뽑아 일을 맡기는 무료 앱이에요. 채팅하듯 할 일을 적으면 직원이 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 파일로 알려 줘요. 직원들은 내 컴퓨터에 로그인된 Claude나 GPT 계정으로 일해요.",
+    "a18": "AI 직원을 뽑아 일을 맡기는 무료 앱이에요. 3D 사무실에서 직원을 눌러 할 일을 적으면 직원이 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 파일로 알려 줘요. 직원들은 내 컴퓨터에 로그인된 Claude나 GPT 계정으로 일해요.",
     "q19": "말로 맡긴다는 건 목소리로 시킨다는 뜻인가요?",
     "a19": "아니요. 대화방에 채팅하듯 글로 적어요. 목소리로 시키는 기능은 없어요.",
     "q20": "돈이 드나요?",
@@ -951,7 +979,7 @@ var I18N = {
     "q4": "설치할 때 경고창이 떠요.",
     "a4": "아직 앱에 서명을 하지 않아서 나오는 안내예요. Mac은 시스템 설정 › 개인정보 보호 및 보안에서 \"그래도 열기\", Windows는 \"추가 정보 › 실행\"을 누르면 열려요.",
     "q10": "화면 색이나 어두운 모드를 바꿀 수 있나요?",
-    "a10": "네. 설정의 '화면 모드'에서 라이트·다크를 고르거나 기기 설정을 따르게 해요. 회사에서는 사무실 그림과 상점을 숨기는 '업무 모드'로 쓸 수 있어요.",
+    "a10": "네. 설정의 '화면 모드'에서 라이트·다크를 고르거나 기기 설정을 따르게 해요. 사무실의 낮과 밤은 지금 시각을 따라가요.",
     "q9": "어떤 언어로 쓸 수 있나요?",
     "a9": "한국어, 영어, 일본어, 중국어를 지원해요. 처음에는 컴퓨터(휴대폰) 언어를 따르고, 지원하지 않는 언어면 영어로 시작해요. 설정의 '언어'에서 언제든 바꿀 수 있어요.",
     "q11": "문제나 바라는 점은 어디에 알리나요?",
@@ -966,8 +994,34 @@ var I18N = {
     "foot.donate": "후원하기"
   },
   en: {
-    "meta.title": "AI Office — Your own office: hand work to AI staff and get the results back",
-    "meta.desc": "AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and when they’re done, send a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.",
+    "of.rank": "Office mode",
+    "of.title": "Run your work from the office",
+    "of.sub": "Click people and things to open what you need. No menus to memorize.",
+    "o1.t": "Talk right beside the office",
+    "o1.p": "Click a staff member or the sofa and a chat opens on the right. Type what you need, and they send reports at the start, along the way and at the end. Drag the panel to resize it, or expand it.",
+    "alt.o1": "3D office on the left and a group chat on the right, with questions from staff and answer choices",
+    "o2.t": "They come to you for permission",
+    "o2.p": "When someone needs an answer, they walk to the CEO office and wait. Click them to see the question and reply on the spot.",
+    "alt.o2": "An answer panel opened by clicking a waiting staff member, asking which category 3 card payments belong to",
+    "o3.t": "Click things to open features",
+    "o3.p": "The status board opens “Today”, the bookshelf opens “Reports & results”, and the CEO’s desk opens “Approvals”. The menu at the bottom opens them too.",
+    "alt.o3": "“Today” opened beside the office, listing questions and plans to review",
+    "o4.t": "Meetings happen in the meeting room",
+    "o4.p": "Click the meeting room, then pick a topic and who joins. Staff take turns giving their views and ask you to decide. Minutes are saved at the end.",
+    "alt.o4": "A meeting opened beside the meeting room, asking you to decide on free shipping for day one",
+    "o5.t": "Your company grows as you work",
+    "o5.p": "As your staff work, the company levels up and gains floors. Use coins to place furniture, build rooms and change walls and floors. Guests and parcels show up too.",
+    "o5.note": "Good to know: coins aren’t real money, and skipping the decorating doesn’t affect the work.",
+    "alt.o5": "Decorating the office, with sofas, chairs and other furniture to choose from below",
+    "n9.t": "Prefer lists? Switch to Work mode",
+    "n9.p": "Press “Work” at the top to see everything as lists and tables, without the office. Your staff, jobs and chats stay the same, and you can switch back any time.",
+    "alt.n9": "“Today” in Work mode: a to-do list on the left and a question with answer choices in the middle",
+    "q21": "Is this a game or a work app?",
+    "a21": "It’s a work app. The people moving around the office are AI staff doing the jobs you gave them. Levels, coins and decorating are just for fun and don’t affect the results or your AI usage.",
+    "q22": "Can I use it without the office view?",
+    "a22": "Yes. Press “Work” at the top to switch to Work mode, which shows lists and tables. Your staff, jobs and chats stay the same. Press “Office” to go back.",
+    "meta.title": "AI Office — Your own office, staffed by AI",
+    "meta.desc": "A 3D office where AI staff walk around and do real work. Click someone to hand them a job. They work at their desk, come to you when they need permission, and finish with a report plus Excel, PowerPoint or Word files. Free and open source, with no hard setup.",
     "nav.new": "Features",
     "nav.start": "Get started",
     "nav.faq": "FAQ",
@@ -977,16 +1031,16 @@ var I18N = {
     "theme.toLight": "Switch to light mode",
     "theme.toDark": "Switch to dark mode",
     "hero.rank": "AI Office 2.0 · Free · Open source",
-    "hero.title": "Hand work to AI staff<br><em>and get results back</em>",
-    "hero.lead": "AI Office is an app where you hire AI staff and hand them work. Type what you need like a chat, and your staff split up the work, ask you first about anything important, and send a report and files when they’re done.",
+    "hero.title": "Your own office,<br><em>staffed by AI</em>",
+    "hero.lead": "Click a staff member and hand them a job. They work at their desk, come to your office when they need permission, and bring back a report and files. One look at the office tells you who is doing what.",
     "hero.other": "Other devices",
     "hero.p1": "The app is free",
     "hero.p2": "Just the Claude or GPT account you already use",
     "hero.p3": "No commands, no hard setup",
-    "hero.cap": "See what needs you and what your staff finished, all at a glance.",
+    "hero.cap": "A staff member with a “?” by their name is waiting for your answer in the CEO office.",
     "shot.full": "View larger",
-    "alt.hero": "AI Office’s first screen, “Today” — the Needs you list, a staff question with answer choices, the office and Recent results",
-    "alt.heroCrop": "A staff question opened in “Today” — “Which category for 3 card payments?” with answer choices",
+    "alt.hero": "AI Office home screen: a 3D office with staff at desks and in the meeting room, and one waiting for an answer in the CEO office",
+    "alt.heroCrop": "The middle of the 3D office: the status board, the meeting room and a staff member waiting for an answer",
     "btn.download": "Free download for {os}",
     "btn.soon": "Coming soon",
     "os.mac": "Mac",
@@ -1020,12 +1074,6 @@ var I18N = {
     "new.rank": "What you can do",
     "new.title": "Hand it off, follow along, get results",
     "new.sub": "Say what needs doing and your AI staff get to work. You see the progress as it happens, and get files when it’s done.",
-    "n1.t": "See it all at a glance in “Today”",
-    "n1.p": "Open the app and see what you need to do, what AI is doing and what’s finished, all on one screen. “Office alerts” at the top shows who’s working, plus approvals, questions and finished work.",
-    "alt.n1": "“Office alerts” opened — how many staff are working, items awaiting approval, and a staff question with answer choices",
-    "n2.t": "Just say it, and reports come in",
-    "n2.p": "Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages and keep talking there.",
-    "alt.n2": "A job’s chat — your request, the kickoff report, and progress updates for steps 1/3 and 2/3",
     "n3.t": "Hand off work right from Memo",
     "n3.p": "While writing a note, hand the text you select or a to-do line straight to a person or a group room. See its progress right next to that text.",
     "n3.note": "Good to know: you write memos on the PC. On your phone you can read, check off and assign.",
@@ -1038,10 +1086,6 @@ var I18N = {
     "n5.p": "Pick an errand example, like comparing flights or lowest prices, or reviewing your subscriptions, and hand it off. “Watch a page” checks a page you choose and sums up only what’s been updated, in 3 lines, on weekday mornings.",
     "n5.note": "Good to know: staff never pay or confirm bookings themselves. “Watch a page” needs the PC app to be running.",
     "alt.n5": "Errand example cards in “Try asking for this” — Compare flights on 3 sites, Find the lowest price",
-    "n6.t": "A clear look, and an office where your staff work",
-    "n6.p": "Use the see-through look in Light or Dark. In the office view, watch your staff working at their desks.",
-    "n6.note": "Good to know: the office is under “More › Office view”.",
-    "alt.n6": "The office — staff working at their desks",
     "n7.t": "Check in from your phone when you’re out",
     "n7.p": "Connect your phone with a QR code from Settings on your PC. Then read plans on your phone wherever you are, and approve them or ask for a redo.",
     "n7.note": "Good to know: a phone connecting for the first time must be allowed on your PC. You can connect up to 8 phones, and the PC app needs to be running.",
@@ -1089,7 +1133,7 @@ var I18N = {
     "m11.t": "Check your AI usage",
     "m11.p": "In “AI usage cost”, see how much of your plan you’ve used and each staff member’s usage. These are rough numbers, shown when you’re logged in with a subscription plan.",
     "m12.t": "Decorate your office",
-    "m12.p": "Buy furniture with coins in the “Decor shop” to decorate your office, and collect missions and achievements. Coins aren’t real money.",
+    "m12.p": "Buy furniture with coins in the “Decor shop”, place it in your 3D office, build rooms, and collect missions and achievements. Coins aren’t real money.",
     "md.when": "When to use it",
     "md.how": "How to do it",
     "md.note": "Good to know",
@@ -1200,7 +1244,7 @@ var I18N = {
     "m12.d.s4": "In “Missions & achievements”, press “Claim” on a finished mission to get coins.",
     "m12.d.n1": "Coins aren’t real money.",
     "m12.d.n2": "Some items need a higher company level. The level goes up as your staff work.",
-    "m12.d.n3": "If you don’t need decorating, turn on “Work mode” in Settings. The shop and the office art are hidden from the menu.",
+    "m12.d.n3": "If you don’t need decorating, press “Work” at the top to switch to Work mode. The shop and the office are hidden.",
     "m1.d.alt": "Secretary screen. The secretary has answered a question, and below it a confirm card is waiting for your approval.",
     "m2.d.alt": "Meetings screen. Staff take turns sharing their views on the meeting topic.",
     "m3.d.alt": "Teams screen. Each team groups a lead with its members, and there is a “New team or project” button.",
@@ -1219,8 +1263,8 @@ var I18N = {
     "s1.p": "Download the file for your computer and open it. You just need to be logged in to Claude or GPT (ChatGPT) on that computer.",
     "s2.t": "Hire your first staff member",
     "s2.p": "Pick a job, then choose whether they work with Claude or GPT.",
-    "s3.t": "Say what you need",
-    "s3.p": "Tell a chat room or the secretary what to do. For important things, just press Approve. When the work is done, a report arrives.",
+    "s3.t": "Click someone and hand it off",
+    "s3.p": "Click a staff member in the office and type what you need. If they come to ask, just press Approve. When the work is done, a report arrives.",
     "s3.quote": "Please put this month’s expenses into an Excel sheet",
     "s3.result": "→ You get kickoff and step reports, then an Excel sheet when it’s done.",
     "start.tip": "Not sure what to ask for? Pick an example in “Try asking for this” and just fill in the blanks. You can also try it first in a practice company, which uses no AI quota.",
@@ -1239,7 +1283,7 @@ var I18N = {
     "and.3": "Use the same version as your PC",
     "faq.title": "Frequently asked questions",
     "q18": "What is AI Office?",
-    "a18": "It’s a free app where you hire AI staff and hand them work. Type what you need like a chat, and your staff do the work, ask you first about anything important, and send a report and files when they’re done. Staff work under the Claude or GPT account logged in on your computer.",
+    "a18": "It’s a free app where you hire AI staff and hand them work. Click someone in the 3D office and type what you need. They do the work, ask you first about anything important, and send a report and files when they’re done. Staff work under the Claude or GPT account logged in on your computer.",
     "q19": "Do I give instructions out loud?",
     "a19": "No. You type in a chat room, just like texting. There’s no way to give instructions by speaking.",
     "q20": "Does it cost anything?",
@@ -1273,7 +1317,7 @@ var I18N = {
     "q4": "I see a warning when installing.",
     "a4": "The app isn’t code-signed yet. On Mac, choose “Open Anyway” in System Settings › Privacy & Security. On Windows, choose “More info › Run anyway”.",
     "q10": "Can I change the colors or use dark mode?",
-    "a10": "Yes. In Settings, under “Appearance”, choose Light or Dark, or match your device. At work, you can use “Work mode”, which hides the office art and the shop.",
+    "a10": "Yes. In Settings, under “Appearance”, choose Light or Dark, or match your device. Day and night in the office follow the actual time.",
     "q9": "Which languages are supported?",
     "a9": "Korean, English, Japanese and Chinese. It starts in your computer’s (or phone’s) language, or in English if that isn’t supported. You can change it anytime under “Language” in Settings.",
     "q11": "Where do I report a problem or request something?",
@@ -1288,8 +1332,34 @@ var I18N = {
     "foot.donate": "Support us"
   },
   ja: {
-    "meta.title": "AI Office — AI社員に言葉で任せて、結果を受け取る自分のオフィス",
-    "meta.desc": "AI社員を雇って仕事を任せるアプリです。チャットのようにやることを書くと、社員が分担して働き、大事なことは先に確認し、終わったら報告とExcel・PowerPoint・Wordのファイルで知らせます。無料のオープンソースで、難しい設定は不要です。",
+    "of.rank": "オフィスモード",
+    "of.title": "オフィスを見ながら仕事を任せる",
+    "of.sub": "社員や物をクリックすると、必要な機能がすぐ開きます。メニューを覚える必要はありません。",
+    "o1.t": "オフィスの横でそのまま話せる",
+    "o1.p": "社員やソファをクリックすると、右側に会話が開きます。チャットのようにやることを書くと、社員が開始・途中・完了の報告を送ります。画面の幅はドラッグで変えられ、大きく表示もできます。",
+    "alt.o1": "左が3Dオフィス、右がグループの会話。社員からの質問と答えの選択肢が見える",
+    "o2.t": "許可が必要なら聞きに来る",
+    "o2.p": "確認が必要な社員は、代表室まで歩いてきて待ちます。その社員をクリックすると、質問を見てその場で答えられます。",
+    "alt.o2": "代表室で待つ社員をクリックして開いた回答画面。カード明細3件の項目を尋ねている",
+    "o3.t": "物をクリックすると機能が開く",
+    "o3.p": "状況ボードは「今日の業務」、本棚は「報告・成果物」、代表室の机は「決裁箱」です。下のメニューからも同じように開けます。",
+    "alt.o3": "オフィスの横に開いた「今日の業務」。対応する質問と企画確認の一覧",
+    "o4.t": "会議は会議室で",
+    "o4.p": "会議室をクリックして、テーマと参加する社員を選びます。社員が順番に意見を出し、決めることは自分に聞きます。終わると議事録が残ります。",
+    "alt.o4": "会議室の横に開いた会議画面。初日の送料無料をどうするか代表に尋ねている",
+    "o5.t": "働くほど会社が育つ",
+    "o5.p": "社員が働くと会社レベルが上がり、階が増えます。集めたコインで家具を置き、部屋を作り、壁や床を変えられます。お客様や荷物も届きます。",
+    "o5.note": "知っておきたいこと：コインは本物のお金ではありません。飾らなくても仕事には影響しません。",
+    "alt.o5": "オフィスの模様替え画面。下にソファや椅子などの家具が並ぶ",
+    "n9.t": "一覧が見やすい人は業務モードに",
+    "n9.p": "画面上の「業務」を押すと、オフィスの絵なしで一覧と表で見られます。社員・業務・会話はそのまま続き、いつでも戻せます。",
+    "alt.n9": "業務モードの「今日の業務」。左にやることの一覧、中央に質問と答えの選択肢",
+    "q21": "ゲームですか？仕事のアプリですか？",
+    "a21": "仕事のアプリです。オフィスで動いている社員は、任された仕事を実際にしているAIです。レベルやコイン、模様替えは楽しみのためのもので、仕事の結果やAIの使用量には影響しません。",
+    "q22": "オフィスの絵なしでも使えますか？",
+    "a22": "はい。画面上の「業務」を押すと、一覧と表で見る業務モードに変わります。社員・業務・会話はそのままです。「オフィス」を押すと戻ります。",
+    "meta.title": "AI Office — AI社員が働く、自分だけのオフィス",
+    "meta.desc": "AI社員が歩き回って働く3Dオフィスのアプリです。社員をクリックして仕事を任せると席で働き、許可が必要なら聞きに来て、終わったら報告とExcel・PowerPoint・Wordファイルで知らせます。無料のオープンソースで、難しい設定はいりません。",
     "nav.new": "できること",
     "nav.start": "はじめかた",
     "nav.faq": "FAQ",
@@ -1299,16 +1369,16 @@ var I18N = {
     "theme.toLight": "ライトモードに切り替え",
     "theme.toDark": "ダークモードに切り替え",
     "hero.rank": "AI Office 2.0 · 無料 · オープンソース",
-    "hero.title": "AI社員に言葉で任せて<br><em>結果を受け取るオフィス</em>",
-    "hero.lead": "AI Officeは、AI社員を雇って仕事を任せるアプリです。チャットのようにやることを書くと、社員が分担して働き、大事なことは先に確認し、終わったら報告とファイルで知らせます。",
+    "hero.title": "AI社員が働く<br><em>自分だけのオフィス</em>",
+    "hero.lead": "社員をクリックして仕事を任せると、席で働き、許可が必要なら代表室に来ます。終わったら報告とファイルで受け取れます。誰が何をしているか、オフィスを見るだけでわかります。",
     "hero.other": "ほかの端末向けを見る",
     "hero.p1": "アプリは無料です",
     "hero.p2": "いつものClaudeかGPTのアカウント1つでOK",
     "hero.p3": "コマンドも難しい設定もいりません",
-    "hero.cap": "自分が確認すること、社員が終えたことがひと目でわかります。",
+    "hero.cap": "名前の前に「?」が付いた社員が、代表室で答えを待っています。",
     "shot.full": "大きく見る",
-    "alt.hero": "AI Officeの最初の画面「今日の業務」— 処理待ちのリスト、社員からの質問と答えの選択、オフィスと最近の結果",
-    "alt.heroCrop": "「今日の業務」で開いた社員の質問 —「カード明細3件、どの項目に入れますか？」と答えの選択",
+    "alt.hero": "AI Officeの最初の画面。3Dオフィスで社員が机や会議室で働き、1人が代表室で答えを待っている",
+    "alt.heroCrop": "3Dオフィスの中央。状況ボードと会議室、答えを待つ社員",
     "btn.download": "{os} 版を無料ダウンロード",
     "btn.soon": "準備中",
     "os.mac": "Mac",
@@ -1342,12 +1412,6 @@ var I18N = {
     "new.rank": "こんなことができます",
     "new.title": "任せる、見守る、受け取る",
     "new.sub": "やることを伝えれば社員が働き、その間の進み具合が見え、終わればファイルで受け取れます。",
-    "n1.t": "「今日の業務」でひと目でわかります",
-    "n1.p": "アプリを開くと、自分がやること、AIがやっていること、終わったことが1つの画面に並びます。画面の上の「オフィス通知」は、誰が働いているかと、許可・質問・完了を知らせます。",
-    "alt.n1": "開いた「オフィス通知」— 働いている社員の数、承認待ち、社員の質問と答えの選択",
-    "n2.t": "話して任せれば、報告が届きます",
-    "n2.p": "ルームでやることを伝えると、社員が着手・途中・完了の報告を順に送ります。ルームの横の「このルームの業務」で業務を押すと、その業務の会話だけをまとめて見て、続きを話せます。",
-    "alt.n2": "業務の会話 — 代表の依頼、着手報告、1/3・2/3段階の中間報告",
     "n3.t": "メモからそのまま任せられます",
     "n3.p": "ノートを書きながら、選んだ文章ややることの行を、社員やグループルームにそのまま任せます。進み具合もその文章の横で見られます。",
     "n3.note": "知っておきたいこと：メモを書くのはPCです。スマホでは読む・チェック・依頼ができます。",
@@ -1360,10 +1424,6 @@ var I18N = {
     "n5.p": "航空券や最安値の比較、サブスクの整理など、お使いの例を選んで任せられます。「ページを見守る」は、決めたページで更新されたところだけを平日の朝に3行で知らせます。",
     "n5.note": "知っておきたいこと：支払いや予約の確定は社員が行いません。「ページを見守る」はPCアプリが起動している必要があります。",
     "alt.n5": "「こんな仕事を頼んでみましょう」のお使いの例カード — 航空券の比較表、商品の最安値比較",
-    "n6.t": "透明感のある画面と、社員が働くオフィス",
-    "n6.p": "すりガラスのような画面を、ライトとダークから選べます。オフィスの絵では、社員が机で働く様子が見られます。",
-    "n6.note": "知っておきたいこと：オフィスは「もっと見る › オフィスを見る」にあります。",
-    "alt.n6": "オフィスの絵 — 机で働く社員たち",
     "n7.t": "外出先ではスマホで確認",
     "n7.p": "PCの設定からQRコードでスマホをつなぎます。外出先でもスマホで計画を読み、承認したりやり直しを頼んだりできます。",
     "n7.note": "知っておきたいこと：初めてつなぐスマホはPCでの許可が必要です。スマホは8台までつなげます。PCアプリは起動しておいてください。",
@@ -1411,7 +1471,7 @@ var I18N = {
     "m11.t": "AIの使用量を確認する",
     "m11.p": "「AI利用コスト」で、プランの使用率と社員ごとの使用量を見られます。サブスクのプランでログインしているときに表示される参考値です。",
     "m12.t": "オフィスを飾る",
-    "m12.p": "「デコショップ」でコインを使って家具を買い、オフィスを飾りながらミッションや実績を集めます。コインは本物のお金ではありません。",
+    "m12.p": "「デコショップ」でコインを使って家具を買い、3Dオフィスに置き、部屋を作り、ミッションや実績を集めます。コインは本物のお金ではありません。",
     "md.when": "こんなときに",
     "md.how": "使い方",
     "md.note": "知っておきたいこと",
@@ -1522,7 +1582,7 @@ var I18N = {
     "m12.d.s4": "「ミッション・実績」で、達成したミッションの「受け取る」を押すとコインが入ります。",
     "m12.d.n1": "コインは本物のお金ではありません。",
     "m12.d.n2": "会社レベルが上がらないと買えないものもあります。社員が働くほどレベルが上がります。",
-    "m12.d.n3": "飾りが必要なければ、設定で「業務モード」をオンにします。ショップとオフィスの画面がメニューから隠れます。",
+    "m12.d.n3": "飾りが必要なければ、画面上の「業務」を押して業務モードに切り替えます。ショップとオフィスの絵が隠れます。",
     "m1.d.alt": "秘書の画面。質問に秘書が答え、その下に承認を待つ確認カードがあります。",
     "m2.d.alt": "会議の画面。社員が会議のテーマについて順番に意見を出しています。",
     "m3.d.alt": "チーム構成の画面。チームごとにリーダーとメンバーがまとまっていて、「新しいチーム・プロジェクト」ボタンがあります。",
@@ -1541,8 +1601,8 @@ var I18N = {
     "s1.p": "お使いのパソコン用のファイルをダウンロードして開きます。そのパソコンでClaudeかGPT（ChatGPT）にログインしていれば大丈夫です。",
     "s2.t": "最初の社員を雇う",
     "s2.p": "職種を選び、ClaudeとGPTのどちらで働くかを決めます。",
-    "s3.t": "言葉で任せる",
-    "s3.p": "ルームや秘書に、やりたいことを伝えます。大事なことは承認を押すだけ。終わったら報告が届きます。",
+    "s3.t": "社員をクリックして任せる",
+    "s3.p": "オフィスで社員をクリックして、やることを書きます。許可を聞きに来たら承認を押すだけ。終わったら報告が届きます。",
     "s3.quote": "今月の支出をExcelにまとめて",
     "s3.result": "→ 着手・途中の報告が届き、終わったらExcelの表で受け取れます。",
     "start.tip": "何を頼めばいいか迷ったら、「こんな仕事を頼んでみましょう」で例を選び、空欄を埋めるだけです。練習会社で先に試すこともでき、練習ではAIの使用量はかかりません。",
@@ -1561,7 +1621,7 @@ var I18N = {
     "and.3": "PC と同じバージョンを使ってください",
     "faq.title": "よくある質問",
     "q18": "AI Officeはどんなアプリですか？",
-    "a18": "AI社員を雇って仕事を任せる無料のアプリです。チャットのようにやることを書くと社員が働き、大事なことは先に確認し、終わったら報告とファイルで知らせます。社員はパソコンにログインしているClaudeまたはGPTのアカウントで働きます。",
+    "a18": "AI社員を雇って仕事を任せる無料のアプリです。3Dオフィスで社員をクリックしてやることを書くと社員が働き、大事なことは先に確認し、終わったら報告とファイルで知らせます。社員はパソコンにログインしているClaudeまたはGPTのアカウントで働きます。",
     "q19": "「言葉で任せる」とは、声で指示するということですか？",
     "a19": "いいえ。ルームにチャットのように文字で書きます。音声で指示する機能はありません。",
     "q20": "お金はかかりますか？",
@@ -1595,7 +1655,7 @@ var I18N = {
     "q4": "インストール時に警告が出ます。",
     "a4": "アプリにまだ署名をしていないために表示されます。Mac はシステム設定 › プライバシーとセキュリティで「このまま開く」、Windows は「詳細情報 › 実行」で開けます。",
     "q10": "画面の色やダークモードは変えられますか？",
-    "a10": "はい。設定の「表示モード」でライトかダークを選ぶか、端末の設定に合わせられます。会社では、オフィスの絵やショップを隠す「業務モード」で使えます。",
+    "a10": "はい。設定の「表示モード」でライトかダークを選ぶか、端末の設定に合わせられます。オフィスの昼と夜は、今の時刻に合わせて変わります。",
     "q9": "どの言語で使えますか？",
     "a9": "韓国語、英語、日本語、中国語に対応しています。最初はパソコン（スマホ）の言語に合わせ、対応していない言語の場合は英語で始まります。設定の「言語」でいつでも変更できます。",
     "q11": "不具合や要望はどこに伝えればいいですか？",
@@ -1610,8 +1670,34 @@ var I18N = {
     "foot.donate": "支援する"
   },
   zh: {
-    "meta.title": "AI Office — 把工作交给 AI 员工、坐等成果的专属办公室",
-    "meta.desc": "一款招 AI 员工、给他们交代工作的应用。像聊天一样写下要做的事，员工们会分工去做，重要的事先问你，做完用汇报和 Excel、PowerPoint、Word 文件告诉你。免费开源，不需要复杂设置。",
+    "of.rank": "办公室模式",
+    "of.title": "看着办公室，把工作交代下去",
+    "of.sub": "点员工、点物件，就能打开需要的功能，不用记菜单。",
+    "o1.t": "在办公室旁边直接对话",
+    "o1.p": "点员工或沙发，右侧就会打开对话。像聊天一样写下要做的事，员工会在开始、中途和完成时汇报。面板可以拖动调整大小，也可以放大查看。",
+    "alt.o1": "左侧是 3D 办公室，右侧是群聊，显示员工的提问和可选答案",
+    "o2.t": "需要许可时会来找你",
+    "o2.p": "需要确认的员工会走到总裁室等你。点一下他，就能看到问题并当场答复。",
+    "alt.o2": "点击在总裁室等待的员工后打开的答复面板，询问 3 笔刷卡记录归到哪一类",
+    "o3.t": "点物件就能打开功能",
+    "o3.p": "状态板是“今日任务”，书架是“报告·成果”，总裁室的办公桌是“审批箱”。从下方菜单也能打开。",
+    "alt.o3": "在办公室旁打开的“今日任务”，列出待处理的提问和方案",
+    "o4.t": "开会就在会议室",
+    "o4.p": "点会议室，选好主题和参会员工。员工轮流发表意见，需要决定的事会问你，结束后留下会议纪要。",
+    "alt.o4": "在会议室旁打开的会议界面，请你决定活动首日是否包邮",
+    "o5.t": "工作越多，公司越大",
+    "o5.p": "员工工作会让公司升级、楼层增加。用攒下的金币摆家具、建房间、换墙面和地板，还会有客人和快递上门。",
+    "o5.note": "请留意：金币不是真钱，不装扮也不影响工作。",
+    "alt.o5": "装扮办公室的界面，下方有沙发、椅子等家具可选",
+    "n9.t": "更喜欢列表？切换到工作模式",
+    "n9.p": "点画面上方的“工作”，就能以列表和表格查看，不显示办公室。员工、工作和对话保持不变，随时可以切换回来。",
+    "alt.n9": "工作模式下的“今日任务”：左侧是待办列表，中间是提问和可选答案",
+    "q21": "这是游戏还是工作应用？",
+    "a21": "这是工作应用。办公室里走动的员工，是真正在做你交代工作的 AI。等级、金币和装扮只是增添乐趣，不影响工作结果和 AI 用量。",
+    "q22": "可以不显示办公室画面吗？",
+    "a22": "可以。点画面上方的“工作”，就会切换到以列表和表格显示的工作模式，员工、工作和对话都不变。点“办公室”即可返回。",
+    "meta.title": "AI Office — AI 员工为你工作的专属办公室",
+    "meta.desc": "一款 3D 办公室应用，AI 员工在里面走动、工作。点一下员工就能交代工作，他们会在工位上做，需要许可时来问你，做完用汇报和 Excel、PowerPoint、Word 文件告诉你。免费开源，无需复杂设置。",
     "nav.new": "功能介绍",
     "nav.start": "开始使用",
     "nav.faq": "FAQ",
@@ -1621,16 +1707,16 @@ var I18N = {
     "theme.toLight": "切换到浅色模式",
     "theme.toDark": "切换到深色模式",
     "hero.rank": "AI Office 2.0 · 免费 · 开源",
-    "hero.title": "把工作交给 AI 员工<br><em>坐等成果的专属办公室</em>",
-    "hero.lead": "AI Office 是一款招 AI 员工、给他们交代工作的应用。像聊天一样写下要做的事，员工们会分工去做，重要的事先问你，做完用汇报和文件告诉你。",
+    "hero.title": "AI 员工为你工作的<br><em>专属办公室</em>",
+    "hero.lead": "点一下员工、交代工作，他们就会在工位上做，需要许可时来总裁室找你，做完交上汇报和文件。谁在做什么，看一眼办公室就知道。",
     "hero.other": "查看其他设备版本",
     "hero.p1": "应用免费",
     "hero.p2": "用你现有的 Claude 或 GPT 账号就行",
     "hero.p3": "不用输命令，也没有复杂设置",
-    "hero.cap": "要你确认的事、员工做完的事，一眼看清。",
+    "hero.cap": "名字前带“?”的员工正在总裁室等你答复。",
     "shot.full": "查看大图",
-    "alt.hero": "AI Office 首页“今日任务” — 待处理列表、员工提的问题和可选的回答、办公室和最近结果",
-    "alt.heroCrop": "在“今日任务”里打开的员工提问 — “3笔刷卡记录归到哪一类？”和可选的回答",
+    "alt.hero": "AI Office 首页：3D 办公室里员工在工位和会议室工作，一名员工在总裁室等待答复",
+    "alt.heroCrop": "3D 办公室中央：状态板、会议室和等待答复的员工",
     "btn.download": "免费下载 {os} 版",
     "btn.soon": "即将推出",
     "os.mac": "Mac",
@@ -1664,12 +1750,6 @@ var I18N = {
     "new.rank": "能帮你做什么",
     "new.title": "交代下去，随时查看，收下成果",
     "new.sub": "说出要做的事，员工就开始干活；过程随时看得到，做完后用文件交给你。",
-    "n1.t": "在“今日任务”里一目了然",
-    "n1.p": "打开应用，我要做的事、AI 正在做的事、已完成的事都在一个画面里。屏幕上方的“办公室提醒”会告诉你谁在工作，以及需要批准、有提问、已完成的事。",
-    "alt.n1": "展开的“办公室提醒” — 工作中的员工人数、待批准、员工的提问和可选的回答",
-    "n2.t": "开口交代，就有汇报",
-    "n2.p": "在群聊里说出要做的事，员工会依次发来开工、每一步和完成的报告。在群聊旁的“本群任务”里点开任务，就只看这项任务的对话，还能接着说。",
-    "alt.n2": "任务对话 — 老板的请求、开工报告、第 1/3 和 2/3 步的进度报告",
     "n3.t": "写着备忘录就能交办",
     "n3.p": "写笔记时，把选中的文字或待办行直接交给员工或群聊。进度也显示在那段文字旁边。",
     "n3.note": "请留意：备忘录要在电脑上写。手机上可以查看、勾选和交办。",
@@ -1682,10 +1762,6 @@ var I18N = {
     "n5.p": "机票比价、找最低价、整理订阅……选个跑腿示例就能交办。“关注页面变化”会在工作日早上用 3 行告诉你指定页面有哪些更新。",
     "n5.note": "请留意：付款和确认预订，员工不会去做。“关注页面变化”需要电脑端应用保持运行。",
     "alt.n5": "“试试让员工做这些”里的跑腿示例卡片 — 机票比价表、商品最低价对比",
-    "n6.t": "通透的界面，员工忙碌的办公室",
-    "n6.p": "半透明的界面，可选浅色或深色。在办公室画面里，能看到员工在工位上工作。",
-    "n6.note": "请留意：办公室在“更多 › 查看办公室”里。",
-    "alt.n6": "办公室画面 — 在工位上工作的员工",
     "n7.t": "出门在外，用手机查看",
     "n7.p": "在电脑的设置里扫二维码连接手机。在外面也能用手机看计划，批准或要求重做。",
     "n7.note": "请留意：第一次连接的手机需要在电脑上批准。最多可连接 8 部手机，电脑端应用需要保持运行。",
@@ -1733,7 +1809,7 @@ var I18N = {
     "m11.t": "查看 AI 用量",
     "m11.p": "在“AI 使用费用”里查看套餐使用率和每位员工的用量。这是用订阅套餐登录时才显示的参考数字。",
     "m12.t": "装扮办公室",
-    "m12.p": "在“装饰商店”用金币买家具装扮办公室，还能完成任务、收集成就。金币不是真钱。",
+    "m12.p": "在“装饰商店”用金币买家具，摆进 3D 办公室，还能建房间、完成任务、收集成就。金币不是真钱。",
     "md.when": "适合这些时候",
     "md.how": "这样用",
     "md.note": "请留意",
@@ -1844,7 +1920,7 @@ var I18N = {
     "m12.d.s4": "在“任务·成就”里，点已完成任务的“领取”，就能拿到金币。",
     "m12.d.n1": "金币不是真钱。",
     "m12.d.n2": "有些东西要公司等级提升后才能买。员工工作得越多，等级升得越快。",
-    "m12.d.n3": "不需要装扮功能的话，在设置里打开“工作模式”。商店和办公室画面会从菜单中隐藏。",
+    "m12.d.n3": "不需要装扮的话，点画面上方的“工作”切换到工作模式，商店和办公室画面就会隐藏。",
     "m1.d.alt": "秘书界面。秘书回答了提问，下方有一张等待批准的确认卡。",
     "m2.d.alt": "会议界面。员工们围绕会议主题轮流发表意见。",
     "m3.d.alt": "团队构成界面。每个团队里负责人和成员编在一起，还有“新团队·项目”按钮。",
@@ -1863,8 +1939,8 @@ var I18N = {
     "s1.p": "下载适合你电脑的文件并打开。只要这台电脑上登录了 Claude 或 GPT（ChatGPT）就行。",
     "s2.t": "招第一位员工",
     "s2.p": "选好职务，再决定让 TA 用 Claude 还是 GPT 工作。",
-    "s3.t": "用说话交代工作",
-    "s3.p": "在群聊里或对秘书说要做的事。重要的事只要点批准，做完就会收到汇报。",
+    "s3.t": "点员工，交代工作",
+    "s3.p": "在办公室里点员工，写下要做的事。他来请示时点批准即可，做完就会收到汇报。",
     "s3.quote": "把这个月的支出整理成 Excel",
     "s3.result": "→ 先收到开工和进度报告，完成后拿到 Excel 表格。",
     "start.tip": "不知道该让员工做什么？在“试试让员工做这些”里选个示例，填好空格就行。也可以先在练习公司里试试，练习不消耗 AI 用量。",
@@ -1883,7 +1959,7 @@ var I18N = {
     "and.3": "请使用与电脑相同的版本",
     "faq.title": "常见问题",
     "q18": "AI Office 是什么样的应用？",
-    "a18": "这是一款招 AI 员工、给他们交代工作的免费应用。像聊天一样写下要做的事，员工就会去做，重要的事先问你，做完用汇报和文件告诉你。员工用你电脑上已登录的 Claude 或 GPT 账号工作。",
+    "a18": "这是一款招 AI 员工、给他们交代工作的免费应用。在 3D 办公室里点员工、写下要做的事，员工就会去做，重要的事先问你，做完用汇报和文件告诉你。员工用你电脑上已登录的 Claude 或 GPT 账号工作。",
     "q19": "“用说话交代”是指用语音下指示吗？",
     "a19": "不是。在群聊里像聊天一样打字写下来就行。应用没有语音下指示的功能。",
     "q20": "要花钱吗？",
@@ -1917,7 +1993,7 @@ var I18N = {
     "q4": "安装时出现了警告。",
     "a4": "这是因为应用还没有签名。Mac 上在 系统设置 › 隐私与安全性 中点“仍要打开”，Windows 上点“更多信息 › 仍要运行”即可。",
     "q10": "可以更换颜色或使用深色模式吗？",
-    "a10": "可以。在设置的“显示模式”里选浅色或深色，也可以跟随设备设置。在公司可以使用隐藏办公室画面和商店的“工作模式”。",
+    "a10": "可以。在设置的“显示模式”里选浅色或深色，也可以跟随设备设置。办公室的白天和夜晚会随当前时间变化。",
     "q9": "支持哪些语言？",
     "a9": "支持韩语、英语、日语和中文。默认跟随电脑（手机）的语言，不支持时以英语启动。随时可在设置的“语言”中更改。",
     "q11": "遇到问题或有建议该去哪里反馈？",

@@ -1055,6 +1055,8 @@ if (demo && LANGS.includes(demo)) {
   ] as unknown as OfficeSnapshot['meetings']
   snapshot.schedules = DEMO_SCHEDULES.map((s) => ({ id: s.id, staffId: s.staffId, label: s.label[demo], time: s.time, weekdays: s.weekdays, instruction: s.instruction[demo], enabled: true, lastRunDate: ((d) => (s.weekdays.includes(d.getDay()) && s.time <= `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : null))(new Date(now)) })) // 오늘 지난 차례는 이미 돈 것으로 ('곧 실행' 대신 다음 실행 날짜가 보이게)
   snapshot.settings = { ...snapshot.settings, language: demo }
+  // office3d=1: 3D 사무실(사무실 모드)로 — 소개 사이트의 사무실 사진. 아무것도 꾸미지 않은 새 회사
+  if (params.get('office3d') === '1') snapshot.office3d = { v: 1, items: [], base: {}, rooms: [], surfaces: {}, land: 0, grades: {}, owned: {} } as unknown as OfficeSnapshot['office3d']
   // 비서 화면 예시: 밤사이 요약 → 결재를 물으면 답 안에 결재 카드 (approvalIds는 위 가상 직원의 결재 id)
   const SEC: Record<Lang, { brief: string; ask: string; answer: string }> = {
     ko: { brief: '좋은 아침이에요. 먼저 **정해 주실 것 1가지**가 있어요.\n\n- 가격표에 연 결제도 넣을지 물어요. [답하기](#view=inbox)\n\n**그동안 끝난 일**\n\n- 앱을 껐다 켜도 로그인이 유지돼요. [보기](#view=board)', ask: '결재 남은 거 있어?', answer: '지금 기다리는 결재는 두 건이에요. 아래 카드에서 바로 승인하거나 반려할 수 있어요.' },

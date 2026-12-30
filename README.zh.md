@@ -4,7 +4,7 @@
 
 # AI Office
 
-**一句话交代，AI 员工就开工的专属办公室。**
+**AI 员工为你工作的专属办公室。**
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
@@ -12,12 +12,12 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/zh/today-readme-dark.webp">
-    <img src="site/assets/screens/zh/today-readme.webp" width="800" alt="AI Office 2.0 “今日任务” — 员工整理支出明细时发来的提问和可选的回答">
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/zh/o-main-dark.webp">
+    <img src="site/assets/screens/zh/o-main.webp" width="800" alt="AI Office 的 3D 办公室：员工在工位和会议室工作，一名员工在总裁室等待答复">
   </picture>
 </p>
 
-<p align="center">员工在整理支出明细时，遇到需要确认的事会先问你。选好答案，员工就接着干活。 · <a href="site/assets/screens/zh/today.webp">查看完整画面</a></p>
+<p align="center">点员工交代工作；名字前出现“?”时，请答复他。 · <a href="site/assets/screens/zh/o-main.webp">查看完整画面</a></p>
 
 ## ⬇️ 下载
 
@@ -35,7 +35,7 @@
   <a href="https://fairy.hada.io/@ai-office"><img alt="赞助支持" src="https://img.shields.io/badge/💛%20%E8%B5%9E%E5%8A%A9%E6%94%AF%E6%8C%81-ff5e5b?style=flat-square"></a>
 </p>
 
-用说话把事情交出去，AI 员工会分工去做。重要的事先问你，做完用通俗的话告诉你。不用输命令，也没有复杂设置。
+在 3D 办公室里点员工、交代工作，AI 员工就会在工位上做，重要的事先问你，做完用通俗的话汇报。不需要命令行，也不需要复杂设置。
 
 完全免费。只要电脑上登录了 **Claude** 或 **GPT（ChatGPT）** 其中一个账号就行，无需另外注册，也不用创建 API 密钥。
 
@@ -45,13 +45,15 @@
 
 | | 功能 | 说明 |
 |:-:|---|---|
+| 🏢 | **看着办公室，把工作交代下去** | 点员工就能直接对话。点物件会在办公室旁边打开对应功能，比如状态板是“今日任务”，书架是“报告·成果”。 |
+| 🙋 | **需要许可时会来找你** | 需要确认的员工会走到总裁室等你。点一下他，就能看到问题并当场答复。 |
+| 🪑 | **工作越多，公司越大** | 员工工作会让公司升级、楼层增加。用金币摆家具、建房间。*请留意：金币不是真钱，不装扮也不影响工作。* |
 | 📣 | **开口交代，就有汇报** | 在群聊里说出要做的事，员工会依次发来开工、每一步和完成的报告。在群聊旁的“本群任务”里点开任务，就只看这项任务的对话。 |
-| 📋 | **在“今日任务”里一目了然** | 打开应用，我要做的事、AI 正在做的事、已完成的事都在一个画面里。屏幕上方的“办公室提醒”会告诉你谁在工作，以及需要批准、有提问、已完成的事。 |
 | 🌐 | **在应用里和员工一起看网页** | 员工正在看的页面会显示在对话旁边。可以直接点击、输入，也能在页面上做标记后放进对话。*请留意：电脑上需要安装 Chrome，要让员工使用，需开启该员工的“浏览器”装备。选择文件和在窗口中打开仅限电脑。手机上也能查看和操作。* |
 | 📊 | **成果以 Excel、PPT、Word 交付** | 成果可以拿到文档文件。在任务卡片上直接预览，也能打开或下载。*请留意：手机上可以预览和下载。* |
 | 📝 | **写着备忘录就能交办** | 写笔记时，把选中的文字或待办行直接交给员工或群聊。*请留意：备忘录要在电脑上写。手机上可以查看、勾选和交办。* |
 | 🛒 | **生活琐事和“关注页面变化”** | 机票比价、找最低价、整理订阅这类跑腿的事都能交办。“关注页面变化”会在工作日早上用 3 行告诉你指定页面有哪些更新。*请留意：付款和确认预订，员工不会去做。“关注页面变化”需要电脑端应用保持运行。* |
-| ✨ | **通透的界面，员工忙碌的办公室** | 半透明的界面，可选浅色或深色。在办公室画面里，能看到员工在工位上工作。*请留意：办公室在“更多 › 查看办公室”里。* |
+| 📋 | **更喜欢列表？切换到工作模式** | 点画面上方的“工作”，就能以列表和表格查看，不显示办公室。员工、工作和对话保持不变。 |
 | 📱 | **出门在外，用手机查看** | 在电脑的设置里扫二维码连接手机。在外面也能用手机看计划，批准或要求重做。*请留意：第一次连接的手机需要在电脑上批准。最多可连接 8 部手机。* |
 
 更多细节请看[更新动态](CHANGELOG.zh.md)。
@@ -60,7 +62,7 @@
 
 1. **安装并打开** — 从上方下载适合你电脑的文件并打开。这台电脑上需要登录了 Claude 或 GPT（ChatGPT）。
 2. **招第一位员工** — 选好职务，再决定让 TA 用 Claude 还是 GPT 工作。
-3. **用说话交代工作** — 在群聊里或对秘书说要做的事。重要的事只要点批准，做完就会收到汇报。
+3. **点员工，交代工作** — 在办公室里点员工，写下要做的事。他来请示时点批准即可，做完就会收到汇报。
    > 把这个月的支出整理成 Excel
 
    → 先收到开工和进度报告，完成后拿到 Excel 表格。
@@ -113,7 +115,7 @@ pnpm install
 pnpm start
 ```
 
-- 技术栈：Electron Forge + Vite · React 19 · Zustand · Tailwind 4 + shadcn/ui · Phaser 4 · SQLite（`node:sqlite`）· Claude Agent SDK · Codex app-server（GPT 员工）
+- 技术栈：Electron Forge + Vite · React 19 · Zustand · Tailwind 4 + shadcn/ui · three.js · Phaser 4 · SQLite（`node:sqlite`）· Claude Agent SDK · Codex app-server（GPT 员工）
 - 登录：无需单独的 API 密钥，直接使用这台电脑上 Claude Code 和 Codex 的登录。连接状态可在设置中按提供方查看。
 - 数据：Mac 为 `~/Library/Application Support/AI Office/office.db`
 - 一个数据文件夹同一时间只能被一个应用使用（`office.lock`）。若已安装版正在运行，开发版会提示“已在运行”并退出。要在已安装版运行时启动开发版或 QA，请指定另一个文件夹：`AI_OFFICE_USER_DATA=~/ai-office-dev pnpm start`（旧名称 `CLAUDE_OFFICE_USER_DATA` 仍可识别）

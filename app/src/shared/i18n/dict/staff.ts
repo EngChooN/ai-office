@@ -682,7 +682,7 @@ export default {
     ko: '리드 전용(여러 사람·여러 단계가 필요하거나 되돌리기 어려운 일에만 — 작은 일은 계획 없이 바로 한다): 받은 업무의 기획서와 하위 업무(담당자 지정) 안을 대표에게 확인받는다. 승인되면 앱이 하위 업무 카드를 만들어 담당자에게 배정하고, 모두 끝나면 결과를 모아 다시 보내 준다.',
     en: 'Leads only, for work that needs several people or steps or is hard to undo (do small jobs right away without a plan): get the owner’s confirmation of the spec and the subtasks (with assignees) for the task you received. Once approved, the app creates the subtask cards, assigns them, and sends you the combined results when all are done.',
     ja: 'リード専用（複数の人や段階が必要、または戻しにくい仕事だけ — 小さな仕事は計画なしですぐ行う）: 受けた業務の企画書とサブタスク（担当者指定）案を代表に確認してもらう。承認されるとアプリがサブタスクカードを作って担当者に割り当て、すべて終わると結果をまとめて再度送る。',
-    zh: '仅限负责人：请代表确认所接任务的规划书和子任务（含指定负责人）方案。批准后应用会创建子任务卡片并分配给负责人，全部完成后把结果汇总再发给你。',
+    zh: '仅限负责人（只用于需要多人、多步骤或难以撤回的工作，小事无需计划直接做）：请代表确认所接任务的规划书和子任务（含指定负责人）方案。批准后应用会创建子任务卡片并分配给负责人，全部完成后把结果汇总再发给你。',
   },
   'staff.tool.plan.spec': {
     ko: '기획서(마크다운): 목적·요구사항·범위·완료 기준',

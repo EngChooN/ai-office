@@ -1,0 +1,38 @@
+// 소개 페이지의 사무실 모드 사진. node shoot.mjs <저장 폴더> [ko,en,ja,zh] [light,dark] [장면,...]
+// 먼저: app에서 PC_SHELL=1 npx vite build -c vite.mobile.config.mts --mode preview --outDir <폴더>/pc --emptyOutDir, 그리고 node srv.mjs <폴더>
+import { browser, page, wait } from './cdp.mjs'
+const [, , OUT, langs = 'ko,en,ja,zh', modes = 'light,dark', only] = process.argv
+const NAME = { d5: { ko: '나회계', en: 'Alex Account', ja: '金田ケイリ', zh: '钱会计' } }
+const press = (sel) => (p) => p.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e?.click();return !!e})()`)
+const SMALL = { w: 1000, h: 625, dpr: 1.6 }
+const SCENES = {
+  'o-main': { w: 1440, h: 900, dpr: 1.7, q: 'view=map&inside=1' },
+  'o-chat': { w: 1200, h: 750, dpr: 1.4, q: 'view=map&inside=1', act: press('[data-tour=nav-talk]') },
+  'o-ask': { ...SMALL, q: 'view=map&inside=1', act: (p, l) => p.js(`[...document.querySelectorAll('[data-tour=office-staff]')].find(x=>x.textContent.includes(${JSON.stringify(NAME.d5[l])}))?.click()`) },
+  'o-today': { ...SMALL, q: 'view=map&inside=1', act: press('[data-tour=nav-today]') },
+  'o-meet': { ...SMALL, q: 'view=map&inside=1', act: async (p) => { await press('[data-tour=office-prop-meeting]')(p); await wait(1800); await p.js(`[...document.querySelectorAll('[data-tour=office-window] button')].find(b=>/2\\/2/.test(b.textContent))?.click()`) } },
+  'o-decor': { ...SMALL, q: 'view=map&inside=1', act: press('[data-tour=office-decor]') },
+  today: { w: 1400, h: 885, dpr: 2, q: 'view=today&work=1', act: press('[data-tour=nav-today]') },
+}
+const port = 9500 + (process.pid % 90) * 4
+const jobs = langs.split(',').flatMap((lang) => modes.split(',').flatMap((mode) => Object.entries(SCENES).filter(([n]) => !only || only.split(',').includes(n)).map(([n, s]) => ({ lang, mode, n, s }))))
+// 브라우저 하나에 쪽 하나 — 뒤에 가려진 탭은 움직임이 멈춰 이름표 자리가 틀어진다
+const work = async (i) => {
+  const b = await browser(port + i)
+  for (let j; (j = jobs.shift()); ) {
+    const { lang, mode, n, s } = j
+    const p = await page(b, { lang, mode, w: s.w, h: s.h, dpr: s.dpr, q: 'office3d=1&' + s.q })
+    for (let i = 0; i < 100 && !(await p.js(`[...document.querySelectorAll('[data-tour=office-staff],.sidebar')].some(e=>e.matches('.sidebar')||e.getBoundingClientRect().left>40)`)); i++) await wait(200)
+    await wait(2000)
+    await s.act?.(p, lang)
+    await wait(n === 'o-decor' ? 6000 : 2500)
+    // 휴대폰용 '마지막 확인' 줄은 PC 앱에는 없다
+    await p.js(`document.querySelectorAll('[data-tour=office-window] [role=status]').forEach(e=>{if(e.querySelector('button'))e.parentElement.remove()})`)
+    const korean = lang === 'ko' ? '' : await p.js(`(()=>{const o=new Set(),w=document.createTreeWalker(document.body,4);while(w.nextNode()){const n=w.currentNode;if(!/[가-힣]/.test(n.data))continue;const r=document.createRange();r.selectNode(n);const b=r.getBoundingClientRect();if(b.width&&b.right>0&&b.left<innerWidth&&b.bottom>0&&b.top<innerHeight)o.add(n.data.trim().slice(0,40))}return [...o].join(' | ')})()`)
+    await p.shot(`${OUT}/${n}${mode === 'dark' ? '-dark' : ''}.${lang}.png`)
+    if (korean || p.logs.length) console.log(n, lang, mode, korean && '한글: ' + korean, p.logs.join(' '))
+    await p.close()
+  }
+  await b.close()
+}
+await Promise.all([0, 1, 2].map(work))

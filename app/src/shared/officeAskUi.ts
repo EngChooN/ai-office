@@ -93,8 +93,8 @@ export interface PanelPlace {
   maxHeight: number
 }
 
-/** 판 자리 (화면 좌표, CSS px). clickX = 누른 자리(직원) 가로 위치 */
-export function officeAskPlace(map: Box, viewport: { w: number; h: number }, clickX: number, isTall = false): PanelPlace {
+/** 판 자리 (화면 좌표, CSS px). clickX = 누른 자리(직원) 가로 위치. minTop = 판이 올라갈 수 있는 가장 위 (화면 위 알림 줄을 피한다) */
+export function officeAskPlace(map: Box, viewport: { w: number; h: number }, clickX: number, isTall = false, minTop = PANEL_GAP): PanelPlace {
   const isWide = map.width >= MAP_WIDE_MIN
   const width = Math.max(0, Math.min(isWide ? PANEL_W_WIDE : PANEL_W_NARROW, viewport.w - PANEL_GAP * 2))
   let left: number
@@ -104,11 +104,11 @@ export function officeAskPlace(map: Box, viewport: { w: number; h: number }, cli
     left = isStaffLeft ? map.left + map.width - PANEL_GAP - width : map.left + PANEL_GAP
   } else left = viewport.w - PANEL_GAP - width
   left = Math.max(PANEL_GAP, Math.min(left, viewport.w - PANEL_GAP - width))
-  const capH = Math.max(0, Math.min(viewport.h * PANEL_MAX_H_RATIO, viewport.h - PANEL_GAP * 2))
-  let top = Math.max(PANEL_GAP, map.top + PANEL_GAP)
+  const capH = Math.max(0, Math.min(viewport.h * PANEL_MAX_H_RATIO, viewport.h - PANEL_GAP - minTop))
+  let top = Math.max(minTop, map.top + PANEL_GAP)
   // 긴 내용(결재 상세): 판을 위로 올려 화면 높이의 80%를 다 쓴다
-  if (isTall) top = Math.max(PANEL_GAP, Math.min(top, viewport.h - PANEL_GAP - capH))
-  if (viewport.h - PANEL_GAP - top < Math.min(PANEL_MIN_ROOM, capH)) top = Math.max(PANEL_GAP, viewport.h - PANEL_GAP - capH)
+  if (isTall) top = Math.max(minTop, Math.min(top, viewport.h - PANEL_GAP - capH))
+  if (viewport.h - PANEL_GAP - top < Math.min(PANEL_MIN_ROOM, capH)) top = Math.max(minTop, viewport.h - PANEL_GAP - capH)
   const maxHeight = Math.max(0, Math.min(capH, viewport.h - PANEL_GAP - top))
   return { left, top, width, maxHeight }
 }

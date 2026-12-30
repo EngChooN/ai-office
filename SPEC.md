@@ -239,3 +239,9 @@
 - 화면 `ChatPage.tsx`: `MessageList`·`Composer`를 `thread` 값으로 함께 쓴다. 업무 대화방이 열리면 단체방 목록은 `isHidden`으로 가려 보던 자리를 지킨다. 머리 `ThreadHead.tsx`, 옆 칸·'업무 정보' 시트는 `RoomWorkDetail.tsx`.
 - 받는 업무 `TargetBar.tsx`: `useChatTarget`이 `previewChatTarget`을 글이 350ms 멈추면 묻고 늦은 답은 버린다. 예약 메뉴(`ReserveMenu`)도 같은 값·같은 목록을 쓴다. 빠른 대화 방에서는 묻지 않는다.
 - 시험: `taskThread.test.mts`(이어 붙이기·읽은 자리), `taskThread.office.test.mts`(뒤쪽). 미리보기는 `mobile-preview.html?thread=one|many|hidden`(`mobile/preview/threadFake.ts`).
+
+## 사무실 모드 기준 안내와 소개, 작은 일은 바로 (2026-12-30, feature/office-3d)
+- 안내 두 벌: 둘러보기·연습·도움말·처음 안내는 `useIsOfficeOnly()`이면 사무실용(`dict/officeGuide.ts`), 아니면 예전 업무 모드용을 쓴다. 한쪽을 고치면 다른 쪽도 맞는지 본다.
+- 계획 규칙: 한 사람이 한 번에 끝내고 되돌리기 쉬운 일은 계획·결재 없이 바로 한다. 큰 일·되돌리기 어려운 일은 계획부터(2026-12-09 결정을 작은 일에 한해 바꿈). 측정은 `docs/plans/answer-quality/speed-2026-12-30.md`.
+- 답변 판(`officeAskPlace`): 3D 사무실은 그림이 화면 맨 위까지 차므로 `minTop`으로 맨 위 알림 줄(44px)을 비켜 놓는다.
+- 소개 페이지·리드미: 사무실 모드가 기본, 업무 모드는 카드 한 장과 FAQ로만 알린다. 사진 찍는 법은 `site/assets/screens/README.md`.
