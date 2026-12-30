@@ -893,6 +893,8 @@ body:where(:root[data-solid] *) { background: var(--page); }
 :root:not([data-skin='game']) .app-body > :not(main) { margin-top: 44px; height: auto; } /* h-full이면 윗줄만큼 넘친다 — 늘이기(stretch)가 여백을 빼고 채운다 */
 :root:not([data-skin='game']) .app-body > main { padding-top: 44px; }
 :root:not([data-skin='game']) .app-body > main:has(> .mo-page:first-child > [data-page-scroll]) { padding-top: 0; }
+/* 사무실 모드의 사무실: 창 끝까지 꽉 채우고 맨 윗줄 버튼은 그림 위에 뜬다 (12-30 대표). 사무실 안 떠 있는 단추는 윗줄 아래에서 시작한다(--hud-top). 본문 위 띠가 있으면 띠 아래부터 */
+:root:not([data-skin='game']) .app-body[data-office-full] > main:has(> .mo-page:first-child) { --hud-top: 44px; padding-top: 0; }
 :root:not([data-skin='game']) .app-body > main > .mo-page:first-child > [data-page-scroll] > .page-head { padding-top: calc(1rem + 44px); }
 /* 메뉴판 칸 머리 흐림 (114절, 12-11 대표 지시 "사이드바랑 메인 컨텐츠 블러 유무로 경계가 생긴다"): 본문 머리(.head-blur)와 같은 높이·같은 흐림을 메뉴판 칸(창 왼쪽 끝~메뉴판 오른쪽 끝)에도 깐다.
    높이·위치는 공통 틀(ui/page)이 .app-body에 --side-band-h·--app-head-top으로 넣고, 공통 틀이 아닌 화면(대화 등)은 0이라 없다. 메뉴판 유리는 그 위에 */
@@ -914,6 +916,9 @@ body:where(:root[data-solid] *) { background: var(--page); }
 
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
+/* 사무실 모드의 사무실: 위 막대 없이 화면 맨 위까지 채우고, 떠 있는 단추만 상태 표시줄·알림 띠 아래로 내린다(--hud-top). 상태 표시줄 자리에는 글자가 읽히게 옅은 바탕을 깐다 */
+.phone-shell[data-office-full] .phone-main { --hud-top: var(--phone-head, 0px); padding-top: 0; }
+.phone-shell[data-office-full] .phone-head { background: color-mix(in srgb, var(--page) 60%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 /* 3D 사무실은 아래 탭 밑까지 화면 끝으로 깔리고 ⋯ 메뉴가 그 위에 뜬다 — 단추·카메라는 사무실 화면이 --phone-foot만큼 스스로 비킨다 (12-30) */
 .phone-main:has([data-office3d]) { padding-bottom: 0; }
 /* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */

@@ -88,6 +88,18 @@ export function ConnectMenuRow({ isWide }: { isWide: boolean }) {
   )
 }
 
+/** 사무실 모드 창 맨 윗줄의 둥근 버튼 (메뉴판이 없을 때). 좁은 창에서는 가운데 알림과 겹쳐 숨긴다 — 도움말에 같은 입구가 있다 */
+export function ConnectTopButton() {
+  const { state } = useEntry()
+  const label = `${t('cg.entry')} · ${entryText(state)}`
+  return (
+    <Button variant="secondary" size="icon" data-connect-entry="top" className="size-8 max-[1023px]:hidden" aria-label={label} title={label} onClick={() => openConnectGuide('pick')}>
+      <MonitorSmartphoneIcon />
+      {(state.kind === 'on' || state.kind === 'draft') && <i aria-hidden className={cn('absolute top-0 right-0 size-2 rounded-full', state.kind === 'on' ? 'bg-(--ok)' : 'bg-(--wait)')} />}
+    </Button>
+  )
+}
+
 /** 도움말 '더 알아보기' 맨 위 줄 — 모양은 도움말 줄 것을 받아 쓴다 */
 export function ConnectHelpRow({ row, icon, sub, onOpen }: { row: string; icon: string; sub: string; onOpen: () => void }) {
   const { state } = useEntry()

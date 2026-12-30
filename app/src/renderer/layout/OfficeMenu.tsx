@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { EllipsisIcon, HelpCircleIcon, PlusIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NAV_GROUPS, useNavBadges, useOpenGroup, type NavGroup } from '@/features/nav'
-import { groupBadge, visibleGroups } from '@/features/navGroups'
+import { groupBadge, groupOfView, visibleGroups } from '@/features/navGroups'
 import { NavMoreList } from '@/features/NavMoreList'
 import { isPhoneOneColumn, openRoomsTab } from '@/features/chatView'
 import { askMemoList } from '@/features/memo/phoneMemo'
@@ -16,11 +16,12 @@ import { t } from '@shared/i18n'
 
 /** 아래 묶음 줄(NavMoreList)과 같은 줄 모양 */
 const ROW = 'text-foreground h-auto min-h-12 justify-start gap-3 px-4 text-left text-base font-normal phone:px-4'
-/** 사무실은 지금 화면, 비서는 위 막대 버튼 */
-const HIDDEN = new Set(['map', 'secretary'])
+/** 사무실은 이 메뉴가 뜨는 바탕이라 뺀다 */
+const HIDDEN = new Set(['map'])
 
 /** 3D 사무실의 아래 메뉴: 화면을 넓게 쓰도록 탭 막대 대신 ⋯ 하나만 띄우고, 누르면 모든 메뉴가 펼쳐진다 (12-30 대표) */
-export function OfficeMenu({ ref }: { ref: React.Ref<HTMLDivElement> }) {
+export function OfficeMenu({ ref, fab }: { ref: React.Ref<HTMLDivElement>; /** 그 화면의 새로 만들기 (메모·매뉴얼) */ fab?: { label: string; onClick: () => void } }) {
+  const view = useOffice((s) => s.view)
   const [isOpen, setOpen] = useState(false)
   const setHelpOpen = useMobileUi((s) => s.setHelpOpen)
   const openNewTask = useOffice((s) => s.openNewTask)
@@ -69,7 +70,7 @@ export function OfficeMenu({ ref }: { ref: React.Ref<HTMLDivElement> }) {
               <PlusIcon className="size-5" strokeWidth={2} />
               <span className="flex-1">{t('shell.newTask')}</span>
             </Button>
-            <NavMoreList groups={groups} isWorkMode={false} newVersion={newVersion} onPick={go} />
+            <NavMoreList groups={groups} isWorkMode={false} newVersion={newVersion} currentId={groupOfView(NAV_GROUPS, view)?.id} onPick={go} />
             <Button
               variant="ghost"
               data-tour="help"
@@ -85,7 +86,12 @@ export function OfficeMenu({ ref }: { ref: React.Ref<HTMLDivElement> }) {
           </nav>
         </>
       )}
-      <Button ref={buttonRef} variant="ghost" data-tour="nav-more" aria-label={t('shell.more')} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="glass glass-lg text-foreground short:size-[52px] phone:px-0 relative size-[62px] rounded-full p-0">
+      {fab && !isOpen && (
+        <Button variant="ghost" aria-label={fab.label} title={fab.label} onClick={fab.onClick} className="glass glass-lg text-primary absolute right-full bottom-0 mr-2 size-[54px] rounded-full phone:px-0">
+          <PlusIcon className="size-6" strokeWidth={2} />
+        </Button>
+      )}
+      <Button ref={buttonRef} variant="ghost" data-tour="nav-more" aria-label={t('shell.more')} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="glass glass-lg text-foreground short:size-[48px] phone:px-0 relative size-[54px] rounded-full p-0">
         {isOpen ? <XIcon className="size-6" strokeWidth={2} /> : <EllipsisIcon className="size-7" strokeWidth={2} />}
         {!isOpen && total > 0 && (
           <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground absolute top-0.5 right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold')}>

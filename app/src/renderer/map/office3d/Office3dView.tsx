@@ -8,7 +8,6 @@ import { Segmented } from '@/components/ui/segmented'
 import { NAV_GROUPS, useNavBadges, useOpenGroup } from '@/features/nav'
 import { groupBadge, groupOfView } from '@/features/navGroups'
 import { catchOfficeMoves, closeOfficeWindow, useOfficeWindow } from '@/features/officeWindow'
-import { SIDEBAR_ID } from '@/features/Sidebar'
 import { staffStatusText } from '@/features/staffPanel/staffTone'
 import { coinSigned } from '@/features/shop/coin'
 import { useNow } from '@/features/status'
@@ -31,7 +30,7 @@ import { showToast } from '@/lib/toast'
 import { useDecor } from '../iso/decor'
 import { openOfficeAsk } from '../officeAskOpen'
 import { OfficeAskPanel } from '../OfficeAskPanel'
-import { EmptyStage, floorName, LevelRow, MapFoot, NextBox, nextFloorUnlock, usePhase, ZoomButtons, type ZoomHandle } from '../OfficeMap'
+import { EmptyStage, floorName, nextFloorUnlock, usePhase, ZoomButtons, type ZoomHandle } from '../OfficeMap'
 import { OfficeSettingsButton } from '../OfficeSettings'
 import { useOfficeSettingsOpen } from '../officeSettingsOpen'
 import { OfficeStaffList, useOfficeStaff, useStaffFloors } from '../OfficeStaffList'
@@ -44,6 +43,7 @@ import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d
 import { Biz3d, type Fame } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
+import { CompanyPill } from './CompanyPill'
 import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawer3d'
 import { planOffice, type Plan3d, type Room3d } from './plan3d'
 import { Office3dScene, type Best3dView, type Pick3d, type ToolEvent3d } from './scene3d'
@@ -338,7 +338,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   }, [isDecorating])
 
   // 다른 화면으로 가는 이동은 창으로 받는다. 사무실 설정을 열면 창을 비켜 준다
-  useEffect(() => catchOfficeMoves(SIDEBAR_ID), [])
+  useEffect(() => catchOfficeMoves(), [])
   useEffect(() => {
     if (isSettingsOpen) closeOfficeWindow()
   }, [isSettingsOpen])
@@ -357,10 +357,11 @@ function Stage({ onFail }: { onFail: () => void }) {
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   return (
-    <div className="@container/page relative h-full p-3 pt-0 phone:p-0" data-tour="hud" data-office3d>
-      <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden rounded-(--r-card) bg-(--surface-2) phone:rounded-b-none">
+    <div className="@container/page relative h-full" data-tour="hud" data-office3d>
+      <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden bg-(--surface-2)">
         {/* 떠 있는 아래 탭이 가리는 만큼: 카메라와 이름표가 이 자리를 피한다 */}
         <div ref={footRef} data-hud aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0 phone:h-(--phone-foot)" />
+        <div data-hud aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-(--hud-top,0px)" />
         <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
@@ -450,12 +451,12 @@ function Stage({ onFail }: { onFail: () => void }) {
             setIsBizOpen(false)
           }} onTurn={(dir) => sceneRef.current?.turn(dir)} />
         {isListOpen && !isDecorating && (
-          <div data-hud className="absolute top-16 right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
+          <div data-hud className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
             <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
           </div>
         )}
         {isBizOpen && !isDecorating && (
-          <div className="absolute top-16 right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
+          <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
@@ -617,30 +618,30 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
   const isDecorating = useOffice((s) => s.isDecorating)
   const setViewFloor = useOffice((s) => s.setViewFloor)
   const { floors } = useStaffFloors()
-  const [isNextOpen, setIsNextOpen] = useState(false)
   const roof = roofFloorOf(level)
   const lock = nextFloorUnlock(level)
   return (
-    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 *:pointer-events-auto phone:inset-x-2 phone:top-2 portrait:flex-col">
-      <div className="flex min-w-0 flex-col items-start gap-2 portrait:w-full">
+    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-[calc(12px+var(--hud-top,0px))] z-10 flex items-start justify-between gap-2 *:pointer-events-auto phone:inset-x-2 phone:top-[calc(8px+var(--hud-top,0px))] portrait:flex-col">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 portrait:w-full">
         {isInside ? (
           <div data-hud className="flex max-w-full min-w-0 items-center gap-2">
-            <Button variant="secondary" size="sm" aria-label={t('v3office.outside')} onClick={() => setInside(false)}>
+            <Button variant="secondary" className="px-3 text-[13px]" aria-label={t('v3office.outside')} onClick={() => setInside(false)}>
               <ChevronLeftIcon /> <span className="phone:hidden">{t('v3office.outside')}</span>
             </Button>
             <Segmented
+              size="bar"
               aria-label={t('v3office.floors')}
               value={String(isRoof ? roof : viewFloor)}
               onValueChange={(v) => setViewFloor(Number(v))}
               options={[...floors.map((f) => ({ value: String(f.floor), label: floorName(f) })), ...(roof ? [{ value: String(roof), label: t('v3office.floorRoof') }] : [])]}
             />
             {nextFloors > floors.length && (
-              <Button variant="secondary" size="sm" title={t('d3.work.see')} className="@max-[699px]/floorbar:hidden" onClick={() => setInside(false)}>
+              <Button variant="secondary" title={t('d3.work.see')} className="@max-[699px]/floorbar:hidden" onClick={() => setInside(false)}>
                 <HammerIcon /> {t('d3.work.floor', { n: nextFloors })}
               </Button>
             )}
             {lock && nextFloors <= floors.length && (
-              <span aria-label={t('v3office.floorLockAria', lock)} title={t('v3office.floorLock', lock)} className="glass-field text-muted-foreground inline-flex h-8 shrink-0 items-center gap-1 rounded-(--r-pill) px-2.5 text-xs @max-[879px]/floorbar:hidden">
+              <span aria-label={t('v3office.floorLockAria', lock)} title={t('v3office.floorLock', lock)} className="glass-field text-muted-foreground inline-flex h-10 shrink-0 items-center gap-1 rounded-(--r-pill) px-3.5 text-[13px] @max-[879px]/floorbar:hidden">
                 <LockIcon aria-hidden className="size-3.5" /> {t('v3office.floorLockShort', lock)}
               </span>
             )}
@@ -655,11 +656,8 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
             {t('v3office.out.enter')}
           </Button>
         )}
-        <div data-hud className="glass-panel panel-glass phone:hidden flex w-fit max-w-[420px] flex-col gap-2 rounded-(--r-in) px-3 py-2">
-          <LevelRow isNextOpen={isNextOpen} onToggleNext={() => setIsNextOpen((v) => !v)} />
-          {work && <WorkLeft work={work} hasBar label={t('d3.work.level', { level: goal })} className="text-[13px] text-(--wait)" />}
-          {isNextOpen && <NextBox />}
-          <MapFoot className="[&>p]:hidden" />
+        <div data-hud className="phone:hidden">
+          <CompanyPill work={work} goal={goal} />
         </div>
       </div>
       <div data-hud className="flex shrink-0 items-center gap-2 phone:gap-1.5 portrait:w-full">

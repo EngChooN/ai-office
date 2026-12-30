@@ -15,6 +15,8 @@ import { QuickStartDialog } from '@/features/QuickChat'
 import { NavTabs } from '@/features/NavTabs'
 import { NAV_GROUP_DEFS, groupOfView, showsTabRow } from '@/features/navGroups'
 import { Sidebar, SidebarToggle } from '@/features/Sidebar'
+import { OfficeTopTools } from '@/features/OfficeTopTools'
+import { useIsOfficeOnly, useStayInOffice } from '@/features/officeOnly'
 import { StaffPanel } from '@/features/StaffPanel'
 import { BrowserPane } from '@/features/browserPane/BrowserPane'
 import { BrowserBand } from '@/features/browserPane/BrowserBand'
@@ -165,6 +167,9 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
   const staff = useOffice((s) => s.staff)
   const isLoaded = useOffice((s) => s.isLoaded)
   const isWorkMode = useWorkMode()
+  // 사무실 모드: 기능이 모두 사무실 안에 있어 메뉴판을 뺀다 (12-30 대표 결정)
+  const isOfficeOnly = useIsOfficeOnly()
+  useStayInOffice(isOfficeOnly)
 
   // 12-06 2단계 나안(두 줄 머리): 첫 줄은 창 맨 위 44px 줄 — 왼쪽 맥 신호등(main trafficLightPosition으로 이 줄 가운데에 맞춤)·
   // 오른쪽 윈도우 창 버튼(titleBarOverlay height 44) 자리를 비우고, 가운데에 알림 알약(Island)을 둔다. 빈 곳은 창 끌기.
@@ -179,18 +184,19 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
             앱은 칸 폭 80 미만이면 이름을 숨긴다(PcPicker). 840폭에서 아일랜드 한 줄 알림(가운데 440)과 겹치지 않는 폭 (12-16) */}
         {isTablet && <div data-pc-chip-slot="start" className="absolute top-0 left-3 h-11 w-[180px]" />}
         {/* 사이드바 숨기기(121절 3안): 신호등 옆 — 넓은 PC 메뉴판에만 (1024 미만 아이콘 줄·태블릿은 그대로) */}
-        {!isTablet && <SidebarToggle />}
+        {!isTablet && !isOfficeOnly && <SidebarToggle />}
         {/* 창 맨 위 줄 오른쪽 '? 도움말'은 떠 있는 조작층 — 머리 버튼과 같은 유리(86절 B4) */}
         <FloatLayer className="contents">
-          <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
+          {isOfficeOnly && <OfficeTopTools isTablet={isTablet} />}
+          <HelpButton variant="pill" className="h-8 win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
         </FloatLayer>
       </div>
       {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
-      <div className="app-body relative flex min-h-0 flex-1 overflow-hidden">
+      <div data-office-full={(isOfficeOnly && view === 'map') || undefined} className="app-body relative flex min-h-0 flex-1 overflow-hidden">
         {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판.
             넓은 PC(1024 이상)는 메뉴판이 창 맨 위부터 붙은 판이라 필요 없다 (121절 3안) */}
-        <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />
-        <Sidebar isTablet={isTablet} />
+        {!isOfficeOnly && <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />}
+        {!isOfficeOnly && <Sidebar isTablet={isTablet} />}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
           {!isWorkMode && <DemoLiveBand />}

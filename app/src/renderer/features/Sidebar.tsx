@@ -445,31 +445,38 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
   )
 }
 
-const ModeLabel = ({ icon: Icon, text }: { icon: LucideIcon; text: string }) => (
+/** isShort: 창이 좁으면 아이콘만 (맨 윗줄 가운데 알림과 겹치지 않게) */
+const ModeLabel = ({ icon: Icon, text, isShort }: { icon: LucideIcon; text: string; isShort: boolean }) => (
   <>
     <Icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
-    <span className="min-w-0 truncate">{text}</span>
+    <span className={cn('min-w-0 truncate', isShort && 'max-[1179px]:hidden')}>{text}</span>
   </>
 )
 
 /** 업무 모드 ↔ 사무실 모드 — 설정 화면과 같은 값(settings.isWorkMode). 메뉴 폭에 맞게 짧은 이름을 쓴다.
  * 휴대폰·다른 PC 원격 창에서는 숨긴다: 이 PC 한 대의 값이라 원격에서 바꾸면 PC 화면도 바뀐다 (원격은 설정 화면에서만) */
 function WorkModeRow() {
-  const isWorkMode = useWorkMode()
   return (
     <div data-slot="work-mode-row" title={t('sidebar.workMode.tip')} className="flex min-w-0 pt-1.5">
-      <Segmented
-        size="sm"
-        block
-        className="w-full"
-        aria-label={t('mode.title')}
-        value={isWorkMode ? 'work' : 'office'}
-        onValueChange={(v) => void window.office.updateSettings({ isWorkMode: v === 'work' })}
-        options={[
-          { value: 'work', label: <ModeLabel icon={BriefcaseBusinessIcon} text={t('mode.workShort')} />, ariaLabel: t('settingsPage.workMode.title') },
-          { value: 'office', label: <ModeLabel icon={Building2Icon} text={t('mode.officeShort')} />, ariaLabel: t('mode.office') },
-        ]}
-      />
+      <WorkModeSwitch isBlock />
     </div>
+  )
+}
+/** 전환 막대만 — 메뉴판 맨 아래(isBlock)와 사무실 모드 창 맨 윗줄(OfficeTopTools)이 함께 쓴다 */
+export function WorkModeSwitch({ isBlock = false }: { isBlock?: boolean }) {
+  const isWorkMode = useWorkMode()
+  return (
+    <Segmented
+      size={isBlock ? 'sm' : 'xs'}
+      block={isBlock}
+      className={isBlock ? 'w-full' : undefined}
+      aria-label={t('mode.title')}
+      value={isWorkMode ? 'work' : 'office'}
+      onValueChange={(v) => void window.office.updateSettings({ isWorkMode: v === 'work' })}
+      options={[
+        { value: 'work', label: <ModeLabel icon={BriefcaseBusinessIcon} text={t('mode.workShort')} isShort={!isBlock} />, ariaLabel: t('settingsPage.workMode.title') },
+        { value: 'office', label: <ModeLabel icon={Building2Icon} text={t('mode.officeShort')} isShort={!isBlock} />, ariaLabel: t('mode.office') },
+      ]}
+    />
   )
 }

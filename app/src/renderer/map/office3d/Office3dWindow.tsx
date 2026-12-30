@@ -1,7 +1,7 @@
-// 3D 사무실 위에 뜨는 기능 창 — 앱의 실제 화면을 그대로 담는다. 자리는 사무실 그림 칸에 맞추고, 그리는 곳은 화면 맨 바깥
-import { Suspense, useEffect, useState, type RefObject } from 'react'
+// 3D 사무실 위에 뜨는 기능 창 — 앱의 실제 화면을 그대로 담는다. 둘레로 사무실이 보이게 가운데 띄우고(12-30 대표), 그리는 곳은 화면 맨 바깥
+import { Suspense, useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { MaximizeIcon, XIcon } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
@@ -10,19 +10,28 @@ import { Segmented } from '@/components/ui/segmented'
 import { LoadingNote } from '@/features/today/parts'
 import { NAV_GROUPS, menuTitle } from '@/features/nav'
 import { groupOfView, OWN_TAB_VIEWS, visibleTabs } from '@/features/navGroups'
-import { closeOfficeWindow, expandOfficeWindow, useOfficeWindow } from '@/features/officeWindow'
+import { closeOfficeWindow, useOfficeWindow } from '@/features/officeWindow'
 import { useBackLayer } from '@/mobile/backStack'
 import { renderPage, retryPage } from '@/layout/pages'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 
-/** 그림 칸 가장자리에서 띄우는 거리 */
-const GAP = 12
 interface Box {
   left: number
   top: number
   width: number
   height: number
+}
+
+/** 창 둘레에 남기는 자리: 위는 사무실 윗줄, 아래는 기능 바 — 창을 띄운 채 다른 기능으로 옮겨 갈 수 있다 */
+const EDGE = { top: 64, bottom: 92, side: 40 }
+const MAX_WIDTH = 1080
+/** 이보다 낮은 창에서는 내용이 먼저라 윗줄까지 덮는다 */
+const LOW_STAGE = 640
+const frameOf = (r: DOMRect, hudTop: number): Box => {
+  const width = Math.min(MAX_WIDTH, r.width - EDGE.side * 2)
+  const top = hudTop + (r.height < LOW_STAGE ? 12 : EDGE.top)
+  return { left: r.left + (r.width - width) / 2, top: r.top + top, width, height: r.height - top - EDGE.bottom }
 }
 
 /** Esc로 먼저 닫힐 것 — 메뉴·대화 상자, 그리고 스스로 닫히는 화면 조각([data-esc]) */
@@ -32,7 +41,8 @@ const isEscTaken = (e: KeyboardEvent) => e.defaultPrevented || (e.target instanc
 
 export function Office3dWindow({ stageRef }: { stageRef: RefObject<HTMLElement | null> }) {
   const view = useOfficeWindow((s) => s.view)
-  const [box, setBox] = useState<Box | null>(null)
+  const [box, setBox] = useState<{ stage: Box; frame: Box } | null>(null)
+  const frameRef = useRef<HTMLElement>(null)
   const isOpen = view !== null
   useBackLayer(isOpen, closeOfficeWindow)
 
@@ -41,7 +51,8 @@ export function Office3dWindow({ stageRef }: { stageRef: RefObject<HTMLElement |
     if (!isOpen || !el) return
     const fit = () => {
       const r = el.getBoundingClientRect()
-      setBox({ left: r.left + GAP, top: r.top + GAP, width: r.width - GAP * 2, height: r.height - GAP * 2 })
+      const hudTop = parseFloat(getComputedStyle(el).getPropertyValue('--hud-top')) || 0
+      setBox({ stage: { left: r.left, top: r.top, width: r.width, height: r.height - EDGE.bottom }, frame: frameOf(r, hudTop) })
     }
     fit()
     const observer = new ResizeObserver(fit)
@@ -62,21 +73,22 @@ export function Office3dWindow({ stageRef }: { stageRef: RefObject<HTMLElement |
   }, [isOpen, stageRef])
 
   if (!view || !box) return null
+  // 쓰던 글이 있으면 바깥을 잘못 눌러도 닫지 않는다 (X·Esc로 닫는다)
+  const handleOutside = () => {
+    const hasText = [...(frameRef.current?.querySelectorAll('textarea') ?? [])].some((x) => x.value.trim() !== '')
+    if (!hasText) closeOfficeWindow()
+  }
   const group = groupOfView(NAV_GROUPS, view)
   const tabs = group ? visibleTabs(group, false) : []
   const title = menuTitle(view)
   return createPortal(
-    <section role="region" aria-label={title} data-office-window={view} className="glass-panel panel-glass text-foreground fixed z-20 flex min-w-0 flex-col overflow-hidden rounded-(--r-dialog) shadow-(--shadow-dialog)" style={box}>
+    <>
+    <div aria-hidden data-office-window-out onClick={handleOutside} className="fixed z-20" style={box.stage} />
+    <section ref={frameRef} role="region" aria-label={title} data-office-window={view} className="text-foreground fixed z-20 flex min-w-0 flex-col overflow-hidden rounded-(--r-dialog) bg-(--page) shadow-(--shadow-dialog) ring-1 ring-(--line)" style={box.frame}>
       <FloatLayer className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-1">
-        {tabs.length > 1 && !OWN_TAB_VIEWS.has(view) ? (
-          <Segmented size="sm" aria-label={title} value={view} onValueChange={(v) => useOffice.getState().setView(v)} options={tabs.map((x) => ({ value: x.view, label: t(x.labelKey) }))} />
-        ) : (
-          <b className="min-w-0 truncate px-1 text-sm">{title}</b>
-        )}
-        <Button variant="secondary" size="sm" className="ml-auto" onClick={expandOfficeWindow}>
-          <MaximizeIcon /> {t('v3office.d3.expand')}
-        </Button>
-        <Button variant="secondary" size="icon" className="size-8" aria-label={t('common.close')} title={t('common.close')} onClick={closeOfficeWindow}>
+        {/* 탭이 없는 화면은 제 머리에 제목이 있어 여기 다시 쓰지 않는다 */}
+        {tabs.length > 1 && !OWN_TAB_VIEWS.has(view) && <Segmented size="sm" aria-label={title} value={view} onValueChange={(v) => useOffice.getState().setView(v)} options={tabs.map((x) => ({ value: x.view, label: t(x.labelKey) }))} />}
+        <Button variant="secondary" size="icon" className="ml-auto size-8" aria-label={t('common.close')} title={t('common.close')} onClick={closeOfficeWindow}>
           <XIcon />
         </Button>
       </FloatLayer>
@@ -87,7 +99,8 @@ export function Office3dWindow({ stageRef }: { stageRef: RefObject<HTMLElement |
           </LoadErrorBoundary>
         </PageTabsProvider>
       </div>
-    </section>,
+    </section>
+    </>,
     document.body,
   )
 }

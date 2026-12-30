@@ -26,25 +26,8 @@ export const useIsViewOpen = (view: View) => {
 /** 폰 배치는 화면이 좁아 창 대신 본문으로 옮긴다 (뒤로 가기로 사무실에 돌아온다) */
 const isPhoneNow = () => document.documentElement.matches('[data-layout=phone]')
 
-let isPassing = false
-/** 창에 띄운 화면을 본문으로 크게 연다 */
-export function expandOfficeWindow() {
-  const { view } = useOfficeWindow.getState()
-  if (!view) return
-  isPassing = true
-  useOffice.getState().setView(view)
-  isPassing = false
-}
-
-/** 3D 사무실이 떠 있는 동안 부른다. 메뉴판(sidebarId, 좁을 때는 '더 보기' 시트)에서 누른 이동은 본문을 바꾼다. 돌려준 함수로 끝낸다 */
-export function catchOfficeMoves(sidebarId: string): () => void {
-  let isSidebar = false
-  const mark = (e: Event) => {
-    isSidebar = e.target instanceof Element && e.target.closest(`#${sidebarId}, [data-rail-sheet]`) !== null
-    // 이 누름이 끝난 뒤의 이동(알림 등)은 메뉴판에서 온 것이 아니다
-    if (isSidebar) setTimeout(() => (isSidebar = false), 0)
-  }
-  document.addEventListener('click', mark, true)
+/** 3D 사무실이 떠 있는 동안 부른다. 돌려준 함수로 끝낸다 */
+export function catchOfficeMoves(): () => void {
   let isTourEnding = false
   const stop = useOffice.subscribe((s, prev) => {
     // 둘러보기는 닫힌 바로 뒤에 '오늘의 업무'로 옮긴다 — 그 이동까지 안내로 본다
@@ -52,7 +35,7 @@ export function catchOfficeMoves(sidebarId: string): () => void {
       isTourEnding = true
       setTimeout(() => (isTourEnding = false), 0)
     }
-    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || isTourEnding || s.tourRequest !== prev.tourRequest, isDirect: isPassing || isSidebar || isPhoneNow() })
+    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || isTourEnding || s.tourRequest !== prev.tourRequest, isDirect: isPhoneNow() })
     if (move !== 'window') return
     closeOfficeAsk()
     useOfficeWindow.setState({ view: s.view })
@@ -66,7 +49,6 @@ export function catchOfficeMoves(sidebarId: string): () => void {
   }
   useOffice.setState({ setView: setViewHere })
   return () => {
-    document.removeEventListener('click', mark, true)
     stop()
     if (useOffice.getState().setView === setViewHere) useOffice.setState({ setView })
     // 언어를 바꿔 화면 전체를 다시 그릴 때는 보던 창을 남긴다

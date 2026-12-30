@@ -28,8 +28,8 @@ type SegmentedProps<T extends string> = {
   block?: boolean
   /** track = 유리 막대 안 밝은 유리 알약(기본), pills = 떨어진 알약 */
   variant?: 'track' | 'pills'
-  /** 크기 단계 (docs/design/size-guide.md): md = 보통(기본), sm = 작게. 높이·글자는 itemClassName으로 덮지 말고 이걸로 고른다 */
-  size?: 'sm' | 'md'
+  /** 크기 단계 (docs/design/size-guide.md): md = 보통(기본), sm = 작게. 버튼과 한 줄에 놓을 때는 막대 전체 높이가 옆 버튼과 같게 — bar = 40(보통 버튼 옆), xs = 32(작은 버튼 옆). 높이·글자는 itemClassName으로 덮지 말고 이걸로 고른다 */
+  size?: 'xs' | 'sm' | 'bar' | 'md'
   className?: string
   itemClassName?: string
   'aria-label'?: string
@@ -55,6 +55,8 @@ const itemClass =
   'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-(--r-pill) border-0 font-medium text-foreground transition-[background-color,box-shadow] duration-(--transition-fast) disabled:cursor-not-allowed disabled:text-muted-foreground phone:text-[15px]'
 // 크기 단계 — 칸 높이(PC/폰): 작게 32/36, 보통 40/40 (12-30 대표: 폰·비서 창 부품이 크다). 폰 누르는 영역은 PhoneHit로 위아래를 넓힌다. 폰 글자는 둘 다 15. 글자 양옆 여백은 크기와 상관없이 --tab-pad-x(16) — itemClassName으로 덮지 않는다 (97절)
 const itemSizeClass = {
+  xs: 'h-[26px] gap-1 px-2.5 text-[13px] phone:h-[26px]',
+  bar: 'h-[34px] gap-1 px-(--tab-pad-x) text-[13px] phone:h-[34px]',
   sm: 'h-8 gap-1 px-(--tab-pad-x) text-[13px] phone:h-9 phone:min-w-9',
   md: 'h-10 gap-1.5 px-(--tab-pad-x) text-sm phone:h-10 phone:min-w-10',
 } as const

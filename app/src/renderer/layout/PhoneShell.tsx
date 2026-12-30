@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, ChevronRightIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,7 @@ import { NAV_GROUPS, NAV_ITEMS, useNavBadges, useOpenGroup, type NavGroup } from
 import { NavGlyph, type NavGlyphName } from './NavGlyph'
 import { OfficeMenu } from './OfficeMenu'
 import { useIsOffice3d } from '@/map/office3d/office3dMode'
+import { useIsOfficeOnly, useStartInOffice } from '@/features/officeOnly'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } from '@/features/navGroups'
 import { NavTabs } from '@/features/NavTabs'
 import { NavMoreList } from '@/features/NavMoreList'
@@ -63,6 +64,15 @@ export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?
   const isSplit = useIsSplit()
   const isSlimChat = (isSlim || isSplit) && view === 'chat'
   const isWorkMode = useWorkMode()
+  const isOfficeOnly = useIsOfficeOnly()
+  useStartInOffice(isOfficeOnly)
+  // 빠른 비서(⌘K·메뉴 막대 '비서에게 말하기')를 부르면 비서 화면으로 — 폰·비서 창에는 비서가 하나다 (12-30 대표)
+  const isQuickAsked = useOffice((s) => s.isQuickSecretaryOpen)
+  useLayoutEffect(() => {
+    if (isQuickAsked) useOffice.setState({ isQuickSecretaryOpen: false, view: 'secretary' })
+  }, [isQuickAsked])
+  // 사무실은 위 막대 없이 화면을 꽉 채운다 (12-30 대표) — 막대에 있던 도움말·비서·찾기는 ⋯ 메뉴에
+  const isOfficeFull = isOfficeOnly && view === 'map'
 
   // 시안 폰 틀: 위 막대(+연결 띠·묶음 탭)와 아래 탭은 본문 위에 떠 있고, 본문은 그 밑으로 지나간다(머리 흐림·유리 탭이 비치게).
   // 본문이 가려지지 않게 떠 있는 층 높이를 --phone-head/--phone-foot로 알려 준다 — 공통 틀(ui/page)은 스크롤 안쪽을, 그 밖의 화면은 main이 비운다
@@ -98,7 +108,7 @@ export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?
   return (
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
     // 대화방(data-phone-room)·비서(data-phone-full) 화면이면 위 막대와 아래 탭을 숨긴다 — index.css .phone-shell:has(…)
-    <div className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div data-office-full={isOfficeFull || undefined} className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       {bar}
       <div className="relative min-h-0 flex-1">
         <main ref={mainRef} className={cn('phone-main absolute inset-0 flex min-w-0 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
@@ -108,10 +118,10 @@ export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?
             </LoadErrorBoundary>
           </div>
         </main>
-        <div ref={headRef} className={cn('phone-head head-blur island-top absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
+        <div ref={headRef} className={cn('phone-head island-top absolute inset-x-0 top-0 z-20 flex flex-col', !isOfficeFull && 'head-blur', isWhiteHead && 'head-white')}>
           {/* 폰 한 칸 대화방 안(data-phone-room)이면 index.css가 .phone-room-hide를 숨긴다 — 방 머리가 섬·상태 표시줄 자리 바로 아래 온다 (12-11) */}
           <div className="phone-room-hide contents">
-            <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />
+            {!isOfficeFull && <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />}
           </div>
           <ConnectionBanner />
           <BrowserBand />
@@ -156,6 +166,7 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
   // 직원 목록 화면: 머리 버튼은 찾기 + ＋(직원 추가) 두 개 (시안 staff.js phoneActions — ✨ 대신 ＋, 아이콘 1~2개 규칙)
   const isStaffList = view === 'dashboard'
+  const hasOfficeBack = useIsOfficeOnly() && view !== 'map'
   // 대화 화면 단체방 칸: 찾기는 방 목록 찾기 칸을 연다(ChatRoomList) — 탭 줄 옆 돋보기를 없애고 머리 찾기 하나로(12-16). 빠른 대화 칸은 찾기 칸이 없어 다른 화면처럼 빠른 비서
   const isRoomsList = useChatView((s) => s.tab === 'rooms')
   const hasPageSearch = PAGE_SEARCH_VIEWS.includes(view) || (view === 'chat' && isRoomsList)
@@ -168,6 +179,12 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
     // 시안 .appbar: 높이 64(버튼 40 + 위아래 12), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
     // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
     <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
+      {/* 사무실 모드에는 아래 탭이 없다 — 사무실로 돌아가는 버튼을 제목 앞에 */}
+      {hasOfficeBack && (
+        <Button size="icon" variant="secondary" className="size-10 shrink-0 rounded-full" onClick={() => setView('map')} aria-label={t('v3office.d3.back')} title={t('v3office.d3.back')}>
+          <ChevronLeftIcon className="size-5" />
+        </Button>
+      )}
       <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
       {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 코인은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에, 자동 승인은 본문 첫 줄에 (390폭에서 제목이 밀려 사라졌음) */}
       <div className="glass glass-btn flex shrink-0 items-center rounded-full">
@@ -175,20 +192,16 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
         <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={onHelp} aria-label={t('helpMenu.open')} data-tour="help">
           <HelpCircleIcon className="size-5" />
         </Button>
-        {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
-        {view !== 'board' && view !== 'secretary' && !isStaffList && !hasPageNew && (
+        {/* 비서 ✨: 업무 보드와 비서 자신은 뺀다 */}
+        {view !== 'board' && view !== 'secretary' && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             {/* 시안 R.ic(sparkle): 꼭지 넷 별 하나 (작은 별 붙은 ✨ 아님) */}
             <SparkleIcon className="size-5" />
           </Button>
         )}
-        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로. 메모는 목록 위에 찾기 칸이 늘 보여 뺀다 */}
-        {view === 'memo' ? null : hasPageSearch ? (
+        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼친다. 없는 화면에는 두지 않는다 — 업무·직원 찾기는 비서 ✨ 입력칸에서 (12-30 대표: 빠른 비서를 없애고 비서 하나로) */}
+        {hasPageSearch && (
           <Button size="icon" variant="ghost" className={cn(HEADER_ICON, isPageSearchOpen && 'gsel text-primary')} onClick={() => setPageSearchOpen(!isPageSearchOpen)} aria-label={view === 'chat' ? t('talk.list.find') : t('wk.board.searchOpen')} aria-expanded={isPageSearchOpen}>
-            <SearchIcon className="size-5" />
-          </Button>
-        ) : (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
             <SearchIcon className="size-5" />
           </Button>
         )}
@@ -284,9 +297,10 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   // 사무실 꾸미기 판(아래에서 올라오는 판)이 열려 있으면 그 판이 아래를 쓴다 — 탭을 숨긴다 (12-10 16번: 판이 탭에 가렸다)
   const isDecorOpen = useOffice((s) => s.isDecorating && s.isInside) && view === 'map'
   const isOffice3d = useIsOffice3d()
+  const isOfficeOnly = useIsOfficeOnly()
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen || isDecorOpen) return null
-  if (view === 'map' && isOffice3d) return <OfficeMenu ref={ref} />
+  if (isOfficeOnly || (view === 'map' && isOffice3d)) return <OfficeMenu ref={ref} fab={fabNewLabel ? { label: fabNewLabel, onClick: askPageNew } : undefined} />
   return (
     // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 54, 안 여백 4 — 12-30 대표: 폰 부품을 작게). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
     // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 54, 사이 8)

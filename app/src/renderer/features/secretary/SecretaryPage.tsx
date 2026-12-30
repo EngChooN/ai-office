@@ -20,6 +20,7 @@ import { t, tr } from '@shared/i18n'
 import { ExampleChips, SecretaryComposer, SecretaryMessages, SecretarySearch, type SecretaryFocus } from './SecretaryChat'
 import { useFindShortcut } from '../ChatExtras'
 import { RoomBackButton, RoomTitlePill } from '../talkKit'
+import { PhoneFinds } from './HitRows'
 import { SecretaryFace } from './SecretaryFace'
 import { requestSecretaryDraft } from './draft'
 import { CanHelpCard, CardShelf, useShelf } from './CardShelf'
@@ -225,6 +226,7 @@ export function SecretaryPage() {
             <div ref={foot.footRef} style={{ bottom: 'var(--phone-foot, 0px)' }} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3')}>
               {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
               {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
+              <PhoneFinds draftKey="secretary:draft" />
               <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
             </div>
           </section>

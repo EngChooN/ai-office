@@ -106,7 +106,7 @@ export function OfficeSettingsButton() {
           </div>
         )}
       </PopMenu>
-      <Button variant="secondary" size="icon" className="phone:inline-flex hidden size-12 shrink-0" disabled={isRecording} aria-label={label} title={label} onClick={() => setOfficeSettingsOpen('sheet')}>
+      <Button variant="secondary" size="icon" className="phone:inline-flex hidden shrink-0" disabled={isRecording} aria-label={label} title={label} onClick={() => setOfficeSettingsOpen('sheet')}>
         <SettingsIcon />
       </Button>
       <Dialog open={open === 'sheet'} onOpenChange={(v) => setOfficeSettingsOpen(v ? 'sheet' : null)}>

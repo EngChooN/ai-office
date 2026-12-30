@@ -140,13 +140,13 @@ export default {
   'v3office.clear.do': { ko: '모두 {n}개 서랍으로', en: 'Move all {n} to the drawer', ja: '{n}個すべて引き出しへ', zh: '全部 {n} 件放入抽屉' },
 
   // ── 3D 사무실 ──
+  'v3office.d3.back': { ko: '사무실로', en: 'Back to office', ja: 'オフィスへ', zh: '返回办公室' },
   'v3office.d3.old': { ko: '예전 사무실로 보기', en: 'Use the previous office', ja: '以前のオフィスで見る', zh: '使用原来的办公室' },
   'v3office.d3.oldDesc': { ko: '3D 사무실 대신 예전 사무실을 보여 줘요. 이 기기에만 적용되고, 두 사무실의 꾸민 모습은 각각 그대로 남아요.', en: 'Shows the previous office instead of the 3D one. Applies to this device only. Each office keeps its own layout.', ja: '3Dオフィスの代わりに以前のオフィスを表示します。この端末だけに適用され、それぞれの配置はそのまま残ります。', zh: '显示原来的办公室而不是 3D 办公室。仅对此设备生效，两个办公室的布置都会各自保留。' },
   'v3office.d3.fail': { ko: '이 기기에서 3D 사무실을 그리지 못해 예전 사무실로 보여 드려요.', en: "Couldn't draw the 3D office on this device, so the previous office is shown.", ja: 'この端末では3Dオフィスを描画できないため、以前のオフィスを表示します。', zh: '此设备无法绘制 3D 办公室，已显示原来的办公室。' },
   'v3office.d3.turnLeft': { ko: '왼쪽으로 돌리기', en: 'Rotate left', ja: '左に回す', zh: '向左旋转' },
   'v3office.d3.turnRight': { ko: '오른쪽으로 돌리기', en: 'Rotate right', ja: '右に回す', zh: '向右旋转' },
   'v3office.d3.dock': { ko: '사무실에서 열기', en: 'Open in the office', ja: 'オフィスで開く', zh: '在办公室中打开' },
-  'v3office.d3.expand': { ko: '크게 보기', en: 'Open full page', ja: '大きく表示', zh: '全屏查看' },
   'v3office.d3.staffList': { ko: '직원 목록', en: 'Staff list', ja: 'スタッフ一覧', zh: '员工列表' },
   'v3office.d3.ask': { ko: '{name} · 답을 기다려요', en: '{name} is waiting for your answer', ja: '{name}さんが回答を待っています', zh: '{name} 正在等你答复' },
   'v3office.d3.room.meet': { ko: '회의실', en: 'Meeting room', ja: '会議室', zh: '会议室' },
