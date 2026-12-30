@@ -1,12 +1,12 @@
-// 안드로이드 런처 아이콘: 앱 아이콘(사무실 책상에서 일하는 직원 + 체크 말풍선, 3D)으로 mipmap-* 를 만든다.
-// 원본 = scripts/art3d/out (scripts/art3d/render.mjs가 만든다. 모두 1024 캔버스, 맥 아이콘 몸통은 x·y 100~924, 824px)
-//   room.png  방(배경)만 — 몸통 바깥까지 방 그림이 이어진다
-//   art.png   직원·책상·의자·노트북·말풍선 층 (투명 바탕)
-//   mono.png  직원·노트북·말풍선 흰 윤곽 (체크는 검정 = 빈칸)
+// 안드로이드 런처 아이콘: 앱 아이콘(한 칸 사무실에서 손 든 직원 + 이름표 '✓ AI Office', 3D)으로 mipmap-* 를 만든다.
+// 원본 = scripts/art3d/out (scripts/art3d/icon-render.mjs가 만든다. 모두 1024 캔버스, 맥 아이콘 몸통은 x·y 100~924, 824px)
+//   room.png  파란 바탕만 — 몸통 바깥까지 이어진다
+//   art.png   사무실 한 칸·직원·이름표 층 (투명 바탕)
+//   mono.png  직원·체크 알약 흰 윤곽 (체크·눈은 빈칸)
 //   all.png   전체 그림 — 100~924를 자르면 맥 아이콘 몸통과 같다
 // 적응형(adaptive) 아이콘
-//   배경 = room, 전경 = art 를 같은 배율·같은 자리에 놓는다. 몸통 824px를 BODY_DP(68dp)로, 보이는 창 가운데를 원본 (536,488)로 옮겨
-//   원형 런처에서 오른쪽 위 말풍선이 덜 잘리게 한다. 캔버스 바깥은 가장자리 점을 늘여 채운다
+//   배경 = room, 전경 = art 를 같은 배율·같은 자리에 놓는다. 몸통 824px를 BODY_DP(68dp)로, 보이는 창 가운데를 원본 (517,502)로 옮겨
+//   원형 런처에서 사무실 모서리가 잘리지 않게 한다. 캔버스 바깥은 가장자리 점을 늘여 채운다
 // 옛 아이콘(안드로이드 7 이하): ic_launcher.png = 몸통을 둥근 사각으로, ic_launcher_round.png = 가운데 72dp를 원으로
 // 외부 패키지 없이 node만 쓴다. 사용: node scripts/icon-android.mjs   (app 폴더에서)
 import fs from 'node:fs'
@@ -25,8 +25,8 @@ const S = 1024
 const BODY = 824 // 몸통 한 변 (100~924)
 
 // ── 안드로이드 규격 ──
-const BODY_DP = 68 // 몸통 824px → 68dp (72dp면 말풍선이 원형에서 많이 잘림)
-const SHIFT = [24, -24] // 보이는 창 가운데 = 원본 (512+24, 512-24)
+const BODY_DP = 68 // 몸통 824px → 68dp (72dp면 사무실 모서리가 원형 가장자리에 붙음)
+const SHIFT = [5, -10] // 보이는 창 가운데 = 원본 (512+5, 512-10)
 const CX = S / 2 + SHIFT[0], CY = S / 2 + SHIFT[1]
 const MONO_FIT_DP = 32 // 단색은 이 반지름 안에 들도록 맞춘다
 const CORNER = 0.22 // 옛 정사각 아이콘 둥근 모서리 (한 변 대비)
@@ -134,7 +134,7 @@ function farthest(img, cx, cy) {
 }
 
 const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
-<!-- 앱 아이콘(사무실 책상에서 일하는 직원 + 체크 말풍선). 배경 = 방, 전경 = 직원·책상·의자·노트북·말풍선 (같은 배율, 몸통 824px → 68dp), 단색 = 직원·노트북·말풍선 윤곽. app/scripts/icon-android.mjs로 생성 -->
+<!-- 앱 아이콘(한 칸 사무실에서 손 든 직원 + 이름표). 배경 = 파란 바탕, 전경 = 사무실·직원·이름표 (같은 배율, 몸통 824px → 68dp), 단색 = 직원·체크 알약 윤곽. app/scripts/icon-android.mjs로 생성 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />

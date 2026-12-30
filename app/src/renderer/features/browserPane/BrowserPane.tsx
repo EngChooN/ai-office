@@ -14,7 +14,7 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { useLeaveLayer } from '@/lib/leaveLayers'
 import { useOffice } from '@/store'
-import { shownViewNow, useShownView } from '@/features/officeWindow'
+import { shownViewNow, useOfficeWindow, useShownView } from '@/features/officeWindow'
 import { askConfirm } from '../settingsKit'
 import { hhmm, isPhoneNow } from '../talkKit'
 import { useThread } from '../roomWork/thread'
@@ -40,7 +40,7 @@ import { TabHistory } from './TabHistory'
 const NARROW = 605
 const TINY = 440
 
-// 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 한 판 안에 위 도구 줄 → 탭 줄 → 페이지(폭 전부) → 아래 도구 모음(PageTools, 늘 보인다).
+// 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 둥근 판·바깥 여백 없이 칸을 꽉 채운다(12-30 대표). 위 도구 줄 → 탭 줄 → 페이지(폭 전부) → 아래 도구 모음(PageTools, 늘 보인다).
 // 좁으면 일부 도구는 더보기로 간다. 맨 오른쪽 ✕는 칸만 닫는다 — 탭과 직원이 하던 일은 그대로 (12-23 대표).
 // 맨 위 한 줄은 누구 브라우저인지(방·직원, BrowserOwner). 방 브라우저는 그 방 대화 옆에만 보이고, 대표와 그 방 직원들이 차례대로 쓴다
 // 직원이 쓰는 진짜 크롬을 실시간으로 보여 준다. 대표는 언제든 바로 만지고, 그동안 직원 도구는 저절로 기다렸다가 잇는다. PC·태블릿은 앱 틀(App.tsx)의 본문과 직원 패널 사이에, 폰은 폰 틀(PhoneShell)에 화면 전체로
@@ -85,15 +85,18 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
   const leaveCover = owner.kind === 'room' ? hideBrowserPane : foldBrowserPane
   useBackLayer(isCover, leaveCover, 'panel')
   useLeaveLayer(isCover, { isCovering: () => true, isDirty: () => marks.length > 0, close: leaveCover })
-  // 덮인 본문은 탭 키로 들어가지 못하게
+  // 덮인 본문·대화 칸은 탭 키로 들어가지 못하게
+  const isOverWindow = isCover && fit.isOverWindow
+  /** 대화(입력칸)가 이 칸에 덮였는지 — 사무실에서는 대화가 오른쪽 기능 칸에 있어 본문을 덮어도 그대로 보인다 */
+  const isChatCovered = useOfficeWindow((s) => s.view === null) ? isCover : isOverWindow
   useEffect(() => {
-    const main = document.querySelector<HTMLElement>('.app-body > main')
-    if (!isCover || !main) return
-    main.inert = true
+    if (!isCover) return
+    const covered = document.querySelectorAll<HTMLElement>(isOverWindow ? '.app-body > main, [data-office-window]' : '.app-body > main')
+    for (const el of covered) el.inert = true
     return () => {
-      main.inert = false
+      for (const el of covered) el.inert = false
     }
-  }, [isCover])
+  }, [isCover, isOverWindow])
   // 끊긴 순간의 시각만 남긴다 (그림마다 다시 그리지 않게)
   const isGone = !state
   useEffect(() => {
@@ -101,7 +104,6 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
   }, [isGone])
   if (!fit) return null
   const width = isCover ? fit.room : paneWidth(fit.room, ratio)
-  const innerWidth = width - (isCover ? 24 : 12)
   const isUsable = canUse(state)
   const hasPage = hasFrame && isUsable && activeUrl(state) !== ''
   const startMark = async (tool: MarkTool) => {
@@ -157,7 +159,7 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
       office.setStaffDraft({ staffId: id, text })
     } else if (text) office.setChatDraft(appendText(readDraft(`${target.key}:draft`, ''), text))
     // 입력칸을 덮고 있으면 비켜 준다 (PC에서 직원 패널은 덮이지 않는다)
-    if (!isCover || (target.place === 'panel' && !isPhoneNow())) return
+    if (!isChatCovered || (target.place === 'panel' && !isPhoneNow())) return
     if (fit.canSplit) useBrowserPane.setState({ isFull: false })
     else leaveCover()
   }
@@ -211,30 +213,28 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
         data-browser-pane
         aria-label={ownerTitle(owner)}
         style={isCover ? { left: fit.left, width } : { width }}
-        className={cn('flex min-h-0 shrink-0 flex-col pt-1 pr-3 pb-3', isCover && 'bg-page absolute inset-y-0 z-20 pl-3')}
+        className={cn('bg-surface flex min-h-0 shrink-0 flex-col overflow-hidden', isCover ? 'absolute inset-y-0 z-20' : 'border-line border-l', isOverWindow && 'z-40')}
       >
-        <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--r-in)">
-          <div inert={!!shot} className={cn('shrink-0', shot && 'opacity-50')}>
-            <OwnerRow id={id} owner={owner}>
-              <StatusLine owner={owner} state={state} />
-            </OwnerRow>
-            <ToolRow staffId={id} state={state} width={innerWidth} canExpand={fit.canSplit} isFull={isFull} />
-            {state && <TabBar staffId={id} state={state} isUsable={isUsable} />}
-          </div>
-          {page}
-          <SecretNotice id={id} owner={owner} state={state} />
-          {tools(
-            <>
-              <OtherBrowsers id={id} />
-              {/* 방 브라우저가 대화를 덮고 있으면, 켜 둔 채 대화로 돌아간다 */}
-              {isCover && owner.kind === 'room' && (
-                <Button type="button" size={innerWidth > NARROW ? 'sm' : 'icon'} variant="secondary" className={cn(innerWidth <= NARROW && 'size-9')} aria-label={t('browserView.room.toChat')} title={t('browserView.room.toChat')} onClick={hideBrowserPane}>
-                  {innerWidth > NARROW ? t('browserView.room.toChat') : <MessageCircleIcon />}
-                </Button>
-              )}
-            </>,
-          )}
+        <div inert={!!shot} className={cn('shrink-0', shot && 'opacity-50')}>
+          <OwnerRow id={id} owner={owner}>
+            <StatusLine owner={owner} state={state} />
+          </OwnerRow>
+          <ToolRow staffId={id} state={state} width={width} canExpand={fit.canSplit} isFull={isFull} />
+          {state && <TabBar staffId={id} state={state} isUsable={isUsable} />}
         </div>
+        {page}
+        <SecretNotice id={id} owner={owner} state={state} />
+        {tools(
+          <>
+            <OtherBrowsers id={id} />
+            {/* 방 브라우저가 대화를 덮고 있으면, 켜 둔 채 대화로 돌아간다 */}
+            {isChatCovered && owner.kind === 'room' && (
+              <Button type="button" size={width > NARROW ? 'sm' : 'icon'} variant="secondary" className={cn(width <= NARROW && 'size-9')} aria-label={t('browserView.room.toChat')} title={t('browserView.room.toChat')} onClick={hideBrowserPane}>
+                {width > NARROW ? t('browserView.room.toChat') : <MessageCircleIcon />}
+              </Button>
+            )}
+          </>,
+        )}
       </section>
     </>
   )

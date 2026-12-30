@@ -21,17 +21,14 @@ import { StaffPanel } from '@/features/StaffPanel'
 import { useIsWindowWide } from '@/features/officeWindow'
 import { Office3dWindow } from '@/map/office3d/Office3dWindow'
 import { BrowserPane } from '@/features/browserPane/BrowserPane'
-import { BrowserBand } from '@/features/browserPane/BrowserBand'
 import { LevelUp } from '@/features/LevelUp'
 import { DemoStage } from '@/features/DemoStageHost'
-import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { WhatsNew } from '@/features/WhatsNew'
 import { UpdateNotice } from '@/features/AppUpdate'
 import { RemoteLanNotice, RemoteUpgradeNotice } from '@/features/RemoteUpgradeNotice'
 import { DeviceRequestDialog } from '@/features/connect/DeviceRequestDialog'
 import { ConnectDraftWatch } from '@/features/connect/ConnectDraftWatch'
 import { ConnectGuideDialog } from './features/connect/ConnectGuideDialog'
-import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
 import { PocketBar } from '@/pocket/PocketBar'
@@ -43,7 +40,7 @@ import { preloadPages, renderPage, retryPage } from '@/layout/pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
-import { connectOffice, useOffice, useWorkMode } from './store'
+import { connectOffice, useOffice } from './store'
 import { ToastHost } from '@/lib/toast'
 import { useLinkFocus } from '@/lib/openView'
 import { LinkNoticeHost } from '@/components/link-notice'
@@ -168,7 +165,6 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
   const view = useOffice((s) => s.view)
   const staff = useOffice((s) => s.staff)
   const isLoaded = useOffice((s) => s.isLoaded)
-  const isWorkMode = useWorkMode()
   // 사무실 모드: 기능이 모두 사무실 안에 있어 메뉴판을 뺀다 (12-30 대표 결정)
   const isOfficeOnly = useIsOfficeOnly()
   useStayInOffice(isOfficeOnly)
@@ -202,13 +198,9 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
         {!isOfficeOnly && <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />}
         {!isOfficeOnly && <Sidebar isTablet={isTablet} />}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
-          {!isWorkMode && <DemoLiveBand />}
-          {window.officeBrowser && <BrowserBand />}
+          {/* 데모데이·브라우저·AI 연결 안내는 자리를 차지하지 않게 맨 윗줄 아일랜드가 보인다 (features/islandBand, 12-30 대표) */}
           {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}
           {isLoaded && !staff.some((s) => !s.isQuick) && view !== 'dashboard' && <EmptyOfficeHint />}
-          {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
-          {!IS_REMOTE_SCREEN && <ProviderBanner />}
           {/* 메뉴를 바꾸면 새 화면이 살짝 나타난다 (29절 12번, index.css .mo-page) — 화면마다 새로 그리므로 key로 다시 시작 */}
           <div key={view} className="mo-page min-h-0 flex-1">
             {/* 묶음 탭 줄은 페이지 제목 아래에 (ui/page). '대화' 묶음은 왼쪽 방 목록의 회의실 줄로 오가므로 PC에서는 그리지 않는다 */}

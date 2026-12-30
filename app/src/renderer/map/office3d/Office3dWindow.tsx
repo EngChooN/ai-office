@@ -9,6 +9,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { LoadingNote } from '@/features/today/parts'
 import { NAV_GROUPS, menuTitle } from '@/features/nav'
 import { groupOfView, OWN_TAB_VIEWS, visibleTabs, type NavGroupId } from '@/features/navGroups'
+import { hideBrowserPane } from '@/features/browserPane/browserStore'
 import { closeOfficeWindow, useIsWindowCovered, useOfficeWindow } from '@/features/officeWindow'
 import { windowWidthOf } from '@/features/officeWindowRule'
 import { ResizeHandle, usePanelFit } from '@/features/staffPanel/panelWidth'
@@ -25,7 +26,11 @@ const ESC_FIRST = '[role="menu"]:not([data-state="closed"]), [role="dialog"][dat
 /** 글을 쓰는 중이면 Esc가 이 칸을 닫지 않는다 */
 const isEscTaken = (e: KeyboardEvent) => e.defaultPrevented || (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]') !== null)
 
-const setWide = (isWide: boolean) => useOfficeWindow.setState({ isWide })
+const setWide = (isWide: boolean) => {
+  // 넓은 칸은 브라우저 칸까지 덮는다 — 뒤에 열린 채로 두지 않고 숨겨, '다시 열기'로 꺼낼 수 있게 한다
+  if (isWide) hideBrowserPane()
+  useOfficeWindow.setState({ isWide })
+}
 /** 넓게 보던 중이면 먼저 원래 폭으로, 아니면 닫는다 */
 const stepBack = () => (useOfficeWindow.getState().isWide ? setWide(false) : closeOfficeWindow())
 

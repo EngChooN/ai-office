@@ -822,17 +822,18 @@ function useIsNarrow(ref: RefObject<HTMLElement | null>) {
   return isNarrow
 }
 
-/** 아래 메뉴. 한 줄(12칸 802 + 확대 단추 자리 양옆 144)이 다 안 들어가는 폭 950부터는 잘리거나 스크롤되기 전에 두 줄로 (12-30 대표) */
+/** 아래 메뉴. 한 줄(12칸 802 + 확대 단추 자리 양옆 144)이 다 안 들어가는 폭 950부터는 잘리거나 스크롤되기 전에 두 줄로 (12-30 대표).
+ *  두 줄이면 모서리 칸이 판의 둥근 모서리(36)에 붙어 보여 안쪽 여백 12, 칸 모서리는 판과 나란한 24로 */
 function Dock({ badges }: { badges: Partial<Record<View, number>> }) {
   const openGroup = useOpenGroup()
   const opened = useOfficeWindow((s) => s.view)
   const openedId = opened && groupOfView(NAV_GROUPS, opened)?.id
   return (
-    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex w-max -translate-x-1/2 gap-0.5 rounded-(--r-card) p-1.5 @max-[950px]/page:grid @max-[950px]/page:grid-cols-6">
+    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex w-max -translate-x-1/2 gap-0.5 rounded-(--r-card) p-1.5 @max-[950px]/page:grid @max-[950px]/page:grid-cols-6 @max-[950px]/page:gap-1 @max-[950px]/page:p-3">
       {NAV_GROUPS.filter((g) => g.id !== 'map').map((g) => {
         const n = groupBadge(g, badges, false)
         return (
-          <Button key={g.id} variant="ghost" aria-pressed={openedId === g.id} onClick={() => openGroup(g)} className={cn('text-foreground relative h-auto w-16 cursor-pointer flex-col gap-1 rounded-(--r-in) px-1 py-1.5 text-[11px] leading-4 font-normal', openedId === g.id && 'text-primary bg-(--sel) font-semibold')}>
+          <Button key={g.id} variant="ghost" aria-pressed={openedId === g.id} onClick={() => openGroup(g)} className={cn('text-foreground relative h-auto w-16 cursor-pointer flex-col gap-1 rounded-(--r-in) px-1 py-1.5 text-[11px] leading-4 font-normal @max-[950px]/page:rounded-[24px]', openedId === g.id && 'text-primary bg-(--sel) font-semibold')}>
             <g.icon aria-hidden className="size-5" />
             <span className="max-w-full truncate">{g.label}</span>
             {n > 0 && <span className="bg-primary text-primary-foreground absolute top-0.5 right-1.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 tabular-nums">{n}</span>}

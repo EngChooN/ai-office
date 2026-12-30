@@ -880,7 +880,7 @@ body:where(:root[data-solid] *) { background: var(--page); }
 
 /* PC 맨 윗줄 흐림 잇기 (12-10): 본문 칸이 맨 윗줄(.app-top 44px, App DesktopShell) 밑까지 올라가, 공통 틀(ui/page) 머리(.head-blur)가 윗줄까지 이어서 흐린다.
    메뉴판·직원 패널은 윗줄 아래 그대로. 머리는 윗줄만큼 위 여백을 늘려 스크롤 0일 때 자리는 같다.
-   공통 틀이 아닌 화면(대화)·본문 위 띠(데모데이·빈 사무실·공급자 안내)가 있을 때는 본문이 예전처럼 윗줄 아래에서 시작한다.
+   공통 틀이 아닌 화면(대화)·본문 위 띠(빈 사무실)가 있을 때는 본문이 예전처럼 윗줄 아래에서 시작한다.
    게임 테마는 본문이 픽셀 틀(panel)이고 흐림이 없어 그대로 둔다 */
 :root:not([data-skin='game']) .app-top { z-index: 40; }
 :root:not([data-skin='game']) .app-body { margin-top: -44px; }
@@ -1049,6 +1049,8 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-tt { flex: 1; min-width: 0; height: 100%; line-height: 40px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
 .isl-tt span { color: rgba(255,255,255,.62); font-weight: 500; }
 .isl-lk { flex: none; height: 32px; padding: 0 11px; border-radius: 16px; font-size: 13px; font-weight: 700; color: var(--island-link); white-space: nowrap; }
+.isl-lk.is-second { color: rgba(255,255,255,.72); }
+.isl-lk + .isl-lk { margin-left: -9px; }
 .isl-xb { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); }
 .isl-lk:hover, .isl-xb:hover, .isl-sb:hover, .isl-ib:hover { background: rgba(255,255,255,.1); }
 .isl-timer { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); overflow: hidden; }
