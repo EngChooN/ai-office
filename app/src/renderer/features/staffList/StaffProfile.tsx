@@ -299,7 +299,7 @@ function ProfileFrame({
   const isUnderChat = useIsUnderChat(isPhoneOpen)
   return (
     <PhoneLayer isOn={isPhoneOpen}>
-      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:mt-(--pocket-bar,0px) phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))}>
         <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
           <button ref={backRef} type="button" onClick={onBack} aria-label={t('pending.backTo', { name: back })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
             <ChevronLeftIcon className="size-6" />

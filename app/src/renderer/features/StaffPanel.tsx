@@ -527,7 +527,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         // 판: 옆 칸·폰 전체 화면은 불투명, 좁은 창(compact)에서 본문 위에 겹칠 때만 진한 유리 (45절 ④)
         // 창 변형은 옆 칸 / 본문 위 겹침(compact·폰 전체 화면) 둘뿐 — 안쪽 배치는 같다 (ux10 10번, 폴드 분할도 한 줄 쌓기)
         'glass-panel panel-opaque compact:panel-glass @container/panel phone:fixed',
-        'phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
+        'phone:inset-0 phone:mt-(--pocket-bar,0px) phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
       )}
     >
       <ResizeHandle width={width} onResize={onResize} />

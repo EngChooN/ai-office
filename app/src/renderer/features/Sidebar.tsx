@@ -260,9 +260,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
       inert={isHidden}
       className={cn(
         // 태블릿은 큰 유리 판 없이 버튼마다 유리 동그라미 (12-11 대표 B안)
-        'sidebar flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden pb-2',
+        'sidebar flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden pb-2.5',
         !isTablet && 'glass glass-lg',
-        isWide ? 'side-pane w-[188px] px-2.5 pt-[52px] min-[1400px]:w-[220px]' : 'rounded-card mb-3 ml-3 w-[72px] px-2 pt-3',
+        isWide ? 'side-pane w-[188px] pr-[9px] pl-2.5 pt-[52px] min-[1400px]:w-[220px]' : 'rounded-card mb-3 ml-3 w-[72px] px-2 pt-3',
         // 태블릿: 높이는 목록만큼, 세로로는 화면 정가운데 (12-11 대표 지시 "위로 치우쳐 있다" — 예전엔 위에 붙였음).
         // 윗줄 밑 여백(index.css .app-body > :not(main) margin-top 44)을 빼야 위아래 빈 곳이 같다
         'mobile:max-h-[calc(100%-56px)] mobile:self-center mobile:!mt-0 mobile:mb-0',

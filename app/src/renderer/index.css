@@ -31,17 +31,20 @@
   }
 }
 /* 좁은 데스크톱 창(폭 1000px 미만)이거나, 패널을 옆에 두면 본문이 560 미만이 돼 StaffPanel이 <html data-panel-overlay>를 붙였을 때:
-   직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
+   직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱과 PC의 비서 창(폰 배치)은 phone: 규칙만 따른다 */
 @custom-variant compact {
   @media (width < 1000px) {
-    &:where(html:not([data-shell=mobile]) *) {
+    &:where(html:not([data-shell=mobile], [data-layout=phone]) *) {
       @slot;
     }
   }
-  &:where(html:not([data-shell=mobile])[data-panel-overlay] *) {
+  &:where(html:not([data-shell=mobile], [data-layout=phone])[data-panel-overlay] *) {
     @slot;
   }
 }
+
+/* PC의 비서 창은 맨 윗줄(닫기·숨기기)이 있다 — 화면을 다 덮는 폰 시트는 그 아래에서 시작한다 */
+:root:has([data-pocket-bar]) { --pocket-bar: 40px; }
 
 /* 바깥 UI 토큰 — 2.0 확정 시안 하나(애플식, docs/design-refresh/renewal/report/a/theme.css) × 라이트·다크.
    <html data-mode>는 index.html 인라인 스크립트와 lib/uiTheme.ts가 정한다. 사무실(Phaser) 캔버스 색은 여기 없다.
@@ -877,10 +880,10 @@ body:where(:root[data-solid] *) { background: var(--page); }
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: #3A3A3C; }
 [data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: var(--text-3); }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']):where(:root[data-solid] *) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button):where(:root[data-solid] *) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):where(:root[data-solid] *) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) { background: var(--glass-solid); }
   :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
@@ -1348,9 +1351,20 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
 .glass:is(.glass-btn, .glass-lg):where(:root[data-solid] *)::before, .glass-field:where(:root[data-solid] *), .glass-menu:where(:root[data-solid] *) { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .lg-on:where(:root[data-solid] *) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *) { background: var(--glass-solid); }
+/* 굴절을 못 쓰는 환경(움직임 줄이기 등)의 어두운 화면: 밝은 3D 사무실 위 유리는 옅은 흰색 대신 사진 창과 같은 어두운 판 */
+:root[data-refract='off']:not([data-solid], [data-skin='game'])[data-mode='dark'] :is([data-office3d], .app-top) {
+  --lg-bg: linear-gradient(160deg, rgba(30,33,41,.72), rgba(30,33,41,.66) 52%, rgba(30,33,41,.7));
+  --lg-bg-hover: linear-gradient(160deg, rgba(62,66,78,.84), rgba(62,66,78,.8) 52%, rgba(62,66,78,.82));
+}
+/* 떠 있는 층은 밝은 3D 사무실 위에도 놓인다: 어두운 화면에서 올림·열림·눌림이 옅은 흰색만이면 흰 글자가 묻힌다 → 어두운 바탕을 함께 깐다 (12-30 대표) */
+:root:not([data-skin='game'])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button) { --float-base: linear-gradient(rgba(30,33,41,.78), rgba(30,33,41,.78)); }
+:root:not([data-skin='game'])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button):is([aria-expanded='true'], [aria-pressed='true']) { --lg-on: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), var(--float-base); }
+:root:not([data-skin='game']):not([data-solid])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,.14)), var(--float-base); }
+/* 어두운 화면 호버 규칙([data-mode='dark'] …)이 이 규칙을 이겨 반투명 흰색이 되지 않게 같은 선택자를 함께 적는다 (12-30) */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *),
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *) { background: linear-gradient(var(--fill-hover), var(--fill-hover)) var(--glass-solid); }
 .glass-field:is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *),
-:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *) { background: linear-gradient(var(--glass-sel), var(--glass-sel)) var(--glass-solid); box-shadow: var(--glass-sel-edge); }
 @media (prefers-contrast: more) {
   .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }
   .lg-dark:is(.glass-field, .glass-menu) { box-shadow: inset 0 0 0 1.5px #fff; }

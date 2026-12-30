@@ -1,6 +1,6 @@
 // 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
@@ -294,6 +294,8 @@ function Stage({ onFail }: { onFail: () => void }) {
   }, [])
   // 직원을 먼저 알려야 새 층이 처음부터 제자리에 앉은 모습으로 열린다
   useEffect(() => sceneRef.current?.setStaff(people), [people])
+  const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
+  useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
   useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site }), [plan, floor, doc, teams, gear, counts, best, site])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
 
@@ -366,7 +368,7 @@ function Stage({ onFail }: { onFail: () => void }) {
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
             <span key={r.id} data-tag={`room:${r.id}`} data-rank={r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
-              {roomName(r, teams)}
+              <TagText>{roomName(r, teams)}</TagText>
               {floor !== null && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
               {floor !== null && r.site && <RoomWork doc={real} id={r.site === 'new' ? `room:${r.id}` : `grade:${roomKey(floor, r)}`} />}
               {floor !== null && doc.grades[roomKey(floor, r)] && <span className="text-(--wait)">{t('d3.grade', { n: doc.grades[roomKey(floor, r)] })}</span>}
@@ -392,13 +394,13 @@ function Stage({ onFail }: { onFail: () => void }) {
               )
             return (
               <Button key={v.id} variant="ghost" size="sm" data-tag={`guest:${v.id}`} data-rank={5} aria-label={t('d3.guest')} title={t('d3.guest')} onClick={() => void takeFrom(v.id)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto max-w-64 cursor-pointer')}>
-                <GiftIcon aria-hidden className="text-primary size-3.5" /> {say ?? t('d3.guest')}
+                <GiftIcon aria-hidden className="text-primary size-3.5" /> <TagText>{say ?? t('d3.guest')}</TagText>
               </Button>
             )
           })}
           {!isDecorating && openEvents.map((e) => (
             <Button key={e} variant="ghost" size="sm" data-tag={`event:${e}`} data-rank={4} title={t('d3.event.open', { name: eventName(e, doc, date) })} onClick={() => void takeEvent(e)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto max-w-64 cursor-pointer')}>
-              <GiftIcon aria-hidden className="size-3.5" /> {eventName(e, doc, date)}
+              <GiftIcon aria-hidden className="size-3.5" /> <TagText>{eventName(e, doc, date)}</TagText>
             </Button>
           ))}
           {!isDecorating && floor === 1 && best && doc.best && (
@@ -436,7 +438,7 @@ function Stage({ onFail }: { onFail: () => void }) {
                 className={cn(TAG, 'pointer-events-auto cursor-pointer', isAsking ? 'bg-(--wait) text-white shadow-lg dark:text-black' : p.mark === 'stop' ? 'bg-(--err) text-white shadow-lg dark:text-black' : GLASS_TAG, isSelected && 'ring-primary ring-2')}
               >
                 {isAsking ? <b aria-hidden>?</b> : p.mark === 'stop' ? <b aria-hidden>!</b> : <i aria-hidden className={cn('size-1.5 rounded-full', p.act === 'work' || p.act === 'meet' ? 'bg-primary' : 'bg-(--grabber)')} />}
-                {s.name}
+                <TagText>{s.name}</TagText>
               </Button>
             )
           })}
@@ -548,10 +550,12 @@ function useCoinPops(staff: readonly { id: string; todayDone: number }[]) {
   return pops
 }
 
-const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-40 items-center gap-1 truncate rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
+const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-32 items-center gap-1 overflow-hidden rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
 /** 직원의 말풍선: 이름표와 구분되게 꼬리가 있는 흰 말풍선 */
-const SAY_TAG = 'max-w-60 rounded-[10px] rounded-bl-[3px] bg-white text-[#1f2937] font-medium shadow-md'
+const SAY_TAG = 'w-max max-w-60 whitespace-normal rounded-[10px] rounded-bl-[3px] bg-white text-[#1f2937] font-medium shadow-md'
 const GLASS_TAG = 'glass-field text-foreground'
+/** 이름표 글자: 앞에서부터 보이고 길면 끝을 …로 줄인다 (가운데 맞춤인 버튼에 글자를 바로 넣으면 앞뒤가 함께 잘린다) */
+const TagText = ({ children }: { children: ReactNode }) => <span className="min-w-0 truncate">{children}</span>
 
 const roomName = (r: Room3d, teams: readonly { id: string; name: string }[]) => {
   const key = ROOM_NAMES[r.kind]
@@ -568,7 +572,7 @@ function PropTags({ badges, floor, onOpen }: { badges: Partial<Record<View, numb
     const n = badges[view] ?? 0
     return (
       <Button key={`${floor}:${view}`} variant="ghost" size="sm" data-tag={`prop:${view}`} data-rank={n > 0 ? 10 : 20} onClick={() => onOpen(view)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer')}>
-        {t(key)}
+        <TagText>{t(key)}</TagText>
         {n > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 tabular-nums">{n}</span>}
       </Button>
     )
@@ -586,7 +590,13 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
     const b = el.getBoundingClientRect()
     return [b.left - base.left, b.top - base.top, b.right - base.left, b.bottom - base.top]
   })
-  const tags = [...host.querySelectorAll<HTMLElement>('[data-tag]')].sort((a, b) => Number(a.dataset.rank) - Number(b.dataset.rank))
+  // 누르고 있는 이름표는 그대로 둔다 — 걷는 직원을 따라가거나 가려져 마우스 밑에서 빠지면 눌림이 사라진다
+  const pressed = host.querySelector<HTMLElement>('[data-tag]:active')
+  if (pressed) {
+    const b = pressed.getBoundingClientRect()
+    placed.push([b.left - base.left, b.top - base.top, b.right - base.left, b.bottom - base.top])
+  }
+  const tags = [...host.querySelectorAll<HTMLElement>('[data-tag]')].filter((el) => el !== pressed).sort((a, b) => Number(a.dataset.rank) - Number(b.dataset.rank))
   // 크기를 먼저 모두 잰 다음 옮긴다 (재고 옮기기를 번갈아 하면 매번 배치를 다시 계산한다)
   const sizes = tags.map((el) => [el.offsetWidth, el.offsetHeight])
   tags.forEach((el, i) => {
@@ -606,7 +616,8 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
     el.style.visibility = isFree ? 'visible' : 'hidden'
     if (!isFree || !box) return
     placed.push(box)
-    el.style.transform = `translate(${Math.round(box[0])}px, ${Math.round(box[1])}px)`
+    // transform이 아니라 translate: 누를 때의 scale(.mo-press)이 transform 자리까지 줄여 이름표가 마우스 밑에서 밀려났다
+    el.style.translate = `${Math.round(box[0])}px ${Math.round(box[1])}px`
   })
 }
 
@@ -647,7 +658,10 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
             )}
           </div>
         ) : (
+          // 옆 회사 알약과 글자·여백·가장자리까지 같게 — 파란 버튼 기본 그림자는 안쪽 테두리가 짙어 같은 40이어도 작아 보인다 (12-30 대표)
           <Button
+            className="px-3.5 text-[13px] font-semibold!"
+            style={{ boxShadow: 'var(--lgx-edge)' }}
             onClick={() => {
               setViewFloor(1)
               setInside(true)

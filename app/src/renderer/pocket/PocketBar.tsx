@@ -10,7 +10,7 @@ const ICON = 'size-8 phone:min-h-8 phone:min-w-8 rounded-full text-muted-foregro
 export function PocketBar() {
   const view = useOffice((s) => s.view)
   return (
-    <div className="flex h-10 shrink-0 items-center gap-0.5 px-2">
+    <div data-pocket-bar className="flex h-10 shrink-0 items-center gap-0.5 px-2">
       <span className="text-muted-foreground min-w-0 flex-1 truncate pl-3 text-xs font-medium">AI Office</span>
       <Button size="icon" variant="ghost" className={ICON} aria-label={t('deskPet.openApp')} title={t('deskPet.openApp')} onClick={() => window.officePocket?.openApp({ kind: 'view', view })}>
         <Maximize2Icon className="size-4" />

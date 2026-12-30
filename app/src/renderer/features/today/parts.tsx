@@ -305,7 +305,7 @@ export function DetailFrame({
   // 폰 새 화면은 자판이 열리면(--ime) 아래를 그만큼 비워 본문 끝 입력칸까지 내려 볼 수 있게 — PC에서는 fixed가 아니라 bottom이 아무 일도 안 한다
   return (
     <PhoneLayer isOn={isPhoneOpen}>
-      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:mt-(--pocket-bar,0px) phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
         {/* 폰 새 화면 머리: 뒤로(유리 원) + 제목 */}
         <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
           <button ref={backRef} type="button" onClick={onBack} aria-label={t('pending.backTo', { name: backLabel })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
