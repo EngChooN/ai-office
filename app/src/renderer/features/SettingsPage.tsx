@@ -209,7 +209,19 @@ function ReduceTransparencyRow() {
 function WorkModeRow() {
   const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   const save = useSaveSetting()
-  return <SwitchRow id={SECTION_ID.workMode} rowKey="isWorkMode" icon={ic(BriefcaseIcon, GRAY)} label={t('settingsPage.workMode.title')} desc={t('v3set.e.workMode.desc')} checked={isWorkMode} onChange={(v) => save('isWorkMode', { isWorkMode: v })} />
+  return (
+    <SetRow id={SECTION_ID.workMode} rowKey="isWorkMode" icon={ic(BriefcaseIcon, GRAY)} label={t('mode.title')} desc={t('v3set.e.workMode.desc')}>
+      <Segmented
+        aria-label={t('mode.title')}
+        value={isWorkMode ? 'work' : 'office'}
+        onValueChange={(v) => save('isWorkMode', { isWorkMode: v === 'work' })}
+        options={[
+          { value: 'work', label: t('settingsPage.workMode.title') },
+          { value: 'office', label: t('mode.office') },
+        ]}
+      />
+    </SetRow>
+  )
 }
 
 const screenRows = (
@@ -577,7 +589,7 @@ function StatusLine({ view, onGo }: { view: SettingsView; onGo: (id: string) => 
       <span className="text-muted-foreground phone:hidden mr-0.5 text-[13px] font-semibold">{t('v3set.e.status')}</span>
       <StatusChip isOn={!!aiN} label={aiN === null ? t('v3set.e.st.aiChecking') : aiN > 0 ? t('v3set.e.st.ai', { n: aiN }) : t('v3set.e.st.aiNone')} onClick={() => onGo(PROVIDER_SECTION_ID)} />
       <StatusChip isOn={isAutoOn} label={isAutoOn ? t('v3set.e.st.autoOn') : t('v3set.e.st.autoOff')} onClick={() => onGo(AUTO_APPROVE_SECTION_ID)} />
-      <StatusChip isOn={isWorkMode} label={isWorkMode ? t('v3set.e.st.workOn') : t('v3set.e.st.workOff')} onClick={() => onGo(SECTION_ID.workMode)} />
+      <StatusChip isOn label={isWorkMode ? t('v3set.e.st.workOn') : t('v3set.e.st.workOff')} onClick={() => onGo(SECTION_ID.workMode)} />
       {isRemoteOn !== null && <StatusChip isOn={isRemoteOn} label={isRemoteOn ? t('v3set.e.st.phoneOn') : t('v3set.e.st.phoneOff')} onClick={() => onGo(view === 'simple' ? SECTION_ID.phone : SECTION_ID.remote)} />}
       <StatusChip
         isOn={!!update && update.state !== 'failed'}

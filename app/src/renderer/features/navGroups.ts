@@ -16,6 +16,8 @@ export interface NavGroupDef {
   tabs: NavTabDef[]
   /** 주 메뉴(시안 MAIN) — 사이드바에서 선 위에 둔다 */
   isMain?: boolean
+  /** '업무' 묶음보다 위에 따로 둔다 (사무실 — 그 안에서 다른 메뉴를 모두 쓸 수 있다) */
+  isTop?: boolean
   /** 탭들이 같은 할 일을 모양만 달리 보여 준다 — 배지를 더하면 같은 건을 두 번 세므로 앞 탭(다 들어 있는 목록) 값 하나만 쓴다 */
   isSameItems?: boolean
 }
@@ -23,20 +25,21 @@ export interface NavGroupDef {
 const tab = (view: View, labelKey: TKey): NavTabDef => ({ view, labelKey })
 
 /**
- * 사이드바 순서 (시안 kit.js MAIN·SUB). 앞 여섯 묶음(isMain)이 주 메뉴, 나머지는 선 아래 '더 보기' 자리.
+ * 사이드바 순서 (시안 kit.js MAIN·SUB). 맨 앞 사무실(isTop)은 따로, 다음 여섯 묶음(isMain)이 주 메뉴, 나머지는 선 아래 '더 보기' 자리.
  * 탭이 하나인 묶음은 id를 View와 같게 둔다 (data-tour="nav-<id>"가 옛 메뉴와 같게)
  * 12-09 대표 결정: 업무 보드는 오늘의 업무 안 '목록|보드' 보기(E1), 회의는 대화 묶음으로(E2 — 더보기에서 뺀다),
  * 비서는 이름 '비서'로 주 메뉴 끝에(B5). board·meeting View는 그대로 두어 바로가기·알림·연습이 그 화면으로 연다
  * 12-17 대표 결정: 메모는 오늘의 업무 바로 아래, 숫자 배지 없음 (docs/specs/memo.md 3-1)
+ * 12-30 대표 결정: 사무실은 '더 보기'에서 꺼내 맨 위에 따로 둔다
  */
 export const NAV_GROUP_DEFS: NavGroupDef[] = [
+  { id: 'map', labelKey: 'navGroup.office', tabs: [tab('map', 'navGroup.office')], isTop: true },
   { id: 'today', labelKey: 'nav.today', tabs: [tab('today', 'today.view.list'), tab('board', 'today.view.board')], isMain: true, isSameItems: true },
   { id: 'memo', labelKey: 'nav.memo', tabs: [tab('memo', 'nav.memo')], isMain: true },
   { id: 'talk', labelKey: 'navGroup.talk', tabs: [tab('chat', 'navGroup.talk'), tab('meeting', 'navGroup.meeting')], isMain: true },
   { id: 'inbox', labelKey: 'nav.inbox', tabs: [tab('inbox', 'nav.inbox')], isMain: true },
   { id: 'results', labelKey: 'navGroup.results', tabs: [tab('gallery', 'navTab.results'), tab('report', 'navTab.dailyLog')], isMain: true },
   { id: 'secretary', labelKey: 'nav.secretary', tabs: [tab('secretary', 'nav.secretary')], isMain: true },
-  { id: 'map', labelKey: 'navGroup.office', tabs: [tab('map', 'navGroup.office')] },
   { id: 'staff', labelKey: 'navGroup.staffOrg', tabs: [tab('dashboard', 'nav.dashboard'), tab('org', 'nav.org')] },
   { id: 'schedule', labelKey: 'navGroup.schedule', tabs: [tab('schedule', 'navGroup.schedule')] },
   { id: 'knowhow', labelKey: 'navGroup.manualsKnowledge', tabs: [tab('manuals', 'navTab.manuals'), tab('knowledge', 'nav.knowledge'), tab('services', 'knowhow.tab.services')] },

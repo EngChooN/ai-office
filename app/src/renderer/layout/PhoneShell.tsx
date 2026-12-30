@@ -32,11 +32,11 @@ import { askMemoList, CAN_WRITE } from '@/features/memo/phoneMemo'
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
 
-// 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무).
-// 12-17 D5(memo.md 8절): 메모를 넣어 다섯 칸.
+// 아래 탭: 오늘의 업무·대화·결재함·사무실 + 더보기 (첫 화면은 오늘의 업무).
+// 12-30: 사무실에서 모든 기능을 쓸 수 있어 더보기에서 꺼냈다. 메모는 더보기로 — 사무실이 없는 업무 모드에서는 메모가 그 자리에 남는다
 // 12-09 E1: 업무 보드는 오늘의 업무 안 '목록|보드' 탭 줄로, 회의는 '대화' 묶음 탭으로 — 아래 탭은 그 묶음(navGroups)째 고른 모양
-const PHONE_TABS: View[] = ['today', 'chat', 'inbox', 'memo']
-const WORK_TABS: View[] = PHONE_TABS
+const PHONE_TABS: View[] = ['today', 'chat', 'inbox', 'map']
+const WORK_TABS: View[] = ['today', 'chat', 'inbox', 'memo']
 /** 본문 판 아래 끝과 떠 있는 탭 위 끝 사이 숨 간격 (DemoStageHost·ResultDetail도 이 값에 맞춰 계산) */
 const PHONE_FOOT_BREATH = 10
 const NOTICE_MS = 4000
@@ -66,6 +66,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const headRef = useRef<HTMLDivElement>(null)
   const footRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  // 사무실 꾸미기를 끝내 아래 탭이 다시 나타날 때 탭 높이를 새로 잰다 (안 재면 본문 아래가 탭 밑에 깔린다)
+  useOffice((s) => s.isDecorating)
   useLayoutEffect(() => {
     const main = mainRef.current
     if (!main) return
@@ -253,7 +255,7 @@ function NoticeBar() {
   )
 }
 
-const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox', memo: 'memo' }
+const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox', memo: 'memo', map: 'office' }
 
 function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const view = useOffice((s) => s.view)
@@ -344,6 +346,7 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
   // 묶음을 누르면 그 묶음에서 마지막으로 본 탭으로 (화면 위쪽 탭 줄로 옮겨 다닌다)
   const go = (g: NavGroup) => {
     openGroup(g)
+    if (g.id === 'memo' && isPhoneOneColumn()) askMemoList()
     setMoreOpen(false)
   }
   return (

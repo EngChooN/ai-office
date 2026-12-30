@@ -6,11 +6,13 @@ import { GAME_VIEWS, NAV_GROUP_DEFS, groupBadge, groupEntryView, groupOfView, re
 const ALL_VIEWS = ['today', 'memo', 'secretary', 'map', 'dashboard', 'org', 'board', 'inbox', 'chat', 'meeting', 'manuals', 'knowledge', 'gallery', 'schedule', 'report', 'payroll', 'settings', 'updates', 'shop'] as const
 const group = (id: string) => NAV_GROUP_DEFS.find((g) => g.id === id)!
 
-test('사이드바는 주 메뉴 6개 + 나머지 7개 묶음, 모든 화면이 정확히 한 묶음에 들어 있다', () => {
+test('사이드바는 사무실 + 주 메뉴 6개 + 나머지 6개 묶음, 모든 화면이 정확히 한 묶음에 들어 있다', () => {
   assert.deepEqual(
     NAV_GROUP_DEFS.map((g) => g.id),
-    ['today', 'memo', 'talk', 'inbox', 'results', 'secretary', 'map', 'staff', 'schedule', 'knowhow', 'shop', 'payroll', 'config'],
+    ['map', 'today', 'memo', 'talk', 'inbox', 'results', 'secretary', 'staff', 'schedule', 'knowhow', 'shop', 'payroll', 'config'],
   )
+  // 12-30: 사무실은 더 보기에서 꺼내 맨 위에 따로
+  assert.deepEqual(NAV_GROUP_DEFS.filter((g) => g.isTop).map((g) => g.id), ['map'])
   // 12-09 B5: 비서는 주 메뉴 끝 (더보기 맨 끝에 묻혀 있었다)
   assert.deepEqual(NAV_GROUP_DEFS.filter((g) => g.isMain).map((g) => g.id), ['today', 'memo', 'talk', 'inbox', 'results', 'secretary'])
   for (const v of ALL_VIEWS) assert.equal(NAV_GROUP_DEFS.filter((g) => g.tabs.some((x) => x.view === v)).length, 1, v)
@@ -95,7 +97,7 @@ test('비서 지침용 메뉴 안내: 정의의 묶음·탭 이름으로 만들�
   const { t } = await import('../src/shared/i18n/index.ts')
   const ko = (k: Parameters<typeof t>[0]) => t(k, undefined, 'ko')
   const outline = navOutline(ko, { map: '직원 패널' })
-  assert.match(outline, /^오늘의 업무\(목록·보드\)·메모·대화\(대화·회의\)·결재함·보고·결과물\(보고·결과물·하루 기록\)·비서·사무실 보기\(직원 패널\)·직원·조직\(직원 목록·팀 구성\)·/)
+  assert.match(outline, /^사무실 보기\(직원 패널\)·오늘의 업무\(목록·보드\)·메모·대화\(대화·회의\)·결재함·보고·결과물\(보고·결과물·하루 기록\)·비서·직원·조직\(직원 목록·팀 구성\)·/)
   assert.match(outline, /설정\(설정·업데이트 소식\)$/)
   const links = viewLinkList(ko)
   for (const g of NAV_GROUP_DEFS) for (const x of g.tabs) if (x.view !== 'secretary') assert.ok(links.includes(`${x.view}(`), x.view)

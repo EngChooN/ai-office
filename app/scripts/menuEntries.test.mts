@@ -39,9 +39,10 @@ test("직원 추가 입구(data-tour=hire)는 직원·조직 머리 버튼 · �
   assert.match(tut, /if \(step === 'x1' \|\| step === 'x4'\) s\.setView\('today'\)/)
 })
 
-test('폰 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {
+test('폰 아래 탭: 오늘의 업무·대화·결재함·사무실 + 더보기, 업무 모드는 사무실 대신 메모 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {
   const phone = read('layout/PhoneShell.tsx')
-  assert.match(phone, /const PHONE_TABS: View\[\] = \['today', 'chat', 'inbox', 'memo'\]/)
+  assert.match(phone, /const PHONE_TABS: View\[\] = \['today', 'chat', 'inbox', 'map'\]/)
+  assert.match(phone, /const WORK_TABS: View\[\] = \['today', 'chat', 'inbox', 'memo'\]/)
   assert.match(phone, /grid-cols-5/)
   assert.ok(!phone.includes('openDonate'))
 })
@@ -49,7 +50,7 @@ test('폰 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (�
 test('메모 메뉴: 오늘의 업무 바로 아래, 업무 모드에서도 보이고, 숫자 없음, 미리 불러오지 않음, 휴대폰 앱에도 보임', async () => {
   const { NAV_GROUP_DEFS, visibleGroups } = await import('../src/renderer/features/navGroups.ts')
   const { t } = await import('../src/shared/i18n/index.ts')
-  for (const isWorkMode of [false, true]) assert.deepEqual(visibleGroups(NAV_GROUP_DEFS, isWorkMode).slice(0, 3).map((g) => g.id), ['today', 'memo', 'talk'])
+  for (const isWorkMode of [false, true]) assert.deepEqual(visibleGroups(NAV_GROUP_DEFS, isWorkMode).filter((g) => !g.isTop).slice(0, 3).map((g) => g.id), ['today', 'memo', 'talk'])
   assert.deepEqual((['ko', 'en', 'ja', 'zh'] as const).map((lang) => t('nav.memo', undefined, lang)), ['메모', 'Memo', 'メモ', '备忘录'])
   const nav = read('features/nav.ts')
   const badges = nav.slice(nav.indexOf('export function useNavBadges'), nav.indexOf('export function useNavTabCounts'))

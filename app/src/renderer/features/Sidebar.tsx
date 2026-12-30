@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon } from 'lucide-react'
-import { SwitchTrack } from '@/components/ui/switch'
+import { BellIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon } from 'lucide-react'
+import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { isWindows, modKey } from '@/lib/platform'
@@ -176,8 +176,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
   const isHidden = useIsSidebarHidden() && isWide
   // 묶음 이름만 둔다 — 비슷한 화면은 그 화면 위쪽 탭(NavTabs). 업무 모드에선 사무실·상점을 뺀다
   const groups = visibleGroups(NAV_GROUPS, isWorkMode)
+  const tops = groups.filter((g) => g.isTop)
   const mains = groups.filter((g) => g.isMain)
-  const subs = groups.filter((g) => !g.isMain)
+  const subs = groups.filter((g) => !g.isMain && !g.isTop)
   const currentId = groupOfView(NAV_GROUP_DEFS, view)?.id
   const isSubPage = subs.some((g) => g.id === currentId)
   // 둘러보기·연습 안내가 보조 메뉴를 가리킬 수 있어 안내 중에는 펼쳐 둔다
@@ -297,8 +298,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
               : edges.bottom && '[mask-image:linear-gradient(#000_calc(100%-24px),transparent)]',
         )}
       >
+        {tops.map((g) => item(g, false))}
         {/* 넓은 메뉴는 주 메뉴 위에 묶음 제목 '업무' (121절 3안) */}
-        {isWide && <div className={cn(GROUP_TITLE, 'shrink-0 pt-1.5')}>{t('sidebar.mainGroup')}</div>}
+        {isWide && <div className={cn(GROUP_TITLE, 'shrink-0', tops.length ? 'pt-3.5' : 'pt-1.5')}>{t('sidebar.mainGroup')}</div>}
         {mains.map((g) => item(g, false))}
         {/* 보조 메뉴는 '더보기'를 누르면 내용 높이만큼 펼쳐지며 나타나고(접을 때는 접히며 사라진다) — 결재 띠와 같은 움직임(29절 9번, 114절) */}
         {isWide && subs.length > 0 && (
@@ -443,28 +445,22 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
   )
 }
 
-/** 업무 모드 켜고 끄기 — 설정 화면과 같은 값(settings.isWorkMode). 줄 전체가 스위치 하나.
+/** 업무 모드 ↔ 사무실 모드 — 설정 화면과 같은 값(settings.isWorkMode). 메뉴 폭에 맞게 짧은 이름을 쓴다.
  * 휴대폰·다른 PC 원격 창에서는 숨긴다: 이 PC 한 대의 값이라 원격에서 바꾸면 PC 화면도 바뀐다 (원격은 설정 화면에서만) */
 function WorkModeRow() {
   const isWorkMode = useWorkMode()
   return (
-    <div data-slot="work-mode-row" className="min-w-0 flex-1">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={isWorkMode}
-        onClick={() => void window.office.updateSettings({ isWorkMode: !isWorkMode })}
-        title={t('sidebar.workMode.tip')}
-        className={cn(
-          // 메뉴 176에선 스위치(44)와 ?(28) 사이에 '업무 모드' 글자가 다 들어가게 안쪽 여백·간격을 줄인다
-          'hover:bg-fill focus-ring flex min-h-9 w-full items-center gap-1.5 rounded-full px-3 text-left text-xs max-[1399px]:gap-1 max-[1399px]:px-2',
-          isWorkMode ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground',
-        )}
-      >
-        <BriefcaseIcon className={cn('size-3.5 shrink-0', isWorkMode && 'text-primary')} />
-        <span className="min-w-0 flex-1 truncate whitespace-nowrap">{t('settingsPage.workMode.title')}</span>
-        <SwitchTrack checked={isWorkMode} />
-      </button>
+    <div data-slot="work-mode-row" title={t('sidebar.workMode.tip')} className="flex min-w-0 px-2 pt-1">
+      <Segmented
+        size="sm"
+        aria-label={t('mode.title')}
+        value={isWorkMode ? 'work' : 'office'}
+        onValueChange={(v) => void window.office.updateSettings({ isWorkMode: v === 'work' })}
+        options={[
+          { value: 'work', label: t('mode.workShort'), ariaLabel: t('settingsPage.workMode.title') },
+          { value: 'office', label: t('mode.officeShort'), ariaLabel: t('mode.office') },
+        ]}
+      />
     </div>
   )
 }
