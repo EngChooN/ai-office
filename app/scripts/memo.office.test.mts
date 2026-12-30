@@ -1180,6 +1180,9 @@ const turnEnd = (id: string) => rt(id).sdk({ type: 'result', subtype: 'success',
 type QueueP = { taskQueue: Map<string, { taskId: string; context: string; isAggregate?: boolean }[]>; netParked: { peek(id: string): { queued: { taskId: string; context: string; isAggregate?: boolean }[] } | null }; parkForNetwork(id: string, e: string): boolean; sendAggregate(id: string): unknown; heldLocal: Map<string, unknown[]> }
 const qp = () => office as unknown as QueueP
 
+/** 취합 지시 — 요청 원문(고친 글 포함)이 참고로 실려 글자로는 고친 글과 가려지지 않는다 */
+const isAggregate = (m: string) => m.startsWith('[하위 업무 완료]')
+
 test('취합 차례: 줄 선 취합 카드의 고친 글은 detail이 아니라 담당에게 직접 전해지고, 대기 메시지가 취합보다 먼저 나간다', async () => {
   const { a, created } = assigned([L('o', 'todo', '다른 일'), L('x', 'todo', '리더 카드')], ['o', 'x'])
   const x = created[1]
@@ -1202,16 +1205,17 @@ test('취합 차례: 줄 선 취합 카드의 고친 글은 detail이 아니라 
   await flush()
   const got = rt(a).sent.slice(before)
   assert.equal(countOf(got, '빨강'), 1, '고친 글이 먼저 한 번')
-  for (let i = 0; i < 3 && !rt(a).sent.slice(before).some((m) => m.includes('리더 카드') && !m.includes('빨강')); i++) {
+  for (let i = 0; i < 3 && !rt(a).sent.slice(before).some(isAggregate); i++) {
     turnEnd(a)
     await flush()
   }
   const all = rt(a).sent.slice(before)
-  const iEdit = all.findIndex((m) => m.includes('빨강'))
-  const iAgg = all.findIndex((m) => m.includes('리더 카드') && !m.includes('빨강'))
+  const iEdit = all.findIndex((m) => m.includes('빨강') && !isAggregate(m))
+  const iAgg = all.findIndex(isAggregate)
   assert.ok(iEdit >= 0 && iAgg > iEdit, `취합보다 먼저 (편집 ${iEdit}, 취합 ${iAgg})`)
-  assert.equal(countOf(all, '빨강'), 1, '고친 글은 한 번만')
-  assert.equal(all.filter((_, i) => i === iAgg).length, 1, '취합도 한 번 정상으로 나간다')
+  assert.equal(countOf(all.filter((m) => !isAggregate(m)), '빨강'), 1, '고친 글은 한 번만')
+  assert.ok(all[iAgg].includes('빨강'), '취합 지시의 요청 원문에는 고친 글도 참고로 실린다')
+  assert.equal(all.filter(isAggregate).length, 1, '취합도 한 번 정상으로 나간다')
 })
 
 async function parkedTwoCards() {
@@ -1309,7 +1313,6 @@ async function aggregateBehindWaiting(send: (a: string, x: { taskId: string; lin
   assert.ok(qp().taskQueue.get(a)!.some((q) => q.isAggregate && q.taskId === x.taskId), '취합이 줄에 선다')
   return { a, x }
 }
-const isAggMsg = (m: string, key: string) => m.includes('리더 카드') && !m.includes(key)
 
 test('9-21 메모 고친 글: 대기 뒤 취합이 줄을 서도 고친 글 1회·취합 1회, 취합이 끝난 뒤에만 카드가 닫힌다', async () => {
   const { a, x } = await aggregateBehindWaiting((_a, xx) => {
@@ -1323,13 +1326,13 @@ test('9-21 메모 고친 글: 대기 뒤 취합이 줄을 서도 고친 글 1회
   turnEnd(a) // 고친 글의 턴 끝 → 카드는 아직 닫히면 안 되고 취합이 나간다
   await flush()
   const got = rt(a).sent.slice(before)
-  assert.equal(countOf(got, '빨강'), 1, '고친 글 1회')
-  assert.equal(got.filter((m) => isAggMsg(m, '빨강')).length, 1, '취합 1회')
+  assert.equal(countOf(got.filter((m) => !isAggregate(m)), '빨강'), 1, '고친 글 1회')
+  assert.equal(got.filter(isAggregate).length, 1, '취합 1회')
   assert.equal(card(x.taskId)!.status, 'doing', '취합이 끝나기 전에는 닫히지 않는다')
   turnEnd(a) // 취합 턴 끝
   await flush()
   assert.notEqual(card(x.taskId)!.status, 'doing', '취합이 끝나면 닫힌다')
-  assert.equal(rt(a).sent.slice(before).filter((m) => isAggMsg(m, '빨강')).length, 1, '취합은 여전히 1회')
+  assert.equal(rt(a).sent.slice(before).filter(isAggregate).length, 1, '취합은 여전히 1회')
 })
 
 test('9-21 업무에 붙은 말(cardId 대기 메시지): 같은 순서에서도 취합이 남는다', async () => {
@@ -1343,7 +1346,7 @@ test('9-21 업무에 붙은 말(cardId 대기 메시지): 같은 순서에서도
   await flush()
   const got = rt(a).sent.slice(before)
   assert.equal(countOf(got, '파랑'), 1)
-  assert.equal(got.filter((m) => isAggMsg(m, '파랑')).length, 1, '취합 1회')
+  assert.equal(got.filter(isAggregate).length, 1, '취합 1회')
   assert.equal(card(x.taskId)!.status, 'doing')
   turnEnd(a)
   await flush()
@@ -1362,7 +1365,7 @@ test('9-21 고친 글의 턴이 실패로 끝나면: 승인된 기획은 멈춤(
   await flush()
   const got = rt(a).sent.slice(before)
   assert.equal(countOf(got, '빨강'), 1, '고친 글은 한 번')
-  assert.equal(got.filter((m) => isAggMsg(m, '빨강')).length, 0, '실패한 뒤에는 취합이 나가지 않는다 (멈춘 기획의 취합은 버린다)')
+  assert.equal(got.filter(isAggregate).length, 0, '실패한 뒤에는 취합이 나가지 않는다 (멈춘 기획의 취합은 버린다)')
   const c = card(x.taskId)!
   assert.equal(c.status, 'doing', '검토·완료로 닫히지 않는다')
   assert.equal(c.plan?.status, 'approved')

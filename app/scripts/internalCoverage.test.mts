@@ -24,6 +24,7 @@ const EXEMPT: Record<string, string> = {
   'staff.msg.pastDecision': INSIDE,
   'staff.msg.parent': INSIDE,
   'staff.msg.spec': INSIDE,
+  'staff.msg.ownerWords': INSIDE,
   'staff.msg.feedback': INSIDE,
   'staff.msg.prev': INSIDE,
   'staff.msg.leadNote': INSIDE,

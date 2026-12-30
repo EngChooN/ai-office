@@ -187,6 +187,34 @@ test('단계가 끝나면 앱이 바로 넘기지 않고 리더에게 검토를 
   assert.ok(noticeTitles().includes('개발 끝났어요'))
 })
 
+test('대표의 요청 원문이 단계 담당·리더 검토·취합 지시에 그대로 간다 — 붙은 추가 요청도, 건너뛴·안 가른 요청은 빼고', async () => {
+  const { a, b, c } = await team()
+  const words = '결제를 붙여 줘. 단, 예전 쿠폰 화면은 그대로 둬.'
+  const parent = office.createTask({ title: '결제', detail: words, teamId: null, assigneeId: a })
+  const req = (id: string, text: string, over = {}) => ({ id, kind: 'add' as const, text, at: 1, toStaffId: a, state: 'todo' as const, ...over })
+  const subtasks = [['개발', b], ['품질 확인', c]].map(([title, who]) => ({ title, detail: '', assigneeId: who, assigneeName: '' }))
+  const cur = card(parent.id)
+  priv().saveTask({ ...cur, status: 'doing', requests: [...cur.requests!, req('r1', '환불 버튼도'), req('r2', '안 할 말', { state: 'skipped' }), req('r3', '아직 모르는 말', { isUnsorted: true })], plan: { spec: '리더가 줄인 기획서', subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now() } })
+  assert.equal(office.reviewPlan(parent.id, true, ''), true)
+  await settle()
+  const hasWords = (text: string) => {
+    assert.ok(text.includes(words), text)
+    assert.ok(text.includes('환불 버튼도'))
+    assert.ok(!text.includes('안 할 말') && !text.includes('아직 모르는 말'))
+  }
+  hasWords(rt(b).sent.at(-1)!)
+  rt(b).result('개발 끝')
+  await settle()
+  hasWords(rt(a).sent.at(-1)!)
+  rt(a).result('넘깁니다')
+  await settle()
+  hasWords(rt(c).sent.at(-1)!)
+  rt(c).result('확인 끝')
+  await settle()
+  assert.match(rt(a).sent.at(-1)!, /\[하위 업무 완료\]/)
+  hasWords(rt(a).sent.at(-1)!)
+})
+
 test('리더가 검토하는 중에 앱이 꺼졌다 켜지면 검토를 다시 맡긴다 (다음 단계를 몰래 시작하지 않는다)', async () => {
   const { a, b, c } = await team()
   const { id, kids } = await approvedPlan(a, [['기획', b], ['디자인', c]])

@@ -290,8 +290,10 @@ const AUTO_SAVE_DEBOUNCE_MS = 1500
 /** 요약에 적는 대신 답한 질문 수 */
 /** 업무 카드 보고는 상세 창에서 전체를 보므로 넉넉히 남긴다 */
 const TASK_RESULT_MAX = 20_000
-const PLAN_CONTEXT_MAX = 8_000
-const PREV_RESULT_MAX = 3_000
+const PLAN_CONTEXT_MAX = 16_000
+const PREV_RESULT_MAX = 6_000
+/** 하위 업무·검토·취합에 함께 보내는 대표의 요청 원문 */
+const OWNER_WORDS_MAX = 8_000
 const LEDGER_DAYS = 60
 const LEDGER_MAX = 300
 /** 새로 꺼낸 가구를 놓는 자리 (맵 좌표) */
@@ -6544,6 +6546,7 @@ export class Office extends EventEmitter<{
         const prev = children.filter(isFinished).map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? ''}\n${c.result.slice(0, PREV_RESULT_MAX)}`)
         const context = [
           `\n\n---\n${t('staff.msg.parent', { parent: parent.title, lead: lead?.name ?? '', i: children.indexOf(next) + 1, n: children.length })}`,
+          this.ownerWords(parent),
           `\n${t('staff.msg.spec')}\n${parent.plan.spec.slice(0, PLAN_CONTEXT_MAX)}`,
           parent.plan.feedback ? `\n${t('staff.msg.feedback')}\n${parent.plan.feedback}` : '',
           prev.length ? `\n${t('staff.msg.prev')}\n${prev.join('\n\n')}` : '',
@@ -6559,6 +6562,13 @@ export class Office extends EventEmitter<{
     // 마지막 단계도 중간 보고 알림 — 대표 답은 기다리지 않는다. 리더가 다른 업무 중이면 그 뒤 맨 앞에서 쓴다고 알린다
     const lead = this.hired.get(parent.assigneeId)?.name ?? ''
     if (last && !isResume) this.emit('notify', { title: t('notify.stepDone', { step: last.title }), body: busy ? t('notify.stepDoneLastQueued', { lead, title: busy.title }) : t('notify.stepDoneLast', { lead }), staffId: parent.assigneeId })
+  }
+
+  /** 대표가 처음 시킨 말과 붙은 추가·수정 요청 원문 — 리더가 옮겨 적다 빠뜨린 조건을 맡은 사람·검토하는 사람이 알아채게 */
+  private ownerWords(parent: Task): string {
+    const more = (parent.requests ?? []).filter((r) => r.kind !== 'initial' && !r.isUnsorted && r.state !== 'skipped').map((r) => `- ${r.text}`)
+    const words = [parent.detail.trim() || parent.title, ...more].join('\n').slice(0, OWNER_WORDS_MAX)
+    return `\n${t('staff.msg.ownerWords')}\n${words}`
   }
 
   /**
@@ -6586,7 +6596,7 @@ export class Office extends EventEmitter<{
     const results = children.map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${c.result || t('staff.msg.noReport')}`).join('\n\n')
     this.instruct(
       leadId,
-      `${t('staff.msg.subDone', { title: parent.title })}\n\n${results}`,
+      `${t('staff.msg.subDone', { title: parent.title })}\n${this.ownerWords(parent)}\n\n${results}`,
       { kind: 'task', taskId: parent.id },
     )
   }
@@ -6611,7 +6621,7 @@ export class Office extends EventEmitter<{
     const isMany = doneKids.length > 1 || nextKids.length > 1
     this.instruct(
       parent.assigneeId,
-      `${isMany ? t('staff.msg.stepReviewMany', { title: parent.title, next: nextKids.map((c) => `"${c.title}"(${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')})`).join(', ') }) : t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n\n${doneText}`,
+      `${isMany ? t('staff.msg.stepReviewMany', { title: parent.title, next: nextKids.map((c) => `"${c.title}"(${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')})`).join(', ') }) : t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n${this.ownerWords(parent)}\n\n${doneText}`,
       { kind: 'task', taskId: parent.id },
     )
   }
