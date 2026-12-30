@@ -5,11 +5,12 @@ import { coinText } from '@/features/shop/coin'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { priceOf, shopItem, todayKey } from '@shared/economy'
-import { extra3d, extraName, ownedOf, roomCost, type BuildKind, type Finish3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
+import { extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
+import { withGot, type Gift3d } from '@shared/office3dEvents'
 import { t } from '@shared/i18n'
 import { itemName } from '@shared/i18n/names'
 import { artName } from '../iso/isoArt'
-import { applyDoc, holdsAbove, isShown, type No3d } from './build3d'
+import { applyDoc, holdsAbove, isShown, lostGrades, type No3d } from './build3d'
 import { isFlatItem, modelRefOf } from './catalog3d'
 import type { Movable } from './furniture'
 import type { Plan3d, Rect } from './plan3d'
@@ -38,7 +39,10 @@ const CLOSED: DecorUi3d = { tab: 'in', hold: null, selected: null, no: null, rec
 const HISTORY_MAX = 50
 export const useDecor3d = create<DecorUi3d>(() => CLOSED)
 
-const docNow = () => useOffice.getState().office3d ?? null
+const docNow = (): Office3dDoc | null => {
+  const doc = useOffice.getState().office3d
+  return doc ? fullDoc(doc) : null
+}
 export const resetDecor3d = () => useDecor3d.setState(CLOSED)
 export const holdThing = (hold: Hold3d | null) => useDecor3d.setState({ hold, no: null, rect: null, ...(hold ? { selected: null } : {}) })
 export const selectThing = (selected: string | null) => useDecor3d.setState({ selected, hold: null, no: null, rect: null })
@@ -78,7 +82,7 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
     else {
       showToast({ kind: 'err', title: res.message })
       const now = docNow()
-      if (saved && now && isSame(now, next)) show({ ...saved, owned: now.owned, giftDay: now.giftDay })
+      if (saved && now && isSame(now, next)) show({ ...saved, ...mainOnly(now) })
     }
     pending--
     return res.ok
@@ -86,9 +90,11 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   saving = run
   return run
 }
-/** 꾸민 내용이 같은지 (산 개수·선물 날짜는 빼고, 적힌 순서는 상관없이) */
+/** 메인이 바꾸는 값 — 되돌리기로 옛 값이 돌아오지 않게 */
+const mainOnly = ({ owned, today, founded, best }: Office3dDoc) => ({ owned, today, founded, best })
+/** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
-const textOf = ({ items, base, rooms, surfaces, land }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land }, sorted)
+const textOf = ({ items, base, rooms, surfaces, land, grades }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades }, sorted)
 const isSame = (a: Office3dDoc, b: Office3dDoc) => textOf(a) === textOf(b)
 
 async function commit(next: Office3dDoc): Promise<boolean> {
@@ -110,7 +116,7 @@ export function undo() {
   useDecor3d.setState({ history: isStale ? [] : history.slice(0, -1), hold: null, selected: null, no: null, rect: null })
   if (isStale) return void showToast({ kind: 'err', title: t('d3.undo.stale') })
   // 산 물건과 받은 선물은 되돌리지 않는다
-  void save({ ...step.prev, owned: now.owned, giftDay: now.giftDay }, now)
+  void save({ ...step.prev, ...mainOnly(now) }, now)
 }
 
 // ── 물건 ──
@@ -199,16 +205,21 @@ export function restoreBase(scope: string) {
 
 // ── 방·땅·벽지 ──
 
+/** 코인이 모자라면 알리고 true */
+function isShort(price: number): boolean {
+  const short = price - useOffice.getState().funds
+  if (short > 0) showToast({ kind: 'err', title: t('d3.short', { amount: coinText(short) }) })
+  return short > 0
+}
 export async function buildRoom(kind: BuildKind, floor: number, r: Rect) {
   const doc = docNow()
   if (!doc) return
   const room = { id: `built:${newId()}`, floor, kind, r: [...r] as [number, number, number, number] }
-  const short = roomCost(room) - useOffice.getState().funds
-  if (short > 0) return void showToast({ kind: 'err', title: t('d3.short', { amount: coinText(short) }) })
+  if (isShort(roomCost(room))) return
   useDecor3d.setState({ hold: null, no: null, rect: null, selected: `room:${room.id}` })
   if (!(await commit({ ...doc, rooms: [...doc.rooms, room] }))) selectThing(null)
 }
-const dropRoom = (doc: Office3dDoc, id: string): Office3dDoc => ({ ...doc, rooms: doc.rooms.filter((r) => r.id !== id), base: without(doc.base, (k) => k.startsWith(`${id}/`)), surfaces: without(doc.surfaces, (k) => k === id) })
+const dropRoom = (doc: Office3dDoc, id: string): Office3dDoc => ({ ...doc, rooms: doc.rooms.filter((r) => r.id !== id), base: without(doc.base, (k) => k.startsWith(`${id}/`)), surfaces: without(doc.surfaces, (k) => k === id), grades: without(doc.grades, (k) => k === id) })
 export function wreckRoom(id: string, plan: Plan3d) {
   const doc = docNow()
   const room = doc?.rooms.find((r) => r.id === id)
@@ -219,15 +230,25 @@ export function wreckRoom(id: string, plan: Plan3d) {
   // 방 안에 놓은 물건은 가진 것으로 돌아간다
   void commit({ ...dropRoom(doc, id), items: doc.items.filter((i) => i.floor !== room.floor || i.x < a || i.x >= c || i.z < b || i.z >= d) })
 }
-/** 자리가 겹쳐 안 보이는 방을 코인으로 돌려받는다 */
+/** 자리가 겹쳐 안 보이는 방과 없어진 방의 단계를 코인으로 돌려받는다 */
 export function refundHidden(basePlan: Plan3d) {
   const doc = docNow()
   if (!doc) return
-  void commit(applyDoc(basePlan, doc).hidden.reduce((d, r) => dropRoom(d, r.id), doc))
+  const { plan, hidden } = applyDoc(basePlan, doc)
+  const lost = new Set(lostGrades(plan, doc))
+  void commit(hidden.reduce((d, r) => dropRoom(d, r.id), { ...doc, grades: without(doc.grades, (k) => lost.has(k)) }))
 }
 export function buyLand() {
   const doc = docNow()
-  if (doc) void commit({ ...doc, land: 1 })
+  if (!doc || doc.land >= LAND_MAX || isShort(LAND_PRICES[doc.land])) return
+  void commit({ ...doc, land: (doc.land + 1) as Land3d })
+}
+/** 별을 다 채운 방을 한 단계 올린다. key = roomKey */
+export function upgradeRoom(key: string) {
+  const doc = docNow()
+  const to: Grade3d = doc?.grades[key] ? 3 : 2
+  if (!doc || doc.grades[key] === 3 || isShort(GRADE_PRICE[to])) return
+  void commit({ ...doc, grades: { ...doc.grades, [key]: to } })
 }
 export async function applyFinish(zone: string, slot: keyof Finish3d, itemId: string | null) {
   if (isBuying) return
@@ -257,11 +278,15 @@ export function turnHold() {
   useDecor3d.setState(({ hold }) => (hold && 'rot' in hold ? { hold: { ...hold, rot: ((hold.rot + 1) % 4) as Spot3d['rot'] } } : {}))
 }
 
-/** 오늘 손님 선물을 아직 안 받았는지 */
-export const hasGift = (doc: Office3dDoc | undefined, now: Date) => !!doc && doc.giftDay !== todayKey(now)
-export async function takeGift() {
-  const res = await window.office.office3dGift().catch(() => ({ ok: false, message: t('d3.save.fail') }))
+let isTaking = false
+/** 손님 선물이나 사건 보상을 받는다. 받았으면 true */
+export async function takeGift(kind: Gift3d): Promise<boolean> {
+  if (isTaking) return false
+  isTaking = true
+  const res = await window.office.office3dGift(kind).catch(() => ({ ok: false, message: t('d3.save.fail') }))
+  isTaking = false
   const doc = docNow()
-  if (res.ok && doc) show({ ...doc, giftDay: todayKey(new Date()) })
+  if (res.ok && doc) show(withGot(doc, kind, todayKey(new Date())))
   showToast({ kind: res.ok ? 'ok' : 'err', title: res.message })
+  return res.ok
 }

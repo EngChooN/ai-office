@@ -2,7 +2,7 @@
 // 정해진 모양이면 읽어서 다시 만들고 모르는 모양이면 저장된 글 그대로 보여 준다 (저장 형식은 바꾸지 않는다)
 import { ACHIEVEMENTS, DAILY_POOL, SHOP_ITEMS, SHOP_SETS, type LedgerRow } from './economy.ts'
 import { LANGS, t, tx, type TKey } from './i18n/index.ts'
-import { BUILD_LABEL, EXTRAS_3D, GIFT_LABEL, UNBUILD_LABEL } from './office3d.ts'
+import { BUILD_LABEL, EVENT_LABEL, EXTRAS_3D, GIFT_LABEL, UNBUILD_LABEL } from './office3d.ts'
 import { levelTitle } from './i18n/names.ts'
 
 let keyByName: Map<string, string> | null = null
@@ -33,7 +33,7 @@ const HEADS: [string, TKey][] = [
   ['업적: ', 'v3shop.ledger.l.achievement'],
   ['오늘의 미션: ', 'v3shop.ledger.l.mission'],
 ]
-const OFFICE_3D: Record<string, TKey> = { [BUILD_LABEL]: 'd3.ledger.build', [UNBUILD_LABEL]: 'd3.ledger.unbuild', [GIFT_LABEL]: 'd3.ledger.gift' }
+const OFFICE_3D: Record<string, TKey> = { [BUILD_LABEL]: 'd3.ledger.build', [UNBUILD_LABEL]: 'd3.ledger.unbuild', [GIFT_LABEL]: 'd3.ledger.gift', [EVENT_LABEL.parcel]: 'd3.event.parcel', [EVENT_LABEL.tour]: 'd3.event.tour', [EVENT_LABEL.year]: 'd3.event.year', [EVENT_LABEL.party]: 'd3.event.party' }
 const PRACTICES: TKey[] = ['tutorial.picker.task', 'tutorial.picker.meeting']
 
 export function ledgerLabel(r: Pick<LedgerRow, 'kind' | 'label'>): string {

@@ -1,14 +1,16 @@
 // 3D 사무실 짓기·놓기 규칙 — 저장된 꾸미기 문서를 회사 배치에 얹고, 어디에 놓고 지을 수 있는지와 방 별·평판을 셈한다.
 // 그림과 상관없는 계산만 둔다. 테스트: scripts/office3dDecor.test.mts
-import { ROOM_MAX, ROOM_MIN, type BuiltRoom3d, type Office3dDoc, type Placed3d } from '../../../shared/office3d.ts'
+import { LAND_EDGES, ROOM_MAX, ROOM_MIN, type BuiltRoom3d, type Office3dDoc, type Placed3d } from '../../../shared/office3d.ts'
 import { insideFoot, islandCount, NO_TEAM_ROOM, plainRoom, type Door, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d.ts'
 
 /** 못 놓는 까닭 — 문구는 d3.no.* */
 export type No3d = 'wall' | 'door' | 'hit' | 'path' | 'out' | 'inside' | 'yard' | 'small' | 'big' | 'room' | 'hall' | 'below' | 'gate' | 'above'
 
-/** 옆 땅을 사면 서쪽 끝. 가장 큰 회사는 이미 더 넓어서 살 것이 없다 */
-const LAND_X = -25
-export const canGrowLand = (plan: Plan3d) => plan.lot[0] > LAND_X
+/** 방을 지을 수 있는 서쪽 끝. 그 너머 산 땅에는 바깥 물건만 놓는다 */
+const ROOM_WEST = -26
+/** 땅과 방 단계가 평판에 더하는 별 */
+const LAND_STARS = [0, 3, 7, 15] as const
+const GRADE_STARS = { 2: 2, 3: 5 } as const
 const GATE_W = 1.8
 const WALL_GAP = 0.08
 const DOOR_DEPTH = 0.9
@@ -50,7 +52,7 @@ export function checkRoom(p: Plan3d, floor: number, r: Rect): { door: Door } | {
   const d = r[3] - r[1]
   if (w < ROOM_MIN || d < ROOM_MIN) return { no: 'small' }
   if (w > ROOM_MAX || d > ROOM_MAX) return { no: 'big' }
-  if (floor === 1 && (r[0] < p.lot[0] || r[1] < p.lot[1] || r[2] > p.lot[2] || r[3] > p.lot[3])) return { no: 'out' }
+  if (floor === 1 && (r[0] < Math.max(ROOM_WEST, p.lot[0]) || r[1] < p.lot[1] || r[2] > p.lot[2] || r[3] > p.lot[3])) return { no: 'out' }
   if (f.foot.some((q) => overlaps(q, r))) return { no: 'room' }
   if (floor === 1 && overlaps(gatePath(p), r)) return { no: 'gate' }
   if (floor > 1) {
@@ -65,7 +67,7 @@ export function checkRoom(p: Plan3d, floor: number, r: Rect): { door: Door } | {
 export function applyDoc(plan: Plan3d, doc: Pick<Office3dDoc, 'rooms' | 'land'>): { plan: Plan3d; hidden: BuiltRoom3d[] } {
   if (!doc.rooms.length && !doc.land) return { plan, hidden: [] }
   const hidden: BuiltRoom3d[] = []
-  const out: Plan3d = { ...plan, lot: doc.land ? [Math.min(plan.lot[0], LAND_X), plan.lot[1], plan.lot[2], plan.lot[3]] : plan.lot, floors: plan.floors.map((f) => ({ ...f, foot: [...f.foot], rooms: [...f.rooms] })) }
+  const out: Plan3d = { ...plan, lot: doc.land ? [LAND_EDGES[doc.land - 1], plan.lot[1], plan.lot[2], plan.lot[3]] : plan.lot, floors: plan.floors.map((f) => ({ ...f, foot: [...f.foot], rooms: [...f.rooms] })) }
   for (const room of [...doc.rooms].sort((a, b) => a.floor - b.floor)) {
     const got = checkRoom(out, room.floor, room.r)
     const f = out.floors.find((x) => x.floor === room.floor)
@@ -180,9 +182,18 @@ export function starsOf(floor: number, r: Room3d, doc: Office3dDoc, wantOf: (ite
 export const countStars = (s: Record<Star, boolean>) => WANTS.filter((k) => s[k]).length
 
 const TIERS = [0, 15, 30, 50, 75] as const
-/** 회사 평판: 모든 방의 별 합으로 정한다 */
+/** 회사가 바뀌어 방이 없어진 단계의 이름들 */
+export function lostGrades(plan: Plan3d, doc: Office3dDoc): string[] {
+  const now = new Set([...plan.floors.flatMap((f) => f.rooms.map((r) => roomKey(f.floor, r))), ...doc.rooms.map((r) => r.id)])
+  return Object.keys(doc.grades).filter((k) => !now.has(k))
+}
+/** 회사 평판: 모든 방의 별에 방 단계와 넓힌 땅을 더해 정한다 */
 export function fameOf(plan: Plan3d, doc: Office3dDoc, wantOf: (itemId: string) => Want | null) {
-  const stars = plan.floors.reduce((a, f) => a + f.rooms.reduce((b, r) => b + countStars(starsOf(f.floor, r, doc, wantOf)), 0), 0)
+  const starsIn = (floor: number, r: Room3d) => {
+    const grade = doc.grades[roomKey(floor, r)]
+    return countStars(starsOf(floor, r, doc, wantOf)) + (grade ? GRADE_STARS[grade] : 0)
+  }
+  const stars = plan.floors.reduce<number>((a, f) => a + f.rooms.reduce((b, r) => b + starsIn(f.floor, r), 0), LAND_STARS[doc.land])
   const tier = TIERS.findLastIndex((n) => stars >= n)
   return { stars, tier, next: tier + 1 < TIERS.length ? TIERS[tier + 1] - stars : null }
 }

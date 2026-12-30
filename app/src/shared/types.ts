@@ -6,7 +6,8 @@ import type { ScheduleResultItem } from './scheduleResultQueue'
 import type { ApprovalDetail } from './approvalDetail'
 import { EMPTY_COMPANY, sanitizeCompany, type CompanyInfo } from './companyInfo.ts'
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
-import type { Office3dDoc } from './office3d'
+import type { Office3dDoc, Photo3d } from './office3d'
+import type { Gift3d } from './office3dEvents'
 import type { RoomMediaKind } from './roomMedia'
 import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
@@ -2033,8 +2034,12 @@ export interface OfficeApi {
   buyItem(itemId: string): Promise<{ ok: boolean; message: string }>
   /** 3D 사무실 꾸미기를 통째로 저장한다. 방·땅 값은 바뀐 만큼 치르거나 돌려받는다 */
   saveOffice3d(doc: Office3dDoc): Promise<{ ok: boolean; message: string }>
-  /** 3D 사무실 손님의 하루 한 번 선물 */
-  office3dGift(): Promise<{ ok: boolean; message: string }>
+  /** 3D 사무실 손님 선물(하루 손님 수만큼) 또는 깜짝 사건 보상(하루 한 번) */
+  office3dGift(kind?: Gift3d): Promise<{ ok: boolean; message: string }>
+  /** 3D 사무실 회사 앨범 (오래된 순) */
+  office3dAlbum(): Promise<Photo3d[]>
+  /** 앨범에 사진을 남긴다. image가 null이면 그 사진을 지운다 */
+  saveOffice3dPhoto(key: string, image: string | null): Promise<{ ok: boolean; message: string }>
   /** 구역 벽지·바닥 적용 (null = 레벨 기본으로) */
   applySurface(zone: Zone, slot: 'wallpaper' | 'floor', itemId: string | null): Promise<void>
   /** 산 가구를 맵에 꺼내 놓는다 (x·y 생략 시 빈 곳) */

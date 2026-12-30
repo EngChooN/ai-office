@@ -56,7 +56,7 @@ import {
 } from '../shared/types'
 import { parseResume } from '../shared/secretaryProgress'
 import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '../shared/economy'
-import { EMPTY_OFFICE_3D, type Office3dDoc } from '../shared/office3d'
+import { EMPTY_OFFICE_3D, type Office3dDoc, type Photo3d } from '../shared/office3d'
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
@@ -879,6 +879,16 @@ export function usageByStaffBetween(since: number, until: number) {
     'SELECT staff_id, SUM(cost_usd) c, SUM(tokens_in) i, SUM(tokens_out) o FROM usage WHERE ts >= ? AND ts < ? AND quick IS NULL GROUP BY staff_id',
     since, until,
   )
+}
+
+/** 가장 오래된 기록 시각 */
+export function firstLogTs() {
+  return get<{ ts: number | null }>('SELECT MIN(ts) ts FROM log')!.ts
+}
+
+/** 마지막으로 일을 끝낸 기록의 번호 */
+export function lastResultId() {
+  return get<{ id: number }>("SELECT id FROM log WHERE type = 'result' ORDER BY id DESC LIMIT 1")?.id ?? 0
 }
 
 export function resultCountBetween(staffId: string, since: number, until: number) {
@@ -1985,6 +1995,15 @@ export function loadOffice3d(): Office3dDoc {
 
 export function saveOffice3d(doc: Office3dDoc) {
   run("INSERT INTO setting (key, value) VALUES ('office3d', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(doc))
+}
+
+export function loadAlbum3d(): Photo3d[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'office3dAlbum'")
+  return row ? (JSON.parse(row.value) as Photo3d[]) : []
+}
+
+export function saveAlbum3d(album: Photo3d[]) {
+  run("INSERT INTO setting (key, value) VALUES ('office3dAlbum', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(album))
 }
 
 /** 칸 배치로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */

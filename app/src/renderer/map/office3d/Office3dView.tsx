@@ -1,7 +1,7 @@
 // 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
+import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
@@ -16,12 +16,13 @@ import { isReducedMotion } from '@/lib/reducedMotion'
 import { keyName } from '@/lib/keyName'
 import { cn } from '@/lib/utils'
 import { useOffice, useViewLevel, type View } from '@/store'
-import { TASK_BONUS } from '@shared/economy'
 import { t, type TKey } from '@shared/i18n'
 import { awaitingTasks } from '@shared/workWait'
 import { canOpenOfficeAsk } from '@shared/officeAskUi'
 import { roofFloorOf } from '@shared/officeLevel'
-import { EMPTY_OFFICE_3D, extra3d } from '@shared/office3d'
+import { TASK_BONUS, todayKey } from '@shared/economy'
+import { extra3d, fullDoc, type Office3dDoc } from '@shared/office3d'
+import { eventsOf, giftsLeft, hasGot, isPartyDay, yearOf, type Event3d } from '@shared/office3dEvents'
 import { isMeetingLive } from '@shared/types'
 import { useDecor } from '../iso/decor'
 import { openOfficeAsk } from '../officeAskOpen'
@@ -34,14 +35,16 @@ import { personLook } from './look3d'
 import { Office3dWindow } from './Office3dWindow'
 import type { PropCounts } from './furniture'
 import type { Person3d } from './people3d'
-import { applyDoc, countStars, fameOf, starsOf } from './build3d'
-import { Biz3d, tierName, type Fame } from './Biz3d'
+import { useAlbumShots } from './Album3d'
+import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d'
+import { Biz3d, type Fame } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
-import { handleTool, hasGift, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
-import { DecorDrawer3d, noText, PickedMenu, Stars } from './DecorDrawer3d'
+import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
+import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawer3d'
 import { planOffice, type Room3d } from './plan3d'
-import { Office3dScene, type Pick3d, type ToolEvent3d } from './scene3d'
+import { Office3dScene, type Best3dView, type Pick3d, type ToolEvent3d } from './scene3d'
 import { actOf, isOffHours, roomFor } from './state3d'
+import type { Visitor3d } from './visitors'
 
 const CLOCK_MS = 60_000
 /** 소속 팀이 없는 직원의 옷 색 */
@@ -73,7 +76,8 @@ function useOffice3dData() {
   const isInside = useOffice((s) => s.isInside)
   const { floors } = useStaffFloors()
   const now = useNow(CLOCK_MS)
-  const doc = useOffice((s) => s.office3d) ?? EMPTY_OFFICE_3D
+  const saved = useOffice((s) => s.office3d)
+  const doc = useMemo(() => fullDoc(saved), [saved])
   const basePlan = useMemo(() => planOffice(level, floors), [level, floors])
   const { rooms: builtRooms, land } = doc
   const { plan, hidden } = useMemo(() => applyDoc(basePlan, { rooms: builtRooms, land }), [basePlan, builtRooms, land])
@@ -100,7 +104,7 @@ function useOffice3dData() {
     return out
   }, [floor, plan, staff, teams, meetings, workHours, now])
   const today = new Date(now)
-  return { level, staff, teams, doc, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, isGiftDay: hasGift(doc, today), month: today.getMonth() + 1, day: today.getDate() }
+  return { level, staff, teams, doc, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, now, month: today.getMonth() + 1, day: today.getDate() }
 }
 
 export function Office3dView({ onFail }: { onFail: () => void }) {
@@ -117,7 +121,7 @@ export function Office3dView({ onFail }: { onFail: () => void }) {
 }
 
 function Stage({ onFail }: { onFail: () => void }) {
-  const { level, staff, teams, doc, plan, basePlan, hiddenCount, floor, isRoof, people, isGiftDay, month, day } = useOffice3dData()
+  const { level, staff, teams, doc, plan, basePlan, hiddenCount, floor, isRoof, people, now, month, day } = useOffice3dData()
   const gear = useOffice((s) => s.shop.gear)
   const isDecorating = useOffice((s) => s.isDecorating)
   const hold = useDecor3d((s) => s.hold)
@@ -158,12 +162,36 @@ function Stage({ onFail }: { onFail: () => void }) {
     [inbox, mine, doing, doneToday, month, day],
   )
 
+  const fame = useMemo(() => fameOf(plan, doc, wantOf), [plan, doc])
+  const { tier } = fame
+  const date = todayKey(new Date(now))
+  const isParty = useMemo(() => isPartyDay(tasks, doneToday, new Date(now)), [tasks, doneToday, now])
+  const gifts = giftsLeft(doc, tier, date)
+  // 이미 받은 택배·견학단은 돌아가고, 잔칫상은 그날 내내 둔다
+  const eventKey = eventsOf({ day: date, tier, founded: doc.founded, isParty }).filter((e) => e === 'party' || e === 'year' || !hasGot(doc, e, date)).join()
+  const events = useMemo(() => (eventKey ? (eventKey.split(',') as Event3d[]) : []), [eventKey])
+  const openEvents = events.filter((e) => !hasGot(doc, e, date))
+  const [visitors, setVisitors] = useState<Visitor3d[]>([])
+  const takeFrom = async (id: string) => {
+    sceneRef.current?.thankGuest(id)
+    if (!(await takeGift('gift'))) sceneRef.current?.thankGuest(null)
+  }
+  const takeEvent = async (event: Event3d) => {
+    if (hasGot(doc, event, date)) return
+    if ((await takeGift(event)) && (event === 'party' || event === 'year')) sceneRef.current?.celebrate()
+  }
+  const star = doc.best && staff.find((s) => s.id === doc.best?.staffId)
+  const starColor = star && (teams.find((x) => x.id === star.teamId)?.color ?? NO_TEAM_COLOR)
+  const starCount = doc.best?.n
+  const best = useMemo((): Best3dView | null => (star && starColor && starCount ? { title: t('d3.biz.best'), name: star.name, count: t('d3.biz.bestCount', { n: starCount }), look: personLook(star.avatar), color: starColor } : null), [star?.name, star?.avatar, starColor, starCount])
+
   const handlePick = (pick: Pick3d, x: number, y: number) => {
     if (pick.kind === 'building') {
       const st = useOffice.getState()
       st.setViewFloor(1)
       st.setInside(true)
-    } else if (pick.kind === 'guest') void takeGift()
+    } else if (pick.kind === 'guest') void takeFrom(pick.id)
+    else if (pick.kind === 'event') void takeEvent(pick.event)
     else if (pick.kind === 'prop') useOffice.getState().setView(pick.view)
     else if (canAsk(pick.id)) openOfficeAsk(pick.id, x, y)
     else select(pick.id)
@@ -188,6 +216,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         },
         onPick: (pick, x, y) => pickRef.current(pick, x, y),
         onTool: (e) => toolRef.current(e),
+        onVisitors: setVisitors,
         onFrame: () => tagsRef.current && placeTags(scene, tagsRef.current),
         onLost: () => failRef.current(),
       })
@@ -206,10 +235,11 @@ function Stage({ onFail }: { onFail: () => void }) {
   }, [])
   // 직원을 먼저 알려야 새 층이 처음부터 제자리에 앉은 모습으로 열린다
   useEffect(() => sceneRef.current?.setStaff(people), [people])
-  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts }), [plan, floor, doc, teams, gear, counts])
+  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best }), [plan, floor, doc, teams, gear, counts, best])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
 
-  useEffect(() => sceneRef.current?.setGuest(isGiftDay), [isGiftDay])
+  useEffect(() => sceneRef.current?.setDay(gifts, events), [gifts, events])
+  useAlbumShots(sceneRef, { plan, doc, tier, floor, events, day: date, isPaused: isDecorating })
   useEffect(() => sceneRef.current?.setTool(isDecorating ? toolOf(hold) : null), [isDecorating, hold])
   useEffect(() => sceneRef.current?.setSelected(isDecorating ? picked : null), [isDecorating, picked])
 
@@ -267,7 +297,6 @@ function Stage({ onFail }: { onFail: () => void }) {
     if (selectedId && floor === homeFloor) sceneRef.current?.focusStaff(selectedId)
   }, [selectedId, floor, homeFloor])
 
-  const fame = useMemo(() => fameOf(plan, doc, wantOf), [plan, doc])
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   return (
@@ -279,14 +308,37 @@ function Stage({ onFail }: { onFail: () => void }) {
             <span key={r.id} data-tag={`room:${r.id}`} data-rank={r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground')}>
               {roomName(r, teams)}
               {floor !== null && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
+              {floor !== null && doc.grades[roomKey(floor, r)] && <span className="text-(--wait)">{t('d3.grade', { n: doc.grades[roomKey(floor, r)] })}</span>}
             </span>
           ))}
           {floor !== null && !isDecorating && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} />}
           {isDecorating && <PickedMenu plan={plan} floor={floor} nameOfRoom={(r) => roomName(r, teams)} sceneRef={sceneRef} />}
           {isDecorating && <GhostNote />}
-          {!isDecorating && isGiftDay && (
-            <Button variant="ghost" size="sm" data-tag="guest:" data-rank={5} aria-label={t('d3.guest')} title={t('d3.guest')} onClick={() => void takeGift()} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer')}>
-              <GiftIcon aria-hidden className="size-3.5" /> {t('d3.guest')}
+          {!isDecorating && visitors.map((v) => {
+            const room = v.room && rooms.find((r) => r.id === v.room)
+            const say = room ? sayOf(v, room, doc) : null
+            if (v.id === 'tour' ? !say : !v.hasGift && !say) return null
+            // 견학단은 받기 단추가 따로 있어 말풍선만 얹는다
+            if (!v.hasGift)
+              return (
+                <span key={v.id} data-tag={`guest:${v.id}`} data-rank={35} className={cn(TAG, GLASS_TAG, 'max-w-64')}>
+                  {say}
+                </span>
+              )
+            return (
+              <Button key={v.id} variant="ghost" size="sm" data-tag={`guest:${v.id}`} data-rank={5} aria-label={t('d3.guest')} title={t('d3.guest')} onClick={() => void takeFrom(v.id)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto max-w-64 cursor-pointer')}>
+                <GiftIcon aria-hidden className="text-primary size-3.5" /> {say ?? t('d3.guest')}
+              </Button>
+            )
+          })}
+          {!isDecorating && openEvents.map((e) => (
+            <Button key={e} variant="ghost" size="sm" data-tag={`event:${e}`} data-rank={4} title={t('d3.event.open', { name: eventName(e, doc, date) })} onClick={() => void takeEvent(e)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto max-w-64 cursor-pointer')}>
+              <GiftIcon aria-hidden className="size-3.5" /> {eventName(e, doc, date)}
+            </Button>
+          ))}
+          {!isDecorating && floor === 1 && best && doc.best && (
+            <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => doc.best && select(doc.best.staffId)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
+              <AwardIcon aria-hidden className="size-3.5 text-(--wait)" /> {t('d3.biz.best')}
             </Button>
           )}
           {coins.map((c) => (
@@ -335,7 +387,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         )}
         {isBizOpen && !isDecorating && (
           <div className="absolute top-16 right-3 bottom-28 z-10 flex flex-col justify-start">
-            <Biz3d fame={fame} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
+            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
         {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : <Dock badges={badges} />}
@@ -345,6 +397,23 @@ function Stage({ onFail }: { onFail: () => void }) {
       <Office3dWindow stageRef={stageRef} />
     </div>
   )
+}
+
+function eventName(e: Event3d, doc: Office3dDoc, day: string): string {
+  const year = e === 'year' ? yearOf(doc.founded, day) : null
+  if (!year) return t(`d3.event.${e}`)
+  return 'years' in year ? t('d3.event.years', { n: year.years }) : t('d3.event.days', { n: year.days })
+}
+/** 손님의 한마디: 별이 많은 방은 칭찬하고, 모자란 방은 무엇이 있으면 좋을지 귀띔한다 */
+function sayOf(v: Visitor3d, room: Room3d, doc: Office3dDoc): string | null {
+  if (room.kind === 'meet' || room.kind === 'boss') return null
+  const nth = [...v.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4
+  if (v.id === 'tour' && nth % 2 === 0 && room.kind === 'lobby') return t('d3.say.event')
+  if (doc.grades[roomKey(1, room)]) return t('d3.say.grade')
+  const stars = starsOf(1, room, doc, wantOf)
+  const no = WANTS.find((k) => !stars[k] && k !== 'base')
+  if (no && no !== 'base' && nth === 0) return t(`d3.say.no.${no}`)
+  return nth === 1 && !no ? t('d3.say.photo') : t(`d3.say.${room.kind}`)
 }
 
 /** 놓을 수 없는 까닭을 마우스 가까이에 보인다 */
@@ -417,7 +486,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
   tags.forEach((el, i) => {
     const [kind, ...rest] = (el.dataset.tag ?? '').split(':')
     const id = rest.join(':')
-    const at = kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
+    const at = kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
     const [w, h] = sizes[i]
     let box: Box | null = at && [at[0] - w / 2, at[1] - h, at[0] + w / 2, at[1]]
     // 고른 물건의 메뉴는 숨기지 않고 화면 안으로 밀어 넣는다

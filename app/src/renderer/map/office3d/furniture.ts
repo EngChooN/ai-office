@@ -13,15 +13,22 @@ import { insideFoot, islandCount, type Floor3d, type Plan3d, type Rect, type Roo
 
 const HP = Math.PI / 2
 const PLAIN = '#8fa3bf'
+const CAFE_LINE = 3
+/** 탁구대 끝에서 서는 거리 */
+const PONG_REACH = 1.62
+const GOLD = '#e6c36a'
 
 /** 앉거나 서는 자리. exit = 걸어와서 앉기 직전에 서는 곳 */
 export interface Seat {
-  kind: 'desk' | 'meet' | 'boss' | 'sofa' | 'bean' | 'cafe' | 'stand'
+  /** queue = 커피 줄, pong·arcade·run = 놀이, read = 책장 앞 */
+  kind: 'desk' | 'meet' | 'boss' | 'sofa' | 'bean' | 'cafe' | 'stand' | 'queue' | 'pong' | 'arcade' | 'run' | 'read'
   x: number
   z: number
   ry: number
   /** 앉는 높이. 없으면 선다 */
   sitY?: number
+  /** 서 있는 높이 (러닝머신 위) */
+  y?: number
   exit: Point
 }
 /** 누르면 기능 창이 열리는 물건 */
@@ -64,8 +71,12 @@ export interface Furnished {
   seats: Map<string, RoomSeats>
   props: Prop3d[]
   stops: Stop3d[]
+  /** 탁구공 — 둘이 칠 때만 보인다 */
+  balls: { roomId: string; o: T.Object3D; from: Point; to: Point }[]
   /** 회의실 화면 덮개 — 회의가 없을 때만 보인다 */
   screenOff: T.Object3D | null
+  /** 이달의 직원 액자의 이름표 자리 */
+  framePoint: T.Vector3 | null
   /** 물건에 보이는 숫자만 바꾼다 (방은 다시 짓지 않는다) */
   setCounts(counts: PropCounts): void
 }
@@ -118,6 +129,8 @@ export function placeRef(K: Models, ref: ModelRef, at: Spot3d): T.Group {
 export interface Decor3d {
   doc: Office3dDoc
   gearOf: (staffId: string) => { desk?: string; chair?: string } | undefined
+  /** 이달의 직원 액자. 아직 없으면 null */
+  frame?: (() => T.Object3D) | null
 }
 interface Spot {
   x: number
@@ -125,7 +138,7 @@ interface Spot {
   ry: number
 }
 
-export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: string) => string | undefined, counts: PropCounts, { doc, gearOf }: Decor3d): Furnished {
+export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: string) => string | undefined, counts: PropCounts, { doc, gearOf, frame }: Decor3d): Furnished {
   const group = new T.Group()
   const solids: Solid[] = []
   const seats = new Map<string, RoomSeats>()
@@ -133,6 +146,8 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const stops: Stop3d[] = []
   const movables: Movable[] = []
   const blocks: Block3d[] = []
+  const balls: Furnished['balls'] = []
+  let framePoint: T.Vector3 | null = null
   let screenOff: T.Object3D | null = null
   /** 지금 꾸미는 방과, 같은 물건이 몇 번째인지 */
   let room: Room3d | null = null
@@ -206,6 +221,16 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   }
   const sofa = (list: Seat[], x: number, z: number, ry: number, color = '#5B93DC') => sitOn(list, 'sofa', thing('sofa', x, z, ry, 0.9, color))
   const bean = (list: Seat[], x: number, z: number, ry: number, color: string) => sitOn(list, 'beanbag', thing('beanbag', x, z, ry, 0.45, color))
+  /** 노는 기구 앞에 선다 */
+  const playOn = (list: Seat[], name: string, at: Spot | null) => {
+    if (!at) return
+    const stand = (kind: Seat['kind'], front: number, exit: number, y = 0) => {
+      const [x, z] = inFrontOf(at, front)
+      list.push({ kind, x, z, y, ry: at.ry + Math.PI, exit: inFrontOf(at, exit) })
+    }
+    if (name === 'arcade') stand('arcade', 0.72, 0.85)
+    if (name === 'treadmill') stand('run', 0.12, 1.15, 0.19)
+  }
   const stop = (act: Stop3d['act'], at: Spot | null, d: number) => at && stops.push({ act, at: inFrontOf(at, d), ry: at.ry + Math.PI })
   /** 서 있을 자리 — 의자가 모자랄 때 방 안 통로에 겹치지 않게 */
   const standing = (r: Room3d): Seat[] => {
@@ -307,6 +332,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const archive = (r: Room3d): RoomSeats => {
     const [a, b, c, d] = r.r
     const others: Seat[] = []
+    const reads: Seat[] = []
     for (let i = 0; i < Math.floor((c - a - 0.6) / 1.9); i++) {
       const [x, z] = [a + 1.2 + i * 1.9, b + 0.45]
       // 첫 책장이 매뉴얼을 연다
@@ -316,17 +342,27 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
         prop('manuals', o, 1.8)
         if (o) stop('shelf', { x, z, ry: 0 }, 0.8)
       }
+      if (i % 2) reads.push({ kind: 'read', x, z: z + 0.8, ry: Math.PI, exit: [x, z + 0.8] })
     }
     bean(others, a + 1.2, d - 2.2, 1.2, '#8fb8ea')
     bean(others, a + 2.5, d - 2.3, -1.2, '#a9d3b6')
     sofa(others, c - 1.7, d - 0.7, Math.PI, '#7fc79a')
-    return { desks: [], others: [...others, ...standing(r)] }
+    const [first, ...rest] = others
+    return { desks: [], others: [...(first ? [first] : []), ...reads, ...rest, ...standing(r)] }
   }
 
   const cafe = (r: Room3d): RoomSeats => {
     const [a, b, c, d] = r.r
     const others: Seat[] = []
-    if (fixed('coffee', a + 2.4, b + 0.7, 0, 1.6)) stop('coffee', { x: a + 2.4, z: b + 0.7, ry: 0 }, 0.95)
+    // 주문하는 자리와 그 뒤로 늘어선 줄. 커피를 받으면 자리로 간다 (people3d의 serve)
+    const line: Seat[] = []
+    if (fixed('coffee', a + 2.4, b + 0.7, 0, 1.6)) {
+      stop('coffee', { x: a + 1.1, z: b + 0.7, ry: 0 }, 0.95)
+      for (let i = 0; i < CAFE_LINE; i++) {
+        const at: Point = [a + 2.3 + i * 0.72, b + 1.62]
+        if (at[0] < c - 0.5) line.push({ kind: 'queue', x: at[0], z: at[1], ry: i ? -HP : Math.PI, exit: at })
+      }
+    }
     for (const [x, z] of [[a + 2.2, b + 3.6], [a + 5.6, b + 4.4], [a + 8.6, b + 3.2]]) {
       if (x > c - 1.3 || z > d - 1.2) continue
       const area = rectOf(x, z, 0, [2.3, 2.3])
@@ -341,16 +377,28 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
         others.push(seatAt('cafe', u, v, ry, -0.03, -0.72))
       }
     }
-    return { desks: [], others: [...others, ...standing(r)] }
+    // 앞사람 둘은 줄을 서고, 그다음부터는 자리와 줄 끝에 나눠 앉는다
+    return { desks: [], others: [...line.slice(0, 2), ...others.slice(0, 3), ...line.slice(2), ...others.slice(3), ...standing(r)] }
   }
 
   const play = (r: Room3d): RoomSeats => {
     const [a, b, c, d] = r.r
-    thing('arcade', a + 1, b + 1.2, HP, 0.5)
-    thing('arcade', a + 1, b + 2.2, HP, 0.5)
-    if (fixed('pingpong', (a + c) / 2 + 0.4, (b + d) / 2, HP, 0.9)) for (const z of [-0.8, 0.8]) solids.push([(a + c) / 2 + 0.4, (b + d) / 2 + z, 0.9])
-    thing('treadmill', c - 1, d - 1.6, Math.PI, 0.7)
     const others: Seat[] = []
+    const arcades = [thing('arcade', a + 1, b + 1.2, HP, 0.5), thing('arcade', a + 1, b + 2.2, HP, 0.5)]
+    const [x, z] = [(a + c) / 2 + 0.4, (b + d) / 2]
+    if (fixed('pingpong', x, z, HP, 0.9)) {
+      for (const q of [-0.8, 0.8]) solids.push([x, z + q, 0.9])
+      const ends = [-1, 1].map((q): Point => [x, z + q * PONG_REACH])
+      if (ends.every(([, v]) => v > b + 0.4 && v < d - 0.4)) {
+        ends.forEach((p, i) => others.push({ kind: 'pong', x: p[0], z: p[1], ry: i ? Math.PI : 0, exit: p }))
+        const ball = put(new K.Bits().add(new T.SphereGeometry(0.045, 12, 8), '#ffb457').mesh(), x, z)
+        ball.userData.live = 1
+        ball.visible = false
+        balls.push({ roomId: r.id, o: ball, from: [x, z - 1.2], to: [x, z + 1.2] })
+      }
+    }
+    for (const at of arcades) playOn(others, 'arcade', at)
+    playOn(others, 'treadmill', thing('treadmill', c - 1, d - 1.6, Math.PI, 0.7))
     bean(others, a + 1.2, d - 1.3, 2.4, '#7fb2e5')
     return { desks: [], others: [...others, ...standing(r)] }
   }
@@ -383,7 +431,56 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     thing('lowTable', a + 2, d - 2.4, 0, 0.5)
     thing('tree', a + 0.7, d - 0.8, 0, 0.4, 6)
     thing('tree', c - 0.7, d - 0.8, 0, 0.4, 6)
+    hangFrame(r)
     return { desks: [], others: [...others, ...standing(r)] }
+  }
+
+  /** 이달의 직원 액자: 로비에서 비어 있는 벽 쪽 자리에 세운다 */
+  const hangFrame = (r: Room3d) => {
+    if (!frame) return
+    const [a, b, c, d] = r.r
+    for (let z = b + 1.2; z < d - 0.8; z += 0.25)
+      for (const [x, ry] of [[a + 0.4, HP], [c - 0.4, -HP]] as const) {
+        const rect = rectOf(x, z, 1, [0.95, 0.5])
+        if (checkSpot(plan, f.floor, rect, false, blocks) || movables.some((m) => !m.isFlat && overlaps(m.r, rect, 0.05))) continue
+        put(frame(), x, z, ry)
+        solids.push([x, z, 0.45])
+        block(x, z, 0.5, 0.95)
+        framePoint = new T.Vector3(x, 1.75, z)
+        return
+      }
+  }
+
+  /** 올린 방의 꾸밈: 바닥 금테와 모서리 등, 3단계는 테를 겹치고 천장 등을 단다. 걸어 다니는 데는 걸리지 않는다 */
+  const dress = (r: Room3d) => {
+    const grade = doc.grades[roomKey(f.floor, r)]
+    if (!grade) return
+    const [a, b, c, d] = r.r
+    const k = new K.Kit()
+    const ring = (gap: number, w: number) => {
+      const [x0, z0, x1, z1] = [a + gap, b + gap, c - gap, d - gap]
+      for (const z of [z0, z1]) k.m.add(new T.BoxGeometry(x1 - x0 + w, 0.012, w), GOLD, (x0 + x1) / 2, 0.012, z)
+      for (const x of [x0, x1]) k.m.add(new T.BoxGeometry(w, 0.012, z1 - z0 + w), GOLD, x, 0.012, (z0 + z1) / 2)
+    }
+    ring(0.3, 0.07)
+    if (grade === 3) ring(0.5, 0.035)
+    const h = grade === 3 ? 1.35 : 0.95
+    for (const x of [a + 0.24, c - 0.24])
+      for (const z of [b + 0.24, d - 0.24]) {
+        if (r.door && Math.hypot(...(r.door.side === 'h' ? [x - r.door.from - r.door.width / 2, z - r.door.at] : [x - r.door.at, z - r.door.from - r.door.width / 2])) < 1.3) continue
+        k.m.add(K.geo.cyl(0.1, 0.12, 0.05, 20), GOLD, x, 0.025, z).add(K.geo.cyl(0.035, 0.035, h, 12), '#ffffff', x, h / 2, z).add(K.geo.cyl(0.07, 0.05, 0.05, 16), GOLD, x, h, z)
+        k.l.add(K.geo.sph(14, 10), '#fff3cf', x, h + 0.11, z, { s: 0.1 })
+      }
+    if (grade === 3) {
+      const [x, z] = [(a + c) / 2, (b + d) / 2]
+      const n = Math.max(1, Math.min(4, Math.round((c - a) / 3.2)))
+      for (let i = 0; i < n; i++) {
+        const u = x + (i - (n - 1) / 2) * 2.6
+        k.m.add(K.geo.cyl(0.012, 0.012, 0.5, 6), GOLD, u, 2.25, z).add(K.geo.tor(0.3, 0.022), GOLD, u, 2, z, { rx: HP })
+        for (let q = 0; q < 6; q++) k.l.add(K.geo.sph(10, 8), '#fff3cf', u + Math.sin(q * 1.047) * 0.3, 2.04, z + Math.cos(q * 1.047) * 0.3, { s: 0.055 })
+      }
+    }
+    group.add(k.group())
   }
 
   const RULES: Record<Room3d['kind'], (r: Room3d) => RoomSeats> = { work, meet, lounge, archive, cafe, play, boss, lobby, free: (r) => ({ desks: [], others: standing(r) }) }
@@ -393,7 +490,12 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     const got = RULES[r.kind](r)
     // 놓아 준 소파·빈백에도 앉는다. 회의실·대표실은 앉는 순서가 정해져 있어 뺀다
     const extra: Seat[] = []
-    if (r.kind !== 'meet' && r.kind !== 'boss') for (const m of placed) if (insideFoot([r.r], m.spot.x, m.spot.z)) sitOn(extra, m.ref[0], { x: m.spot.x, z: m.spot.z, ry: m.spot.rot * HP })
+    if (r.kind !== 'meet' && r.kind !== 'boss') for (const m of placed) if (insideFoot([r.r], m.spot.x, m.spot.z)) {
+        const at = { x: m.spot.x, z: m.spot.z, ry: m.spot.rot * HP }
+        sitOn(extra, m.ref[0], at)
+        playOn(extra, m.ref[0], at)
+      }
+    dress(r)
     seats.set(r.id, { desks: got.desks, others: [...extra, ...got.others] })
   }
   room = null
@@ -406,6 +508,8 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     seats,
     props,
     stops,
+    balls,
+    framePoint,
     screenOff,
     setCounts(next) {
       const now: Partial<Record<View, () => T.Object3D>> = { today: () => K.build.ops(next.board), schedule: () => K.build.cal(...next.date, []), memo: () => K.build.memos(next.memo), inbox: () => K.build.deskTray(next.inbox) }

@@ -1,5 +1,5 @@
 // 경영 현황 — 회사 평판, 오늘의 목표, 번 코인·쓴 코인, 팀별 끝낸 일. 숫자는 모두 앱의 실제 기록이고 별·평판만 꾸민 모습으로 셈한다
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type RefObject } from 'react'
 import { XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { coinSigned, coinText } from '@/features/shop/coin'
@@ -8,12 +8,23 @@ import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { todayKey, type LedgerRow, type MissionProgress } from '@shared/economy'
 import { fmtNumber, t } from '@shared/i18n'
+import { EXTRAS_3D, GIFTS, GUESTS } from '@shared/office3d'
+import type { Event3d } from '@shared/office3dEvents'
 import type { Staff, Team } from '@shared/types'
 import type { fameOf } from './build3d'
-import { Stars } from './DecorDrawer3d'
+import { Album3d } from './Album3d'
+import { Stars, tierName } from './DecorDrawer3d'
+import type { Best3dView, Office3dScene } from './scene3d'
 
 export type Fame = ReturnType<typeof fameOf>
-export const tierName = (tier: number) => t(`d3.tier.${tier as 0 | 1 | 2 | 3 | 4}`)
+export interface EventRow {
+  kind: Event3d
+  name: string
+  /** 아직 받지 않았다 */
+  isOpen: boolean
+}
+
+const perksOf = (tier: number) => t('d3.biz.perks', { n: GUESTS[tier], amount: coinText(GIFTS[tier]) })
 
 function useBiz() {
   const funds = useOffice((s) => s.funds)
@@ -36,7 +47,7 @@ function useBiz() {
   return { daily, rows, isFailed, load }
 }
 
-export function Biz3d({ fame, staff, teams, onClose }: { fame: Fame; staff: readonly Staff[]; teams: readonly Team[]; onClose: () => void }) {
+export function Biz3d({ fame, gifts, events, best, sceneRef, staff, teams, onTake, onClose }: { fame: Fame; gifts: number; events: readonly EventRow[]; best: Best3dView | null; sceneRef: RefObject<Office3dScene | null>; onTake: (event: Event3d) => void; staff: readonly Staff[]; teams: readonly Team[]; onClose: () => void }) {
   const { daily, rows, isFailed, load } = useBiz()
   const [busy, setBusy] = useState<string | null>(null)
   const today = todayKey()
@@ -68,6 +79,41 @@ export function Biz3d({ fame, staff, teams, onClose }: { fame: Fame; staff: read
           {tierName(fame.tier)} <Stars n={fame.stars} isRoom={false} />
         </p>
         <p className="text-muted-foreground mt-0.5 text-xs">{fame.next === null ? t('d3.biz.fameMax') : t('d3.biz.fameNext', { n: fame.next, name: tierName(fame.tier + 1) })}</p>
+        <p className="mt-2 text-xs">{perksOf(fame.tier)}</p>
+        {fame.next !== null && <p className="text-muted-foreground mt-0.5 text-xs">{t('d3.biz.perksNext', { name: tierName(fame.tier + 1), n: GUESTS[fame.tier + 1], amount: coinText(GIFTS[fame.tier + 1]), items: EXTRAS_3D.filter((e) => e.minTier === fame.tier + 1).length })}</p>}
+      </div>
+      <div>
+        <h3 className="text-muted-foreground text-xs">{t('d3.biz.events')}</h3>
+        <ul className="mt-1.5 flex flex-col gap-1.5">
+          <li className="flex h-8 items-center justify-between">
+            <span>{t('d3.visitor')}</span>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {GUESTS[fame.tier] - gifts}/{GUESTS[fame.tier]}
+            </span>
+          </li>
+          {events.map((e) => (
+            <li key={e.kind} className="flex h-8 items-center justify-between">
+              <span>{e.name}</span>
+              {e.isOpen ? (
+                <Button size="sm" onClick={() => onTake(e.kind)}>
+                  {t('d3.biz.claim')}
+                </Button>
+              ) : (
+                <span className="text-muted-foreground text-xs">{t('d3.biz.claimed')}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3 className="text-muted-foreground text-xs">{t('d3.biz.best')}</h3>
+        {best ? (
+          <p className="mt-1 flex items-center justify-between">
+            <b className="font-semibold">{best.name}</b> <span className="text-muted-foreground text-xs">{best.count}</span>
+          </p>
+        ) : (
+          <p className="text-muted-foreground mt-1 text-xs">{t('d3.biz.bestNone')}</p>
+        )}
       </div>
       {isFailed && <p className="text-(--err) text-xs">{t('d3.biz.fail')}</p>}
       <div>
@@ -133,6 +179,7 @@ export function Biz3d({ fame, staff, teams, onClose }: { fame: Fame; staff: read
           </ul>
         </div>
       )}
+      <Album3d sceneRef={sceneRef} />
       <p className="text-muted-foreground text-xs">{t('d3.biz.note')}</p>
     </section>
   )

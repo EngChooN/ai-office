@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SHOP_ITEMS, isGridFurniture } from '../src/shared/economy.ts'
-import { checkDoc, docCost, EMPTY_OFFICE_3D, EXTRAS_3D, LAND_PRICE, roomCost, type BuiltRoom3d, type Office3dDoc } from '../src/shared/office3d.ts'
+import { checkDoc, docCost, EMPTY_OFFICE_3D, EXTRAS_3D, GRADE_PRICE, LAND_EDGES, LAND_PRICES, roomCost, type BuiltRoom3d, type Office3dDoc } from '../src/shared/office3d.ts'
 import officeWords from '../src/shared/i18n/dict/office3d.ts'
 import { buildFloors } from '../src/shared/officeLevel.ts'
-import { applyDoc, baseKey, canGrowLand, checkRoom, checkSpot, countStars, fameOf, holdsAbove, isShown, rectOf, roomKey, starsOf, zoneAt } from '../src/renderer/map/office3d/build3d.ts'
+import { applyDoc, baseKey, checkRoom, checkSpot, countStars, fameOf, holdsAbove, isShown, lostGrades, rectOf, roomKey, starsOf, zoneAt } from '../src/renderer/map/office3d/build3d.ts'
 import { catOf, modelRefOf, wantOf } from '../src/renderer/map/office3d/catalog3d.ts'
 import { makeNav } from '../src/renderer/map/office3d/nav3d.ts'
 import { planOffice, type Rect } from '../src/renderer/map/office3d/plan3d.ts'
@@ -102,7 +102,7 @@ test('방 별은 기본·식물·조명·쉬는 자리·마감으로 채우고 �
 test('저장: 안 산 물건·겹친 방·없는 물건은 받지 않고, 산 개수는 메인 값을 쓴다', () => {
   const shop = { owned: { monstera: 1, 'wall-cream': 1 } }
   const item = (uid: string, itemId = 'monstera') => ({ uid, itemId, floor: 1, x: 1, z: 1, rot: 0 as const })
-  const prev = withDoc({ owned: { 'd3-pouf': 1 }, giftDay: '2026-12-29' })
+  const prev = withDoc({ owned: { 'd3-pouf': 1 }, today: { day: '2026-12-29', got: ['gift'] }, founded: '2026-01-02' })
   assert.ok(checkDoc(withDoc({ items: [item('a')] }), prev, shop))
   assert.equal(checkDoc(withDoc({ items: [item('a'), item('b')] }), prev, shop), null)
   assert.equal(checkDoc(withDoc({ items: [item('a', 'nope')] }), prev, shop), null)
@@ -110,14 +110,14 @@ test('저장: 안 산 물건·겹친 방·없는 물건은 받지 않고, 산 �
   assert.equal(checkDoc(withDoc({ rooms: [built([0, 0, 4, 4]), built([3, 3, 7, 7], { id: 'built:b' })] }), prev, shop), null)
   assert.equal(checkDoc(withDoc({ surfaces: { boss: { wall: 'wall-gold' } } }), prev, shop), null)
   assert.ok(checkDoc(withDoc({ surfaces: { boss: { wall: 'wall-cream' } } }), prev, shop))
-  const kept = checkDoc(withDoc({ owned: { 'd3-pouf': 99 }, giftDay: undefined, items: [item('a', 'd3-pouf')] }), prev, shop)
-  assert.deepEqual([kept?.owned, kept?.giftDay], [prev.owned, prev.giftDay])
+  const kept = checkDoc(withDoc({ owned: { 'd3-pouf': 99 }, today: undefined, founded: '1999-01-01', items: [item('a', 'd3-pouf')] }), prev, shop)
+  assert.deepEqual([kept?.owned, kept?.today, kept?.founded], [prev.owned, prev.today, prev.founded])
 })
 
 test('방 값은 칸 수만큼이고, 허물면 그대로 돌아온다', () => {
   const room = built([0, 0, 4, 5])
   assert.equal(roomCost(room), 20 * 1_200_000)
-  assert.equal(docCost({ rooms: [room], land: 1 }), roomCost(room) + LAND_PRICE)
+  assert.equal(docCost({ rooms: [room], land: 2, grades: { lounge: 3, boss: 2 } }), roomCost(room) + LAND_PRICES[0] + LAND_PRICES[1] + GRADE_PRICE[2] * 2 + GRADE_PRICE[3])
   assert.equal(docCost(EMPTY_OFFICE_3D), 0)
 })
 
@@ -131,9 +131,34 @@ test('층마다 있는 회의실은 따로 꾸민다', () => {
   assert.deepEqual([starsOf(1, one, doc, wantOf), starsOf(2, two, doc, wantOf)].map((s) => [s.finish, s.light]), [[false, true], [true, false]])
 })
 
-test('넓어질 것이 없으면 옆 땅을 팔지 않는다', () => {
-  assert.equal(canGrowLand(office(7)), true)
-  assert.equal(canGrowLand(office(20, 3)), false)
+test('땅은 정원·주차장·별관 순으로 서쪽이 넓어지고, 방은 그 안쪽에만 짓는다', () => {
+  for (const level of [1, 7, 20])
+    for (const land of [1, 2, 3] as const) {
+      const { plan } = applyDoc(office(level), { rooms: [], land })
+      assert.equal(plan.lot[0], LAND_EDGES[land - 1])
+      const [x, z] = [LAND_EDGES[land - 1] + 3, 9]
+      assert.equal(checkSpot(plan, 0, rectOf(x, z, 0, [1, 1]), false, []), null)
+      assert.deepEqual(checkRoom(plan, 1, [-32, 1, -28, 5]), { no: 'out' })
+    }
+})
+
+test('방 단계와 넓힌 땅은 평판을 올리고, 없어진 방의 단계는 찾아낸다', () => {
+  const p = office(5)
+  const base = fameOf(p, EMPTY_OFFICE_3D, wantOf).stars
+  assert.equal(fameOf(p, withDoc({ grades: { lounge: 2 } }), wantOf).stars, base + 2)
+  assert.equal(fameOf(p, withDoc({ grades: { lounge: 3 }, land: 3 }), wantOf).stars, base + 5 + 15)
+  assert.deepEqual(lostGrades(p, withDoc({ grades: { lounge: 2, 'work:gone': 2 } })), ['work:gone'])
+  // 자리가 겹쳐 안 보일 뿐인 지은 방은 없어진 것이 아니다
+  assert.deepEqual(lostGrades(p, withDoc({ rooms: [built([6, 0, 10, 4])], grades: { 'built:a': 2 } })), [])
+})
+
+test('저장: 방 단계와 땅은 아는 값만 받고, 옛 화면이 빼고 보내면 그대로 둔다', () => {
+  const shop = { owned: {} }
+  const prev = withDoc({ grades: { lounge: 2 } })
+  assert.equal(checkDoc({ ...prev, grades: { lounge: 4 } }, prev, shop), null)
+  assert.equal(checkDoc({ ...prev, land: 4 }, prev, shop), null)
+  const { grades: _, ...old } = prev
+  assert.deepEqual(checkDoc(old, prev, shop)?.grades, { lounge: 2 })
 })
 
 test('빈칸이 섞인 방 자리는 받지 않는다', () => {

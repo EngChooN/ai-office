@@ -10,6 +10,7 @@ import type { KnowledgeInput } from '../shared/knowledge'
 import type { MemoAssignInput, MemoClaimInput, MemoDeviceRef, MemoSaveInput, MemoSendEditInput } from '../shared/memo'
 import type { Zone } from '../shared/economy'
 import type { Office3dDoc } from '../shared/office3d'
+import type { Gift3d } from '../shared/office3dEvents'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
 import type { RoomMediaKind } from '../shared/roomMedia'
@@ -247,7 +248,9 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     ledger: () => office.ledger(),
     buyItem: (itemId: string) => office.buyItem(itemId),
     saveOffice3d: (doc: Office3dDoc) => office.saveOffice3d(doc),
-    office3dGift: () => office.office3dGift(),
+    office3dGift: (kind?: Gift3d) => office.office3dGift(kind ?? undefined),
+    office3dAlbum: () => office.office3dAlbum(),
+    saveOffice3dPhoto: (key: string, image: string | null) => office.saveOffice3dPhoto(key, image),
     applySurface: (zone: Zone, slot: 'wallpaper' | 'floor', itemId: string | null) => office.applySurface(zone, slot, itemId),
     placeItem: (itemId: string, x?: number, y?: number) => office.placeItem(itemId, x, y),
     moveItem: (uid: string, x: number, y: number) => office.moveItem(uid, x, y),

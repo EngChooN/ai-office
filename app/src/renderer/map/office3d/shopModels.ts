@@ -469,5 +469,100 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(box(0.6, 0.38, 0.03, 0.02), WHITE, -0.2, 1.04, -0.1).add(box(0.5, 0.05, 0.12, 0.02), GOLD, 0.6, 0.76, 0.3).add(slab(0.6, 0.56, 0.1, 0.12), '#9db8dc', 0, 0.5, -0.85).add(box(0.6, 0.8, 0.12, 0.06), '#9db8dc', 0, 0.94, -1.1, { rx: -0.1 }).add(cyl(0.03, 0.03, 0.4, 10), DARK, 0, 0.24, -0.85).add(cyl(0.24, 0.26, 0.03, 20), DARK, 0, 0.02, -0.85)
       k.l.add(box(0.54, 0.32, 0.032, 0.01), PALE, -0.2, 1.04, -0.098)
     }),
+    // ── 평판이 오르면 열리는 물건 ──
+    guestBook: kit((b) => {
+      b.add(cyl(0.2, 0.24, 0.04, 24), GOLD, 0, 0.02, 0).add(cyl(0.03, 0.03, 0.86, 12), GOLD, 0, 0.45, 0).add(slab(0.62, 0.46, 0.04, 0.05), OAK, 0, 0.92, 0)
+      for (const s of [-1, 1]) b.add(box(0.24, 0.02, 0.32, 0.008), WHITE, s * 0.122, 0.96, 0, { rz: s * 0.12 })
+      for (let i = 0; i < 4; i++) b.add(box(0.16, 0.004, 0.012, 0.002), DARK, -0.13, 0.97, -0.1 + i * 0.06, { rz: -0.12 })
+      b.add(cyl(0.01, 0.004, 0.22, 8), BLUE, 0.2, 1.02, 0.04, { rz: -0.5, mv: { k: 'sway', a: 'z', v: 2.4, amp: 0.12, mid: -0.5, at: [0.2, 1.02, 0.04] } })
+    }),
+    mascot: kit((b) => {
+      const mv = (ph: number): Move => ({ k: 'hop', v: 2.2, h: 0.07, ph, at: [0, 0.12, 0] })
+      b.add(cyl(0.5, 0.54, 0.12, 36), GREY, 0, 0.06, 0)
+      b.add(sph(24, 18), BLUE, 0, 0.62, 0, { s: [0.44, 0.48, 0.4], mv: mv(0) }).add(sph(32, 24), WHITE, 0, 0.56, 0.2, { s: [0.3, 0.34, 0.24], mv: mv(0) })
+      b.add(sph(24, 18), BLUE, 0, 1.28, 0, { s: [0.4, 0.36, 0.36], mv: mv(0) }).add(sph(32, 24), WHITE, 0, 1.28, 0.14, { s: [0.32, 0.25, 0.25], mv: mv(0) })
+      for (const s of [-1, 1]) {
+        b.add(sph(12, 10), INK, s * 0.11, 1.31, 0.375, { s: [0.035, 0.05, 0.02], mv: mv(0) }).add(sph(12, 8), PINK, s * 0.18, 1.22, 0.335, { s: [0.045, 0.028, 0.015], mv: mv(0) })
+        b.add(cap(0.09, 0.26), BLUE, s * 0.46, 0.74, 0.04, { rz: s * 0.7, mv: { k: 'sway', a: 'z', v: 4, amp: 0.5, mid: s * 1.7, at: [s * 0.4, 0.86, 0.04] } })
+        b.add(sph(12, 8), INK, s * 0.2, 0.16, 0.08, { s: [0.16, 0.09, 0.2], mv: mv(0) })
+      }
+      b.add(cyl(0.012, 0.012, 0.2, 8), DARK, 0, 1.7, 0, { mv: mv(0) }).add(sph(12, 10), GOLD, 0, 1.82, 0, { s: 0.06, mv: mv(0) })
+    }),
+    bigGlobe: kit((b, k) => {
+      const at: At = [0, 1.15, 0]
+      b.add(cyl(0.42, 0.5, 0.1, 36), OAK2, 0, 0.05, 0).add(cyl(0.06, 0.1, 0.42, 16), GOLD, 0, 0.3, 0).add(tor(0.74, 0.03), GOLD, 0, 1.15, 0, { rz: 0.4 })
+      const mv: Move = { k: 'spin', a: 'y', v: 0.5, at }
+      b.add(sph(36, 26), '#a9cbf5', ...at, { s: 0.64, mv })
+      for (const [a, e, w, h] of [[0.2, 0.5, 0.3, 0.2], [0.5, -0.3, 0.18, 0.28], [1.9, 0.35, 0.34, 0.24], [2.6, -0.1, 0.16, 0.16], [3.5, 0.55, 0.36, 0.18], [4.1, -0.5, 0.2, 0.14], [5.2, 0.2, 0.22, 0.26]])
+        b.add(sph(14, 10), GREEN, Math.sin(a) * Math.cos(e) * 0.6, 1.15 + Math.sin(e) * 0.6, Math.cos(a) * Math.cos(e) * 0.6, { ry: a, rx: 0, s: [w, h, 0.07], mv })
+      k.l.add(sph(10, 8), GOLD, 0.29, 1.84, 0, { s: 0.05 })
+    }),
+    goldTree: kit((b, k) => {
+      b.add(cyl(0.34, 0.28, 0.36, 32), WHITE, 0, 0.18, 0).add(cyl(0.3, 0.3, 0.02, 32), OAK2, 0, 0.36, 0).add(cyl(0.04, 0.07, 0.9, 12), '#d8b45c', 0, 0.8, 0)
+      for (const [x, y, z, r] of [[0, 1.6, 0, 0.44], [0.36, 1.34, 0.08, 0.3], [-0.34, 1.38, 0.04, 0.32], [0.04, 1.3, 0.32, 0.28], [0, 1.34, -0.3, 0.28]]) b.add(sph(18, 14), GOLD, x, y, z, { s: r, mv: { k: 'pulse', v: 1.4, amp: 0.02, at: [x, y, z] } })
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4
+        const p: At = [Math.sin(a) * 0.46, 1.25 + (i % 4) * 0.2, Math.cos(a) * 0.46]
+        k.l.add(sph(8, 6), '#fff6d8', ...p, { s: 0.045, mv: { k: 'blink', v: 0.5, on: 0.6, ph: (i * 0.37) % 1, at: p } })
+      }
+    }),
+    welcomeArch: kit((b, k) => {
+      for (const s of [-1, 1]) {
+        b.add(box(0.26, 1.9, 0.26, 0.05), WHITE, s * 1.3, 0.95, 0).add(box(0.36, 0.12, 0.36, 0.03), GREY, s * 1.3, 0.06, 0).add(sph(16, 12), GOLD, s * 1.3, 2.3, 0, { s: 0.13 })
+        for (let i = 0; i < 5; i++) b.add(sph(10, 8), [PINK, GREEN, GOLD][i % 3], s * 1.3 + ((i % 2) - 0.5) * 0.2, 0.18 + i * 0.09, 0.15, { s: 0.08 })
+      }
+      b.add(box(2.9, 0.42, 0.2, 0.08), BLUE, 0, 2.02, 0)
+      for (let i = 0; i < 7; i++) k.l.add(sph(10, 8), '#fff3c4', -1.05 + i * 0.35, 2.02, 0.12, { s: 0.06, mv: { k: 'blink', v: 0.7, on: 0.7, ph: i / 7, at: [-1.05 + i * 0.35, 2.02, 0.12] } })
+      for (let i = 0; i < 8; i++) b.add(cyl(0.0, 0.09, 0.18, 3), [GOLD, PINK, GREEN, BLUE][i % 4], -1 + i * 0.286, 1.7, 0, { rx: Math.PI, mv: { k: 'sway', a: 'x', v: 2, amp: 0.25, mid: Math.PI, ph: i, at: [-1 + i * 0.286, 1.78, 0] } })
+    }),
+    flowerClock: kit((b) => {
+      const tilt = -0.95
+      b.add(cyl(1.02, 1.1, 0.24, 40), GREY, 0, 0.12, 0).add(cyl(0.94, 0.94, 0.12, 40), GREEN, 0, 0.42, 0, { rx: 0.62 })
+      const on = (x: number, y: number, z: number): At => [x, 0.42 + y * Math.cos(0.62) - z * Math.sin(0.62), y * Math.sin(0.62) + z * Math.cos(0.62)]
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2
+        b.add(sph(10, 8), i % 3 ? PINK : GOLD, ...on(Math.sin(a) * 0.76, 0.09, -Math.cos(a) * 0.76), { s: i % 3 ? 0.08 : 0.12 })
+      }
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * Math.PI * 2
+        b.add(sph(8, 6), WHITE, ...on(Math.sin(a) * 0.92, 0.06, -Math.cos(a) * 0.92), { s: 0.055 })
+      }
+      const c = on(0, 0.1, 0)
+      // 바늘은 12시 쪽(위)으로 그리고, 판의 기울기는 세워서 맞춘다
+      b.add(box(0.07, 0.44, 0.03, 0.012), WHITE, c[0], c[1] + 0.2, c[2] + 0.06, { mv: { k: 'hand', of: 'hour', at: [c[0], c[1], c[2] + 0.06] } }).add(box(0.05, 0.62, 0.03, 0.012), GOLD, c[0], c[1] + 0.29, c[2] + 0.1, { mv: { k: 'hand', of: 'minute', at: [c[0], c[1], c[2] + 0.1] } })
+      b.add(sph(12, 10), RED, c[0], c[1], c[2] + 0.12, { s: 0.07, rx: tilt })
+    }),
+    hotAirBalloon: kit((b) => {
+      const mv: Move = { k: 'slide', a: 'y', v: 0.7, amp: 0.14, at: [0, 0, 0] }
+      b.add(cyl(0.5, 0.56, 0.06, 32), OAK, 0, 0.03, 0)
+      for (const s of [-1, 1]) b.add(cyl(0.01, 0.01, 0.7, 6), DARK, s * 0.4, 0.38, 0, { rz: s * 0.25 })
+      b.add(box(0.62, 0.42, 0.62, 0.1), OAK2, 0, 0.86, 0, { mv }).add(box(0.68, 0.06, 0.68, 0.03), OAK, 0, 1.08, 0, { mv })
+      for (const x of [-0.27, 0.27]) for (const z of [-0.27, 0.27]) b.add(cyl(0.012, 0.012, 0.7, 6), DARK, x * 1.15, 1.42, z * 1.15, { mv })
+      b.add(cyl(0.72, 0.36, 0.62, 32), BLUE, 0, 2.02, 0, { mv }).add(sph(32, 24), WHITE, 0, 2.62, 0, { s: [0.95, 0.92, 0.95], mv })
+      for (let i = 0; i < 8; i++) b.add(sph(12, 20), i % 2 ? BLUE : GOLD, Math.sin((i * Math.PI) / 4) * 0.2, 2.62, Math.cos((i * Math.PI) / 4) * 0.2, { ry: (i * Math.PI) / 4, s: [0.22, 0.915, 0.79], mv })
+    }),
+    // ── 넓힌 땅의 건물 ──
+    annex: kit((b, k) => {
+      b.add(box(7.4, 0.12, 6.4, 0.05), GREY, 0, 0.06, 0).add(box(7, 2.2, 6, 0.08), WHITE, 0, 1.2, 0).add(box(5, 2, 4.6, 0.08), '#f3f6fb', -0.7, 3.3, -0.5)
+      b.add(box(7.3, 0.14, 6.3, 0.05), PALE, 0, 2.36, 0).add(box(5.3, 0.14, 4.9, 0.05), PALE, -0.7, 4.34, -0.5)
+      for (let i = 0; i < 4; i++) if (i !== 2) k.l.add(box(1.1, 1.2, 0.04, 0.02), '#d5e5f7', -2.6 + i * 1.5, 1.25, 3.01)
+      for (let i = 0; i < 3; i++) for (const z of [3.02, -3.02]) if (z < 0) k.l.add(box(1.3, 1, 0.04, 0.02), '#d5e5f7', -2.1 + i * 2.1, 1.3, z)
+      for (let i = 0; i < 3; i++) {
+        k.l.add(box(1.2, 1, 0.04, 0.02), '#d5e5f7', -2.3 + i * 1.6, 3.3, 1.82)
+        for (const s of [-1, 1]) k.l.add(box(0.04, 1.1, 1.2, 0.02), '#d5e5f7', s * 3.51, 1.3, -1.9 + i * 1.9)
+      }
+      b.add(box(1.24, 1.7, 0.1, 0.03), OAK2, 0.4, 0.95, 3).add(box(2.2, 0.1, 1.1, 0.04), BLUE, 0.4, 2, 3.5)
+      k.g.add(box(1, 1.44, 0.04, 0.01), PALE, 0.4, 0.92, 3.06)
+      for (const x of [-0.6, 1.4]) b.add(cyl(0.03, 0.03, 1.86, 10), GREY, x, 1, 3.96)
+      // 옥상 쉼터
+      b.add(box(1.3, 0.3, 0.5, 0.06), OAK, 2.6, 2.6, 1.6)
+      for (let i = 0; i < 4; i++) b.add(sph(12, 10), GREEN, 2.15 + i * 0.3, 2.86, 1.6, { s: 0.2 })
+      for (let i = 0; i < 3; i++) b.add(box(0.04, 0.4, 0.04, 0.01), GREY, 1.95 + i * 0.75, 2.6, 2.95)
+      b.add(box(1.7, 0.04, 0.04, 0.01), GREY, 2.7, 2.8, 2.95)
+    }),
+    /** 견학단 깃발 */
+    guideFlag: kit((b) => {
+      b.add(cyl(0.012, 0.012, 1.1, 8), GREY, 0, 0.55, 0).add(box(0.34, 0.22, 0.02, 0.01), GOLD, 0.18, 0.98, 0)
+    }),
   }
 }

@@ -2,7 +2,7 @@
 import * as T from 'three'
 import type { Models } from './models'
 import { boundsOf } from './motion3d'
-import type { Finish3d, Office3dDoc } from '@shared/office3d'
+import { LAND_EDGES, type Finish3d, type Office3dDoc } from '@shared/office3d'
 import { baseKey, hallId, isShown, overlaps, rectOf, roomKey, zoneAt } from './build3d'
 import type { ModelRef } from './catalog3d'
 import { buildItem, solidsOf, type Movable } from './furniture'
@@ -302,11 +302,23 @@ const YARD: Item[] = [
   [28.8, -6.6, 'gazebo', 0, 1.5], [27, -10.6, 'picnic', 0.2, 0.9], [30.4, -11.4, 'pine', 0, 0.5], [27, 4.6, 'fountain', 0, 2.3], [23.4, 1.6, 'bench', 0.6, 0.6], [30.6, 11.4, 'maple', 0, 0.5],
   [22.4, 11.2, 'picnic', 0, 0.9, '#f7c9b6'], [2.7, 11.4, 'bench', 0, 0.6], [-5.5, 11.4, 'bench', 0, 0.6], [7, 10.6, 'gardenBed', 0, 0.8], [10.4, 10.4, 'maple', 0, 0.5],
   [-7.4, -6, 'maple', 0, 0.5], [-7.4, 0, 'topiary', 0, 0.35],
+  // 산 땅 1: 정원
+  [-30, -2, 'fountain', 0, 2.3], [-30, -9.4, 'gazebo', 0, 1.5], [-30, 3.4, 'roseArch', 0, 0.8], [-30.4, 8.4, 'pond', 0, 1.6], [-32.8, 1.6, 'tulips', 0, 0.3], [-32.8, 2.8, 'lavender', 0, 0.3], [-27.4, 1.6, 'lavender', 0, 0.3], [-27.4, 2.8, 'tulips', 0, 0.3],
+  [-32.8, -5.4, 'gardenBed', HP, 0.8], [-27.2, -5.4, 'gardenBed', HP, 0.8], [-32.6, -11.8, 'blossom', 0, 0.5], [-27.4, -11.8, 'blossom', 0, 0.5], [-27.4, 6.4, 'bench', -HP, 0.6], [-27.2, 10.8, 'ginkgo', 0, 0.5], [-32.8, 11.4, 'maple', 0, 0.5], [-30, 11.6, 'lamp', 0, 0.3],
+  // 산 땅 2: 주차장
+  [-35.2, -10.6, 'charger', 0, 0.3], [-35.2, 2.2, 'bikeRack', HP, 0.8], [-41.8, 11.2, 'lamp', 0, 0.3], [-35.2, 11.2, 'lamp', 0, 0.3], [-38.5, 11, 'kiosk', 0, 1.2], [-41.8, -13, 'topiary', 0, 0.3], [-35.2, -13, 'topiary', 0, 0.3],
+  // 산 땅 3: 별관
+  [-45.2, 1.2, 'topiary', 0, 0.3], [-49, 1.2, 'topiary', 0, 0.3], [-50.4, 5.4, 'picnic', 0.2, 0.9], [-44.4, 6.4, 'parasol', 0, 0.9], [-50.4, 10.4, 'blossom', 0, 0.5], [-44.4, 10.8, 'maple', 0, 0.5], [-47.4, 11.6, 'lamp', 0, 0.3], [-50.6, 1.6, 'flowers', 0, 0.3], [-43.9, 2, 'flowers', 0, 0.3],
 ]
+/** 산 땅의 주차장 자리와 별관 자리 */
+const LOT_PARK: Rect = [-42.6, -11.6, -36, 9.4]
+const ANNEX: Rect = [-51.2, -7.2, -43.8, -0.8]
 /** 주차장 자리에는 마당 물건을 두지 않는다 */
 const PARKING: Rect = [-16, 0, -6.4, 13]
 
 export interface Outdoors {
+  /** 바깥 물건을 겹쳐 놓을 수 없는 자리 */
+  blocks: Rect[]
   group: T.Group
   solids: Solid[]
   cars: T.Object3D[]
@@ -317,7 +329,8 @@ export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
   const group = new T.Group()
   const solids: Solid[] = []
   const cars: T.Object3D[] = []
-  const [lx0, , lx1] = plan.lot
+  const blocks: Rect[] = []
+  const [lx0, lz0, lx1, lz1] = plan.lot
   const add = (o: T.Object3D, x: number, z: number, ry = 0, s = 1) => {
     o.position.set(x, 0, z)
     o.rotation.y = ry
@@ -334,9 +347,11 @@ export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
       solids.push([-14.1 + Number(i) * 1.98, 3, 1.3])
     })
 
+  buildLand()
   // 먼 건물, 길가 가게, 길 건너 공원
   const FAR = [[-30, -26, 7, 6, 6, '#e9c9a4'], [-20, -27, 6, 4.5, 5, '#eef2f7'], [-9, -28, 8, 7, 5, '#f8f8fa'], [4, -28, 7, 5, 5, '#eff2f6'], [16, -28, 6, 8, 6, '#e6eef8'], [28, -27, 8, 5.5, 6, '#f6f7fa'], [43, -20, 6, 6, 7, '#eceff6'], [-36, -12, 6, 5, 7, '#f1f5f4']] as const
-  FAR.forEach(([x, z, w, h, d, c], i) => add(K.build.tower(w, h, d, c, i + 2), x, z))
+  // 넓힌 땅에 걸리는 건물은 뺀다
+  FAR.forEach(([x, z, w, h, d, c], i) => (overlaps([x - w / 2, z - d / 2, x + w / 2, z + d / 2], [lx0 - 1, lz0 - 1, lx1 + 1, lz1]) ? null : add(K.build.tower(w, h, d, c, i + 2), x, z)))
   const C = ['#5B9BEF', '#f0a08c', '#8dc09a', '#f2c94c', '#b7a9e6']
   for (const s of [-1, 1]) {
     let x = (s < 0 ? lx0 : lx1) + s * 3.6
@@ -357,7 +372,35 @@ export function buildOutdoors(K: Models, plan: Plan3d): Outdoors {
     o.userData.dir = dir
     cars.push(o)
   }
-  return { group, solids, cars }
+  return { group, solids, cars, blocks }
+
+  /** 산 땅: 정원길, 주차장, 별관 */
+  function buildLand() {
+    const b = new K.Bits()
+    const flat = (r: Rect, color: string, y = 0.012) => b.add(new T.BoxGeometry(r[2] - r[0], 0.02, r[3] - r[1]), color, (r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2)
+    const has = (edge: number) => lx0 <= edge
+    if (!has(LAND_EDGES[0])) return
+    // 정문 앞길에서 산 땅까지 잇는 길
+    flat([lx0 + 1.2, 12.1, gx - 1.5, 12.9], '#eceae4')
+    flat([-33, -4.6, -27, 0.6], '#eceae4')
+    if (has(LAND_EDGES[1])) {
+      const [a, c, d, e] = LOT_PARK
+      flat(LOT_PARK, '#dde2e8')
+      flat([(a + d) / 2 - 1.2, e, (a + d) / 2 + 1.2, 12.1], '#dde2e8')
+      for (let i = 0; i <= 8; i++) for (const s of [a + 0.1, d - 2.5]) flat([s, c + 0.6 + i * 2.4 - 0.04, s + 2.4, c + 0.6 + i * 2.4 + 0.04], '#ffffff', 0.018)
+      ;[['#5B9BEF', 0, 0], ['#f2c94c', 0, 2], ['#ffffff', 0, 3], ['#8dc09a', 1, 1], ['#f0a08c', 1, 4], ['#b7a9e6', 0, 6], ['#dfe6ef', 1, 6]].forEach(([color, side, row]) => add(K.build.car(color), side ? d - 1.3 : a + 1.3, c + 1.8 + Number(row) * 2.4, side ? 0 : Math.PI))
+      blocks.push(LOT_PARK)
+    }
+    if (has(LAND_EDGES[2])) {
+      const [a, c, d, e] = ANNEX
+      add(K.build.annex(), (a + d) / 2, (c + e) / 2)
+      flat([(a + d) / 2 - 0.2, e, (a + d) / 2 + 1, 12.1], '#eceae4')
+      blocks.push(ANNEX)
+    }
+    const m = b.mesh()
+    m.castShadow = false
+    group.add(m)
+  }
 }
 
 export interface Yard {

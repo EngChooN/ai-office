@@ -17,7 +17,7 @@ g.__electron = {
 register('./officeLoaderHooks.mjs', import.meta.url)
 const { Office } = await import('../src/main/office.ts')
 const db = await import('../src/main/db.ts')
-const { BUILD_LABEL, GIFT_COINS, LAND_PRICE, roomCost, extra3d } = await import('../src/shared/office3d.ts')
+const { ALBUM_MAX, BUILD_LABEL, GIFTS, GRADE_PRICE, LAND_PRICES, roomCost, extra3d } = await import('../src/shared/office3d.ts')
 db.openDb()
 const office = new Office({ isNetBack: async () => true })
 office.start()
@@ -41,10 +41,10 @@ test('방과 땅은 값만큼 빠지고, 허물면 같은 값이 돌아온다', 
   db.addLedger(5e8, 'bonus', '시험')
   const start = funds()
   assert.ok(office.saveOffice3d({ ...doc(), rooms: [room], land: 1 }).ok)
-  assert.equal(funds(), start - roomCost(room) - LAND_PRICE)
+  assert.equal(funds(), start - roomCost(room) - LAND_PRICES[0])
   // 같은 내용을 다시 저장해도 돈은 그대로다
   assert.ok(office.saveOffice3d(doc()).ok)
-  assert.equal(funds(), start - roomCost(room) - LAND_PRICE)
+  assert.equal(funds(), start - roomCost(room) - LAND_PRICES[0])
   assert.ok(office.saveOffice3d({ ...doc(), rooms: [], land: 0 }).ok)
   assert.equal(funds(), start)
   // 짓고 허문 것은 '상점에서 사기' 미션에 들지 않는다
@@ -61,10 +61,44 @@ test('3D 물건은 사야 놓을 수 있고 저장 내용으로 개수를 늘릴
   assert.equal(office.saveOffice3d({ ...doc(), items: [item, { ...item, uid: 'b' }] }).ok, false)
 })
 
-test('손님 선물은 하루 한 번이고, 저장해 둔 꾸미기는 다시 켜도 남는다', () => {
+test('방 단계는 값만큼 빠지고, 되돌리면 같은 값이 돌아온다', () => {
+  const start = funds()
+  assert.ok(office.saveOffice3d({ ...doc(), grades: { lobby: 3 } }).ok)
+  assert.equal(funds(), start - GRADE_PRICE[2] - GRADE_PRICE[3])
+  assert.ok(office.saveOffice3d({ ...doc(), grades: {} }).ok)
+  assert.equal(funds(), start)
+})
+
+test('평판이 모자라면 평판 물건을 살 수 없다', () => {
+  const before = funds()
+  assert.equal(office.buyItem('d3-goldTree').ok, false)
+  assert.equal(funds(), before)
+})
+
+test('손님 선물은 하루 손님 수만큼이고, 저장해 둔 꾸미기는 다시 켜도 남는다', () => {
   const before = funds()
   assert.ok(office.office3dGift().ok)
   assert.equal(office.office3dGift().ok, false)
-  assert.equal(funds(), before + GIFT_COINS)
+  assert.equal(funds(), before + GIFTS[0])
+  // 없는 사건과 모르는 이름은 받지 않는다
+  assert.equal(office.office3dGift('party').ok, false)
+  assert.equal(office.office3dGift('nope' as 'gift').ok, false)
+  assert.equal(funds(), before + GIFTS[0])
+  assert.match(doc().founded ?? '', /^\d{4}-\d{2}-\d{2}$/)
   assert.deepEqual(db.loadOffice3d(), doc())
+})
+
+test('앨범: 사진만 받고, 같은 순간은 한 번만, 가득 차면 오래된 것부터 비운다', () => {
+  const image = 'data:image/jpeg;base64,/9j/4AAQ'
+  assert.equal(office.saveOffice3dPhoto('level:3', 'https://example.com/a.jpg').ok, false)
+  assert.equal(office.saveOffice3dPhoto('nope', image).ok, false)
+  assert.ok(office.saveOffice3dPhoto('level:3', image).ok)
+  const [first] = office.office3dAlbum()
+  office.saveOffice3dPhoto('level:3', `${image}AAAA`)
+  assert.deepEqual(office.office3dAlbum(), [first])
+  for (let i = 0; i < ALBUM_MAX; i++) office.saveOffice3dPhoto(`shot:${1e12 + i}`, image)
+  assert.equal(office.office3dAlbum().length, ALBUM_MAX)
+  assert.equal(office.office3dAlbum().some((p) => p.key === 'level:3'), false)
+  assert.ok(office.saveOffice3dPhoto(`shot:${1e12}`, null).ok)
+  assert.equal(office.office3dAlbum().length, ALBUM_MAX - 1)
 })

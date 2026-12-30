@@ -163,6 +163,8 @@ export const OFFICE_METHODS = [
   'buyItem',
   'saveOffice3d',
   'office3dGift',
+  'office3dAlbum',
+  'saveOffice3dPhoto',
   'applySurface',
   'placeItem',
   'moveItem',

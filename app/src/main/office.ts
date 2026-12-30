@@ -163,7 +163,7 @@ import { roomWorkList, taskEndedAt } from '../shared/roomWork'
 import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequest, topTaskId, unresolvedCountOf } from '../shared/taskRequests'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
-import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
+import { buildFloors, MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
 import { addOfficeNotice, type OfficeNotice, type OfficeNoticeKind } from '../shared/officeNotice'
 import { BUDGET_PERIODS, budgetTokens, linkPlanReset, nextBudgetAlert, periodStart, planAlertScope, pruneAlertKeys, stampPlanKey } from '../shared/budget'
 import { findById, importFile, importFileAsync, removeAttachment, mimeOf, attachmentById, saveUpload } from './attachments'
@@ -227,7 +227,11 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { BUILD_LABEL, checkDoc, docCost, extra3d, extraName, GIFT_COINS, GIFT_LABEL, UNBUILD_LABEL, type Extra3d, type Office3dDoc } from '../shared/office3d'
+import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import { eventsOf, giftsLeft, hasGot, isGift3d, isPartyDay, rewardOf, withGot, type Gift3d } from '../shared/office3dEvents'
+import { applyDoc, fameOf } from '../renderer/map/office3d/build3d'
+import { wantOf } from '../renderer/map/office3d/catalog3d'
+import { planOffice } from '../renderer/map/office3d/plan3d'
 import { ASK_USER_TOOL, askToolOf, HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
@@ -795,6 +799,7 @@ export class Office extends EventEmitter<{
     this.unreadReports = db.loadUnreadReports()
     this.shop = db.loadShop()
     this.office3d = db.loadOffice3d()
+    this.markFounded()
     this.companyLevelMax = db.loadCompanyLevelMax()
     for (const s of db.loadSchedules()) this.schedules.set(s.id, s)
     this.settleScheduleRunsOnStart()
@@ -945,7 +950,7 @@ export class Office extends EventEmitter<{
       funds: this.funds(),
       claimable: this.claimableCount(),
       shop: this.shop,
-      office3d: this.office3d,
+      office3d: { ...this.office3d, ...this.office3dBest() },
       autoApprove: this.autoApproveStatus(),
       secretary: this.secretaryState(),
       staffCommands: Object.fromEntries([...this.commands].map(([id, c]) => [id, c.list.map((cmd) => ({ ...cmd, localizedDescription: this.describeCommand(cmd) }))])),
@@ -5524,19 +5529,76 @@ export class Office extends EventEmitter<{
     return { ok: true, message: '' }
   }
 
-  /** 3D 사무실에 찾아온 손님의 선물 — 하루 한 번 */
-  office3dGift() {
-    const day = todayKey()
-    if (this.office3d.giftDay === day) return { ok: false, message: t('d3.gift.done') }
-    db.addLedger(GIFT_COINS, 'bonus', GIFT_LABEL, `gift3d:${day}`)
-    this.saveOffice3dDoc({ ...this.office3d, giftDay: day })
-    return { ok: true, message: t('d3.gift.got', { reward: coinLabel(GIFT_COINS) }) }
+  /** 3D 사무실 평판과 축하할 날인지 — 화면이 받은 것과 같은 자료로 셈한다 */
+  private office3dState(now: Date) {
+    const { company, staff: all, teams, meetings, tasks } = this.snapshot()
+    const staff = all.filter((s) => !s.isQuick)
+    const plan = planOffice(company.level, buildFloors(company.level, staff, teams, meetings.filter(isMeetingLive)))
+    const { tier } = fameOf(applyDoc(plan, this.office3d).plan, this.office3d, wantOf)
+    return { tier, isParty: isPartyDay(tasks, staff.reduce((n, s) => n + (s.todayDone || 0), 0), now) }
+  }
+
+  /** 3D 사무실의 손님 선물(하루 손님 수만큼)과 깜짝 사건 보상(하루 한 번씩) */
+  office3dGift(kind: Gift3d = 'gift') {
+    if (!isGift3d(kind)) return { ok: false, message: t('d3.gift.done') }
+    const now = new Date()
+    const day = todayKey(now)
+    const { tier, isParty } = this.office3dState(now)
+    const doc = this.office3d
+    const isOpen = kind === 'gift' ? giftsLeft(doc, tier, day) > 0 : !hasGot(doc, kind, day) && eventsOf({ day, tier, founded: doc.founded, isParty }).includes(kind)
+    if (!isOpen) return { ok: false, message: t('d3.gift.done') }
+    const coins = rewardOf(kind, { day, tier, founded: doc.founded })
+    const nth = kind === 'gift' && doc.today?.day === day ? doc.today.got.filter((k) => k === 'gift').length : 0
+    db.addLedger(coins, 'bonus', kind === 'gift' ? GIFT_LABEL : EVENT_LABEL[kind], `${kind}3d:${day}${nth ? `:${nth}` : ''}`)
+    this.saveOffice3dDoc(withGot(doc, kind, day))
+    return { ok: true, message: t(`d3.got.${kind}`, { reward: coinLabel(coins) }) }
+  }
+
+  /** 회사를 연 날: 남아 있는 가장 오래된 기록 */
+  private markFounded() {
+    if (this.office3d.founded) return
+    const first = Math.min(db.firstLogTs() ?? Infinity, ...[...this.hired.values()].map((s) => s.hiredAt), Date.now())
+    this.office3d = { ...this.office3d, founded: todayKey(new Date(first)) }
+    db.saveOffice3d(this.office3d)
+  }
+
+  /** 이달에 일을 가장 많이 끝낸 직원. 끝낸 일이 늘 때만 다시 센다 */
+  private bestCache: { key: string; best: Office3dDoc['best'] } = { key: '', best: undefined }
+  private office3dBest(): Pick<Office3dDoc, 'best'> {
+    const now = new Date()
+    const staff = [...this.hired.values()].filter((s) => !s.isQuick)
+    const key = `${todayKey(now)}:${staff.map((s) => s.id).join()}:${db.lastResultId()}`
+    if (key === this.bestCache.key) return this.bestCache.best ? { best: this.bestCache.best } : {}
+    const from = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    let best: Office3dDoc['best']
+    for (const s of staff) {
+      const n = db.resultCountBetween(s.id, from, now.getTime() + 1)
+      if (n > (best?.n ?? 0)) best = { staffId: s.id, n }
+    }
+    this.bestCache = { key, best }
+    return best ? { best } : {}
+  }
+
+  // ── 3D 사무실 앨범 ──
+
+  office3dAlbum(): Photo3d[] {
+    return db.loadAlbum3d()
+  }
+  /** 사진 한 장을 남긴다. image가 null이면 지운다. 같은 순간은 처음 것만 남는다 */
+  saveOffice3dPhoto(key: string, image: string | null) {
+    if (!isPhotoKey(key) || (image !== null && !isPhotoImage(image))) return { ok: false, message: t('d3.album.fail') }
+    const album = db.loadAlbum3d()
+    if (image === null) db.saveAlbum3d(album.filter((p) => p.key !== key))
+    // 가득 차면 가장 오래된 것부터 비운다
+    else if (!album.some((p) => p.key === key)) db.saveAlbum3d([...album, { key, ts: Date.now(), image }].slice(-ALBUM_MAX))
+    return { ok: true, message: '' }
   }
 
   /** 3D에서만 파는 물건 사기 */
   private buyExtra3d(item: Extra3d) {
     const level = this.company().level
     if (level < item.minLevel) return { ok: false, message: t('officeMsg.shopMinLevel', { level: item.minLevel }) }
+    if (item.minTier && this.office3dState(new Date()).tier < item.minTier) return { ok: false, message: t('d3.lock.tier', { name: t(`d3.tier.${item.minTier as 1 | 2 | 3 | 4}`) }) }
     const funds = this.funds()
     if (funds < item.price) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(item.price - funds) }) }
     const name = extraName(item)

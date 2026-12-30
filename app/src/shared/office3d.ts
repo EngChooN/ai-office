@@ -36,32 +36,69 @@ export interface Office3dDoc {
   base: Record<string, 'off' | Spot3d>
   rooms: BuiltRoom3d[]
   surfaces: Record<string, Finish3d>
-  /** 옆 땅을 샀으면 1 */
-  land: 0 | 1
+  /** 산 땅: 1 정원, 2 주차장, 3 별관 (순서대로 산다) */
+  land: Land3d
+  /** 올린 방 단계. 이름은 화면의 roomKey */
+  grades: Record<string, Grade3d>
   /** 3D에서만 파는 물건 (산 개수) — 메인만 바꾼다 */
   owned: Record<string, number>
-  /** 마지막으로 손님 선물을 받은 날 (YYYY-MM-DD) — 메인만 바꾼다 */
-  giftDay?: string
+  /** 오늘 받은 선물과 사건 보상 — 메인만 바꾼다 */
+  today?: { day: string; got: string[] }
+  /** 회사를 연 날 (YYYY-MM-DD) — 메인만 바꾼다 */
+  founded?: string
+  /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
+  best?: Best3d
 }
-export const EMPTY_OFFICE_3D: Office3dDoc = { v: 1, items: [], base: {}, rooms: [], surfaces: {}, land: 0, owned: {} }
+/** 옛 회사 PC가 보낸 문서에 없는 칸을 채운다 */
+export const fullDoc = (doc: Office3dDoc | null | undefined): Office3dDoc => (doc?.grades ? doc : { ...EMPTY_OFFICE_3D, ...doc })
+export type Land3d = 0 | 1 | 2 | 3
+export type Grade3d = 2 | 3
+export interface Best3d {
+  staffId: string
+  n: number
+}
+export const EMPTY_OFFICE_3D: Office3dDoc = { v: 1, items: [], base: {}, rooms: [], surfaces: {}, land: 0, grades: {}, owned: {} }
+/** 앨범 사진. key가 같은 순간은 한 번만 남는다: level:7 · tier:2 · land:1 · room · grade · party:2026-12-30 · year:2026-12-30 · shot:시각 */
+export interface Photo3d {
+  key: string
+  ts: number
+  /** JPEG data URL */
+  image: string
+}
+export const ALBUM_MAX = 40
+const PHOTO_MAX_CHARS = 300_000
+export const isPhotoKey = (v: unknown): v is string => typeof v === 'string' && /^(level:\d{1,2}|tier:[1-4]|land:[1-3]|room|grade|(party|year):\d{4}-\d{2}-\d{2}|shot:\d{10,15})$/.test(v)
+export const isPhotoImage = (v: unknown): v is string => typeof v === 'string' && v.length <= PHOTO_MAX_CHARS && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)
 
 const MAN = 10_000
 /** 방 값 (한 칸) */
 export const ROOM_PRICE: Record<BuildKind, number> = { lounge: 120 * MAN, cafe: 160 * MAN, play: 160 * MAN, archive: 120 * MAN, free: 80 * MAN }
-export const LAND_PRICE = 100_000_000
-export const GIFT_COINS = 1_000_000
+/** 땅 값: 정원, 주차장, 별관 */
+export const LAND_PRICES: readonly number[] = [100_000_000, 200_000_000, 400_000_000]
+export const LAND_MAX = LAND_PRICES.length
+/** 방 단계 값: 2단계, 3단계로 올릴 때 */
+export const GRADE_PRICE: Record<Grade3d, number> = { 2: 5000 * MAN, 3: 15000 * MAN }
+/** 그 단계까지 들어간 코인 */
+export const gradeCost = (g: Grade3d | undefined) => (g ? GRADE_PRICE[2] : 0) + (g === 3 ? GRADE_PRICE[3] : 0)
+/** 평판마다 하루 손님 수와 손님 한 명의 선물 */
+export const GUESTS = [1, 2, 3, 4, 5] as const
+export const GIFTS = [100 * MAN, 120 * MAN, 150 * MAN, 200 * MAN, 300 * MAN] as const
 /** 방 한 변의 가장 짧은·긴 칸 */
 export const ROOM_MIN = 3
 export const ROOM_MAX = 14
 /** 지을 수 있는 칸의 끝 (땅 전체) */
 const BOUNDS = [-26, -14, 33, 13] as const
+/** 산 땅의 서쪽 끝 */
+export const LAND_EDGES = [-34, -43, -52] as const
+const MAX_GRADES = 200
 const MAX_ITEMS = 1200
 const MAX_ROOMS = 40
 const MAX_BASE = 3000
 
 export const roomCost = (r: Pick<BuiltRoom3d, 'kind' | 'r'>) => (r.r[2] - r.r[0]) * (r.r[3] - r.r[1]) * ROOM_PRICE[r.kind]
-/** 방과 땅에 들어간 코인 */
-export const docCost = (d: Pick<Office3dDoc, 'rooms' | 'land'>) => d.rooms.reduce((a, r) => a + roomCost(r), 0) + (d.land ? LAND_PRICE : 0)
+/** 방과 방 단계, 땅에 들어간 코인 */
+export const docCost = (d: Pick<Office3dDoc, 'rooms' | 'land' | 'grades'>) =>
+  d.rooms.reduce((a, r) => a + roomCost(r), 0) + Object.values(d.grades).reduce((a, g) => a + gradeCost(g), 0) + LAND_PRICES.slice(0, d.land).reduce((a, n) => a + n, 0)
 
 // ── 3D에서만 파는 물건 ──
 
@@ -76,11 +113,23 @@ export interface Extra3d {
   minLevel: number
   cat: Cat3d
   isYard: boolean
+  /** 평판이 이만큼 올라야 살 수 있다 */
+  minTier: number
 }
 const extras = (isYard: boolean, cat: Cat3d, rows: readonly (readonly [model: string, man: number, level?: number])[]): Extra3d[] =>
-  rows.map(([model, man, minLevel = 1]) => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel, cat, isYard }))
+  rows.map(([model, man, minLevel = 1]) => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel, cat, isYard, minTier: 0 }))
+/** 평판이 오르면 열리는 물건 */
+const famous = (isYard: boolean, minTier: number, cat: Cat3d, model: string, man: number): Extra3d => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel: 1, cat, isYard, minTier })
 
 export const EXTRAS_3D: readonly Extra3d[] = [
+  famous(false, 1, 'deco', 'guestBook', 300),
+  famous(false, 2, 'fun', 'mascot', 1200),
+  famous(false, 3, 'deco', 'bigGlobe', 3000),
+  famous(false, 4, 'plant', 'goldTree', 8000),
+  famous(true, 1, 'path', 'welcomeArch', 900),
+  famous(true, 2, 'flower', 'flowerClock', 2000),
+  famous(true, 3, 'play', 'hotAirBalloon', 4500),
+  famous(true, 4, 'use', 'fountain', 10000),
   ...extras(false, 'rest', [['armchair', 500], ['cornerSofa', 1400], ['pouf', 180], ['eggChair', 1100], ['rocking', 600], ['sideTable', 220], ['barTable', 400], ['lowTable', 350], ['tepee', 1000]]),
   ...extras(false, 'work', [['standDesk', 900], ['drafting', 850], ['printer', 550], ['rack', 1400], ['backdrop', 750], ['booth', 2400, 5], ['monitors', 2900, 7], ['printer3d', 2100, 7]]),
   ...extras(false, 'store', [['lockers', 650], ['files', 400], ['cabinet', 600], ['snackBar', 850], ['drinkCart', 700]]),
@@ -104,6 +153,7 @@ export const extraName = (e: Extra3d) => tx(`d3.item.${e.model}`, e.model)
 export const BUILD_LABEL = '사무실 공사'
 export const UNBUILD_LABEL = '사무실 공사 되돌림'
 export const GIFT_LABEL = '손님 선물'
+export const EVENT_LABEL = { parcel: '택배 상자', tour: '견학단 방문', year: '창립 기념일', party: '축하 파티' } as const
 
 export const isPlaceable3d = (itemId: string) => EXTRA_BY_ID.has(itemId) || isGridFurniture(itemId)
 /** 가진 개수 (3D 전용은 문서에, 상점 가구는 상점에) */
@@ -116,7 +166,7 @@ const isQuarter = (v: unknown): v is number => typeof v === 'number' && Number.i
 const isRot = (v: unknown): v is Rot4 => v === 0 || v === 1 || v === 2 || v === 3
 const isId = (v: unknown, max = 200): v is string => typeof v === 'string' && v.length > 0 && v.length <= max && v !== '__proto__'
 const isFloor = (v: unknown, min: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= 6
-const spotOf = (v: Record<string, unknown>): Spot3d | null => (isQuarter(v.x) && isQuarter(v.z) && isRot(v.rot) && v.x >= BOUNDS[0] && v.x <= BOUNDS[2] && v.z >= BOUNDS[1] && v.z <= BOUNDS[3] ? { x: v.x, z: v.z, rot: v.rot } : null)
+const spotOf = (v: Record<string, unknown>): Spot3d | null => (isQuarter(v.x) && isQuarter(v.z) && isRot(v.rot) && v.x >= LAND_EDGES[2] && v.x <= BOUNDS[2] && v.z >= BOUNDS[1] && v.z <= BOUNDS[3] ? { x: v.x, z: v.z, rot: v.rot } : null)
 
 function roomOf(v: unknown): BuiltRoom3d | null {
   if (!isObject(v) || !isId(v.id) || !v.id.startsWith('built:') || !isFloor(v.floor, 1) || !BUILD_KINDS.includes(v.kind as BuildKind)) return null
@@ -127,7 +177,7 @@ function roomOf(v: unknown): BuiltRoom3d | null {
   return { id: v.id, floor: v.floor, kind: v.kind as BuildKind, r: [a, b, c, d] }
 }
 
-/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·선물 받은 날은 늘 저장된 값을 쓴다 */
+/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날은 늘 저장된 값을 쓴다 */
 export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState, 'owned'>): Office3dDoc | null {
   if (!isObject(input) || !Array.isArray(input.items) || !Array.isArray(input.rooms) || !isObject(input.base) || !isObject(input.surfaces)) return null
   if (input.items.length > MAX_ITEMS || input.rooms.length > MAX_ROOMS || Object.keys(input.base).length > MAX_BASE) return null
@@ -167,5 +217,15 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
     }
     if (out.wall || out.floor) surfaces[key] = out
   }
-  return { v: 1, items, base, rooms, surfaces, land: input.land === 1 ? 1 : 0, owned: prev.owned, ...(prev.giftDay ? { giftDay: prev.giftDay } : {}) }
+  const land = input.land ?? 0
+  if (land !== 0 && land !== 1 && land !== 2 && land !== 3) return null
+  // 옛 화면은 grades를 모른다 — 빼고 보내면 저장된 값을 그대로 둔다
+  const from = input.grades ?? prev.grades
+  if (!isObject(from) || Object.keys(from).length > MAX_GRADES) return null
+  const grades: Office3dDoc['grades'] = {}
+  for (const [key, g] of Object.entries(from)) {
+    if (!isId(key) || (g !== 2 && g !== 3)) return null
+    grades[key] = g
+  }
+  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}) }
 }
