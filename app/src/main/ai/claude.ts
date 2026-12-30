@@ -331,6 +331,18 @@ export class ClaudeRuntime implements AgentRuntime {
               ],
             },
           ],
+          // 직원 본인의 턴 끝만 온다 (도우미의 끝은 SubagentStop). 이미 한 번 돌려보낸 턴이면 그대로 끝낸다
+          Stop: [
+            {
+              hooks: [
+                async (input) => {
+                  if (input.hook_event_name !== 'Stop' || input.stop_hook_active) return {}
+                  const reason = o.onTurnEnding?.()
+                  return reason ? { decision: 'block' as const, reason } : {}
+                },
+              ],
+            },
+          ],
           PostToolUse: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUse' && o.onBrowserToolDone(input.tool_use_id, browserToolError(input.tool_response)), {})] }],
           PostToolUseFailure: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUseFailure' && o.onBrowserToolDone(input.tool_use_id, input.error || 'failed'), {})] }],
         },

@@ -25,6 +25,7 @@ import type { Wait } from './browserLive/roomTurn.ts'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
+import { BigWorkWatch, checkerModelNote } from '../shared/bigWork.ts'
 import { STEPS_TOOL } from '../shared/workSteps.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { lightCodexModel } from './ai/codexPricing'
@@ -664,7 +665,7 @@ class Worker {
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
       // 직원 지침은 정체성 바로 뒤 — 맨 끝에 두면 참고 문서가 길 때 한도(PROMPT_MAX)에 먼저 잘려 특기가 사라진다
-      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider), model: checkerModelNote(s) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
@@ -678,6 +679,11 @@ class Worker {
         if (!glance) return
         if (error === null) glance.saw()
         else if (isModalBlock(error)) this.modalGlance = glance
+      },
+      onTurnEnding: () => {
+        if (this.stopping || !countsAsStaff(s) || !this.bigWork.takeNudge()) return null
+        this.hooks.log(s.id, 'status', tk('log.bigWorkNudge'))
+        return t('staff.bigWorkNudge')
       },
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
         this.lookStarted(toolName, toolInput, callId)
@@ -714,6 +720,7 @@ class Worker {
           // 자율 진행 중이면 대표에게 부탁하라는 대신 건너뛰고 보고에 남기라고 알린다
           return { deny: this.hooks.isAutonomous(s.id) ? t('staff.deny.autonomous', { action: `${risky}: ${String(command).slice(0, 200)}` }) : t('staff.deny.risky', { risky }) }
         }
+        if (!fromHelper) this.bigWork.note(toolName, toolInput)
         if (isEditTool(toolName) || toolName === 'Bash') this.hooks.noteWrite(s.id, toolName, toolInput as Record<string, unknown>)
         // 파일 수정 자동 승인(acceptEdits)이어도 실행 위험 경로(.git/hooks·.github/workflows·.husky·.claude …)는 묻는다. 자율 진행 중이면 거부
         if (!this.hooks.isFullAutonomy() && s.approvalMode === 'acceptEdits' && isEditTool(toolName) && autoWaitReason(toolName, toolInput as Record<string, unknown>) === 'danger-path') {
@@ -736,6 +743,8 @@ class Worker {
     })
   }
 
+  /** 이번 턴에 쓴 코드의 양 — 큰 일을 확인 없이 끝내면 한 번 돌려보낸다 */
+  private bigWork = new BigWorkWatch()
   /** 화면 보기 도구가 끝나기를 기다리는 것 (도구 호출 번호 → 보기 시작한 때) */
   private looks = new Map<string, { key: string; glance: Glance; isAllowed: boolean }>()
   /** 알림 창·파일 고르기에 막혀 화면을 못 봤다 — 그것에 답하는 것만 먼저 풀어 준다 */
@@ -833,6 +842,7 @@ class Worker {
     if (m.type === 'text' || m.type === 'textDelta' || m.type === 'fileTouched' || m.type === 'autoTurn') this.isErrorEchoExpected = false
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
     if (m.type === 'error' || m.type === 'result') {
+      this.bigWork.reset()
       // 답 없이 예고만 하고 끝났으면 빈 화면이 되지 않게 내보낸다. 실패·중단한 턴의 예고는 버린다
       if (m.type === 'result' && m.ok && !this.stopping) this.releasePreambles()
       this.dropPreambles()

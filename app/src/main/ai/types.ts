@@ -72,6 +72,8 @@ export interface RuntimeStartOpts {
   canUseTool(toolName: string, input: Record<string, unknown>, signal: AbortSignal, callId?: string): Promise<ToolDecision>
   /** 도구 실행 직전: deny 사유를 돌려주면 막고, ask면 권한 모드와 상관없이 결재(canUseTool)로 되돌린다. fromHelper = 도우미(서브에이전트) 안에서 부른 도구 */
   onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | null
+  /** 직원이 턴을 끝내려 한다 — 글을 돌려주면 끝내지 않고 그 말을 듣고 이어 한다 (Claude만) */
+  onTurnEnding?(): string | null
   /** 브라우저 도구가 끝났다. error: 실패한 까닭 (성공이면 null) */
   onBrowserToolDone(callId: string, error: string | null): void
 }

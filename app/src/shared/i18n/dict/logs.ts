@@ -26,6 +26,12 @@ export default {
   'ago.min': { ko: '{n}분 전', en: '{n}m ago', ja: '{n}分前', zh: '{n} 分钟前' },
   'ago.hour': { ko: '{n}시간 전', en: '{n}h ago', ja: '{n}時間前', zh: '{n} 小时前' },
   'ago.day': { ko: '{n}일 전', en: '{n}d ago', ja: '{n}日前', zh: '{n} 天前' },
+  'log.bigWorkNudge': {
+    ko: '큰 일인데 확인한 기록이 없어 한 번 더 확인하게 했어요',
+    en: 'A big job with no check on record, so it was sent back once for a check',
+    ja: '大きな仕事なのに確認の記録がないため、もう一度確認してもらいました',
+    zh: '这是大任务但没有检查记录，已让其再检查一次',
+  },
   'log.rotated': {
     ko: '대화가 길어져(한 번에 읽는 양이 약 {k}천) 새 대화로 이어 가요. 직전 보고를 인수인계로 넘겨요.',
     en: 'The conversation grew long (about {k} thousand read at once), so continuing in a new one. Handing over the last report.',
