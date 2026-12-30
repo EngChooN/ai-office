@@ -331,7 +331,7 @@ export interface Outdoors {
 }
 
 /** 회사 땅과 동네. 배치가 바뀔 때만 다시 만든다 */
-export function buildOutdoors(K: Models, plan: Plan3d, isLight = false): Outdoors {
+export function buildOutdoors(K: Models, plan: Plan3d, isLight = false, stage = 0): Outdoors {
   const group = new T.Group()
   const solids: Solid[] = []
   const blocks: Rect[] = [...(plan.sites ?? [])]
@@ -353,7 +353,7 @@ export function buildOutdoors(K: Models, plan: Plan3d, isLight = false): Outdoor
     })
 
   buildLand()
-  const street = buildTown(K, group, plan, isLight)
+  const street = buildTown(K, group, plan, isLight, stage)
   return { group, solids, street, blocks }
 
   /** 산 땅: 정원길, 주차장, 별관 */

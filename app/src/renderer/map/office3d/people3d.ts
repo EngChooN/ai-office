@@ -6,6 +6,8 @@ import type { PersonLook } from './look3d'
 import type { Gait, Models, Pose } from './models'
 import { GEAR_LINES, HI_LINES, TALKS, type GearSay, type ShortSay } from '@shared/office3dTalk'
 import type { BondLevel } from '@shared/office3dBonds'
+import { MOOD_LINES, TEMPO_3D, type Policy3d } from '@shared/office3dPolicy'
+import type { Season3d } from '@shared/office3dSeasons'
 import type { Nav, Point } from './nav3d'
 import type { Act3d, Mark3d } from './state3d'
 
@@ -71,6 +73,8 @@ interface Actor {
   hello: { to: Actor; left: number; n: number | null } | null
   /** 소원이 이뤄져 기뻐하는 남은 시간 */
   joy: number
+  /** 소원이 이뤄져서 기뻐하는 중 (아니면 함께 외치는 중) */
+  isThankful: boolean
   /** 뽑아 온 음료를 다 마실 때 */
   drinkUntil: number
 }
@@ -81,7 +85,6 @@ const PONG_SECONDS = 0.62
 const SCALE = 1.1
 /** 한마디가 떠 있는 초와 한 번에 이야기하는 쌍 */
 const LINE_SECONDS = 2.8
-const MAX_CHATS = 2
 /** 이만큼 가까우면 앉은 채로 이야기한다 */
 const NEAR = 3.4
 const DRINK_SECONDS = 24
@@ -94,6 +97,10 @@ const HELLO_SECONDS = 1.7
 const HELLO_AGAIN = 90
 const HELLO_RETRY = 3
 const JOY_SECONDS = 4
+/** 분위기 혼잣말 간격과, 함께 외치는 직원 수·시간 (초) */
+const NEXT_MOOD = [12, 22] as const
+const SHOUT_SIZE = 4
+const SHOUT_SECONDS = 2.6
 export type Friends = ReadonlyMap<string, ReadonlyMap<string, BondLevel>>
 /** 빈백에서 조는 주기: 앞의 DOZE초는 존다 */
 const DOZE_CYCLE = 46
@@ -170,6 +177,12 @@ export class People {
   private cheerLeft = 0
   private chats: Chat[] = []
   private nextChat = 2.5
+  private tempo = TEMPO_3D.free
+  private moods: (Exclude<Policy3d, 'free'> | Season3d)[] = []
+  private mood: { id: string; say: ShortSay; left: number } | null = null
+  private nextMood = 5
+  private nextShout = 6
+  private shouter: { id: string; n: number } | null = null
   private saidKey = ''
   /** 산 장비를 두고 하는 혼잣말 */
   private solo: { id: string; itemId: string; n: number; left: number } | null = null
@@ -231,6 +244,33 @@ export class People {
   }
   private isFriend = (a: Actor, b: Actor) => !!this.friends.get(a.p.id)?.has(b.p.id)
 
+  /** 회사 방침과 철에 맞춘 분위기 */
+  setMood(policy: Policy3d, season: Season3d | null) {
+    this.tempo = TEMPO_3D[policy]
+    this.moods = [...(policy === 'free' ? [] : [policy]), ...(season ? [season] : [])]
+    this.nextShout = Math.min(this.nextShout, 6)
+  }
+  /** 이따금 한 명이 방침이나 계절에 어울리는 혼잣말을 한다 */
+  private mutter(dt: number) {
+    if (this.mood && (this.mood.left -= dt) <= 0) this.mood = null
+    if (this.motion.isCalm || !this.moods.length || (this.nextMood -= dt) > 0) return
+    this.nextMood = between(...NEXT_MOOD)
+    const free = [...this.actors.values()].filter((a) => a.isSeated && !a.trip && !a.isLeaving && !a.isDozing && !a.hello && !a.joy && !this.chatOf(a) && this.solo?.id !== a.p.id && (a.p.act === 'rest' || a.p.act === 'work'))
+    if (free.length) this.mood = { id: oneOf(free).p.id, say: `mood.${oneOf(this.moods)}.${Math.floor(Math.random() * MOOD_LINES)}`, left: SOLO_SECONDS }
+  }
+  /** 활기 방침: 가까운 몇 명이 함께 팔을 들고 외친다 */
+  private shout(dt: number) {
+    const { shout } = this.tempo
+    if (this.motion.isCalm || !shout || (this.nextShout -= dt) > 0) return
+    this.nextShout = between(...shout)
+    const free = [...this.actors.values()].filter((a) => a.isSeated && !a.trip && !a.isLeaving && !a.isDozing && !a.hello && !this.chatOf(a) && (a.p.act === 'rest' || a.p.act === 'work'))
+    if (!free.length) return
+    const lead = oneOf(free)
+    const far = (a: Actor) => Math.hypot(a.g.position.x - lead.g.position.x, a.g.position.z - lead.g.position.z)
+    for (const a of [...free].sort((p, q) => far(p) - far(q)).slice(0, SHOUT_SIZE)) a.joy = SHOUT_SECONDS
+    this.shouter = { id: lead.p.id, n: Math.floor(Math.random() * MOOD_LINES) }
+  }
+
   objects(): T.Object3D[] {
     return [...this.actors.values()].map((a) => a.g)
   }
@@ -248,12 +288,14 @@ export class People {
   step(t: number, dt: number) {
     this.clock = t
     if ((this.nextOuting -= dt) < 0) {
-      this.nextOuting = between(2, 5)
-      if (Math.random() < 0.4) this.fetchDrink()
+      this.nextOuting = between(2, 5) * this.tempo.outing
+      if (Math.random() < this.tempo.drink) this.fetchDrink()
       else this.sendOut()
     }
     this.talk(dt)
     this.praise(dt)
+    this.mutter(dt)
+    this.shout(dt)
     this.serve(dt)
     this.cheerLeft = Math.max(0, this.cheerLeft - dt)
     this.rally(t)
@@ -262,6 +304,7 @@ export class People {
       a.isDozing = this.isAsleep(a, t)
       this.blink(a, t)
       a.joy = Math.max(0, a.joy - dt)
+      if (!a.joy) a.isThankful = false
       if (a.hello && (a.hello.left -= dt) <= 0) a.hello = null
       if (a.hello) this.wave(a, dt)
       else if (a.trip) this.stepTrip(a, dt)
@@ -293,8 +336,8 @@ export class People {
     }
     this.chats = this.chats.filter((c) => c.t < LINE_SECONDS * TALKS[c.kind].lines && isOn(c.a, c.act) && isOn(c.b, c.act))
     if (this.motion.isCalm || (this.nextChat -= dt) > 0) return
-    this.nextChat = between(4, 8)
-    if (this.chats.length >= MAX_CHATS) return
+    this.nextChat = between(4, 8) * this.tempo.chat
+    if (this.chats.length >= this.tempo.chats) return
     const free = [...this.actors.values()].filter((a) => a.p.act === 'rest' && !a.trip && !a.isLeaving && !a.isDozing && !this.chatOf(a) && !['queue', 'pong', 'run', 'arcade', 'desk'].includes(a.spot.kind))
     const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.roomId === b.p.roomId && Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) < NEAR ? [[a, b] as const] : [])))
     const close = pairs.filter(([a, b]) => this.isFriend(a, b))
@@ -331,7 +374,9 @@ export class People {
   /** 소원이 이뤄진 직원이 만세를 부른다 */
   rejoice(id: string) {
     const a = this.actors.get(id)
-    if (a && !this.motion.isCalm) a.joy = JOY_SECONDS
+    if (!a || this.motion.isCalm) return
+    a.joy = JOY_SECONDS
+    a.isThankful = true
   }
   /** 걷다가 친한 동료 옆을 지나면 서로 손을 흔든다 */
   private greet(a: Actor) {
@@ -380,9 +425,13 @@ export class People {
       const who = this.speakerOf(c)
       return [{ id: c[who], say: `${c.kind}.${c.n}.${who}` }]
     })
+    if (this.mood && !list.some((q) => q.id === this.mood?.id) && this.actors.get(this.mood.id)?.trip === null && !this.actors.get(this.mood.id)?.joy) list.push({ id: this.mood.id, say: this.mood.say })
     if (this.solo) list.push({ id: this.solo.id, say: `gear.${this.solo.itemId}.${this.solo.n}` })
     for (const a of this.actors.values()) {
-      if (a.joy > 0) list.push({ id: a.p.id, say: 'thanks' })
+      if (a.joy > 0 && a.isThankful) list.push({ id: a.p.id, say: 'thanks' })
+      else if (a.joy > 0) {
+        if (this.shouter?.id === a.p.id) list.push({ id: a.p.id, say: `mood.cheer.${this.shouter.n}` })
+      }
       else if (a.hello && a.hello.n !== null) list.push({ id: a.p.id, say: `hi.${a.hello.n}` })
     }
     for (const a of this.actors.values()) if (a.isDozing) list.push({ id: a.p.id, say: 'zzz' })
@@ -519,7 +568,7 @@ export class People {
   private spawn(p: Person3d, spotKey: string, spot: Seat): Actor {
     const g = this.build(p)
     this.group.add(g)
-    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, desk: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, hello: null, joy: 0, drinkUntil: 0 }
+    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, desk: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, hello: null, joy: 0, isThankful: false, drinkUntil: 0 }
     this.actors.set(p.id, a)
     return a
   }

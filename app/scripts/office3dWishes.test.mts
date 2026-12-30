@@ -104,6 +104,6 @@ test('손님과 택배는 가끔 팔지 않는 가구를 주고, 없는 것부�
   }
   assert.ok(guest > 100 && guest < 200, String(guest))
   assert.ok(parcel > 340 && parcel < 460, String(parcel))
-  assert.ok(EXTRAS_3D.filter((e) => e.from).every((e) => owned[e.id]))
+  assert.ok(EXTRAS_3D.filter((e) => e.from === 'guest' || e.from === 'parcel').every((e) => owned[e.id]))
   assert.equal(dropOf('tour', 'd1', 0, {}), null)
 })

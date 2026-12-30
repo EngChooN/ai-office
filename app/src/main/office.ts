@@ -227,8 +227,12 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, WISH_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
-import { dropOf, eventsOf, giftsLeft, hasGot, isGift3d, isPartyDay, rewardOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '../shared/office3dEvents'
+import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, GOAL_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, WISH_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import { dropOf, eventsOf, giftsLeft, goalOf, hasGot, isGift3d, isPartyDay, rewardOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '../shared/office3dEvents'
+import { bondsOf } from '../shared/office3dBonds'
+import { canClaim, goal3d, goalCounts, withGoalDone } from '../shared/office3dGoals'
+import { seasonOf } from '../shared/office3dSeasons'
+import { townOf } from '../shared/office3dTown'
 import { fillWishes, WISH_COINS, withWishDone, type Wish3d } from '../shared/office3dWishes'
 import { shownLevel, withDocWorks, withLevelWork } from '../shared/office3dWorks'
 import { applyDoc, fameOf } from '../renderer/map/office3d/build3d'
@@ -5540,7 +5544,7 @@ export class Office extends EventEmitter<{
     const level = shownLevel(company.level, this.office3d, now.getTime())
     const plan = planOffice(level, buildFloors(level, staff, teams, meetings.filter(isMeetingLive)))
     const { tier } = fameOf(applyDoc(plan, this.office3d).plan, this.office3d, wantOf)
-    return { tier, isParty: isPartyDay(tasks, staff.reduce((n, s) => n + (s.todayDone || 0), 0), now) }
+    return { tier, level, isParty: isPartyDay(tasks, staff.reduce((n, s) => n + (s.todayDone || 0), 0), now) }
   }
 
   /** 3D 사무실의 손님 선물(하루 손님 수만큼)과 깜짝 사건 보상(하루 한 번씩) */
@@ -5548,6 +5552,8 @@ export class Office extends EventEmitter<{
     if (!isGift3d(kind)) return { ok: false, message: t('d3.gift.done') }
     const wisher = wisherOf(kind)
     if (wisher !== null) return this.grantWish(wisher)
+    const goal = goalOf(kind)
+    if (goal !== null) return this.grantGoal(goal)
     return this.takeDayGift(kind as DayGift3d)
   }
   private takeDayGift(kind: DayGift3d): GiftResult {
@@ -5563,7 +5569,22 @@ export class Office extends EventEmitter<{
     const drop = extra3d(dropOf(kind, day, nth, doc.owned) ?? '')
     const next = withGot(doc, kind, day)
     this.saveOffice3dDoc(drop ? { ...next, owned: { ...next.owned, [drop.id]: (next.owned[drop.id] ?? 0) + 1 } } : next)
-    return { ok: true, message: t(`d3.got.${kind}`, { reward: coinLabel(coins) }), ...(drop ? { itemId: drop.id } : {}) }
+    return { ok: true, message: t(`d3.got.${kind}`, { reward: coinLabel(coins), name: kind === 'season' ? t(`d3.season.${seasonOf(day)!}`) : '' }), ...(drop ? { itemId: drop.id } : {}) }
+  }
+
+  /** 이룬 도전 과제의 보상 */
+  private grantGoal(id: string): GiftResult {
+    const goal = goal3d(id)
+    if (!goal) return { ok: false, message: t('d3.goal.notYet') }
+    const { staff, tasks, meetings } = this.snapshot()
+    const { tier, level } = this.office3dState(new Date())
+    const doc = this.office3d
+    const counts = goalCounts(doc, { pals: bondsOf(staff.filter((s) => !s.isQuick).map((s) => s.id), tasks, meetings).length, town: townOf({ level, tier, land: doc.land }).stage })
+    if (!canClaim(doc, goal, counts)) return { ok: false, message: t('d3.goal.notYet') }
+    db.addLedger(goal.coins, 'bonus', GOAL_LABEL, `goal3d:${id}`)
+    const { doc: next, itemId } = withGoalDone(doc, id)
+    this.saveOffice3dDoc(next)
+    return { ok: true, message: t('d3.got.goal', { reward: coinLabel(goal.coins) }), ...(itemId ? { itemId } : {}) }
   }
 
   // ── 직원의 소원 ──

@@ -1,7 +1,8 @@
-// 3D 사무실의 동네 — 골목과 교차로, 이웃집 마당, 길 건너 공원과 개울, 뒷동네. 회사가 크면 뒤쪽 건물도 높아진다.
+// 3D 사무실의 동네 — 골목과 교차로, 이웃집 마당, 길 건너 공원과 개울, 뒷동네. 회사가 크면 뒤쪽 건물도 높아지고 동네도 자란다(growth3d.ts).
 // 다니는 사람과 차는 보여 주기만 한다. 땅을 쓰는 회사 물건(마당·주차장·별관)은 building.ts
 import * as T from 'three'
 import { overlaps } from './build3d'
+import { buildGrowth, growthSpots } from './growth3d'
 import { make } from './make3d'
 import type { Models } from './models'
 import type { Point } from './nav3d'
@@ -37,7 +38,10 @@ const PARK_WALK_Z = 28.7
 
 type Put = (o: T.Object3D, x: number, z: number, ry?: number, s?: number) => T.Object3D
 
-export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: boolean): StreetLife {
+/** 이 단계부터 뒤쪽 집이 건물로 바뀐다 */
+const REBUILD_STAGE = 3
+
+export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: boolean, stage: number): StreetLife {
   const [lx0, lz0, lx1, lz1] = plan.lot
   const lot: Rect = [lx0 - 1, lz0 - 1, lx1 + 1, lz1 + 1]
   const put: Put = (o, x, z, ry = 0, s = 1) => {
@@ -60,13 +64,14 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
     backTown()
     fence()
   }))()
-  greens(K, group, plan, isLight)
+  K.exact(() => buildGrowth(K, group, stage))()
+  greens(K, group, plan, isLight, growthSpots(stage))
   const m = b.mesh()
   m.castShadow = true
   m.receiveShadow = true
   group.add(m)
   put(birds(K), 4, 30)
-  return new StreetLife(K, group, { westEnd: Math.min(-44, lx0 - 6), isLight, parkZ: PARK_WALK_Z, lanes: lx1 + 2 < AVENUE[0] - 6 ? LANES.map((z): [Point, Point] => [[lx1 + 2, z], [AVENUE[0] + 0.4, z]]) : [] })
+  return new StreetLife(K, group, { westEnd: Math.min(-44, lx0 - 6), isLight, stage, parkZ: PARK_WALK_Z, lanes: lx1 + 2 < AVENUE[0] - 6 ? LANES.map((z): [Point, Point] => [[lx1 + 2, z], [AVENUE[0] + 0.4, z]]) : [] })
 
   /** 동쪽 큰길과 신호등이 있는 교차로 */
   function avenue() {
@@ -113,11 +118,20 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
         shopFront(x, k)
         put(K.build.house(SHOP[(k + 2) % 5], k), x, 0)
         yard(x, 0, k)
-        put(K.build.house(SHOP[(k + 4) % 5], k + 3), x, -10)
-        yard(x, -10, k + 3)
+        if (stage >= REBUILD_STAGE) midrise(x, -9.6, k, 5 + (stage - REBUILD_STAGE) * 2.5)
+        else {
+          put(K.build.house(SHOP[(k + 4) % 5], k + 3), x, -10)
+          yard(x, -10, k + 3)
+        }
       }
     }
     for (let x = -40; x < 60; x += 9) if (Math.abs(x - AVENUE_X) > 6) put(K.build.lamp(), x, 15.3)
+  }
+  /** 집을 헐고 새로 올린 건물과 작은 앞뜰 */
+  function midrise(x: number, z: number, k: number, h: number) {
+    flat([x - 2.8, z - 2.8, x + 2.8, z + 3.6], '#f3f1ec')
+    put(K.build.tower(4.4, h + (k % 3) * 1.1, 4, WHITE, k + 4), x, z - 0.4)
+    for (const q of [-1.6, 1.6]) put(K.plant.birch(k + 3).mesh(), x + q, z + 2.7, 0, 0.6)
   }
   /** 가게 앞: 탁자나 화분, 자전거, 세움 간판 */
   function shopFront(x: number, k: number) {
@@ -192,7 +206,7 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
     disc(-20.6, 32.6, 4.2, '#fbf2e1', 0.018, 3.05)
     const PLAY = [['swing', -23, 32.2, 0.15, 1.05], ['slide', -19.4, 33.6, 0.9, 1.05], ['seesaw', -17.8, 31.4, 0.4, 1], ['sandbox', -20.8, 30.8, 0, 0.9]] as const
     const REST = [['gazebo', -7.6, 33.2, 0, 1.25], ['pond', 9.6, 33.2, 0, 2], ['picnic', 3.8, 25.4, 0.2, 1], ['picnic', 21.6, 32, -0.3, 1], ['parasol', 24.6, 33.4, 0, 1], ['kiosk', 12.6, 25, Math.PI, 1], ['foodTruck', 22.4, 24.9, Math.PI, 1.05], ['busStop', 9, 22.9, Math.PI, 1], ['hammock', 29.4, 33, 0.5, 1], ['statue', -33.4, 32.2, 0, 1], ['campTent', 33.2, 25.4, -0.4, 0.95]] as const
-    for (const [name, x, z, ry, s] of [...PLAY, ...REST]) put(make(K, name), x, z, ry, s)
+    for (const [name, x, z, ry, s] of [...PLAY, ...REST]) if (stage || name !== 'foodTruck') put(make(K, name), x, z, ry, s)
     // 줄 맞춘 꽃밭
     for (const [x, z, n] of [[-9.6, 25.4, 9], [-26, 25.4, 9], [27.4, 30.9, 7], [15.2, 31, 5]] as const) {
       solid([x - n * 0.2 - 0.25, z - 0.62, x + n * 0.2 + 0.25, z + 0.62], '#dfeeda', 0.05)
@@ -299,12 +313,12 @@ function birds(K: Models): T.Object3D {
 }
 
 /** 나무와 풀꽃. 같은 모양끼리 한 번에 그린다 */
-function greens(K: Models, to: T.Group, plan: Plan3d, isLight: boolean) {
+function greens(K: Models, to: T.Group, plan: Plan3d, isLight: boolean, clear: readonly Rect[]) {
   const r = K.seeded(7)
   const [x0, z0, x1, z1] = plan.lot
   const spots: Record<string, number[][]> = {}
   const put = (kind: string, x: number, z: number, s: number) => {
-    if (Math.abs(x - AVENUE_X) > 5) (spots[kind] ??= []).push([x, z, s])
+    if (Math.abs(x - AVENUE_X) > 5 && !clear.some((q) => x > q[0] && x < q[2] && z > q[1] && z < q[3])) (spots[kind] ??= []).push([x, z, s])
   }
   const KINDS = ['oak', 'pine', 'birch', 'bush', 'maple', 'ginkgo']
   const far = isLight ? 2 : 1 // 가벼운 화면은 회사 뒤 숲을 절반만 심는다

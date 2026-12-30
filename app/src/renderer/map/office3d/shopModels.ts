@@ -647,6 +647,98 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(cap(0.03, 0.2), GREY, 0, 0.6, -0.36, { mv: wag })
       k.l.add(sph(10, 8), RED, 0, 0.75, -0.36, { s: 0.045, mv: wag })
     }),
+    petalLamp: kit((b, k) => {
+      b.add(cyl(0.2, 0.24, 0.07, 28), OAK2, 0, 0.035, 0).add(cyl(0.025, 0.035, 1.1, 12), '#b99a82', 0, 0.6, 0)
+      const at: At = [0, 1.22, 0]
+      const mv: Move = { k: 'sway', a: 'z', v: 1.2, amp: 0.05, at }
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2
+        b.add(sph(18, 12), i % 2 ? '#f9cbd8' : '#f7b9ca', Math.sin(a) * 0.22, 1.24, Math.cos(a) * 0.22, { s: [0.17, 0.2, 0.17], mv })
+      }
+      k.l.add(sph(18, 14), '#fff3c4', 0, 1.32, 0, { s: 0.16, mv })
+      for (let i = 0; i < 4; i++) {
+        const p: At = [Math.sin(i * 1.7) * 0.25, 1.1, Math.cos(i * 1.7) * 0.25]
+        b.add(sph(6, 5), '#ffe3ea', ...p, { s: [0.04, 0.012, 0.03], mv: { k: 'shoot', fx: 1, vel: [0.04, -0.3, 0.02], life: 3.4, wob: 0.07, ph: i / 4, at: p } })
+      }
+    }),
+    poolFloat: kit((b) => {
+      const at: At = [0, 0, 0]
+      const mv: Move = { k: 'sway', a: 'z', v: 1.3, amp: 0.045, at }
+      const F = '#f79ab2'
+      b.add(tor(0.42, 0.17, Math.PI * 2, 48), F, 0, 0.19, 0, { rx: HP, mv })
+      // 목은 토막을 이어 휘게
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8
+        b.add(sph(16, 12), F, 0, 0.32 + u * 0.62, 0.45 + Math.sin(u * Math.PI * 1.25) * 0.17, { s: 0.105 - u * 0.02, mv })
+      }
+      b.add(sph(18, 14), F, 0, 1.0, 0.42, { s: [0.13, 0.13, 0.15], mv }).add(cyl(0.015, 0.06, 0.15, 14), INK, 0, 0.93, 0.6, { rx: 2.2, mv }).add(cyl(0.06, 0.075, 0.07, 14), WHITE, 0, 0.98, 0.54, { rx: 1.9, mv })
+      for (const s of [-1, 1]) b.add(sph(8, 6), INK, s * 0.105, 1.04, 0.48, { s: 0.022, mv }).add(sph(16, 10), '#fbb9ca', s * 0.5, 0.38, -0.06, { s: [0.07, 0.15, 0.26], mv })
+      b.add(cyl(0, 0.13, 0.26, 14), '#fbb9ca', 0, 0.38, -0.55, { rx: -0.9, mv })
+    }),
+    scarecrow: kit((b) => {
+      b.add(cyl(0.3, 0.36, 0.12, 28), '#e8cf94', 0, 0.06, 0).add(cyl(0.03, 0.035, 1.3, 10), OAK2, 0, 0.65, 0)
+      const mv: Move = { k: 'sway', a: 'y', v: 1.1, amp: 0.14, at: [0, 0.9, 0] }
+      b.add(cap(0.17, 0.32), '#8fb0e0', 0, 0.86, 0, { mv }).add(cyl(0.025, 0.025, 1.1, 8), OAK2, 0, 1.0, 0, { rz: HP, mv })
+      for (const s of [-1, 1]) {
+        b.add(cyl(0.075, 0.085, 0.4, 14), '#8fb0e0', s * 0.3, 1.0, 0, { rz: HP, mv })
+        for (let i = 0; i < 4; i++) b.add(cyl(0.008, 0.012, 0.15, 5), '#eed28c', s * 0.58, 1.0 + (i - 1.5) * 0.03, 0, { rz: HP + (i - 1.5) * 0.25 * s, mv })
+        b.add(sph(8, 6), INK, s * 0.075, 1.35, 0.175, { s: 0.022, mv })
+        b.add(box(0.1, 0.1, 0.02, 0.01), s > 0 ? RED : GOLD, s * 0.08, 0.76 + s * 0.05, 0.165, { mv })
+      }
+      b.add(sph(20, 16), '#f7e3bd', 0, 1.32, 0, { s: 0.19, mv }).add(cyl(0, 0.03, 0.08, 10), '#f2a25a', 0, 1.31, 0.21, { rx: HP, mv }).add(tor(0.06, 0.009, Math.PI, 14), INK, 0, 1.275, 0.18, { rx: Math.PI, mv })
+      b.add(cyl(0.34, 0.34, 0.025, 30), '#e0bd74', 0, 1.45, 0, { mv }).add(cyl(0.1, 0.19, 0.2, 24), '#e0bd74', 0, 1.55, 0, { mv }).add(cyl(0.185, 0.195, 0.045, 24), RED, 0, 1.48, 0, { mv })
+    }),
+    giftSled: kit((b, k) => {
+      for (const s of [-1, 1]) {
+        b.add(box(0.04, 0.04, 1.1, 0.015), GOLD, s * 0.26, 0.05, 0).add(tor(0.12, 0.02, Math.PI * 0.75, 16), GOLD, s * 0.26, 0.17, 0.55, { ry: -HP, rz: 0 })
+        for (const z of [-0.32, 0.32]) b.add(cyl(0.018, 0.018, 0.16, 8), GOLD, s * 0.26, 0.13, z)
+      }
+      b.add(box(0.64, 0.24, 0.95, 0.08), RED, 0, 0.31, 0).add(box(0.68, 0.045, 0.99, 0.02), WHITE, 0, 0.44, 0).add(box(0.62, 0.38, 0.09, 0.04), RED, 0, 0.55, -0.45, { rx: -0.15 })
+      const gift = (x: number, y: number, z: number, w: number, c: string, tie: string) => b.add(box(w, w * 0.85, w, 0.025), c, x, y, z).add(box(w + 0.01, w * 0.86, 0.045, 0.01), tie, x, y, z).add(box(0.045, w * 0.86, w + 0.01, 0.01), tie, x, y, z).add(sph(10, 8), tie, x, y + w * 0.47, z, { s: [0.06, 0.035, 0.04] })
+      gift(-0.13, 0.58, -0.2, 0.3, BLUE, WHITE)
+      gift(0.16, 0.56, -0.05, 0.25, '#f7dc8e', RED)
+      gift(-0.1, 0.56, 0.2, 0.26, GREEN, WHITE)
+      gift(0.02, 0.84, -0.12, 0.21, PINK, GOLD)
+      for (let i = 0; i < 6; i++) k.l.add(sph(8, 6), i % 2 ? '#ffe08a' : '#a9d3ff', i < 3 ? 0.335 : -0.335, 0.35, -0.3 + (i % 3) * 0.3, { s: 0.028, mv: { k: 'blink', v: 0.8, on: 0.65, ph: (i % 2) / 2, at: [0, 0, 0] } })
+    }),
+    starLamp: kit((b, k) => {
+      b.add(cyl(0.24, 0.3, 0.08, 32), WHITE, 0, 0.04, 0).add(cyl(0.022, 0.022, 0.8, 10), GOLD, 0, 0.46, 0)
+      const at: At = [0, 1.18, 0]
+      const mv: Move = { k: 'spin', a: 'y', v: 0.7, at }
+      const star = new T.Shape()
+      for (let i = 0; i < 10; i++) {
+        const [a, r] = [(i / 10) * Math.PI * 2, i % 2 ? 0.17 : 0.38]
+        star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r)
+      }
+      star.closePath()
+      const g = new T.ExtrudeGeometry(star, { depth: 0.1, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.04, bevelSegments: 3, curveSegments: 4 })
+      g.translate(0, 0, -0.05)
+      k.l.add(g, '#ffe08a', ...at, { mv })
+      for (let i = 0; i < 4; i++) {
+        const p: At = [Math.sin(i * 1.57) * 0.45, 1.05 + (i % 2) * 0.35, Math.cos(i * 1.57) * 0.45]
+        k.l.add(sph(6, 5), '#fff6d6', ...p, { s: 0.022, mv: { k: 'shoot', fx: 1, vel: [0, 0.06, 0], life: 1.8, ph: i / 4, at: p } })
+      }
+    }),
+    crystalGlobe: kit((b, k) => {
+      b.add(cyl(0.26, 0.34, 0.12, 32), OAK2, 0, 0.06, 0).add(cyl(0.09, 0.2, 0.4, 24), GOLD, 0, 0.32, 0).add(tor(0.2, 0.035), GOLD, 0, 0.56, 0, { rx: HP })
+      k.g.add(sph(34, 24), '#dcecff', 0, 0.9, 0, { s: 0.38 })
+      const mv: Move = { k: 'spin', a: 'y', v: 0.6, at: [0, 0.9, 0] }
+      // 구슬 안의 작은 사무실
+      b.add(cyl(0.22, 0.17, 0.06, 26), '#cfe8c9', 0, 0.74, 0, { mv })
+      for (const [x, z, h, c] of [[0, 0, 0.36, BLUE], [0.12, 0.05, 0.22, WHITE], [-0.12, 0.03, 0.26, PALE], [0.02, 0.13, 0.13, PINK]] as const) b.add(box(0.1, h, 0.1, 0.012), c, x, 0.77 + h / 2, z, { mv })
+      for (let i = 0; i < 7; i++) k.l.add(sph(6, 5), '#fff0b8', Math.sin(i * 0.9) * 0.25, 0.85 + (i % 3) * 0.1, Math.cos(i * 0.9) * 0.25, { s: 0.014, mv: { ...mv, v: -0.9 } })
+    }),
+    crown: kit((b, k) => {
+      b.add(box(0.62, 0.72, 0.62, 0.06), WHITE, 0, 0.36, 0).add(box(0.68, 0.06, 0.68, 0.02), GOLD, 0, 0.74, 0).add(sph(24, 14), RED, 0, 0.84, 0, { s: [0.27, 0.1, 0.27] })
+      const mv: Move = { k: 'spin', a: 'y', v: 0.6, at: [0, 1.0, 0] }
+      b.add(cyl(0.21, 0.19, 0.14, 32), '#f2c94c', 0, 0.98, 0, { mv }).add(sph(20, 12), '#d9786c', 0, 1.05, 0, { s: [0.17, 0.12, 0.17], mv })
+      for (let i = 0; i < 8; i++) {
+        const [x, z] = [Math.sin(i * 0.785) * 0.2, Math.cos(i * 0.785) * 0.2]
+        b.add(cyl(0, 0.06, 0.18, 4), '#f2c94c', x, 1.12, z, { ry: i * 0.785, mv }).add(sph(10, 8), i % 2 ? '#9fc4f5' : WHITE, x, 1.22, z, { s: 0.03, mv }).add(sph(8, 6), ['#f08aa6', '#8fbcf3'][i % 2], x * 1.05, 0.98, z * 1.05, { s: 0.028, mv })
+      }
+      const at: At = [0.2, 1.35, 0.12]
+      for (const [i, p] of ([at, [-0.22, 1.2, 0.15], [0.05, 1.42, -0.16]] as At[]).entries()) k.l.add(sph(6, 5), '#fff6d6', ...p, { s: 0.025, mv: { k: 'shoot', fx: 1, vel: [0, 0.05, 0], life: 1.7, ph: i / 3, at: p } })
+    }),
     bigDuck: kit((b) => {
       const Y = '#ffd968'
       const mv: Move = { k: 'sway', a: 'z', v: 1.5, amp: 0.07, at: [0, 0, 0] }

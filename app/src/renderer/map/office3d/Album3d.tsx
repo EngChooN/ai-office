@@ -8,6 +8,8 @@ import { showToast } from '@/lib/toast'
 import { fmtDate, t } from '@shared/i18n'
 import type { Office3dDoc, Photo3d } from '@shared/office3d'
 import type { Event3d } from '@shared/office3dEvents'
+import { seasonKey, type Season3d } from '@shared/office3dSeasons'
+import { townName } from './Goals3d'
 import { roomKey } from './build3d'
 import { tierName } from './DecorDrawer3d'
 import type { Plan3d } from './plan3d'
@@ -32,7 +34,7 @@ async function save(key: string, image: string): Promise<boolean> {
 }
 
 /** 기념할 순간이 앨범에 없으면 한 장씩 찍어 넣는다 */
-export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, floor, events, day, isPaused }: { plan: Plan3d; doc: Office3dDoc; tier: number; floor: number | null; events: readonly Event3d[]; day: string; isPaused: boolean }) {
+export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, town, floor, events, day, isPaused }: { plan: Plan3d; doc: Office3dDoc; tier: number; town: number; floor: number | null; events: readonly Event3d[]; day: string; isPaused: boolean }) {
   const photos = useAlbum((s) => s.photos)
   // 못 넣은 사진을 끝없이 다시 찍지 않는다
   const tried = useRef(new Set<string>())
@@ -43,10 +45,12 @@ export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, floor, even
   const shots: [key: string, focus: string | null][] = [
     [`level:${plan.level}`, null],
     ...(tier ? [[`tier:${tier}`, null] as [string, null]] : []),
+    ...(town ? [[`town:${town}`, null] as [string, null]] : []),
     ...(doc.land && (floor === null || floor === 1) ? [[`land:${doc.land}`, 'land'] as [string, string]] : []),
     ...(built ? [['room', built] as [string, string]] : []),
     ...(graded ? [['grade', graded] as [string, string]] : []),
     ...events.filter((e) => e === 'party' || e === 'year').map((e): [string, null] => [`${e}:${day}`, null]),
+    ...(seasonKey(day) && (floor === null || floor === 1) ? [[`season:${seasonKey(day)}`, 'season'] as [string, string]] : []),
   ]
   const next = photos && !isPaused ? shots.find(([key]) => !photos.some((p) => p.key === key) && !tried.current.has(key)) : undefined
   const key = next?.[0]
@@ -68,6 +72,10 @@ function nameOf(key: string): string {
       return t('d3.album.level', { n: Number(value) })
     case 'tier':
       return tierName(Number(value))
+    case 'town':
+      return townName(Number(value))
+    case 'season':
+      return t(`d3.season.${value.slice(5) as Season3d}`)
     case 'land':
       return t(`d3.land.${value as '1' | '2' | '3'}`)
     case 'room':

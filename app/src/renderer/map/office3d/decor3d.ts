@@ -7,7 +7,9 @@ import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { priceOf, shopItem, todayKey } from '@shared/economy'
 import { extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
-import { wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '@shared/office3dEvents'
+import { goalOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '@shared/office3dEvents'
+import { withGoalDone } from '@shared/office3dGoals'
+import type { Policy3d } from '@shared/office3dPolicy'
 import { withWishDone } from '@shared/office3dWishes'
 import { withDocWorks } from '@shared/office3dWorks'
 import { t } from '@shared/i18n'
@@ -94,8 +96,8 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   saving = run
   return run
 }
-/** 메인이 바꾸는 값 — 되돌리기로 옛 값이 돌아오지 않게 */
-const mainOnly = ({ owned, today, founded, best, works, wishes }: Office3dDoc) => ({ owned, today, founded, best, works, wishes })
+/** 메인이 바꾸는 값과 방침 — 되돌리기로 옛 값이 돌아오지 않게 */
+const mainOnly = ({ owned, today, founded, best, works, wishes, goals, seasons, policy }: Office3dDoc) => ({ owned, today, founded, best, works, wishes, goals, seasons, policy })
 /** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 const textOf = ({ items, base, rooms, surfaces, land, grades }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades }, sorted)
@@ -121,6 +123,12 @@ export function undo() {
   if (isStale) return void showToast({ kind: 'err', title: t('d3.undo.stale') })
   // 산 물건과 받은 선물은 되돌리지 않는다
   void save({ ...step.prev, ...mainOnly(now) }, now)
+}
+
+/** 회사 방침을 바꾼다 (되돌리기에는 넣지 않는다) */
+export async function setPolicy(policy: Policy3d) {
+  const doc = docNow()
+  if (doc && (doc.policy ?? 'free') !== policy) await save({ ...doc, policy }, doc)
 }
 
 // ── 물건 ──
@@ -297,7 +305,8 @@ export async function takeGift(kind: Gift3d): Promise<boolean> {
   isTaking = false
   const doc = docNow()
   const wisher = wisherOf(kind)
-  if (res.ok && doc) show(wisher === null ? withGot(doc, kind as DayGift3d, todayKey(new Date())) : withWishDone(doc, wisher))
+  const goal = goalOf(kind)
+  if (res.ok && doc) show(goal !== null ? withGoalDone(doc, goal).doc : wisher === null ? withGot(doc, kind as DayGift3d, todayKey(new Date())) : withWishDone(doc, wisher))
   const item = res.itemId ? extra3d(res.itemId) : undefined
   if (item) {
     showToast({

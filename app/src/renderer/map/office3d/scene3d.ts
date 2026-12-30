@@ -4,6 +4,8 @@ import * as T from 'three'
 import type { TimeOfDay } from '@shared/dayNight'
 import type { Rot4 } from '@shared/office3d'
 import type { Event3d } from '@shared/office3dEvents'
+import { POLICY_COLORS, type Policy3d } from '@shared/office3dPolicy'
+import type { Season3d } from '@shared/office3dSeasons'
 import type { View } from '@/store'
 import { Batcher, freeObject } from './batch'
 import { checkRoom, checkSpot, rectOf, roomAt, zoneAt, type No3d } from './build3d'
@@ -18,6 +20,7 @@ import { HEAT_COLORS } from './heat3d'
 import { People, type Friends, type Person3d, type Say3d } from './people3d'
 import type { PersonLook } from './look3d'
 import { Secretary3d } from './secretary3d'
+import { buildSeason, Falling, policyFlags } from './season3d'
 import { Confetti, Visitors, type Visitor3d } from './visitors'
 import { insideFoot, planKey, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
 import { shopModels } from './shopModels'
@@ -48,6 +51,8 @@ export interface World3d extends Decor3d {
   /** 이달의 직원 (액자에 그린다) */
   best: Best3dView | null
   site: Site3d
+  /** 동네 단계 */
+  town: number
 }
 export interface Best3dView {
   title: string
@@ -179,6 +184,10 @@ export class Office3dScene {
   /** 깜짝 사건으로 놓인 물건 */
   private party: { key: string; group: T.Group; points: Partial<Record<Event3d, T.Vector3>> } | null = null
   private events: readonly Event3d[] = []
+  private season: Season3d | null = null
+  private falling: Falling | null = null
+  private fallKey = ''
+  private policy: Policy3d = 'free'
   private confetti: Confetti | null = null
   private photos: { roomId: string | null; done: (image: string) => void }[] = []
   /** 레벨이 올라 건물이 솟는 중 (0~1) */
@@ -269,12 +278,12 @@ export class Office3dScene {
     this.world = world
     const isGrown = !!was && plan.level > was.plan.level
 
-    const outdoorsKey = JSON.stringify([plan.level, plan.lot, plan.gate, plan.floors[0].foot, plan.sites])
+    const outdoorsKey = JSON.stringify([plan.level, plan.lot, plan.gate, plan.floors[0].foot, plan.sites, world.town])
     const isNewLand = outdoorsKey !== this.outdoorsKey
     if (isNewLand) {
       this.outdoorsKey = outdoorsKey
       if (this.outdoors) this.drop(this.outdoors.group)
-      this.outdoors = buildOutdoors(this.K, plan, this.options.isLight)
+      this.outdoors = buildOutdoors(this.K, plan, this.options.isLight, world.town)
       this.outside.add(this.outdoors.group)
       // 넓힌 땅까지 그림자가 닿게
       this.sun.shadow.camera.left = -34 - Math.max(0, -26 - plan.lot[0])
@@ -463,6 +472,7 @@ export class Office3dScene {
     this.people?.dispose()
     this.visitors.clear()
     this.confetti?.dispose()
+    this.falling?.dispose()
     this.batcher.dispose()
     this.grounds.dispose()
     this.scene.traverse((o) => {
@@ -546,6 +556,7 @@ export class Office3dScene {
       this.place = furnish(this.K, plan, f, world.colorOf, world.counts, { ...world, frame: best && (() => this.bestFrame(best)) })
       const nav = makeNav(f, this.solidsWithout(null), f.floor === 1 ? entryCells(plan) : [])
       this.people = new People(this.K, this.place, nav, this.gateOf(f), this.options, this.options.onSay)
+      this.people.setMood(this.policy, this.season)
       this.inside.add(this.place.group, this.people.group)
       if (this.place.secretary) {
         this.secretary = new Secretary3d(this.K, this.place.secretary, this.options)
@@ -672,6 +683,7 @@ export class Office3dScene {
       this.confetti.dispose()
       this.confetti = null
     }
+    if (this.falling && this.outside.visible) this.falling.step(dt)
     if (this.rise < 1) {
       this.fastUntil = ms + 200
       this.rise = Math.min(1, this.rise + dt / RISE_SECONDS)
@@ -928,7 +940,8 @@ export class Office3dScene {
   // ── 손님 ──
 
   /** 남은 선물 수와 오늘의 사건. 새로 열린 잔치는 색종이로 알린다 */
-  setDay(gifts: number, events: readonly Event3d[]) {
+  setDay(gifts: number, events: readonly Event3d[], season: Season3d | null) {
+    this.season = season
     this.visitors.set(gifts, events.includes('tour'))
     const isNew = events.some((e) => (e === 'party' || e === 'year') && !this.events.includes(e))
     this.events = events
@@ -949,6 +962,12 @@ export class Office3dScene {
       if (fresh) this.people?.enjoy(id, fresh)
     }
   }
+  /** 회사 방침: 직원의 분위기와 정문 깃발 */
+  setPolicy(policy: Policy3d) {
+    this.policy = policy
+    this.people?.setMood(policy, this.season)
+    this.showEvents()
+  }
   /** 비서가 답을 쓰는 중인가 */
   setSecretaryBusy(isBusy: boolean) {
     this.isSecretaryBusy = isBusy
@@ -968,17 +987,21 @@ export class Office3dScene {
     const floor = this.floorNow()
     this.visitors.setSite({ plan: w.plan, inside: floor && this.place ? { floor, place: this.place, doc: w.doc, nav: makeNav(floor, this.solidsWithout(null), entryCells(w.plan)) } : null })
   }
-  /** 정문 앞 택배 상자, 잔칫상과 풍선 */
+  /** 정문 앞 택배 상자, 잔칫상과 풍선, 계절 장식, 방침 깃발 */
   private showEvents() {
     const w = this.world
     if (!w) return
-    const kinds = this.events.filter((e) => e !== 'tour')
+    // 계절 장식은 선물을 받은 뒤에도 남는다
+    const kinds = this.events.filter((e) => e !== 'tour' && e !== 'season')
     const [x, z] = w.plan.gate
-    const key = JSON.stringify([kinds, x, z])
-    if (key === (this.party?.key ?? JSON.stringify([[], x, z]))) return
+    const { season, policy } = this
+    const key = JSON.stringify([kinds, x, z, season, policy, w.plan.lot])
+    if (key === this.party?.key) return
     if (this.party) this.drop(this.party.group)
     this.party = null
-    if (kinds.length) {
+    this.fall(season, w.plan.lot, w.plan.floors[0].foot)
+    this.people?.setMood(policy, season)
+    if (kinds.length || season || policy !== 'free') {
       const group = new T.Group()
       const points: Partial<Record<Event3d, T.Vector3>> = {}
       const put = (o: T.Object3D, dx: number, dz: number, ry = 0, y = 0) => {
@@ -999,10 +1022,31 @@ export class Office3dScene {
         if (kinds.includes('year')) points.year = new T.Vector3(x, 2.1, z + 2.9)
         if (kinds.includes('party')) points.party = new T.Vector3(x - 4.4, 1.2, z + 2.5)
       }
+      if (season) {
+        const { group: deco, point } = buildSeason(this.K, season, [x, z])
+        group.add(deco)
+        points.season = point
+      }
+      if (policy !== 'free') {
+        const flags = policyFlags(this.K, POLICY_COLORS[policy])
+        flags.position.set(x, 0, w.plan.lot[3] - 0.5)
+        group.add(flags)
+      }
       this.outside.add(group)
       this.party = { key, group, points }
     }
     this.rebuilt()
+  }
+  /** 꽃잎·눈·낙엽이 날린다. 움직임을 줄인 화면에서는 날리지 않는다 */
+  private fall(season: Season3d | null, lot: Rect, foot: readonly Rect[]) {
+    const key = JSON.stringify([season, lot, foot])
+    if (key === this.fallKey) return
+    this.fallKey = key
+    this.falling?.dispose()
+    this.falling = null
+    if (!season || this.options.isCalm) return
+    this.falling = new Falling(season, [lot[0] - 14, lot[1] - 8, lot[2] + 10, lot[3] + 24], foot, this.options.isLight)
+    this.outside.add(this.falling.o)
   }
   /** 손님 머리 위 */
   guestPoint(id: string, up = 1.4): Point | null {
@@ -1029,7 +1073,7 @@ export class Office3dScene {
 
   // ── 사진 ──
 
-  /** 지금 층 전체를(또는 방 하나를, 'land'면 넓힌 땅을) 찍어 JPEG로 돌려준다. 보던 화면은 움직이지 않는다 */
+  /** 지금 층 전체를(또는 방 하나를, 'land'면 넓힌 땅을, 'season'이면 계절 장식을) 찍어 JPEG로 돌려준다. 보던 화면은 움직이지 않는다 */
   photo(roomId: string | null = null): Promise<string> {
     return new Promise((done) => this.photos.push({ roomId, done }))
   }
@@ -1043,7 +1087,8 @@ export class Office3dScene {
     for (const { roomId, done } of this.photos.splice(0)) {
       const [x0, z0, , z1] = this.world!.plan.lot
       const isLand = roomId === 'land'
-      const r: Rect | undefined = isLand ? [x0, z0, x0 + 14, z1] : this.floorNow()?.rooms.find((q) => q.id === roomId)?.r
+      const gx = this.world!.plan.gate[0]
+      const r: Rect | undefined = isLand ? [x0, z0, x0 + 14, z1] : roomId === 'season' ? [gx - 7, 16, gx + 7, 28] : this.floorNow()?.rooms.find((q) => q.id === roomId)?.r
       const { at, zoom } = this.whole()
       this.center.copy(r ? new T.Vector3((r[0] + r[2]) / 2, 0, (r[1] + r[3]) / 2) : at)
       this.zoom = isLand ? LAND_ZOOM : r ? ROOM_ZOOM : zoom

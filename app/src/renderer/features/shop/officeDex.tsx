@@ -1,4 +1,4 @@
-// 사무실 가구 도감 — 3D 사무실에만 있는 물건을 얻는 길(손님·택배·평판·꾸미기)로 나눠 보여 준다. 없는 것은 회색 그림자
+// 사무실 가구 도감 — 3D 사무실에만 있는 물건을 얻는 길(손님·택배·계절·과제·평판·꾸미기)로 나눠 보여 준다. 없는 것은 회색 그림자
 import { Badge } from '@/components/ui/badge'
 import { Pane } from '@/features/today/parts'
 import { cn } from '@/lib/utils'
@@ -8,9 +8,9 @@ import { t, type TKey } from '@shared/i18n'
 import { EXTRAS_3D, extraName, type Extra3d } from '@shared/office3d'
 import { coinText } from './coin'
 
-const SHELVES = ['guest', 'parcel', 'fame', 'in', 'out'] as const
+const SHELVES = ['guest', 'parcel', 'season', 'goal', 'fame', 'in', 'out'] as const
 const shelfOf = (e: Extra3d): (typeof SHELVES)[number] => e.from ?? (e.minTier ? 'fame' : e.isYard ? 'out' : 'in')
-const infoOf = (shelf: (typeof SHELVES)[number]): TKey => (shelf === 'guest' || shelf === 'parcel' ? `d3.dex.${shelf}.info` : 'd3.dex.buy.info')
+const infoOf = (shelf: (typeof SHELVES)[number]): TKey => (shelf === 'fame' || shelf === 'in' || shelf === 'out' ? 'd3.dex.buy.info' : `d3.dex.${shelf}.info`)
 const BY_SHELF = SHELVES.map((shelf) => ({ shelf, items: EXTRAS_3D.filter((e) => shelfOf(e) === shelf) }))
 
 /** 얻는 길을 한마디로 */

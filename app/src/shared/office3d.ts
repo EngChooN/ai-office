@@ -3,6 +3,7 @@
 // 화면(놓기 규칙)과 메인(저장·값 치르기)이 함께 쓰는 계산만 둔다. 테스트: scripts/office3dDecor.test.mts
 import { isGridFurniture, shopItem, type ShopState } from './economy.ts'
 import { tx } from './i18n/index.ts'
+import { isPolicy3d, type Policy3d } from './office3dPolicy.ts'
 import type { Wishes3d } from './office3dWishes.ts'
 import type { Works3d } from './office3dWorks.ts'
 
@@ -52,6 +53,12 @@ export interface Office3dDoc {
   works?: Works3d
   /** 직원들의 소원 — 메인만 바꾼다 */
   wishes?: Wishes3d
+  /** 보상을 받은 도전 과제 — 메인만 바꾼다 */
+  goals?: string[]
+  /** 함께한 계절 행사 — 메인만 바꾼다 */
+  seasons?: string[]
+  /** 회사 방침 (없으면 free) */
+  policy?: Policy3d
   /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
   best?: Best3d
 }
@@ -64,7 +71,7 @@ export interface Best3d {
   n: number
 }
 export const EMPTY_OFFICE_3D: Office3dDoc = { v: 1, items: [], base: {}, rooms: [], surfaces: {}, land: 0, grades: {}, owned: {} }
-/** 앨범 사진. key가 같은 순간은 한 번만 남는다: level:7 · tier:2 · land:1 · room · grade · party:2026-12-30 · year:2026-12-30 · shot:시각 */
+/** 앨범 사진. key가 같은 순간은 한 번만 남는다: level:7 · tier:2 · land:1 · room · grade · party:2026-12-30 · year:2026-12-30 · town:2 · season:2026-winter · shot:시각 */
 export interface Photo3d {
   key: string
   ts: number
@@ -73,7 +80,7 @@ export interface Photo3d {
 }
 export const ALBUM_MAX = 40
 const PHOTO_MAX_CHARS = 300_000
-export const isPhotoKey = (v: unknown): v is string => typeof v === 'string' && /^(level:\d{1,2}|tier:[1-4]|land:[1-3]|room|grade|(party|year):\d{4}-\d{2}-\d{2}|shot:\d{10,15})$/.test(v)
+export const isPhotoKey = (v: unknown): v is string => typeof v === 'string' && /^(level:\d{1,2}|tier:[1-4]|town:[1-4]|season:\d{4}-(spring|summer|autumn|winter)|land:[1-3]|room|grade|(party|year):\d{4}-\d{2}-\d{2}|shot:\d{10,15})$/.test(v)
 export const isPhotoImage = (v: unknown): v is string => typeof v === 'string' && v.length <= PHOTO_MAX_CHARS && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)
 
 const MAN = 10_000
@@ -111,7 +118,7 @@ export const docCost = (d: Pick<Office3dDoc, 'rooms' | 'land' | 'grades'>) =>
 export const INDOOR_CATS = ['rest', 'work', 'store', 'plant', 'light', 'fun', 'deco'] as const
 export const YARD_CATS = ['tree', 'flower', 'seat', 'play', 'use', 'path'] as const
 export type Cat3d = (typeof INDOOR_CATS)[number] | (typeof YARD_CATS)[number]
-export type Source3d = 'guest' | 'parcel'
+export type Source3d = 'guest' | 'parcel' | 'season' | 'goal'
 export interface Extra3d {
   id: string
   /** 3D 모형 이름 */
@@ -122,14 +129,14 @@ export interface Extra3d {
   isYard: boolean
   /** 평판이 이만큼 올라야 살 수 있다 */
   minTier: number
-  /** 팔지 않고 손님이나 택배로만 온다 */
+  /** 팔지 않는다: 손님·택배·계절 행사·도전 과제로만 온다 */
   from?: Source3d
 }
 const extras = (isYard: boolean, cat: Cat3d, rows: readonly (readonly [model: string, man: number, level?: number])[]): Extra3d[] =>
   rows.map(([model, man, minLevel = 1]) => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel, cat, isYard, minTier: 0 }))
 /** 평판이 오르면 열리는 물건 */
 const famous = (isYard: boolean, minTier: number, cat: Cat3d, model: string, man: number): Extra3d => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel: 1, cat, isYard, minTier })
-/** 상점에 없는 물건: 손님이 두고 가거나 택배 상자에 들어 있다 */
+/** 상점에 없는 물건: 손님이 두고 가거나, 택배 상자에 들어 있거나, 계절 행사와 도전 과제에서 받는다 */
 const presents = (from: Source3d, rows: readonly (readonly [cat: Cat3d, model: string])[]): Extra3d[] => rows.map(([cat, model]) => ({ id: `d3-${model}`, model, price: 0, minLevel: 1, cat, isYard: false, minTier: 0, from }))
 
 export const EXTRAS_3D: readonly Extra3d[] = [
@@ -143,6 +150,9 @@ export const EXTRAS_3D: readonly Extra3d[] = [
   famous(true, 4, 'use', 'fountain', 10000),
   ...presents('guest', [['deco', 'nestingDolls'], ['deco', 'luckyCat'], ['deco', 'snowGlobe'], ['deco', 'musicBox'], ['deco', 'cuckooClock'], ['light', 'paperMoon']]),
   ...presents('parcel', [['fun', 'toyTrain'], ['fun', 'robotDog'], ['deco', 'bigDuck'], ['deco', 'orrery'], ['fun', 'bubbleMachine'], ['light', 'ufoLamp']]),
+  // 봄·여름·가을·겨울 순서 (office3dEvents의 SEASON_ITEM)
+  ...presents('season', [['light', 'petalLamp'], ['deco', 'poolFloat'], ['deco', 'scarecrow'], ['deco', 'giftSled']]),
+  ...presents('goal', [['light', 'starLamp'], ['deco', 'crystalGlobe'], ['deco', 'crown']]),
   ...extras(false, 'rest', [['armchair', 500], ['cornerSofa', 1400], ['pouf', 180], ['eggChair', 1100], ['rocking', 600], ['sideTable', 220], ['barTable', 400], ['lowTable', 350], ['tepee', 1000]]),
   ...extras(false, 'work', [['standDesk', 900], ['drafting', 850], ['printer', 550], ['rack', 1400], ['backdrop', 750], ['booth', 2400, 5], ['monitors', 2900, 7], ['printer3d', 2100, 7]]),
   ...extras(false, 'store', [['lockers', 650], ['files', 400], ['cabinet', 600], ['snackBar', 850], ['drinkCart', 700]]),
@@ -166,8 +176,9 @@ export const extraName = (e: Extra3d) => tx(`d3.item.${e.model}`, e.model)
 export const BUILD_LABEL = '사무실 공사'
 export const UNBUILD_LABEL = '사무실 공사 되돌림'
 export const GIFT_LABEL = '손님 선물'
-export const EVENT_LABEL = { parcel: '택배 상자', tour: '견학단 방문', year: '창립 기념일', party: '축하 파티' } as const
+export const EVENT_LABEL = { parcel: '택배 상자', tour: '견학단 방문', year: '창립 기념일', party: '축하 파티', season: '계절 행사' } as const
 export const WISH_LABEL = '직원 소원'
+export const GOAL_LABEL = '도전 과제'
 
 export const isPlaceable3d = (itemId: string) => EXTRA_BY_ID.has(itemId) || isGridFurniture(itemId)
 /** 가진 개수 (3D 전용은 문서에, 상점 가구는 상점에) */
@@ -191,7 +202,7 @@ function roomOf(v: unknown): BuiltRoom3d | null {
   return { id: v.id, floor: v.floor, kind: v.kind as BuildKind, r: [a, b, c, d] }
 }
 
-/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날·공사·소원은 늘 저장된 값을 쓴다 */
+/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날·공사·소원·과제는 늘 저장된 값을 쓴다 */
 export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState, 'owned'>): Office3dDoc | null {
   if (!isObject(input) || !Array.isArray(input.items) || !Array.isArray(input.rooms) || !isObject(input.base) || !isObject(input.surfaces)) return null
   if (input.items.length > MAX_ITEMS || input.rooms.length > MAX_ROOMS || Object.keys(input.base).length > MAX_BASE) return null
@@ -241,5 +252,8 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
     if (!isId(key) || (g !== 2 && g !== 3)) return null
     grades[key] = g
   }
-  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
+  // 옛 화면은 방침도 모른다
+  const policy = input.policy ?? prev.policy
+  if (policy !== undefined && !isPolicy3d(policy)) return null
+  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }

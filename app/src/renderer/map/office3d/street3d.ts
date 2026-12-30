@@ -43,11 +43,16 @@ interface Car {
   half: number
   v: number
 }
+/** 단계마다 다니는 사람과 차의 수 (가벼운 화면은 사람만 절반) */
+const WALKERS = [6, 9, 12, 16, 20] as const
+const CARS = [5, 6, 8, 10, 11] as const
 export interface StreetPlan {
   westEnd: number
   /** 느린 기기: 절반만 */
   isLight: boolean
   parkZ: number
+  /** 동네 단계 0~4: 클수록 사람과 차가 많다 */
+  stage: number
   /** 집 앞 골목 */
   lanes: [Point, Point][]
 }
@@ -77,7 +82,9 @@ export class StreetLife {
       [[-10, WALK_S + 0.3], [34, WALK_S + 0.3]],
       [[17.4, plan.parkZ], [17.4, WALK_S], [35, WALK_S - 0.3]],
     ]
-    paths.filter((_, i) => !plan.isLight || i % 2 === 0).forEach((path, i) => {
+    // 사람이 길보다 많으면 같은 길을 반대쪽에서 한 번 더 걷는다
+    const crowd = Array.from({ length: WALKERS[plan.stage] }, (_, i) => (i < paths.length ? paths[i] : [...paths[i % paths.length]].reverse()))
+    crowd.filter((_, i) => !plan.isLight || i % 2 === 0).forEach((path, i) => {
       const g = K.person({ ...LOOKS[i % LOOKS.length], big: 1, mood: 'smile', bag: i % 3 === 1 ? '#c9a27e' : undefined })
       g.scale.setScalar(SCALE)
       g.userData.live = 1
@@ -91,8 +98,8 @@ export class StreetLife {
       dog?.position.set(g.position.x, 0, g.position.z + 0.5)
       this.walkers.push({ g, path, i: 1, dir: 1, walked: 0, stay: 0, gait: { ...GAIT, v: between(0.7, 1) }, dog })
     })
-    const LINE = [['#ef9d90', 'x', 1, -14], ['#8fb9e6', 'x', -1, 9], ['#ffe08a', 'x', 1, 20], ['bus', 'x', -1, 30], ['#a9d3b4', 'x', -1, -20], ['#ffffff', 'z', 1, -30], ['#c9bdf0', 'z', -1, 40], ['#f6c79a', 'z', -1, 4]] as const
-    for (const [color, axis, dir, at] of LINE) {
+    const LINE = [['#ef9d90', 'x', 1, -14], ['#8fb9e6', 'x', -1, 9], ['#ffe08a', 'x', 1, 20], ['bus', 'x', -1, 30], ['#a9d3b4', 'x', -1, -20], ['#ffffff', 'z', 1, -30], ['#c9bdf0', 'z', -1, 40], ['#f6c79a', 'z', -1, 4], ['#b9c6d8', 'x', 1, -36], ['#f2c94c', 'z', 1, 30], ['#f7a8b8', 'x', -1, -40]] as const
+    for (const [color, axis, dir, at] of LINE.slice(0, CARS[plan.stage])) {
       const isBus = color === 'bus'
       const o = isBus ? K.build.bus() : K.build.car(color)
       // 오른쪽 차로로 다닌다

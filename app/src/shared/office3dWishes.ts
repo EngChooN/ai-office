@@ -15,6 +15,8 @@ export interface Wishes3d {
   open: Wish3d[]
   /** 들어준 소원 — 같은 소원을 두 번 빌지 않는다 */
   done: Record<string, WishKind[]>
+  /** 지금까지 들어준 수 — 떠난 직원의 것도 센다 */
+  total?: number
 }
 export const WISH_MAX = 3
 export const WISH_COINS = 2_000_000
@@ -24,6 +26,9 @@ const NONE: Wishes3d = { day: '', open: [], done: {} }
 
 /** 직원마다 늘 같은 취향: 먼저 바라는 것부터 */
 export const tasteOf = (id: string): WishKind[] => [...WISH_KINDS].sort((a, b) => hashOf(`${id}/${a}`) - hashOf(`${id}/${b}`))
+
+/** 지금까지 들어준 소원 수 */
+export const grantedOf = (w: Wishes3d | undefined) => w?.total ?? Object.values(w?.done ?? {}).reduce((a, list) => a + list.length, 0)
 
 /** 오늘 몫의 소원을 채운다. 이미 이뤄져 있는 것은 빌지 않는다. 바뀐 것이 없으면 받은 문서를 그대로 돌려준다 */
 export function fillWishes<D extends Doc>(doc: D, staffIds: readonly string[], day: string, isMet: (wish: Wish3d) => boolean): D {
@@ -41,7 +46,7 @@ export function fillWishes<D extends Doc>(doc: D, staffIds: readonly string[], d
     }
   // 떠난 직원의 기록은 남기지 않는다
   const done = Object.fromEntries(Object.entries(now.done).filter(([id]) => here.has(id)))
-  return { ...doc, wishes: { day, open, done } }
+  return { ...doc, wishes: { day, open, done, total: grantedOf(now) } }
 }
 
 /** 들어준 소원을 지우고 적어 둔다 */
@@ -49,5 +54,5 @@ export function withWishDone<D extends Doc>(doc: D, id: string): D {
   const now = doc.wishes
   const wish = now?.open.find((w) => w.id === id)
   if (!now || !wish) return doc
-  return { ...doc, wishes: { ...now, open: now.open.filter((w) => w !== wish), done: { ...now.done, [id]: [...(now.done[id] ?? []), wish.kind] } } }
+  return { ...doc, wishes: { ...now, open: now.open.filter((w) => w !== wish), done: { ...now.done, [id]: [...(now.done[id] ?? []), wish.kind] }, total: grantedOf(now) + 1 } }
 }

@@ -51,7 +51,11 @@ import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawe
 import { planOffice, type Plan3d, type Room3d } from './plan3d'
 import { Office3dScene, type Best3dView, type Pick3d, type ToolEvent3d } from './scene3d'
 import { useShownLevel, useWorksNow, WorkLeft } from './shown3d'
+import { canClaim, goalCounts, GOALS_3D } from '@shared/office3dGoals'
+import { seasonOf } from '@shared/office3dSeasons'
 import { talkText } from '@shared/office3dTalk'
+import { townOf } from '@shared/office3dTown'
+import { townName } from './Goals3d'
 import { actOf, isOffHours, roomFor } from './state3d'
 import type { Visitor3d } from './visitors'
 import { isWishMet } from './wish3d'
@@ -228,10 +232,11 @@ function Stage({ onFail }: { onFail: () => void }) {
   const fame = useMemo(() => fameOf(plan, real, wantOf), [plan, real])
   const { tier } = fame
   const date = todayKey(new Date(now))
+  const season = seasonOf(date)
   const isParty = useMemo(() => isPartyDay(tasks, doneToday, new Date(now)), [tasks, doneToday, now])
   const gifts = giftsLeft(doc, tier, date)
   // 이미 받은 택배·견학단은 돌아가고, 잔칫상은 그날 내내 둔다
-  const eventKey = eventsOf({ day: date, tier, founded: doc.founded, isParty }).filter((e) => e === 'party' || e === 'year' || !hasGot(doc, e, date)).join()
+  const eventKey = eventsOf({ day: date, tier, founded: doc.founded, isParty }).filter((e) => e === 'party' || e === 'year' || e === 'season' || !hasGot(doc, e, date)).join()
   const events = useMemo(() => (eventKey ? (eventKey.split(',') as Event3d[]) : []), [eventKey])
   const openEvents = events.filter((e) => !hasGot(doc, e, date))
   const [visitors, setVisitors] = useState<Visitor3d[]>([])
@@ -258,6 +263,12 @@ function Stage({ onFail }: { onFail: () => void }) {
   }), [real, staff, plan, gear])
   const takeWish = async (id: string) => {
     if (await takeGift(`wish:${id}`)) sceneRef.current?.rejoice(id)
+  }
+  const town = useMemo(() => townOf({ level: plan.level, tier, land: real.land }), [plan.level, tier, real.land])
+  const goals = useMemo(() => goalCounts(real, { pals: bonds.length, town: town.stage }), [real, bonds, town])
+  const canClaimGoal = GOALS_3D.some((g) => canClaim(real, g, goals))
+  const takeGoal = async (id: string) => {
+    if (await takeGift(`goal:${id}`)) sceneRef.current?.celebrate()
   }
   const openBiz = () => {
     setIsBizOpen(true)
@@ -331,13 +342,24 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setStaff(people), [people])
   const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
-  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site }), [plan, floor, doc, teams, gear, counts, best, site])
+  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage }), [plan, floor, doc, teams, gear, counts, best, site, town.stage])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
 
-  useEffect(() => sceneRef.current?.setDay(gifts, events), [gifts, events])
+  useEffect(() => sceneRef.current?.setDay(gifts, events, season), [gifts, events, season])
+  const policy = real.policy ?? 'free'
+  useEffect(() => sceneRef.current?.setPolicy(policy), [policy])
+  // 보고 있는 동안 동네가 자라면 알린다
+  const townSeen = useRef(town.stage)
+  useEffect(() => {
+    if (town.stage > townSeen.current) {
+      showToast({ kind: 'ok', title: t('d3.town.up', { name: townName(town.stage) }) })
+      sceneRef.current?.celebrate()
+    }
+    townSeen.current = town.stage
+  }, [town.stage])
   useEffect(() => sceneRef.current?.setFriends(friends), [friends])
   useEffect(() => sceneRef.current?.setHeat(heatRooms), [heatRooms])
-  useAlbumShots(sceneRef, { plan, doc, tier, floor, events, day: date, isPaused: isDecorating || heatRooms !== null })
+  useAlbumShots(sceneRef, { plan, doc, tier, town: town.stage, floor, events, day: date, isPaused: isDecorating || heatRooms !== null })
   useEffect(() => sceneRef.current?.setTool(isDecorating ? toolOf(hold) : null), [isDecorating, hold])
   useEffect(() => sceneRef.current?.setSelected(isDecorating ? picked : null), [isDecorating, picked])
 
@@ -505,7 +527,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             )
           })}
         </div>
-        <TopBar level={level} work={site.level ? (real.works?.level ?? null) : null} goal={goal} nextFloors={site.level?.next.floors.length ?? 0} isRoof={isRoof} fame={fame} isBizOpen={isBizOpen} isListOpen={isListOpen}
+        <TopBar level={level} work={site.level ? (real.works?.level ?? null) : null} goal={goal} nextFloors={site.level?.next.floors.length ?? 0} isRoof={isRoof} fame={fame} hasGoal={canClaimGoal} isBizOpen={isBizOpen} isListOpen={isListOpen}
           onToggleBiz={() => {
             setIsBizOpen((v) => !v)
             setIsListOpen(false)
@@ -521,7 +543,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         )}
         {isBizOpen && !isDecorating && (
           <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-[204px] z-10 flex flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
-            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} owned={real.owned} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
+            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
         {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : isNarrow ? <OfficeMenu hasHelp={false} /> : <Dock badges={badges} />}
@@ -549,6 +571,8 @@ function stepBack() {
 }
 
 function eventName(e: Event3d, doc: Office3dDoc, day: string): string {
+  const season = e === 'season' ? seasonOf(day) : null
+  if (season) return t(`d3.season.${season}`)
   const year = e === 'year' ? yearOf(doc.founded, day) : null
   if (!year) return t(`d3.event.${e}`)
   return 'years' in year ? t('d3.event.years', { n: year.years }) : t('d3.event.days', { n: year.days })
@@ -695,7 +719,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
 }
 
 /** 위 막대: 왼쪽 층 고르기·회사 레벨, 오른쪽 돌리기·직원 목록·설정 */
-function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isListOpen, onToggleBiz, onToggleList, onTurn }: { level: number; /** 회사가 커지는 공사 */ work: Work3d | null; goal: number; nextFloors: number; isRoof: boolean; fame: Fame; isBizOpen: boolean; isListOpen: boolean; onToggleBiz: () => void; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
+function TopBar({ level, work, goal, nextFloors, isRoof, fame, hasGoal, isBizOpen, isListOpen, onToggleBiz, onToggleList, onTurn }: { level: number; /** 회사가 커지는 공사 */ work: Work3d | null; goal: number; nextFloors: number; isRoof: boolean; fame: Fame; /** 받을 도전 과제 보상이 있다 */ hasGoal: boolean; isBizOpen: boolean; isListOpen: boolean; onToggleBiz: () => void; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
   const isInside = useOffice((s) => s.isInside)
   const viewFloor = useOffice((s) => s.viewFloor)
   const setInside = useOffice((s) => s.setInside)
@@ -752,6 +776,7 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
           <>
             <Button variant="secondary" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
               <span className="phone:inline hidden">Lv.{level}</span> <span className="@max-[759px]/floorbar:hidden portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
+              {hasGoal && <i role="img" aria-label={t('d3.biz.tab.goal')} className="bg-primary size-1.5 rounded-full" />}
             </Button>
             <Button variant="secondary" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
               <HammerIcon /> <span className="@max-[759px]/floorbar:hidden phone:hidden">{t('d3.decor')}</span>
