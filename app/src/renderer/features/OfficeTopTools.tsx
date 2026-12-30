@@ -14,7 +14,7 @@ export function OfficeTopTools({ isTablet }: { isTablet: boolean }) {
   return (
     <div className={isTablet ? 'absolute top-0 left-[200px] flex h-11 items-center gap-1.5' : 'win:left-3 absolute top-0 left-[84px] flex h-11 items-center gap-1.5 [-webkit-app-region:no-drag]'}>
       {!isTablet && <WorkspaceSwitcher isCompact />}
-      {!IS_REMOTE_SCREEN && <WorkModeSwitch />}
+      {!IS_REMOTE_SCREEN && <div data-tour="office-mode"><WorkModeSwitch /></div>}
       <Button variant="secondary" size="icon" className="size-8" aria-label={label} title={label} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)}>
         <SearchIcon />
       </Button>

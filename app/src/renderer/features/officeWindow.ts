@@ -4,7 +4,6 @@ import { create } from 'zustand'
 import { useOffice, type View } from '@/store'
 import { closeOfficeAsk } from '@/map/officeAskOpen'
 import { useOffice3dMode } from '@/map/office3d/office3dMode'
-import { isTutorialRunning } from '@shared/tutorial'
 import { windowMove } from './officeWindowRule'
 
 interface OfficeWindowState {
@@ -50,19 +49,19 @@ export const useIsViewOpen = (view: View) => {
   return isPage || (isWindow && !isCovered)
 }
 
+/** 창을 모두 닫고 사무실만 보이게 — 안내가 첫 화면으로 돌아갈 때 */
+export const goToOffice = () => {
+  closeOfficeWindow()
+  useOffice.setState({ view: 'map', selectedId: null })
+}
+
 /** 폰 배치는 화면이 좁아 창 대신 본문으로 옮긴다 (뒤로 가기로 사무실에 돌아온다) */
 const isPhoneNow = () => document.documentElement.matches('[data-layout=phone]')
 
 /** 3D 사무실이 떠 있는 동안 부른다. 돌려준 함수로 끝낸다 */
 export function catchOfficeMoves(): () => void {
-  let isTourEnding = false
   const stop = useOffice.subscribe((s, prev) => {
-    // 둘러보기는 닫힌 바로 뒤에 '오늘의 업무'로 옮긴다 — 그 이동까지 안내로 본다
-    if (prev.isCoachTourOpen && !s.isCoachTourOpen) {
-      isTourEnding = true
-      setTimeout(() => (isTourEnding = false), 0)
-    }
-    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isGuide: isTutorialRunning(s.tutorial) || s.isCoachTourOpen || isTourEnding || s.tourRequest !== prev.tourRequest, isDirect: isPhoneNow() })
+    const move = windowMove({ from: prev.view, to: s.view, isWorkMode: s.settings.isWorkMode, isDirect: isPhoneNow() })
     if (move !== 'window') return
     closeOfficeAsk()
     useOfficeWindow.setState({ view: s.view })

@@ -1,10 +1,12 @@
 // 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
 import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect, type CSSProperties, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, HeartIcon, LayersIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
+import { FirstHint } from '@/features/FirstHint'
 import { NAV_GROUPS, useNavBadges, useOpenGroup } from '@/features/nav'
 import { groupBadge, groupOfView } from '@/features/navGroups'
 import { catchOfficeMoves, closeOfficeWindow, selectFromOffice, useOfficeWindow } from '@/features/officeWindow'
@@ -514,6 +516,7 @@ function Stage({ onFail }: { onFail: () => void }) {
                 variant="ghost"
                 size="sm"
                 data-tag={`staff:${p.id}`}
+                data-tour="office-staff"
                 data-rank={rank}
                 aria-label={label}
                 title={label}
@@ -546,10 +549,12 @@ function Stage({ onFail }: { onFail: () => void }) {
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
+        {/* 처음 한 번: 직원과 물건을 눌러 보라고 알린다 */}
+        {createPortal(<FirstHint id="office" target="office-prop-today|office-staff" sides={['below', 'right', 'left']} isOn={floor !== null && !isDecorating && !windowView} />, document.body)}
         {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : isNarrow ? <OfficeMenu hasHelp={false} /> : <Dock badges={badges} />}
         {/* 폰: 오른쪽 아래는 ⋯ 메뉴 자리라 왼쪽에, ⋯ 과 가운데를 맞춘다 */}
         {!isDecorating && <ZoomButtons zoom={zoomRef} className="@max-[639px]/page:flex-col phone:flex-row! short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(23px+env(safe-area-inset-bottom,0px))]">
-          <Button variant="ghost" size="icon" aria-pressed={heatRooms !== null} aria-label={t('d3.map')} title={t('d3.map')} onClick={toggleHeat} className={cn('glass-field text-foreground size-10 rounded-full phone:size-10', heatRooms && 'text-primary')}>
+          <Button variant="ghost" size="icon" data-tour="office-heat" aria-pressed={heatRooms !== null} aria-label={t('d3.map')} title={t('d3.map')} onClick={toggleHeat} className={cn('glass-field text-foreground size-10 rounded-full phone:size-10', heatRooms && 'text-primary')}>
             <LayersIcon className="size-5" />
           </Button>
         </ZoomButtons>}
@@ -668,7 +673,7 @@ function PropTags({ badges, floor, onOpen }: { badges: Partial<Record<View, numb
   return (Object.entries(PROP_VIEWS) as [View, TKey][]).map(([view, key]) => {
     const n = badges[view] ?? 0
     return (
-      <Button key={`${floor}:${view}`} variant="ghost" size="sm" data-tag={`prop:${view}`} data-rank={n > 0 ? 10 : 20} onClick={() => onOpen(view)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer')}>
+      <Button key={`${floor}:${view}`} variant="ghost" size="sm" data-tag={`prop:${view}`} data-tour={`office-prop-${view}`} data-rank={n > 0 ? 10 : 20} onClick={() => onOpen(view)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer')}>
         <TagText>{t(key)}</TagText>
         {n > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 tabular-nums">{n}</span>}
       </Button>
@@ -732,7 +737,7 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, hasGoal, isBizOpe
     <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-[calc(12px+var(--hud-top,0px))] z-10 flex items-start justify-between gap-2 *:pointer-events-auto phone:inset-x-2 phone:top-[calc(8px+var(--hud-top,0px))] portrait:flex-col-reverse">
       <div className="flex min-w-0 flex-wrap items-center gap-2 portrait:w-full">
         {isInside ? (
-          <div data-hud className="flex max-w-full min-w-0 items-center gap-2">
+          <div data-hud data-tour="office-floors" className="flex max-w-full min-w-0 items-center gap-2">
             <Button variant="secondary" className="px-3 text-[13px]" aria-label={t('v3office.outside')} onClick={() => setInside(false)}>
               <ChevronLeftIcon /> <span className="@max-[759px]/floorbar:sr-only phone:hidden">{t('v3office.outside')}</span>
             </Button>
@@ -767,18 +772,18 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, hasGoal, isBizOpe
             {t('v3office.out.enter')}
           </Button>
         )}
-        <div data-hud className="phone:hidden">
+        <div data-hud data-tour="office-level" className="phone:hidden">
           <CompanyPill work={work} goal={goal} />
         </div>
       </div>
       <div data-hud className="flex shrink-0 items-center gap-2 phone:gap-1.5 portrait:w-full">
         {!isDecorating && (
           <>
-            <Button variant="secondary" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
+            <Button variant="secondary" data-tour="office-biz" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
               <span className="phone:inline hidden">Lv.{level}</span> <span className="@max-[759px]/floorbar:hidden portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
               {hasGoal && <i role="img" aria-label={t('d3.biz.tab.goal')} className="bg-primary size-1.5 rounded-full" />}
             </Button>
-            <Button variant="secondary" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
+            <Button variant="secondary" data-tour="office-decor" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
               <HammerIcon /> <span className="@max-[759px]/floorbar:hidden phone:hidden">{t('d3.decor')}</span>
             </Button>
           </>
@@ -829,11 +834,11 @@ function Dock({ badges }: { badges: Partial<Record<View, number>> }) {
   const opened = useOfficeWindow((s) => s.view)
   const openedId = opened && groupOfView(NAV_GROUPS, opened)?.id
   return (
-    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex w-max -translate-x-1/2 gap-0.5 rounded-(--r-card) p-1.5 @max-[950px]/page:grid @max-[950px]/page:grid-cols-6 @max-[950px]/page:gap-1 @max-[950px]/page:p-3">
+    <nav data-hud data-tour="office-dock" aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex w-max -translate-x-1/2 gap-0.5 rounded-(--r-card) p-1.5 @max-[950px]/page:grid @max-[950px]/page:grid-cols-6 @max-[950px]/page:gap-1 @max-[950px]/page:p-3">
       {NAV_GROUPS.filter((g) => g.id !== 'map').map((g) => {
         const n = groupBadge(g, badges, false)
         return (
-          <Button key={g.id} variant="ghost" aria-pressed={openedId === g.id} onClick={() => openGroup(g)} className={cn('text-foreground relative h-auto w-16 cursor-pointer flex-col gap-1 rounded-(--r-in) px-1 py-1.5 text-[11px] leading-4 font-normal @max-[950px]/page:rounded-[24px]', openedId === g.id && 'text-primary bg-(--sel) font-semibold')}>
+          <Button key={g.id} variant="ghost" data-tour={`nav-${g.id}`} aria-pressed={openedId === g.id} onClick={() => openGroup(g)} className={cn('text-foreground relative h-auto w-16 cursor-pointer flex-col gap-1 rounded-(--r-in) px-1 py-1.5 text-[11px] leading-4 font-normal @max-[950px]/page:rounded-[24px]', openedId === g.id && 'text-primary bg-(--sel) font-semibold')}>
             <g.icon aria-hidden className="size-5" />
             <span className="max-w-full truncate">{g.label}</span>
             {n > 0 && <span className="bg-primary text-primary-foreground absolute top-0.5 right-1.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 tabular-nums">{n}</span>}

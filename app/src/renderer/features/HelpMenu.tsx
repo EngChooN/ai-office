@@ -27,6 +27,8 @@ import { LayerProvider } from '@/components/ui/layer'
 import { PRACTICE_MINUTES, waysCount } from '@/lib/waysIntro'
 import { useBackLayer } from '@/mobile/backStack'
 import { openWays } from './waysStore'
+import { useIsOfficeOnly } from './officeOnly'
+import { useShownView } from './officeWindow'
 
 const NO_COMPLETED: TutorialScenario[] = []
 
@@ -36,6 +38,16 @@ const withMod = (key: string) => (isWindows() ? `${modKey()}+${key}` : `${modKey
 export const SHORTCUTS: readonly { keys: string; labelKey: TKey }[] = [
   { keys: withMod('K'), labelKey: 'helpMenu.shortcut.quickSecretary' },
   { keys: withMod('F'), labelKey: 'helpMenu.shortcut.chatSearch' },
+]
+
+/** 사무실 모드 도움말의 '사무실 조작' — 3D 사무실(scene3d·Office3dView)이 실제로 받는 조작만 둔다 */
+const OFFICE_CONTROLS: readonly { key: TKey | null; keys?: string; labelKey: TKey }[] = [
+  { key: 'og.ctrl.drag', labelKey: 'og.ctrl.dragDo' },
+  { key: 'og.ctrl.scroll', labelKey: 'og.ctrl.scrollDo' },
+  { key: 'og.ctrl.click', labelKey: 'og.ctrl.clickDo' },
+  { key: null, keys: 'Esc', labelKey: 'og.ctrl.escDo' },
+  { key: null, keys: 'R', labelKey: 'og.ctrl.rotateDo' },
+  { key: null, keys: withMod('Z'), labelKey: 'og.ctrl.undoDo' },
 ]
 
 /** 도움말 여는 버튼 + 서랍 (PC는 오른쪽, 폰은 아래에서 올라오는 시트). 12-07 대표: '?'만 있는 동그라미는 눈에 안 띄어 글자를 같이 둔다
@@ -94,9 +106,10 @@ export function HelpDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 
 function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'closed'; onClose: () => void; onFeedback: () => void }) {
   const isWorkMode = useWorkMode()
-  const view = useOffice((s) => s.view)
+  const isOffice = useIsOfficeOnly()
+  const view = useShownView()
   const completed = useOffice((s) => s.tutorial?.completed ?? NO_COMPLETED)
-  const here = screenHelp(view)
+  const here = screenHelp(view, isOffice)
 
   useEffect(() => {
     if (state === 'closed') return
@@ -160,6 +173,21 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
             <p className="phone:text-base m-0 text-sm leading-[22px]">{here}</p>
           </div>
         )}
+        {isOffice && !IS_REMOTE_SCREEN && (
+          <div className="phone:hidden flex flex-col">
+            <div className={label}>{t('og.ctrl.title')}</div>
+            <dl className="m-0 flex flex-col gap-1.5 px-2.5 py-1">
+              {OFFICE_CONTROLS.map((c) => (
+                <div key={c.labelKey} className="flex items-center gap-2 text-[13px] leading-5">
+                  <dt className="w-14 shrink-0">
+                    <kbd className="rounded-md bg-(--fill) px-1.5 py-0.5 font-sans text-xs font-semibold">{c.key ? t(c.key) : c.keys}</kbd>
+                  </dt>
+                  <dd className="text-muted-foreground m-0 min-w-0">{t(c.labelKey)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
         {/* 연습은 PC에서만 — 휴대폰·원격 화면은 맨 아래에 한 줄로 알린다 */}
         {!IS_REMOTE_SCREEN && (
           <div className="flex flex-col">
@@ -193,8 +221,8 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
             <span className="min-w-0 flex-1">
               <b className="block font-semibold">{t('helpMenu.ways')}</b>
               {/* 한 장이 폰 배치면 3장, 그 밖은 PC 카드 수 — 같은 phone: 변형으로 나눈다 (WaysIntro) */}
-              <span className={cn(sub, 'phone:hidden')}>{t('helpMenu.waysSub', { n: waysCount({ isWorkMode, isPhone: false }) })}</span>
-              <span className={cn(sub, 'phone:block hidden')}>{t('helpMenu.waysSub', { n: waysCount({ isWorkMode, isPhone: true }) })}</span>
+              <span className={cn(sub, 'phone:hidden')}>{t('helpMenu.waysSub', { n: waysCount({ isWorkMode, isOffice, isPhone: false }) })}</span>
+              <span className={cn(sub, 'phone:block hidden')}>{t('helpMenu.waysSub', { n: waysCount({ isWorkMode, isOffice, isPhone: true }) })}</span>
             </span>
             <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           </button>
@@ -202,7 +230,7 @@ function HelpDrawerBody({ state, onClose, onFeedback }: { state: 'open' | 'close
             <span className={icon}><IconText text="🧭" size={16} /></span>
             <span className="min-w-0 flex-1">
               <b className="block font-semibold">{t('v3desk.help.tour')}</b>
-              <span className={sub}>{t('v3desk.help.tourSub', { n: moreTourCount(isWorkMode) })}</span>
+              <span className={sub}>{t('v3desk.help.tourSub', { n: moreTourCount({ isWorkMode, isOffice }) })}</span>
             </span>
             <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           </button>

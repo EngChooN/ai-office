@@ -16,6 +16,8 @@ import { countsAsStaff } from '@shared/quickChat'
 import { t, type TKey } from '@shared/i18n'
 import { moreTourCount } from './CoachTour'
 import { openConnectGuide } from './connect/guideStore'
+import { useIsOfficeOnly } from './officeOnly'
+import { goToOffice } from './officeWindow'
 import { closeWays, useWaysStore } from './waysStore'
 
 const PC_CARD: Record<WayKey, { icon: string; title: TKey; body: TKey }> = {
@@ -25,6 +27,7 @@ const PC_CARD: Record<WayKey, { icon: string; title: TKey; body: TKey }> = {
   tools: { icon: '🧰', title: 'ways.tools.title', body: 'ways.tools.body' },
   secretary: { icon: '✨', title: 'ways.secretary.title', body: 'ways.secretary.body' },
   office: { icon: '🏢', title: 'ways.office.title', body: 'ways.office.body' },
+  staff: { icon: '🏢', title: 'og.way.staff.title', body: 'og.way.staff.body' },
 }
 const PHONE_CAN: TKey[] = ['phoneIntro.can.1', 'phoneIntro.can.2', 'phoneIntro.can.3', 'phoneIntro.can.4']
 const PHONE_PC_ONLY: TKey[] = ['phoneIntro.pc.1', 'phoneIntro.pc.2', 'phoneIntro.pc.3', 'phoneIntro.pc.4']
@@ -45,6 +48,7 @@ export function WaysIntro() {
   const { isOpen, mode } = useWaysStore()
   const lang = useLang()
   const isWorkMode = useWorkMode()
+  const isOffice = useIsOfficeOnly()
   const completed = useOffice((s) => s.tutorial?.completed)
   // 창이 다 닫힌 뒤에 할 일 (직원 추가 창·연결 안내 창이 이 창과 겹치지 않게)
   const afterClose = useRef<(() => void) | null>(null)
@@ -58,18 +62,18 @@ export function WaysIntro() {
   const skip = () => {
     closeWays()
     if (!isOnboarding) return
-    useOffice.getState().setView('today')
+    goHome()
     showToast(t('ways.skipToast'))
   }
+  const goHome = () => (isOffice ? goToOffice() : useOffice.getState().setView('today'))
   const closeThen = (fn: () => void) => {
     afterClose.current = fn
     closeWays()
   }
   const hire = () =>
     closeThen(() => {
-      const s = useOffice.getState()
-      s.setView('today')
-      s.setHireOpen(true)
+      goHome()
+      useOffice.getState().setHireOpen(true)
     })
   const tryWay = (key: WayKey | PhoneWayKey) => {
     const s = useOffice.getState()
@@ -78,7 +82,7 @@ export function WaysIntro() {
     closeThen(() => {
       const st = useOffice.getState()
       if (action.kind === 'hire') {
-        st.setView('today')
+        goHome()
         st.setHireOpen(true)
         showToast(t('ways.needStaff'))
       } else if (action.kind === 'staffSettings') {
@@ -90,7 +94,7 @@ export function WaysIntro() {
   const other = otherPractice(completed ?? [])
 
   // 폰 배치(폭 840 미만)는 3장, 그 밖은 PC 카드 — 둘 다 그려 두고 phone: 변형으로 하나만 보인다 (feature 화면은 useLayout을 쓰지 않는다)
-  const pcCards = waysFor(isWorkMode).map((key) => ({ key, ...PC_CARD[key] }))
+  const pcCards = waysFor({ isWorkMode, isOffice }).map((key) => ({ key, ...PC_CARD[key] }))
   const phoneCards = PHONE_WAYS.map((key) => ({ key, ...PHONE_CARD[key] }))
   const cardList = (cards: { key: WayKey | PhoneWayKey; icon: string; title: TKey; body: TKey }[], className: string) => (
     <ul className={cn('min-w-0 grid-cols-1 gap-3', className)}>
@@ -151,7 +155,7 @@ export function WaysIntro() {
               ) : (
                 <MoreRow icon={<ClipboardListIcon />} title={t('v3onb.done.task')} desc={t('v3onb.done.practiceDesc', { n: PRACTICE_MINUTES.task })} onClick={() => closeThen(() => void window.office.tutorialStart('task'))} />
               )}
-              <MoreRow icon={<CompassIcon />} title={t('v3onb.done.tour')} desc={t('v3onb.done.tourDesc', { n: moreTourCount(isWorkMode) })} onClick={() => closeThen(() => useOffice.getState().requestTour())} />
+              <MoreRow icon={<CompassIcon />} title={t('v3onb.done.tour')} desc={t('v3onb.done.tourDesc', { n: moreTourCount({ isWorkMode, isOffice }) })} onClick={() => closeThen(() => useOffice.getState().requestTour())} />
               <MoreRow icon={<SmartphoneIcon />} title={t('ways.more.phone')} desc={t('ways.more.phoneDesc')} onClick={() => closeThen(() => openConnectGuide('pick'))} />
             </div>
           </div>

@@ -5,6 +5,8 @@ import { modKey, osText } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { showToast } from '@/lib/toast'
 import { menuTitle, navTourTarget } from './nav'
+import { useIsOfficeOnly } from './officeOnly'
+import { goToOffice } from './officeWindow'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { isVisibleBox, placeTip, TIP_MARGIN } from './coachTip'
 import { t } from '@shared/i18n'
@@ -12,7 +14,7 @@ import type { TKey } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
 import { useBackLayer } from '@/mobile/backStack'
 
-type Chapter = 'office' | 'work' | 'review' | 'results' | 'knowledge' | 'company'
+type Chapter = 'office' | 'work' | 'review' | 'results' | 'knowledge' | 'grow' | 'company'
 
 interface TourStep {
   /** 가리킬 data-tour (빈 값이면 설명 상자만 가운데) */
@@ -82,11 +84,60 @@ const MORE_STEPS: TourStep[] = [
   { ...menuStep('company', 'settings', '⚙️', 'coachTour.settings.body'), workBody: 'coachTour.settings.bodyWork' },
   menuStep('company', 'updates', '📣', 'coachTour.updates.body'),
 ]
+/** 사무실 모드의 장 — 사무실에서 시작해 창으로 여는 기능, 회사 키우기 순서 */
+const OFFICE_CHAPTERS: { id: Chapter; label: TKey }[] = [
+  { id: 'office', label: 'coachTour.chapter.office' },
+  { id: 'work', label: 'coachTour.chapter.work' },
+  { id: 'review', label: 'coachTour.chapter.review' },
+  { id: 'knowledge', label: 'v3onb.tour.chapter.knowledge' },
+  { id: 'grow', label: 'og.chapter.grow' },
+  { id: 'company', label: 'coachTour.chapter.company' },
+]
+/** 사무실에 있는 것을 가리키는 단계 — 열린 창을 닫고 사무실만 보인다 */
+const officeStep = (chapter: Chapter, target: string, icon: string, title: TKey, body: TKey): TourStep => ({ chapter, target, view: 'map', icon, title, body })
+/** 기능을 사무실 옆 창으로 열어 가리키는 단계 */
+const windowStep = (chapter: Chapter, menu: View, icon: string, body: TKey): TourStep => ({ chapter, menu, target: 'office-window|nav-more', view: menu, icon, body })
+
+/** 사무실 모드 둘러보기 — 사무실을 떠나지 않고 물건·단추·창을 차례로 가리킨다. 업무 모드 단계(MORE_STEPS)와 한 벌씩 따로 둔다 */
+const OFFICE_STEPS: TourStep[] = [
+  officeStep('office', '', '🏢', 'og.map.title', 'og.map.body'),
+  officeStep('office', 'office-staff', '🙋', 'og.staff.title', 'og.staff.body'),
+  officeStep('office', 'office-prop-today|office-prop-memo|office-prop-secretary', '📌', 'og.props.title', 'og.props.body'),
+  officeStep('office', 'office-dock|nav-more', '🧰', 'og.dock.title', 'og.dock.body'),
+  officeStep('office', 'office-floors', '🏬', 'og.floors.title', 'og.floors.body'),
+  officeStep('office', 'office-heat', '🎨', 'og.heat.title', 'og.heat.body'),
+  windowStep('work', 'today', '🗓️', 'og.today.body'),
+  windowStep('work', 'chat', '💬', 'coachTour.chat.body'),
+  windowStep('work', 'memo', '📝', 'coachTour.memo.body'),
+  windowStep('work', 'meeting', '🗣️', 'og.meeting.body'),
+  windowStep('work', 'secretary', '✨', 'og.secretary.body'),
+  windowStep('review', 'inbox', '✅', 'og.inbox.body'),
+  windowStep('review', 'gallery', '🖼️', 'og.gallery.body'),
+  windowStep('knowledge', 'manuals', '📘', 'coachTour.manuals.body'),
+  windowStep('knowledge', 'knowledge', '📚', 'v3onb.tour.knowledge.body'),
+  officeStep('grow', 'office-level|office-biz', '📈', 'og.level.title', 'og.level.body'),
+  officeStep('grow', 'office-biz', '⭐', 'og.biz.title', 'og.biz.body'),
+  officeStep('grow', 'office-decor', '🔨', 'og.decor.title', 'og.decor.body'),
+  windowStep('grow', 'shop', '🛍️', 'og.shop.body'),
+  windowStep('company', 'dashboard', '🗂️', 'coachTour.dashboard.body'),
+  windowStep('company', 'settings', '⚙️', 'coachTour.settings.body'),
+  { chapter: 'company', target: '', view: 'map', icon: '🧑‍💻', title: 'coachTour.deskPet.title', body: 'coachTour.deskPet.body', isDesktopOnly: true },
+  { ...officeStep('company', 'office-mode', '🔁', 'og.mode.title', 'og.mode.body'), isDesktopOnly: true },
+]
+
+/** 안내를 볼 모드 — 사무실 모드(메뉴판 없는 3D 사무실)면 사무실용 한 벌, 아니면 업무 화면용 한 벌 */
+export interface GuideMode {
+  isWorkMode: boolean
+  isOffice: boolean
+}
+const chaptersOf = (mode: GuideMode) => (mode.isOffice ? OFFICE_CHAPTERS : CHAPTERS)
+
 /** 업무 모드에서 숨긴 화면을 설명하는 단계 */
 const GAME_TARGETS = new Set(['nav-map', 'hud', 'nav-shop'])
 
 /** 보여 줄 단계: 나머지 화면을 장 순서대로. 업무 모드·휴대폰에서 못 쓰는 단계는 뺀다 */
-function tourSteps(isWorkMode: boolean): TourStep[] {
+function tourSteps({ isWorkMode, isOffice }: GuideMode): TourStep[] {
+  if (isOffice) return OFFICE_STEPS.filter((s) => !(IS_REMOTE_SCREEN && s.isDesktopOnly))
   const chapterOrder = (s: TourStep) => CHAPTERS.findIndex((c) => c.id === s.chapter)
   return [...MORE_STEPS]
     .sort((a, b) => chapterOrder(a) - chapterOrder(b))
@@ -95,22 +146,34 @@ function tourSteps(isWorkMode: boolean): TourStep[] {
 }
 
 /** 화면 둘러보기 단계 수 ('나머지 화면 둘러보기 · n곳') — 업무 모드·휴대폰에서 빠지는 단계는 세지 않는다 */
-export const moreTourCount = (isWorkMode: boolean) => tourSteps(isWorkMode).length
+export const moreTourCount = (mode: GuideMode) => tourSteps(mode).length
 
 /** ? 도움말 '지금 화면' 설명 — 그 화면의 둘러보기 설명을 그대로 쓴다 (없으면 null) */
-export function screenHelp(view: View): string | null {
-  const step = [...CORE_STEPS, ...MORE_STEPS].find((s) => s.menu === view || s.view === view)
+export function screenHelp(view: View, isOffice: boolean): string | null {
+  const own = isOffice && OFFICE_STEPS.find((s) => (view === 'map' ? s.view === 'map' : s.menu === view))
+  const step = own || [...CORE_STEPS, ...MORE_STEPS].find((s) => s.menu === view || s.view === view)
   return step ? t(step.body, { modKey: modKey(), trayPlace: osText(t('coachTour.trayPlace.mac'), t('coachTour.trayPlace.win')) }) : null
 }
 const PAD = 6
+/** 오른쪽 창 옆 설명 상자는 사무실 쪽(왼쪽)에 */
+const WINDOW_SIDES = ['left', 'below', 'above'] as const
 /** 높이를 재기 전 첫 자리 계산에 쓰는 설명 상자 높이 */
 const TIP_H_GUESS = 220
+
+/** 좁은 칸에서 연 상세가 목록을 덮었는지 — 덮인 줄을 가리키면 상세 한가운데에 테두리가 남는다 */
+function isUnderDetail(el: Element, box: DOMRect): boolean {
+  if (el.closest('[data-split-detail]')) return false
+  const front = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+  return Boolean(front?.closest('[data-split-detail]'))
+}
 
 /** 'a|b'처럼 이은 후보 중 화면에 보이는 첫 data-tour 대상 (가로 폰에서 숨은 PC 상단 바 같은 크기 0 요소는 건너뛴다) */
 function findTourTarget(target: string): Element | null {
   for (const one of target.split('|')) {
     for (const el of document.querySelectorAll(`[data-tour="${one}"]`)) {
-      if (isVisibleBox(el.getBoundingClientRect())) return el
+      // 사무실 이름표는 자리가 겹치면 visibility로 숨는다
+      const box = el.getBoundingClientRect()
+      if (isVisibleBox(box) && getComputedStyle(el).visibility !== 'hidden' && !isUnderDetail(el, box)) return el
     }
   }
   return null
@@ -144,7 +207,8 @@ export function useTourTarget(target: string | null) {
 export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const setView = useOffice((s) => s.setView)
   const isWorkMode = useWorkMode()
-  const steps = useMemo(() => tourSteps(isWorkMode), [isWorkMode])
+  const isOffice = useIsOfficeOnly()
+  const steps = useMemo(() => tourSteps({ isWorkMode, isOffice }), [isWorkMode, isOffice])
   const [index, setIndex] = useState(0)
   const step = steps[Math.min(index, steps.length - 1)]
   const rect = useTourTarget(isOpen ? step.target : null)
@@ -190,8 +254,12 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
   }, [isOpen, onClose])
 
   useEffect(() => {
-    if (isOpen && step.view) setView(step.view)
-  }, [isOpen, step, setView])
+    if (!isOpen || !step.view) return
+    // 직원 패널은 창과 같은 자리를 쓰므로 비킨다. 사무실을 가리킬 때는 이름표와 층 단추가 있는 안쪽을 보인다
+    if (isOffice) useOffice.setState({ selectedId: null, isInside: true, isDecorating: false })
+    if (isOffice && step.view === 'map') goToOffice()
+    else setView(step.view)
+  }, [isOpen, step, setView, isOffice])
 
   useBackLayer(isOpen, stop)
 
@@ -203,20 +271,21 @@ export function CoachTour({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
 
   if (!isOpen) return null
   const isLast = index >= steps.length - 1
-  // 마치면 첫 화면인 오늘의 업무로 (사무실 보기가 아니라)
+  // 마치면 그 모드의 첫 화면으로: 업무 모드는 오늘의 업무, 사무실 모드는 사무실
   const finish = () => {
     onClose()
-    setView('today')
+    if (isOffice) goToOffice()
+    else setView('today')
   }
   const next = () => (isLast ? finish() : setIndex(index + 1))
   // 장 표시 (시안 '2/6장 · 처리 대기'): 업무 모드·폰에서 단계가 다 빠진 장은 세지 않는다
-  const chapters = CHAPTERS.filter((c) => steps.some((s) => s.chapter === c.id))
+  const chapters = chaptersOf({ isWorkMode, isOffice }).filter((c) => steps.some((s) => s.chapter === c.id))
   const chapterIndex = chapters.findIndex((c) => c.id === step.chapter)
   const stepTitle = step.menu ? menuTitle(step.menu) : step.title ? t(step.title) : ''
   const nextChapters = chapters.slice(chapterIndex + 1).map((c) => t(c.label))
 
   // 설명 상자는 대상 오른쪽(공간이 없으면 왼쪽·아래·위)에 두고, 언제나 화면 안에 들어오게 한다 (폰은 아래 탭 위로)
-  const tip = placeTip(rect, tipH, view.w, view.h)
+  const tip = placeTip(rect, tipH, view.w, view.h, step.target.startsWith('office-window') ? WINDOW_SIDES : undefined)
 
   return (
     <div className="fixed inset-0 z-[90]">

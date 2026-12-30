@@ -46,6 +46,7 @@ import { claudeModelLabel } from '@shared/modelNames'
 import type { UiMode } from '@shared/uiTheme'
 import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
 import { moreTourCount } from './CoachTour'
+import { useIsOfficeOnly } from './officeOnly'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
@@ -492,6 +493,7 @@ function OutsideStaffRows() {
 /** 처음 안내 다시 보기: 처음 안내 · 나머지 화면 둘러보기 · 연습 · 힌트 (처음 안내·연습은 PC에서만 — 휴대폰·원격 화면은 둘러보기·힌트만) */
 function GuideFold() {
   const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  const isOffice = useIsOfficeOnly()
   const requestTour = useOffice((s) => s.requestTour)
   const requestPractice = useOffice((s) => s.requestPractice)
   const hasPractice = useOffice((s) => Boolean(s.tutorial?.hasPractice))
@@ -505,7 +507,7 @@ function GuideFold() {
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={requestTour}>
-          {t('helpMenu.tour', { n: moreTourCount(isWorkMode) })}
+          {t('helpMenu.tour', { n: moreTourCount({ isWorkMode, isOffice }) })}
         </Button>
         {!IS_REMOTE_SCREEN && (
           <Button variant="outline" size="sm" onClick={requestPractice}>

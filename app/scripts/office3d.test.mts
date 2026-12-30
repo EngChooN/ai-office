@@ -108,11 +108,10 @@ test('정문에서 모든 방으로, 방에서 회의실로 걸어갈 수 있다
   assert.ok(roomFor(planOffice(7, floorsOf([[2], [2]])).floors[1], 's1-0-0', 'wait', 0)?.staffIds.includes('s1-0-0'), '위층은 제 자리에서 기다린다')
 })
 
-test('사무실에서 다른 화면은 창으로 열고, 메뉴판·안내·업무 모드는 본문을 바꾼다', () => {
-  const move = { from: 'map', to: 'inbox', isWorkMode: false, isGuide: false, isDirect: false } as const
+test('사무실에서 다른 화면은 창으로 열고, 폰·업무 모드는 본문을 바꾼다', () => {
+  const move = { from: 'map', to: 'inbox', isWorkMode: false, isDirect: false } as const
   assert.equal(windowMove(move), 'window')
   assert.equal(windowMove({ ...move, isDirect: true }), 'page')
-  assert.equal(windowMove({ ...move, isGuide: true }), 'page')
   assert.equal(windowMove({ ...move, isWorkMode: true }), 'page')
   assert.equal(windowMove({ ...move, to: 'map' }), 'none')
   assert.equal(windowMove({ ...move, from: 'today' }), 'none', '사무실이 아닌 화면에서는 끼어들지 않는다')

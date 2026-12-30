@@ -107,6 +107,7 @@ function WindowBody({ view }: { view: View }) {
       <aside
         aria-label={title}
         data-office-window={view}
+        data-tour="office-window"
         inert={isCovered}
         style={{ width: isWide ? undefined : shown }}
         className={cn(
@@ -122,7 +123,7 @@ function WindowBody({ view }: { view: View }) {
         {/* 이름 줄: 무슨 창인지 늘 왼쪽 위에 (12-30 대표). 좁은 칸은 모바일처럼 탭을 아래 줄로 내린다 */}
         <FloatLayer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-1">
           <h2 className="min-w-0 truncate pl-1 text-xl leading-8 font-bold">{group?.label}</h2>
-          {!isPhone && tabRow}
+          {!isPhone && <div data-tour="office-tabs">{tabRow}</div>}
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {isPhone && <PaneTools view={view} />}
             <Button variant="secondary" size="icon" className="size-8" aria-label={wideLabel} title={wideLabel} onClick={() => setWide(!isWide)}>
@@ -132,7 +133,7 @@ function WindowBody({ view }: { view: View }) {
               <XIcon />
             </Button>
           </div>
-          {isPhone && tabRow && <div className="w-full">{tabRow}</div>}
+          {isPhone && tabRow && <div data-tour="office-tabs" className="w-full">{tabRow}</div>}
         </FloatLayer>
         {/* contain: 폰 배치에서 화면을 덮는 상세(fixed)가 앱 창이 아니라 이 칸만 덮게 */}
         <div key={view} {...(isPhone && { 'data-layout': 'phone', 'data-slim': '', 'data-pane': '', style: PHONE_STYLE })} className="relative min-h-0 flex-1 contain-layout">
