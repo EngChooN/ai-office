@@ -1,4 +1,5 @@
 import type { View } from '@/store'
+import type { NavGroupId } from './navGroups'
 
 interface Move {
   from: View
@@ -14,3 +15,9 @@ export function windowMove(m: Move): 'window' | 'page' | 'none' {
   if (m.from !== 'map' || m.to === 'map') return 'none'
   return m.isWorkMode || m.isGuide || m.isDirect ? 'page' : 'window'
 }
+
+/** 기능 칸의 처음 폭: 대화·메모처럼 한 줄로 읽는 화면은 좁게, 표·달력·상점처럼 옆으로 펼치는 화면은 넓게 */
+const SLIM_WIDTH = 480
+const ROOMY_WIDTH = 640
+const ROOMY = new Set<NavGroupId>(['results', 'staff', 'schedule', 'knowhow', 'shop', 'payroll', 'config'])
+export const windowWidthOf = (group: NavGroupId | undefined): number => (group && ROOMY.has(group) ? ROOMY_WIDTH : SLIM_WIDTH)

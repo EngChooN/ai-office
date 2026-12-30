@@ -942,7 +942,8 @@ test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 
 
 test('폰 대화 탭(12-11): 아래 탭·단체방 칸은 폰 한 칸이면 목록부터, 밖에서 연 방은 같은 방이어도 방으로, 방 안에선 위 막대 숨김', () => {
   const view = read('src/renderer/features/chatView.ts')
-  assert.match(view, /export const isPhoneOneColumn = \(\) => getLayoutState\(\)\.isPhone && window\.matchMedia\('\(max-width: 767px\)'\)\.matches/)
+  assert.match(view, /export const isPhoneOneColumn = isOneColumnNow/)
+  assert.match(read('src/renderer/layout/pane.ts'), /isOneColumnNow = \(\) => isPane \|\| \(getLayoutState\(\)\.isPhone && isSmallWindow\(\)\)/)
   assert.match(view, /useChatView\.setState\(\{ tab: 'rooms', isPhoneList: isPhoneOneColumn\(\) \}\)/)
   assert.match(view, /if \(s\.chatRoom === prev\.chatRoom && s\.chatOpenSeq === prev\.chatOpenSeq\) return/)
   assert.match(read('src/renderer/store.ts'), /openChatRoom: \(chatRoom\) => set\(\(s\) => \(\{ chatRoom, chatOpenSeq: s\.chatOpenSeq \+ 1,/)

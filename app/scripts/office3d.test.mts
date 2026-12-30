@@ -1,7 +1,7 @@
 // 3D 사무실의 계산 부분: 층·방 배치, 생김새 연결, 상태 → 자리, 길 찾기 — npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { windowMove } from '../src/renderer/features/officeWindowRule.ts'
+import { windowMove, windowWidthOf } from '../src/renderer/features/officeWindowRule.ts'
 
 const { planOffice, insideFoot, NO_TEAM_ROOM } = await import('../src/renderer/map/office3d/plan3d.ts')
 const { personLook, HAIR_3D, TOP_3D, BOTTOMS_3D, SHOES_3D, HEAD_3D } = await import('../src/renderer/map/office3d/look3d.ts')
@@ -116,4 +116,10 @@ test('사무실에서 다른 화면은 창으로 열고, 메뉴판·안내·업�
   assert.equal(windowMove({ ...move, isWorkMode: true }), 'page')
   assert.equal(windowMove({ ...move, to: 'map' }), 'none')
   assert.equal(windowMove({ ...move, from: 'today' }), 'none', '사무실이 아닌 화면에서는 끼어들지 않는다')
+})
+
+test('기능 칸은 대화처럼 읽는 화면은 좁게, 상점·설정처럼 펼치는 화면은 넓게 연다', () => {
+  assert.ok(windowWidthOf('talk') < windowWidthOf('shop'))
+  assert.equal(windowWidthOf('config'), windowWidthOf('shop'))
+  assert.equal(windowWidthOf(undefined), windowWidthOf('talk'))
 })

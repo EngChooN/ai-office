@@ -125,6 +125,8 @@ const PHOTO_QUALITY = 0.82
 const ROOM_ZOOM = 1.9
 const LAND_ZOOM = 1.15
 const PORTRAIT_PX = 220
+/** 물건이 이 안쪽에 있으면 보이는 것으로 친다 — 위 단추 줄과 아래 기능 바를 뺀 자리 (px) */
+const PROP_EDGE = { side: 60, top: 150, bottom: 150 }
 const THUMB_PX = 144
 const toScreen = (n: number) => Math.min(255, Math.round((n <= 0.0031308 ? n * 12.92 : 1.055 * n ** (1 / 2.4) - 0.055) * 255))
 const snap = (n: number) => Math.round(n / STEP) * STEP
@@ -382,6 +384,16 @@ export class Office3dScene {
     if (!o) return
     this.goal = new T.Vector3(o.position.x, 0, o.position.z)
     this.zoomTo = Math.max(this.zoom, 1.5)
+  }
+
+  /** 그 기능의 물건이 떠 있는 단추에 가리거나 화면 밖이면 가운데로 데려온다 */
+  keepProp(views: readonly View[]) {
+    const p = this.place?.props.find((x) => views.includes(x.view))
+    if (!p) return
+    const { x, z } = p.o.position
+    const [px, py] = this.project(x, p.y, z)
+    const isSeen = px > PROP_EDGE.side && px < this.size.w - PROP_EDGE.side && py > PROP_EDGE.top && py < this.size.h - PROP_EDGE.bottom
+    if (!isSeen) this.goal = new T.Vector3(x, 0, z)
   }
 
   // ── 이름표 자리 (그림 칸 안 px) ──

@@ -53,7 +53,7 @@ export function usePaneFit(): PaneFit | null {
       const box = body.getBoundingClientRect()
       const left = main.getBoundingClientRect().left - box.left
       // 직원 패널이 본문 위에 겹쳐 뜰 때는 자리를 차지하지 않는다
-      const panel = body.querySelector<HTMLElement>('[data-staff-panel]')
+      const panel = body.querySelector<HTMLElement>('[data-staff-panel]') ?? body.querySelector<HTMLElement>('[data-office-window]')
       const right = panel && getComputedStyle(panel).position !== 'absolute' ? panel.getBoundingClientRect().left - box.left : box.width
       const room = Math.round(right - left)
       setFit((f) => (f && f.left === left && f.room === room ? f : { left, room, canSplit: room >= MIN_CHAT + MIN_PANE }))

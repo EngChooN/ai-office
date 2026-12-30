@@ -1,13 +1,13 @@
 // 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect, type CSSProperties, type RefObject } from 'react'
 import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
 import { NAV_GROUPS, useNavBadges, useOpenGroup } from '@/features/nav'
 import { groupBadge, groupOfView } from '@/features/navGroups'
-import { catchOfficeMoves, closeOfficeWindow, useOfficeWindow } from '@/features/officeWindow'
+import { catchOfficeMoves, closeOfficeWindow, selectFromOffice, useOfficeWindow } from '@/features/officeWindow'
 import { staffStatusText } from '@/features/staffPanel/staffTone'
 import { coinSigned } from '@/features/shop/coin'
 import { useNow } from '@/features/status'
@@ -16,6 +16,7 @@ import { keyName } from '@/lib/keyName'
 import { cn } from '@/lib/utils'
 import { useBackLayer } from '@/mobile/backStack'
 import { IS_POCKET, IS_TOUCH } from '@/shell'
+import { OfficeMenu } from '@/layout/OfficeMenu'
 import { useOffice, useViewLevel, type View } from '@/store'
 import { t, type TKey } from '@shared/i18n'
 import { awaitingTasks } from '@shared/workWait'
@@ -35,7 +36,6 @@ import { OfficeSettingsButton } from '../OfficeSettings'
 import { useOfficeSettingsOpen } from '../officeSettingsOpen'
 import { OfficeStaffList, useOfficeStaff, useStaffFloors } from '../OfficeStaffList'
 import { personLook } from './look3d'
-import { Office3dWindow } from './Office3dWindow'
 import type { PropCounts } from './furniture'
 import type { Person3d, Say3d } from './people3d'
 import { useAlbumShots } from './Album3d'
@@ -54,6 +54,8 @@ import type { Visitor3d } from './visitors'
 import { groundSites, type Site3d } from './works3d'
 
 const CLOCK_MS = 60_000
+/** 기능 칸이 열려 사무실 폭이 바뀐 뒤에 카메라 자리를 본다 */
+const WINDOW_SETTLE_MS = 80
 /** 소속 팀이 없는 직원의 옷 색 */
 const NO_TEAM_COLOR = '#8fa3bf'
 /** 이름표끼리 비우는 거리 (px) */
@@ -174,11 +176,12 @@ function Stage({ onFail }: { onFail: () => void }) {
   const picked = useDecor3d((s) => s.selected)
   const [isBizOpen, setIsBizOpen] = useState(false)
   const tasks = useOffice((s) => s.tasks)
-  const select = useOffice((s) => s.select)
   const selectedId = useOffice((s) => s.selectedId)
   const badges = useNavBadges()
   const phase = usePhase()
   const [isListOpen, setIsListOpen] = useState(false)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const isNarrow = useIsNarrow(pageRef)
   const stageRef = useRef<HTMLDivElement>(null)
   const tagsRef = useRef<HTMLDivElement>(null)
   const footRef = useRef<HTMLDivElement>(null)
@@ -249,7 +252,7 @@ function Stage({ onFail }: { onFail: () => void }) {
     else if (pick.kind === 'event') void takeEvent(pick.event)
     else if (pick.kind === 'prop') useOffice.getState().setView(pick.view)
     else if (canAsk(pick.id)) openOfficeAsk(pick.id, x, y)
-    else select(pick.id)
+    else selectFromOffice(pick.id)
   }
   const pickRef = useRef(handlePick)
   pickRef.current = handlePick
@@ -344,6 +347,15 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => {
     if (isSettingsOpen) closeOfficeWindow()
   }, [isSettingsOpen])
+  // 칸이 열려 사무실이 좁아지면, 그 기능의 물건이 남은 자리 밖으로 나갔을 때만 카메라가 따라간다
+  const windowView = useOfficeWindow((s) => s.view)
+  useEffect(() => {
+    if (!windowView) return
+    // 묶음의 다른 탭(지식·보드 등)을 열어도 물건은 하나다
+    const views = groupOfView(NAV_GROUPS, windowView)?.tabs.map((x) => x.view) ?? [windowView]
+    const timer = setTimeout(() => sceneRef.current?.keepProp(views), WINDOW_SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [windowView])
 
   // 고른 직원이 다른 층에 있으면 그 층으로, 같은 층이면 그 직원 쪽으로
   const { floorOf } = useStaffFloors()
@@ -359,7 +371,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   return (
-    <div className="@container/page relative h-full" data-tour="hud" data-office3d>
+    <div ref={pageRef} {...(isNarrow && { 'data-layout': 'phone', 'data-slim': '', 'data-pane': '', style: narrowVars(isDecorating) })} className="@container/page relative h-full" data-tour="hud" data-office3d>
       <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden bg-(--surface-2)">
         {/* 떠 있는 아래 탭이 가리는 만큼: 카메라와 이름표가 이 자리를 피한다 */}
         <div ref={footRef} data-hud aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0 phone:h-(--phone-foot)" />
@@ -404,7 +416,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             </Button>
           ))}
           {!isDecorating && floor === 1 && best && doc.best && (
-            <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => doc.best && select(doc.best.staffId)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
+            <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => doc.best && selectFromOffice(doc.best.staffId)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
               <AwardIcon aria-hidden className="size-3.5 text-(--wait)" /> {t('d3.biz.best')}
             </Button>
           )}
@@ -437,7 +449,7 @@ function Stage({ onFail }: { onFail: () => void }) {
                 onClick={(e) => handlePick({ kind: 'staff', id: p.id }, e.clientX, e.clientY)}
                 className={cn(TAG, 'pointer-events-auto cursor-pointer', isAsking ? 'bg-(--wait) text-white shadow-lg dark:text-black' : p.mark === 'stop' ? 'bg-(--err) text-white shadow-lg dark:text-black' : GLASS_TAG, isSelected && 'ring-primary ring-2')}
               >
-                {isAsking ? <b aria-hidden>?</b> : p.mark === 'stop' ? <b aria-hidden>!</b> : <i aria-hidden className={cn('size-1.5 rounded-full', p.act === 'work' || p.act === 'meet' ? 'bg-primary' : 'bg-(--grabber)')} />}
+                {isAsking ? <b aria-hidden>?</b> : p.mark === 'stop' ? <b aria-hidden>!</b> : <i aria-hidden className={cn('size-1.5 rounded-full', p.act === 'work' || p.act === 'meet' ? 'bg-primary' : 'bg-(--text-3)')} />}
                 <TagText>{s.name}</TagText>
               </Button>
             )
@@ -453,21 +465,20 @@ function Stage({ onFail }: { onFail: () => void }) {
             setIsBizOpen(false)
           }} onTurn={(dir) => sceneRef.current?.turn(dir)} />
         {isListOpen && !isDecorating && (
-          <div data-hud className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
+          <div data-hud className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
             <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
           </div>
         )}
         {isBizOpen && !isDecorating && (
-          <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
+          <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
-        {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : <Dock badges={badges} />}
+        {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : isNarrow ? <OfficeMenu hasHelp={false} /> : <Dock badges={badges} />}
         {/* 폰: 오른쪽 아래는 ⋯ 메뉴 자리라 왼쪽에, ⋯ 과 가운데를 맞춘다 */}
-        {!isDecorating && <ZoomButtons zoom={zoomRef} className="short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(27px+env(safe-area-inset-bottom,0px))]" />}
+        {!isDecorating && <ZoomButtons zoom={zoomRef} className="@max-[639px]/page:flex-col phone:flex-row! short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(27px+env(safe-area-inset-bottom,0px))]" />}
       </div>
       {floor !== null && <OfficeAskPanel mapRef={stageRef} />}
-      <Office3dWindow stageRef={stageRef} />
     </div>
   )
 }
@@ -637,7 +648,7 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
         {isInside ? (
           <div data-hud className="flex max-w-full min-w-0 items-center gap-2">
             <Button variant="secondary" className="px-3 text-[13px]" aria-label={t('v3office.outside')} onClick={() => setInside(false)}>
-              <ChevronLeftIcon /> <span className="phone:hidden">{t('v3office.outside')}</span>
+              <ChevronLeftIcon /> <span className="@max-[759px]/floorbar:sr-only phone:hidden">{t('v3office.outside')}</span>
             </Button>
             <Segmented
               size="bar"
@@ -678,10 +689,10 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
         {!isDecorating && (
           <>
             <Button variant="secondary" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
-              <span className="phone:inline hidden">Lv.{level}</span> <span className="portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
+              <span className="phone:inline hidden">Lv.{level}</span> <span className="@max-[759px]/floorbar:hidden portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
             </Button>
             <Button variant="secondary" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
-              <HammerIcon /> <span className="phone:hidden">{t('d3.decor')}</span>
+              <HammerIcon /> <span className="@max-[759px]/floorbar:hidden phone:hidden">{t('d3.decor')}</span>
             </Button>
           </>
         )}
@@ -704,12 +715,33 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
 }
 
 /** 아래 기능 막대 — 메뉴와 같은 묶음. 누르면 사무실 위에 창으로 열린다 */
+/** 사무실 자리가 이보다 좁으면 모바일 사무실과 같은 배치로 그린다 — 위 단추 줄이 한 줄에 다 들어가는 폭 (12-30 대표) */
+const NARROW_WIDTH = 620
+/** 폰 틀이 알려 주던 위·아래 막대 높이를 대신 준다: 아래는 ⋯ 단추 자리(바닥 16 + 54 + 숨 8), 꾸밀 때는 단추가 없다 */
+const narrowVars = (isDecorating: boolean) => ({ '--phone-head': '0px', '--phone-foot': isDecorating ? '0px' : '78px' }) as CSSProperties
+
+/** 옆 칸에 밀려 사무실이 좁아졌는지. 진짜 폰 틀 안에서는 틀이 이미 폰 배치라 늘 거짓 */
+function useIsNarrow(ref: RefObject<HTMLElement | null>) {
+  const [isNarrow, setNarrow] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || el.parentElement?.closest('[data-layout=phone]')) return
+    const measure = () => setNarrow(el.offsetWidth > 0 && el.offsetWidth < NARROW_WIDTH)
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [ref])
+  return isNarrow
+}
+
+/** 아래 메뉴. 한 줄(12칸 802 + 확대 단추 자리 양옆 144)이 다 안 들어가는 폭 950부터는 잘리거나 스크롤되기 전에 두 줄로 (12-30 대표) */
 function Dock({ badges }: { badges: Partial<Record<View, number>> }) {
   const openGroup = useOpenGroup()
   const opened = useOfficeWindow((s) => s.view)
   const openedId = opened && groupOfView(NAV_GROUPS, opened)?.id
   return (
-    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-144px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-(--r-card) p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav data-hud aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex w-max -translate-x-1/2 gap-0.5 rounded-(--r-card) p-1.5 @max-[950px]/page:grid @max-[950px]/page:grid-cols-6">
       {NAV_GROUPS.filter((g) => g.id !== 'map').map((g) => {
         const n = groupBadge(g, badges, false)
         return (

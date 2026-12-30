@@ -335,4 +335,6 @@ export default {
   'd3.item.windmill': { ko: '풍차', en: 'Windmill', ja: '風車', zh: '风车' },
   'd3.item.smallFountain': { ko: '작은 분수', en: 'Small fountain', ja: '小さな噴水', zh: '小喷泉' },
   'd3.item.pond': { ko: '연못', en: 'Pond', ja: '池', zh: '池塘' },
+  'd3.window.wide': { ko: '넓게 보기', en: 'Widen', ja: '広く表示', zh: '加宽显示' },
+  'd3.window.narrow': { ko: '원래 폭으로', en: 'Restore width', ja: '元の幅に戻す', zh: '恢复宽度' },
 } satisfies Record<string, { ko: string; en: string; ja: string; zh: string }>

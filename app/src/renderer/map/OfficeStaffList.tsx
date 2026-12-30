@@ -18,6 +18,7 @@ import { roleLabel } from '@shared/roleLabel'
 import { formatElapsed } from '@shared/dashboard'
 import { isMeetingLive, type Staff, type Task } from '@shared/types'
 import { t } from '@shared/i18n'
+import { selectFromOffice } from '@/features/officeWindow'
 import { useNow } from '@/features/status'
 import { Banner, Face, fmtDur, fmtWhen, MoreLink, Pane, PaneNote, SkRows } from '@/features/today/parts'
 import { StateBadge, ToneMark, type Tone } from '@/features/staffPanel/parts'
@@ -92,7 +93,6 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
   const staff = useOfficeStaff()
   const tasks = useOffice((s) => s.tasks)
   const selectedId = useOffice((s) => s.selectedId)
-  const select = useOffice((s) => s.select)
   const setView = useOffice((s) => s.setView)
   const isInside = useOffice((s) => s.isInside)
   const isDecorating = useOffice((s) => s.isDecorating)
@@ -188,7 +188,7 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
             )}
           </PaneNote>
         ) : (
-          rows.map((s) => <StaffRow key={s.id} staff={s} meta={rowMeta(s, tasks, lastDone, now)} isSelected={s.id === selectedId} onClick={isDecorating ? undefined : () => select(s.id)} />)
+          rows.map((s) => <StaffRow key={s.id} staff={s} meta={rowMeta(s, tasks, lastDone, now)} isSelected={s.id === selectedId} onClick={isDecorating ? undefined : () => selectFromOffice(s.id)} />)
         )}
         {footer}
       </div>
@@ -274,7 +274,6 @@ export function OfficeAside({ className, onAction }: { className?: string; /** ë
   const staff = useOfficeStaff()
   const tasks = useOffice((s) => s.tasks)
   const selectedId = useOffice((s) => s.selectedId)
-  const select = useOffice((s) => s.select)
   const openNewTask = useOffice((s) => s.openNewTask)
   const openStaffSettings = useOffice((s) => s.openStaffSettings)
   const setView = useOffice((s) => s.setView)
@@ -308,7 +307,7 @@ export function OfficeAside({ className, onAction }: { className?: string; /** ë
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => {
-              select(s.id)
+              selectFromOffice(s.id)
               onAction?.()
             }}
           >

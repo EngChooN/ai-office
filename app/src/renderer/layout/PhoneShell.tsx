@@ -1,3 +1,4 @@
+import { PAGE_SEARCH_VIEWS } from './pageTools'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -149,8 +150,6 @@ export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?
 
 // 위 막대 오른쪽 아이콘: 40 원을 유리 알약 하나에 묶는다(시안 .abtns). 막대 높이 64/56/52 모두 위아래 여백이 같게(12/8/6) 가운데에 놓인다 — 크기는 여기 한 곳에서만 바꾼다
 const HEADER_ICON = 'size-10 phone:min-h-10 phone:min-w-10 rounded-full text-foreground hover:bg-fill'
-/** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
-const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge']
 /** 새로 만들기가 있는 화면: 머리 버튼은 찾기 + ＋ (시안 org.js phoneActions — 본문 위 '새 ○○' 버튼 없음). ＋는 화면이 usePageNew로 받는다.
  *  일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
 const PAGE_NEW_VIEWS: View[] = ['org', 'schedule']

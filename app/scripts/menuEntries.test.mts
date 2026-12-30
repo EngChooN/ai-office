@@ -22,6 +22,7 @@ test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 �
     'features/Tutorial.tsx',
     'features/WaysIntro.tsx', // 처음 안내 끝 창 뒤 '이런 방법도 있어요' 한 장의 [첫 직원 데려오기]·직원이 필요한 카드 (처음 안내 2.0 12-2, 끝 창에서 옮김)
     'features/examples/ExampleFillDialog.tsx', // 업무 예시 '직원 뽑고 맡기기' — 고용 창에 다녀와 그 직원에게 맡긴다 (v2-features 기획서 §1.6)
+    'layout/PaneTools.tsx', // 3D 사무실의 좁은 기능 칸 — 폰 위 막대 ＋와 같은 자리
     'layout/PhoneShell.tsx',
     'lib/openView.ts', // 비서 답의 '직원 추가' 링크
     'mobile/preview/main.ts', // 폰 미리보기 개발 도구

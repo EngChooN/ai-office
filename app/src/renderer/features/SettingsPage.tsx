@@ -788,6 +788,7 @@ export function SettingsPage() {
 
   const viewSwitch: ReactNode = (
     <Segmented
+      size="bar"
       aria-label={t('v3set.e.viewSwitch')}
       value={view}
       onValueChange={pick}

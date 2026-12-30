@@ -18,6 +18,8 @@ import { Sidebar, SidebarToggle } from '@/features/Sidebar'
 import { OfficeTopTools } from '@/features/OfficeTopTools'
 import { useIsOfficeOnly, useStayInOffice } from '@/features/officeOnly'
 import { StaffPanel } from '@/features/StaffPanel'
+import { useIsWindowWide } from '@/features/officeWindow'
+import { Office3dWindow } from '@/map/office3d/Office3dWindow'
 import { BrowserPane } from '@/features/browserPane/BrowserPane'
 import { BrowserBand } from '@/features/browserPane/BrowserBand'
 import { LevelUp } from '@/features/LevelUp'
@@ -170,6 +172,8 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
   // 사무실 모드: 기능이 모두 사무실 안에 있어 메뉴판을 뺀다 (12-30 대표 결정)
   const isOfficeOnly = useIsOfficeOnly()
   useStayInOffice(isOfficeOnly)
+  // 기능 칸을 넓게 보는 동안은 맨 윗줄 뒤로 사무실이 비치지 않게 한다
+  const isWideWindow = useIsWindowWide()
 
   // 12-06 2단계 나안(두 줄 머리): 첫 줄은 창 맨 위 44px 줄 — 왼쪽 맥 신호등(main trafficLightPosition으로 이 줄 가운데에 맞춤)·
   // 오른쪽 윈도우 창 버튼(titleBarOverlay height 44) 자리를 비우고, 가운데에 알림 알약(Island)을 둔다. 빈 곳은 창 끌기.
@@ -192,7 +196,7 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
         </FloatLayer>
       </div>
       {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
-      <div data-office-full={(isOfficeOnly && view === 'map') || undefined} className="app-body relative flex min-h-0 flex-1 overflow-hidden">
+      <div data-office-full={(isOfficeOnly && view === 'map' && !isWideWindow) || undefined} className="app-body relative flex min-h-0 flex-1 overflow-hidden">
         {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판.
             넓은 PC(1024 이상)는 메뉴판이 창 맨 위부터 붙은 판이라 필요 없다 (121절 3안) */}
         {!isOfficeOnly && <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />}
@@ -218,6 +222,7 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
         </main>
         {/* 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 다른 PC 창에는 방 브라우저만 */}
         {window.officeBrowser && <BrowserPane />}
+        <Office3dWindow />
         <StaffPanel />
       </div>
       {children}
