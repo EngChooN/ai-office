@@ -52,10 +52,11 @@ export function BrowserPane({ isPhone = false }: { isPhone?: boolean }) {
   const owner = openId ? browserOwner(openId, office) : null
   const view = useShownView()
   const isHere = useOffice((s) => (openId && isRoomBrowser(openId) ? isInRoomOf(openId, { view, chatRoom: s.chatRoom }) : view === openView || s.selectedId === openId))
+  useEffect(() => window.officeBrowser?.onState(receiveStates), [])
+  // 칸을 열 때마다 지금 상태를 다시 묻는다 — 소식을 한 번 놓쳐도 단추가 모두 꺼진 채로 남지 않게
   useEffect(() => {
     void window.officeBrowser?.state().then(receiveStates)
-    return window.officeBrowser?.onState(receiveStates)
-  }, [])
+  }, [openId])
   if (!openId || !owner || !isHere) return null
   return <Pane key={openId} id={openId} owner={owner} state={states.find((b) => b.staffId === openId)} isPhone={isPhone} />
 }
