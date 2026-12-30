@@ -5,10 +5,10 @@ export default {
   // 둘러보기 — 사무실
   'og.map.title': { ko: '여기가 사무실이에요', en: 'This is your office', ja: 'ここがオフィスです', zh: '这里就是办公室' },
   'og.map.body': {
-    ko: '일을 맡기면 직원이 자리에서 일하고, 일이 없으면 휴게실에서 쉬어요. 끌면 옮겨지고 스크롤하면 커지거나 작아져요.',
-    en: 'Give staff a job and they work at their desks. When there is nothing to do, they rest in the lounge. Drag to move around and scroll to zoom.',
-    ja: '仕事を任せるとスタッフは席で働き、仕事がないときは休憩室で休みます。ドラッグで移動、スクロールで拡大・縮小できます。',
-    zh: '分配工作后，员工会在座位上工作；没有工作时会去休息室休息。拖动可移动画面，滚动可放大或缩小。',
+    ko: '일을 맡기면 직원이 자리에서 일하고, 일이 없으면 휴게실에서 쉬어요. 큰 일은 확인 담당이 와서 써 보고, 찾은 문제를 고친 뒤 끝나요. 끌면 옮겨지고 스크롤하면 커지거나 작아져요.',
+    en: 'Give staff a job and they work at their desks. When there is nothing to do, they rest in the lounge. For big jobs a checker comes to try the result, and any issues are fixed before it is done. Drag to move around and scroll to zoom.',
+    ja: '仕事を任せるとスタッフは席で働き、仕事がないときは休憩室で休みます。大きな仕事は確認担当が来て試し、見つかった問題を直してから終わります。ドラッグで移動、スクロールで拡大・縮小できます。',
+    zh: '分配工作后，员工会在座位上工作；没有工作时会去休息室休息。大任务会有检查员来试用，修好发现的问题后才算完成。拖动可移动画面，滚动可放大或缩小。',
   },
   'og.staff.title': { ko: '직원 누르기', en: 'Click a staff member', ja: 'スタッフをクリック', zh: '点击员工' },
   'og.staff.body': {
@@ -47,10 +47,10 @@ export default {
   },
   // 둘러보기 — 창으로 여는 기능
   'og.today.body': {
-    ko: '상황판을 누르면 열려요. 위쪽 칸에 일을 적어 맡기고, 처리 대기 → 진행 중 → 완료 순서로 확인해요. [보드]로 바꾸면 카드로 볼 수 있어요.',
-    en: 'Opens from the status board. Write a job at the top to hand it out, then follow it from ‘Needs you’ to in progress to done. Switch to [Board] to see cards.',
-    ja: '状況ボードをクリックすると開きます。上の欄に仕事を書いて任せ、処理待ち → 進行中 → 完了の順に確認します。[ボード]に切り替えるとカードで見られます。',
-    zh: '点击状态板即可打开。在上方填写工作并分配，然后按待处理 → 进行中 → 已完成的顺序查看。切换到[看板]可按卡片查看。',
+    ko: '상황판을 누르면 열려요. 위쪽 칸에 일을 적어 맡기고, 처리 대기 → 진행 중 → 완료 순서로 확인해요. 새 업무에서 빠르게·꼼꼼하게도 고를 수 있어요. [보드]로 바꾸면 카드로 볼 수 있어요.',
+    en: 'Opens from the status board. Write a job at the top to hand it out, then follow it from ‘Needs you’ to in progress to done. A new task can be set to Fast or Careful. Switch to [Board] to see cards.',
+    ja: '状況ボードをクリックすると開きます。上の欄に仕事を書いて任せ、処理待ち → 進行中 → 完了の順に確認します。新しい業務では「早く」「丁寧に」も選べます。[ボード]に切り替えるとカードで見られます。',
+    zh: '点击状态板即可打开。在上方填写工作并分配，然后按待处理 → 进行中 → 已完成的顺序查看。新建工作时还可选择快速或仔细。切换到[看板]可按卡片查看。',
   },
   'og.meeting.body': {
     ko: '회의실 화면을 누르면 열려요. 직원 여럿을 불러 한 주제로 의견을 듣고, 나온 결정을 할 일 카드로 바꿔요.',
@@ -71,10 +71,10 @@ export default {
     zh: '点击总裁室的桌子即可打开。需要许可或答复的员工会来总裁室等候。阅读并批准后，工作会继续。',
   },
   'og.gallery.body': {
-    ko: '책장을 누르면 열려요. 직원이 끝낸 보고와 결과물이 모여 있어요. 고칠 점이 있으면 여기서 다시 요청해요.',
-    en: 'Opens from the bookshelf. Finished reports and results are kept here. If something needs fixing, ask again from here.',
-    ja: '本棚をクリックすると開きます。終わった報告と成果物が集まっています。直したい点があればここから再依頼できます。',
-    zh: '点击书架即可打开。员工完成的报告和成果都在这里。需要修改时可以在此重新提出。',
+    ko: '로비 진열대예요. 직원이 끝낸 결과물이 하나씩 놓이고, 누르면 바로 열려요. 고칠 점이 있으면 여기서 다시 요청해요.',
+    en: 'The display shelf in the lobby. Each finished result is placed there; click one to open it. If something needs fixing, ask again from here.',
+    ja: 'ロビーの陳列棚です。終わった成果物が一つずつ並び、クリックするとすぐ開きます。直したい点があればここから再依頼できます。',
+    zh: '这是大厅的陈列架。完成的成果会逐一摆上，点击即可打开。需要修改时可以在此重新提出。',
   },
   // 둘러보기 — 회사 키우기
   'og.level.title': { ko: '회사 레벨', en: 'Company level', ja: '会社レベル', zh: '公司等级' },
@@ -139,10 +139,10 @@ export default {
     zh: '员工正在座位上工作。中途会收到“中期报告”，完成后会收到“完成报告”。',
   },
   'og.tut.x4': {
-    ko: '일이 끝났어요. 상황판의 ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 책장(보고·결과물)에도 모여요.',
-    en: 'The work is done. Click the final report under ‘Needs you’ on the status board to check the result. Later it is also kept on the bookshelf (Reports & results).',
-    ja: '仕事が終わりました。状況ボードの「処理待ち」に届いた完了報告を押して結果を確認してください。あとで本棚(報告・成果物)にも集まります。',
-    zh: '工作完成了。点击状态板“待处理”中的完成报告查看结果。之后也会收录到书架（报告与成果）中。',
+    ko: '일이 끝났어요. 상황판의 ‘처리 대기’에 온 완료 보고를 눌러 결과를 확인해 보세요. 나중에는 진열대(보고·결과물)에도 모여요.',
+    en: 'The work is done. Click the final report under ‘Needs you’ on the status board to check the result. Later it is also kept on the display shelf (Reports & results).',
+    ja: '仕事が終わりました。状況ボードの「処理待ち」に届いた完了報告を押して結果を確認してください。あとで陳列棚(報告・成果物)にも集まります。',
+    zh: '工作完成了。点击状态板“待处理”中的完成报告查看结果。之后也会收录到陈列架（报告与成果）中。',
   },
   'og.tut.b1': {
     ko: '여러 직원의 생각이 필요하면 회의를 열어요. ‘회의실’ 이름표를 눌러 보세요.',
@@ -172,7 +172,7 @@ export default {
   },
   'og.onb.taskDesc': { ko: '직원이나 상황판을 눌러 할 일을 적어요', en: 'Click a staff member or the status board and write the job', ja: 'スタッフか状況ボードを押して仕事を書きます', zh: '点击员工或状态板，填写工作' },
   'og.onb.approveDesc': { ko: '이름 앞에 ?가 뜬 직원을 눌러 허락해요', en: 'Click the staff member with a ? and allow it', ja: '名前の前に?が出たスタッフを押して許可します', zh: '点击名字前有 ? 的员工并许可' },
-  'og.onb.resultDesc': { ko: '상황판과 책장에 모여요', en: 'Kept on the status board and bookshelf', ja: '状況ボードと本棚に集まります', zh: '汇总在状态板和书架上' },
+  'og.onb.resultDesc': { ko: '상황판과 진열대에 모여요', en: 'Kept on the status board and display shelf', ja: '状況ボードと陳列棚に集まります', zh: '汇总在状态板和陈列架上' },
   'og.onb.laterNote': {
     ko: '나중에 하기를 누르면 안내를 닫고 사무실로 가요. 도움말이나 설정 › 안내의 ‘처음 안내 다시 보기’에서 언제든 다시 열 수 있어요.',
     en: 'If you choose Later, the guide closes and you go to the office. You can open it again anytime from Help or Settings › Guide.',

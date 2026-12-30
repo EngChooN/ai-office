@@ -31,6 +31,7 @@ import { PhoneLayer, useIsUnderChat } from '@/layout/PhoneLayer'
 import { useBackButton } from '@/mobile/backStack'
 import { openResult } from '../results/useResults'
 import { FaultCard } from '../fault/FaultCard'
+import { SkillRows } from '../SkillCard'
 
 /** 끝낸 지 이만큼 안이고 지금 쉬는 중이면 맨 위에 '끝냈어요' 상자 */
 const JUST_DONE_MS = 30 * 60_000
@@ -258,6 +259,11 @@ export function StaffProfile({ staff, now, isPhoneOpen, onBack }: { staff: Staff
           </ul>
         )}
       </DSec>
+      {isHired && (
+        <DSec title={t('skill.title')}>
+          <SkillRows staffId={staff.id} />
+        </DSec>
+      )}
       {examples.length > 0 && (
         <DSec title={t('v3staff.can.title')}>
           <div className="flex flex-wrap gap-2">

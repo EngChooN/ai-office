@@ -45,7 +45,7 @@ It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on y
 
 | | What you can do | How it works |
 |:-:|---|---|
-| 🏢 | **Run your work from the office** | Click a staff member to talk to them. Click things to open features beside the office: the status board is “Today”, the bookshelf is “Reports & results”. |
+| 🏢 | **Run your work from the office** | Click a staff member to talk to them. Click things to open features beside the office: the status board is “Today”, the display shelf is “Reports & results”. |
 | 🙋 | **They come to you for permission** | When someone needs an answer, they walk to the CEO office and wait. Click them to see the question and reply on the spot. |
 | 🪑 | **Your company grows as you work** | As your staff work, the company levels up and gains floors. Use coins to place furniture and build rooms. *Good to know: coins aren’t real money, and skipping the decorating doesn’t affect the work.* |
 | 📣 | **Just say it, and reports come in** | Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages. |

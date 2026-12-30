@@ -1,5 +1,5 @@
 // 큰 일 마무리 (staff.bigWorkGuide): 만든 사람이 아닌 새 눈이 확인한다. 측정은 docs/plans/answer-quality/build-app-2026-12-31.md
-import type { Staff } from './types'
+import type { Staff, TaskPace } from './types'
 
 /** 한 턴에 새로 쓴 코드가 이만큼이면 큰 일로 본다 (시험·문서 제외) — 어느 하나라도 넘으면 */
 export const BIG_WORK_FILES = 5
@@ -32,9 +32,10 @@ export class BigWorkWatch {
     else if (toolName === 'MultiEdit' && Array.isArray(i.edits)) this.lines.set(file, before + i.edits.reduce((n: number, e) => n + lineCount((e as { new_string?: unknown } | null)?.new_string), 0))
   }
 
-  /** 끝내려 할 때: 큰 일인데 도우미 확인이 없었으면 true — 한 턴에 한 번만 */
-  takeNudge(): boolean {
-    if (this.hasHelper || this.isNudged) return false
+  /** 끝내려 할 때: 큰 일인데 도우미 확인이 없었으면 true — 한 턴에 한 번만. 대표가 '빠르게'를 골랐으면 묻지 않고, '꼼꼼하게'면 작은 코드도 확인받게 한다 */
+  takeNudge(pace?: TaskPace): boolean {
+    if (this.hasHelper || this.isNudged || pace === 'fast' || !this.lines.size) return false
+    if (pace === 'careful') return (this.isNudged = true)
     const total = [...this.lines.values()].reduce((a, b) => a + b, 0)
     if (this.lines.size < BIG_WORK_FILES && total < BIG_WORK_LINES) return false
     this.isNudged = true

@@ -13,10 +13,11 @@ import { liveDemoOf } from './DemoStageHost'
 import { LineShell } from './island/IslandView'
 import { useIslandUi } from './island/islandUi'
 import { useProviderNotice } from './ProviderBanner'
+import { useAwayBand } from './away/awayBand'
 
 export interface IslandBand {
   node: ReactNode
-  /** 직원이 대표를 기다린다 — 다른 알림보다 먼저 */
+  /** 직원이 대표를 기다리거나 자리 비운 동안의 보고 — 다른 알림보다 먼저 */
   isUrgent: boolean
 }
 
@@ -26,7 +27,8 @@ export function useIslandBand(): IslandBand | null {
   const browser = useBrowserBand()
   const demo = useDemoBand()
   const provider = useProviderBand()
-  return browser?.isUrgent ? browser : (demo ?? provider ?? browser)
+  const away = useAwayBand('pc')
+  return browser?.isUrgent ? browser : (away ?? demo ?? provider ?? browser)
 }
 
 function useBrowserBand(): IslandBand | null {

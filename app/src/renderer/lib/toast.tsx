@@ -2,6 +2,7 @@ import { useEffect, type FocusEvent, type PointerEvent, type ReactNode } from 'r
 import { create } from 'zustand'
 import { useLayout } from '@/layout/useLayout'
 import { IslandView, type IslandNote } from '@/features/island/IslandView'
+import { useAwayBand } from '@/features/away/awayBand'
 import type { IslandBand } from '@/features/islandBand'
 import { openWorkCard } from '@/features/work/workUi'
 import { EXIT_MS, useHeld } from '@/lib/motion'
@@ -95,11 +96,13 @@ export function ToastHost() {
   useToastTimer()
   const note = useIslandNote()
   const isPhone = useLayout() === 'phone'
+  // PC·태블릿은 창 머리 줄이 그린다
+  const band = useAwayBand(isPhone ? 'phone' : 'pc')
   if (!isPhone) return null
   return (
     // 띠·알약·펼친 카드(와 그 뒤 어둠)만 눌린다 — 감싼 틀은 손가락을 통과시켜 맨 위 줄의 '뒤로'·도움말이 눌리게 (12-09)
     <div {...hostHandlers} data-toast-host className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3 [&_.isl-scrim]:pointer-events-auto [&_.island]:pointer-events-auto">
-      <IslandView variant="phone" note={note} />
+      <IslandView variant="phone" note={note} band={band} />
     </div>
   )
 }

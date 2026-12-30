@@ -60,6 +60,8 @@ import {
   type StaffStats,
   type Task,
   type TaskFailure,
+  type TaskPace,
+  type CheckRound,
   type TaskRequest,
   type TaskPlan,
   type LineAlert,
@@ -262,6 +264,7 @@ import { clipLeaderReport } from '../shared/memberReport'
 import { briefBlock, cleanBrief } from '../shared/taskBrief'
 import { cleanSize, planSizeWarnings } from '../shared/planSize'
 import { evidenceOf } from '../shared/evidence'
+import { CHECK_ROUNDS_MAX, checkOutcome } from '../shared/checks'
 import { countedLine, fullLine, lineAlertOf, moveCandidates } from '../shared/lineAlert'
 import { ownerWaitDue, waitLabel, waitTime } from '../shared/workWait'
 import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, rewindTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
@@ -593,6 +596,8 @@ export class Office extends EventEmitter<{
         this.onFinished(id, summary, backgroundTasks, pending, isError)
       },
       steps: (id, input) => this.onSteps(id, input),
+      checks: (id, rounds) => this.onChecks(id, rounds),
+      paceOf: (id) => this.paceOf(this.taskOriginOf(id)),
       stopped: (id, isCanceled) => {
         this.browserLive?.leaveRooms(id)
         if (isCanceled) this.onTurnCanceled(id)
@@ -2982,6 +2987,20 @@ export class Office extends EventEmitter<{
   }
 
   /** 기획 하위 카드가 기획의 몇 번째 단계인가 (하위는 적은 순서대로 진행한다) */
+  private onChecks(staffId: string, rounds: CheckRound[]) {
+    this.patch(staffId, { checks: rounds.length ? rounds : undefined })
+    const taskId = rounds.length ? this.taskOriginOf(staffId) : null
+    const task = taskId ? this.tasks.get(taskId) : undefined
+    // 앞 턴에서 받은 확인은 남기고 이번 턴 것만 갈아 끼운다
+    if (task) this.saveTask({ ...task, checks: [...(task.checks ?? []).filter((c) => c.startedAt < rounds[0].startedAt), ...rounds].slice(-CHECK_ROUNDS_MAX) })
+  }
+
+  /** 대표가 고른 방식 — 나눠 맡은 일은 맨 위 업무를 따른다 */
+  private paceOf(taskId: string | null | undefined): TaskPace | undefined {
+    const task = taskId ? this.tasks.get(taskId) : undefined
+    return task?.pace ?? (task?.parentId ? this.tasks.get(task.parentId)?.pace : undefined)
+  }
+
   private planStepOf(t: Task) {
     const ids = (t.parentId ? this.tasks.get(t.parentId)?.plan?.childIds : undefined) ?? []
     const i = ids.indexOf(t.id)
@@ -3069,7 +3088,9 @@ export class Office extends EventEmitter<{
     // 팀원 일을 기다리는 답이나 착수·중간 보고뿐이면 '보고' 알림을 띄우지 않는다 (끝난 줄 알게 된다)
     const isOnlyWaiting = origins.length > 0 && origins.every((o) => isWaitingOrigin(o))
     const isProgressOnly = [...reports.values()].every((m) => m.reportKind === 'start' || m.reportKind === 'step')
-    if (!isOnlyWaiting && !isProgressOnly) this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
+    const outcome = checkOutcome(reportTaskId ? this.tasks.get(reportTaskId)?.checks : this.hired.get(staffId)?.checks)
+    const checkNote = outcome ? ` · ${t(`check.out.${outcome.kind}`, { n: outcome.n })}` : ''
+    if (!isOnlyWaiting && !isProgressOnly) this.emit('notify', { title: `${t('notify.report', { name })}${checkNote}`, body: short.slice(0, 120) || t('notify.reportDone'), staffId })
     // 글 질문 카드는 직원당 하나(결재함 카드는 방이 없다)라 보고가 여러 방에 갔어도 하나만 올린다 — 알림 방 기준은 보고 방 중 첫 방
     this.finishingRoom.set(staffId, room)
     try {
@@ -5994,7 +6015,7 @@ export class Office extends EventEmitter<{
    * 업무 카드를 만든다. assigneeId: 담당을 정해 둔 채 할 일로 · parentId: 그 카드의 하위 업무로 (기획 childIds에는 넣지 않는다)
    * · start: 담당이 있으면 바로 맡긴다(assignTask — 다른 일 중이면 대기열). 없는 직원·카드 id는 무시한다
    */
-  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; screenChatId?: number; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
+  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; screenChatId?: number; assigneeId?: string | null; parentId?: string | null; start?: boolean; pace?: TaskPace }): Task {
     // 업무 연습의 맡기기 걸음: 연습 직원에게 맡긴 일은 연습 카드로 (AI에게 보내지 않는다).
     // 연습 엔진의 createPracticeTask는 담당 없이 부르므로 여기에 다시 걸리지 않는다
     if (input.assigneeId && this.hired.get(input.assigneeId)?.isPractice) {
@@ -6074,7 +6095,9 @@ export class Office extends EventEmitter<{
     const brief = knowledgeBrief(pickKnowledge(this.knowledge, `${task.title}\n${task.detail}`))
     const knowledge = brief ? `\n\n${brief}` : ''
     const briefText = briefBlock(task)
-    this.instruct(staffId, `${t('staff.msg.board', { title: task.title })}${task.detail ? `\n${task.detail}` : ''}${briefText ? `\n\n${briefText}` : ''}${context}${knowledge}${leadGuide}`, { kind: 'task', taskId }, task.attachments ?? [])
+    const pace = this.paceOf(taskId)
+    const paceText = pace ? `\n\n${t(`staff.msg.pace.${pace}`)}` : ''
+    this.instruct(staffId, `${t('staff.msg.board', { title: task.title })}${task.detail ? `\n${task.detail}` : ''}${briefText ? `\n\n${briefText}` : ''}${paceText}${context}${knowledge}${leadGuide}`, { kind: 'task', taskId }, task.attachments ?? [])
   }
 
   /** 직원이 캡처 도구를 썼다 — 지금 하는 카드에 기억해 둔다 (증거 감지) */

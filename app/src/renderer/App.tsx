@@ -33,6 +33,7 @@ import { QuickSecretary } from '@/features/secretary/QuickSecretary'
 import { IS_MOBILE_SHELL, IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
 import { PocketBar } from '@/pocket/PocketBar'
 import { OfficeNoticeToast } from '@/features/OfficeNoticeToast'
+import { AwayDialog } from '@/features/away/AwayReport'
 import { PcIsland } from '@/features/PcIsland'
 import { HelpButton } from '@/features/HelpMenu'
 import { PhoneShell } from '@/layout/PhoneShell'
@@ -145,6 +146,8 @@ function AppBody() {
       <DocViewer />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
       <WorkDialogs />
+      {/* 자리를 비운 동안 끝난 일·막힌 일·정해 줄 일 세 줄 */}
+      <AwayDialog />
       <ImageViewerHost />
       <ToastHost />
       <LinkNoticeHost />

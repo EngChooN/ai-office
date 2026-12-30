@@ -74,6 +74,8 @@ export interface RuntimeStartOpts {
   onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | null
   /** 직원이 턴을 끝내려 한다 — 글을 돌려주면 끝내지 않고 그 말을 듣고 이어 한다 (Claude만) */
   onTurnEnding?(): string | null
+  /** 도우미가 끝나며 한 마지막 말 (Claude만) */
+  onHelperSaid?(text: string): void
   /** 브라우저 도구가 끝났다. error: 실패한 까닭 (성공이면 null) */
   onBrowserToolDone(callId: string, error: string | null): void
 }

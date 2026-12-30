@@ -82,6 +82,8 @@ export interface Furnished {
   screenOff: T.Object3D | null
   /** 이달의 직원 액자의 이름표 자리 */
   framePoint: T.Vector3 | null
+  /** 진열대에 놓인 결과물 */
+  shelfSlots(): readonly { id: string; o: T.Object3D }[]
   /** 물건에 보이는 숫자만 바꾼다 (방은 다시 짓지 않는다) */
   setCounts(counts: PropCounts): void
 }
@@ -92,6 +94,29 @@ export interface PropCounts {
   /** 오늘 (달력) */
   date: readonly [month: number, day: number]
   board: readonly [label: string, n: number, bg: string, fg: string][]
+  /** 진열대에 놓을 최근 결과물 (새것부터) */
+  shelf: readonly ShelfItem[]
+}
+export interface ShelfItem {
+  id: string
+  kind: 'screen' | 'doc' | 'file' | 'report'
+}
+
+export const SHELF_ROW = 4
+/** 진열대 단의 높이와 앞뒤 자리 (위에서부터) */
+const SHELF_TIERS = [[0.94, -0.26], [0.6, 0.06], [0.26, 0.38]] as const
+export const SHELF_MAX = SHELF_ROW * SHELF_TIERS.length
+const SHELF_COLORS = ['#5b93dc', '#f2a65a', '#6fbf9a', '#e28aa0', '#9a86d8']
+/** 결과물 하나: 화면은 작은 모니터, 문서는 세운 책, 파일은 서류함, 보고는 종이 꽂이 */
+function shelfItem(K: Models, kind: ShelfItem['kind'], i: number): T.Object3D {
+  const { box, cyl, slab } = K.geo
+  const b = new K.Bits()
+  const color = SHELF_COLORS[i % SHELF_COLORS.length]
+  if (kind === 'screen') b.add(box(0.36, 0.25, 0.03, 0.012), '#eef1f5', 0, 0.2, 0).add(box(0.31, 0.2, 0.01, 0.006), color, 0, 0.2, 0.018).add(box(0.18, 0.025, 0.01, 0.004), '#ffffff', -0.03, 0.24, 0.025).add(box(0.24, 0.018, 0.01, 0.004), '#ffffff', 0, 0.19, 0.025).add(cyl(0.02, 0.02, 0.08, 8), '#c9d0d8', 0, 0.05, 0).add(slab(0.18, 0.1, 0.015, 0.03), '#c9d0d8', 0, 0.01, 0)
+  else if (kind === 'doc') b.add(box(0.24, 0.31, 0.05, 0.01), color, 0, 0.16, 0, { rx: -0.12 }).add(box(0.14, 0.03, 0.01, 0.004), '#ffffff', 0, 0.22, 0.034, { rx: -0.12 }).add(box(0.09, 0.02, 0.01, 0.004), '#ffffff', 0, 0.17, 0.037, { rx: -0.12 })
+  else if (kind === 'file') for (let k = 0; k < 3; k++) b.add(box(0.08, 0.29, 0.22, 0.01), SHELF_COLORS[(i + k) % SHELF_COLORS.length], -0.1 + k * 0.1, 0.15, 0).add(box(0.04, 0.09, 0.01, 0.004), '#ffffff', -0.1 + k * 0.1, 0.19, 0.112)
+  else b.add(box(0.26, 0.3, 0.02, 0.006), '#ffffff', 0, 0.17, 0, { rx: -0.16 }).add(box(0.18, 0.025, 0.01, 0.004), color, 0, 0.25, 0.006, { rx: -0.16 }).add(box(0.18, 0.015, 0.01, 0.004), '#c3ccd6', 0, 0.19, 0.014, { rx: -0.16 }).add(box(0.18, 0.015, 0.01, 0.004), '#c3ccd6', 0, 0.14, 0.02, { rx: -0.16 }).add(slab(0.24, 0.12, 0.02, 0.02), '#c9a77c', 0, 0.01, 0)
+  return b.mesh()
 }
 
 /** 물건 앞 d칸, 옆으로 side칸 */
@@ -155,6 +180,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const balls: Furnished['balls'] = []
   let framePoint: T.Vector3 | null = null
   let screenOff: T.Object3D | null = null
+  let shelf: { g: T.Group; rack: T.Object3D; slots: { id: string; o: T.Object3D }[] } | null = null
   /** 지금 꾸미는 방과, 같은 물건이 몇 번째인지 */
   let room: Room3d | null = null
   /** 직원 수에 따라 있고 없는 책상 자리의 물건은 자리 이름을 따로 붙인다 — 다른 물건의 번호가 밀리지 않게 */
@@ -438,7 +464,9 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     const [a, b, c, d] = r.r
     const others: Seat[] = []
     const desk = fixed('reception', (a + c) / 2 - 1.3, b + 3.1, 0, 1.4)
-    prop('gallery', fixed('results', c - 0.45, b + 2, -HP, 0.8), 1.6)
+    const rack = fixed('results', a + 0.6, b + 2, HP, 1)
+    prop('gallery', rack, 1.85)
+    if (rack) fillShelf(counts.shelf, rack)
     sofa(others, a + 0.75, d - 2.4, HP, '#5B93DC')
     thing('lowTable', a + 2, d - 2.4, 0, 0.5)
     thing('tree', a + 0.7, d - 0.8, 0, 0.4, 6)
@@ -452,6 +480,27 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     if (own) solids.push([own.x, own.z, 0.45])
     prop('secretary', desk ?? (own ? put(new T.Group(), own.x, own.z) : null), 1.55)
     return { desks: [], others: [...others, ...free] }
+  }
+
+  /** 진열대에 실제 결과물을 올린다: 새것이 맨 위 왼쪽 */
+  const fillShelf = (items: readonly ShelfItem[], rack: T.Object3D) => {
+    shelf?.g.removeFromParent()
+    if (shelf) freeObject(shelf.g)
+    const g = new T.Group()
+    g.position.copy(rack.position)
+    g.rotation.copy(rack.rotation)
+    shelf = {
+      g,
+      rack,
+      slots: items.slice(0, SHELF_MAX).map(({ id, kind }, i) => {
+        const o = shelfItem(K, kind, i)
+        const [y, z] = SHELF_TIERS[Math.floor(i / SHELF_ROW)]
+        o.position.set(((i % SHELF_ROW) - (SHELF_ROW - 1) / 2) * 0.5, y, z)
+        g.add(o)
+        return { id, o }
+      }),
+    }
+    group.add(g)
   }
 
   /** 이달의 직원 액자: 로비에서 비어 있는 벽 쪽 자리에 세운다 */
@@ -532,7 +581,9 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     balls,
     framePoint,
     screenOff,
+    shelfSlots: () => shelf?.slots ?? [],
     setCounts(next) {
+      if (shelf) fillShelf(next.shelf, shelf.rack)
       const now: Partial<Record<View, () => T.Object3D>> = { today: () => K.build.ops(next.board), schedule: () => K.build.cal(...next.date, []), memo: () => K.build.memos(next.memo), inbox: () => K.build.deskTray(next.inbox) }
       for (const p of props) {
         const build = now[p.view]

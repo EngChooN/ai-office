@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
+import { Segmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
 import { SwitchTrack } from '@/components/ui/switch'
 import { AttachButton, TooBigNote, useDraftAttachments } from '@/components/attachments'
@@ -20,15 +21,18 @@ import { roleLabel } from '@shared/roleLabel'
 import { BRIEF_MAX } from '@shared/taskBrief'
 import { appendRequest, filePlanButtonKind, filePlanFill, isBigFile, middleEllipsis, toOneLine } from '@shared/refineFilePlanUi'
 import { RefineBar, startVars } from './RefineBar'
-import type { Attachment, Task } from '@shared/types'
+import { skillOf } from '@shared/checks'
+import type { Attachment, Task, TaskPace } from '@shared/types'
 import { createThenStartManual, type CreatedCard } from './newTaskSend'
 import { Adv } from '../talkKit'
 import { clockLabel } from './parts'
 import { WorkDialog } from './WorkDialog'
 import { ExampleChips } from '../examples/ExampleCards'
 import { useHeld } from '@/lib/motion'
+import { timeText } from '../skillText'
 
 const K = 'work:new:'
+const PACES = ['auto', 'fast', 'careful'] as const
 
 export function NewTaskDialog() {
   // 닫힌 뒤에도 닫힘 움직임 동안 마지막 값으로 그려 둔다 (29절)
@@ -46,6 +50,7 @@ export function NewTaskDialog() {
   const [doneWhen, setDoneWhen] = useDraft(`${K}doneWhen`, '')
   const [manual, setManual] = useDraft(`${K}manual`, '')
   const [isAutonomous, setIsAutonomous] = useDraft(`${K}auto`, false)
+  const [pace, setPace] = useDraft<TaskPace | 'auto'>(`${K}pace`, 'auto')
   const files = useDraftAttachments(`${K}files`)
   const [savedAt, setSavedAt] = useState<number | null>(null)
   // 10번: 위 칸에 글이 이미 있을 때 계획 요청을 뒤에 붙일지 묻는 중
@@ -94,6 +99,9 @@ export function NewTaskDialog() {
   }, [labs, teams, labId, labelOf])
   const manualPick = manualOptions.some((o) => o.value === manual) ? manual : ''
 
+  const tasks = useOffice((s) => s.tasks)
+  const record = useMemo(() => (target ? skillOf(target.assigneeId, tasks).minutesMs : null), [target, tasks])
+
   if (!preset) return null
   const canStart = Boolean(title.trim()) && (Boolean(target) || Boolean(manualPick))
   // 맡기고 시작이 꺼진 까닭: 담당(또는 매뉴얼)을 안 골랐으면 담당 안내, 골랐는데 무엇을이 비었으면 그 칸 안내
@@ -111,19 +119,20 @@ export function NewTaskDialog() {
   const send = async (isStart: boolean) => {
     if (!title.trim()) return
     // 보낼 값을 떼어 두고 먼저 비운 뒤 창을 닫는다 — 못 보내면 되돌리고 띠 알림의 '다시 시도'로 다시 연다
-    const kept = { title, who, labId, detail, doneWhen, manual: manualPick, isAutonomous, files: files.files }
+    const kept = { title, who, labId, detail, doneWhen, manual: manualPick, isAutonomous, pace, files: files.files }
     const parentId = preset.parentId ?? null
     setTitle('')
     setDetail('')
     setDoneWhen('')
     setManual('')
     setIsAutonomous(false)
+    setPace('auto')
     files.clear()
     close()
     const [kind, scopeId, manualName] = kept.manual.split('|')
     const useManual = isStart && Boolean(manualName)
     // 같은 입력이면 같은 카드 — 매뉴얼 시작만 실패해 다시 보낼 때 카드를 또 만들지 않게 기억해 둔 카드와 맞춰 본다
-    const key = JSON.stringify([kept.title.trim(), kept.detail.trim(), kept.doneWhen.trim(), kept.who, kept.labId, kept.isAutonomous, parentId, kept.files.map((f) => [f.name, f.size, f.type])])
+    const key = JSON.stringify([kept.title.trim(), kept.detail.trim(), kept.doneWhen.trim(), kept.who, kept.labId, kept.isAutonomous, kept.pace, parentId, kept.files.map((f) => [f.name, f.size, f.type])])
     const res = await createThenStartManual({
       key,
       remembered: createdRef.current,
@@ -139,6 +148,7 @@ export function NewTaskDialog() {
           parentId,
           start: isStart && !useManual && Boolean(target),
           ...(kept.isAutonomous && !IS_REMOTE_SCREEN ? { isAutonomous: true } : {}),
+          ...(kept.pace === 'auto' ? {} : { pace: kept.pace }),
           // 완료 기준은 적었을 때만 보낸다 — 비면 예전과 같은 내용
           ...(kept.doneWhen.trim() ? { doneWhen: kept.doneWhen.trim() } : {}),
         }),
@@ -157,6 +167,7 @@ export function NewTaskDialog() {
       setDoneWhen((v) => keepNewer(v, kept.doneWhen))
       setManual((v) => v || kept.manual)
       setIsAutonomous((v) => v || kept.isAutonomous)
+      setPace((v) => (v === 'auto' ? kept.pace : v))
       files.restore(kept.files)
       showToast({ kind: 'err', title: t('wk.toast.sendFail'), desc: t('wk.toast.sendFailDesc'), actions: [{ label: t('wk.act.retry'), onClick: () => useOffice.getState().openNewTask({ parentId: parentId ?? undefined }) }] })
     }
@@ -267,6 +278,17 @@ export function NewTaskDialog() {
           )}
         </NativeSelect>
       </label>
+      {/* 매뉴얼은 단계마다 정해진 방식이 있어 고르지 않는다 */}
+      {!manualPick && (
+        <div className="flex flex-col gap-1.5">
+          <span className={label}>{t('wk.pace.title')}</span>
+          <Segmented aria-label={t('wk.pace.title')} value={pace} onValueChange={(v) => setPace(v as TaskPace | 'auto')} options={PACES.map((value) => ({ value, label: t(`wk.pace.${value}`) }))} />
+          <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">
+            {t(`wk.pace.${pace}Desc`)}
+            {record !== null && target && ` ${t('wk.pace.record', { name: target.name, time: timeText(record) })}`}
+          </span>
+        </div>
+      )}
       {labs.length > 0 && (
         <label className="flex flex-col gap-1.5">
           <span className={label}>{t('wk.new.project')}</span>

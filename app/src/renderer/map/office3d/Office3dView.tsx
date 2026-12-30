@@ -40,7 +40,13 @@ import { useOfficeSettingsOpen } from '../officeSettingsOpen'
 import { OfficeStaffList, useOfficeStaff, useStaffFloors } from '../OfficeStaffList'
 import { personLook } from './look3d'
 import type { PropCounts } from './furniture'
-import type { Person3d, Say3d } from './people3d'
+import { checkedBy, checkerOf, type Check3d, type CheckSay, type Person3d, type Say3d } from './people3d'
+import { SHELF_MAX, type ShelfItem } from './furniture'
+import { openResult, useResults, useResultsSync } from '@/features/results/useResults'
+import { useSimpleOpened, useSimpleView } from '@/features/simpleView'
+import { mainKind } from '@shared/resultsView'
+import { checkStage } from '@shared/checks'
+import { planGroups } from '@shared/planHandoff'
 import { useAlbumShots } from './Album3d'
 import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d'
 import { Biz3d, type Fame, type WishRow } from './Biz3d'
@@ -217,6 +223,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const doneToday = staff.reduce((n, s) => n + (s.todayDone || 0), 0)
   const mine = badges.today ?? 0
   const inbox = badges.inbox ?? 0
+  const shelf = useShelf()
   const counts = useMemo(
     () => ({
       inbox,
@@ -227,8 +234,9 @@ function Stage({ onFail }: { onFail: () => void }) {
         [t('v3office.d3.sign.doing'), doing, '#dfebfc', '#0a55b5'],
         [t('v3office.d3.sign.done'), doneToday, '#ddf1e2', '#1b6a32'],
       ] satisfies PropCounts['board'],
+      shelf,
     }),
-    [inbox, mine, doing, doneToday, month, day],
+    [inbox, mine, doing, doneToday, month, day, shelf],
   )
 
   const fame = useMemo(() => fameOf(plan, real, wantOf), [plan, real])
@@ -236,9 +244,12 @@ function Stage({ onFail }: { onFail: () => void }) {
   const date = todayKey(new Date(now))
   const season = seasonOf(date)
   const isParty = useMemo(() => isPartyDay(tasks, doneToday, new Date(now)), [tasks, doneToday, now])
-  const gifts = giftsLeft(doc, tier, date)
+  // 간단히 보기: 직원과 일만 — 손님 선물·행사·소원·별은 그리지 않는다 (기록은 그대로)
+  const isSimple = useSimpleView()
+  useSimpleOpened()
+  const gifts = isSimple ? 0 : giftsLeft(doc, tier, date)
   // 이미 받은 택배·견학단은 돌아가고, 잔칫상은 그날 내내 둔다
-  const eventKey = eventsOf({ day: date, tier, founded: doc.founded, isParty }).filter((e) => e === 'party' || e === 'year' || e === 'season' || !hasGot(doc, e, date)).join()
+  const eventKey = isSimple ? '' : eventsOf({ day: date, tier, founded: doc.founded, isParty }).filter((e) => e === 'party' || e === 'year' || e === 'season' || !hasGot(doc, e, date)).join()
   const events = useMemo(() => (eventKey ? (eventKey.split(',') as Event3d[]) : []), [eventKey])
   const openEvents = events.filter((e) => !hasGot(doc, e, date))
   const [visitors, setVisitors] = useState<Visitor3d[]>([])
@@ -259,10 +270,10 @@ function Stage({ onFail }: { onFail: () => void }) {
   const meetings = useOffice((s) => s.meetings)
   const bonds = useMemo(() => bondsOf(staff.map((s) => s.id), tasks, meetings), [staff, tasks, meetings])
   const friends = useMemo(() => friendsOf(bonds), [bonds])
-  const wishes = useMemo(() => (real.wishes?.open ?? []).flatMap((w): WishRow[] => {
+  const wishes = useMemo(() => (isSimple ? [] : (real.wishes?.open ?? [])).flatMap((w): WishRow[] => {
     const s = staff.find((x) => x.id === w.id)
     return s ? [{ ...w, name: s.name, isMet: isWishMet(w, plan, real, gear) }] : []
-  }), [real, staff, plan, gear])
+  }), [real, staff, plan, gear, isSimple])
   const takeWish = async (id: string) => {
     if (await takeGift(`wish:${id}`)) sceneRef.current?.rejoice(id)
   }
@@ -296,6 +307,8 @@ function Stage({ onFail }: { onFail: () => void }) {
     } else if (pick.kind === 'guest') void takeFrom(pick.id)
     else if (pick.kind === 'event') void takeEvent(pick.event)
     else if (pick.kind === 'prop') useOffice.getState().setView(pick.view)
+    else if (pick.kind === 'result') openResult(pick.id)
+    else if (checkedBy(pick.id)) selectFromOffice(checkedBy(pick.id)!)
     else if (canAsk(pick.id)) openOfficeAsk(pick.id, x, y)
     else selectFromOffice(pick.id)
   }
@@ -346,6 +359,13 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
   useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage }), [plan, floor, doc, teams, gear, counts, best, site, town.stage])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
+  // 실제 확인 과정만 보인다 — 값이 같으면 다시 알리지 않는다
+  const checkKey = JSON.stringify(staff.flatMap((s): Check3d[] => {
+    const stage = checkStage(s.checks)
+    return stage ? [{ id: s.id, stage }] : []
+  }))
+  useEffect(() => sceneRef.current?.setChecks(JSON.parse(checkKey) as Check3d[]), [checkKey])
+  useHandOvers(sceneRef)
 
   useEffect(() => sceneRef.current?.setDay(gifts, events, season), [gifts, events, season])
   const policy = real.policy ?? 'free'
@@ -353,12 +373,12 @@ function Stage({ onFail }: { onFail: () => void }) {
   // 보고 있는 동안 동네가 자라면 알린다
   const townSeen = useRef(town.stage)
   useEffect(() => {
-    if (town.stage > townSeen.current) {
+    if (town.stage > townSeen.current && !isSimple) {
       showToast({ kind: 'ok', title: t('d3.town.up', { name: townName(town.stage) }) })
       sceneRef.current?.celebrate()
     }
     townSeen.current = town.stage
-  }, [town.stage])
+  }, [town.stage, isSimple])
   useEffect(() => sceneRef.current?.setFriends(friends), [friends])
   useEffect(() => sceneRef.current?.setHeat(heatRooms), [heatRooms])
   useAlbumShots(sceneRef, { plan, doc, tier, town: town.stage, floor, events, day: date, isPaused: isDecorating || heatRooms !== null })
@@ -440,7 +460,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             <span key={r.id} data-tag={`room:${r.id}`} data-rank={heatRooms ? 0 : r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
               <TagText>{roomName(r, teams)}</TagText>
               <HeatValue mode={heatMode} rooms={heatRooms} id={r.id} />
-              {floor !== null && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
+              {floor !== null && !isSimple && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
               {floor !== null && r.site && <RoomWork doc={real} id={r.site === 'new' ? `room:${r.id}` : `grade:${roomKey(floor, r)}`} />}
               {floor !== null && doc.grades[roomKey(floor, r)] && <span className="text-(--wait)">{t('d3.grade', { n: doc.grades[roomKey(floor, r)] })}</span>}
             </span>
@@ -485,7 +505,7 @@ function Stage({ onFail }: { onFail: () => void }) {
               </Button>
             ),
           )}
-          {!isDecorating && floor === 1 && best && doc.best && (
+          {!isDecorating && !isSimple && floor === 1 && best && doc.best && (
             <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => doc.best && selectFromOffice(doc.best.staffId)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
               <AwardIcon aria-hidden className="size-3.5 text-(--wait)" /> {t('d3.biz.best')}
             </Button>
@@ -495,9 +515,30 @@ function Stage({ onFail }: { onFail: () => void }) {
               <CoinsIcon aria-hidden className="size-3.5" /> {coinSigned(TASK_BONUS)}
             </span>
           ))}
-          {!isDecorating && !heatRooms && says.map((q) => (
+          {!isDecorating && !heatRooms && says.filter(isCheckSay).map((q) => {
+            const maker = staff.find((s) => s.id === (checkedBy(q.id) ?? q.id))
+            if (!maker) return null
+            const isChecker = checkedBy(q.id) !== null
+            return (
+              <Button key={q.id} variant="ghost" size="sm" data-tag={`say:${q.id}`} data-rank={1} title={isChecker ? t('d3.check.open', { name: maker.name }) : maker.name} onClick={() => selectFromOffice(maker.id)} className={cn(TAG, SAY_TAG, 'pointer-events-auto max-w-72 cursor-pointer')}>
+                {isChecker && <b className="text-primary shrink-0">{t('d3.check.name')}</b>}
+                <span>{checkText(q.say, foundIn(maker))}</span>
+              </Button>
+            )
+          })}
+          {/* 찾은 문제를 고치는 동안 (확인 담당이 돌아간 뒤에도) */}
+          {!isDecorating && !heatRooms && people.map((p) => {
+            const s = staff.find((x) => x.id === p.id)
+            if (!s || p.act !== 'work' || checkStage(s.checks) !== 'found' || says.some((q) => q.id === checkerOf(s.id))) return null
+            return (
+              <span key={`fix:${s.id}`} data-tag={`say:${s.id}`} data-rank={6} className={cn(TAG, SAY_TAG)}>
+                {t('d3.check.fixing', { n: foundIn(s) })}
+              </span>
+            )
+          })}
+          {!isDecorating && !heatRooms && says.filter((q) => !isCheckSay(q)).map((q) => (
             <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={33} className={cn(TAG, SAY_TAG)}>
-              {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say)}
+              {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say as Parameters<typeof talkText>[0])}
             </span>
           ))}
           {!isDecorating && people.map((p) => {
@@ -530,7 +571,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             )
           })}
         </div>
-        <TopBar level={level} work={site.level ? (real.works?.level ?? null) : null} goal={goal} nextFloors={site.level?.next.floors.length ?? 0} isRoof={isRoof} fame={fame} hasGoal={canClaimGoal} isBizOpen={isBizOpen} isListOpen={isListOpen}
+        <TopBar isSimple={isSimple} level={level} work={site.level ? (real.works?.level ?? null) : null} goal={goal} nextFloors={site.level?.next.floors.length ?? 0} isRoof={isRoof} fame={fame} hasGoal={canClaimGoal} isBizOpen={isBizOpen} isListOpen={isListOpen}
           onToggleBiz={() => {
             setIsBizOpen((v) => !v)
             setIsListOpen(false)
@@ -544,7 +585,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
           </div>
         )}
-        {isBizOpen && !isDecorating && (
+        {isBizOpen && !isDecorating && !isSimple && (
           <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-[204px] z-10 flex flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
@@ -632,6 +673,52 @@ function useWorkDone(doc: Office3dDoc) {
     seen.current = live
     if (done.length) showToast({ kind: 'ok', title: t(done.includes('level') ? 'd3.work.done.level' : done.some((k) => k.startsWith('land:')) ? 'd3.work.done.land' : 'd3.work.done.room') })
   }, [doc, now])
+}
+
+type CheckLine = Say3d & { say: CheckSay }
+const isCheckSay = (q: Say3d): q is CheckLine => q.say.startsWith('check.') || q.say === 'hand.give'
+const checkText = (say: CheckSay, n: number) => (say === 'check.found' ? t('d3.check.found', { n }) : t(`d3.${say}`))
+const foundIn = (s: { checks?: readonly { issues?: number | null }[] }) => s.checks?.at(-1)?.issues ?? 0
+
+/** 진열대에 놓을 최근 결과물 */
+function useShelf(): readonly ShelfItem[] {
+  useResultsSync(true)
+  const entries = useResults((s) => s.entries)
+  const key = JSON.stringify(
+    [...entries]
+      .sort((a, b) => b.finishedAt - a.finishedAt)
+      .slice(0, SHELF_MAX)
+      .map((e): ShelfItem => {
+        const kind = mainKind(e)
+        return { id: e.id, kind: kind === 'docFile' ? (e.artifacts?.length || e.docs?.length ? 'doc' : 'file') : kind }
+      }),
+  )
+  return useMemo(() => JSON.parse(key) as ShelfItem[], [key])
+}
+
+/** 여럿이 나눠 하는 일에서 다음 단계가 실제로 시작되면, 앞 단계를 끝낸 직원이 결과물을 들고 간다 */
+function useHandOvers(sceneRef: RefObject<Office3dScene | null>) {
+  const tasks = useOffice((s) => s.tasks)
+  const seen = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const now = new Set(tasks.filter((x) => x.parentId && x.work?.state === 'working').map((x) => x.id))
+    const old = seen.current
+    seen.current = now
+    if (!old) return
+    for (const id of now) {
+      if (old.has(id)) continue
+      const task = tasks.find((x) => x.id === id)
+      const plan = tasks.find((x) => x.id === task?.parentId)?.plan
+      const ids = plan?.childIds ?? []
+      const groups = planGroups(plan?.subtasks, ids.length)
+      const at = groups.findIndex((g) => g.includes(ids.indexOf(id)))
+      if (!task?.assigneeId || at < 1) continue
+      for (const i of groups[at - 1]) {
+        const before = tasks.find((x) => x.id === ids[i])
+        if (before?.assigneeId && before.assigneeId !== task.assigneeId && (before.status === 'review' || before.status === 'done')) sceneRef.current?.handOver(before.assigneeId, task.assigneeId)
+      }
+    }
+  }, [tasks, sceneRef])
 }
 
 const POP_MS = 2200
@@ -724,7 +811,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
 }
 
 /** 위 막대: 왼쪽 층 고르기·회사 레벨, 오른쪽 돌리기·직원 목록·설정 */
-function TopBar({ level, work, goal, nextFloors, isRoof, fame, hasGoal, isBizOpen, isListOpen, onToggleBiz, onToggleList, onTurn }: { level: number; /** 회사가 커지는 공사 */ work: Work3d | null; goal: number; nextFloors: number; isRoof: boolean; fame: Fame; /** 받을 도전 과제 보상이 있다 */ hasGoal: boolean; isBizOpen: boolean; isListOpen: boolean; onToggleBiz: () => void; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
+function TopBar({ isSimple, level, work, goal, nextFloors, isRoof, fame, hasGoal, isBizOpen, isListOpen, onToggleBiz, onToggleList, onTurn }: { isSimple: boolean; level: number; /** 회사가 커지는 공사 */ work: Work3d | null; goal: number; nextFloors: number; isRoof: boolean; fame: Fame; /** 받을 도전 과제 보상이 있다 */ hasGoal: boolean; isBizOpen: boolean; isListOpen: boolean; onToggleBiz: () => void; onToggleList: () => void; onTurn: (dir: 1 | -1) => void }) {
   const isInside = useOffice((s) => s.isInside)
   const viewFloor = useOffice((s) => s.viewFloor)
   const setInside = useOffice((s) => s.setInside)
@@ -779,10 +866,10 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, hasGoal, isBizOpe
       <div data-hud className="flex shrink-0 items-center gap-2 phone:gap-1.5 portrait:w-full">
         {!isDecorating && (
           <>
-            <Button variant="secondary" data-tour="office-biz" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
+            {!isSimple && <Button variant="secondary" data-tour="office-biz" aria-pressed={isBizOpen} title={t('d3.biz')} onClick={onToggleBiz}>
               <span className="phone:inline hidden">Lv.{level}</span> <span className="@max-[759px]/floorbar:hidden portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
               {hasGoal && <i role="img" aria-label={t('d3.biz.tab.goal')} className="bg-primary size-1.5 rounded-full" />}
-            </Button>
+            </Button>}
             <Button variant="secondary" data-tour="office-decor" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
               <HammerIcon /> <span className="@max-[759px]/floorbar:hidden phone:hidden">{t('d3.decor')}</span>
             </Button>

@@ -39,6 +39,8 @@ const EXEMPT: Record<string, string> = {
   'staff.msg.requestAttachDone': INSIDE,
   'staff.msg.helpLeaderOptions': INSIDE,
   'staff.msg.sameFolder': INSIDE,
+  'staff.msg.pace.fast': INSIDE,
+  'staff.msg.pace.careful': INSIDE,
   'staff.msg.fullAutonomous': AFTER_LOG,
 }
 

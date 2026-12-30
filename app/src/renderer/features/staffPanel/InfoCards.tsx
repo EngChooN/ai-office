@@ -14,6 +14,7 @@ import { ENGINE_NAME } from '@shared/engineModel'
 import { EquipCard } from '../EquipmentTab'
 import { RefDocsEditor } from '../RefDocsEditor'
 import { Avatar } from '../StaffCard'
+import { SkillRows } from '../SkillCard'
 import { useProviders } from '../ProviderCards'
 import { CLAUDE_MODEL_ROWS, codexDefaultWarning, codexLine, hasCodexDots, modelLine, recommendedModelFor, type ModelRow } from '../modelOptions'
 import { CodexModelOptions, KeepModelNames } from '../ModelCards'
@@ -248,6 +249,12 @@ export function LookCard({ staff }: { staff: Staff }) {
             <PencilIcon />
             {t('v2staff.menu.look')}
           </Button>
+        </div>
+      )}
+      {staff.kind === 'hired' && (
+        <div className="mt-3 border-t border-(--line) pt-3">
+          <b className="mb-2 block text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">{t('skill.title')}</b>
+          <SkillRows staffId={staff.id} />
         </div>
       )}
       {!isWorkMode && <LookDialog staff={staff} isOpen={isLookOpen} onClose={() => setIsLookOpen(false)} />}

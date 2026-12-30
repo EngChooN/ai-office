@@ -343,6 +343,16 @@ export class ClaudeRuntime implements AgentRuntime {
               ],
             },
           ],
+          SubagentStop: [
+            {
+              hooks: [
+                async (input) => {
+                  if (input.hook_event_name === 'SubagentStop' && input.last_assistant_message) o.onHelperSaid?.(input.last_assistant_message)
+                  return {}
+                },
+              ],
+            },
+          ],
           PostToolUse: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUse' && o.onBrowserToolDone(input.tool_use_id, browserToolError(input.tool_response)), {})] }],
           PostToolUseFailure: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUseFailure' && o.onBrowserToolDone(input.tool_use_id, input.error || 'failed'), {})] }],
         },

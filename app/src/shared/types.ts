@@ -296,6 +296,8 @@ export interface Staff {
   fault?: StaffFault
   /** 이번 턴에 띄운 도우미(서브에이전트) — 도는 중 + 이번 턴에 끝난 것. 턴이 끝나면 끝난 것은 빠진다 (화면 표시용, main이 채운다, 저장 안 함) */
   helpers?: HelperRun[]
+  /** 지금(또는 방금 끝난) 일의 확인 회차 — 화면 표시용, main이 채운다. 새 일을 시작하면 비운다 */
+  checks?: CheckRound[]
   /** 튜토리얼 연습 회사 데이터 — '연습 회사 정리'와 첫 실제 고용 때 지운다 */
   isPractice?: boolean
   /** 빠른 대화 임시 직원 — 인원·책상·수당에서 빠진다 (shared/quickChat.ts countsAsStaff) */
@@ -449,6 +451,19 @@ export interface ProcessRun {
 }
 
 /** 도우미(서브에이전트) 한 명 — title은 직원이 붙인 일 제목 그대로(번역 안 함), 시각은 PC 시계 ms */
+/** 확인 한 회차 (shared/checks.ts). endedAt이 없으면 확인하는 중 */
+export interface CheckRound {
+  startedAt: number
+  endedAt?: number
+  /** 찾은 문제 수 — 끝났는데 null이면 수를 알 수 없다 */
+  issues?: number | null
+  /** 문제를 찾은 뒤 파일을 고쳤다 */
+  isFixed?: boolean
+}
+
+/** 일을 맡길 때 고른 방식: 빠르게(확인 없이) · 꼼꼼하게(작은 일도 확인). 없으면 직원이 일 크기로 정한다 */
+export type TaskPace = 'fast' | 'careful'
+
 export interface HelperRun {
   id: string
   title: string
@@ -720,6 +735,10 @@ export interface Task {
   checkHow?: string
   /** 완료 보고의 증거 감지 결과 — 끝날 때 한 번 계산 (shared/evidence.ts). 칸이 없는 옛 카드엔 '증거 없음' 표시를 달지 않는다 */
   evidence?: TaskEvidence
+  /** 이 일을 하며 받은 확인 (오래된 순) — 옛 카드엔 없다 */
+  checks?: CheckRound[]
+  /** 맡길 때 고른 방식 (shared/checks.ts) */
+  pace?: TaskPace
 }
 
 /** 완료 보고에서 보인 증거 종류 — 하나도 없을 때만 화면에 작은 '증거 없음' 표시 */
@@ -1937,7 +1956,7 @@ export interface OfficeApi {
    * isAutonomous(자율 진행) 켜기는 PC에서만. assigneeId: 담당을 정한 채 할 일로 · parentId: 하위 업무로(기획 childIds엔 안 넣음)
    * · start: 담당이 있으면 바로 맡긴다(= createTask + assignTask). 없는 직원·카드 id는 무시. 돌려주는 카드는 맡긴 뒤 상태
    */
-  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean; doneWhen?: string }): Promise<Task>
+  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean; doneWhen?: string; pace?: TaskPace }): Promise<Task>
   /** isAutonomous: 휴대폰에서는 끄기만 */
   updateTask(taskId: string, patch: Partial<Pick<Task, 'title' | 'detail' | 'status' | 'teamId' | 'labId' | 'assigneeId' | 'isAutonomous'>>): Promise<void>
   assignTask(taskId: string, staffId: string): Promise<void>

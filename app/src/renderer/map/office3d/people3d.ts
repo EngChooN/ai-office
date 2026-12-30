@@ -10,6 +10,7 @@ import { MOOD_LINES, TEMPO_3D, type Policy3d } from '@shared/office3dPolicy'
 import type { Season3d } from '@shared/office3dSeasons'
 import type { Nav, Point } from './nav3d'
 import type { Act3d, Mark3d } from './state3d'
+import type { CheckStage } from '@shared/checks'
 
 export interface Person3d {
   id: string
@@ -28,7 +29,27 @@ export interface Person3d {
 /** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
 export interface Say3d {
   id: string
-  say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}` | GearSay | ShortSay | 'zzz' | 'dots'
+  say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}` | GearSay | ShortSay | 'zzz' | 'dots' | CheckSay
+}
+/** 확인 담당의 말과, 다음 담당에게 일을 넘기는 직원의 말 — 실제 진행에서만 나온다 */
+export type CheckSay = 'check.come' | `check.${CheckStage}` | 'hand.give'
+/** 직원이 지금 받고 있는 확인 */
+export interface Check3d {
+  id: string
+  stage: CheckStage
+}
+/** 확인 담당의 이름은 'check:직원' */
+const CHECKER = 'check:'
+export const checkerOf = (staffId: string) => CHECKER + staffId
+export const checkedBy = (id: string) => (id.startsWith(CHECKER) ? id.slice(CHECKER.length) : null)
+interface Checker {
+  a: Actor
+  makerId: string
+  stage: CheckStage
+  /** 오는 중 → 결과물 받기 → 써 보기 → 알려 주기 */
+  phase: 'come' | 'take' | 'read' | 'tell'
+  /** 써 본 초, 알려 준 초 */
+  t: number
 }
 interface Chat {
   a: string
@@ -47,7 +68,9 @@ interface Trip {
   stay: number
   t: number
   ry?: number
-  act?: Stop3d['act'] | 'chat'
+  /** 걸음 빠르기 배수 */
+  haste?: number
+  act?: Stop3d['act'] | 'chat' | 'give'
   end?: () => void
 }
 interface Actor {
@@ -106,6 +129,15 @@ export type Friends = ReadonlyMap<string, ReadonlyMap<string, BondLevel>>
 const DOZE_CYCLE = 46
 const DOZE = 30
 const SLEEP: Pose = { tx: -0.2, hL: -1.25, kL: 0.95, hR: -1.32, kR: 1.15, aLx: -0.3, aLz: 0.12, eLx: -0.9, eLz: 0.5, aRx: -0.3, aRz: -0.12, eRx: -0.9, eRz: -0.5 }
+/** 확인이 금방 끝나도 이만큼은 살펴보는 모습을 보인다, 알려 주는 초, 결과물을 건네는 초, 둘 사이 거리 */
+const READ_MIN_SECONDS = 3
+const TELL_SECONDS = 4
+const GIVE_SECONDS = 1.6
+const GIVE_GAP = 0.8
+/** 확인 담당은 서둘러 걷고, 이만큼 떨어진 곳에서 나타난다 */
+const HASTE = 1.7
+const COME_FAR = 9
+const CHECKER_LOOK: PersonLook = { style: 'lowbun', hair: '#3b2b22', skin: '#f3cfae', fit: 'blazer', bot: 'slacks', shoes: 'loafer', topC: '#ffffff' }
 /** 한 번에 자리를 뜨는 직원 수 */
 const MAX_OUTINGS = 3
 export const between = (a: number, b: number) => a + Math.random() * (b - a)
@@ -191,6 +223,8 @@ export class People {
   /** 두 사람이 다시 인사해도 되는 때 */
   private readonly greeted = new Map<string, number>()
   private clock = 0
+  private checks: readonly Check3d[] = []
+  private readonly checkers = new Map<string, Checker>()
 
   constructor(
     private readonly K: Models,
@@ -205,7 +239,7 @@ export class People {
   /** 지금 층의 직원 목록. isFirst면 걷지 않고 바로 자리에 둔다 */
   sync(list: readonly Person3d[], isFirst: boolean) {
     const now = new Set(list.map((p) => p.id))
-    for (const a of this.actors.values()) if (!now.has(a.p.id) && !a.isLeaving) this.leave(a)
+    for (const a of this.actors.values()) if (!now.has(a.p.id) && !a.isLeaving && !checkedBy(a.p.id)) this.leave(a)
     const taken = new Map<string, Set<number>>()
     // 이미 앉은 자리를 먼저 지켜 준 다음 새 자리를 나눈다
     for (const p of list) {
@@ -300,6 +334,7 @@ export class People {
     this.cheerLeft = Math.max(0, this.cheerLeft - dt)
     this.rally(t)
     this.pickTalker(dt)
+    this.stepChecks(dt)
     for (const a of [...this.actors.values()]) {
       a.isDozing = this.isAsleep(a, t)
       this.blink(a, t)
@@ -321,6 +356,147 @@ export class People {
   /** 다 같이 만세를 부른다 (축하 파티) */
   cheer(seconds: number) {
     this.cheerLeft = this.motion.isCalm ? 0 : seconds
+  }
+
+  // ── 확인 과정 ──
+
+  /** 실제로 확인이 시작되면 담당이 걸어오고, 끝나면 결과를 알려 주고 돌아간다. isFirst면 이미 써 보는 중인 모습으로 둔다 */
+  setChecks(list: readonly Check3d[], isFirst = false) {
+    this.checks = list
+    for (const c of list) {
+      const now = this.checkers.get(c.id)
+      if (now) now.stage = c.stage
+      else if (c.stage === 'checking') this.callChecker(c.id, isFirst)
+    }
+    for (const c of [...this.checkers.values()]) if (!list.some((x) => x.id === c.makerId)) this.sendBack(c)
+  }
+
+  private callChecker(makerId: string, isFirst: boolean) {
+    const maker = this.actors.get(makerId)
+    const spot = maker && !maker.isLeaving && this.checkSpot(maker)
+    if (!spot) return
+    const id = checkerOf(makerId)
+    const old = this.actors.get(id)
+    if (old) this.remove(old)
+    const a = this.spawn({ id, look: CHECKER_LOOK, color: '#ffffff', act: 'work', mark: null, roomId: maker.p.roomId, homeId: maker.p.homeId, seat: -1 }, id, spot)
+    const c: Checker = { a, makerId, stage: 'checking', phase: 'come', t: 0 }
+    this.checkers.set(makerId, c)
+    if (isFirst || this.motion.isCalm) return this.read(c)
+    a.g.userData.live = 1
+    const [x, z] = this.nearStart(spot.exit)
+    a.g.position.set(x, 0, z)
+    if (!this.go(a, spot.exit, { haste: HASTE, end: () => this.takeWork(c) })) this.read(c)
+  }
+
+  /** 입구에서 오는 길 위의 한 점 — 넓은 층에서 확인이 끝나기 전에 닿게 COME_FAR 앞에서 나타난다 */
+  private nearStart(to: Point): Point {
+    const path = [this.gate, ...(this.nav.route(this.gate, to) ?? [])]
+    let left = COME_FAR
+    for (let i = path.length - 1; i > 0; i--) {
+      const [p, q] = [path[i], path[i - 1]]
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1])
+      if (d >= left) return [p[0] + ((q[0] - p[0]) * left) / d, p[1] + ((q[1] - p[1]) * left) / d]
+      left -= d
+    }
+    return this.gate
+  }
+
+  /** 만든 직원 가까이에서 서서 볼 빈자리: 다른 사람과 가장 멀리 떨어진 곳 */
+  private checkSpot(maker: Actor): Seat | null {
+    const from = maker.spot.exit
+    const busy = [...this.actors.values()].filter((a) => a !== maker).map((a): Point => a.spot.exit)
+    let best: { p: Point; room: number } | null = null
+    for (const far of [1.6, 2.1, 2.6])
+      for (let i = 0; i < 12; i++) {
+        const p: Point = [from[0] + Math.sin((i * Math.PI) / 6) * far, from[1] + Math.cos((i * Math.PI) / 6) * far]
+        if (this.nav.isStopped(p)) continue
+        // 벽 너머 자리는 돌아서 가야 하므로 길이로 거른다
+        const path = this.nav.route(from, p)
+        if (!path || path.length > 2) continue
+        const room = Math.min(2, ...busy.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))
+        if (!best || room > best.room + 0.05) best = { p, room }
+      }
+    if (!best) return null
+    const [x, z] = best.p
+    return { kind: 'stand', x, z, ry: Math.atan2(from[0] - x, from[1] - z), exit: best.p }
+  }
+
+  /** 만든 직원이 결과물을 들고 확인 담당에게 간다 */
+  private takeWork(c: Checker) {
+    this.settle(c.a)
+    const maker = this.actors.get(c.makerId)
+    const [x, z] = c.a.spot.exit
+    if (!maker || maker.isLeaving || maker.p.act !== 'work') return this.read(c)
+    c.phase = 'take'
+    this.standUp(maker)
+    this.K.hand(maker.g, 'paper')
+    const { x: mx, z: mz } = maker.g.position
+    const far = Math.hypot(mx - x, mz - z) || 1
+    const at: Point = [x + ((mx - x) / far) * GIVE_GAP, z + ((mz - z) / far) * GIVE_GAP]
+    const end = () => {
+      this.K.hand(maker.g, null)
+      this.read(c)
+      this.walkToSpot(maker)
+    }
+    if (!this.go(maker, at, { stay: GIVE_SECONDS, act: 'give', ry: Math.atan2(x - at[0], z - at[1]), end })) end()
+  }
+
+  private read(c: Checker) {
+    if (!c.a.trip) this.settle(c.a)
+    this.K.hand(c.a.g, 'paper')
+    c.phase = 'read'
+    c.t = 0
+  }
+
+  /** 만든 직원 자리로 가서 결과를 알려 준다 */
+  private tell(c: Checker) {
+    const maker = this.actors.get(c.makerId)
+    c.phase = 'tell'
+    c.t = 0
+    if (!maker) return
+    if (c.stage === 'passed' && !this.motion.isCalm) maker.joy = JOY_SECONDS
+    if (this.motion.isCalm) return
+    const at = maker.spot.exit
+    this.go(c.a, at, { stay: TELL_SECONDS, act: 'give', ry: Math.atan2(maker.spot.x - at[0], maker.spot.z - at[1]), end: () => this.told(c) })
+  }
+  /** 알려 준 사이 고친 것을 다시 봐 달라고 했으면 한 번 더, 아니면 돌아간다 */
+  private told(c: Checker) {
+    if (c.stage !== 'checking') return this.sendBack(c)
+    c.phase = 'come'
+    this.K.hand(c.a.g, null)
+    if (!this.go(c.a, c.a.spot.exit, { end: () => this.takeWork(c) })) this.read(c)
+  }
+  private sendBack(c: Checker) {
+    this.checkers.delete(c.makerId)
+    if (!c.a.isLeaving) this.leave(c.a)
+  }
+
+  private stepChecks(dt: number) {
+    // 직원이 나중에 이 층에 나타났으면 그때 부른다
+    for (const x of this.checks) if (x.stage === 'checking' && !this.checkers.has(x.id)) this.callChecker(x.id, false)
+    for (const c of [...this.checkers.values()]) {
+      const maker = this.actors.get(c.makerId)
+      if (!maker || maker.isLeaving) {
+        this.sendBack(c)
+        continue
+      }
+      c.t += dt
+      // 건네러 오던 직원이 결재·회의로 불려 가면 그대로 살펴본다
+      if (c.phase === 'take' && maker.trip?.act !== 'give') this.read(c)
+      else if (c.phase === 'read' && c.stage !== 'checking' && c.t > READ_MIN_SECONDS) this.tell(c)
+      else if (c.phase === 'tell' && !c.a.trip && c.t > TELL_SECONDS) this.told(c)
+    }
+  }
+
+  /** 앞 단계를 끝낸 직원이 결과물을 들고 다음 담당에게 간다 */
+  handOver(fromId: string, toId: string) {
+    const a = this.actors.get(fromId)
+    const b = this.actors.get(toId)
+    if (!a || !b || a === b || a.isLeaving || b.isLeaving || this.motion.isCalm || a.p.act === 'meet' || a.p.act === 'wait' || a.trip?.act === 'give') return
+    const at = b.spot.exit
+    this.standUp(a)
+    this.K.hand(a.g, 'paper')
+    if (!this.go(a, at, { stay: GIVE_SECONDS * 2, act: 'give', ry: Math.atan2(b.spot.x - at[0], b.spot.z - at[1]), end: () => this.walkToSpot(a) })) this.settle(a)
   }
 
   // ── 이야기 ──
@@ -435,6 +611,10 @@ export class People {
       else if (a.hello && a.hello.n !== null) list.push({ id: a.p.id, say: `hi.${a.hello.n}` })
     }
     for (const a of this.actors.values()) if (a.isDozing) list.push({ id: a.p.id, say: 'zzz' })
+    for (const c of this.checkers.values()) {
+      list.push({ id: c.a.p.id, say: c.phase === 'read' ? 'check.checking' : c.phase === 'tell' ? `check.${c.stage}` : 'check.come' })
+    }
+    for (const a of this.actors.values()) if (a.trip?.act === 'give' && a.trip.t > 0 && !checkedBy(a.p.id) && !this.checkers.has(a.p.id)) list.push({ id: a.p.id, say: 'hand.give' })
     const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined
     if (talker && !talker.trip && talker.p.act === 'meet' && !this.motion.isCalm) list.push({ id: talker.p.id, say: 'dots' })
     const key = list.map((q) => `${q.id}=${q.say}`).join()
@@ -601,7 +781,7 @@ export class People {
   private leave(a: Actor) {
     a.isLeaving = true
     this.standUp(a)
-    if (this.motion.isCalm || !this.go(a, this.gate, { end: () => this.remove(a) })) this.remove(a)
+    if (this.motion.isCalm || !this.go(a, this.gate, { haste: checkedBy(a.p.id) ? HASTE : 1, end: () => this.remove(a) })) this.remove(a)
   }
 
   private standUp(a: Actor) {
@@ -658,7 +838,7 @@ export class People {
     if (this.motion.isCalm || !this.place.stops.length) return
     const all = [...this.actors.values()]
     if (all.filter((a) => a.trip).length >= MAX_OUTINGS) return
-    const free = all.filter((a) => a.p.act === 'work' && a.spot.kind === 'desk' && !a.trip && !this.chatOf(a))
+    const free = all.filter((a) => a.p.act === 'work' && a.spot.kind === 'desk' && !a.trip && !this.chatOf(a) && !this.checkers.has(a.p.id))
     if (!free.length) return
     const a = oneOf(free)
     if (Math.random() < 0.4 && this.visit(a, all)) return
@@ -702,7 +882,7 @@ export class People {
     const dz = to[1] - g.position.z
     const d = Math.hypot(dx, dz)
     const dir = Math.atan2(dx, dz)
-    const top = WALK_SPEED * gait.v
+    const top = WALK_SPEED * gait.v * (a.trip?.haste ?? 1)
     const aim = Math.min(top * Math.max(0.3, Math.cos(dir - g.rotation.y)), isLast ? 0.22 + d * 2.6 : top)
     a.speed += (aim - a.speed) * Math.min(1, dt * 7)
     const v = Math.min(d, a.speed * dt)
@@ -718,6 +898,12 @@ export class People {
   }
 
   private poseAtStop(a: Actor, t: Trip): Pose {
+    if (t.act === 'give') {
+      const maker = checkedBy(a.p.id)
+      if (maker && this.checkers.get(maker)?.stage === 'passed') return this.K.motionAt('cheer', t.t % 2.4) ?? {}
+      // 내밀어 보이고 고개를 끄덕인다
+      return { ...PAPER, aLx: -0.95, aRx: -0.95, eLx: -0.7, eRx: -0.7, tx: 0.1, hx: t.t % 1.4 < 0.35 ? 0.24 : 0.04 }
+    }
     if (t.act === 'coffee' || t.act === 'cooler') {
       if (t.t < 1.1) return { aRx: -0.95, eRx: -0.55, hx: 0.12 }
       this.K.hand(a.g, 'mug')
@@ -809,6 +995,11 @@ export class People {
   private pose(a: Actor, t: number, dt: number) {
     const { K } = this
     const { g, p } = a
+    if (checkedBy(p.id)) {
+      // 넘겨 보고, 가까이 들여다보고, 갸웃한다
+      const c = (t + a.phase) % 6.4
+      return K.drive(g, dt, g.userData.held !== 'paper' ? { hy: 0.1 } : c < 2.4 ? { ...PAPER, hx: 0.3 } : c < 4.2 ? { ...PAPER, aLx: -0.95, aRx: -0.95, eLx: -0.75, eRx: -0.75, hx: 0.12 } : { ...PAPER, hx: 0.22, hz: 0.18, hy: -0.15 }, 8)
+    }
     if ((this.cheerLeft > 0 || a.joy > 0) && (p.act === 'rest' || p.act === 'work')) return K.drive(g, dt, K.motionAt('cheer', (t + a.phase * 0.4) % 2.4) ?? {}, 15)
     if (p.act === 'meet') {
       const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined

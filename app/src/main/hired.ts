@@ -1,5 +1,5 @@
 import path from 'node:path'
-import type { AiProvider, Approval, ApprovalWaitReason, Attachment, ReportStyle, Staff, StaffFault, StaffQuestion } from '../shared/types'
+import type { AiProvider, Approval, ApprovalWaitReason, Attachment, CheckRound, ReportStyle, Staff, StaffFault, StaffQuestion, TaskPace } from '../shared/types'
 import { faultInfoOf } from '../shared/faultTriage.ts'
 import { findRiskyCommand, isBashPolicyMark, isReadOnlyCommand, READ_ONLY_BASH, RISKY_BASH } from '../shared/bashPolicy'
 import { autoWaitReason, isEditTool } from '../shared/autoApprove'
@@ -26,6 +26,7 @@ import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
 import { BigWorkWatch, checkerModelNote } from '../shared/bigWork.ts'
+import { CheckWatch } from '../shared/checks.ts'
 import { STEPS_TOOL } from '../shared/workSteps.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { lightCodexModel } from './ai/codexPricing'
@@ -106,6 +107,10 @@ export interface HiredHooks {
   saved(staffId: string, tokens: number): void
   /** 직원이 업무 단계 목록을 쓰거나 고침 (Claude TodoWrite 입력 또는 Codex 계획 알림 원문) */
   steps?(staffId: string, input: unknown): void
+  /** 확인 회차가 바뀜 (새 일을 시작하면 빈 배열) */
+  checks?(staffId: string, rounds: CheckRound[]): void
+  /** 지금 하는 업무에 대표가 고른 방식 */
+  paceOf?(staffId: string): TaskPace | undefined
   /** 대표가 하던 일을 멈춤 (보고 없이 끝남). isCanceled = 일 전체가 아니라 보낸 말 하나를 취소해 손이 빔 */
   stopped(staffId: string, isCanceled?: boolean): void
   /** 실행 중 예외로 멈춤 (보고 없이 끝남 — 받은 일 정리·대화방 알림) */
@@ -247,6 +252,7 @@ class Worker {
       this.rt.setModel(this.modelId(light))
     }
     if (!this.isRunning && !slash) this.hooks.workStarted(this.staff.id)
+    if (!this.isRunning && this.checks.reset()) this.tellChecks([])
     const wasRunning = this.isRunning
     this.rt.send(text, attachments, sendId)
     if (!this.rt.isOpen) this.start()
@@ -681,10 +687,11 @@ class Worker {
         else if (isModalBlock(error)) this.modalGlance = glance
       },
       onTurnEnding: () => {
-        if (this.stopping || !countsAsStaff(s) || !this.bigWork.takeNudge()) return null
+        if (this.stopping || !countsAsStaff(s) || !this.bigWork.takeNudge(this.hooks.paceOf?.(s.id))) return null
         this.hooks.log(s.id, 'status', tk('log.bigWorkNudge'))
         return t('staff.bigWorkNudge')
       },
+      onHelperSaid: (text) => this.tellChecks(this.checks.helperSaid(text, Date.now())),
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
         this.lookStarted(toolName, toolInput, callId)
         // 일을 시작하는 도구면 붙잡은 예고를 착수 보고로 낸다 — 아래 결재·막힘 갈래보다 앞서. 중단 중 늦게 온 도구는 빼고
@@ -720,7 +727,10 @@ class Worker {
           // 자율 진행 중이면 대표에게 부탁하라는 대신 건너뛰고 보고에 남기라고 알린다
           return { deny: this.hooks.isAutonomous(s.id) ? t('staff.deny.autonomous', { action: `${risky}: ${String(command).slice(0, 200)}` }) : t('staff.deny.risky', { risky }) }
         }
-        if (!fromHelper) this.bigWork.note(toolName, toolInput)
+        if (!fromHelper) {
+          this.bigWork.note(toolName, toolInput)
+          this.tellChecks(this.checks.tool(toolName, toolInput, Date.now()))
+        }
         if (isEditTool(toolName) || toolName === 'Bash') this.hooks.noteWrite(s.id, toolName, toolInput as Record<string, unknown>)
         // 파일 수정 자동 승인(acceptEdits)이어도 실행 위험 경로(.git/hooks·.github/workflows·.husky·.claude …)는 묻는다. 자율 진행 중이면 거부
         if (!this.hooks.isFullAutonomy() && s.approvalMode === 'acceptEdits' && isEditTool(toolName) && autoWaitReason(toolName, toolInput as Record<string, unknown>) === 'danger-path') {
@@ -745,6 +755,12 @@ class Worker {
 
   /** 이번 턴에 쓴 코드의 양 — 큰 일을 확인 없이 끝내면 한 번 돌려보낸다 */
   private bigWork = new BigWorkWatch()
+  /** 이번 일의 확인 회차 */
+  private checks = new CheckWatch()
+  private isHelperRunning = false
+  private tellChecks(rounds: CheckRound[] | null) {
+    if (rounds) this.hooks.checks?.(this.staff.id, rounds)
+  }
   /** 화면 보기 도구가 끝나기를 기다리는 것 (도구 호출 번호 → 보기 시작한 때) */
   private looks = new Map<string, { key: string; glance: Glance; isAllowed: boolean }>()
   /** 알림 창·파일 고르기에 막혀 화면을 못 봤다 — 그것에 답하는 것만 먼저 풀어 준다 */
@@ -843,6 +859,7 @@ class Worker {
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
     if (m.type === 'error' || m.type === 'result') {
       this.bigWork.reset()
+      if (m.type === 'error' || !this.isHelperRunning) this.tellChecks(this.checks.settle(Date.now()))
       // 답 없이 예고만 하고 끝났으면 빈 화면이 되지 않게 내보낸다. 실패·중단한 턴의 예고는 버린다
       if (m.type === 'result' && m.ok && !this.stopping) this.releasePreambles()
       this.dropPreambles()
@@ -879,6 +896,8 @@ class Worker {
       return
     }
     if (m.type === 'helpers') {
+      this.isHelperRunning = m.helpers.some((h) => h.endedAt === undefined)
+      this.tellChecks(this.checks.helpers(this.isHelperRunning, Date.now()))
       this.hooks.update(id, { helpers: m.helpers })
       return
     }

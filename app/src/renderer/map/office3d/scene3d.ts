@@ -17,7 +17,7 @@ import { makeModels, type Models, type ModelWords } from './models'
 import { boundsOf, Movers } from './motion3d'
 import { makeNav, type Point, type Solid } from './nav3d'
 import { HEAT_COLORS } from './heat3d'
-import { People, type Friends, type Person3d, type Say3d } from './people3d'
+import { People, type Check3d, type Friends, type Person3d, type Say3d } from './people3d'
 import type { PersonLook } from './look3d'
 import { Secretary3d } from './secretary3d'
 import { buildSeason, Falling, policyFlags } from './season3d'
@@ -27,7 +27,7 @@ import { shopModels } from './shopModels'
 import { makeTiles } from './surfaces'
 import { Works, type Site3d } from './works3d'
 
-export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'guest'; id: string } | { kind: 'event'; event: Event3d }
+export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'guest'; id: string } | { kind: 'event'; event: Event3d } | { kind: 'result'; id: string }
 /** 꾸미기 도구. moving = 놓여 있던 물건을 옮기는 중 */
 export type Tool3d =
   | { kind: 'pick' }
@@ -93,6 +93,9 @@ const DRAG_PX = 6
 /** 움직이는 동안 60장, 평소 30장 */
 const FAST_GAP_MS = 12
 const CALM_GAP_MS = 29
+/** 휴대폰에서 한동안 만지지 않으면 20장 — 배터리와 열을 아낀다 */
+const IDLE_GAP_MS = 45
+const IDLE_AFTER_MS = 15_000
 /** 누를 수 있는 거리 (px) */
 const PICK_PX = 34
 /** 화질 단계: [선명도 상한, 그림자 크기, 그림자를 몇 장마다]. 느린 기기에서 스스로 내려간다 */
@@ -203,6 +206,7 @@ export class Office3dScene {
   private phase: TimeOfDay = 'day'
   private yaw = Math.PI / 4
   private yawTo = Math.PI / 4
+  private checks: readonly Check3d[] = []
   private zoom = 1
   private zoomTo: number | null = null
   private readonly center = new T.Vector3()
@@ -343,6 +347,15 @@ export class Office3dScene {
     this.people?.sync(staff, false)
     this.showScreen()
     this.lightRooms()
+  }
+
+  /** 확인 과정 */
+  setChecks(checks: readonly Check3d[]) {
+    this.checks = checks
+    this.people?.setChecks(checks)
+  }
+  handOver(fromId: string, toId: string) {
+    this.people?.handOver(fromId, toId)
   }
 
   setFriends(friends: Friends) {
@@ -564,6 +577,7 @@ export class Office3dScene {
       }
       this.people.setFriends(this.friends)
       this.people.sync(this.staff, true)
+      this.people.setChecks(this.checks, true)
       this.showScreen()
     }
     this.rebuilt()
@@ -671,9 +685,11 @@ export class Office3dScene {
       cancelAnimationFrame(this.raf)
       return this.options.onLost()
     }
-    if (gap < (ms < this.fastUntil ? FAST_GAP_MS : CALM_GAP_MS)) return
+    const isIdle = this.options.isTouch && ms - this.fastUntil > IDLE_AFTER_MS
+    if (gap < (ms < this.fastUntil ? FAST_GAP_MS : isIdle ? IDLE_GAP_MS : CALM_GAP_MS)) return
     this.last = ms
-    this.govern(gap)
+    // 일부러 천천히 그리는 동안은 느린 기기로 보지 않는다
+    this.govern(isIdle ? Math.max(0, gap - IDLE_GAP_MS + CALM_GAP_MS) : gap)
     const dt = Math.min(0.06, gap / 1000)
     this.clock += dt
     this.people?.step(this.clock, dt)
@@ -1285,6 +1301,17 @@ export class Office3dScene {
     this.fastUntil = this.last + 500
   }
 
+  private shelfAt(clientX: number, clientY: number): Pick3d | null {
+    this.aim(clientX, clientY)
+    let hit: { id: string; d: number } | null = null
+    for (const { id, o } of this.place?.shelfSlots() ?? []) {
+      const at = this.ray.ray.intersectBox(new T.Box3().setFromObject(o).expandByScalar(0.04), new T.Vector3())
+      const d = at?.distanceTo(this.ray.ray.origin) ?? Infinity
+      if (at && (!hit || d < hit.d)) hit = { id, d }
+    }
+    return hit && { kind: 'result', id: hit.id }
+  }
+
   /** 가장 가까운 직원 → 물건. 밖에서는 건물 어디든 */
   private pickAt(clientX: number, clientY: number): Pick3d | null {
     const box = this.canvas.getBoundingClientRect()
@@ -1314,7 +1341,9 @@ export class Office3dScene {
     }
     for (const id of this.presentIds()) consider(this.staffPoint(id, 0.6), { kind: 'staff', id }, 8)
     for (const p of this.place?.props ?? []) consider(this.project(p.o.position.x, p.y * 0.65, p.o.position.z), { kind: 'prop', view: p.view })
-    return (best as { pick: Pick3d } | null)?.pick ?? null
+    const pick = (best as { pick: Pick3d } | null)?.pick ?? null
+    // 진열대의 결과물을 눌렀으면 바로 연다
+    return pick?.kind === 'staff' ? pick : (this.shelfAt(clientX, clientY) ?? pick)
   }
 }
 

@@ -54,6 +54,7 @@ import {
   type Task,
   type Team,
 } from '../shared/types'
+import { parseChecks } from '../shared/checks.ts'
 import { parseResume } from '../shared/secretaryProgress'
 import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '../shared/economy'
 import { EMPTY_OFFICE_3D, type Office3dDoc, type Photo3d } from '../shared/office3d'
@@ -208,6 +209,9 @@ export function openDb() {
   if (!taskCols.includes('done_when')) db.exec('ALTER TABLE task ADD COLUMN done_when TEXT')
   if (!taskCols.includes('check_how')) db.exec('ALTER TABLE task ADD COLUMN check_how TEXT')
   if (!taskCols.includes('evidence')) db.exec('ALTER TABLE task ADD COLUMN evidence TEXT')
+  // 확인 회차 — [{ startedAt, endedAt, issues, isFixed }] (JSON) · 맡길 때 고른 방식 ('fast'·'careful')
+  if (!taskCols.includes('checks')) db.exec('ALTER TABLE task ADD COLUMN checks TEXT')
+  if (!taskCols.includes('pace')) db.exec('ALTER TABLE task ADD COLUMN pace TEXT')
   // 업무 요청 목록 — [{ id, kind, text, at, chatId, room, toStaffId, state, note }] (JSON). 옛 행은 없고 읽을 때 처음 요청을 채운다
   if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
   // 담당이 이 카드를 끝내며 올린 보고 말풍선 — { chatId, room } (JSON). 옛 행은 없고 찾을 때 보고 기록에서 고른다 (taskReportLink)
@@ -967,6 +971,8 @@ interface TaskRow {
   done_when?: string | null
   check_how?: string | null
   evidence?: string | null
+  checks?: string | null
+  pace?: string | null
 }
 
 export function loadTasks(): Task[] {
@@ -1001,8 +1007,15 @@ export function loadTasks(): Task[] {
     ...(r.done_when ? { doneWhen: r.done_when } : {}),
     ...(r.check_how ? { checkHow: r.check_how } : {}),
     ...parseEvidence(r.evidence),
+    ...parseChecksCol(r.checks),
+    ...(r.pace === 'fast' || r.pace === 'careful' ? { pace: r.pace } : {}),
     work: normalizeWork(parseJson<unknown>(r.work_status ?? null), r.status),
   }))
+}
+
+function parseChecksCol(raw: string | null | undefined): Pick<Task, 'checks'> {
+  const checks = parseChecks(parseJson<unknown>(raw ?? null))
+  return checks ? { checks } : {}
 }
 
 function parseEvidence(raw: string | null | undefined): Pick<Task, 'evidence'> {
@@ -1057,13 +1070,13 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat, needs_review) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat, needs_review, checks, pace) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
        history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat,
-       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat, needs_review = excluded.needs_review`,
+       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat, needs_review = excluded.needs_review, checks = excluded.checks, pace = excluded.pace`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -1080,6 +1093,8 @@ export function upsertTask(t: Task) {
     t.evidence ? JSON.stringify(t.evidence) : null,
     t.screenChatId ?? null,
     t.needsReview ? 1 : null,
+    t.checks?.length ? JSON.stringify(t.checks) : null,
+    t.pace ?? null,
   )
 }
 

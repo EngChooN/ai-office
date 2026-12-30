@@ -9,6 +9,7 @@ import { useIsOfficeOnly } from './officeOnly'
 import { goToOffice } from './officeWindow'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { isVisibleBox, placeTip, TIP_MARGIN } from './coachTip'
+import { isSimpleView } from './simpleView'
 import { t } from '@shared/i18n'
 import type { TKey } from '@shared/i18n'
 import { IconText } from '@/components/duo-icon'
@@ -137,7 +138,8 @@ const GAME_TARGETS = new Set(['nav-map', 'hud', 'nav-shop'])
 
 /** 보여 줄 단계: 나머지 화면을 장 순서대로. 업무 모드·휴대폰에서 못 쓰는 단계는 뺀다 */
 function tourSteps({ isWorkMode, isOffice }: GuideMode): TourStep[] {
-  if (isOffice) return OFFICE_STEPS.filter((s) => !(IS_REMOTE_SCREEN && s.isDesktopOnly))
+  // 간단히 보기에서는 별·목표 단추가 없다
+  if (isOffice) return OFFICE_STEPS.filter((s) => !(IS_REMOTE_SCREEN && s.isDesktopOnly) && !(s.target === 'office-biz' && isSimpleView()))
   const chapterOrder = (s: TourStep) => CHAPTERS.findIndex((c) => c.id === s.chapter)
   return [...MORE_STEPS]
     .sort((a, b) => chapterOrder(a) - chapterOrder(b))

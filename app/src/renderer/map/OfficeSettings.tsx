@@ -9,6 +9,7 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { useSceneExport } from '@/features/sceneExport/useSceneExport'
+import { setSimpleView, useSimpleView } from '@/features/simpleView'
 import type { DayNight, Settings } from '@shared/types'
 import { t, type TKey } from '@shared/i18n'
 import { setOfficeSettingsOpen, useOfficeSettingsOpen } from './officeSettingsOpen'
@@ -30,6 +31,7 @@ function OfficeSettingsBody() {
   const workHours = useOffice((s) => s.settings.workHours)
   const setWorkHours = (patch: Partial<typeof workHours>) => save({ workHours: { ...workHours, ...patch } })
   const is3d = useIsOffice3d()
+  const isSimple = useSimpleView()
   // 3D를 모르는 예전 버전 PC에 이어 보는 중에는 고를 것이 없다
   const hasDoc = useOffice((s) => s.office3d !== undefined)
   return (
@@ -43,6 +45,17 @@ function OfficeSettingsBody() {
         </div>
         <p className="text-muted-foreground m-0 text-[13px] leading-5">{t('v3office.d3.oldDesc')}</p>
       </div>
+      {is3d && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-3">
+            <b id="office-simple" className="font-semibold">
+              {t('simple.title')}
+            </b>
+            <Switch aria-labelledby="office-simple" checked={isSimple} onCheckedChange={setSimpleView} />
+          </div>
+          <p className="text-muted-foreground phone:text-[15px] m-0 text-[13px] leading-5">{t('simple.desc')}</p>
+        </div>
+      )}
       <label className="flex flex-col gap-1.5">
         <b className="font-semibold">{t('settingsPage.dayNight.title')}</b>
         <NativeSelect value={dayNight} onChange={(e) => save({ dayNight: e.target.value as DayNight })} className="w-full">
