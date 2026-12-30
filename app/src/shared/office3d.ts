@@ -3,6 +3,7 @@
 // 화면(놓기 규칙)과 메인(저장·값 치르기)이 함께 쓰는 계산만 둔다. 테스트: scripts/office3dDecor.test.mts
 import { isGridFurniture, shopItem, type ShopState } from './economy.ts'
 import { tx } from './i18n/index.ts'
+import type { Wishes3d } from './office3dWishes.ts'
 import type { Works3d } from './office3dWorks.ts'
 
 export type Rot4 = 0 | 1 | 2 | 3
@@ -49,6 +50,8 @@ export interface Office3dDoc {
   founded?: string
   /** 하고 있는 공사 — 메인만 바꾼다 */
   works?: Works3d
+  /** 직원들의 소원 — 메인만 바꾼다 */
+  wishes?: Wishes3d
   /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
   best?: Best3d
 }
@@ -108,6 +111,7 @@ export const docCost = (d: Pick<Office3dDoc, 'rooms' | 'land' | 'grades'>) =>
 export const INDOOR_CATS = ['rest', 'work', 'store', 'plant', 'light', 'fun', 'deco'] as const
 export const YARD_CATS = ['tree', 'flower', 'seat', 'play', 'use', 'path'] as const
 export type Cat3d = (typeof INDOOR_CATS)[number] | (typeof YARD_CATS)[number]
+export type Source3d = 'guest' | 'parcel'
 export interface Extra3d {
   id: string
   /** 3D 모형 이름 */
@@ -118,11 +122,15 @@ export interface Extra3d {
   isYard: boolean
   /** 평판이 이만큼 올라야 살 수 있다 */
   minTier: number
+  /** 팔지 않고 손님이나 택배로만 온다 */
+  from?: Source3d
 }
 const extras = (isYard: boolean, cat: Cat3d, rows: readonly (readonly [model: string, man: number, level?: number])[]): Extra3d[] =>
   rows.map(([model, man, minLevel = 1]) => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel, cat, isYard, minTier: 0 }))
 /** 평판이 오르면 열리는 물건 */
 const famous = (isYard: boolean, minTier: number, cat: Cat3d, model: string, man: number): Extra3d => ({ id: `d3-${isYard ? 'yard-' : ''}${model}`, model, price: man * MAN, minLevel: 1, cat, isYard, minTier })
+/** 상점에 없는 물건: 손님이 두고 가거나 택배 상자에 들어 있다 */
+const presents = (from: Source3d, rows: readonly (readonly [cat: Cat3d, model: string])[]): Extra3d[] => rows.map(([cat, model]) => ({ id: `d3-${model}`, model, price: 0, minLevel: 1, cat, isYard: false, minTier: 0, from }))
 
 export const EXTRAS_3D: readonly Extra3d[] = [
   famous(false, 1, 'deco', 'guestBook', 300),
@@ -133,6 +141,8 @@ export const EXTRAS_3D: readonly Extra3d[] = [
   famous(true, 2, 'flower', 'flowerClock', 2000),
   famous(true, 3, 'play', 'hotAirBalloon', 4500),
   famous(true, 4, 'use', 'fountain', 10000),
+  ...presents('guest', [['deco', 'nestingDolls'], ['deco', 'luckyCat'], ['deco', 'snowGlobe'], ['deco', 'musicBox'], ['deco', 'cuckooClock'], ['light', 'paperMoon']]),
+  ...presents('parcel', [['fun', 'toyTrain'], ['fun', 'robotDog'], ['deco', 'bigDuck'], ['deco', 'orrery'], ['fun', 'bubbleMachine'], ['light', 'ufoLamp']]),
   ...extras(false, 'rest', [['armchair', 500], ['cornerSofa', 1400], ['pouf', 180], ['eggChair', 1100], ['rocking', 600], ['sideTable', 220], ['barTable', 400], ['lowTable', 350], ['tepee', 1000]]),
   ...extras(false, 'work', [['standDesk', 900], ['drafting', 850], ['printer', 550], ['rack', 1400], ['backdrop', 750], ['booth', 2400, 5], ['monitors', 2900, 7], ['printer3d', 2100, 7]]),
   ...extras(false, 'store', [['lockers', 650], ['files', 400], ['cabinet', 600], ['snackBar', 850], ['drinkCart', 700]]),
@@ -157,6 +167,7 @@ export const BUILD_LABEL = '사무실 공사'
 export const UNBUILD_LABEL = '사무실 공사 되돌림'
 export const GIFT_LABEL = '손님 선물'
 export const EVENT_LABEL = { parcel: '택배 상자', tour: '견학단 방문', year: '창립 기념일', party: '축하 파티' } as const
+export const WISH_LABEL = '직원 소원'
 
 export const isPlaceable3d = (itemId: string) => EXTRA_BY_ID.has(itemId) || isGridFurniture(itemId)
 /** 가진 개수 (3D 전용은 문서에, 상점 가구는 상점에) */
@@ -180,7 +191,7 @@ function roomOf(v: unknown): BuiltRoom3d | null {
   return { id: v.id, floor: v.floor, kind: v.kind as BuildKind, r: [a, b, c, d] }
 }
 
-/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날·공사는 늘 저장된 값을 쓴다 */
+/** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날·공사·소원은 늘 저장된 값을 쓴다 */
 export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState, 'owned'>): Office3dDoc | null {
   if (!isObject(input) || !Array.isArray(input.items) || !Array.isArray(input.rooms) || !isObject(input.base) || !isObject(input.surfaces)) return null
   if (input.items.length > MAX_ITEMS || input.rooms.length > MAX_ROOMS || Object.keys(input.base).length > MAX_BASE) return null
@@ -230,5 +241,5 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
     if (!isId(key) || (g !== 2 && g !== 3)) return null
     grades[key] = g
   }
-  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}) }
+  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }

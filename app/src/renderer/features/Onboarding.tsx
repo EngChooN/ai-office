@@ -190,7 +190,7 @@ export function Onboarding() {
           </Button>
         }
       >
-        <div className="flex min-w-0 items-center gap-3 rounded-(--r-card) bg-(--surface-2) p-3">
+        <div className="flex min-w-0 items-center gap-3 rounded-(--r-card) bg-(--surface-2) p-4">
           <div className="flex shrink-0 -space-x-2">
             {CAST.map((c) => (
               <Avatar key={c.avatar} avatar={c.avatar} className="size-10 rounded-full bg-(--surface)" />
@@ -364,7 +364,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** 고르기 칸 (시안 .onboarding-opt): 동그라미 + 제목·설명, 고르면 파란 안쪽 테두리 */
 function Opt({ isOn, isBig, title, desc, right, onPick, children }: { isOn: boolean; isBig?: boolean; title: string; desc: ReactNode; right?: ReactNode; onPick: () => void; children?: ReactNode }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) shadow-(--shadow-card)', isBig ? 'p-4' : 'p-3', isOn && 'shadow-[inset_0_0_0_2px_var(--primary)]')}>
+    <div className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) shadow-(--shadow-card) p-4', isOn && 'shadow-[inset_0_0_0_2px_var(--primary)]')}>
       <button type="button" role="radio" aria-checked={isOn} onClick={onPick} className="flex min-h-12 min-w-0 items-start gap-2.5 text-left">
         <span aria-hidden className={cn('mt-0.5 size-5 shrink-0 rounded-full bg-(--surface)', isOn ? 'border-[6px] border-primary' : 'border-[1.5px] border-(--input)')} />
         <span className="min-w-0 flex-1">

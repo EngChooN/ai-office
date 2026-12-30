@@ -65,7 +65,7 @@ export function MeetingAsk({ ask, now, chairName }: { ask: Ask; now: number; cha
   const d = ask.decision
   if (!d) return null
   return (
-    <div role="group" aria-label={t('v3meet.ask.label')} className="flex min-w-0 flex-col gap-2.5 rounded-(--r-card) bg-(--wait-bg) p-3.5">
+    <div role="group" aria-label={t('v3meet.ask.label')} className="flex min-w-0 flex-col gap-2.5 rounded-(--r-card) bg-(--wait-bg) p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="phone:text-base m-0 text-[15px] leading-[22px] font-bold text-(--wait)">{t('v3meet.ask.title', { name: d.askedByName })}</h3>
         <span className="text-muted-foreground phone:text-base text-xs">{t('v3meet.ask.waiting', { dur: fmtDur(now - d.ts) })}</span>

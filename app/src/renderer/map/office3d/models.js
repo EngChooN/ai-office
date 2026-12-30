@@ -20,7 +20,7 @@ export const makeModels = (words) => {
   const ico = (d = 0) => once('i' + d, () => new T.IcosahedronGeometry(1, d))
   const cyl = (rt, rb, h, n = 14) => once(`c${rt},${rb},${h},${n}`, () => new T.CylinderGeometry(rt, rb, h, away ? seg(n, 0.5) : n))
   const cap = (r, l) => once(`p${r},${l}`, () => new T.CapsuleGeometry(r, l, seg(5, 0.6, 3), seg(12, 0.7)))
-  const tor = (r, t, arc = Math.PI * 2) => once(`t${r},${t},${arc}`, () => new T.TorusGeometry(r, t, seg(8, 0.6, 4), seg(28, 0.55), arc))
+  const tor = (r, t, arc = Math.PI * 2, n = seg(28, 0.55)) => once(`t${r},${t},${arc},${n}`, () => new T.TorusGeometry(r, t, seg(8, 0.6, 4), n, arc))
   const dome = (f) => once('d' + f, () => new T.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * f))
   /** 모서리를 둥글린 상자 */
   const box = (w, h, d, r = 0.02) => once(`b${w},${h},${d},${r}`, () => {

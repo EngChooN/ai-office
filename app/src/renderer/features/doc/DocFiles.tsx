@@ -98,7 +98,7 @@ function DocGroup({ kind, files, sub }: { kind: 'made' | 'input'; files: DocFile
       </span>
       <div className="flex flex-col gap-2">
         {files.map((f, i) => (
-          <div key={f.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) bg-(--surface) p-3 shadow-(--shadow-card) phone:p-3">
+          <div key={f.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-card)">
             <DocIcon kind={f.docKind} size={36} />
             <span className="flex min-w-0 flex-1 basis-40 flex-col">
               <b className="text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base">{f.name}</b>

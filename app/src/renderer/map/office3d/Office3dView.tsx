@@ -1,7 +1,7 @@
 // 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
 import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect, type CSSProperties, type RefObject } from 'react'
-import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
+import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, HeartIcon, LayersIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
@@ -26,6 +26,7 @@ import { TASK_BONUS, todayKey } from '@shared/economy'
 import { extra3d, fullDoc, LAND_EDGES, type Office3dDoc } from '@shared/office3d'
 import { shownDoc, stepOf, workOf, type Work3d } from '@shared/office3dWorks'
 import { eventsOf, giftsLeft, hasGot, isPartyDay, yearOf, type Event3d } from '@shared/office3dEvents'
+import { bondsOf, friendsOf } from '@shared/office3dBonds'
 import { isMeetingLive } from '@shared/types'
 import { showToast } from '@/lib/toast'
 import { useDecor } from '../iso/decor'
@@ -40,10 +41,12 @@ import type { PropCounts } from './furniture'
 import type { Person3d, Say3d } from './people3d'
 import { useAlbumShots } from './Album3d'
 import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d'
-import { Biz3d, type Fame } from './Biz3d'
+import { Biz3d, type Fame, type WishRow } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
 import { CompanyPill } from './CompanyPill'
+import { heatOf, type HeatMode } from './heat3d'
+import { HeatPanel, heatText, useMonthCosts } from './HeatPanel'
 import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawer3d'
 import { planOffice, type Plan3d, type Room3d } from './plan3d'
 import { Office3dScene, type Best3dView, type Pick3d, type ToolEvent3d } from './scene3d'
@@ -51,6 +54,7 @@ import { useShownLevel, useWorksNow, WorkLeft } from './shown3d'
 import { talkText } from '@shared/office3dTalk'
 import { actOf, isOffHours, roomFor } from './state3d'
 import type { Visitor3d } from './visitors'
+import { isWishMet } from './wish3d'
 import { groundSites, type Site3d } from './works3d'
 
 const CLOCK_MS = 60_000
@@ -180,6 +184,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const badges = useNavBadges()
   const phase = usePhase()
   const [isListOpen, setIsListOpen] = useState(false)
+  const [heatMode, setHeatMode] = useState<HeatMode | null>(null)
   const pageRef = useRef<HTMLDivElement>(null)
   const isNarrow = useIsNarrow(pageRef)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -191,7 +196,8 @@ function Stage({ onFail }: { onFail: () => void }) {
   const isInsideWanted = useOffice((s) => s.isInside)
   useBackLayer(isInsideWanted, () => useOffice.getState().setInside(false), 'page')
   useBackLayer(isDecorating, stepBack, 'page')
-  useBackLayer(isListOpen || isBizOpen, () => {
+  useBackLayer(isListOpen || isBizOpen || heatMode !== null, () => {
+    setHeatMode(null)
     setIsListOpen(false)
     setIsBizOpen(false)
   })
@@ -242,6 +248,32 @@ function Stage({ onFail }: { onFail: () => void }) {
   const starColor = star && (teams.find((x) => x.id === star.teamId)?.color ?? NO_TEAM_COLOR)
   const starCount = doc.best?.n
   const best = useMemo((): Best3dView | null => (star && starColor && starCount ? { title: t('d3.biz.best'), name: star.name, count: t('d3.biz.bestCount', { n: starCount }), look: personLook(star.avatar), color: starColor } : null), [star?.name, star?.avatar, starColor, starCount])
+
+  const meetings = useOffice((s) => s.meetings)
+  const bonds = useMemo(() => bondsOf(staff.map((s) => s.id), tasks, meetings), [staff, tasks, meetings])
+  const friends = useMemo(() => friendsOf(bonds), [bonds])
+  const wishes = useMemo(() => (real.wishes?.open ?? []).flatMap((w): WishRow[] => {
+    const s = staff.find((x) => x.id === w.id)
+    return s ? [{ ...w, name: s.name, isMet: isWishMet(w, plan, real, gear) }] : []
+  }), [real, staff, plan, gear])
+  const takeWish = async (id: string) => {
+    if (await takeGift(`wish:${id}`)) sceneRef.current?.rejoice(id)
+  }
+  const openBiz = () => {
+    setIsBizOpen(true)
+    setIsListOpen(false)
+  }
+
+  const { costs, isFailed: isCostFailed } = useMonthCosts(heatMode === 'cost')
+  const heat = useMemo(() => heatMode && heatOf(heatMode, plan.floors, { staff, awaiting, costs }), [heatMode, plan, staff, awaiting, costs])
+  const heatRooms = !isDecorating && floor !== null && heat ? (heat.floors.find((f) => f.floor === floor)?.rooms ?? []) : null
+  const toggleHeat = () => {
+    setHeatMode((v) => (v && floor !== null ? null : (v ?? 'busy')))
+    if (floor !== null) return
+    const st = useOffice.getState()
+    st.setViewFloor(1)
+    st.setInside(true)
+  }
 
   const handlePick = (pick: Pick3d, x: number, y: number) => {
     if (pick.kind === 'building') {
@@ -303,7 +335,9 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
 
   useEffect(() => sceneRef.current?.setDay(gifts, events), [gifts, events])
-  useAlbumShots(sceneRef, { plan, doc, tier, floor, events, day: date, isPaused: isDecorating })
+  useEffect(() => sceneRef.current?.setFriends(friends), [friends])
+  useEffect(() => sceneRef.current?.setHeat(heatRooms), [heatRooms])
+  useAlbumShots(sceneRef, { plan, doc, tier, floor, events, day: date, isPaused: isDecorating || heatRooms !== null })
   useEffect(() => sceneRef.current?.setTool(isDecorating ? toolOf(hold) : null), [isDecorating, hold])
   useEffect(() => sceneRef.current?.setSelected(isDecorating ? picked : null), [isDecorating, picked])
 
@@ -379,8 +413,9 @@ function Stage({ onFail }: { onFail: () => void }) {
         <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
-            <span key={r.id} data-tag={`room:${r.id}`} data-rank={r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
+            <span key={r.id} data-tag={`room:${r.id}`} data-rank={heatRooms ? 0 : r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
               <TagText>{roomName(r, teams)}</TagText>
+              <HeatValue mode={heatMode} rooms={heatRooms} id={r.id} />
               {floor !== null && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
               {floor !== null && r.site && <RoomWork doc={real} id={r.site === 'new' ? `room:${r.id}` : `grade:${roomKey(floor, r)}`} />}
               {floor !== null && doc.grades[roomKey(floor, r)] && <span className="text-(--wait)">{t('d3.grade', { n: doc.grades[roomKey(floor, r)] })}</span>}
@@ -390,7 +425,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             <SiteTag key={l.r[0]} doc={real} work={`land:${doc.land + i + 1}`} tag={`land:${i}`} label={t('d3.work.land')} />
           ))}
           {floor === null && site.level && <SiteTag doc={real} work="level" tag="level:" label={t('d3.work.level', { level: goal })} />}
-          {floor !== null && !isDecorating && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} />}
+          {floor !== null && !isDecorating && !heatRooms && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} />}
           {isDecorating && <PickedMenu plan={plan} floor={floor} nameOfRoom={(r) => roomName(r, teams)} sceneRef={sceneRef} />}
           {isDecorating && <GhostNote />}
           {!isDecorating && visitors.map((v) => {
@@ -415,6 +450,17 @@ function Stage({ onFail }: { onFail: () => void }) {
               <GiftIcon aria-hidden className="size-3.5" /> <TagText>{eventName(e, doc, date)}</TagText>
             </Button>
           ))}
+          {!isDecorating && !heatRooms && wishes.filter((w) => people.some((p) => p.id === w.id)).map((w) =>
+            w.isMet ? (
+              <Button key={w.id} variant="ghost" size="sm" data-tag={`wish:${w.id}`} data-rank={4} title={t('d3.wish.met.open', { name: w.name })} aria-label={t('d3.wish.met.open', { name: w.name })} onClick={() => void takeWish(w.id)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto max-w-64 cursor-pointer')}>
+                <HeartIcon aria-hidden className="size-3.5 fill-current" /> {t('d3.wish.met')}
+              </Button>
+            ) : (
+              <Button key={w.id} variant="ghost" size="sm" data-tag={`wish:${w.id}`} data-rank={36} title={`${w.name} · ${t(`d3.wish.${w.kind}`)}`} aria-label={`${w.name} · ${t(`d3.wish.${w.kind}`)}`} onClick={openBiz} className={cn(TAG, SAY_TAG, 'pointer-events-auto cursor-pointer px-1.5')}>
+                <HeartIcon aria-hidden className="size-3.5 text-(--err)" />
+              </Button>
+            ),
+          )}
           {!isDecorating && floor === 1 && best && doc.best && (
             <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => doc.best && selectFromOffice(doc.best.staffId)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
               <AwardIcon aria-hidden className="size-3.5 text-(--wait)" /> {t('d3.biz.best')}
@@ -425,7 +471,7 @@ function Stage({ onFail }: { onFail: () => void }) {
               <CoinsIcon aria-hidden className="size-3.5" /> {coinSigned(TASK_BONUS)}
             </span>
           ))}
-          {!isDecorating && says.map((q) => (
+          {!isDecorating && !heatRooms && says.map((q) => (
             <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={33} className={cn(TAG, SAY_TAG)}>
               {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say)}
             </span>
@@ -435,8 +481,11 @@ function Stage({ onFail }: { onFail: () => void }) {
             if (!s) return null
             const isSelected = p.id === selectedId
             const isAsking = canAsk(p.id)
+            // 색 지도를 볼 때는 방 숫자가 보이게 급한 직원만 남긴다
+            if (heatRooms && !isSelected && !isAsking && p.mark !== 'stop') return null
+            const pal = selectedId ? friends.get(selectedId)?.get(p.id) : undefined
             const rank = isSelected ? 0 : isAsking ? 1 : p.mark === 'stop' ? 2 : p.act === 'rest' || p.act === 'off' ? 50 : 30
-            const label = isAsking ? t('v3office.d3.ask', { name: s.name }) : `${s.name} · ${staffStatusText(s)}`
+            const label = isAsking ? t('v3office.d3.ask', { name: s.name }) : [s.name, staffStatusText(s), ...(pal ? [t('d3.bond.of', { name: staff.find((x) => x.id === selectedId)?.name ?? '', level: t(`d3.bond.${pal}`) })] : [])].join(' · ')
             return (
               <Button
                 key={p.id}
@@ -451,6 +500,7 @@ function Stage({ onFail }: { onFail: () => void }) {
               >
                 {isAsking ? <b aria-hidden>?</b> : p.mark === 'stop' ? <b aria-hidden>!</b> : <i aria-hidden className={cn('size-1.5 rounded-full', p.act === 'work' || p.act === 'meet' ? 'bg-primary' : 'bg-(--text-3)')} />}
                 <TagText>{s.name}</TagText>
+                {pal && <HeartIcon aria-hidden className={cn('size-3 shrink-0 text-(--err)', pal === 2 && 'fill-current')} />}
               </Button>
             )
           })}
@@ -465,18 +515,25 @@ function Stage({ onFail }: { onFail: () => void }) {
             setIsBizOpen(false)
           }} onTurn={(dir) => sceneRef.current?.turn(dir)} />
         {isListOpen && !isDecorating && (
-          <div data-hud className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-44 z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
+          <div data-hud className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-[204px] z-10 flex w-[290px] flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] phone:w-auto short:right-20 short:bottom-2 short:max-h-[96%]">
             <OfficeStaffList className="max-h-full shadow-(--shadow-dialog)" />
           </div>
         )}
         {isBizOpen && !isDecorating && (
-          <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-28 z-10 flex flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
-            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
+          <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-[204px] z-10 flex flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
+            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} owned={real.owned} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
         {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : isNarrow ? <OfficeMenu hasHelp={false} /> : <Dock badges={badges} />}
         {/* 폰: 오른쪽 아래는 ⋯ 메뉴 자리라 왼쪽에, ⋯ 과 가운데를 맞춘다 */}
-        {!isDecorating && <ZoomButtons zoom={zoomRef} className="@max-[639px]/page:flex-col phone:flex-row! short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(27px+env(safe-area-inset-bottom,0px))]" />}
+        {!isDecorating && <ZoomButtons zoom={zoomRef} className="@max-[639px]/page:flex-col phone:flex-row! short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(23px+env(safe-area-inset-bottom,0px))]">
+          <Button variant="ghost" size="icon" aria-pressed={heatRooms !== null} aria-label={t('d3.map')} title={t('d3.map')} onClick={toggleHeat} className={cn('glass-field text-foreground size-10 rounded-full phone:size-10', heatRooms && 'text-primary')}>
+            <LayersIcon className="size-5" />
+          </Button>
+        </ZoomButtons>}
+        {heat && heatMode && heatRooms && floor !== null && !isBizOpen && !isListOpen && (
+          <HeatPanel mode={heatMode} heat={heat} floor={floor} isFailed={heatMode === 'cost' && isCostFailed} onMode={setHeatMode} onClose={() => setHeatMode(null)} className="absolute top-[calc(64px+var(--hud-top,0px))] left-3 z-10 w-[268px] phone:inset-x-2 phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:w-auto phone:max-w-md" />
+        )}
       </div>
       {floor !== null && <OfficeAskPanel mapRef={stageRef} />}
     </div>
@@ -518,6 +575,11 @@ function GhostNote() {
   ) : null
 }
 
+/** 색 지도를 켰을 때 방 이름 옆의 값 — 색만으로 구별하지 않게 */
+function HeatValue({ mode, rooms, id }: { mode: HeatMode | null; rooms: readonly { id: string; value: number }[] | null; id: string }) {
+  const room = rooms?.find((r) => r.id === id)
+  return mode && room ? <b className="text-foreground shrink-0 tabular-nums">{heatText(mode, room.value)}</b> : null
+}
 function RoomWork({ doc, id }: { doc: Office3dDoc; id: string }) {
   const work = doc.works?.[id]
   return work ? <WorkLeft work={work} className="text-(--wait)" /> : null
@@ -613,7 +675,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
   tags.forEach((el, i) => {
     const [kind, ...rest] = (el.dataset.tag ?? '').split(':')
     const id = rest.join(':')
-    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
+    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' || kind === 'wish' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
     const [w, h] = sizes[i]
     let box: Box | null = at && [at[0] - w / 2, at[1] - h, at[0] + w / 2, at[1]]
     // 고른 물건의 메뉴는 숨기지 않고 화면 안으로 밀어 넣는다
@@ -643,7 +705,7 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
   const roof = roofFloorOf(level)
   const lock = nextFloorUnlock(level)
   return (
-    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-[calc(12px+var(--hud-top,0px))] z-10 flex items-start justify-between gap-2 *:pointer-events-auto phone:inset-x-2 phone:top-[calc(8px+var(--hud-top,0px))] portrait:flex-col">
+    <FloatLayer className="@container/floorbar pointer-events-none absolute inset-x-3 top-[calc(12px+var(--hud-top,0px))] z-10 flex items-start justify-between gap-2 *:pointer-events-auto phone:inset-x-2 phone:top-[calc(8px+var(--hud-top,0px))] portrait:flex-col-reverse">
       <div className="flex min-w-0 flex-wrap items-center gap-2 portrait:w-full">
         {isInside ? (
           <div data-hud className="flex max-w-full min-w-0 items-center gap-2">
@@ -696,7 +758,7 @@ function TopBar({ level, work, goal, nextFloors, isRoof, fame, isBizOpen, isList
             </Button>
           </>
         )}
-        <Button variant="secondary" size="icon" aria-label={t('v3office.d3.turnLeft')} title={t('v3office.d3.turnLeft')} onClick={() => onTurn(-1)}>
+        <Button variant="secondary" size="icon" className={isDecorating ? 'portrait:ml-auto' : undefined} aria-label={t('v3office.d3.turnLeft')} title={t('v3office.d3.turnLeft')} onClick={() => onTurn(-1)}>
           <RotateCcwIcon />
         </Button>
         <Button variant="secondary" size="icon" className="phone:hidden" aria-label={t('v3office.d3.turnRight')} title={t('v3office.d3.turnRight')} onClick={() => onTurn(1)}>

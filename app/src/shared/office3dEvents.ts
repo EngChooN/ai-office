@@ -1,14 +1,23 @@
 // 3D 사무실의 하루 — 손님 선물과 깜짝 사건(택배·견학단·창립 기념일·축하 파티). 날짜와 실제 기록만으로 정해서 화면과 메인의 답이 같다.
 // 놓쳐도 손해가 없고, 직원이 하는 일에는 아무 영향도 주지 않는다. 테스트: scripts/office3dEvents.test.mts
-import { GIFTS, GUESTS, type Office3dDoc } from './office3d.ts'
+import { EXTRAS_3D, GIFTS, GUESTS, type Office3dDoc } from './office3d.ts'
 import { todayKey } from './economy.ts'
 import { isDoneNotQuit } from './taskQuit.ts'
 import type { Task } from './types.ts'
 
 export const EVENTS_3D = ['parcel', 'tour', 'year', 'party'] as const
 export type Event3d = (typeof EVENTS_3D)[number]
-export type Gift3d = 'gift' | Event3d
-export const isGift3d = (v: unknown): v is Gift3d => v === 'gift' || EVENTS_3D.includes(v as Event3d)
+export type DayGift3d = 'gift' | Event3d
+/** itemId = 함께 받은 가구 */
+export interface GiftResult {
+  ok: boolean
+  message: string
+  itemId?: string
+}
+/** wish:<직원> = 들어준 소원의 보답 */
+export type Gift3d = DayGift3d | `wish:${string}`
+export const isGift3d = (v: unknown): v is Gift3d => v === 'gift' || EVENTS_3D.includes(v as Event3d) || (typeof v === 'string' && v.startsWith('wish:'))
+export const wisherOf = (kind: Gift3d) => (kind.startsWith('wish:') ? kind.slice('wish:'.length) : null)
 
 const MAN = 10_000
 const DAY_MS = 86_400_000
@@ -28,7 +37,7 @@ const BIG_TASK = 3
 const BUSY_DAY = 10
 
 /** 날짜마다 늘 같은 수 */
-function hashOf(text: string): number {
+export function hashOf(text: string): number {
   let h = 2166136261
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
   return (h ^ (h >>> 13)) >>> 0
@@ -62,7 +71,7 @@ export function eventsOf({ day, tier, founded, isParty }: { day: string; tier: n
   return out
 }
 
-export function rewardOf(kind: Gift3d, { day, tier, founded }: { day: string; tier: number; founded?: string }): number {
+export function rewardOf(kind: DayGift3d, { day, tier, founded }: { day: string; tier: number; founded?: string }): number {
   if (kind === 'gift') return GIFTS[tier] ?? GIFTS[0]
   if (kind === 'parcel') return PARCEL_COINS[hashOf(`box${day}`) % PARCEL_COINS.length]
   if (kind === 'tour') return TOUR_COINS
@@ -71,8 +80,21 @@ export function rewardOf(kind: Gift3d, { day, tier, founded }: { day: string; ti
   return year && 'years' in year ? YEAR_COINS : HUNDRED_COINS
 }
 
+/** 가구를 함께 받는 때: 손님은 넷에 한 번, 택배는 셋에 두 번쯤 */
+const DROPS = { gift: { from: 'guest', part: 1, of: 4 }, parcel: { from: 'parcel', part: 2, of: 3 } } as const
+/** 이번 선물에 딸려 오는 가구. 아직 없는 것부터 온다. nth = 오늘 몇 번째 손님인지 */
+export function dropOf(kind: DayGift3d, day: string, nth: number, owned: Readonly<Record<string, number>>): string | null {
+  if (kind !== 'gift' && kind !== 'parcel') return null
+  const { from, part, of } = DROPS[kind]
+  if (hashOf(`drop/${kind}/${day}/${nth}`) % of >= part) return null
+  const all = EXTRAS_3D.filter((e) => e.from === from)
+  const fresh = all.filter((e) => !owned[e.id])
+  const list = fresh.length ? fresh : all
+  return list[hashOf(`which/${kind}/${day}/${nth}`) % list.length].id
+}
+
 const gotOf = (doc: Pick<Office3dDoc, 'today'>, day: string) => (doc.today?.day === day ? doc.today.got : [])
 /** 오늘 아직 선물을 받지 않은 손님 수 */
 export const giftsLeft = (doc: Pick<Office3dDoc, 'today'>, tier: number, day: string) => Math.max(0, (GUESTS[tier] ?? 1) - gotOf(doc, day).filter((k) => k === 'gift').length)
 export const hasGot = (doc: Pick<Office3dDoc, 'today'>, kind: Event3d, day: string) => gotOf(doc, day).includes(kind)
-export const withGot = <D extends Pick<Office3dDoc, 'today'>>(doc: D, kind: Gift3d, day: string): D => ({ ...doc, today: { day, got: [...gotOf(doc, day), kind] } })
+export const withGot = <D extends Pick<Office3dDoc, 'today'>>(doc: D, kind: DayGift3d, day: string): D => ({ ...doc, today: { day, got: [...gotOf(doc, day), kind] } })

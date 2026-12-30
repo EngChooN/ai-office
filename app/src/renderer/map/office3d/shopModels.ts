@@ -541,6 +541,156 @@ export function shopModels(K: Models): Record<string, (...args: any[]) => T.Obje
       b.add(cyl(0.72, 0.36, 0.62, 32), BLUE, 0, 2.02, 0, { mv }).add(sph(32, 24), WHITE, 0, 2.62, 0, { s: [0.95, 0.92, 0.95], mv })
       for (let i = 0; i < 8; i++) b.add(sph(12, 20), i % 2 ? BLUE : GOLD, Math.sin((i * Math.PI) / 4) * 0.2, 2.62, Math.cos((i * Math.PI) / 4) * 0.2, { ry: (i * Math.PI) / 4, s: [0.22, 0.915, 0.79], mv })
     }),
+    // ── 상점에 없는 물건 (손님·택배) ──
+    nestingDolls: kit((b) => {
+      ;[[-0.36, 1, RED], [0.12, 0.72, BLUE], [0.46, 0.48, GOLD]].forEach(([x, s, c], i) => {
+        const n = s as number
+        const p: At = [x as number, 0, 0]
+        const mv: Move = { k: 'sway', a: 'z', v: 1.7, amp: 0.06, ph: i * 1.6, at: p }
+        const on = (y: number, z = 0, dx = 0): At => [p[0] + dx * n, y * n, z * n]
+        b.add(sph(24, 18), c as string, ...on(0.36), { s: [0.32 * n, 0.38 * n, 0.32 * n], mv }).add(sph(24, 18), c as string, ...on(0.8), { s: 0.24 * n, mv })
+        b.add(sph(20, 14), '#ffe3cf', ...on(0.8, 0.12), { s: [0.16 * n, 0.17 * n, 0.13 * n], mv }).add(sph(20, 14), WHITE, ...on(0.36, 0.14), { s: [0.2 * n, 0.25 * n, 0.2 * n], mv })
+        for (const e of [-1, 1]) b.add(sph(8, 6), INK, ...on(0.82, 0.245, e * 0.055), { s: 0.018 * n, mv }).add(sph(8, 6), PINK, ...on(0.76, 0.238, e * 0.09), { s: [0.03 * n, 0.02 * n, 0.01 * n], mv })
+        for (let k = 0; k < 5; k++) b.add(sph(8, 6), k ? PINK : GOLD, ...on(0.38 + (k ? Math.sin(k * HP) * 0.06 : 0), 0.335, k ? Math.cos(k * HP) * 0.06 : 0), { s: 0.032 * n, mv })
+      })
+    }),
+    luckyCat: kit((b) => {
+      b.add(cyl(0.42, 0.46, 0.1, 36), RED, 0, 0.05, 0).add(cyl(0.4, 0.4, 0.04, 36), GOLD, 0, 0.12, 0)
+      b.add(sph(28, 20), WHITE, 0, 0.46, 0, { s: [0.34, 0.36, 0.3] }).add(sph(28, 20), WHITE, 0, 0.94, 0.02, { s: [0.33, 0.27, 0.27] })
+      for (const s of [-1, 1]) {
+        b.add(cyl(0, 0.1, 0.18, 4), WHITE, s * 0.2, 1.2, 0.02, { rz: -s * 0.3 }).add(cyl(0, 0.06, 0.12, 4), PINK, s * 0.2, 1.19, 0.05, { rz: -s * 0.3 })
+        b.add(tor(0.05, 0.012, Math.PI), INK, s * 0.12, 0.95, 0.275).add(sph(10, 8), PINK, s * 0.2, 0.87, 0.225, { s: [0.045, 0.028, 0.02] }).add(sph(14, 10), WHITE, s * 0.17, 0.18, 0.24, { s: [0.11, 0.07, 0.13] })
+      }
+      b.add(sph(8, 6), RED, 0, 0.9, 0.29, { s: [0.028, 0.02, 0.02] }).add(tor(0.23, 0.03), RED, 0, 0.72, 0.02, { rx: HP }).add(sph(12, 10), GOLD, 0, 0.68, 0.26, { s: 0.055 })
+      b.add(cyl(0.13, 0.13, 0.03, 24), GOLD, 0.02, 0.42, 0.3, { rx: HP }).add(cap(0.075, 0.16), WHITE, 0.24, 0.5, 0.2, { rz: 0.9 })
+      const at: At = [-0.3, 0.68, 0.06]
+      const mv: Move = { k: 'sway', a: 'x', v: 3.2, amp: 0.5, mid: 0.25, at }
+      b.add(cap(0.075, 0.34), WHITE, at[0], at[1] + 0.22, at[2], { mv }).add(sph(14, 10), WHITE, at[0], at[1] + 0.46, at[2] + 0.02, { s: 0.105, mv })
+    }),
+    snowGlobe: kit((b, k) => {
+      b.add(cyl(0.42, 0.52, 0.26, 40), OAK2, 0, 0.13, 0).add(cyl(0.44, 0.44, 0.05, 40), GOLD, 0, 0.27, 0).add(sph(28, 12), WHITE, 0, 0.36, 0, { s: [0.4, 0.09, 0.4] })
+      b.add(box(0.24, 0.2, 0.2, 0.02), '#f6d9c4', 0.1, 0.5, 0).add(cyl(0, 0.2, 0.16, 4), RED, 0.1, 0.68, 0, { ry: Math.PI / 4 }).add(box(0.06, 0.1, 0.02, 0.005), OAK2, 0.1, 0.46, 0.105)
+      for (const [x, z, n] of [[-0.2, 0.06, 1], [-0.07, -0.18, 0.8]]) for (let i = 0; i < 3; i++) b.add(cyl(0, (0.12 - i * 0.025) * n, 0.16 * n, 12), GREEN, x, (0.5 + i * 0.1) * 1, z)
+      for (let i = 0; i < 22; i++) {
+        const a = i * 2.4
+        const r = 0.08 + (i % 5) * 0.065
+        k.l.add(sph(6, 5), WHITE, Math.sin(a) * r, 1.05, Math.cos(a) * r, { s: 0.018, mv: { k: 'shoot', vel: [0, -0.16, 0], life: 3.6, wob: 0.03, ph: i / 22, at: [Math.sin(a) * r, 1.05, Math.cos(a) * r] } })
+      }
+      k.g.add(sph(36, 26), WHITE, 0, 0.72, 0, { s: 0.5 })
+    }),
+    musicBox: kit((b) => {
+      b.add(box(0.86, 0.34, 0.62, 0.05), PINK, 0, 0.21, 0).add(box(0.9, 0.05, 0.66, 0.02), GOLD, 0, 0.38, 0).add(box(0.86, 0.6, 0.06, 0.03), PINK, 0, 0.68, -0.31, { rx: -0.18 }).add(box(0.7, 0.46, 0.02, 0.01), PALE, 0, 0.68, -0.27, { rx: -0.18 })
+      for (const x of [-0.36, 0.36]) for (const z of [-0.24, 0.24]) b.add(sph(10, 8), GOLD, x, 0.04, z, { s: 0.05 })
+      const mv: Move = { k: 'spin', a: 'y', v: 1.6, at: [0, 0.4, 0.04] }
+      b.add(cyl(0.16, 0.18, 0.04, 28), WHITE, 0, 0.42, 0.04, { mv }).add(cyl(0.012, 0.012, 0.3, 8), '#ffe3cf', 0, 0.58, 0.04, { mv }).add(cyl(0.05, 0.17, 0.07, 20), WHITE, 0, 0.74, 0.04, { mv }).add(cap(0.04, 0.1), PINK, 0, 0.83, 0.04, { mv })
+      b.add(sph(14, 10), '#ffe3cf', 0, 0.97, 0.04, { s: 0.065, mv }).add(sph(10, 8), INK, 0, 1.04, 0.02, { s: 0.035, mv })
+      for (const s of [-1, 1]) b.add(cap(0.014, 0.2), '#ffe3cf', s * 0.07, 0.98, 0.04, { rz: s * -0.5, mv })
+      const at: At = [0.47, 0.24, 0.06]
+      b.add(cyl(0.015, 0.015, 0.1, 8), GOLD, at[0], at[1], at[2], { rz: HP }).add(box(0.02, 0.16, 0.03, 0.008), GOLD, 0.52, at[1] + 0.06, at[2], { mv: { k: 'spin', a: 'x', v: 2.4, at: [0.52, at[1], at[2]] } })
+    }),
+    cuckooClock: kit((b) => {
+      b.add(cyl(0.3, 0.36, 0.08, 28), OAK2, 0, 0.04, 0).add(box(0.12, 0.9, 0.1, 0.03), OAK2, 0, 0.5, -0.06).add(box(0.66, 0.72, 0.34, 0.04), OAK, 0, 1.24, 0)
+      for (const s of [-1, 1]) b.add(box(0.56, 0.07, 0.46, 0.02), RED, s * 0.21, 1.72, 0, { rz: s * -0.72 }).add(sph(10, 8), GREEN, s * 0.3, 0.92, 0.17, { s: [0.09, 0.06, 0.04] })
+      b.add(cyl(0.21, 0.21, 0.03, 32), WHITE, 0, 1.18, 0.18, { rx: HP }).add(tor(0.21, 0.02), OAK2, 0, 1.18, 0.19)
+      for (let i = 0; i < 12; i++) b.add(sph(6, 5), i % 3 ? GREY : DARK, Math.sin(i * 0.5236) * 0.17, 1.18 + Math.cos(i * 0.5236) * 0.17, 0.2, { s: i % 3 ? 0.01 : 0.016 })
+      b.add(box(0.024, 0.11, 0.01, 0.004), INK, 0, 1.225, 0.205, { mv: { k: 'hand', of: 'hour', at: [0, 1.18, 0.205] } }).add(box(0.018, 0.16, 0.01, 0.004), INK, 0, 1.25, 0.215, { mv: { k: 'hand', of: 'minute', at: [0, 1.18, 0.215] } })
+      b.add(box(0.18, 0.18, 0.02, 0.01), INK, 0, 1.52, 0.168)
+      const mv: Move = { k: 'slide', a: 'z', v: 1.5, amp: 0.09, at: [0, 0, 0.02] }
+      b.add(sph(14, 10), BLUE, 0, 1.5, 0.2, { s: [0.055, 0.055, 0.08], mv: { ...mv, at: [0, 1.5, 0.2] } }).add(cyl(0, 0.02, 0.06, 6), GOLD, 0, 1.51, 0.3, { rx: HP, mv: { ...mv, at: [0, 1.51, 0.3] } })
+      const p: At = [0, 0.9, 0.13]
+      const swing: Move = { k: 'sway', a: 'z', v: 3, amp: 0.3, at: p }
+      b.add(cyl(0.01, 0.01, 0.36, 6), GOLD, 0, 0.72, 0.13, { mv: swing }).add(cyl(0.075, 0.075, 0.02, 24), GOLD, 0, 0.52, 0.13, { rx: HP, mv: swing })
+    }),
+    paperMoon: kit((b, k) => {
+      b.add(cyl(0.36, 0.42, 0.07, 36), OAK2, 0, 0.035, 0).add(tor(0.62, 0.022, Math.PI), OAK2, 0, 0.07, 0, { s: [0.58, 2.6, 1] })
+      const at: At = [0, 1.62, 0]
+      const mv: Move = { k: 'sway', a: 'y', v: 0.7, amp: 0.5, at }
+      b.add(cyl(0.006, 0.006, 0.3, 6), DARK, 0, 1.52, 0)
+      for (let i = 0; i < 13; i++) {
+        const a = -2.2 + (i / 12) * 4.4
+        k.l.add(sph(16, 12), '#fff0c2', Math.cos(a) * -0.3 + 0.06, 1.05 + Math.sin(a) * 0.3, 0, { s: 0.045 + Math.cos(a / 1.45) * 0.085, mv: { ...mv, at } })
+      }
+      for (const [x, y, ph] of [[0.24, 1.2, 0], [0.3, 0.92, 0.4], [0.12, 1.02, 0.7]]) k.l.add(sph(8, 6), GOLD, x, y, 0.05, { s: 0.034, mv: { k: 'blink', v: 0.5, on: 0.7, ph, at: [x, y, 0.05] } })
+    }),
+    toyTrain: kit((b, k) => {
+      const R = 0.62
+      b.add(cyl(0.86, 0.9, 0.1, 44), GREEN, 0, 0.05, 0).add(tor(R - 0.05, 0.012), DARK, 0, 0.115, 0, { rx: HP }).add(tor(R + 0.05, 0.012), DARK, 0, 0.115, 0, { rx: HP })
+      for (let i = 0; i < 26; i++) b.add(box(0.17, 0.014, 0.035, 0.004), OAK2, Math.cos((i / 26) * Math.PI * 2) * R, 0.108, Math.sin((i / 26) * Math.PI * 2) * R, { ry: -(i / 26) * Math.PI * 2 })
+      b.add(sph(20, 12), '#b9dcae', 0.02, 0.1, 0, { s: [0.32, 0.26, 0.3] }).add(box(0.13, 0.12, 0.12, 0.01), WHITE, 0.06, 0.4, 0.02).add(cyl(0, 0.12, 0.1, 4), RED, 0.06, 0.51, 0.02, { ry: 0.785 })
+      for (const [x, z] of [[-0.18, 0.16], [-0.16, -0.14], [0.26, -0.12]]) b.add(cyl(0, 0.09, 0.24, 12), GREEN, x, 0.38, z)
+      const v = -0.8
+      ;[RED, BLUE, GOLD].forEach((c, i) => {
+        const a = i * 0.42
+        const spin: Move = { k: 'spin', a: 'y', v, at: [0, 0, 0], ph: 0 }
+        const x = Math.cos(a) * R
+        const z = Math.sin(a) * R
+        const on = (y: number, f = 0): At => [x - Math.sin(a) * f, y, z + Math.cos(a) * f]
+        b.add(box(0.13, 0.11, 0.2, 0.02), c, ...on(0.2), { ry: -a, mv: spin }).add(box(0.12, 0.03, 0.22, 0.01), INK, ...on(0.138), { ry: -a, mv: spin })
+        if (!i) b.add(box(0.13, 0.13, 0.08, 0.015), WHITE, ...on(0.3, 0.05), { ry: -a, mv: spin }).add(cyl(0.03, 0.02, 0.1, 12), INK, ...on(0.3, -0.06), { mv: spin }).add(sph(8, 6), GOLD, ...on(0.2, -0.11), { s: 0.025, mv: spin })
+        else for (let q = 0; q < 3; q++) b.add(sph(8, 6), [PINK, WHITE, GREEN][q], ...on(0.27, (q - 1) * 0.055), { s: 0.035, mv: spin })
+      })
+      k.l.add(sph(8, 6), '#fff3c4', 0.06, 0.4, 0.085, { s: 0.02 })
+    }),
+    robotDog: kit((b, k) => {
+      b.add(box(0.34, 0.3, 0.62, 0.1), WHITE, 0, 0.42, -0.04).add(box(0.36, 0.1, 0.4, 0.04), BLUE, 0, 0.52, -0.06)
+      for (const x of [-0.13, 0.13]) for (const z of [-0.26, 0.18]) b.add(cap(0.05, 0.16), GREY, x, 0.2, z).add(sph(12, 8), INK, x, 0.05, z + 0.02, { s: [0.065, 0.05, 0.085] })
+      const at: At = [0, 0.62, 0.24]
+      const mv: Move = { k: 'sway', a: 'z', v: 1.3, amp: 0.2, at }
+      b.add(cyl(0.06, 0.07, 0.14, 14), GREY, 0, 0.6, 0.24).add(box(0.42, 0.34, 0.34, 0.12), WHITE, 0, 0.84, 0.3, { mv }).add(box(0.18, 0.13, 0.14, 0.05), WHITE, 0, 0.76, 0.5, { mv }).add(sph(10, 8), INK, 0, 0.81, 0.575, { s: [0.035, 0.026, 0.02], mv })
+      b.add(box(0.32, 0.15, 0.03, 0.04), INK, 0, 0.9, 0.465, { mv })
+      for (const s of [-1, 1]) {
+        k.l.add(sph(12, 8), '#9fe0ff', s * 0.08, 0.905, 0.483, { s: [0.03, 0.036, 0.012], mv })
+        b.add(box(0.07, 0.24, 0.14, 0.035), BLUE, s * 0.24, 0.84, 0.28, { rz: s * 0.18, mv })
+      }
+      const tail: At = [0, 0.5, -0.33]
+      const wag: Move = { k: 'sway', a: 'z', v: 9, amp: 0.55, at: tail }
+      b.add(cap(0.03, 0.2), GREY, 0, 0.6, -0.36, { mv: wag })
+      k.l.add(sph(10, 8), RED, 0, 0.75, -0.36, { s: 0.045, mv: wag })
+    }),
+    bigDuck: kit((b) => {
+      const Y = '#ffd968'
+      const mv: Move = { k: 'sway', a: 'z', v: 1.5, amp: 0.07, at: [0, 0, 0] }
+      b.add(sph(32, 22), Y, 0, 0.44, -0.04, { s: [0.52, 0.42, 0.62], mv }).add(sph(28, 20), Y, 0, 1.0, 0.2, { s: [0.36, 0.35, 0.35], mv }).add(cyl(0, 0.2, 0.34, 16), Y, 0, 0.72, -0.56, { rx: -0.9, mv })
+      b.add(sph(18, 12), '#f7a04b', 0, 0.94, 0.56, { s: [0.16, 0.055, 0.13], mv }).add(cap(0.05, 0.05), Y, 0.02, 1.36, 0.16, { rz: 0.5, mv })
+      for (const s of [-1, 1]) b.add(sph(12, 10), INK, s * 0.15, 1.09, 0.48, { s: [0.04, 0.052, 0.03], mv }).add(sph(6, 5), WHITE, s * 0.15 + 0.012, 1.11, 0.508, { s: 0.014, mv }).add(sph(18, 14), '#ffcf4a', s * 0.47, 0.5, -0.1, { s: [0.11, 0.22, 0.34], rx: 0.25, mv }).add(sph(10, 8), PINK, s * 0.25, 0.97, 0.45, { s: [0.05, 0.032, 0.02], mv })
+    }),
+    orrery: kit((b, k) => {
+      b.add(cyl(0.32, 0.4, 0.08, 36), OAK2, 0, 0.04, 0).add(cyl(0.03, 0.05, 0.9, 14), GOLD, 0, 0.5, 0)
+      k.l.add(sph(28, 20), '#ffd976', 0, 1.1, 0, { s: 0.17, mv: { k: 'pulse', v: 1.6, amp: 0.04, at: [0, 1.1, 0] } })
+      ;[[0.3, 0.045, GREY, 1.5], [0.42, 0.065, '#f3bd8a', 1.1], [0.56, 0.07, BLUE, 0.8], [0.7, 0.055, RED, 0.62], [0.88, 0.12, '#efd3a8', 0.4]].forEach(([r, s, c, v], i) => {
+        const R = r as number
+        const ph = i * 2.1
+        const p: At = [Math.cos(ph) * R, 1.1, Math.sin(ph) * R]
+        b.add(tor(R, 0.006, Math.PI * 2, 48), GOLD, 0, 1.1, 0, { rx: HP }).add(sph(18, 14), c as string, ...p, { s: s as number, mv: { k: 'ride', rx: R, rz: R, v: v as number, ph, at: p } })
+        if (i === 4) b.add(tor(0.19, 0.016), OAK2, ...p, { rx: HP, mv: { k: 'ride', rx: R, rz: R, v: v as number, ph, at: p } })
+      })
+    }),
+    bubbleMachine: kit((b, k) => {
+      b.add(box(0.56, 0.5, 0.44, 0.1), BLUE, 0, 0.33, 0).add(box(0.6, 0.08, 0.48, 0.03), WHITE, 0, 0.1, 0).add(cyl(0.2, 0.12, 0.2, 28), WHITE, 0, 0.68, 0).add(tor(0.19, 0.022), GOLD, 0, 0.79, 0, { rx: HP })
+      for (const [x, c] of [[-0.14, RED], [0, GOLD], [0.14, GREEN]] as const) b.add(sph(12, 8), c, x, 0.42, 0.225, { s: [0.04, 0.04, 0.02] })
+      b.add(cyl(0.09, 0.09, 0.03, 24), WHITE, 0, 0.26, 0.222, { rx: HP }).add(box(0.02, 0.15, 0.01, 0.004), INK, 0, 0.26, 0.242, { mv: { k: 'spin', a: 'z', v: 3, at: [0, 0.26, 0.242] } })
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4
+        k.g.add(sph(14, 10), ['#cfeaff', '#ffdff0', '#e3ffe9'][i % 3], 0, 0.82, 0, { s: 0.05 + (i % 4) * 0.02, mv: { k: 'shoot', vel: [Math.sin(a) * 0.16, 0.34 + (i % 3) * 0.07, Math.cos(a) * 0.16], life: 3.6, wob: 0.07, ph: i / 12, at: [0, 0.82, 0], fx: 1 } })
+      }
+    }),
+    ufoLamp: kit((b, k) => {
+      b.add(cyl(0.38, 0.44, 0.08, 36), GREY, 0, 0.04, 0).add(sph(18, 10), GREEN, 0, 0.09, 0, { s: [0.32, 0.05, 0.32] })
+      const at: At = [0, 1.3, 0]
+      const mv: Move = { k: 'slide', a: 'y', v: 1.4, amp: 0.06, at }
+      const up = (y: number): Move => ({ ...mv, at: [0, y, 0] })
+      b.add(sph(36, 16), GREY, 0, 1.3, 0, { s: [0.52, 0.12, 0.52], mv: up(1.3) }).add(tor(0.47, 0.03), BLUE, 0, 1.3, 0, { rx: HP, mv: up(1.3) }).add(sph(12, 10), '#9fdc9a', 0, 1.44, 0, { s: [0.1, 0.12, 0.1], mv: up(1.44) })
+      for (const s of [-1, 1]) b.add(sph(8, 6), INK, s * 0.04, 1.46, 0.088, { s: [0.022, 0.032, 0.014], mv: { ...mv, at: [s * 0.04, 1.46, 0.088] } })
+      k.g.add(sph(24, 16), WHITE, 0, 1.4, 0, { s: [0.26, 0.22, 0.26], mv: up(1.4) }).add(cyl(0.18, 0.36, 1.06, 32), '#fff3b8', 0, 0.64, 0)
+      for (let i = 0; i < 8; i++) {
+        const a = i * 0.785
+        const p: At = [Math.sin(a) * 0.4, 1.235, Math.cos(a) * 0.4]
+        k.l.add(sph(8, 6), i % 2 ? '#ffe08a' : '#ff9fb4', ...p, { s: 0.036, mv: { k: 'blink', v: 0.8, on: 0.6, ph: i / 8, at: p } })
+      }
+      // 강아지 대신 작은 화분이 빨려 올라간다
+      const lift = (y: number): Move => ({ k: 'slide', a: 'y', v: 0.9, amp: 0.14, at: [0, y, 0] })
+      b.add(cyl(0.075, 0.055, 0.1, 16), RED, 0, 0.5, 0, { mv: lift(0.5) }).add(sph(10, 8), GREEN, 0, 0.6, 0, { s: 0.075, mv: lift(0.6) })
+    }),
     // ── 넓힌 땅의 건물 ──
     annex: kit((b, k) => {
       b.add(box(7.4, 0.12, 6.4, 0.05), GREY, 0, 0.06, 0).add(box(7, 2.2, 6, 0.08), WHITE, 0, 1.2, 0).add(box(5, 2, 4.6, 0.08), '#f3f6fb', -0.7, 3.3, -0.5)

@@ -18,6 +18,7 @@ register('./officeLoaderHooks.mjs', import.meta.url)
 const { Office } = await import('../src/main/office.ts')
 const db = await import('../src/main/db.ts')
 const { ALBUM_MAX, BUILD_LABEL, GIFTS, GRADE_PRICE, LAND_PRICES, roomCost, extra3d } = await import('../src/shared/office3d.ts')
+const { WISH_COINS } = await import('../src/shared/office3dWishes.ts')
 db.openDb()
 const office = new Office({ isNetBack: async () => true })
 office.start()
@@ -86,6 +87,35 @@ test('손님 선물은 하루 손님 수만큼이고, 저장해 둔 꾸미기는
   assert.equal(funds(), before + GIFTS[0])
   assert.match(doc().founded ?? '', /^\d{4}-\d{2}-\d{2}$/)
   assert.deepEqual(db.loadOffice3d(), doc())
+})
+
+test('선물 가구는 살 수 없고, 이뤄지지 않은 소원은 받을 수 없다', () => {
+  const before = funds()
+  assert.equal(office.buyItem('d3-luckyCat').ok, false)
+  assert.equal(office.office3dGift('wish:nobody').ok, false)
+  assert.equal(funds(), before)
+})
+
+test('소원을 들어주면 코인을 한 번만 받는다', () => {
+  const id = office.hire({ name: '하나', role: '담당', avatar: 0, model: 'sonnet', cwd: '', systemPrompt: '', approvalMode: 'ask', teamId: null, labIds: [] } as never).id
+  const fresh = office as unknown as { office3d: ReturnType<typeof doc>; freshenWishes(): void }
+  fresh.freshenWishes()
+  assert.equal(doc()?.wishes?.open.length, 1)
+  fresh.office3d = { ...doc()!, wishes: { day: doc()!.wishes!.day, open: [{ id, kind: 'yard' }], done: {} } }
+  const before = funds()
+  assert.equal(office.office3dGift(`wish:${id}`).ok, false)
+  // 화면이 보낸 소원은 받지 않는다
+  assert.ok(office.saveOffice3d({ ...doc()!, wishes: undefined }).ok)
+  assert.equal(doc()?.wishes?.open[0].kind, 'yard')
+  assert.ok(office.buyItem('d3-yard-bench').ok)
+  const spent = funds()
+  const at = { x: -4, z: 11, rot: 0 as const }
+  assert.ok(office.saveOffice3d({ ...doc()!, items: [...doc()!.items, { uid: 'bench', itemId: 'd3-yard-bench', floor: 0, ...at }] }).ok)
+  assert.ok(office.office3dGift(`wish:${id}`).ok)
+  assert.equal(funds(), spent + WISH_COINS)
+  assert.equal(office.office3dGift(`wish:${id}`).ok, false)
+  assert.ok(spent < before)
+  assert.deepEqual(doc()?.wishes?.done, { [id]: ['yard'] })
 })
 
 test('앨범: 사진만 받고, 같은 순간은 한 번만, 가득 차면 오래된 것부터 비운다', () => {

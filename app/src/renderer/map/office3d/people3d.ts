@@ -4,7 +4,8 @@ import * as T from 'three'
 import { type Furnished, type Seat, type Stop3d } from './furniture'
 import type { PersonLook } from './look3d'
 import type { Gait, Models, Pose } from './models'
-import { GEAR_LINES, TALKS, type GearSay } from '@shared/office3dTalk'
+import { GEAR_LINES, HI_LINES, TALKS, type GearSay, type ShortSay } from '@shared/office3dTalk'
+import type { BondLevel } from '@shared/office3dBonds'
 import type { Nav, Point } from './nav3d'
 import type { Act3d, Mark3d } from './state3d'
 
@@ -25,11 +26,13 @@ export interface Person3d {
 /** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
 export interface Say3d {
   id: string
-  say: `${'rest' | 'work'}.${number}.${'a' | 'b'}` | GearSay | 'zzz' | 'dots'
+  say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}` | GearSay | ShortSay | 'zzz' | 'dots'
 }
 interface Chat {
   a: string
   b: string
+  /** 둘 다 이 상태인 동안만 이야기한다 */
+  act: 'rest' | 'work'
   kind: keyof typeof TALKS
   n: number
   t: number
@@ -64,6 +67,10 @@ interface Actor {
   blinkAt: number
   shutUntil: number
   isDozing: boolean
+  /** 마주친 친한 동료에게 손을 흔드는 중. n이 있으면 인사말도 한다 */
+  hello: { to: Actor; left: number; n: number | null } | null
+  /** 소원이 이뤄져 기뻐하는 남은 시간 */
+  joy: number
   /** 뽑아 온 음료를 다 마실 때 */
   drinkUntil: number
 }
@@ -78,6 +85,16 @@ const MAX_CHATS = 2
 /** 이만큼 가까우면 앉은 채로 이야기한다 */
 const NEAR = 3.4
 const DRINK_SECONDS = 24
+/** 친한 동료를 먼저 찾을 확률, 이만큼 가까이 지나가면 인사한다, 인사 길이, 같은 사람에게 다시 인사할 때까지 */
+const FRIEND_FIRST = 0.7
+const HELLO_NEAR = 1.7
+/** 같은 기계 앞에 나란히 서는 간격 */
+const BESIDE = 0.8
+const HELLO_SECONDS = 1.7
+const HELLO_AGAIN = 90
+const HELLO_RETRY = 3
+const JOY_SECONDS = 4
+export type Friends = ReadonlyMap<string, ReadonlyMap<string, BondLevel>>
 /** 빈백에서 조는 주기: 앞의 DOZE초는 존다 */
 const DOZE_CYCLE = 46
 const DOZE = 30
@@ -157,6 +174,10 @@ export class People {
   /** 산 장비를 두고 하는 혼잣말 */
   private solo: { id: string; itemId: string; n: number; left: number } | null = null
   private nextSolo = 4
+  private friends: Friends = new Map()
+  /** 두 사람이 다시 인사해도 되는 때 */
+  private readonly greeted = new Map<string, number>()
+  private clock = 0
 
   constructor(
     private readonly K: Models,
@@ -205,6 +226,11 @@ export class People {
     }
   }
 
+  setFriends(friends: Friends) {
+    this.friends = friends
+  }
+  private isFriend = (a: Actor, b: Actor) => !!this.friends.get(a.p.id)?.has(b.p.id)
+
   objects(): T.Object3D[] {
     return [...this.actors.values()].map((a) => a.g)
   }
@@ -220,6 +246,7 @@ export class People {
   }
 
   step(t: number, dt: number) {
+    this.clock = t
     if ((this.nextOuting -= dt) < 0) {
       this.nextOuting = between(2, 5)
       if (Math.random() < 0.4) this.fetchDrink()
@@ -234,7 +261,10 @@ export class People {
     for (const a of [...this.actors.values()]) {
       a.isDozing = this.isAsleep(a, t)
       this.blink(a, t)
-      if (a.trip) this.stepTrip(a, dt)
+      a.joy = Math.max(0, a.joy - dt)
+      if (a.hello && (a.hello.left -= dt) <= 0) a.hello = null
+      if (a.hello) this.wave(a, dt)
+      else if (a.trip) this.stepTrip(a, dt)
       else this.pose(a, t, dt)
     }
     this.tellSays()
@@ -252,7 +282,7 @@ export class People {
 
   // ── 이야기 ──
 
-  private isAsleep = (a: Actor, t: number) => !this.motion.isCalm && this.cheerLeft <= 0 && a.p.act === 'rest' && a.spot.kind === 'bean' && a.isSeated && !a.trip && !a.g.userData.held && !this.chatOf(a) && (t + hashOf(a.p.id, 7) * DOZE_CYCLE) % DOZE_CYCLE < DOZE
+  private isAsleep = (a: Actor, t: number) => !this.motion.isCalm && this.cheerLeft <= 0 && a.p.act === 'rest' && a.spot.kind === 'bean' && a.isSeated && !a.trip && !a.g.userData.held && !this.chatOf(a) && !a.joy && (t + hashOf(a.p.id, 7) * DOZE_CYCLE) % DOZE_CYCLE < DOZE
   private chatOf = (a: Actor) => this.chats.find((c) => c.a === a.p.id || c.b === a.p.id)
   /** 가까이서 함께 쉬는 둘이 이따금 이야기를 나눈다 */
   private talk(dt: number) {
@@ -261,16 +291,18 @@ export class People {
       const a = this.actors.get(id)
       return !!a && !a.isLeaving && a.p.act === act && (!a.trip || a.trip.act === 'chat')
     }
-    this.chats = this.chats.filter((c) => c.t < LINE_SECONDS * TALKS[c.kind].lines && isOn(c.a, c.kind) && isOn(c.b, c.kind))
+    this.chats = this.chats.filter((c) => c.t < LINE_SECONDS * TALKS[c.kind].lines && isOn(c.a, c.act) && isOn(c.b, c.act))
     if (this.motion.isCalm || (this.nextChat -= dt) > 0) return
     this.nextChat = between(4, 8)
     if (this.chats.length >= MAX_CHATS) return
     const free = [...this.actors.values()].filter((a) => a.p.act === 'rest' && !a.trip && !a.isLeaving && !a.isDozing && !this.chatOf(a) && !['queue', 'pong', 'run', 'arcade', 'desk'].includes(a.spot.kind))
     const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.roomId === b.p.roomId && Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) < NEAR ? [[a, b] as const] : [])))
-    if (pairs.length) this.startChat(...oneOf(pairs), 'rest')
+    const close = pairs.filter(([a, b]) => this.isFriend(a, b))
+    if (pairs.length) this.startChat(...oneOf(close.length && Math.random() < FRIEND_FIRST ? close : pairs), 'rest')
   }
-  private startChat(a: Actor, b: Actor, kind: Chat['kind']) {
-    this.chats.push({ a: a.p.id, b: b.p.id, kind, n: Math.floor(Math.random() * TALKS[kind].count), t: 0 })
+  private startChat(a: Actor, b: Actor, act: Chat['act']) {
+    const kind = this.isFriend(a, b) && Math.random() < 0.6 ? 'pal' : act
+    this.chats.push({ a: a.p.id, b: b.p.id, act, kind, n: Math.floor(Math.random() * TALKS[kind].count), t: 0 })
   }
   /** 이 직원이 지금 제 책상에서 일하고 있으면 가진 장비들 */
   private gearsOf = (a: Actor): string[] => (a.p.act === 'work' && a.spot.kind === 'desk' && !a.trip && !a.isLeaving ? [a.spot.gear?.desk, a.spot.gear?.chair].filter((id): id is string => !!id && id in GEAR_ACTS) : [])
@@ -296,6 +328,50 @@ export class People {
     const a = this.actors.get(id)
     if (a && !this.motion.isCalm && this.gearsOf(a).includes(itemId)) this.say(a, itemId, 0, SOLO_FRESH_SECONDS)
   }
+  /** 소원이 이뤄진 직원이 만세를 부른다 */
+  rejoice(id: string) {
+    const a = this.actors.get(id)
+    if (a && !this.motion.isCalm) a.joy = JOY_SECONDS
+  }
+  /** 걷다가 친한 동료 옆을 지나면 서로 손을 흔든다 */
+  private greet(a: Actor) {
+    const mates = this.friends.get(a.p.id)
+    if (!mates || a.isLeaving) return
+    for (const id of mates.keys()) {
+      const b = this.actors.get(id)
+      if (!b || b.isLeaving || b.hello || b.isDozing || this.chatOf(b) || (b.p.act !== 'rest' && b.p.act !== 'work')) continue
+      if (Math.hypot(b.g.position.x - a.g.position.x, b.g.position.z - a.g.position.z) > HELLO_NEAR) continue
+      const key = [a.p.id, id].sort().join()
+      if (this.clock < (this.greeted.get(key) ?? 0)) continue
+      // 벽 너머에 있으면 인사하지 않는다 — 걸어가는 길이 훨씬 멀다
+      const isBehindWall = this.walkLength(a, b) > HELLO_NEAR * 2
+      this.greeted.set(key, this.clock + (isBehindWall ? HELLO_RETRY : HELLO_AGAIN))
+      if (isBehindWall) continue
+      a.speed = 0
+      a.hello = { to: b, left: HELLO_SECONDS, n: Math.floor(Math.random() * HI_LINES) }
+      b.hello = { to: a, left: HELLO_SECONDS, n: null }
+      return
+    }
+  }
+  private walkLength(a: Actor, b: Actor): number {
+    let [x, z] = [a.g.position.x, a.g.position.z]
+    const path = this.nav.route([x, z], b.isSeated ? b.spot.exit : [b.g.position.x, b.g.position.z])
+    if (!path) return Infinity
+    let n = 0
+    for (const [px, pz] of path) {
+      n += Math.hypot(px - x, pz - z)
+      ;[x, z] = [px, pz]
+    }
+    return n
+  }
+  private wave(a: Actor, dt: number) {
+    const { to, left } = a.hello!
+    const dir = Math.atan2(to.g.position.x - a.g.position.x, to.g.position.z - a.g.position.z)
+    // 앉은 직원은 고개만 돌린다
+    if (!a.isSeated) turnTo(a.g, dir, Math.min(1, dt * 9))
+    const turn = this.lookAt(a, to.g)
+    this.K.drive(a.g, dt, { ...this.K.motionAt('wave', HELLO_SECONDS - left), hy: turn, ty: a.isSeated ? turn * 0.25 : 0 }, 14)
+  }
   /** 번갈아 한마디씩: a → b → … */
   private speakerOf = (c: Chat) => (Math.floor(c.t / LINE_SECONDS) % 2 ? 'b' : 'a')
   /** 화면에는 바뀔 때만 알린다 */
@@ -305,6 +381,10 @@ export class People {
       return [{ id: c[who], say: `${c.kind}.${c.n}.${who}` }]
     })
     if (this.solo) list.push({ id: this.solo.id, say: `gear.${this.solo.itemId}.${this.solo.n}` })
+    for (const a of this.actors.values()) {
+      if (a.joy > 0) list.push({ id: a.p.id, say: 'thanks' })
+      else if (a.hello && a.hello.n !== null) list.push({ id: a.p.id, say: `hi.${a.hello.n}` })
+    }
     for (const a of this.actors.values()) if (a.isDozing) list.push({ id: a.p.id, say: 'zzz' })
     const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined
     if (talker && !talker.trip && talker.p.act === 'meet' && !this.motion.isCalm) list.push({ id: talker.p.id, say: 'dots' })
@@ -323,27 +403,39 @@ export class People {
     if ((a.hands.t -= dt) < 0) a.hands = { t: between(0.5, 1.1), pose: oneOf(GESTURES), hy: between(-0.1, 0.1) }
     return { ...base, ...(held ? {} : a.hands.pose), hy: turn + a.hands.hy, ty: turn * 0.2, hx: -0.04 }
   }
-  /** 쉬는 직원이 자판기나 커피 기계에서 마실 것을 뽑아 제자리로 돌아온다 */
-  private fetchDrink() {
+  /** 쉬는 직원이 자판기나 커피 기계에서 마실 것을 뽑아 제자리로 돌아온다. mate = 따라나선 친한 동료, beside = 먼저 간 사람이 쓰는 기계 */
+  private fetchDrink(mate?: Actor, beside?: Stop3d) {
     if (this.motion.isCalm) return
     const all = [...this.actors.values()]
     if (all.filter((a) => a.trip).length >= MAX_OUTINGS) return
     const stops = this.place.stops.filter((q) => q.act === 'vending' || q.act === 'coffee')
     const free = all.filter((a) => a.p.act === 'rest' && !a.trip && !a.isLeaving && !this.chatOf(a) && a.isSeated && (a.spot.kind === 'sofa' || a.spot.kind === 'bean') && (!a.g.userData.held || a.g.userData.held === 'book'))
     if (!stops.length || !free.length) return
-    const a = oneOf(free)
+    const a = mate ?? oneOf(free)
+    if (!free.includes(a)) return
     const near = [...stops].sort((p, q) => Math.hypot(p.at[0] - a.g.position.x, p.at[1] - a.g.position.z) - Math.hypot(q.at[0] - a.g.position.x, q.at[1] - a.g.position.z))
-    const stop = near.slice(0, 2).find((q) => !all.some((o) => o !== a && Math.hypot(o.g.position.x - q.at[0], o.g.position.z - q.at[1]) < 0.6))
+    const isTaken = (q: Stop3d) => all.some((o) => {
+      if (o === a) return false
+      const end = o.trip?.path.at(-1) ?? [o.g.position.x, o.g.position.z]
+      return Math.hypot(end[0] - q.at[0], end[1] - q.at[1]) < 0.6
+    })
+    // 빈 기계가 없으면 먼저 간 동료 옆에 나란히 선다
+    const sides = beside ? [1, -1].map((s): Stop3d => ({ ...beside, at: [beside.at[0] + Math.cos(beside.ry) * BESIDE * s, beside.at[1] - Math.sin(beside.ry) * BESIDE * s] })) : []
+    const stop = [...near.slice(0, 2), ...sides].find((q) => !isTaken(q) && this.nav.route([a.g.position.x, a.g.position.z], q.at))
     if (!stop) return
     this.standUp(a)
     const drink = stop.act === 'vending' ? 'can' : 'mug'
     if (!this.go(a, stop.at, { stay: 2.6, act: stop.act, ry: stop.ry, end: () => this.walkToSpot(a, drink) })) this.settle(a)
+    // 친한 동료도 함께 일어난다
+    const pal = mate ? undefined : free.find((b) => b !== a && this.isFriend(a, b))
+    if (pal) this.fetchDrink(pal, stop)
   }
   /** 일하다가 옆자리 동료에게 들러 이야기한다 */
   private visit(a: Actor, all: readonly Actor[]): boolean {
-    const mates = all.filter((b) => b !== a && b.p.act === 'work' && !b.trip && b.spot.kind === 'desk' && !this.chatOf(b) && b.p.homeId === a.p.homeId)
+    const mates = all.filter((b) => b !== a && b.p.act === 'work' && !b.trip && b.spot.kind === 'desk' && !this.chatOf(b) && (b.p.homeId === a.p.homeId || this.isFriend(a, b)))
     if (!mates.length) return false
-    const b = oneOf(mates)
+    const close = mates.filter((b) => this.isFriend(a, b))
+    const b = oneOf(close.length && Math.random() < FRIEND_FIRST ? close : mates)
     this.standUp(a)
     const at = b.spot.exit
     const ry = Math.atan2(b.spot.x - at[0], b.spot.z - at[1])
@@ -427,7 +519,7 @@ export class People {
   private spawn(p: Person3d, spotKey: string, spot: Seat): Actor {
     const g = this.build(p)
     this.group.add(g)
-    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, desk: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, drinkUntil: 0 }
+    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, desk: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, hello: null, joy: 0, drinkUntil: 0 }
     this.actors.set(p.id, a)
     return a
   }
@@ -533,6 +625,8 @@ export class People {
     if (!t) return
     const to = t.path[t.i]
     if (to) {
+      this.greet(a)
+      if (a.hello) return
       if (this.stepTo(a, dt, to, t.i === t.path.length - 1)) t.i++
       return
     }
@@ -666,7 +760,7 @@ export class People {
   private pose(a: Actor, t: number, dt: number) {
     const { K } = this
     const { g, p } = a
-    if (this.cheerLeft > 0 && (p.act === 'rest' || p.act === 'work')) return K.drive(g, dt, K.motionAt('cheer', (t + a.phase * 0.4) % 2.4) ?? {}, 15)
+    if ((this.cheerLeft > 0 || a.joy > 0) && (p.act === 'rest' || p.act === 'work')) return K.drive(g, dt, K.motionAt('cheer', (t + a.phase * 0.4) % 2.4) ?? {}, 15)
     if (p.act === 'meet') {
       const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined
       if (talker === a) {

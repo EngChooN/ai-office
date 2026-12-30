@@ -1350,6 +1350,8 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 /* 떠 있는 층은 밝은 3D 사무실 위에도 놓인다: 어두운 화면에서 올림·열림·눌림이 옅은 흰색만이면 흰 글자가 묻힌다 → 어두운 바탕을 함께 깐다 (12-30 대표) */
 :root:not([data-skin='game'])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button) { --float-base: linear-gradient(rgba(30,33,41,.78), rgba(30,33,41,.78)); }
 :root:not([data-skin='game'])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button):is([aria-expanded='true'], [aria-pressed='true']) { --lg-on: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), var(--float-base); }
+/* 3D 사무실 위에 바로 놓인 유리 단추(색 지도)도 켜졌을 때 어두운 바탕을 지킨다 */
+:root:not([data-skin='game'])[data-mode='dark'] [data-office3d] .glass-field[aria-pressed='true'] { --lg-on: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), linear-gradient(rgba(30,33,41,.78), rgba(30,33,41,.78)); }
 :root:not([data-skin='game']):not([data-solid])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,.14)), var(--float-base); }
 /* 어두운 화면 호버 규칙([data-mode='dark'] …)이 이 규칙을 이겨 반투명 흰색이 되지 않게 같은 선택자를 함께 적는다 (12-30) */
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *),

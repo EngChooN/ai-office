@@ -2,11 +2,13 @@
 // 바뀐 문서는 바로 화면에 보이고 뒤에서 저장한다. 저장에 실패하면 직전 모습으로 되돌린다
 import { create } from 'zustand'
 import { coinText } from '@/features/shop/coin'
+import { requestShopTab } from '@/features/shopTab'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { priceOf, shopItem, todayKey } from '@shared/economy'
 import { extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
-import { withGot, type Gift3d } from '@shared/office3dEvents'
+import { wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '@shared/office3dEvents'
+import { withWishDone } from '@shared/office3dWishes'
 import { withDocWorks } from '@shared/office3dWorks'
 import { t } from '@shared/i18n'
 import { itemName } from '@shared/i18n/names'
@@ -93,7 +95,7 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   return run
 }
 /** 메인이 바꾸는 값 — 되돌리기로 옛 값이 돌아오지 않게 */
-const mainOnly = ({ owned, today, founded, best, works }: Office3dDoc) => ({ owned, today, founded, best, works })
+const mainOnly = ({ owned, today, founded, best, works, wishes }: Office3dDoc) => ({ owned, today, founded, best, works, wishes })
 /** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 const textOf = ({ items, base, rooms, surfaces, land, grades }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades }, sorted)
@@ -282,13 +284,29 @@ export function turnHold() {
 
 let isTaking = false
 /** 손님 선물이나 사건 보상을 받는다. 받았으면 true */
+/** 새 가구를 받은 알림은 도감을 누를 틈을 더 준다 */
+const ITEM_TOAST_MS = 7000
+export function openDex() {
+  requestShopTab('collection')
+  useOffice.getState().setView('shop')
+}
 export async function takeGift(kind: Gift3d): Promise<boolean> {
   if (isTaking) return false
   isTaking = true
-  const res = await window.office.office3dGift(kind).catch(() => ({ ok: false, message: t('d3.save.fail') }))
+  const res: GiftResult = await window.office.office3dGift(kind).catch(() => ({ ok: false, message: t('d3.save.fail') }))
   isTaking = false
   const doc = docNow()
-  if (res.ok && doc) show(withGot(doc, kind, todayKey(new Date())))
-  showToast({ kind: res.ok ? 'ok' : 'err', title: res.message })
+  const wisher = wisherOf(kind)
+  if (res.ok && doc) show(wisher === null ? withGot(doc, kind as DayGift3d, todayKey(new Date())) : withWishDone(doc, wisher))
+  const item = res.itemId ? extra3d(res.itemId) : undefined
+  if (item) {
+    showToast({
+      kind: 'ok',
+      title: t('d3.got.item', { name: extraName(item) }),
+      desc: res.message,
+      ms: ITEM_TOAST_MS,
+      actions: [{ label: t('d3.got.see'), onClick: openDex }],
+    })
+  } else showToast({ kind: res.ok ? 'ok' : 'err', title: res.message })
   return res.ok
 }

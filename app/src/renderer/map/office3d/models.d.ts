@@ -41,7 +41,7 @@ export interface Models {
     box(w: number, h: number, d: number, r?: number): T.BufferGeometry
     cyl(top: number, bottom: number, h: number, n?: number): T.BufferGeometry
     sph(a?: number, b?: number): T.BufferGeometry
-    tor(r: number, tube: number, arc?: number): T.BufferGeometry
+    tor(r: number, tube: number, arc?: number, segments?: number): T.BufferGeometry
     slab(w: number, d: number, h: number, r: number): T.BufferGeometry
     cap(r: number, l: number): T.BufferGeometry
   }

@@ -29,7 +29,7 @@ export const isFlatItem = (itemId: string) => FLAT.has(modelRefOf(itemId)?.[0] ?
 
 const WANT_OF: Record<Want, readonly string[]> = {
   plant: ['pot', 'cactus', 'flowerVase', 'monstera', 'tree', 'topiary', 'plantShelf', 'planter', 'miniPlant', 'greenhouse', 'greenWall', 'blossom', 'blossomPot', 'maple', 'xmasTree'],
-  light: ['floorLamp', 'lavaLamp', 'ringLight', 'neon', 'moonLamp', 'paperLamp', 'fireplace', 'firePit', 'spotlight', 'chandelier', 'lanterns', 'lamp', 'garland'],
+  light: ['floorLamp', 'lavaLamp', 'ringLight', 'neon', 'moonLamp', 'paperLamp', 'fireplace', 'firePit', 'spotlight', 'paperMoon', 'ufoLamp', 'chandelier', 'lanterns', 'lamp', 'garland'],
   rest: ['beanbag', 'sofa', 'armchair', 'cornerSofa', 'pouf', 'eggChair', 'rocking', 'massage', 'sleepPod', 'bench', 'hammock', 'tepee', 'stool', 'hallSeats', 'teaTable'],
 }
 /** 방 별에서 어느 항목을 채우는지 */

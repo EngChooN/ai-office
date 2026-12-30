@@ -294,8 +294,9 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const navRef = useRef<HTMLElement>(null)
   const thumbRef = useSlideThumb(navRef)
   // 사무실 꾸미기 판(아래에서 올라오는 판)이 열려 있으면 그 판이 아래를 쓴다 — 탭을 숨긴다 (12-10 16번: 판이 탭에 가렸다)
-  const isDecorOpen = useOffice((s) => s.isDecorating && s.isInside) && view === 'map'
   const isOffice3d = useIsOffice3d()
+  // 3D 사무실은 건물 밖에서도 꾸민다
+  const isDecorOpen = useOffice((s) => s.isDecorating && (s.isInside || isOffice3d)) && view === 'map'
   const isOfficeOnly = useIsOfficeOnly()
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen || isDecorOpen) return null

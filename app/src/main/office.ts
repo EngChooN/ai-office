@@ -227,12 +227,14 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
-import { eventsOf, giftsLeft, hasGot, isGift3d, isPartyDay, rewardOf, withGot, type Gift3d } from '../shared/office3dEvents'
+import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, WISH_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import { dropOf, eventsOf, giftsLeft, hasGot, isGift3d, isPartyDay, rewardOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '../shared/office3dEvents'
+import { fillWishes, WISH_COINS, withWishDone, type Wish3d } from '../shared/office3dWishes'
 import { shownLevel, withDocWorks, withLevelWork } from '../shared/office3dWorks'
 import { applyDoc, fameOf } from '../renderer/map/office3d/build3d'
 import { wantOf } from '../renderer/map/office3d/catalog3d'
 import { planOffice } from '../renderer/map/office3d/plan3d'
+import { isWishMet } from '../renderer/map/office3d/wish3d'
 import { ASK_USER_TOOL, askToolOf, HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
@@ -5542,8 +5544,13 @@ export class Office extends EventEmitter<{
   }
 
   /** 3D 사무실의 손님 선물(하루 손님 수만큼)과 깜짝 사건 보상(하루 한 번씩) */
-  office3dGift(kind: Gift3d = 'gift') {
+  office3dGift(kind: Gift3d = 'gift'): GiftResult {
     if (!isGift3d(kind)) return { ok: false, message: t('d3.gift.done') }
+    const wisher = wisherOf(kind)
+    if (wisher !== null) return this.grantWish(wisher)
+    return this.takeDayGift(kind as DayGift3d)
+  }
+  private takeDayGift(kind: DayGift3d): GiftResult {
     const now = new Date()
     const day = todayKey(now)
     const { tier, isParty } = this.office3dState(now)
@@ -5553,8 +5560,41 @@ export class Office extends EventEmitter<{
     const coins = rewardOf(kind, { day, tier, founded: doc.founded })
     const nth = kind === 'gift' && doc.today?.day === day ? doc.today.got.filter((k) => k === 'gift').length : 0
     db.addLedger(coins, 'bonus', kind === 'gift' ? GIFT_LABEL : EVENT_LABEL[kind], `${kind}3d:${day}${nth ? `:${nth}` : ''}`)
-    this.saveOffice3dDoc(withGot(doc, kind, day))
-    return { ok: true, message: t(`d3.got.${kind}`, { reward: coinLabel(coins) }) }
+    const drop = extra3d(dropOf(kind, day, nth, doc.owned) ?? '')
+    const next = withGot(doc, kind, day)
+    this.saveOffice3dDoc(drop ? { ...next, owned: { ...next.owned, [drop.id]: (next.owned[drop.id] ?? 0) + 1 } } : next)
+    return { ok: true, message: t(`d3.got.${kind}`, { reward: coinLabel(coins) }), ...(drop ? { itemId: drop.id } : {}) }
+  }
+
+  // ── 직원의 소원 ──
+
+  /** 지금 꾸민 모습에서 소원이 이뤄졌는지 보는 함수 */
+  private wishCheck() {
+    const staff = [...this.hired.values()].filter((s) => !s.isQuick)
+    const level = shownLevel(this.company().level, this.office3d, Date.now())
+    const { plan } = applyDoc(planOffice(level, buildFloors(level, staff, [...this.teams.values()], this.meetings.filter(isMeetingLive))), this.office3d)
+    return (wish: Wish3d) => isWishMet(wish, plan, this.office3d, this.shop.gear)
+  }
+  /** 날이 바뀌거나 직원이 바뀌면 소원을 다시 채운다 */
+  private wishKey = ''
+  private freshenWishes() {
+    const ids = [...this.hired.values()].filter((s) => countsAsStaff(s) && !s.isPractice).map((s) => s.id)
+    const day = todayKey(new Date())
+    const key = `${day}:${ids.join()}`
+    if (key === this.wishKey) return
+    this.wishKey = key
+    const next = fillWishes(this.office3d, ids, day, this.wishCheck())
+    if (next === this.office3d) return
+    this.office3d = next
+    db.saveOffice3d(next)
+  }
+  private grantWish(staffId: string) {
+    const wish = this.office3d.wishes?.open.find((w) => w.id === staffId)
+    const name = this.hired.get(staffId)?.name
+    if (!wish || !name || !this.wishCheck()(wish)) return { ok: false, message: t('d3.wish.notYet') }
+    db.addLedger(WISH_COINS, 'bonus', WISH_LABEL, `wish3d:${staffId}:${wish.kind}`)
+    this.saveOffice3dDoc(withWishDone(this.office3d, staffId))
+    return { ok: true, message: t('d3.got.wish', { name, reward: coinLabel(WISH_COINS) }) }
   }
 
   /** 회사를 연 날: 남아 있는 가장 오래된 기록 */
@@ -5612,6 +5652,7 @@ export class Office extends EventEmitter<{
 
   buyItem(itemId: string) {
     const extra = extra3d(itemId)
+    if (extra?.from) return { ok: false, message: t('d3.lock.present') }
     if (extra) return this.buyExtra3d(extra)
     const item = shopItem(itemId)
     if (!item) return { ok: false, message: t('officeMsg.shopNoItem') }
@@ -9136,6 +9177,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       this.emitTimer = null
       this.syncWorkDirs()
       this.checkCompanyLevel()
+      this.freshenWishes()
       this.emit('snapshot', this.snapshot())
     }, 50)
   }

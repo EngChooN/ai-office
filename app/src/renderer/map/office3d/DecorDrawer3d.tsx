@@ -107,7 +107,7 @@ function Items({ isYard, cat, plan, sceneRef }: { isYard: boolean; cat: Cat; pla
     return ids
       .filter((id) => (cat === 'mine' ? ownedOf(doc, shop, id) > 0 : (extra3d(id)?.isYard ?? false) === isYard && catOf(id) === cat))
       .map((id) => ({ id, left: leftOf(doc, shop, plan, id) }))
-      .filter(({ id, left }) => left > 0 || (cat !== 'mine' && (extra3d(id) || isSold(id))))
+      .filter(({ id, left }) => left > 0 || (cat !== 'mine' && (extra3d(id) ? !extra3d(id)?.from : isSold(id))))
       .sort((a, b) => Number(b.left > 0) - Number(a.left > 0))
   }, [doc, shop, plan, cat, isYard])
   const tier = useMemo(() => (doc ? fameOf(plan, doc, wantOf).tier : 0), [plan, doc])
@@ -201,7 +201,19 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
   // 손가락으로 쓰는 기기에서는 놓을 자리가 보이게 든 동안 서랍을 한 줄로 접는다
   const isFolded = IS_TOUCH && hold !== null
   return (
-    <section data-hud aria-label={t('d3.decor.title')} className={cn('glass-panel panel-glass absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-[1080px] flex-col gap-2 rounded-(--r-card) p-3 phone:inset-x-2 phone:bottom-[max(8px,env(safe-area-inset-bottom,0px))] phone:gap-1.5 phone:p-2', !isFolded && 'short:top-2 short:left-auto short:w-[56%] short:overflow-y-auto short:*:shrink-0')}>
+    <section data-hud aria-label={t('d3.decor.title')} className={cn('glass-panel panel-glass absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-[1080px] flex-col gap-2 overflow-hidden rounded-(--r-card) p-4 phone:inset-x-2 phone:bottom-[max(8px,env(safe-area-inset-bottom,0px))] phone:gap-2', !isFolded && 'short:top-2 short:left-auto short:w-[56%] short:overflow-y-auto short:*:shrink-0')}>
+      {/* 폰·좁은 칸: 단추가 줄을 넘기지 않게 되돌리기와 닫기를 제목 줄에 둔다 (12-30 대표) */}
+      {!isFolded && (
+        <header className="phone:flex hidden items-center gap-2">
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{t('d3.decor.title')}</h2>
+          <Button variant="secondary" size="icon" disabled={!history.length} aria-label={t('d3.decor.undo')} title={t('d3.decor.undo')} onClick={undo}>
+            <Undo2Icon />
+          </Button>
+          <Button variant="secondary" size="icon" aria-label={t('d3.decor.done')} title={t('d3.decor.done')} onClick={onClose}>
+            <XIcon />
+          </Button>
+        </header>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {!isFolded && (
           <Segmented
@@ -215,7 +227,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
             options={TABS.map((value) => ({ value, label: t(`d3.tab.${value}`) }))}
           />
         )}
-        <p role="status" className={cn('min-w-0 flex-1 truncate text-xs portrait:order-first portrait:basis-full portrait:px-1 portrait:text-[13px] portrait:whitespace-normal', !isFolded && 'short:hidden', no ? 'text-(--err) font-semibold' : 'text-muted-foreground')}>
+        <p role="status" className={cn('min-w-0 flex-1 truncate text-xs portrait:order-first portrait:basis-full portrait:text-[13px] portrait:whitespace-normal', !isFolded && 'short:hidden', no ? 'text-(--err) font-semibold' : 'text-muted-foreground')}>
           {hint}
         </p>
         {IS_TOUCH && hold && 'rot' in hold && (
@@ -240,10 +252,10 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
         )}
         {!isFolded && (
           <>
-            <Button variant="secondary" size="sm" disabled={!history.length} aria-label={t('d3.decor.undo')} className="short:size-11 short:p-0 phone:ml-auto" onClick={undo}>
+            <Button variant="secondary" size="sm" disabled={!history.length} aria-label={t('d3.decor.undo')} className="short:size-11 short:p-0 phone:hidden" onClick={undo}>
               <Undo2Icon /> <span className="short:hidden">{t('d3.decor.undo')}</span>
             </Button>
-            <Button size="sm" onClick={onClose}>
+            <Button size="sm" className="phone:hidden" onClick={onClose}>
               {t('d3.decor.done')}
             </Button>
           </>
@@ -258,7 +270,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
         </p>
       )}
       {!isFolded && isItems && (
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(['mine', ...(tab === 'in' ? INDOOR_CATS : YARD_CATS)] as Cat[]).map((c) => (
             <Chip key={c} className="min-h-8 px-3 text-xs" selected={cats[tab] === c} onClick={() => setCats((v) => ({ ...v, [tab]: c }))}>
               {t(`d3.cat.${c}`)}
@@ -283,7 +295,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
           ))}
         </div>
       )}
-      <div className={cn('flex min-h-[124px] gap-2 overflow-x-auto p-0.5 pb-1', isFolded && 'hidden')}>
+      <div className={cn('-mx-4 flex min-h-[124px] gap-2 overflow-x-auto px-4 pt-0.5 pb-1', isFolded && 'hidden')}>
         {isItems && <Items key={tab + cats[tab]} isYard={tab === 'out'} cat={cats[tab]} plan={plan} sceneRef={sceneRef} />}
         {tab === 'room' && <Rooms sceneRef={sceneRef} />}
         {tab === 'finish' && <Finishes slot={slot} />}

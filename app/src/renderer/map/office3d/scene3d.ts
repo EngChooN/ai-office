@@ -14,7 +14,8 @@ import { footOf } from './make3d'
 import { makeModels, type Models, type ModelWords } from './models'
 import { boundsOf, Movers } from './motion3d'
 import { makeNav, type Point, type Solid } from './nav3d'
-import { People, type Person3d, type Say3d } from './people3d'
+import { HEAT_COLORS } from './heat3d'
+import { People, type Friends, type Person3d, type Say3d } from './people3d'
 import type { PersonLook } from './look3d'
 import { Secretary3d } from './secretary3d'
 import { Confetti, Visitors, type Visitor3d } from './visitors'
@@ -119,6 +120,9 @@ const MARK = { ok: '#0A64D6', bad: '#e04a3f' } as const
 /** 물건을 놓는 간격 (칸) */
 const STEP = 0.25
 const CHEER_SECONDS = 6
+/** 색 지도가 깔리는 높이(러그 위)와 벽에서 띄우는 폭 */
+const HEAT_Y = 0.07
+const HEAT_GAP = 0.2
 const PHOTO = [640, 400] as const
 const PHOTO_QUALITY = 0.82
 /** 앨범에 방을 찍을 때의 확대 */
@@ -184,6 +188,9 @@ export class Office3dScene {
   private place: Furnished | null = null
   private people: People | null = null
   private staff: readonly Person3d[] = []
+  private friends: Friends = new Map()
+  /** 색 지도: 방 바닥에 깔리는 색 */
+  private readonly heat = new T.Group()
   private phase: TimeOfDay = 'day'
   private yaw = Math.PI / 4
   private yawTo = Math.PI / 4
@@ -229,7 +236,8 @@ export class Office3dScene {
     this.sun.shadow.radius = 2.5
     this.lamps = Array.from({ length: LAMP_COUNT }, () => new T.PointLight('#ffd08a', 15, 9.5, 1.6))
     this.outside.add(this.grounds.group, this.facades)
-    this.scene.add(this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
+    this.heat.userData.live = 1
+    this.scene.add(this.heat, this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
     this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.movers.objects()])
     this.setQuality(options.isLight ? 1 : 0)
@@ -326,6 +334,30 @@ export class Office3dScene {
     this.people?.sync(staff, false)
     this.showScreen()
     this.lightRooms()
+  }
+
+  setFriends(friends: Friends) {
+    this.friends = friends
+    this.people?.setFriends(friends)
+  }
+  /** 소원이 이뤄진 직원이 기뻐한다 */
+  rejoice(id: string) {
+    this.people?.rejoice(id)
+  }
+  /** 지금 층의 색 지도. null이면 끈다 */
+  setHeat(rooms: readonly { r: Rect; step: number }[] | null) {
+    for (const o of [...this.heat.children] as T.Mesh<T.BufferGeometry, T.Material>[]) {
+      o.removeFromParent()
+      o.geometry.dispose()
+      o.material.dispose()
+    }
+    for (const { r, step } of rooms ?? []) {
+      const o = new T.Mesh(new T.PlaneGeometry(r[2] - r[0] - HEAT_GAP, r[3] - r[1] - HEAT_GAP), new T.MeshBasicMaterial({ color: HEAT_COLORS[step], transparent: true, opacity: 0.78, depthWrite: false }))
+      o.rotation.x = -Math.PI / 2
+      o.position.set((r[0] + r[2]) / 2, HEAT_Y, (r[1] + r[3]) / 2)
+      o.userData.live = 1
+      this.heat.add(o)
+    }
   }
 
   setPhase(phase: TimeOfDay) {
@@ -519,6 +551,7 @@ export class Office3dScene {
         this.secretary = new Secretary3d(this.K, this.place.secretary, this.options)
         this.inside.add(this.secretary.g)
       }
+      this.people.setFriends(this.friends)
       this.people.sync(this.staff, true)
       this.showScreen()
     }

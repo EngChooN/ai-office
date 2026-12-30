@@ -4,7 +4,7 @@
 // 요약이 세 번째 칸에 없을 때는 머리(폰은 직원 칸 머리)의 [상세·오늘]로 띄운다.
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopMenu } from '@/components/pop-menu'
@@ -70,10 +70,11 @@ const DRAG_PX = 8
 /** 지도 위 오른쪽 아래 확대·축소·전체 보기 (40px) — 폰도 지도 위에 둔다 (A안: 지도 아래 줄을 없애 지도 카드를 첫 화면에 넣는다).
  * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다.
  * 단추마다 작은 유리 (12-15 대표: 어두운 판 → 유리) — 뒤에 판을 깔지 않고 지도 위에 띄운다 */
-export function ZoomButtons({ zoom, isDisabled, className }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean; className?: string }) {
+export function ZoomButtons({ zoom, isDisabled, className, children }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean; className?: string; /** 같은 줄에 놓는 다른 단추 */ children?: ReactNode }) {
   const btn = 'glass-field flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-50'
   return (
     <div role="group" aria-label={t('v3office.zoom.group')} className={cn('absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row', className)}>
+      {children}
       <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.in')}>
         <PlusIcon className="size-5" />
       </button>

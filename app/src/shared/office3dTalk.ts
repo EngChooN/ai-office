@@ -5,8 +5,13 @@ import { t, type TKey } from './i18n/index.ts'
 export const TALKS = {
   rest: { count: 8, lines: 2 },
   work: { count: 5, lines: 2 },
+  /** 친한 사이끼리 */
+  pal: { count: 4, lines: 2 },
 } as const
 /** 산 책상·의자에 앉은 직원의 혼잣말 수 (문구 d3.talk.gear.<물건 번호>.<n>). 0번은 처음 받았을 때 */
 export const GEAR_LINES = 2
 export type GearSay = `gear.${string}.${number}`
-export const talkText = (say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}` | GearSay) => t(`d3.talk.${say}` as TKey)
+/** 친한 동료와 마주쳤을 때의 인사 수 */
+export const HI_LINES = 2
+export type ShortSay = `hi.${number}` | 'thanks'
+export const talkText = (say: `${keyof typeof TALKS}.${number}.${'a' | 'b'}` | GearSay | ShortSay) => t(`d3.talk.${say}` as TKey)

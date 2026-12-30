@@ -227,7 +227,7 @@ export function ItemCard({ item, isFocused = false }: { item: ShopItem; isFocuse
     <div
       ref={ref}
       data-item-id={item.id}
-      className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) p-3 shadow-(--shadow-card)', (zonesOn.length > 0 || isFocused) && 'shadow-[inset_0_0_0_2px_var(--primary),var(--shadow-card)]')}
+      className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-card)', (zonesOn.length > 0 || isFocused) && 'shadow-[inset_0_0_0_2px_var(--primary),var(--shadow-card)]')}
     >
       <Preview item={item} />
       <div className="flex flex-wrap gap-1">

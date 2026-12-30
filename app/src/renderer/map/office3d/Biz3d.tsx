@@ -1,6 +1,6 @@
 // 경영 현황 — 회사 평판, 오늘의 목표, 번 코인·쓴 코인, 팀별 끝낸 일. 숫자는 모두 앱의 실제 기록이고 별·평판만 꾸민 모습으로 셈한다
 import { useCallback, useEffect, useState, type RefObject } from 'react'
-import { XIcon } from 'lucide-react'
+import { BookOpenIcon, HeartIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { coinSigned, coinText } from '@/features/shop/coin'
 import { requestShopTab } from '@/features/shopTab'
@@ -10,13 +10,20 @@ import { todayKey, type LedgerRow, type MissionProgress } from '@shared/economy'
 import { fmtNumber, t } from '@shared/i18n'
 import { EXTRAS_3D, GIFTS, GUESTS } from '@shared/office3d'
 import type { Event3d } from '@shared/office3dEvents'
+import type { Bond3d } from '@shared/office3dBonds'
+import { WISH_COINS, type Wish3d } from '@shared/office3dWishes'
 import type { Staff, Team } from '@shared/types'
 import type { fameOf } from './build3d'
 import { Album3d } from './Album3d'
+import { openDex, useDecor3d } from './decor3d'
 import { Stars, tierName } from './DecorDrawer3d'
 import type { Best3dView, Office3dScene } from './scene3d'
 
 export type Fame = ReturnType<typeof fameOf>
+export interface WishRow extends Wish3d {
+  name: string
+  isMet: boolean
+}
 export interface EventRow {
   kind: Event3d
   name: string
@@ -25,6 +32,22 @@ export interface EventRow {
 }
 
 const perksOf = (tier: number) => t('d3.biz.perks', { n: GUESTS[tier], amount: coinText(GIFTS[tier]) })
+
+const PRESENTS = EXTRAS_3D.filter((e) => e.from)
+/** 보여 주는 친한 사이 수 */
+const BONDS_SHOWN = 5
+
+/** 소원을 들어주러 가는 곳: 책상·의자는 상점, 나머지는 꾸미기 */
+function goGrant({ kind }: Wish3d) {
+  const st = useOffice.getState()
+  if (kind === 'desk' || kind === 'chair') {
+    requestShopTab(kind)
+    st.setView('shop')
+    return
+  }
+  st.setDecorating(true)
+  useDecor3d.setState({ tab: kind === 'yard' ? 'out' : kind === 'finish' ? 'finish' : 'in' })
+}
 
 function useBiz() {
   const funds = useOffice((s) => s.funds)
@@ -47,7 +70,7 @@ function useBiz() {
   return { daily, rows, isFailed, load }
 }
 
-export function Biz3d({ fame, gifts, events, best, sceneRef, staff, teams, onTake, onClose }: { fame: Fame; gifts: number; events: readonly EventRow[]; best: Best3dView | null; sceneRef: RefObject<Office3dScene | null>; onTake: (event: Event3d) => void; staff: readonly Staff[]; teams: readonly Team[]; onClose: () => void }) {
+export function Biz3d({ fame, gifts, events, best, wishes, onWish, bonds, owned, sceneRef, staff, teams, onTake, onClose }: { wishes: readonly WishRow[]; onWish: (id: string) => void; bonds: readonly Bond3d[]; owned: Readonly<Record<string, number>>; fame: Fame; gifts: number; events: readonly EventRow[]; best: Best3dView | null; sceneRef: RefObject<Office3dScene | null>; onTake: (event: Event3d) => void; staff: readonly Staff[]; teams: readonly Team[]; onClose: () => void }) {
   const { daily, rows, isFailed, load } = useBiz()
   const [busy, setBusy] = useState<string | null>(null)
   const today = todayKey()
@@ -92,7 +115,7 @@ export function Biz3d({ fame, gifts, events, best, sceneRef, staff, teams, onTak
             </span>
           </li>
           {events.map((e) => (
-            <li key={e.kind} className="flex h-8 items-center justify-between">
+            <li key={e.kind} className="flex h-8 phone:h-11 items-center justify-between">
               <span>{e.name}</span>
               {e.isOpen ? (
                 <Button size="sm" onClick={() => onTake(e.kind)}>
@@ -104,6 +127,46 @@ export function Biz3d({ fame, gifts, events, best, sceneRef, staff, teams, onTak
             </li>
           ))}
         </ul>
+        <Button variant="ghost" size="sm" className="mt-1 -ml-3" onClick={() => { onClose(); openDex() }}>
+          <BookOpenIcon /> {t('d3.dex')} {PRESENTS.filter((e) => owned[e.id]).length}/{PRESENTS.length}
+        </Button>
+      </div>
+      <div>
+        <h3 className="text-muted-foreground text-xs">{t('d3.wish')}</h3>
+        <ul className="mt-1.5 flex flex-col gap-2.5">
+          {wishes.map((w) => (
+            <li key={w.id} className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <b className="block truncate font-semibold">{w.name}</b>
+                <p className="text-muted-foreground text-xs">{t(`d3.wish.${w.kind}`)}</p>
+              </div>
+              {w.isMet ? (
+                <Button size="sm" onClick={() => onWish(w.id)}>
+                  {t('d3.biz.claim')}
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" onClick={() => { onClose(); goGrant(w) }}>
+                  {t(w.kind === 'desk' || w.kind === 'chair' ? 'nav.shop' : 'd3.wish.go')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="text-muted-foreground mt-1.5 text-xs">{wishes.length ? t('d3.wish.info', { amount: coinText(WISH_COINS) }) : t('d3.wish.none')}</p>
+      </div>
+      <div>
+        <h3 className="text-muted-foreground text-xs">{t('d3.bond')}</h3>
+        <ul className="mt-1.5 flex flex-col gap-1.5">
+          {bonds.slice(0, BONDS_SHOWN).map((x) => (
+            <li key={`${x.a}/${x.b}`} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate">{[x.a, x.b].map((id) => staff.find((s) => s.id === id)?.name).join(' · ')}</span>
+              <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs">
+                <HeartIcon aria-hidden className={x.level === 2 ? 'size-3 fill-current text-(--err)' : 'size-3 text-(--err)'} /> {t(`d3.bond.${x.level}`)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {!bonds.length && <p className="text-muted-foreground mt-1 text-xs">{t('d3.bond.none')}</p>}
       </div>
       <div>
         <h3 className="text-muted-foreground text-xs">{t('d3.biz.best')}</h3>
