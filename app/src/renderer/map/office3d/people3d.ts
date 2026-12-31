@@ -12,6 +12,7 @@ import type { BondLevel } from '@shared/office3dBonds'
 import { MOOD_LINES, TEMPO_3D, type Policy3d } from '@shared/office3dPolicy'
 import type { Season3d } from '@shared/office3dSeasons'
 import type { Nav, Point } from './nav3d'
+import { BODY, freeNear, newBody, rest, SEATED, walkOn, type Body, type Mover } from './steer3d'
 import type { Act3d, Mark3d } from './state3d'
 import type { CheckStage } from '@shared/checks'
 
@@ -89,7 +90,8 @@ interface Actor {
   isSeated: boolean
   trip: Trip | null
   isLeaving: boolean
-  speed: number
+  /** 다른 사람이 비켜 갈 몸 */
+  body: Mover
   phase: number
   walked: number
   /** 지금 하는 몸짓 (책상에서, 또는 쉬면서) */
@@ -109,6 +111,9 @@ interface Actor {
 }
 
 export const WALK_SPEED = 1.5
+/** 자리가 모자랄 때 서는 간격과, 마지막 자리에서 몇 칸까지 찾을지 */
+const STANDS_GAP = 0.8
+const STANDS_WIDE = 8
 /** 탁구공이 한 번 건너가는 초 */
 const PONG_SECONDS = 0.62
 const SCALE = 1.1
@@ -281,7 +286,7 @@ export class People {
         const a = this.spawn(p, key, spot)
         if (isFirst || this.motion.isCalm) this.settle(a)
         else {
-          a.g.position.set(this.gate[0], 0, this.gate[1])
+          this.placeNear(a, this.gate)
           this.walkToSpot(a)
         }
         continue
@@ -333,6 +338,16 @@ export class People {
     this.shouter = { id: lead.p.id, n: Math.floor(Math.random() * MOOD_LINES) }
   }
 
+  /** 직원이 아닌 사람들 (손님·비서) — 서로 비켜 간다 */
+  others: () => readonly Body[] = () => []
+  bodies = (): Body[] => [...this.actors.values()].map((a) => a.body)
+  private crowd: readonly Body[] = []
+  /** 드나드는 곳에 여럿이 한꺼번에 나타나도 겹치지 않는 자리 */
+  private placeNear(a: Actor, p: Point) {
+    const [x, z] = freeNear(p, [...this.bodies(), ...this.others()].filter((b) => b !== a.body), this.nav)
+    a.g.position.set(x, 0, z)
+  }
+
   objects(): T.Object3D[] {
     return [...this.actors.values()].map((a) => a.g)
   }
@@ -375,7 +390,10 @@ export class People {
     this.pickTalker(dt)
     this.stepChecks(dt)
     for (const r of this.place.rigs) r.aim = { turn: 0, tip: 0 }
+    this.crowd = [...this.bodies(), ...this.others()]
     for (const a of [...this.actors.values()]) {
+      a.body.r = a.isSeated || a.trip?.play?.isOn ? SEATED : BODY
+      if (a.hello || !a.trip || a.trip.i >= a.trip.path.length) rest(a.body)
       a.isDozing = this.isAsleep(a, t)
       this.blink(a, t)
       a.joy = Math.max(0, a.joy - dt)
@@ -424,8 +442,7 @@ export class People {
     this.checkers.set(makerId, c)
     if (isFirst || this.motion.isCalm) return this.read(c)
     a.g.userData.live = 1
-    const [x, z] = this.nearStart(spot.exit)
-    a.g.position.set(x, 0, z)
+    this.placeNear(a, this.nearStart(spot.exit))
     if (!this.go(a, spot.exit, { haste: HASTE, end: () => this.takeWork(c) })) this.read(c)
   }
 
@@ -739,7 +756,7 @@ export class People {
       const isBehindWall = this.walkLength(a, b) > HELLO_NEAR * 2
       this.greeted.set(key, this.clock + (isBehindWall ? HELLO_RETRY : HELLO_AGAIN))
       if (isBehindWall) continue
-      a.speed = 0
+      a.body.speed = 0
       a.hello = { to: b, left: HELLO_SECONDS, n: Math.floor(Math.random() * HI_LINES) }
       b.hello = { to: a, left: HELLO_SECONDS, n: null }
       return
@@ -923,8 +940,7 @@ export class People {
     play.isOn = false
     a.g.userData.sitting = false
     this.K.hand(a.g, null)
-    const [x, z] = play.on.spots[play.i].at
-    this.K.shift(a.g, x, 0, z)
+    this.stepOff(a, play.on.spots[play.i].at)
   }
   /** 노는 동안에만 공이 오간다 */
   private moveToys() {
@@ -1018,9 +1034,34 @@ export class People {
     // 쉬는 직원은 앉을 곳이 없으면 두엇만 서 있고 나머지는 제 책상에서 쉰다 (모두 서 있으면 방이 사람으로 막힌다)
     let i = p.act === 'rest' && desk && standing >= STAND_MAX ? seats.findIndex((q, k) => q.kind !== 'stand' && isFree(q, k)) : seats.findIndex(isFree)
     if (i < 0 && p.act === 'rest' && desk) return { key: `desk:${p.homeId}#${p.seat}`, spot: desk }
-    if (i < 0) i = Math.max(0, seats.length - 1)
+    // 자리가 모자라면 마지막 자리 둘레에 한 사람씩 따로 선다
+    if (i < 0) {
+      const more = seats.length ? this.standsIn(room, seats) : []
+      const k = more.findIndex((_, n) => !used.has(seats.length + n))
+      if (k >= 0) {
+        used.add(seats.length + k)
+        return { key: `${room}#${seats.length + k}`, spot: more[k] }
+      }
+      i = Math.max(0, seats.length - 1)
+    }
     used.add(i)
     return { key: `${room}#${i}`, spot: seats[i] ?? { kind: 'stand', x: this.gate[0], z: this.gate[1], ry: 0, exit: this.gate } }
+  }
+
+  private readonly stands = new Map<string, Seat[]>()
+  /** 자리가 모자랄 때 서 있을 곳: 마지막 자리에서 곧게 갈 수 있는 빈 바닥을 가까운 순으로 */
+  private standsIn(room: string, seats: readonly Seat[]): Seat[] {
+    const made = this.stands.get(room)
+    if (made) return made
+    const from = seats[seats.length - 1].exit
+    const steps = Array.from({ length: STANDS_WIDE * 2 + 1 }, (_, n) => (n - STANDS_WIDE) * STANDS_GAP)
+    const list = steps
+      .flatMap((x) => steps.map((z): Point => [from[0] + x, from[1] + z]))
+      .filter((q) => !this.nav.isStopped(q) && this.nav.wallGap(q) >= this.nav.keep && this.nav.isClear(from, q) && seats.every((o) => Math.hypot(o.exit[0] - q[0], o.exit[1] - q[1]) > STANDS_GAP - 0.05 && Math.hypot(o.x - q[0], o.z - q[1]) > STANDS_GAP - 0.05))
+      .sort((p, q) => Math.hypot(p[0] - from[0], p[1] - from[1]) - Math.hypot(q[0] - from[0], q[1] - from[1]))
+      .map((q, n): Seat => ({ kind: 'stand', x: q[0], z: q[1], ry: ((n * 7) % 6) - 3, exit: q }))
+    this.stands.set(room, list)
+    return list
   }
 
   private build(p: Person3d) {
@@ -1035,7 +1076,7 @@ export class People {
   private spawn(p: Person3d, spotKey: string, spot: Seat): Actor {
     const g = this.build(p)
     this.group.add(g)
-    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, speed: 0, phase: hashOf(p.id, 9) * 8, walked: 0, doing: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, hello: null, joy: 0, isThankful: false, drinkUntil: 0 }
+    const a: Actor = { p, g, lookKey: this.lookKeyOf(p), gait: gaitOf(p.id), spotKey, spot, isSeated: false, trip: null, isLeaving: false, body: newBody(g), phase: hashOf(p.id, 9) * 8, walked: 0, doing: null, hands: { t: 0, pose: {}, hy: 0 }, blinkAt: 0, shutUntil: 0, isDozing: false, hello: null, joy: 0, isThankful: false, drinkUntil: 0 }
     this.actors.set(p.id, a)
     return a
   }
@@ -1056,6 +1097,7 @@ export class People {
     a.g.removeFromParent()
     freeGeometry(a.g)
     a.g = g
+    a.body.g = g
     this.group.add(g)
   }
 
@@ -1078,7 +1120,7 @@ export class People {
     this.K.hand(a.g, null)
     if (!a.isSeated) {
       // 러닝머신에서 내려온다
-      if (a.spot.y && a.g.position.y) this.K.shift(a.g, a.spot.exit[0], 0, a.spot.exit[1])
+      if (a.spot.y && a.g.position.y) this.stepOff(a, a.spot.exit)
       return
     }
     a.isSeated = false
@@ -1086,7 +1128,13 @@ export class People {
     a.g.userData.live = 1
     a.g.position.y = 0
     a.g.rotation.x = 0
-    this.K.shift(a.g, a.spot.exit[0], 0, a.spot.exit[1])
+    this.stepOff(a, a.spot.exit)
+  }
+  /** 자리에서 내려선다. 그 앞을 누가 지나고 있으면 바로 옆 빈 곳으로 */
+  private stepOff(a: Actor, at: Point) {
+    const [x, z] = freeNear(at, [...this.bodies(), ...this.others()].filter((b) => b !== a.body), this.nav)
+    a.body.r = BODY
+    this.K.shift(a.g, x, 0, z)
   }
 
   /** 자리에 앉히거나 세운다 */
@@ -1125,7 +1173,7 @@ export class People {
   private go(a: Actor, to: Point, o: Partial<Trip>): boolean {
     const path = this.nav.route([a.g.position.x, a.g.position.z], to)
     if (!path) return false
-    a.speed = 0
+    rest(a.body)
     a.trip = { path, i: 0, stay: 0, t: 0, ...o }
     return true
   }
@@ -1152,8 +1200,7 @@ export class People {
     if (to) {
       if (!a.trip?.play) this.greet(a)
       if (a.hello) return
-      if (this.stepTo(a, dt, to, t.i === t.path.length - 1)) t.i++
-      return
+      return this.stepTo(a, dt, t)
     }
     if (t.play) return this.stepPlay(a, t, t.play, dt)
     if (t.act === 'chat' && t.t === 0) this.meetMate(a)
@@ -1173,26 +1220,17 @@ export class People {
     if (b && a.p.act === 'work') this.startChat(a, b, 'work')
     else if (a.trip) a.trip.stay = 0.2
   }
-  /** 한 걸음: 출발할 때 붙고 도착할 때 줄고 꺾을 때 늦춘다. 간 거리만큼만 다리를 움직여 발이 미끄러지지 않는다 */
-  private stepTo(a: Actor, dt: number, to: Point, isLast: boolean): boolean {
+  /** 한 걸음: 다른 사람과 벽을 비켜 간다. 간 거리만큼만 다리를 움직여 발이 미끄러지지 않는다 */
+  private stepTo(a: Actor, dt: number, t: Trip) {
     const { g, gait } = a
-    const dx = to[0] - g.position.x
-    const dz = to[1] - g.position.z
-    const d = Math.hypot(dx, dz)
-    const dir = Math.atan2(dx, dz)
-    const top = WALK_SPEED * gait.v * (a.trip?.haste ?? 1)
-    const aim = Math.min(top * Math.max(0.3, Math.cos(dir - g.rotation.y)), isLast ? 0.22 + d * 2.6 : top)
-    a.speed += (aim - a.speed) * Math.min(1, dt * 7)
-    const v = Math.min(d, a.speed * dt)
-    if (d > 0.02) turnTo(g, dir, Math.min(1, dt * 11))
-    if (d > 0) {
-      g.position.x += (dx / d) * v
-      g.position.z += (dz / d) * v
-    }
-    a.walked = (a.walked + (v / (this.K.WALK_LEN * gait.a * g.scale.x)) * 8) % 8
+    const { moved, dir } = walkOn(a.body, t, WALK_SPEED * gait.v * (t.haste ?? 1), g.rotation.y, dt, this.crowd, this.nav)
+    turnTo(g, dir, Math.min(1, dt * 11))
+    a.walked = (a.walked + (moved / (this.K.WALK_LEN * gait.a * g.scale.x)) * 8) % 8
     const held = g.userData.held
-    this.K.drive(g, dt, this.K.walkAt(a.walked, held === 'paper' ? PAPER : held === 'mug' || held === 'can' ? MUG : undefined, gait), 26)
-    return v >= d
+    const arms = held === 'paper' ? PAPER : held === 'mug' || held === 'can' ? MUG : undefined
+    // 길을 비켜 주느라 선 동안에는 다리를 모은다
+    if (a.body.speed < 0.12 && a.body.stuck > 0.2) this.K.drive(g, dt, arms ?? {}, 10)
+    else this.K.drive(g, dt, this.K.walkAt(a.walked, arms, gait), 26)
   }
 
   private poseAtStop(a: Actor, t: Trip): Pose {

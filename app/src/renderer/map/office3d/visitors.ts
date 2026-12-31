@@ -6,6 +6,7 @@ import { wantOf } from './catalog3d'
 import type { Furnished } from './furniture'
 import type { Gait, Models, Pose } from './models'
 import type { Nav, Point } from './nav3d'
+import { freeNear, KID, newBody, rest, walkOn, type Body, type Mover } from './steer3d'
 import { between, freeGeometry, oneOf, turnTo, WALK_SPEED } from './people3d'
 import type { Floor3d, Plan3d } from './plan3d'
 import type { Office3dDoc } from '@shared/office3d'
@@ -23,6 +24,9 @@ interface Stand {
 }
 interface Tail {
   g: T.Group
+  body: Mover
+  /** 안내자가 지나온 길 가운데 몇 번째 점까지 왔는지 */
+  k: number
   walked: number
 }
 interface Guest {
@@ -35,11 +39,13 @@ interface Guest {
   path: Point[]
   stand: Stand | null
   stay: number
-  speed: number
+  body: Mover
   walked: number
   /** 견학단: 안내자 뒤를 따르는 손님들과 안내자가 지나온 길 */
   tail: Tail[]
   trail: Point[]
+  /** 지워서 앞당겨진 점의 수 */
+  passed: number
   isLeaving: boolean
 }
 interface Site {
@@ -82,6 +88,7 @@ export class Visitors {
   /** 방금 선물을 준 손님 — 남은 수가 바뀔 때 돌아간다 */
   private thanked: string | null = null
   private told = ''
+  private crowd: readonly Body[] = []
 
   constructor(
     private readonly K: Models,
@@ -137,6 +144,7 @@ export class Visitors {
   step(t: number, dt: number) {
     if (!this.site) return
     if (!this.isStill() && (this.nextIn -= dt) <= 0) this.sendIn()
+    this.crowd = [...this.bodies(), ...this.others()]
     for (const a of [...this.guests]) this.move(a, t, dt)
     this.tell()
   }
@@ -171,7 +179,7 @@ export class Visitors {
     const n = this.made++
     const isTour = kind === TOUR
     const g = this.person({ ...LOOKS[n % LOOKS.length], ...(isTour ? { fit: 'blazer', top: '#5B9BEF' } : {}) }, SCALE)
-    const a: Guest = { id: isTour ? TOUR : `${kind}${n}`, g, gift: null, gait: { ...GAIT, v: isTour ? 0.72 : between(0.82, 1) }, plan: [], path: [], stand: null, stay: 0, speed: 0, walked: 0, tail: [], trail: [], isLeaving: false }
+    const a: Guest = { id: isTour ? TOUR : `${kind}${n}`, g, gift: null, gait: { ...GAIT, v: isTour ? 0.72 : between(0.82, 1) }, plan: [], path: [], stand: null, stay: 0, body: newBody(g), walked: 0, tail: [], trail: [], passed: 0, isLeaving: false }
     if (kind === 'gift') {
       a.gift = giftBox(K)
       g.add(a.gift)
@@ -180,12 +188,23 @@ export class Visitors {
       const flag = K.build.guideFlag()
       flag.position.set(0.17, 0.62, 0.2)
       g.add(flag)
-      a.tail = Array.from({ length: TOUR_SIZE }, (_, i) => ({ g: this.person({ ...LOOKS[(i + 1) % LOOKS.length], fit: 'tee', bot: 'shorts', shoes: 'sneaker', hat: i % 2 ? 'cap' : undefined, hatC: '#fbe08a', top: KID_TOPS[i] }, SMALL), walked: 0 }))
+      a.tail = Array.from({ length: TOUR_SIZE }, (_, i) => this.follower(this.person({ ...LOOKS[(i + 1) % LOOKS.length], fit: 'tee', bot: 'shorts', shoes: 'sneaker', hat: i % 2 ? 'cap' : undefined, hatC: '#fbe08a', top: KID_TOPS[i] }, SMALL)))
     }
-    const [x, z] = this.gate()
-    for (const o of [g, ...a.tail.map((q) => q.g)]) o.position.set(x, 0, z)
+    const nav = this.site?.inside?.nav
+    const [x, z] = nav ? freeNear(this.gate(), [...this.bodies(), ...this.others()], nav) : this.gate()
+    g.position.set(x, 0, z)
+    // 견학단은 문밖에서부터 줄지어 들어온다
+    if (isTour) a.trail = Array.from({ length: Math.round(((TOUR_SIZE + 1) * TAIL_GAP) / TRAIL_STEP) }, (_, i, l = Math.round(((TOUR_SIZE + 1) * TAIL_GAP) / TRAIL_STEP)): Point => [x, z + (l - 1 - i) * TRAIL_STEP])
+    a.tail.forEach((q, i) => {
+      q.k = Math.max(0, a.trail.length - 1 - Math.round(((i + 1) * TAIL_GAP) / TRAIL_STEP))
+      q.g.position.set(x, 0, z + (i + 1) * TAIL_GAP)
+    })
     this.guests.push(a)
   }
+  private follower = (g: T.Group): Tail => ({ g, body: newBody(g, KID), k: 0, walked: 0 })
+  /** 손님이 아닌 사람들 (직원·비서) — 서로 비켜 간다 */
+  others: () => readonly Body[] = () => []
+  bodies = (): Body[] => this.guests.flatMap((a) => [a.body, ...a.tail.map((q) => q.body)])
   private person(look: Record<string, unknown>, scale: number) {
     const g = this.K.person({ ...look, big: 1, mood: 'grin' })
     g.scale.setScalar(scale)
@@ -259,10 +278,9 @@ export class Visitors {
       for (const q of a.tail) this.K.drive(q.g, dt, {})
       return
     }
-    const to = a.path[0]
-    if (to) {
-      if (this.walk(a, to, a.path.length === 1, dt)) a.path.shift()
-    } else if (a.isLeaving) return this.remove(a)
+    if (!a.path.length) rest(a.body)
+    if (a.path.length) this.walk(a, dt)
+    else if (a.isLeaving) return this.remove(a)
     else if (a.stay > 0) {
       a.stay -= dt
       if (a.stand) turnTo(a.g, a.stand.ry, Math.min(1, dt * 6))
@@ -285,44 +303,48 @@ export class Visitors {
     const [least, most] = isLobby ? LOBBY_SECONDS : LOOK_SECONDS
     a.stay = between(least, most)
   }
-  private walk(a: Guest, to: Point, isLast: boolean, dt: number): boolean {
+  private walk(a: Guest, dt: number) {
     const { g, gait } = a
-    const dx = to[0] - g.position.x
-    const dz = to[1] - g.position.z
-    const d = Math.hypot(dx, dz)
-    const dir = Math.atan2(dx, dz)
-    const top = WALK_SPEED * gait.v
-    const aim = Math.min(top * Math.max(0.3, Math.cos(dir - g.rotation.y)), isLast ? 0.22 + d * 2.6 : top)
-    a.speed += (aim - a.speed) * Math.min(1, dt * 7)
-    const v = Math.min(d, a.speed * dt)
-    if (d > 0.02) turnTo(g, dir, Math.min(1, dt * 11))
-    if (d > 0) g.position.set(g.position.x + (dx / d) * v, 0, g.position.z + (dz / d) * v)
-    a.walked = this.stride(a.walked, v, g)
+    const route = { path: a.path, i: 0 }
+    // 줄이 끊기면 안내자가 기다려 준다
+    const last = a.tail.at(-1)
+    const isFarAhead = !!last && a.passed + a.trail.length - last.k > (TOUR_SIZE * TAIL_GAP + 1.4) / TRAIL_STEP
+    const { moved, dir } = walkOn(a.body, route, WALK_SPEED * gait.v * (isFarAhead ? 0.25 : 1), g.rotation.y, dt, this.crowd, this.site!.inside!.nav)
+    a.path.splice(0, route.i)
+    turnTo(g, dir, Math.min(1, dt * 11))
+    a.walked = this.stride(a.walked, moved, g)
     this.K.drive(g, dt, this.K.walkAt(a.walked, a.gift ? CARRY : a.id === TOUR ? FLAG : undefined, gait), 26)
-    return v >= d
   }
   private stride = (walked: number, v: number, g: T.Group) => (walked + (v / (this.K.WALK_LEN * GAIT.a * g.scale.x)) * 8) % 8
-  /** 안내자가 지나온 길을 간격을 두고 밟는다 */
+  /** 안내자가 지나온 길을 간격을 두고 차례로 밟는다. 길을 건너뛰지 않아 모퉁이에서 벽을 가로지르지 않는다 */
   private follow(a: Guest, dt: number) {
     if (!a.tail.length) return
+    const { nav } = this.site!.inside!
     const { x, z } = a.g.position
     const last = a.trail.at(-1)
     if (!last || Math.hypot(last[0] - x, last[1] - z) >= TRAIL_STEP) a.trail.push([x, z])
-    const far = Math.ceil((TAIL_GAP * (TOUR_SIZE + 1)) / TRAIL_STEP)
-    if (a.trail.length > far) a.trail.splice(0, a.trail.length - far)
+    const old = Math.min(...a.tail.map((q) => q.k)) - a.passed - 1
+    if (old > 0) {
+      a.trail.splice(0, old)
+      a.passed += old
+    }
     a.tail.forEach((q, i) => {
-      const to = a.trail[Math.max(0, a.trail.length - 1 - Math.round(((i + 1) * TAIL_GAP) / TRAIL_STEP))]
+      const goal = a.passed + a.trail.length - 1 - Math.round(((i + 1) * TAIL_GAP) / TRAIL_STEP)
       const p = q.g.position
-      const [dx, dz] = [to[0] - p.x, to[1] - p.z]
-      const d = Math.hypot(dx, dz)
-      const v = Math.min(d, WALK_SPEED * 1.1 * dt)
-      if (d > 0.03) {
-        p.set(p.x + (dx / d) * v, 0, p.z + (dz / d) * v)
-        turnTo(q.g, Math.atan2(dx, dz), Math.min(1, dt * 9))
-        q.walked = this.stride(q.walked, v, q.g)
+      if (goal > q.k) {
+        const to = a.trail[Math.min(goal, q.k + 4) - a.passed]
+        const { moved, dir } = walkOn(q.body, { path: [to], i: 0 }, WALK_SPEED * (goal - q.k > 8 ? 1.25 : 0.95), q.g.rotation.y, dt, this.crowd, nav)
+        // 비켜 가느라 길에서 조금 벗어나도 지나친 점은 넘긴다
+        for (let k = Math.min(goal, q.k + 6); k > q.k; k--) {
+          const at = a.trail[k - a.passed]
+          if (Math.hypot(at[0] - p.x, at[1] - p.z) < (k === goal ? 0.06 : 0.3)) q.k = k
+        }
+        turnTo(q.g, dir, Math.min(1, dt * 9))
+        q.walked = this.stride(q.walked, moved, q.g)
         this.K.drive(q.g, dt, this.K.walkAt(q.walked, undefined, GAIT), 26)
         return
       }
+      rest(q.body)
       if (a.stand) turnTo(q.g, a.stand.ry, Math.min(1, dt * 5))
       this.K.drive(q.g, dt, { hy: i % 2 ? 0.35 : -0.3, hx: -0.1 }, 7)
     })

@@ -3,6 +3,7 @@
 import type * as T from 'three'
 import type { Spot } from './furniture'
 import type { Models, Pose } from './models'
+import { newBody, type Body } from './steer3d'
 
 /** 대표가 고른 모습 (12-30 후보 4번): 갈색 포니테일·남색 정장 */
 export const SECRETARY_LOOK = { fine: 1, doll: 1, skin: '#ffd9c2', style: 'missup', tail: 1, hair: '#4a2c20', iris: '#7a4a2c', fit: 'suit', topC: '#1b3f8f', bot: 'pencil', botC: '#1b3f8f', tie: '#4c93f5', shoes: 'dress', shoeC: '#1f2a44' }
@@ -24,6 +25,7 @@ const GREET_SECONDS = 1.5
 
 export class Secretary3d {
   readonly g: T.Group
+  readonly body: Body
   private isReading = false
 
   constructor(
@@ -32,6 +34,7 @@ export class Secretary3d {
     private readonly motion: { readonly isCalm: boolean },
   ) {
     this.g = K.person({ ...SECRETARY_LOOK, big: 1, mood: 'smile' })
+    this.body = newBody(this.g)
     slimDown(this.g)
     this.g.position.set(at.x, 0, at.z)
     this.g.rotation.y = at.ry

@@ -252,6 +252,7 @@ export class Office3dScene {
     this.heat.userData.live = 1
     this.scene.add(this.heat, this.hemi, this.sun, this.sun.target, ...this.lamps, this.outside, this.inside, this.grounds.deck, this.mark)
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
+    this.visitors.others = () => [...(this.people?.bodies() ?? []), ...(this.secretary ? [this.secretary.body] : [])]
     this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], [
       () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? [])],
       () => [...(this.place?.rigs.flatMap((r) => [r.chair, r.top].filter((o) => o !== null)) ?? []), ...this.movers.objects()],
@@ -572,6 +573,7 @@ export class Office3dScene {
       this.place = furnish(this.K, plan, f, world.colorOf, world.counts, { ...world, frame: best && (() => this.bestFrame(best)) })
       const nav = makeNav(f, this.solidsWithout(null), f.floor === 1 ? entryCells(plan) : [])
       this.people = new People(this.K, this.place, nav, this.gateOf(f), this.options, this.options.onSay)
+      this.people.others = () => [...this.visitors.bodies(), ...(this.secretary ? [this.secretary.body] : [])]
       this.people.setMood(this.policy, this.season)
       this.inside.add(this.place.group, this.people.group)
       if (this.place.secretary) {

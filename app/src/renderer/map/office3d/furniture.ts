@@ -174,6 +174,8 @@ const SIGHTS: Record<Sight3d, readonly string[]> = {
   pet: ['dogBed', 'catTower', 'parrot'],
 }
 const SIGHT_OF = new Map((Object.keys(SIGHTS) as Sight3d[]).flatMap((k) => SIGHTS[k].map((m) => [m, k] as const)))
+/** 벽에서 떨어져 서는 거리 */
+const WALL_ROOM = 0.4
 export const inFrontOf = (o: { x: number; z: number; ry: number }, d: number, side = 0): Point => [o.x + Math.sin(o.ry) * d + Math.cos(o.ry) * side, o.z + Math.cos(o.ry) * d - Math.sin(o.ry) * side]
 
 /** 물건이 막는 자리를 동그라미로 — 긴 물건은 여러 개로 잇는다 */
@@ -297,6 +299,14 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   }
   const chair = (x: number, z: number, ry: number, color?: string) => put(K.build.chair(color), x, z, ry)
   const seatAt = (kind: Seat['kind'], x: number, z: number, ry: number, sitY: number, step: number): Seat => ({ kind, x, z, ry, sitY, exit: inFrontOf({ x, z, ry }, step) })
+  /** 책상에서 일어나 서는 곳: 옆 통로. 벽에 붙은 책상은 의자 뒤로 일어난다 (옆이 벽 밖이 되지 않게) */
+  const exitOf = (at: { x: number; z: number; ry: number }, side: number): Point => {
+    const [a, b, c, d] = room?.r ?? [-Infinity, -Infinity, Infinity, Infinity]
+    const isIn = ([x, z]: Point) => x > a + WALL_ROOM && x < c - WALL_ROOM && z > b + WALL_ROOM && z < d - WALL_ROOM
+    const beside = inFrontOf(at, -0.12, 0.78 * side)
+    const behind = inFrontOf(at, -0.85)
+    return isIn(beside) ? beside : isIn(behind) ? behind : [Math.max(a + WALL_ROOM, Math.min(c - WALL_ROOM, beside[0])), Math.max(b + WALL_ROOM, Math.min(d - WALL_ROOM, beside[1]))]
+  }
   /** 물건에 딸린 앉을 자리 */
   const sitOn = (list: Seat[], name: string, at: Spot | null) => {
     const sit = SITS[name]
@@ -367,7 +377,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
           for (const o of [chair, desk?.top]) if (o) o.rotation.order = 'YXZ'
           if (rig?.top) poseRig(rig)
           // 통로 쪽(섬 바깥)으로 일어난다
-          desks.push({ kind: 'desk', ...at, sitY: isWalking || isRaised ? undefined : SEAT_Y, y: isWalking ? WALKING_Y : undefined, gear, rig, exit: inFrontOf(at, -0.12, 0.78 * q * (s < 0 ? 1 : -1)) })
+          desks.push({ kind: 'desk', ...at, sitY: isWalking || isRaised ? undefined : SEAT_Y, y: isWalking ? WALKING_Y : undefined, gear, rig, exit: exitOf(at, q * (s < 0 ? 1 : -1)) })
         }
     }
     stop('whiteboard', thing('whiteboard', c - 1.3, b + 0.5, 0, 0.8), 0.95)
