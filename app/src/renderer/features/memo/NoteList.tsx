@@ -56,7 +56,8 @@ export function NoteList({ className, onExample }: { className?: string; /** 폰
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('memo.search')} aria-label={t('memo.search')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none phone:text-base" />
           </label>
         </div>
-        <div className="min-h-0 flex-1 scroll-pt-14 overflow-y-auto pt-14 pb-3 phone:scroll-pt-[68px] phone:pt-[68px] phone:pb-[calc(var(--phone-foot,0px)+12px)]">
+        {/* 폭을 꽉 채운 줄은 폰에서 누름 영역(ui/button TouchArea)이 4px 밖으로 나간다 → 가로로는 넘기지 않는다 */}
+        <div className="min-h-0 flex-1 scroll-pt-14 overflow-x-hidden overflow-y-auto pt-14 pb-3 phone:scroll-pt-[68px] phone:pt-[68px] phone:pb-[calc(var(--phone-foot,0px)+12px)]">
           {load === 'loading' && (
             <div className="p-4">
               <LoadingNote text={t('memo.loading')} />
