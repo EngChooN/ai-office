@@ -234,6 +234,9 @@ import { dropOf, eventsOf, giftsLeft, goalOf, hasGot, isGift3d, isPartyDay, rewa
 import { bondsOf } from '../shared/office3dBonds'
 import { canClaim, goal3d, goalCounts, withGoalDone } from '../shared/office3dGoals'
 import { seasonOf } from '../shared/office3dSeasons'
+import { addSpots, hasAllKinds, mondayOf, pressRun, STAND_ITEM, type NewsEdit, type Paper3d } from '../shared/office3dPaper'
+import { sitesOf } from '../shared/office3dSites'
+import { isNewCompany } from '../shared/simpleView'
 import { arePassesOk, cleanStep, payStarts, STEP_MAX, type Start3d, type StepEdit } from '../shared/office3dStarts'
 import { townOf } from '../shared/office3dTown'
 import { fillWishes, WISH_COINS, withWishDone, type Wish3d } from '../shared/office3dWishes'
@@ -5708,6 +5711,66 @@ export class Office extends EventEmitter<{
     return this.bestCache.top
   }
 
+  // ── 조언과 주간 신문 ──
+
+  private papers: Paper3d[] | null = null
+  office3dPapers(): Paper3d[] {
+    return (this.papers ??= db.loadPapers3d())
+  }
+  private savePapers(papers: Paper3d[]) {
+    this.papers = papers
+    db.savePapers3d(papers)
+  }
+  /** 날이 바뀌거나 회사가 크면 나올 신문이 있는지 본다. 갓 시작한 회사는 일을 세 번 끝낸 뒤부터 */
+  private paperKey = ''
+  private printPapers() {
+    const now = Date.now()
+    const level = shownLevel(this.company().level, this.office3d, now)
+    const tasks = [...this.tasks.values()]
+    const isNew = isNewCompany(tasks, level)
+    const key = `${todayKey(new Date(now))}:${level}:${isNew}`
+    if (key === this.paperKey) return
+    this.paperKey = key
+    if (isNew) return
+    const since = mondayOf(mondayOf(now) - 1)
+    const labs = [...this.labs.values(), ...this.archivedLabs.values()]
+    const done = pressRun(
+      { doc: this.office3d, level, staff: [...this.hired.values()].filter((s) => countsAsStaff(s)), tasks, meetings: this.meetings, labs, sites: sitesOf(labs, tasks, this.office3d), bought: db.boughtSince(since), answers: db.answersSince(since) },
+      this.office3d.news,
+      this.office3dPapers(),
+      now,
+    )
+    if (!done) return
+    this.savePapers(done.papers)
+    this.office3d = { ...this.office3d, news: done.news }
+    db.saveOffice3d(this.office3d)
+  }
+  /** 신문을 펴 봤거나, 화면이 센 놀이 기구 이용을 더하거나, 화보 사진을 붙인다 */
+  editOffice3dNews(edit: NewsEdit): GiftResult {
+    const { news } = this.office3d
+    const fail = { ok: false, message: t('d3.save.fail') }
+    if (!news || typeof edit !== 'object' || edit === null) return fail
+    if ('spots' in edit) {
+      if (typeof edit.spots !== 'object' || edit.spots === null) return fail
+      this.saveOffice3dDoc({ ...this.office3d, news: addSpots(news, edit.spots) })
+      return { ok: true, message: '' }
+    }
+    if ('photo' in edit) {
+      const paper = this.office3dPapers().find((p) => p.id === edit.photo?.id)
+      if (!paper || paper.image || !isPhotoImage(edit.photo.image)) return fail
+      this.savePapers(this.office3dPapers().map((p) => (p === paper ? { ...p, image: edit.photo.image } : p)))
+      return { ok: true, message: '' }
+    }
+    const paper = this.office3dPapers().find((p) => p.id === edit.read)
+    if (!paper) return fail
+    const kinds = paper.kind === 'card' || news.kinds.includes(paper.kind) ? news.kinds : [...news.kinds, paper.kind]
+    const isStand = !news.hasStand && hasAllKinds(kinds)
+    if (kinds === news.kinds && !isStand && !news.unread.includes(paper.id)) return { ok: true, message: '' }
+    const { owned } = this.office3d
+    this.saveOffice3dDoc({ ...this.office3d, news: { ...news, unread: news.unread.filter((id) => id !== paper.id), kinds, ...(isStand ? { hasStand: true } : {}) }, ...(isStand ? { owned: { ...owned, [STAND_ITEM]: (owned[STAND_ITEM] ?? 0) + 1 } } : {}) })
+    return { ok: true, message: isStand ? t('d3.paper.stand') : '', ...(isStand ? { itemId: STAND_ITEM } : {}) }
+  }
+
   // ── 3D 사무실 앨범 ──
 
   office3dAlbum(): Photo3d[] {
@@ -9293,6 +9356,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       this.syncWorkDirs()
       this.checkCompanyLevel()
       this.freshenWishes()
+      this.printPapers()
       this.emit('snapshot', this.snapshot())
     }, 50)
   }

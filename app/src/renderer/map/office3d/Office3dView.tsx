@@ -2,7 +2,7 @@
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
 import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect, type CSSProperties, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { AwardIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, HeartIcon, LayersIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
+import { AwardIcon, NewspaperIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, HeartIcon, LayersIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
@@ -52,7 +52,10 @@ import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d
 import { SiteWindows3d } from './SiteWindows3d'
 import { openSiteWindow, projectOf, stageName, useFirstStart, useGoalPay, useSiteGrowth, useSites, useSiteWindow } from './sitesUi3d'
 import { Star3d } from './Star3d'
-import { Biz3d, type Fame, type WishRow } from './Biz3d'
+import { PaperWindow } from './Paper3d'
+import { loadPapers, openPaper, usePaperPhoto, useSpotCounts } from './papers3d'
+import { useAdviceSpot } from '@/features/adviceBand'
+import { Biz3d, goGrant, type Fame, type WishRow } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
 import { eraOf } from './company3d'
@@ -296,6 +299,10 @@ function Stage({ onFail }: { onFail: () => void }) {
     if (await takeGift(`goal:${id}`)) sceneRef.current?.celebrate()
   }
   const [isStarOpen, setIsStarOpen] = useState(false)
+  const unread = isSimple ? undefined : real.news?.unread[0]
+  const newestPaper = real.news?.unread[0]
+  useEffect(() => void loadPapers(), [newestPaper])
+  const countSpot = useSpotCounts()
   const openBiz = () => {
     setIsBizOpen(true)
     setIsListOpen(false)
@@ -309,6 +316,13 @@ function Stage({ onFail }: { onFail: () => void }) {
 
   const { costs, isFailed: isCostFailed } = useMonthCosts(heatMode === 'cost')
   const heat = useMemo(() => heatMode && heatOf(heatMode, plan.floors, { staff, awaiting, costs }), [heatMode, plan, staff, awaiting, costs])
+  const spotRoom = useSpotRoom(plan, sceneRef)
+  const costNonce = useAdviceSpot((s) => (s.isCost ? s.nonce : 0))
+  useEffect(() => {
+    if (!costNonce) return
+    setHeatMode('cost')
+    useOffice.getState().setInside(true)
+  }, [costNonce])
   const heatRooms = !isDecorating && floor !== null && heat ? (heat.floors.find((f) => f.floor === floor)?.rooms ?? []) : null
   const toggleHeat = () => {
     setHeatMode((v) => (v && floor !== null ? null : (v ?? 'busy')))
@@ -323,7 +337,8 @@ function Stage({ onFail }: { onFail: () => void }) {
       const st = useOffice.getState()
       st.setViewFloor(1)
       st.setInside(true)
-    } else if (pick.kind === 'best') setIsStarOpen(!!doc.best && !isSimple)
+    } else if (pick.kind === 'paper') void openPaper()
+    else if (pick.kind === 'best') setIsStarOpen(!!doc.best && !isSimple)
     else if (pick.kind === 'project') openSiteWindow({ kind: 'site', id: pick.id })
     else if (pick.kind === 'guest') void takeFrom(pick.id)
     else if (pick.kind === 'event') void takeEvent(pick.event)
@@ -357,6 +372,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         onPick: (pick, x, y) => pickRef.current(pick, x, y),
         onTool: (e) => toolRef.current(e),
         onVisitors: setVisitors,
+        onPlay: (model) => countSpot(model),
         onSay: setSays,
         onFrame: () => tagsRef.current && placeTags(scene, tagsRef.current),
         onLost: () => failRef.current(),
@@ -379,6 +395,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
   useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage, projects }), [plan, floor, doc, teams, gear, counts, best, site, town.stage, projects])
+  useEffect(() => sceneRef.current?.setPaper(!!unread), [!!unread])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
   // 실제 확인 과정만 보인다 — 값이 같으면 다시 알리지 않는다
   const checkKey = JSON.stringify(staff.flatMap((s): Check3d[] => {
@@ -404,8 +421,11 @@ function Stage({ onFail }: { onFail: () => void }) {
     townSeen.current = town.stage
   }, [town.stage, isSimple])
   useEffect(() => sceneRef.current?.setFriends(friends), [friends])
-  useEffect(() => sceneRef.current?.setHeat(heatRooms), [heatRooms])
+  const paintRooms = heatRooms ?? (spotRoom && spotRoom.floor === floor && !isDecorating ? spotRoom.rooms : null)
+  useEffect(() => sceneRef.current?.setHeat(paintRooms), [paintRooms])
   useAlbumShots(sceneRef, { plan, doc, tier, town: town.stage, floor, events, day: date, isPaused: isDecorating || heatRooms !== null })
+  const builtId = doc.rooms.findLast((r) => r.floor === floor)?.id ?? null
+  usePaperPhoto(sceneRef, builtId && (floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])).some((r) => r.id === builtId) ? builtId : null, isDecorating || heatRooms !== null || isSimple)
   useEffect(() => sceneRef.current?.setTool(isDecorating ? toolOf(hold) : null), [isDecorating, hold])
   useEffect(() => sceneRef.current?.setSelected(isDecorating ? picked : null), [isDecorating, picked])
 
@@ -532,6 +552,11 @@ function Stage({ onFail }: { onFail: () => void }) {
               </Button>
             ),
           )}
+          {!isDecorating && !heatRooms && floor === 1 && unread && (
+            <Button variant="ghost" size="sm" data-tag="paper:" data-rank={3} onClick={() => void openPaper(unread)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer font-semibold')}>
+              <NewspaperIcon aria-hidden className="size-3.5" /> {t(unread.startsWith('x:') ? 'd3.paper.extra' : 'd3.paper.new')}
+            </Button>
+          )}
           {!isDecorating && !isSimple && floor === 1 && best && doc.best && (
             <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => setIsStarOpen(true)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
               <AwardIcon aria-hidden className="size-3.5 text-(--wait)" /> {t('d3.biz.best')}
@@ -623,6 +648,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} onBest={() => setIsStarOpen(true)} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
+        <PaperWindow openWishes={wishes} onWish={goGrant} />
         {isStarOpen && doc.best && (
           <Star3d
             best={doc.best}
@@ -654,6 +680,36 @@ function Stage({ onFail }: { onFail: () => void }) {
       {floor !== null && <OfficeAskPanel mapRef={stageRef} />}
     </div>
   )
+}
+
+const SPOT_MS = 9000
+/** 조언을 눌러 온 직원의 방: 그 층으로 옮겨 가 방을 잠시 색으로 표시한다. 예산이면 비용이 있는 방을 색으로 본다 */
+function useSpotRoom(plan: Plan3d, sceneRef: RefObject<Office3dScene | null>) {
+  const { staffId, nonce } = useAdviceSpot()
+  const [room, setRoom] = useState<{ floor: number; rooms: { r: Room3d['r']; step: number }[] } | null>(null)
+  const seen = useRef(nonce)
+  useEffect(() => {
+    if (nonce === seen.current) return
+    seen.current = nonce
+    const f = plan.floors.find((x) => x.rooms.some((r) => r.staffIds.includes(staffId ?? '')))
+    const r = f?.rooms.find((x) => x.staffIds.includes(staffId ?? ''))
+    if (!f || !r || !staffId) return setRoom(null)
+    const st = useOffice.getState()
+    st.setViewFloor(f.floor)
+    st.setInside(true)
+    setRoom({ floor: f.floor, rooms: [{ r: r.r, step: 2 }] })
+  }, [nonce])
+  useEffect(() => {
+    if (!room) return
+    // 층이 바뀌면 직원이 새로 앉은 뒤에 따라간다
+    const look = window.setTimeout(() => staffId && sceneRef.current?.focusStaff(staffId), 350)
+    const end = window.setTimeout(() => setRoom(null), SPOT_MS)
+    return () => {
+      window.clearTimeout(look)
+      window.clearTimeout(end)
+    }
+  }, [room])
+  return room
 }
 
 /** 꾸미기에서 한 단계 물러난다: 든 것 → 고른 것 → 꾸미기 */
@@ -847,7 +903,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
   tags.forEach((el, i) => {
     const [kind, ...rest] = (el.dataset.tag ?? '').split(':')
     const id = rest.join(':')
-    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' || kind === 'wish' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'project' ? scene.projectPoint(id) : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
+    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' || kind === 'wish' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'paper' ? scene.paperPoint() : kind === 'project' ? scene.projectPoint(id) : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
     const [w, h] = sizes[i]
     let box: Box | null = at && [at[0] - w / 2, at[1] - h, at[0] + w / 2, at[1]]
     // 고른 물건의 메뉴는 숨기지 않고 화면 안으로 밀어 넣는다

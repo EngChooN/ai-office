@@ -5,6 +5,7 @@ import { isGridFurniture, shopItem, type ShopState } from './economy.ts'
 import { tx } from './i18n/index.ts'
 import { isPolicy3d, type Policy3d } from './office3dPolicy.ts'
 import { checkSites, type Sites3d } from './office3dSites.ts'
+import type { News3d } from './office3dPaper.ts'
 import type { Starts3d } from './office3dStarts.ts'
 import type { Wishes3d } from './office3dWishes.ts'
 import type { Works3d } from './office3dWorks.ts'
@@ -67,6 +68,8 @@ export interface Office3dDoc {
   starts?: Starts3d
   /** 프로젝트 건물의 모습 */
   sites?: Sites3d
+  /** 주간 신문이 견줄 지난 모습과 펴 본 기록 — 메인만 바꾼다 */
+  news?: News3d
   /** 회사 방침 (없으면 free) */
   policy?: Policy3d
   /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
@@ -170,7 +173,7 @@ export const EXTRAS_3D: readonly Extra3d[] = [
   ...presents('parcel', [['fun', 'toyTrain'], ['fun', 'robotDog'], ['deco', 'bigDuck'], ['deco', 'orrery'], ['fun', 'bubbleMachine'], ['light', 'ufoLamp']]),
   // 봄·여름·가을·겨울 순서 (office3dEvents의 SEASON_ITEM)
   ...presents('season', [['light', 'petalLamp'], ['deco', 'poolFloat'], ['deco', 'scarecrow'], ['deco', 'giftSled']]),
-  ...presents('goal', [['light', 'starLamp'], ['deco', 'crystalGlobe'], ['deco', 'crown']]),
+  ...presents('goal', [['light', 'starLamp'], ['deco', 'crystalGlobe'], ['deco', 'crown'], ['deco', 'newsStand']]),
   ...extras(false, 'rest', [['armchair', 500], ['cornerSofa', 1400], ['pouf', 180], ['eggChair', 1100], ['rocking', 600], ['sideTable', 220], ['barTable', 400], ['lowTable', 350], ['tepee', 1000], ['footBath', 1200]]),
   ...extras(false, 'work', [['standDesk', 900], ['drafting', 850], ['printer', 550], ['rack', 1400], ['backdrop', 750], ['booth', 2400, 5], ['monitors', 2900, 7], ['printer3d', 2100, 7]]),
   ...extras(false, 'store', [['lockers', 650], ['files', 400], ['cabinet', 600], ['snackBar', 850], ['drinkCart', 700], ['bunCart', 780], ['ramenBar', 1800, 4]]),
@@ -287,5 +290,5 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
   // 옛 화면은 프로젝트 건물도 모른다
   const sites = input.sites === undefined ? prev.sites : checkSites(input.sites)
   if (sites === null) return null
-  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.starts ? { starts: prev.starts } : {}), ...(sites ? { sites } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
+  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.news ? { news: prev.news } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.starts ? { starts: prev.starts } : {}), ...(sites ? { sites } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }

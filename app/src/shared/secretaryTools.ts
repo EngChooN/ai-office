@@ -249,6 +249,8 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   saveOffice3d: exclude('layout'),
   office3dGift: exclude('layout'),
   office3dAlbum: exclude('layout'),
+  office3dPapers: exclude('layout'),
+  editOffice3dNews: exclude('layout'),
   // 목표 고르기는 대표가 화면에서 직접 고른다 (비서는 프로젝트·업무 만들기를 쓴다)
   startGoal: exclude('layout'),
   editGoalStep: exclude('layout'),

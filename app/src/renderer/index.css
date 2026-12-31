@@ -485,6 +485,57 @@
 @keyframes star-clap { 40% { transform: scale(1.5) rotate(-12deg); } }
 @media (prefers-reduced-motion: reduce) { .star-rays, .star-stand, .star-person, .star-paper, .star-clap { animation: none; } }
 
+/* 주간 신문 (map/office3d/Paper3d.tsx). 종이라서 어두운 화면에서도 종이 색 그대로 */
+.np-desk { overflow-y: auto; min-height: 0; max-height: min(68dvh, 760px); padding: 4px 20px 12px; }
+.np { background: #fff; color: #17202c; font-size: 15px; line-height: 1.6; box-shadow: 0 6px 22px rgb(20 40 70 / .16); }
+.np-front { padding: 22px 24px 24px; }
+.np-mast { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 2px 12px; border-bottom: 3px double currentColor; padding-bottom: 8px; font-family: 'Nanum Myeongjo', AppleMyungjo, 'Hiragino Mincho ProN', 'Songti SC', serif; }
+.np-mast b { font-size: 24px; line-height: 1.15; }
+.np-mast span { font-size: 13px; }
+.np-head { margin: 14px 0 12px; font-size: 25px; line-height: 1.3; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+.np-label { display: block; font-size: 13px; }
+.np-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.np-scene { display: flex; justify-content: center; margin-bottom: 16px; background: linear-gradient(#d6e8fb 58%, #dcefd6 58%); }
+.np-back { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 0 24px; padding: 4px 0 22px; border-top: 1px solid rgb(23 32 44 / .25); }
+.np-corner { min-width: 0; padding-top: 14px; font-size: 14px; overflow-wrap: anywhere; }
+.np-corner:nth-child(3), .np-wide { grid-column: 1 / -1; }
+.np-corner h4 { margin-bottom: 4px; font-size: 15px; font-weight: 800; }
+.np-corner small { white-space: nowrap; margin-left: 4px; font-size: 12px; font-weight: 400; opacity: .7; }
+.np-comic { position: relative; display: flex; align-items: end; justify-content: center; gap: 14px; background: #eaf2fc; border: 2px solid #17202c; padding: 14px 14px 0; color: #17202c; }
+.np-comic p { align-self: center; max-width: 60%; margin-bottom: 14px; border-radius: 16px; background: #fff; padding: 8px 14px; }
+.np[data-kind='people'], .np-mini[data-kind='people'] { background: #ffd9d2; }
+.np[data-kind='people'] .np-mast { border: 0; padding: 0; font-family: inherit; }
+.np[data-kind='people'] .np-mast b { display: none; }
+.np[data-kind='people'] .np-head { margin-top: 2px; font-size: 28px; }
+.np[data-kind='people'] .np-label { color: #9c3524; }
+.np-cover { display: flex; justify-content: center; align-items: end; gap: 8px; height: 230px; padding-top: 16px; background: radial-gradient(circle at 50% 80%, #ffb8a6 0 150px, #f58f78 151px); }
+.np[data-kind='office'], .np-mini[data-kind='office'] { background: #17324f; color: #fff; }
+.np[data-kind='office'] .np-mast { border-bottom: 0; padding: 0; font-family: inherit; }
+.np[data-kind='office'] .np-mast b { display: none; }
+.np[data-kind='office'] .np-label { color: #9dc6f5; }
+.np[data-kind='office'] .np-back { border-color: rgb(255 255 255 / .3); }
+.np[data-kind='record'], .np-mini[data-kind='record'] { background: #ffe08a; }
+.np-huge { margin: 6px 0 8px; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -.05em; }
+.np-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 8px; margin-top: 16px; text-align: center; font-size: 13px; }
+.np-bars li { display: flex; flex-direction: column; justify-content: end; }
+.np-bars i { display: block; background: #17202c; }
+.np-bars [data-top] i { background: #d4381f; }
+.np[data-kind='card'], .np-mini[data-kind='card'] { background: #f6f3ea; }
+.np[data-kind='card'] .np-front { border-top: 10px solid; border-image: repeating-linear-gradient(110deg, #d9412b 0 16px, #f6f3ea 16px 26px, #2f6fd0 26px 42px, #f6f3ea 42px 52px) 10; }
+.np[data-kind='card'] .np-mast { border-bottom: 0; padding: 0; }
+.np[data-kind='extra'], .np-mini[data-kind='extra'] { background: #c9321c; color: #fff; }
+.np[data-kind='extra'] .np-head { font-size: 38px; line-height: 1.15; }
+.np-cheer { position: relative; display: flex; justify-content: center; align-items: end; gap: 4px; height: 190px; overflow: hidden; background: #e8553d; }
+.np-cheer > i { position: absolute; width: 14px; height: 8px; }
+.np-cheer > img { position: relative; }
+.np-mini { height: auto; width: 100%; aspect-ratio: 3 / 4; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; border-radius: 4px; background: #fff; color: #17202c; padding: 8px; text-align: left; white-space: normal; box-shadow: inset 0 0 0 1px rgb(20 40 70 / .14); }
+.np-mini small { font-size: 12px; font-weight: 400; }
+.np-mini b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 13px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+[data-layout='phone'] .np-desk { padding-inline: 12px; }
+[data-layout='phone'] :is(.np-cols, .np-back) { grid-template-columns: minmax(0, 1fr); }
+[data-layout='phone'] .np-front { padding: 18px; }
+[data-layout='phone'] .np-back { margin-inline: 18px; }
+
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만
    그림 한 장을 발밑 기준으로 부드럽게 움직인다. 클릭 영역(button)·말풍선은 움직이지 않는다 */

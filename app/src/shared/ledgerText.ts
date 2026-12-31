@@ -28,6 +28,8 @@ function localName(stored: string) {
 }
 
 const DEAL = ' (특가)'
+/** 산 물건의 이름만 지금 언어로 */
+export const boughtName = (label: string) => localName(label.slice(label.startsWith('구매: ') ? '구매: '.length : 0, label.endsWith(DEAL) ? -DEAL.length : undefined))
 const HEADS: [string, TKey][] = [
   ['세트 완성: ', 'v3shop.ledger.l.set'],
   ['업적: ', 'v3shop.ledger.l.achievement'],

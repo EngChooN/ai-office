@@ -8,6 +8,7 @@ import { EMPTY_COMPANY, sanitizeCompany, type CompanyInfo } from './companyInfo.
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
 import type { Office3dDoc, Photo3d } from './office3d'
 import type { Gift3d, GiftResult } from './office3dEvents'
+import type { NewsEdit, Paper3d } from './office3dPaper'
 import type { StartInput, StartResult, StepEdit } from './office3dStarts'
 import type { RoomMediaKind } from './roomMedia'
 import type { GridItem, SeatSetPart } from './iso/furniture'
@@ -2058,6 +2059,10 @@ export interface OfficeApi {
   office3dGift(kind?: Gift3d): Promise<GiftResult>
   /** 3D 사무실 회사 앨범 (오래된 순) */
   office3dAlbum(): Promise<Photo3d[]>
+  /** 주간 신문 묶음, 최근 것이 앞이다 */
+  office3dPapers(): Promise<Paper3d[]>
+  /** 신문을 펴 봄 · 놀이 기구 이용 수 · 화보 사진 */
+  editOffice3dNews(edit: NewsEdit): Promise<GiftResult>
   /** 목표를 골라 담당 직원·프로젝트·할 일 카드를 준비한다 (일은 시작하지 않는다) */
   startGoal(input: StartInput): Promise<StartResult>
   /** 목표의 할 일을 더하거나 뺀다 */

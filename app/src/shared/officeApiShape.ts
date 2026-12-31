@@ -164,6 +164,8 @@ export const OFFICE_METHODS = [
   'saveOffice3d',
   'office3dGift',
   'office3dAlbum',
+  'office3dPapers',
+  'editOffice3dNews',
   'startGoal',
   'editGoalStep',
   'saveOffice3dPhoto',

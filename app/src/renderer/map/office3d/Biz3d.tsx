@@ -18,6 +18,7 @@ import { WISH_COINS, type Wish3d } from '@shared/office3dWishes'
 import type { Staff, Team } from '@shared/types'
 import type { fameOf } from './build3d'
 import { Album3d } from './Album3d'
+import { PaperShelf } from './Paper3d'
 import { openDex, useDecor3d } from './decor3d'
 import { Stars, tierName } from './DecorDrawer3d'
 import { GoalList, PolicyPick, TownInfo, type Town } from './Goals3d'
@@ -42,7 +43,7 @@ const PRESENTS = EXTRAS_3D.filter((e) => e.from)
 const BONDS_SHOWN = 5
 
 /** 소원을 들어주러 가는 곳: 책상·의자는 상점, 나머지는 꾸미기 */
-function goGrant({ kind }: Wish3d) {
+export function goGrant({ kind }: Wish3d) {
   const st = useOffice.getState()
   if (kind === 'desk' || kind === 'chair') {
     requestShopTab(kind)
@@ -272,6 +273,7 @@ export function Biz3d({ fame, gifts, events, best, onBest, wishes, onWish, bonds
           <p className="text-muted-foreground mt-1 text-xs">{t('d3.biz.bestNone')}</p>
         )}
       </div>
+      <PaperShelf />
       <Album3d sceneRef={sceneRef} />
       <p className="text-muted-foreground text-xs">{t('d3.biz.note')}</p>
         </>

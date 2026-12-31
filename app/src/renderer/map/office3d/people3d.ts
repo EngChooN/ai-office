@@ -249,6 +249,8 @@ export class People {
   private nextStroll = 3
   private nextPlay = 1.5
   private lastToy = ''
+  /** 직원이 놀이 기구를 쓰기 시작할 때마다 (신문의 '가장 붐빈 곳') */
+  onPlay: (model: string) => void = () => {}
   private friends: Friends = new Map()
   /** 두 사람이 다시 인사해도 되는 때 */
   private readonly greeted = new Map<string, number>()
@@ -916,6 +918,7 @@ export class People {
     const { x, z, ry, y, isSeat } = on.spots[i]
     if (!play.isOn) {
       play.isOn = true
+      this.onPlay(on.model)
       this.K.shift(a.g, x, y, z, ry)
       if (isSeat) this.K.sit(a.g)
       if (this.hasRoom() && Math.random() < TOY_MURMUR) {

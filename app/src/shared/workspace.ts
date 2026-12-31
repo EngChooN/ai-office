@@ -271,6 +271,8 @@ export const METHOD_ACCESS: Record<OfficeMethod, MethodAccess> = {
   saveOffice3d: 'write',
   office3dGift: 'write',
   office3dAlbum: 'read',
+  office3dPapers: 'read',
+  editOffice3dNews: 'write',
   startGoal: 'write',
   editGoalStep: 'write',
   saveOffice3dPhoto: 'write',

@@ -58,6 +58,7 @@ import { parseChecks } from '../shared/checks.ts'
 import { parseResume } from '../shared/secretaryProgress'
 import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '../shared/economy'
 import { EMPTY_OFFICE_3D, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import type { Paper3d } from '../shared/office3dPaper'
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
@@ -2019,6 +2020,26 @@ export function loadAlbum3d(): Photo3d[] {
 
 export function saveAlbum3d(album: Photo3d[]) {
   run("INSERT INTO setting (key, value) VALUES ('office3dAlbum', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(album))
+}
+
+/** 주간 신문 묶음, 최근 것이 앞이다 */
+export function loadPapers3d(): Paper3d[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'office3dPapers'")
+  return row ? (JSON.parse(row.value) as Paper3d[]) : []
+}
+
+export function savePapers3d(papers: Paper3d[]) {
+  run("INSERT INTO setting (key, value) VALUES ('office3dPapers', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(papers))
+}
+
+/** 그때부터 산 물건 (장부의 글 그대로) */
+export function boughtSince(since: number) {
+  return all<{ ts: number; label: string }>("SELECT ts, label FROM ledger WHERE kind = 'purchase' AND label LIKE '구매: %' AND ts >= ? ORDER BY ts", since)
+}
+
+/** 그때부터 대표가 직접 답한 결재와 질문 (저절로 승인된 것은 뺀다) */
+export function answersSince(since: number) {
+  return all<{ asked: number | null; at: number }>("SELECT requested_at asked, decided_at at FROM approval_record WHERE actor IN ('pc', 'phone') AND result IN ('approved', 'rejected', 'answered') AND decided_at >= ?", since)
 }
 
 /** 칸 배치로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */

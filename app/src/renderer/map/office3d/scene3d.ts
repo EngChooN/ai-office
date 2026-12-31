@@ -29,7 +29,7 @@ import { shopModels } from './shopModels'
 import { makeTiles } from './surfaces'
 import { Works, type Site3d } from './works3d'
 
-export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'best' } | { kind: 'project'; id: string } | { kind: 'guest'; id: string } | { kind: 'event'; event: Event3d } | { kind: 'result'; id: string }
+export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'best' } | { kind: 'paper' } | { kind: 'project'; id: string } | { kind: 'guest'; id: string } | { kind: 'event'; event: Event3d } | { kind: 'result'; id: string }
 /** 꾸미기 도구. moving = 놓여 있던 물건을 옮기는 중 */
 export type Tool3d =
   | { kind: 'pick' }
@@ -84,6 +84,8 @@ interface Options {
   onFrame: () => void
   /** 손님이 오가거나 한마디 할 때 */
   onVisitors: (list: Visitor3d[]) => void
+  /** 직원이 놀이 기구를 쓰기 시작할 때 */
+  onPlay: (model: string) => void
   /** 직원이 말하거나 잠들 때 */
   onSay: (list: Say3d[]) => void
   /** 그래픽 장치를 잃었을 때 */
@@ -198,6 +200,8 @@ export class Office3dScene {
   /** 지금 배치에서 걸어서 갈 수 있는 자리 */
   private open: { seats: Point[]; skip: string | null } | null = null
   private secretary: Secretary3d | null = null
+  private isPaperOut = false
+  private paper: T.Object3D | null = null
   private isSecretaryBusy = false
   private readonly gearSeen = new Map<string, { desk?: string; chair?: string }>()
   private readonly visitors: Visitors
@@ -625,6 +629,7 @@ export class Office3dScene {
       const nav = makeNav(f, this.solidsWithout(null), f.floor === 1 ? entryCells(plan) : [])
       this.people = new People(this.K, this.place, nav, this.gateOf(f), this.options, this.options.onSay)
       this.people.others = () => [...this.visitors.bodies(), ...(this.secretary ? [this.secretary.body] : [])]
+      this.people.onPlay = this.options.onPlay
       this.people.setMood(this.policy, this.season)
       this.inside.add(this.place.group, this.people.group)
       if (this.place.secretary) {
@@ -636,6 +641,7 @@ export class Office3dScene {
       this.people.setChecks(this.checks, true)
       this.showScreen()
     }
+    this.layPaper()
     this.rebuilt()
     this.applyGlow()
     this.lightRooms()
@@ -1219,6 +1225,35 @@ export class Office3dScene {
     return at ? this.project(at.x, at.y, at.z) : null
   }
 
+  // ── 신문 ──
+
+  /** 아직 펴 보지 않은 신문을 로비 데스크에 놓는다 */
+  setPaper(isOut: boolean) {
+    if (this.isPaperOut === isOut) return
+    this.isPaperOut = isOut
+    this.layPaper()
+    this.rebuilt()
+  }
+  private layPaper() {
+    if (this.paper) this.drop(this.paper)
+    this.paper = null
+    const at = this.place?.paperPoint
+    if (!this.isPaperOut || !at) return
+    const { geo, Kit } = this.K
+    const k = new Kit()
+    for (let i = 0; i < 3; i++) k.m.add(geo.box(0.44, 0.022, 0.32, 0.006), i === 2 ? '#ffffff' : '#ece9e1', 0, i * 0.024, 0, { ry: (i - 1) * 0.07 })
+    k.m.add(geo.box(0.34, 0.006, 0.05, 0.002), '#24344a', 0, 0.062, -0.1).add(geo.box(0.15, 0.006, 0.13, 0.002), '#f2a33a', -0.095, 0.062, 0.04)
+    for (let i = 0; i < 4; i++) k.m.add(geo.box(0.15, 0.006, 0.014, 0.002), '#a9b2be', 0.095, 0.062, -0.01 + i * 0.034)
+    this.paper = k.group()
+    this.paper.position.copy(at)
+    this.paper.rotation.y = 0.22
+    this.inside.add(this.paper)
+  }
+  paperPoint(): Point | null {
+    const at = this.isPaperOut ? this.place?.paperPoint : null
+    return at ? this.project(at.x, at.y + 0.2, at.z) : null
+  }
+
   // ── 사진 ──
 
   /** 지금 층 전체를(또는 방 하나를, 'land'면 넓힌 땅을, 'season'이면 계절 장식을) 찍어 JPEG로 돌려준다. 보던 화면은 움직이지 않는다 */
@@ -1469,6 +1504,7 @@ export class Office3dScene {
     if (guest) return guest.id === 'tour' ? { kind: 'event', event: 'tour' } : { kind: 'guest', id: guest.id }
     const event = this.events.find((e) => e !== 'tour' && isNear(this.eventPoint(e), 16))
     if (event) return { kind: 'event', event }
+    if (isNear(this.paperPoint(), 20)) return { kind: 'paper' }
     if (this.world.floor === 1 && isNear(this.bestPoint(), 24)) return { kind: 'best' }
     const isBoxHit = ([a, b, c, d]: Rect, h: number) =>
       [0, h / 2, h].some((v) => isInside([x, y], [[a, b], [c, b], [c, d], [a, d]].map(([p, q]) => this.project(p, v, q))))

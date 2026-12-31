@@ -57,7 +57,8 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // R +2: saveOffice3d·office3dGift(3D 사무실 꾸미기 저장·손님 선물)
   // R +2: office3dAlbum·saveOffice3dPhoto(3D 사무실 회사 앨범)
   // R +2: startGoal·editGoalStep(목표 고르기 — 폰에서도)
-  assert.deepEqual(count, { R: 169, S: 19, P: 57, C: 2, U: 1 })
+  // R +2: office3dPapers·editOffice3dNews(주간 신문)
+  assert.deepEqual(count, { R: 171, S: 19, P: 57, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })

@@ -11,6 +11,7 @@ import type { MemoAssignInput, MemoClaimInput, MemoDeviceRef, MemoSaveInput, Mem
 import type { Zone } from '../shared/economy'
 import type { Office3dDoc } from '../shared/office3d'
 import type { Gift3d } from '../shared/office3dEvents'
+import type { NewsEdit } from '../shared/office3dPaper'
 import type { StepEdit } from '../shared/office3dStarts'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
@@ -252,6 +253,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     saveOffice3d: (doc: Office3dDoc) => office.saveOffice3d(doc),
     office3dGift: (kind?: Gift3d) => office.office3dGift(kind ?? undefined),
     office3dAlbum: () => office.office3dAlbum(),
+    office3dPapers: () => office.office3dPapers(),
+    editOffice3dNews: (edit: NewsEdit) => office.editOffice3dNews(edit),
     startGoal: (input: unknown) => startGoal(office, input),
     editGoalStep: (labId: string, edit: StepEdit) => office.editGoalStep(labId, edit),
     saveOffice3dPhoto: (key: string, image: string | null) => office.saveOffice3dPhoto(key, image),

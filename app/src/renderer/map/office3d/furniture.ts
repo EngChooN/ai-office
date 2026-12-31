@@ -110,6 +110,8 @@ export interface Furnished {
   screenOff: T.Object3D | null
   /** 이달의 직원 액자의 이름표 자리 */
   framePoint: T.Vector3 | null
+  /** 로비 데스크 위, 새 신문을 놓는 자리 */
+  paperPoint: T.Vector3 | null
   /** 진열대에 놓인 결과물 */
   shelfSlots(): readonly { id: string; o: T.Object3D }[]
   /** 물건에 보이는 숫자만 바꾼다 (방은 다시 짓지 않는다) */
@@ -236,6 +238,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const blocks: Block3d[] = []
   const balls: Furnished['balls'] = []
   let framePoint: T.Vector3 | null = null
+  let paperPoint: T.Vector3 | null = null
   let screenOff: T.Object3D | null = null
   let shelf: { g: T.Group; rack: T.Object3D; slots: { id: string; o: T.Object3D }[] } | null = null
   /** 지금 꾸미는 방과, 같은 물건이 몇 번째인지 */
@@ -663,6 +666,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     // 데스크 자리를 다른 가구가 차지했으면 빈 자리에 비서만 선다
     const free = standing(r)
     const own = desk ? null : free.shift()
+    if (desk) paperPoint = new T.Vector3(desk.position.x - 0.72, 0.83, desk.position.z + 0.02)
     if (desk) secretary = { x: desk.position.x + 0.15, z: desk.position.z - 0.66, ry: 0 }
     else if (own) secretary = { x: own.x, z: own.z, ry: 0 }
     if (own) solids.push([own.x, own.z, 0.45])
@@ -770,6 +774,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     balls,
     toys: playthings(),
     framePoint,
+    paperPoint,
     screenOff,
     shelfSlots: () => shelf?.slots ?? [],
     setCounts(next) {

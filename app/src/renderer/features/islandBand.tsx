@@ -14,6 +14,7 @@ import { LineShell } from './island/IslandView'
 import { useIslandUi } from './island/islandUi'
 import { useProviderNotice } from './ProviderBanner'
 import { useAwayBand } from './away/awayBand'
+import { useAdviceBand } from './adviceBand'
 
 export interface IslandBand {
   node: ReactNode
@@ -28,7 +29,8 @@ export function useIslandBand(): IslandBand | null {
   const demo = useDemoBand()
   const provider = useProviderBand()
   const away = useAwayBand('pc')
-  return browser?.isUrgent ? browser : (away ?? demo ?? provider ?? browser)
+  const advice = useAdviceBand()
+  return browser?.isUrgent ? browser : (away ?? demo ?? provider ?? browser ?? advice)
 }
 
 function useBrowserBand(): IslandBand | null {

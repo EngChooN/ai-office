@@ -261,6 +261,8 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   saveOffice3d: R('o'),
   office3dGift: R('s?'),
   office3dAlbum: R(),
+  office3dPapers: R(),
+  editOffice3dNews: R('o'),
   startGoal: R('o'),
   editGoalStep: R('s o'),
   saveOffice3dPhoto: R('s ~s'),
@@ -347,6 +349,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   startGoal: { 0: fieldsOf('startGoal', 0, { key: true, what: true, who: true, steps: true, staffId: true }) },
   // 더하기와 빼기의 필드가 달라 직접 적는다
   editGoalStep: { 1: ['add', 'remove'] },
+  editOffice3dNews: { 0: ['read', 'spots', 'photo'] },
   // 원격은 작업 폴더·승인 방식을 정하지 못한다 (restrict가 기본 폴더와 'ask'로 채운다)
   hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true, effort: true }) },
   startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },
