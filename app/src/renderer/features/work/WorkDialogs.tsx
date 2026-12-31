@@ -443,7 +443,7 @@ function ManualStepDialog() {
               return (
                 <li key={s.id} aria-current={isNow ? 'step' : undefined} className="contents">
                   {k > 0 && <span aria-hidden className="text-muted-foreground phone:hidden">→</span>}
-                  <span className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-sm phone:min-h-12 phone:rounded-(--r-in) phone:text-base', isNow ? 'text-primary bg-(--surface) font-bold shadow-[inset_0_0_0_2px_var(--primary)]' : isDone ? 'bg-(--ok-bg) text-(--ok)' : 'bg-(--fill)')}>
+                  <span className={cn('inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-sm phone:min-h-10 phone:rounded-(--r-in) phone:text-base', isNow ? 'text-primary bg-(--surface) font-bold shadow-[inset_0_0_0_2px_var(--primary)]' : isDone ? 'bg-(--ok-bg) text-(--ok)' : 'bg-(--fill)')}>
                     {k + 1}. {s.title}
                     {isDone && <CheckIcon aria-hidden className="size-3.5" />}
                     {isNow && ` ${t('wk.ms.now')}`}
@@ -459,7 +459,7 @@ function ManualStepDialog() {
               <Markdown>{isFull ? output : output.slice(0, OUTPUT_CLAMP * 2)}</Markdown>
             </div>
             {isLong && (
-              <button type="button" onClick={() => setIsFull((v) => !v)} className="text-primary focus-ring mt-1 rounded-sm text-sm font-semibold phone:min-h-12 phone:text-base">
+              <button type="button" onClick={() => setIsFull((v) => !v)} className="text-primary focus-ring mt-1 rounded-sm text-sm font-semibold phone:min-h-10 phone:text-base">
                 {t(isFull ? 'wk.ms.fold' : 'wk.ms.showAll')}
               </button>
             )}

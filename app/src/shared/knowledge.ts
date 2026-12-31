@@ -42,6 +42,8 @@ export const KNOWLEDGE_BRIEF_MAX = 600
 const LINE_BODY_MAX = 140
 /** 이보다 덜 겹치면 관련 없다고 본다 */
 const MIN_SCORE = 2
+/** 대화로 시킨 말은 짧아서 우연히 겹치기 쉽다 — 더 많이 겹칠 때만 붙인다 */
+const CHAT_MIN_SCORE = 8
 
 /** 입력을 다듬는다. 제목·내용이 비었거나 종류가 틀리면 null */
 export function normalizeKnowledge(input: KnowledgeInput): Required<Omit<KnowledgeInput, 'id'>> & { id?: string } | null {
@@ -82,15 +84,21 @@ export function knowledgeScore(entry: KnowledgeEntry, query: Set<string>): numbe
 }
 
 /** 업무 글(제목·내용)과 관련 있는 상위 몇 개 — 점수가 같으면 최근 것 */
-export function pickKnowledge(entries: readonly KnowledgeEntry[], taskText: string, limit = KNOWLEDGE_PICK): KnowledgeEntry[] {
+export function pickKnowledge(entries: readonly KnowledgeEntry[], taskText: string, limit = KNOWLEDGE_PICK, minScore = MIN_SCORE): KnowledgeEntry[] {
   const query = terms(taskText)
   if (query.size === 0) return []
   return entries
     .map((e) => ({ e, score: knowledgeScore(e, query) }))
-    .filter((x) => x.score >= MIN_SCORE)
+    .filter((x) => x.score >= minScore)
     .sort((a, b) => b.score - a.score || b.e.updatedAt - a.e.updatedAt)
     .slice(0, limit)
     .map((x) => x.e)
+}
+
+/** 대화로 시킨 일에 붙일 지난 지적. 관련 있는 것이 없으면 빈 문자열 */
+export function pastFeedback(entries: readonly KnowledgeEntry[], text: string): string {
+  const picked = pickKnowledge(entries.filter((e) => e.kind === 'feedback'), text, KNOWLEDGE_PICK, CHAT_MIN_SCORE)
+  return knowledgeBrief(picked, undefined, t('staff.msg.pastFeedback'))
 }
 
 const oneLine = (s: string, max: number) => {
@@ -104,9 +112,9 @@ export function knowledgeKindLabel(kind: KnowledgeKind, lang?: Lang) {
 }
 
 /** 지시 뒤에 붙이는 짧은 안내. 고른 게 없으면 빈 문자열 */
-export function knowledgeBrief(picked: readonly KnowledgeEntry[], lang?: Lang): string {
+export function knowledgeBrief(picked: readonly KnowledgeEntry[], lang?: Lang, header = t('knowledge.brief.header', undefined, lang)): string {
   if (picked.length === 0) return ''
-  const lines = [t('knowledge.brief.header', undefined, lang)]
+  const lines = [header]
   for (const e of picked) {
     const doc = e.docPath ? ` (${t('knowledge.brief.doc', { path: e.docPath }, lang)})` : ''
     const line = `- [${knowledgeKindLabel(e.kind, lang)}] ${e.title}: ${oneLine(e.body, LINE_BODY_MAX)}${doc}`

@@ -9,7 +9,7 @@ import { useBackSearch } from '@/mobile/backStack'
 import { t } from '@shared/i18n'
 
 /** 탭 줄 오른쪽 아이콘 동그라미 (깔때기·돋보기·⋯ 공용 크기) */
-export const TAB_ICON_CLASS = 'size-10 justify-center px-0 phone:size-12'
+export const TAB_ICON_CLASS = 'size-10 justify-center px-0 phone:size-10'
 
 export type FilterMenuItem = { key: string; text: string; isOn: boolean; pick: () => void }
 export type FilterMenuGroup = { head: string; items: FilterMenuItem[] }

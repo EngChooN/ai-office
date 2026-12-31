@@ -8,6 +8,7 @@ import type { OfficeErrorsApi } from './shared/errorReport'
 import type { OfficeWorkspacesApi, WorkspacesState } from './shared/workspace'
 import type { OfficeBrowserApi } from './shared/browserView'
 import type { OfficeLinksApi } from './shared/messageLink'
+import type { OfficePocketApi } from './shared/deskPet'
 
 // 메서드는 office:<이름> invoke, on* 은 같은 이름 채널 구독으로 연결한다 (목록은 shared/officeApiShape — 원격 v2와 같은 목록)
 const METHODS = OFFICE_METHODS
@@ -50,8 +51,22 @@ contextBridge.exposeInMainWorld('officeWindow', {
 const links: OfficeLinksApi = { open: (href) => ipcRenderer.invoke('link:open', href) }
 contextBridge.exposeInMainWorld('officeLinks', links)
 
+// 바탕화면 비서 옆 작은 창(?view=panel, main/petWindow)도 이 preload를 쓴다: 사무실 API는 앱 창과 같고, 아래 앱 창 전용 통로 대신 창 조작만 준다
+const isPocket = new URLSearchParams(location.search).get('view') === 'panel'
+if (isPocket) {
+  const pocket: OfficePocketApi = {
+    close: () => ipcRenderer.send('pet:closePanel'),
+    hidePet: () => ipcRenderer.send('pet:hide'),
+    openApp: (target) => ipcRenderer.send('pet:openApp', target),
+  }
+  contextBridge.exposeInMainWorld('officePocket', pocket)
+}
+const exposeInApp = (name: string, value: unknown) => {
+  if (!isPocket) contextBridge.exposeInMainWorld(name, value)
+}
+
 // 바탕화면 비서 다시 불러오기 (맥, 설정 화면) — 원격 v2와 상관없어 OfficeApi 밖에 둔다
-contextBridge.exposeInMainWorld('officeDeskPet', { summon: () => ipcRenderer.invoke('pet:summon') })
+exposeInApp('officeDeskPet', { summon: () => ipcRenderer.invoke('pet:summon') })
 
 // 앱 업데이트 확인 (PC 앱 자신의 업데이트라 원격 v2와 상관없어 OfficeApi 밖에 둔다)
 const update: OfficeUpdateApi = {
@@ -69,7 +84,7 @@ const update: OfficeUpdateApi = {
     }
   },
 }
-contextBridge.exposeInMainWorld('officeUpdate', update)
+exposeInApp('officeUpdate', update)
 
 // 직원·랩 파일 내보내기/가져오기 (파일 대화상자가 필요한 PC 전용 pack:* 채널 — OfficeApi 밖에 둔다. 마켓 채용은 OfficeApi.hireMarket)
 const pack: OfficePackApi = {
@@ -79,7 +94,7 @@ const pack: OfficePackApi = {
   exportFolders: () => ipcRenderer.invoke('pack:exportFolders'),
   pickExportFolder: () => ipcRenderer.invoke('pack:pickExportFolder'),
 }
-contextBridge.exposeInMainWorld('officePack', pack)
+exposeInApp('officePack', pack)
 
 // 사무실 장면 내보내기(GIF·PNG) 저장 (PC 전용 scene:* 채널)
 const scene: OfficeSceneApi = {
@@ -88,14 +103,14 @@ const scene: OfficeSceneApi = {
   openFolder: (filePath) => ipcRenderer.invoke('scene:openFolder', filePath),
   pickFolder: () => ipcRenderer.invoke('scene:pickFolder'),
 }
-contextBridge.exposeInMainWorld('officeScene', scene)
+exposeInApp('officeScene', scene)
 
 // 피드백에 붙일 최근 오류 기록 (PC 전용 errors:* 채널 — 휴대폰으로 PC 오류를 보내지 않게 OfficeApi 밖에 둔다)
 const errors: OfficeErrorsApi = {
   list: () => ipcRenderer.invoke('errors:list'),
   report: (text) => ipcRenderer.send('errors:report', String(text).slice(0, 20_000)),
 }
-contextBridge.exposeInMainWorld('officeErrors', errors)
+exposeInApp('officeErrors', errors)
 
 // 워크스페이스(다른 PC 화면 보기) 목록·전환·추가 (PC 전용 workspace:* 채널 — OfficeApi 밖이라 휴대폰·원격 v2로 번지지 않는다)
 const workspaces: OfficeWorkspacesApi = {
@@ -113,7 +128,7 @@ const workspaces: OfficeWorkspacesApi = {
   requestGrant: (id) => ipcRenderer.invoke('workspace:requestGrant', id),
   remove: (id) => ipcRenderer.invoke('workspace:remove', id),
 }
-contextBridge.exposeInMainWorld('officeWorkspaces', workspaces)
+exposeInApp('officeWorkspaces', workspaces)
 
 // 직원 브라우저 보기·직접 조작 (PC 창 전용 browserView:* 채널. 휴대폰은 /v2/browser로 따로)
 const listen = <T>(channel: string) => (cb: (payload: T) => void) => {
@@ -144,4 +159,4 @@ const browser: OfficeBrowserApi = {
   copy: (staffId) => ipcRenderer.invoke('browserView:copy', staffId),
   input: (staffId, input) => ipcRenderer.send('browserView:input', staffId, input),
 }
-contextBridge.exposeInMainWorld('officeBrowser', browser)
+exposeInApp('officeBrowser', browser)

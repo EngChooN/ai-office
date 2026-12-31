@@ -8,7 +8,7 @@ import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { FloatLayer } from '@/components/ui/layer'
 import { cn } from '@/lib/utils'
-import { useOffice, useViewLevel } from '@/store'
+import { useOffice } from '@/store'
 import { buildFloors, roofFloorOf } from '@shared/officeLevel'
 import { currentTaskOf, doneTasks, matchesQuery } from '@shared/todayQueue'
 import { isDoneNotQuit } from '@shared/taskQuit'
@@ -18,6 +18,7 @@ import { roleLabel } from '@shared/roleLabel'
 import { formatElapsed } from '@shared/dashboard'
 import { isMeetingLive, type Staff, type Task } from '@shared/types'
 import { t } from '@shared/i18n'
+import { selectFromOffice } from '@/features/officeWindow'
 import { useNow } from '@/features/status'
 import { Banner, Face, fmtDur, fmtWhen, MoreLink, Pane, PaneNote, SkRows } from '@/features/today/parts'
 import { StateBadge, ToneMark, type Tone } from '@/features/staffPanel/parts'
@@ -26,6 +27,7 @@ import { HoldBadge, useHeldOfStaff } from '@/components/hold-badge'
 import { heldStaffIds } from '@/features/staffView'
 import { useSeatStatus } from './iso/seatStatus'
 import { useFloorVisits } from './iso/floorVisits'
+import { useShownLevel } from './office3d/shown3d'
 
 /** 사무실에 있는 직원 — 빠른 대화 임시 직원은 사무실 그림·층 인원·목록에서 뺀다 */
 export function useOfficeStaff(): Staff[] {
@@ -35,7 +37,7 @@ export function useOfficeStaff(): Staff[] {
 
 /** 직원 id → 층 (지도와 같은 배정) */
 export function useStaffFloors() {
-  const level = useViewLevel()
+  const level = useShownLevel()
   const staff = useOfficeStaff()
   const teams = useOffice((s) => s.teams)
   const meetings = useOffice((s) => s.meetings)
@@ -91,12 +93,11 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
   const staff = useOfficeStaff()
   const tasks = useOffice((s) => s.tasks)
   const selectedId = useOffice((s) => s.selectedId)
-  const select = useOffice((s) => s.select)
   const setView = useOffice((s) => s.setView)
   const isInside = useOffice((s) => s.isInside)
   const isDecorating = useOffice((s) => s.isDecorating)
   const viewFloor = useOffice((s) => s.viewFloor)
-  const level = useViewLevel()
+  const level = useShownLevel()
   const visits = useFloorVisits((s) => s.visits)
   const { floors, floorOf } = useStaffFloors()
   const now = useNow(30_000)
@@ -161,7 +162,7 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
           {isMany && (
             <FloatLayer className="relative min-w-40 flex-1">
               <SearchIcon aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 z-10 left-3 size-4 -translate-y-1/2" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3office.list.search')} aria-label={t('v3office.list.search')} className="phone:h-12 h-10 pl-10 @max-[639px]/page:h-10" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('v3office.list.search')} aria-label={t('v3office.list.search')} className="phone:h-10 h-10 pl-10 @max-[639px]/page:h-10" />
             </FloatLayer>
           )}
           {isInside && floors.length > 1 && (
@@ -187,7 +188,7 @@ export function OfficeStaffList({ isLoading = false, className, headExtra, foote
             )}
           </PaneNote>
         ) : (
-          rows.map((s) => <StaffRow key={s.id} staff={s} meta={rowMeta(s, tasks, lastDone, now)} isSelected={s.id === selectedId} onClick={isDecorating ? undefined : () => select(s.id)} />)
+          rows.map((s) => <StaffRow key={s.id} staff={s} meta={rowMeta(s, tasks, lastDone, now)} isSelected={s.id === selectedId} onClick={isDecorating ? undefined : () => selectFromOffice(s.id)} />)
         )}
         {footer}
       </div>
@@ -222,7 +223,7 @@ function ApprovalLine({ staff }: { staff: readonly Staff[] }) {
     <button
       type="button"
       onClick={handleOpen}
-      className="phone:min-h-12 phone:text-base flex min-h-10 w-full min-w-0 shrink-0 items-center gap-2 bg-(--wait-bg) px-4 text-left text-[13px] leading-5 text-(--wait) hover:brightness-[.97] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid"
+      className="phone:min-h-10 phone:text-base flex min-h-10 w-full min-w-0 shrink-0 items-center gap-2 bg-(--wait-bg) px-4 text-left text-[13px] leading-5 text-(--wait) hover:brightness-[.97] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid"
     >
       <ToneMark tone="wait" className="shrink-0" />
       <span className="min-w-0 flex-1 truncate font-semibold">{t('v3office.list.waitLine', { n, names })}</span>
@@ -273,7 +274,6 @@ export function OfficeAside({ className, onAction }: { className?: string; /** �
   const staff = useOfficeStaff()
   const tasks = useOffice((s) => s.tasks)
   const selectedId = useOffice((s) => s.selectedId)
-  const select = useOffice((s) => s.select)
   const openNewTask = useOffice((s) => s.openNewTask)
   const openStaffSettings = useOffice((s) => s.openStaffSettings)
   const setView = useOffice((s) => s.setView)
@@ -307,7 +307,7 @@ export function OfficeAside({ className, onAction }: { className?: string; /** �
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => {
-              select(s.id)
+              selectFromOffice(s.id)
               onAction?.()
             }}
           >

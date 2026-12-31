@@ -10,6 +10,8 @@ const MIN_PANEL_WIDTH = 340
 const MAX_PANEL_WIDTH = 1040
 /** 패널 옆 본문(가운데 화면)은 이보다 좁아지면 안 된다 — 방 목록·표·검색칸이 서로 겹치지 않는 폭 (12-07 대표 4번) */
 const BODY_MIN_WIDTH = 560
+/** 3D 사무실은 좁아지면 모바일 사무실 배치로 바뀌므로(Office3dView NARROW_WIDTH) 휴대폰 폭까지 줄여도 된다 */
+const OFFICE_MIN_WIDTH = 360
 /** 겹침 모드에서 왼쪽에 남기는 여백 — compact:max-w-[calc(100%-3rem)]과 같게 */
 const OVERLAY_GAP = 48
 
@@ -17,7 +19,7 @@ const OVERLAY_GAP = 48
 function panelRoom() {
   const side = document.querySelector<HTMLElement>('.sidebar')
   const sidebarRight = side ? side.getBoundingClientRect().right : 0
-  return window.innerWidth - sidebarRight - BODY_MIN_WIDTH
+  return window.innerWidth - sidebarRight - (document.querySelector('[data-office3d]') ? OFFICE_MIN_WIDTH : BODY_MIN_WIDTH)
 }
 
 /** 자리가 패널 최소 폭(340)보다 좁으면 옆에 둘 수 없다 → 본문 위에 겹친다 (index.css compact: 변형, <html data-panel-overlay>) */
@@ -71,8 +73,17 @@ export function writePanelWidth(width: number) {
   }
 }
 
-/** 패널 왼쪽 가장자리를 끌어 폭을 바꾼다. 더블클릭하면 기본 폭으로 */
-export function ResizeHandle({ width, onResize }: { width: number; onResize: (width: number) => void }) {
+interface ResizeHandleProps {
+  width: number
+  onResize: (width: number) => void
+  /** 손을 뗐을 때의 폭을 적어 둔다 — 안 주면 직원 패널 폭 */
+  onSave?: (width: number) => void
+  /** 두 번 누르면 돌아갈 폭 */
+  defaultWidth?: number
+}
+
+/** 패널 왼쪽 가장자리를 끌어 폭을 바꾼다. 더블클릭하면 기본 폭으로 (직원 패널·3D 사무실의 기능 칸이 함께 쓴다) */
+export function ResizeHandle({ width, onResize, onSave = writePanelWidth, defaultWidth = DEFAULT_PANEL_WIDTH }: ResizeHandleProps) {
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault()
     const startX = e.clientX
@@ -90,15 +101,15 @@ export function ResizeHandle({ width, onResize }: { width: number; onResize: (wi
       handle.removeEventListener('pointermove', handleMove)
       handle.removeEventListener('pointerup', handleUp)
       handle.removeEventListener('pointercancel', handleUp)
-      writePanelWidth(latest)
+      onSave(latest)
     }
     handle.addEventListener('pointermove', handleMove)
     handle.addEventListener('pointerup', handleUp)
     handle.addEventListener('pointercancel', handleUp)
   }
   const handleDoubleClick = () => {
-    onResize(DEFAULT_PANEL_WIDTH)
-    writePanelWidth(DEFAULT_PANEL_WIDTH)
+    onResize(defaultWidth)
+    onSave(defaultWidth)
   }
   return (
     <div

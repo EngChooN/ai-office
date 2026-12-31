@@ -3,10 +3,10 @@ import type { Entry } from './index.ts'
 /** 브라우저 장비·/명령어 (main이 쓰는 문구 — 화면 자동완성 문구는 다른 접두어로) */
 export default {
   'staff.tool.artifact.desc': {
-    ko: '직원이 만든 결과물(웹페이지 시안·대시보드·표·차트·정리 문서)을 대표가 보고·갤러리에서 바로 열어 볼 수 있게 올린다. .html·.htm·.md 파일 하나(5MB 이하)만 받는다. 같은 제목이나 같은 파일을 고쳐 다시 올리면 새 버전이 된다. 화면은 앱 안 격리 창에서 열리며 외부 서버와 통신할 수 없다. 외부 라이브러리는 cdnjs·unpkg·jsDelivr 주소만 쓸 수 있다.',
-    en: 'Publish something you made (a page mockup, dashboard, table, chart or write-up) so the owner can open it right from the report and gallery. Accepts one .html, .htm or .md file (up to 5MB). Uploading a fixed version of the same title or file creates a new version. It opens in an isolated window inside the app and cannot talk to outside servers; external libraries may only come from cdnjs, unpkg or jsDelivr.',
-    ja: 'スタッフが作った成果物（Webページ案・ダッシュボード・表・グラフ・まとめ文書）を、代表が報告やギャラリーからそのまま開けるように提出する。受け付けるのは .html・.htm・.md ファイル1つ（5MB以下）。同じタイトルやファイルを直して再提出すると新しいバージョンになる。画面はアプリ内の隔離ウィンドウで開き、外部サーバーとは通信できない。外部ライブラリは cdnjs・unpkg・jsDelivr のアドレスだけ使える。',
-    zh: '提交员工做好的成果（网页方案、仪表盘、表格、图表、整理文档），让代表直接在报告和画廊里打开查看。只接受一个 .html、.htm 或 .md 文件（不超过 5MB）。修改后用相同标题或相同文件再次提交，会生成新版本。页面在应用内的隔离窗口中打开，无法与外部服务器通信；外部库只能使用 cdnjs、unpkg、jsDelivr 的地址。',
+    ko: '직원이 만든 결과물(웹페이지 시안·대시보드·표·차트·정리 문서)을 대표가 보고·갤러리에서 바로 열어 볼 수 있게 올린다. .html·.htm·.md 파일 하나(5MB 이하)만 받는다. 같은 제목이나 같은 파일을 고쳐 다시 올리면 새 버전이 된다. 화면은 앱 안 격리 창에서 열리며 외부 서버와 통신할 수 없다. 외부 라이브러리는 cdnjs·unpkg·jsDelivr 주소만 쓸 수 있다. 대표가 결과물로 요청했거나 회의 결과물 내기 업무일 때만 올린다. 요청받지 않았으면 올리지 말고 보고 글에 요약한다.',
+    en: 'Publish something you made (a page mockup, dashboard, table, chart or write-up) so the owner can open it right from the report and gallery. Accepts one .html, .htm or .md file (up to 5MB). Uploading a fixed version of the same title or file creates a new version. It opens in an isolated window inside the app and cannot talk to outside servers; external libraries may only come from cdnjs, unpkg or jsDelivr. Publish only when the owner asked for it as a deliverable or the task is producing a meeting deliverable; otherwise summarize it in your report.',
+    ja: 'スタッフが作った成果物（Webページ案・ダッシュボード・表・グラフ・まとめ文書）を、代表が報告やギャラリーからそのまま開けるように提出する。受け付けるのは .html・.htm・.md ファイル1つ（5MB以下）。同じタイトルやファイルを直して再提出すると新しいバージョンになる。画面はアプリ内の隔離ウィンドウで開き、外部サーバーとは通信できない。外部ライブラリは cdnjs・unpkg・jsDelivr のアドレスだけ使える。 代表が成果物として依頼した場合か、会議の成果物を作る業務の場合だけ提出する。依頼がなければ提出せず、報告文で要約する。',
+    zh: '提交员工做好的成果（网页方案、仪表盘、表格、图表、整理文档），让代表直接在报告和画廊里打开查看。只接受一个 .html、.htm 或 .md 文件（不超过 5MB）。修改后用相同标题或相同文件再次提交，会生成新版本。页面在应用内的隔离窗口中打开，无法与外部服务器通信；外部库只能使用 cdnjs、unpkg、jsDelivr 的地址。 只有在代表要求作为成果提交、或是产出会议成果的任务时才提交；没有要求就不要提交，在报告里概括即可。',
   },
   'staff.tool.artifact.title': { ko: '결과물 제목 (80자까지)', en: 'Title of the result (up to 80 characters)', ja: '成果物のタイトル（80文字まで）', zh: '成果标题（最多 80 个字符）' },
   'staff.tool.artifact.path': { ko: '.html·.htm·.md 파일의 절대 경로', en: 'Absolute path of the .html, .htm or .md file', ja: '.html・.htm・.md ファイルの絶対パス', zh: '.html、.htm 或 .md 文件的绝对路径' },

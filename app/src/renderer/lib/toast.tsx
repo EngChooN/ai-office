@@ -2,6 +2,8 @@ import { useEffect, type FocusEvent, type PointerEvent, type ReactNode } from 'r
 import { create } from 'zustand'
 import { useLayout } from '@/layout/useLayout'
 import { IslandView, type IslandNote } from '@/features/island/IslandView'
+import { useAwayBand } from '@/features/away/awayBand'
+import type { IslandBand } from '@/features/islandBand'
 import { openWorkCard } from '@/features/work/workUi'
 import { EXIT_MS, useHeld } from '@/lib/motion'
 import { markToastPress } from '@/lib/toastHost'
@@ -94,11 +96,13 @@ export function ToastHost() {
   useToastTimer()
   const note = useIslandNote()
   const isPhone = useLayout() === 'phone'
+  // PC·태블릿은 창 머리 줄이 그린다
+  const band = useAwayBand(isPhone ? 'phone' : 'pc')
   if (!isPhone) return null
   return (
     // 띠·알약·펼친 카드(와 그 뒤 어둠)만 눌린다 — 감싼 틀은 손가락을 통과시켜 맨 위 줄의 '뒤로'·도움말이 눌리게 (12-09)
     <div {...hostHandlers} data-toast-host className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+8px)] z-[100] flex justify-center px-3 [&_.isl-scrim]:pointer-events-auto [&_.island]:pointer-events-auto">
-      <IslandView variant="phone" note={note} />
+      <IslandView variant="phone" note={note} band={band} />
     </div>
   )
 }
@@ -107,12 +111,12 @@ export function ToastHost() {
  * 창 머리 가운데 아일랜드 (34절, 12-06 1·2단계 자리 그대로). 평소 알약 → 한 줄 알림 → 누르면 크게 펼친 카드(features/island)
  * 다른 PC 창은 features/PcIsland가 연결 칸(lead)·돌아가기(idle)·연결 상태(status)를 넘긴다
  */
-export function Island({ lead, idle, status }: { lead?: ReactNode; idle?: ReactNode; status?: ReactNode }) {
+export function Island({ lead, idle, status, band }: { lead?: ReactNode; idle?: ReactNode; status?: ReactNode; band?: IslandBand | null }) {
   const note = useIslandNote()
   return (
     // 창(Dialog)이 열려 바탕이 눌리지 않을 때도 알림 버튼([되돌리기] 등)은 눌리게 (pointer-events-auto, 창 쪽은 components/ui/dialog.tsx)
     <div {...hostHandlers} data-toast-host className="pointer-events-auto absolute top-1.5 left-1/2 z-[100] flex -translate-x-1/2 justify-center [-webkit-app-region:no-drag]">
-      <IslandView variant="pc" note={note} lead={lead} idle={idle} status={status} />
+      <IslandView variant="pc" note={note} lead={lead} idle={idle} status={status} band={band} />
     </div>
   )
 }

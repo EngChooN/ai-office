@@ -1,47 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { CircleMinusIcon, SearchIcon } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { SearchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { modKey } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { useOffice } from '@/store'
 import { IS_TOUCH } from '@/shell'
-import { findHits, type QuickHit as Hit } from '@shared/secretaryShelf'
-import { roleLabel } from '@shared/roleLabel'
-import { isQuitTask } from '@shared/taskQuit'
-import { EMPTY_SECRETARY, type TaskStatus } from '@shared/types'
-import { t, type TKey } from '@shared/i18n'
-import { Avatar } from '../StaffCard'
-import { StateBadge, type Tone } from '../staffPanel/parts'
+import { findHits } from '@shared/secretaryShelf'
+import { EMPTY_SECRETARY } from '@shared/types'
+import { t } from '@shared/i18n'
 import { askSecretary, ExampleChips, FailBand, SecretaryMessages, SecretarySendMode, useSecretarySendMode, type SendFail } from './SecretaryChat'
+import { HitRows } from './HitRows'
 import { SecretaryFace } from './SecretaryFace'
-import { openWorkCard } from '@/features/work/workUi'
 
 // 빠른 비서 ⌘K (시안 secretary.js progress): 어느 화면에서나 — 글을 치면 맞는 업무·직원 3줄, 그 아래 '비서에게 시키기'(Enter),
-// 이번에 연 뒤의 대화. 바꾸는 일(확인 카드)은 비서 화면에서 승인한다 — [비서 화면에서 이어 보기]는 늘 보인다. 폰은 아래 시트
-
-// 그만둔 카드(status 'done')는 줄에서 회색 '그만둠'으로 따로 보인다 (isQuitTask)
-const TASK_BADGE: Record<TaskStatus, { tone: Tone; key: TKey }> = {
-  doing: { tone: 'info', key: 'v2sec.task.doing' },
-  review: { tone: 'wait', key: 'v2sec.task.review' },
-  todo: { tone: 'neutral', key: 'v2sec.task.todo' },
-  done: { tone: 'ok', key: 'v2sec.task.done' },
-}
-
-/** 찾은 말 표시 (색만이 아니라 굵게도) */
-function Marked({ text, query }: { text: string; query: string }) {
-  const i = text.toLowerCase().indexOf(query.trim().toLowerCase())
-  if (!query.trim() || i < 0) return <>{text}</>
-  const n = query.trim().length
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className="bg-(--wait-bg) text-foreground rounded-sm font-bold">{text.slice(i, i + n)}</mark>
-      {text.slice(i + n)}
-    </>
-  )
-}
+// 이번에 연 뒤의 대화. 바꾸는 일(확인 카드)은 비서 화면에서 승인한다 — [비서 화면에서 이어 보기]는 늘 보인다.
+// 휴대폰·비서 창에는 없다 — 비서 하나로 (12-30 대표). 업무·직원 찾기는 비서 입력칸 위 줄(PhoneFinds)이 한다
 
 /** 작은 단축키 알약 (시안 .secretary-kbd) */
 const Kbd = ({ children }: { children: ReactNode }) => <span className="bg-(--fill) text-muted-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2 text-xs font-bold phone:h-auto phone:text-base">{children}</span>
@@ -50,7 +24,6 @@ export function QuickSecretary() {
   const isOpen = useOffice((s) => s.isQuickSecretaryOpen)
   const setOpen = useOffice((s) => s.setQuickSecretaryOpen)
   const setView = useOffice((s) => s.setView)
-  const select = useOffice((s) => s.select)
   const tasks = useOffice((s) => s.tasks)
   const staff = useOffice((s) => s.staff)
   const [since, setSince] = useState(0)
@@ -100,14 +73,6 @@ export function QuickSecretary() {
     e.preventDefault()
     ask()
   }
-  const openHit = (h: Hit) => {
-    close()
-    if (h.kind === 'staff') select(h.staff.id)
-    else {
-      setView('board')
-      openWorkCard(h.task.id)
-    }
-  }
   // 폰 긴 시트: 아래에 더 있으면 "↓ 아래로 더 있어요"
   const checkMore = () => {
     const el = scrollRef.current
@@ -133,7 +98,7 @@ export function QuickSecretary() {
           <DialogDescription className="tight:sr-only mt-1 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v2sec.quick.desc')}</DialogDescription>
         </div>
         {/* 세로 폰에서 비서가 답하는 중이면 보내는 방식은 찾기 칸 아랫줄로 (다른 입력칸의 .send-mode 규칙과 같게) */}
-        <label className={cn('bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5', !sendMode.isBusy ? 'phone:h-12' : 'short:h-12 portrait:h-auto portrait:flex-wrap portrait:gap-y-0 portrait:rounded-[24px] portrait:pb-1')}>
+        <label className={cn('bg-(--fill) flex h-11 shrink-0 items-center gap-2 rounded-(--r-pill) px-3.5', !sendMode.isBusy ? 'phone:h-10' : 'short:h-12 portrait:h-auto portrait:flex-wrap portrait:gap-y-0 portrait:rounded-[24px] portrait:pb-1')}>
           <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
           <input
             ref={inputRef}
@@ -163,51 +128,7 @@ export function QuickSecretary() {
                 </div>
                 {hits.length > 0 && (
                   <div id="quick-secretary-hits" role="listbox" aria-labelledby="quick-secretary-hits-h" className="bg-(--surface-2) overflow-hidden rounded-(--r-in)">
-                    {hits.map((h) => (
-                      <button
-                        key={h.kind === 'task' ? `t:${h.task.id}` : `s:${h.staff.id}`}
-                        type="button"
-                        role="option"
-                        aria-selected={false}
-                        onClick={() => openHit(h)}
-                        className="hover:bg-(--fill) flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left not-first:border-t"
-                      >
-                        {h.kind === 'staff' ? (
-                          <Avatar avatar={h.staff.avatar} name={h.staff.name} teamId={h.staff.teamId} className="size-8 shrink-0" />
-                        ) : h.who ? (
-                          <Avatar avatar={h.who.avatar} name={h.who.name} teamId={h.who.teamId} className="size-8 shrink-0" />
-                        ) : (
-                          <span className="bg-(--fill) size-8 shrink-0 rounded-full" />
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm leading-5 [overflow-wrap:anywhere] phone:text-base phone:leading-6">
-                            <b className="font-semibold">
-                              <Marked text={h.kind === 'task' ? h.task.title : h.staff.name} query={q} />
-                            </b>
-                            <span className="text-muted-foreground"> · {t(h.kind === 'task' ? 'v2sec.quick.kindTask' : 'v2sec.quick.kindStaff')}</span>
-                          </span>
-                          <span className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs phone:text-base">
-                            {h.kind === 'task' ? (
-                              <>
-                                {isQuitTask(h.task) ? (
-                                  <Badge variant="neutral" className="phone:h-auto phone:min-h-6 phone:text-base">
-                                    <CircleMinusIcon aria-hidden className="size-3 shrink-0" />
-                                    {t('common.quit')}
-                                  </Badge>
-                                ) : (
-                                  <StateBadge tone={TASK_BADGE[h.task.status].tone}>{t(TASK_BADGE[h.task.status].key)}</StateBadge>
-                                )}
-                                <span>{h.who ? t('v2sec.quick.taskMeta', { name: h.who.name }) : t('v2sec.quick.noAssignee')}</span>
-                              </>
-                            ) : (
-                              <span>
-                                <Marked text={roleLabel(h.staff.role)} query={q} />
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                      </button>
-                    ))}
+                    <HitRows hits={hits} query={q} onOpen={close} isOption />
                   </div>
                 )}
                 <button type="button" onClick={ask} className="bg-(--fill) hover:bg-(--fill-hover) flex min-h-14 w-full items-center gap-2.5 rounded-(--r-in) px-3 py-2 text-left">

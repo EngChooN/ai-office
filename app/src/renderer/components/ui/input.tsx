@@ -12,7 +12,7 @@ function Input({ className, type, layer, ...props }: React.ComponentProps<'input
       data-slot="input"
       data-layer={layerAttr(own === 'float' ? own : 'content')}
       className={cn(
-        'placeholder:text-muted-foreground text-foreground flex h-11 w-full min-w-0 rounded-(--r-pill) border-0 bg-(--fill) px-4 text-sm outline-none aria-invalid:shadow-[0_0_0_2px_var(--err)] disabled:cursor-not-allowed disabled:bg-[rgba(118,118,128,.06)] disabled:text-muted-foreground phone:h-12 phone:text-base',
+        'placeholder:text-muted-foreground text-foreground flex h-11 w-full min-w-0 rounded-(--r-pill) border-0 bg-(--fill) px-4 text-sm outline-none aria-invalid:shadow-[0_0_0_2px_var(--err)] disabled:cursor-not-allowed disabled:bg-[rgba(118,118,128,.06)] disabled:text-muted-foreground phone:h-10 phone:text-base',
         className,
       )}
       {...props}

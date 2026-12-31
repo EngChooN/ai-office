@@ -580,7 +580,7 @@ function ModeRows({ status, onMode, onGuide }: { status: RemoteStatus; onMode: (
       </SetRow>
       <SetFoot>
         <details className="group min-w-0 flex-1">
-          <summary className="text-primary phone:min-h-12 phone:text-base flex min-h-10 cursor-pointer list-none items-center text-[13px] font-semibold [&::-webkit-details-marker]:hidden">{t('v3set.more')}</summary>
+          <summary className="text-primary phone:min-h-10 phone:text-base flex min-h-10 cursor-pointer list-none items-center text-[13px] font-semibold [&::-webkit-details-marker]:hidden">{t('v3set.more')}</summary>
           <div className="phone:text-base mt-2 flex flex-col gap-2 text-xs leading-[18px]">
             {status.connectHost && (
               <p className="m-0">

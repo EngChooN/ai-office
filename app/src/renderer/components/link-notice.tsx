@@ -38,7 +38,7 @@ function NoticeCard({ notice }: { notice: LinkNotice }) {
       onMouseLeave={() => setIsHeld(false)}
       onFocus={() => setIsHeld(true)}
       onBlur={() => setIsHeld(false)}
-      className="glass-panel dialog-surface text-foreground pointer-events-auto fixed top-[calc(env(safe-area-inset-top,0px)+3.75rem)] left-1/2 z-[120] flex w-max max-w-[min(480px,calc(100vw-1.5rem))] -translate-x-1/2 items-start gap-2 rounded-(--r-card) p-3 [-webkit-app-region:no-drag]"
+      className="glass-panel dialog-surface text-foreground pointer-events-auto fixed top-[calc(env(safe-area-inset-top,0px)+3.75rem)] left-1/2 z-[120] flex w-max max-w-[min(480px,calc(100vw-1.5rem))] -translate-x-1/2 items-start gap-2 rounded-(--r-card) p-4 [-webkit-app-region:no-drag]"
     >
       <InfoIcon aria-hidden className="text-muted-foreground mt-0.5 size-4 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">

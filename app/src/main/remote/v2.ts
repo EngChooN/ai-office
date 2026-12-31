@@ -258,6 +258,14 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   refreshPlanUsage: R(),
   ledger: R(),
   buyItem: R('s'),
+  saveOffice3d: R('o'),
+  office3dGift: R('s?'),
+  office3dAlbum: R(),
+  office3dPapers: R(),
+  editOffice3dNews: R('o'),
+  startGoal: R('o'),
+  editGoalStep: R('s o'),
+  saveOffice3dPhoto: R('s ~s'),
   applySurface: R('s s ~s'),
   placeItem: R('s n? n?'),
   moveItem: R('s n n'),
@@ -336,6 +344,12 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
  * 한 단계(맨 위 필드)만 고른다. answerQuestion(질문 → 답 표)은 키가 질문이라 고르지 않는다
  */
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
+  // owned·today·founded·works·best는 메인이 가진 값만 쓴다
+  saveOffice3d: { 0: ['v', 'items', 'base', 'rooms', 'surfaces', 'land', 'grades', 'names', 'policy', 'sites', 'tastes', 'prints'] },
+  startGoal: { 0: fieldsOf('startGoal', 0, { key: true, what: true, who: true, steps: true, staffId: true }) },
+  // 더하기와 빼기의 필드가 달라 직접 적는다
+  editGoalStep: { 1: ['add', 'remove'] },
+  editOffice3dNews: { 0: ['read', 'spots', 'photo'] },
   // 원격은 작업 폴더·승인 방식을 정하지 못한다 (restrict가 기본 폴더와 'ask'로 채운다)
   hire: { 0: fieldsExcept('hire', 0, ['cwd', 'approvalMode'], { name: true, role: true, avatar: true, model: true, provider: true, systemPrompt: true, teamId: true, labIds: true, memory: true, effort: true }) },
   startQuickChat: { 0: fieldsExcept('startQuickChat', 0, ['cwd', 'approvalMode'], { provider: true, model: true }) },
@@ -368,7 +382,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
   cancelSent: { 1: fieldsOf('cancelSent', 1, { chatId: true, logId: true }) },
   interrupt: { 3: fieldsOf('interrupt', 3, { replyTo: true }) },
   // 자율 진행 켜기도 휴대폰에서 (위험 작업은 자율 진행이어도 건너뛰고, 켜면 PC에 알린다)
-  createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true, assigneeId: true, parentId: true, start: true, doneWhen: true }) },
+  createTask: { 0: fieldsOf('createTask', 0, { title: true, detail: true, teamId: true, labId: true, attachments: true, isAutonomous: true, assigneeId: true, parentId: true, start: true, doneWhen: true, pace: true }) },
   deleteTasks: { 0: fieldsOf('deleteTasks', 0, { olderThanDays: true, teamId: true, labId: true }) },
   moveStaff: { 1: fieldsOf('moveStaff', 1, { teamId: true, joinLabIds: true, leaveLabIds: true }) },
   // isAutonomous 켜기·끄기 모두 (켜면 office가 PC에 알린다)

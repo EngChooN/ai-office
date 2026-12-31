@@ -100,7 +100,7 @@ export function McpSection({
         sub={desc}
         state={state}
         right={
-          <span className="phone:min-h-12 inline-flex min-h-10 w-12 shrink-0 items-center justify-center">
+          <span className="phone:min-h-10 inline-flex min-h-10 w-12 shrink-0 items-center justify-center">
             <Switch checked={isOn} disabled={isDisabled} onCheckedChange={() => toggle(m.name)} aria-label={t('v3know.tool.useLabel', { name: stripIconEmoji(name) })} />
           </span>
         }
@@ -150,7 +150,7 @@ export function McpSection({
 
       {catalog && claudeai.length > 0 && (
         <details className="text-muted-foreground phone:text-base text-xs">
-          <summary className="phone:min-h-12 flex min-h-10 cursor-pointer items-center">
+          <summary className="phone:min-h-10 flex min-h-10 cursor-pointer items-center">
             {groupTitle('claudeai', cwd)} ({claudeai.length}) · {t('equipment.mcp.group.claudeaiNote')}
           </summary>
           <div className="mt-1 flex flex-col gap-1.5">

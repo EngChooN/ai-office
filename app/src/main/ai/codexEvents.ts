@@ -66,6 +66,13 @@ const usageOf = (v: unknown): CodexUsage => {
 
 const changePaths = (item: Json): string[] => (Array.isArray(item.changes) ? item.changes.map((c) => str(obj(c).path)).filter(Boolean) : [])
 
+/** 파일 변경의 바뀐 줄 수. 고친 파일은 diff(@@ …)로, 새 파일은 내용 그대로 온다. 모르면 0 */
+const changedLines = (item: Json): number =>
+  (Array.isArray(item.changes) ? item.changes : []).reduce((n: number, c) => {
+    const lines = str(obj(c).diff).split('\n')
+    return n + (lines.some((l) => l.startsWith('@@')) ? lines.filter((l) => /^[+-](?![+-]{2} )/.test(l)).length : lines.filter(Boolean).length)
+  }, 0)
+
 /** 도구 이름·입력을 결재 흐름(Claude 도구 이름)에 맞춘다. 직원 장비·결재 규칙이 그대로 통하도록 */
 export function toolOfItem(item: Json): { toolName: string; input: Record<string, unknown> } | null {
   switch (item.type) {
@@ -73,7 +80,8 @@ export function toolOfItem(item: Json): { toolName: string; input: Record<string
       return { toolName: 'Bash', input: { command: commandText(item) } }
     case 'fileChange': {
       const paths = changePaths(item)
-      return { toolName: 'Edit', input: { file_path: paths[0] ?? '', ...(paths.length > 1 ? { files: paths } : {}) } }
+      const lines = changedLines(item)
+      return { toolName: 'Edit', input: { file_path: paths[0] ?? '', ...(paths.length > 1 ? { files: paths } : {}), ...(lines ? { changed_lines: lines } : {}) } }
     }
     case 'mcpToolCall':
       // 내장 앱 도구의 웹 검색(codex_apps.search_service.web_run)은 웹 검색으로 본다 — '웹 없음' 장비가 막을 수 있게

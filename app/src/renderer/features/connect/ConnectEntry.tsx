@@ -68,8 +68,9 @@ export function ConnectMenuRow({ isWide }: { isWide: boolean }) {
       </button>
     )
   return (
-    <button type="button" data-connect-entry="menu" onClick={open} title={label} className="focus-ring hover:bg-fill flex w-full min-w-0 shrink-0 items-start gap-2 rounded-2xl px-2 py-1.5 text-left">
-      <MonitorSmartphoneIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+    <button type="button" data-connect-entry="menu" onClick={open} title={label} className="focus-ring hover:bg-fill flex w-full min-w-0 shrink-0 items-start gap-2 rounded-[10px] px-2 py-1.5 text-left">
+      {/* 아이콘·글자 자리는 위 메뉴 줄(Sidebar itemShape)과 같게 */}
+      <MonitorSmartphoneIcon aria-hidden className="size-[19px] shrink-0 text-primary" strokeWidth={1.7} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm leading-5">{t('cg.entry')}</span>
         <span className="flex items-start gap-1.5 text-xs leading-[17px] text-(--text-2)">
@@ -84,6 +85,18 @@ export function ConnectMenuRow({ isWide }: { isWide: boolean }) {
         )}
       </span>
     </button>
+  )
+}
+
+/** 사무실 모드 창 맨 윗줄의 둥근 버튼 (메뉴판이 없을 때). 좁은 창에서는 가운데 알림과 겹쳐 숨긴다 — 도움말에 같은 입구가 있다 */
+export function ConnectTopButton() {
+  const { state } = useEntry()
+  const label = `${t('cg.entry')} · ${entryText(state)}`
+  return (
+    <Button variant="secondary" size="icon" data-connect-entry="top" className="size-8 max-[1023px]:hidden" aria-label={label} title={label} onClick={() => openConnectGuide('pick')}>
+      <MonitorSmartphoneIcon />
+      {(state.kind === 'on' || state.kind === 'draft') && <i aria-hidden className={cn('absolute top-0 right-0 size-2 rounded-full', state.kind === 'on' ? 'bg-(--ok)' : 'bg-(--wait)')} />}
+    </Button>
   )
 }
 

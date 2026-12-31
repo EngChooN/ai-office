@@ -31,6 +31,7 @@ import {
 import { useDecor } from '@/map/iso/decor'
 import { drawSurfaceThumb, drawThumb } from '@/map/iso/isoArt'
 import { isOfficeArtReady, subscribeOfficeArt } from '@/map/iso/officeSprite'
+import { useThing3d } from '@/map/office3d/usePortrait3d'
 import { t } from '@shared/i18n'
 import { coinNum, coinText } from './coin'
 
@@ -84,7 +85,7 @@ function itemCanvas(item: ShopItem): HTMLCanvasElement | null {
 }
 
 /** 물건 그림 (시안 .shop-pic: 4:3 회색 칸). isMissing = 도감 빈 칸 → 회색 실루엣 */
-export function Preview({ item, isMissing = false, className }: { item: ShopItem; isMissing?: boolean; className?: string }) {
+function PixelPreview({ item, isMissing = false, className }: { item: ShopItem; isMissing?: boolean; className?: string }) {
   // 사무실 그림(가구·책상·의자·바닥재·벽지)은 새 그림을 다 읽은 뒤에만 그린다 — 읽기 전 예전 코드 그림이 잠깐 보였다 바뀌지 않게
   const isOfficeArt = useSyncExternalStore(subscribeOfficeArt, isOfficeArtReady)
   const isWaiting = !isOfficeArt && (isSurface(item) || isGridCategory(item.category) || item.category === 'desk' || item.category === 'chair')
@@ -100,6 +101,24 @@ export function Preview({ item, isMissing = false, className }: { item: ShopItem
           src={src}
           alt={isMissing ? t('v3shop.dex.missingAlt', { name: item.name }) : t('v3shop.item.picAlt', { name: item.name })}
           className={cn('max-h-[80%] max-w-[85%] object-contain [image-rendering:pixelated]', !isRoomThumb && !isSeatArt && 'scale-150', isMissing && 'opacity-[.18] brightness-0 dark:invert')}
+        />
+      )}
+    </div>
+  )
+}
+
+/** 3D 사무실을 쓰면 사무실에 놓이는 모형 그대로 찍은 그림, 모형이 없거나 예전 사무실로 보면 도트 그림 */
+export function Preview(props: { item: ShopItem; isMissing?: boolean; className?: string }) {
+  const { item, isMissing = false, className } = props
+  const shot = useThing3d(item.id)
+  if (shot === 'pixel') return <PixelPreview {...props} />
+  return (
+    <div className={cn('flex aspect-[4/3] items-center justify-center overflow-hidden rounded-(--r-in) bg-(--surface-2)', className)}>
+      {shot && (
+        <img
+          src={shot}
+          alt={t(isMissing ? 'v3shop.dex.missingAlt' : 'v3shop.item.picAlt', { name: item.name })}
+          className={cn(isSurface(item) ? 'size-full object-cover' : 'size-full object-contain p-1', isMissing && 'opacity-[.18] brightness-0 dark:invert')}
         />
       )}
     </div>
@@ -208,7 +227,7 @@ export function ItemCard({ item, isFocused = false }: { item: ShopItem; isFocuse
     <div
       ref={ref}
       data-item-id={item.id}
-      className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) p-3 shadow-(--shadow-card)', (zonesOn.length > 0 || isFocused) && 'shadow-[inset_0_0_0_2px_var(--primary),var(--shadow-card)]')}
+      className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-card)', (zonesOn.length > 0 || isFocused) && 'shadow-[inset_0_0_0_2px_var(--primary),var(--shadow-card)]')}
     >
       <Preview item={item} />
       <div className="flex flex-wrap gap-1">
@@ -347,7 +366,7 @@ const MANY = 8
 /** 한 번에 보이는 물건 수 (더 보기로 늘린다) */
 const STEP = 24
 /** 칩처럼 보이는 고르기 (시안 '정렬: 싼 순 ▾' 칩: 높이 40·13px 굵게, 폰 48·16) */
-const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-12 phone:text-base'
+const CHIP_SELECT = 'h-10 shrink-0 text-[13px] font-semibold phone:h-10 phone:text-base'
 
 const sortItems = (items: ShopItem[], sort: SortKey) => {
   if (sort === 'default') return items

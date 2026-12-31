@@ -265,19 +265,12 @@ const tray = new OfficeTray(
   },
 )
 
-// 바탕화면 비서 캐릭터 (맥, 설정에서 켠다) — 결재는 앱 화면과 같은 처리 함수 표(handlers.decide)로
+// 바탕화면 비서 캐릭터 (맥·윈도우, 설정에서 켠다)
 const pet = new PetWindows({
-  // 다른 PC 화면을 보는 동안은 그 PC의 스냅샷·결재·질문으로 (petSource) — 캐릭터 켜기·크기 같은 설정은 늘 이 PC 것
-  snapshot: () => petSource.snapshot(),
-  // 막힌 결재의 허락(BlockedError·원격 422 blocked)은 던져진 채 petDecide로 간다 — 거기서 'blocked'+까닭으로 바뀌고 결재는 대기로 남는다
-  decide: (approvalId, allow) => (petSource.isRemote() ? (petSource.call('decide', [approvalId, allow]) as Promise<boolean>) : (handlers!.decide as (id: string, allow: boolean) => boolean)(approvalId, allow)),
-  answerQuestion: (approvalId, answers) => (petSource.isRemote() ? (petSource.call('answerQuestion', [approvalId, answers]) as Promise<boolean>) : (handlers!.answerQuestion as (id: string, answers: Record<string, string>) => boolean)(approvalId, answers)),
-  approveAlways: (approvalId) => (petSource.isRemote() ? (petSource.call('approveAlways', [approvalId]) as Promise<boolean>) : (handlers!.approveAlways as (id: string) => Promise<boolean>)(approvalId)),
-  interrupt: (staffId) => (petSource.isRemote() ? (petSource.call('interrupt', [staffId]) as Promise<void>) : (handlers!.interrupt as (id: string) => Promise<void>)(staffId)),
   // 다른 PC를 보는 중이면 그 PC 창을 앞으로 (이 PC 창이 겹쳐 뜨지 않게)
   openApp: (target) => {
     // 글 속 화면 링크는 그 PC의 글이므로 그 PC 창에서 연다. 직원 창 같은 나머지는 창만 앞으로
-    if (petSource.isRemote() && workspaces?.showCurrent(target.kind === 'link' ? target.key : undefined)) return
+    if (petSource.isRemote() && workspaces?.showCurrent(target.kind === 'link' ? target.key : target.kind === 'view' ? target.view : undefined)) return
     showWindow(petOpenFocus(target))
   },
   setOn: (isOn) => office.updateSettings({ isDeskPetOn: isOn }),
@@ -285,7 +278,9 @@ const pet = new PetWindows({
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) void w.loadURL(`${MAIN_WINDOW_VITE_DEV_SERVER_URL}?view=${view}`)
     else void w.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`), { query: { view } })
   },
+  background: () => windowColors().background,
   preloadPath: path.join(__dirname, 'petPreload.cjs'),
+  panelPreloadPath: path.join(__dirname, 'preload.cjs'),
 })
 
 const petSource = createPetSource({
@@ -300,6 +295,11 @@ const petSource = createPetSource({
 /** 스냅샷처럼 앱 창과 비서 창이 함께 받는 이벤트 (비서 창은 다른 PC를 보는 동안 이 PC 것을 받지 않는다) */
 function broadcast(channel: string, payload: unknown) {
   for (const w of [win, ...(petSource.isRemote() ? [] : pet.windows())]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
+}
+
+/** 앱 화면만 받는 이벤트: 앱 창 + 바탕화면 비서 옆 작은 창 */
+function sendToApp(channel: string, payload?: unknown) {
+  for (const w of [win, petSource.isRemote() ? null : pet.panelWindow()]) if (w && !w.isDestroyed()) w.webContents.send(channel, payload)
 }
 
 /** 바깥 UI 화면 모드를 nativeTheme에 맞춘다 — 화면의 prefers-color-scheme와 창 배경·윈도우 제목 표시줄 색이 같은 모드를 따른다.
@@ -388,7 +388,7 @@ function registerIpc() {
       return (fn as (...a: unknown[]) => unknown)(...args)
     })
   // 화면을 다시 불러오면 지난 window:shown을 모른다 — 시작할 때 지금 값을 묻는다
-  ipcMain.handle('window:isShown', (e) => isLocalSender(e.sender) && Boolean(win?.isVisible() && !win.isMinimized()))
+  ipcMain.handle('window:isShown', (e) => (isPetSender(e.sender) ? pet.isPanelShown() : isLocalSender(e.sender) && Boolean(win?.isVisible() && !win.isMinimized())))
   // 화면이 onFocus를 듣기 시작했다 — 창을 새로 띄우며 넘긴 것이 있으면 이제 보낸다
   ipcMain.on('window:ready', (e) => {
     if (e.sender !== win?.webContents) return
@@ -426,32 +426,25 @@ function registerIpc() {
   })
   // 휴대폰(원격 v2 이벤트 스트림)에도 PC 화면이 받는 이벤트를 그대로 보낸다
   office.on('log', (entry) => {
-    win?.webContents.send('office:onLog', entry)
+    sendToApp('office:onLog', entry)
     remote?.publish('log', entry)
   })
   // 직원이 쓰고 있는 답 글 — 자주 오므로 PC 화면만 받는다 (휴대폰은 다 쓴 기록(log)으로)
-  office.on('draft', (draft) => win?.webContents.send('office:onDraft', draft))
+  office.on('draft', (draft) => sendToApp('office:onDraft', draft))
   // 결재 기록은 PC 화면만 받는다 (원본 명령이 들어 있어 휴대폰 스트림에는 보내지 않는다)
-  office.on('approvalRecord', (r) => win?.webContents.send('office:onApprovalRecord', r))
-  // 바탕화면 비서 창도 단체방 글을 받는다 (앱에서 보낸 글·직원의 중간 글을 펼침 창이 곧바로 다시 읽게)
-  const sendChatToPet = (m: unknown) => {
-    if (petSource.isRemote()) return
-    for (const w of pet.windows()) w.webContents.send('office:onChat', m)
-  }
+  office.on('approvalRecord', (r) => sendToApp('office:onApprovalRecord', r))
   office.on('chat', (m) => {
-    win?.webContents.send('office:onChat', m)
-    sendChatToPet(m)
+    sendToApp('office:onChat', m)
     remote?.publish('chat', m)
   })
   // 결재 결과로 바뀐 단체방 메시지는 PC 화면만 갈아 끼운다 (같은 채널 — store가 id로 바꿔 넣는다)
   office.on('chatUpdate', (m) => {
-    win?.webContents.send('office:onChat', m)
-    sendChatToPet(m)
+    sendToApp('office:onChat', m)
   })
-  office.on('galleryChanged', () => win?.webContents.send('office:onGalleryChanged'))
+  office.on('galleryChanged', () => sendToApp('office:onGalleryChanged'))
   // 메모: 본문 없이 '노트 n이 바뀜'만 PC 화면과 휴대폰에 (9-6)
   office.on('memoChanged', (e) => {
-    win?.webContents.send('office:onMemoChanged', e)
+    sendToApp('office:onMemoChanged', e)
     remote?.publish('memoChanged', e)
   })
   office.on('notify', ({ title, body, staffId, taskId }) => {

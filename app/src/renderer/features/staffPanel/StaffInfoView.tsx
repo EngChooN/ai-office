@@ -12,6 +12,7 @@ import { EquipmentTab } from '../EquipmentTab'
 import { Avatar } from '../StaffCard'
 import { firstStaffInfoSection, STAFF_INFO_ITEMS, STAFF_INFO_SECTION_LABEL, STAFF_INFO_SECTIONS, staffInfoBlocked, staffInfoHidden, type StaffInfoItem, type StaffInfoSection } from '../navGroups'
 import { ApprovalSummaryCard, EngineModelCard, LookCard, NameRoleCard, PlaceCard, RefDocsCard, SchedulesCard, StaffInstructionsCard, UsageCard } from './InfoCards'
+import { TasteCard } from './TasteCard'
 import { ResumeCard, WorkStyleCard } from './WorkStyle'
 import { PANE } from './parts'
 
@@ -93,6 +94,8 @@ export function StaffInfoView({ staff, section, onSection, usage }: { staff: Sta
         return <PlaceCard key={item} staff={staff} />
       case 'look':
         return <LookCard key={item} staff={staff} />
+      case 'taste':
+        return isHired && <TasteCard key={item} staff={staff} />
       case 'approval':
         return staff.kind === 'hired' && <ApprovalSummaryCard key={item} staff={staff} />
       case 'instructions':

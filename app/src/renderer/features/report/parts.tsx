@@ -79,12 +79,12 @@ export function LogLine({ time, kind, type, text, who, isSelected, isNew, onClic
       onClick={onClick}
       aria-current={isSelected ? 'true' : undefined}
       className={cn(
-        'phone:min-h-12 phone:text-base phone:leading-6 flex w-full min-w-0 items-start gap-2 px-4 py-2 text-left text-[13px] leading-5',
+        'phone:min-h-10 phone:text-base phone:leading-6 flex w-full min-w-0 items-start gap-2 px-4 py-2 text-left text-[13px] leading-5',
         'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
         isSelected ? 'bg-(--fill) font-semibold shadow-[inset_0_0_0_1.5px_var(--primary)]' : isNew ? 'bg-(--sel) hover:bg-(--fill)' : 'hover:bg-(--fill)',
       )}
     >
-      <time className="text-muted-foreground phone:w-12 w-10 shrink-0 tabular-nums">{time}</time>
+      <time className="text-muted-foreground phone:w-10 w-10 shrink-0 tabular-nums">{time}</time>
       <span className="shrink-0">
         <KindBadge kind={kind} type={type} />
       </span>
@@ -99,7 +99,7 @@ export function LogLine({ time, kind, type, text, who, isSelected, isNew, onClic
 /** 날짜 줄 (시안 .report-date): ‹ · 달력 알약(누르면 달력) · › · 오른쪽 */
 export function DateBar({ label, value, max, isLast, onPrev, onNext, onPick, right }: { label: string; value: string; max: string; isLast: boolean; onPrev: () => void; onNext: () => void; onPick: (date: string) => void; right?: ReactNode }) {
   const ref = useRef<HTMLInputElement>(null)
-  const nav = 'focus-ring phone:size-12 inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-(--fill) text-foreground hover:bg-(--fill-hover) disabled:text-(--line) disabled:hover:bg-(--fill)'
+  const nav = 'focus-ring phone:size-10 inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-(--fill) text-foreground hover:bg-(--fill-hover) disabled:text-(--line) disabled:hover:bg-(--fill)'
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <button type="button" className={nav} aria-label={t('recordDay.prev')} title={t('recordDay.prev')} onClick={onPrev}>
@@ -108,7 +108,7 @@ export function DateBar({ label, value, max, isLast, onPrev, onNext, onPick, rig
       <button
         type="button"
         title={t('recordDay.pickDate')}
-        className="focus-ring phone:min-h-12 phone:text-base relative inline-flex min-h-10 items-center gap-1.5 rounded-full bg-(--fill) px-3 text-sm font-[650] whitespace-nowrap hover:bg-(--fill-hover)"
+        className="focus-ring phone:min-h-10 phone:text-base relative inline-flex min-h-10 items-center gap-1.5 rounded-full bg-(--fill) px-3 text-sm font-[650] whitespace-nowrap hover:bg-(--fill-hover)"
         onClick={() => ref.current?.showPicker?.()}
       >
         <CalendarIcon className="size-4" />

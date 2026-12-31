@@ -22,7 +22,7 @@ test('알림이 와도 머리를 내리지 않는다 — 위 여백은 상태 �
 })
 
 test('화면 맨 위에 붙는 폰 머리는 모두 섬 자리만큼 내려온다', () => {
-  assert.match(read('layout/PhoneShell.tsx'), /'phone-head head-blur island-top /)
+  assert.match(read('layout/PhoneShell.tsx'), /'phone-head island-top /)
   for (const path of ['features/today/parts.tsx', 'features/staffList/StaffProfile.tsx']) assert.match(read(path), /<header className="island-top phone:flex hidden box-content h-16 /, path)
   const work = read('features/work/WorkDialog.tsx')
   assert.ok(work.includes("isFull && 'phone:pt-[calc(var(--island-top)+1rem)]'") && work.includes('phone:[--dlg-close-top:calc(var(--island-top)+0.5rem)]'), '전체 화면 창 머리·✕')

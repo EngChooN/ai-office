@@ -96,10 +96,10 @@ export function DecorDrawer() {
         {/* 지도 위 서랍의 종류 고르기는 유리 묶음 (25절, 넘치면 두 줄) */}
         <Segmented<FurnitureGroup> className="flex-wrap rounded-[24px]" value={tab} onValueChange={setTab} options={FURNITURE_GROUPS.map((g) => ({ value: g.value, label: t(`drawer.group.${g.value}`) }))} />
         <div className="text-muted-foreground phone:text-base flex w-full items-center gap-2 text-xs">
-          <button type="button" onClick={() => setSort(sort === 'recent' ? 'size' : 'recent')} className="phone:min-h-12 min-h-8 underline-offset-2 hover:underline">
+          <button type="button" onClick={() => setSort(sort === 'recent' ? 'size' : 'recent')} className="phone:min-h-10 min-h-8 underline-offset-2 hover:underline">
             {sort === 'recent' ? t('drawer.sortRecent') : t('drawer.sortSize')}
           </button>
-          <label className="phone:min-h-12 ml-auto flex items-center gap-1.5">
+          <label className="phone:min-h-10 ml-auto flex items-center gap-1.5">
             <input type="checkbox" checked={isLeftOnly} onChange={(e) => setIsLeftOnly(e.target.checked)} className="phone:size-5" /> {t('drawer.leftOnly')}
           </label>
         </div>
@@ -196,7 +196,7 @@ function ToolButtons({ isCompact = false }: { isCompact?: boolean }) {
   const d = decor()
   if (!hold && !selected) return null
   const canAgain = hold && !hold.uid && drawerCount(shop, hold.itemId) > 1
-  const cls = cn('phone:min-h-12 phone:flex-1 min-h-10', isCompact && 'px-3')
+  const cls = cn('phone:min-h-10 phone:flex-1 min-h-10', isCompact && 'px-3')
   return (
     <>
       <Button variant="secondary" className={cls} disabled={Boolean(hold)} aria-pressed={Boolean(hold)} onClick={() => selected && d?.pickUp(selected.uid)}>
@@ -338,13 +338,13 @@ function ClearDialog() {
         </DialogHeader>
         <fieldset className="phone:text-base flex flex-col gap-1.5 text-sm">
           <legend className="text-muted-foreground mb-1 text-xs font-bold">{t('v3office.clear.scope')}</legend>
-          <label className="phone:min-h-12 flex min-h-8 items-center gap-2">
+          <label className="phone:min-h-10 flex min-h-8 items-center gap-2">
             <input type="radio" name="clear-scope" checked={scope === 'floor'} onChange={() => setScope('floor')} /> {t('drawer.scopeFloor', { floor: viewFloor })}
           </label>
-          <label className="phone:min-h-12 flex min-h-8 items-center gap-2">
+          <label className="phone:min-h-10 flex min-h-8 items-center gap-2">
             <input type="radio" name="clear-scope" checked={scope === 'all'} onChange={() => setScope('all')} /> {t('drawer.scopeAll')}
           </label>
-          <label className="phone:min-h-12 flex min-h-8 items-center gap-2 pt-1">
+          <label className="phone:min-h-10 flex min-h-8 items-center gap-2 pt-1">
             <input type="checkbox" checked={keepSeats} onChange={(e) => setKeepSeats(e.target.checked)} /> {t('drawer.keepSeats')}
           </label>
         </fieldset>

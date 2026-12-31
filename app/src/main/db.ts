@@ -54,8 +54,11 @@ import {
   type Task,
   type Team,
 } from '../shared/types'
+import { parseChecks } from '../shared/checks.ts'
 import { parseResume } from '../shared/secretaryProgress'
 import { EMPTY_SHOP, type LedgerEntry, type LedgerKind, type ShopState } from '../shared/economy'
+import { EMPTY_OFFICE_3D, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import type { Paper3d } from '../shared/office3dPaper'
 import type { RemoteConfig } from './remote/service.ts'
 import { settleGrid } from './shopGrid.ts'
 import { cardRoom, labRoomId } from '../shared/chatRooms.ts'
@@ -207,6 +210,9 @@ export function openDb() {
   if (!taskCols.includes('done_when')) db.exec('ALTER TABLE task ADD COLUMN done_when TEXT')
   if (!taskCols.includes('check_how')) db.exec('ALTER TABLE task ADD COLUMN check_how TEXT')
   if (!taskCols.includes('evidence')) db.exec('ALTER TABLE task ADD COLUMN evidence TEXT')
+  // 확인 회차 — [{ startedAt, endedAt, issues, isFixed }] (JSON) · 맡길 때 고른 방식 ('fast'·'careful')
+  if (!taskCols.includes('checks')) db.exec('ALTER TABLE task ADD COLUMN checks TEXT')
+  if (!taskCols.includes('pace')) db.exec('ALTER TABLE task ADD COLUMN pace TEXT')
   // 업무 요청 목록 — [{ id, kind, text, at, chatId, room, toStaffId, state, note }] (JSON). 옛 행은 없고 읽을 때 처음 요청을 채운다
   if (!taskCols.includes('requests')) db.exec('ALTER TABLE task ADD COLUMN requests TEXT')
   // 담당이 이 카드를 끝내며 올린 보고 말풍선 — { chatId, room } (JSON). 옛 행은 없고 찾을 때 보고 기록에서 고른다 (taskReportLink)
@@ -880,6 +886,16 @@ export function usageByStaffBetween(since: number, until: number) {
   )
 }
 
+/** 가장 오래된 기록 시각 */
+export function firstLogTs() {
+  return get<{ ts: number | null }>('SELECT MIN(ts) ts FROM log')!.ts
+}
+
+/** 마지막으로 일을 끝낸 기록의 번호 */
+export function lastResultId() {
+  return get<{ id: number }>("SELECT id FROM log WHERE type = 'result' ORDER BY id DESC LIMIT 1")?.id ?? 0
+}
+
 export function resultCountBetween(staffId: string, since: number, until: number) {
   return get<{ n: number }>("SELECT COUNT(*) n FROM log WHERE staff_id = ? AND type = 'result' AND ts >= ? AND ts < ?", staffId, since, until)!.n
 }
@@ -956,6 +972,8 @@ interface TaskRow {
   done_when?: string | null
   check_how?: string | null
   evidence?: string | null
+  checks?: string | null
+  pace?: string | null
 }
 
 export function loadTasks(): Task[] {
@@ -990,8 +1008,15 @@ export function loadTasks(): Task[] {
     ...(r.done_when ? { doneWhen: r.done_when } : {}),
     ...(r.check_how ? { checkHow: r.check_how } : {}),
     ...parseEvidence(r.evidence),
+    ...parseChecksCol(r.checks),
+    ...(r.pace === 'fast' || r.pace === 'careful' ? { pace: r.pace } : {}),
     work: normalizeWork(parseJson<unknown>(r.work_status ?? null), r.status),
   }))
+}
+
+function parseChecksCol(raw: string | null | undefined): Pick<Task, 'checks'> {
+  const checks = parseChecks(parseJson<unknown>(raw ?? null))
+  return checks ? { checks } : {}
 }
 
 function parseEvidence(raw: string | null | undefined): Pick<Task, 'evidence'> {
@@ -1046,13 +1071,13 @@ function parseArtifacts(raw: string | null): Pick<Task, 'artifacts'> {
 
 export function upsertTask(t: Task) {
   run(
-    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat, needs_review) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO task (id, title, detail, status, assignee_id, team_id, result, created_at, updated_at, lab_id, attachments, parent_id, plan, meeting_id, usage, is_practice, is_autonomous, artifacts, from_chat, work_status, room, failure, history, rework_at, requests, report_chat, done_when, check_how, evidence, screen_chat, needs_review, checks, pace) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET title = excluded.title, detail = excluded.detail, status = excluded.status, assignee_id = excluded.assignee_id,
        team_id = excluded.team_id, result = excluded.result, updated_at = excluded.updated_at, lab_id = excluded.lab_id, attachments = excluded.attachments,
        parent_id = excluded.parent_id, plan = excluded.plan, meeting_id = excluded.meeting_id, usage = excluded.usage, is_practice = excluded.is_practice, is_autonomous = excluded.is_autonomous,
        artifacts = excluded.artifacts, from_chat = excluded.from_chat, work_status = excluded.work_status, room = excluded.room, failure = excluded.failure,
        history = excluded.history, rework_at = excluded.rework_at, requests = excluded.requests, report_chat = excluded.report_chat,
-       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat, needs_review = excluded.needs_review`,
+       done_when = excluded.done_when, check_how = excluded.check_how, evidence = excluded.evidence, screen_chat = excluded.screen_chat, needs_review = excluded.needs_review, checks = excluded.checks, pace = excluded.pace`,
     t.id, t.title, t.detail, t.status, t.assigneeId, t.teamId, t.result, t.createdAt, t.updatedAt, t.labId, t.attachments?.length ? JSON.stringify(t.attachments) : null,
     t.parentId ?? null, t.plan ? JSON.stringify(t.plan) : null, t.meetingId ?? null, t.usage ? JSON.stringify(t.usage) : null, t.isPractice ? 1 : null, t.isAutonomous ? 1 : null,
     t.artifacts?.length ? JSON.stringify(t.artifacts) : null,
@@ -1069,6 +1094,8 @@ export function upsertTask(t: Task) {
     t.evidence ? JSON.stringify(t.evidence) : null,
     t.screenChatId ?? null,
     t.needsReview ? 1 : null,
+    t.checks?.length ? JSON.stringify(t.checks) : null,
+    t.pace ?? null,
   )
 }
 
@@ -1955,8 +1982,8 @@ export function countLedgerKeys(prefix: string, since: number) {
   return get<{ n: number }>('SELECT COUNT(*) n FROM ledger WHERE key LIKE ? AND ts >= ?', `${prefix}%`, since)!.n
 }
 
-export function countLedgerKind(kind: LedgerKind, since: number) {
-  return get<{ n: number }>('SELECT COUNT(*) n FROM ledger WHERE kind = ? AND ts >= ?', kind, since)!.n
+export function countLedgerKind(kind: LedgerKind, since: number, exceptLabel = '') {
+  return get<{ n: number }>('SELECT COUNT(*) n FROM ledger WHERE kind = ? AND ts >= ? AND label <> ?', kind, since, exceptLabel)!.n
 }
 
 export function tokensSince(since: number) {
@@ -1975,6 +2002,44 @@ export function loadShop(): ShopState {
 
 export function saveShop(shop: ShopState) {
   run("INSERT INTO setting (key, value) VALUES ('shop', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(shop))
+}
+
+export function loadOffice3d(): Office3dDoc {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'office3d'")
+  return row ? { ...EMPTY_OFFICE_3D, ...(JSON.parse(row.value) as Partial<Office3dDoc>) } : EMPTY_OFFICE_3D
+}
+
+export function saveOffice3d(doc: Office3dDoc) {
+  run("INSERT INTO setting (key, value) VALUES ('office3d', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(doc))
+}
+
+export function loadAlbum3d(): Photo3d[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'office3dAlbum'")
+  return row ? (JSON.parse(row.value) as Photo3d[]) : []
+}
+
+export function saveAlbum3d(album: Photo3d[]) {
+  run("INSERT INTO setting (key, value) VALUES ('office3dAlbum', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(album))
+}
+
+/** 주간 신문 묶음, 최근 것이 앞이다 */
+export function loadPapers3d(): Paper3d[] {
+  const row = get<{ value: string }>("SELECT value FROM setting WHERE key = 'office3dPapers'")
+  return row ? (JSON.parse(row.value) as Paper3d[]) : []
+}
+
+export function savePapers3d(papers: Paper3d[]) {
+  run("INSERT INTO setting (key, value) VALUES ('office3dPapers', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(papers))
+}
+
+/** 그때부터 산 물건 (장부의 글 그대로) */
+export function boughtSince(since: number) {
+  return all<{ ts: number; label: string }>("SELECT ts, label FROM ledger WHERE kind = 'purchase' AND label LIKE '구매: %' AND ts >= ? ORDER BY ts", since)
+}
+
+/** 그때부터 대표가 직접 답한 결재와 질문 (저절로 승인된 것은 뺀다) */
+export function answersSince(since: number) {
+  return all<{ asked: number | null; at: number }>("SELECT requested_at asked, decided_at at FROM approval_record WHERE actor IN ('pc', 'phone') AND result IN ('approved', 'rejected', 'answered') AND decided_at >= ?", since)
 }
 
 /** 칸 배치로 옮기기 (한 번만, 트랜잭션 하나) — 옮긴 상점 상태를 돌려준다 */

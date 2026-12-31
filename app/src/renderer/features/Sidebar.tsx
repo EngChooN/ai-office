@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BellIcon, BriefcaseIcon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon } from 'lucide-react'
-import { SwitchTrack } from '@/components/ui/switch'
+import { BellIcon, BriefcaseBusinessIcon, Building2Icon, ChevronUpIcon, CircleEllipsisIcon, PanelLeftIcon, SearchIcon, type LucideIcon } from 'lucide-react'
+import { Segmented } from '@/components/ui/segmented'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { isWindows, modKey } from '@/lib/platform'
@@ -163,7 +163,7 @@ const iconStroke = (isWide: boolean) => (isWide ? 1.7 : 1.8)
 /** 넓은 메뉴 묶음 제목('업무'·'더 보기') — 12 굵게 회색(숫자와 같은 색, 대비 4.5 이상) */
 const GROUP_TITLE = 'px-2 pb-1 text-xs font-semibold text-(--sb-count)'
 const SUB_MENU_ID = 'sidebar-more-menu'
-const SIDEBAR_ID = 'app-sidebar'
+export const SIDEBAR_ID = 'app-sidebar'
 
 /** isTablet: 휴대폰 앱의 PC 배치(App DesktopShell이 넘긴다) — 폭과 상관없이 아이콘 줄, 글자 없이 아이콘만, 높이는 목록만큼 (114절, 12-11 대표 지시) */
 export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
@@ -176,8 +176,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
   const isHidden = useIsSidebarHidden() && isWide
   // 묶음 이름만 둔다 — 비슷한 화면은 그 화면 위쪽 탭(NavTabs). 업무 모드에선 사무실·상점을 뺀다
   const groups = visibleGroups(NAV_GROUPS, isWorkMode)
+  const tops = groups.filter((g) => g.isTop)
   const mains = groups.filter((g) => g.isMain)
-  const subs = groups.filter((g) => !g.isMain)
+  const subs = groups.filter((g) => !g.isMain && !g.isTop)
   const currentId = groupOfView(NAV_GROUP_DEFS, view)?.id
   const isSubPage = subs.some((g) => g.id === currentId)
   // 둘러보기·연습 안내가 보조 메뉴를 가리킬 수 있어 안내 중에는 펼쳐 둔다
@@ -259,9 +260,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
       inert={isHidden}
       className={cn(
         // 태블릿은 큰 유리 판 없이 버튼마다 유리 동그라미 (12-11 대표 B안)
-        'sidebar flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden pb-2',
+        'sidebar flex min-h-0 shrink-0 flex-col gap-0.5 overflow-hidden pb-2.5',
         !isTablet && 'glass glass-lg',
-        isWide ? 'side-pane w-[188px] px-2.5 pt-[52px] min-[1400px]:w-[220px]' : 'rounded-card mb-3 ml-3 w-[72px] px-2 pt-3',
+        isWide ? 'side-pane w-[188px] pr-[9px] pl-2.5 pt-[52px] min-[1400px]:w-[220px]' : 'rounded-card mb-3 ml-3 w-[72px] px-2 pt-3',
         // 태블릿: 높이는 목록만큼, 세로로는 화면 정가운데 (12-11 대표 지시 "위로 치우쳐 있다" — 예전엔 위에 붙였음).
         // 윗줄 밑 여백(index.css .app-body > :not(main) margin-top 44)을 빼야 위아래 빈 곳이 같다
         'mobile:max-h-[calc(100%-56px)] mobile:self-center mobile:!mt-0 mobile:mb-0',
@@ -297,8 +298,9 @@ export function Sidebar({ isTablet = false }: { isTablet?: boolean }) {
               : edges.bottom && '[mask-image:linear-gradient(#000_calc(100%-24px),transparent)]',
         )}
       >
+        {tops.map((g) => item(g, false))}
         {/* 넓은 메뉴는 주 메뉴 위에 묶음 제목 '업무' (121절 3안) */}
-        {isWide && <div className={cn(GROUP_TITLE, 'shrink-0 pt-1.5')}>{t('sidebar.mainGroup')}</div>}
+        {isWide && <div className={cn(GROUP_TITLE, 'shrink-0', tops.length ? 'pt-3.5' : 'pt-1.5')}>{t('sidebar.mainGroup')}</div>}
         {mains.map((g) => item(g, false))}
         {/* 보조 메뉴는 '더보기'를 누르면 내용 높이만큼 펼쳐지며 나타나고(접을 때는 접히며 사라진다) — 결재 띠와 같은 움직임(29절 9번, 114절) */}
         {isWide && subs.length > 0 && (
@@ -423,7 +425,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
     )
   }
 
-  const small = 'hover:bg-fill flex min-h-8 shrink-0 items-center gap-2 rounded-full px-3 text-left text-xs font-semibold'
+  const small = 'hover:bg-fill flex min-h-8 shrink-0 items-center gap-2 rounded-[10px] px-2 text-left text-[14px] font-medium'
   return (
     <>
       <div className="border-line mt-1 flex shrink-0 flex-col gap-0.5 border-t pt-1.5 empty:hidden">
@@ -432,7 +434,7 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
         <TutorialChip />
         {waitingCount > 0 && (
           <button type="button" onClick={() => setView('inbox')} className={cn(small, 'text-status-waiting')}>
-            <BellIcon className="size-3.5 shrink-0" aria-hidden />
+            <BellIcon className="size-[19px] shrink-0" strokeWidth={1.7} aria-hidden />
             <span className="min-w-0 truncate">{attentionLabel}</span>
           </button>
         )}
@@ -443,28 +445,38 @@ function SideFoot({ isWide, isTablet = false }: { isWide: boolean; isTablet?: bo
   )
 }
 
-/** 업무 모드 켜고 끄기 — 설정 화면과 같은 값(settings.isWorkMode). 줄 전체가 스위치 하나.
+/** isShort: 창이 좁으면 아이콘만 (맨 윗줄 가운데 알림과 겹치지 않게) */
+const ModeLabel = ({ icon: Icon, text, isShort }: { icon: LucideIcon; text: string; isShort: boolean }) => (
+  <>
+    <Icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
+    <span className={cn('min-w-0 truncate', isShort && 'max-[1179px]:hidden')}>{text}</span>
+  </>
+)
+
+/** 업무 모드 ↔ 사무실 모드 — 설정 화면과 같은 값(settings.isWorkMode). 메뉴 폭에 맞게 짧은 이름을 쓴다.
  * 휴대폰·다른 PC 원격 창에서는 숨긴다: 이 PC 한 대의 값이라 원격에서 바꾸면 PC 화면도 바뀐다 (원격은 설정 화면에서만) */
 function WorkModeRow() {
+  return (
+    <div data-slot="work-mode-row" title={t('sidebar.workMode.tip')} className="flex min-w-0 pt-1.5">
+      <WorkModeSwitch isBlock />
+    </div>
+  )
+}
+/** 전환 막대만 — 메뉴판 맨 아래(isBlock)와 사무실 모드 창 맨 윗줄(OfficeTopTools)이 함께 쓴다 */
+export function WorkModeSwitch({ isBlock = false }: { isBlock?: boolean }) {
   const isWorkMode = useWorkMode()
   return (
-    <div data-slot="work-mode-row" className="min-w-0 flex-1">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={isWorkMode}
-        onClick={() => void window.office.updateSettings({ isWorkMode: !isWorkMode })}
-        title={t('sidebar.workMode.tip')}
-        className={cn(
-          // 메뉴 176에선 스위치(44)와 ?(28) 사이에 '업무 모드' 글자가 다 들어가게 안쪽 여백·간격을 줄인다
-          'hover:bg-fill focus-ring flex min-h-9 w-full items-center gap-1.5 rounded-full px-3 text-left text-xs max-[1399px]:gap-1 max-[1399px]:px-2',
-          isWorkMode ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground',
-        )}
-      >
-        <BriefcaseIcon className={cn('size-3.5 shrink-0', isWorkMode && 'text-primary')} />
-        <span className="min-w-0 flex-1 truncate whitespace-nowrap">{t('settingsPage.workMode.title')}</span>
-        <SwitchTrack checked={isWorkMode} />
-      </button>
-    </div>
+    <Segmented
+      size={isBlock ? 'sm' : 'xs'}
+      block={isBlock}
+      className={isBlock ? 'w-full' : undefined}
+      aria-label={t('mode.title')}
+      value={isWorkMode ? 'work' : 'office'}
+      onValueChange={(v) => void window.office.updateSettings({ isWorkMode: v === 'work' })}
+      options={[
+        { value: 'work', label: <ModeLabel icon={BriefcaseBusinessIcon} text={t('mode.workShort')} isShort={!isBlock} />, ariaLabel: t('settingsPage.workMode.title') },
+        { value: 'office', label: <ModeLabel icon={Building2Icon} text={t('mode.officeShort')} isShort={!isBlock} />, ariaLabel: t('mode.office') },
+      ]}
+    />
   )
 }

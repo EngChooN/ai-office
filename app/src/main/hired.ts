@@ -1,5 +1,5 @@
 import path from 'node:path'
-import type { AiProvider, Approval, ApprovalWaitReason, Attachment, ReportStyle, Staff, StaffFault, StaffQuestion } from '../shared/types'
+import type { AiProvider, Approval, ApprovalWaitReason, Attachment, CheckRound, ReportStyle, Staff, StaffFault, StaffQuestion, TaskPace } from '../shared/types'
 import { faultInfoOf } from '../shared/faultTriage.ts'
 import { findRiskyCommand, isBashPolicyMark, isReadOnlyCommand, READ_ONLY_BASH, RISKY_BASH } from '../shared/bashPolicy'
 import { autoWaitReason, isEditTool } from '../shared/autoApprove'
@@ -25,6 +25,9 @@ import type { Wait } from './browserLive/roomTurn.ts'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
+import { BigWorkWatch, checkerModelNote, withCheckerBrief } from '../shared/bigWork.ts'
+import { RunWatch } from '../shared/runWatch.ts'
+import { CheckWatch } from '../shared/checks.ts'
 import { STEPS_TOOL } from '../shared/workSteps.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
 import { lightCodexModel } from './ai/codexPricing'
@@ -38,14 +41,14 @@ const HANDOFF_TOKENS = 2_000
 /** 한 번 지시에 모델을 부르는 평균 횟수 — 아낀 양은 "문맥 × 이 횟수"로 보수적으로 추정한다 */
 const SAVED_CALLS_PER_TURN = 5
 /** 시스템 프롬프트에 덧붙이는 글 전체·직원 지침 길이 상한 (글자) */
-const PROMPT_MAX = 8000
+const PROMPT_MAX = 16_000
 const PERSONA_MAX = 4000
 /** 같은 화면 보기 요청인지 가리는 글: 도구 이름 + 넣은 값 (칸 순서는 상관없이) */
 const lookKey = (tool: string, input: unknown) => `${tool} ${JSON.stringify(Object.entries((input ?? {}) as object).sort(([a], [b]) => (a < b ? -1 : 1)))}`
 const capPrompt = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}\n…` : text)
 
-/** 간단한 업무로 보는 업무 카드: 짧고, 분류·요약·정리 말이 있고, 만들기·고치기 말이 없다 */
-const LIGHT_WORDS = /분류|요약|정리|취합|집계|번역|classif|summar|tidy|organi[sz]e|translat|分類|要約|整理|分类|摘要/i
+/** 간단한 업무로 보는 업무 카드: 짧고, 분류·요약·번역 말이 있고, 만들기·고치기 말이 없다. '정리·취합·집계'는 숫자 계산이나 판단이 들어가는 일이 많아 뺐다 (12-30) */
+const LIGHT_WORDS = /분류|요약|번역|classif|summar|translat|分類|要約|分类|摘要/i
 const HEAVY_WORDS = /구현|수정|개발|코드|버그|리뷰|테스트|설계|디버|리팩|implement|refactor|debug|\bfix\b|\bcode\b|\bbuild\b|review|test|design|実装|修正|开发|修复/i
 const LIGHT_TEXT_MAX = 800
 /** 묻는 말에 답하는 법은 지시문 맨 끝에 붙인다 — 앞의 보고·자율 문단에 덮이지 않고, 길이 한도(PROMPT_MAX)에 잘리지도 않게 한도 밖에 둔다 */
@@ -105,6 +108,10 @@ export interface HiredHooks {
   saved(staffId: string, tokens: number): void
   /** 직원이 업무 단계 목록을 쓰거나 고침 (Claude TodoWrite 입력 또는 Codex 계획 알림 원문) */
   steps?(staffId: string, input: unknown): void
+  /** 확인 회차가 바뀜 (새 일을 시작하면 빈 배열) */
+  checks?(staffId: string, rounds: CheckRound[]): void
+  /** 지금 하는 업무에 대표가 고른 방식 */
+  paceOf?(staffId: string): TaskPace | undefined
   /** 대표가 하던 일을 멈춤 (보고 없이 끝남). isCanceled = 일 전체가 아니라 보낸 말 하나를 취소해 손이 빔 */
   stopped(staffId: string, isCanceled?: boolean): void
   /** 실행 중 예외로 멈춤 (보고 없이 끝남 — 받은 일 정리·대화방 알림) */
@@ -246,6 +253,7 @@ class Worker {
       this.rt.setModel(this.modelId(light))
     }
     if (!this.isRunning && !slash) this.hooks.workStarted(this.staff.id)
+    if (!this.isRunning && this.checks.reset()) this.tellChecks([])
     const wasRunning = this.isRunning
     this.rt.send(text, attachments, sendId)
     if (!this.rt.isOpen) this.start()
@@ -663,7 +671,8 @@ class Worker {
       resumeId: s.sessionId,
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
-      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : '', capPrompt(s.systemPrompt, PERSONA_MAX)].filter(Boolean).join('\n'), PROMPT_MAX)),
+      // 직원 지침은 정체성 바로 뒤 — 맨 끝에 두면 참고 문서가 길 때 한도(PROMPT_MAX)에 먼저 잘려 특기가 사라진다
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider), model: checkerModelNote(s), brief: t(s.provider === 'codex' ? 'staff.checkerAsk' : 'staff.checkerMark', { brief: t('staff.checkerBrief') }) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
@@ -678,6 +687,19 @@ class Worker {
         if (error === null) glance.saw()
         else if (isModalBlock(error)) this.modalGlance = glance
       },
+      onTurnEnding: () => {
+        if (this.stopping || !countsAsStaff(s)) return null
+        const pace = this.hooks.paceOf?.(s.id)
+        // GPT는 도우미를 부른 것을 도구로 알 수 없어 큰 일 확인은 Claude만 본다
+        if (s.provider !== 'codex' && this.bigWork.takeNudge(pace)) {
+          this.hooks.log(s.id, 'status', tk('log.bigWorkNudge'))
+          return t('staff.bigWorkNudge')
+        }
+        if (!this.runWatch.takeNudge(pace)) return null
+        this.hooks.log(s.id, 'status', tk('log.runNudge'))
+        return t('staff.runNudge')
+      },
+      onHelperSaid: (text) => this.tellChecks(this.checks.helperSaid(text, Date.now())),
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
         this.lookStarted(toolName, toolInput, callId)
         // 일을 시작하는 도구면 붙잡은 예고를 착수 보고로 낸다 — 아래 결재·막힘 갈래보다 앞서. 중단 중 늦게 온 도구는 빼고
@@ -685,8 +707,8 @@ class Worker {
           this.releasePreambles()
           this.hooks.workTool?.(s.id)
         }
-        // 도우미 쓰기가 켜진 직원의 도우미는 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
-        if (fromHelper && isHelpersOn(s) && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
+        // 도우미는 (도우미 쓰기를 켜지 않았어도 큰 일 마무리 확인에 쓴다) 사무실 도구(위임·보고·결재)와 또 다른 도우미를 못 쓴다 — 보고가 겹치고 비용이 불어난다
+        if (fromHelper && isHelperBarredTool(toolName, OFFICE_TOOL_PREFIX)) {
           this.hooks.log(s.id, 'tool', `막힘 (도우미): ${toolName}`.slice(0, ACTIVITY_MAX))
           return { deny: t('staff.deny.helperTool') }
         }
@@ -713,6 +735,12 @@ class Worker {
           // 자율 진행 중이면 대표에게 부탁하라는 대신 건너뛰고 보고에 남기라고 알린다
           return { deny: this.hooks.isAutonomous(s.id) ? t('staff.deny.autonomous', { action: `${risky}: ${String(command).slice(0, 200)}` }) : t('staff.deny.risky', { risky }) }
         }
+        // 도우미가 돌려 본 것도 돌려 본 것이다
+        this.runWatch.note(toolName, toolInput)
+        if (!fromHelper) {
+          this.bigWork.note(toolName, toolInput)
+          this.tellChecks(this.checks.tool(toolName, toolInput, Date.now()))
+        }
         if (isEditTool(toolName) || toolName === 'Bash') this.hooks.noteWrite(s.id, toolName, toolInput as Record<string, unknown>)
         // 파일 수정 자동 승인(acceptEdits)이어도 실행 위험 경로(.git/hooks·.github/workflows·.husky·.claude …)는 묻는다. 자율 진행 중이면 거부
         if (!this.hooks.isFullAutonomy() && s.approvalMode === 'acceptEdits' && isEditTool(toolName) && autoWaitReason(toolName, toolInput as Record<string, unknown>) === 'danger-path') {
@@ -730,11 +758,23 @@ class Worker {
         const text = `${toolDisplayName(shownTool)} ${summarizeInput(toolInput, shownTool)}`.slice(0, ACTIVITY_MAX)
         this.hooks.update(s.id, { activity: text })
         this.hooks.log(s.id, 'tool', text)
-        return null
+        // 확인을 맡기는 부탁이면 확인하는 방법을 앱이 붙인다 (Claude만)
+        const briefed = fromHelper || s.provider === 'codex' ? null : withCheckerBrief(toolName, toolInput)
+        return briefed && { input: briefed }
       },
     })
   }
 
+  /** 이번 턴에 쓴 코드의 양 — 큰 일을 확인 없이 끝내면 한 번 돌려보낸다 */
+  private bigWork = new BigWorkWatch()
+  /** 이번 턴에 고치고 아직 돌려 보지 않은 코드 */
+  private runWatch = new RunWatch()
+  /** 이번 일의 확인 회차 */
+  private checks = new CheckWatch()
+  private isHelperRunning = false
+  private tellChecks(rounds: CheckRound[] | null) {
+    if (rounds) this.hooks.checks?.(this.staff.id, rounds)
+  }
   /** 화면 보기 도구가 끝나기를 기다리는 것 (도구 호출 번호 → 보기 시작한 때) */
   private looks = new Map<string, { key: string; glance: Glance; isAllowed: boolean }>()
   /** 알림 창·파일 고르기에 막혀 화면을 못 봤다 — 그것에 답하는 것만 먼저 풀어 준다 */
@@ -832,6 +872,9 @@ class Worker {
     if (m.type === 'text' || m.type === 'textDelta' || m.type === 'fileTouched' || m.type === 'autoTurn') this.isErrorEchoExpected = false
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
     if (m.type === 'error' || m.type === 'result') {
+      this.bigWork.reset()
+      this.runWatch.reset()
+      if (m.type === 'error' || !this.isHelperRunning) this.tellChecks(this.checks.settle(Date.now()))
       // 답 없이 예고만 하고 끝났으면 빈 화면이 되지 않게 내보낸다. 실패·중단한 턴의 예고는 버린다
       if (m.type === 'result' && m.ok && !this.stopping) this.releasePreambles()
       this.dropPreambles()
@@ -868,6 +911,8 @@ class Worker {
       return
     }
     if (m.type === 'helpers') {
+      this.isHelperRunning = m.helpers.some((h) => h.endedAt === undefined)
+      this.tellChecks(this.checks.helpers(this.isHelperRunning, Date.now()))
       this.hooks.update(id, { helpers: m.helpers })
       return
     }

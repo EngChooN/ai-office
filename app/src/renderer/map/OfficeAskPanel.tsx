@@ -28,6 +28,10 @@ const SENT_MS = 1800
 
 const isPhoneNow = () => getLayoutState().isPhone
 
+/** 3D 사무실은 그림이 화면 맨 위까지 차서, 알림이 뜨는 맨 위 줄을 비켜 판을 놓는다 */
+const TOP_BAR_H = 44
+const PANEL_TOP_GAP = 8
+
 /** 사무실 보기(OfficeMap)가 그림 칸 옆에 둔다. mapRef = 사무실 그림 칸 (판 자리 계산용) */
 export function OfficeAskPanel({ mapRef }: { mapRef: RefObject<HTMLElement | null> }) {
   const target = useOfficeAsk((s) => s.target)
@@ -113,7 +117,7 @@ function AskPanel({ target, mapRef }: { target: OfficeAskTarget; mapRef: RefObje
     if (!el || isPhone) return
     const fit = () => {
       const r = el.getBoundingClientRect()
-      setPlace(officeAskPlace({ left: r.left, top: r.top, width: r.width, height: r.height }, { w: window.innerWidth, h: window.innerHeight }, target.x, isApprovalShown))
+      setPlace(officeAskPlace({ left: r.left, top: r.top, width: r.width, height: r.height }, { w: window.innerWidth, h: window.innerHeight }, target.x, isApprovalShown, r.top < TOP_BAR_H ? TOP_BAR_H + PANEL_TOP_GAP : undefined))
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -286,6 +290,7 @@ function AskPanel({ target, mapRef }: { target: OfficeAskTarget; mapRef: RefObje
       aria-label={t('officeAsk.panel', { name })}
       tabIndex={-1}
       data-office-ask
+      data-tour="tut-ask"
       style={style}
       className={cn(
         'glass-panel panel-glass text-foreground fixed z-30 flex min-w-0 flex-col overflow-hidden shadow-(--shadow-dialog) outline-none',
@@ -348,7 +353,7 @@ function QuestionAsk({ approval, taskTitle, back, send, onSend }: { approval: Ap
                       disabled={isBusy}
                       title={o.description || undefined}
                       onClick={() => setPicked((p) => togglePick(p, q.question, o.label, q.multiSelect))}
-                      className="phone:min-h-12 phone:w-full phone:justify-start phone:text-base h-auto max-w-full py-2 text-left text-sm whitespace-normal [overflow-wrap:anywhere]"
+                      className="phone:min-h-10 phone:w-full phone:justify-start phone:text-base h-auto max-w-full py-2 text-left text-sm whitespace-normal [overflow-wrap:anywhere]"
                     >
                       {o.label}
                     </Chip>

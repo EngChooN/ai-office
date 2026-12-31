@@ -12,7 +12,7 @@ export function StepsCard({ steps, className }: { steps: WorkSteps; className?: 
   const done = doneCount(items)
   return (
     <section aria-label={t('steps.title')} data-steps-card className={cn('w-full max-w-[440px] min-w-0 overflow-hidden rounded-[18px] border bg-(--surface) text-foreground', className)}>
-      <Button type="button" variant="ghost" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="h-auto min-h-10 w-full justify-start gap-2 rounded-none px-3.5 py-2 text-left text-sm leading-5 font-normal phone:min-h-12 phone:text-base">
+      <Button type="button" variant="ghost" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="h-auto min-h-10 w-full justify-start gap-2 rounded-none px-3.5 py-2 text-left text-sm leading-5 font-normal phone:min-h-10 phone:text-base">
         <ListChecksIcon aria-hidden className="text-primary size-4 shrink-0" />
         <b className="text-foreground min-w-0 flex-1 truncate font-semibold">{t('steps.title')}</b>
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums phone:text-sm">{t('steps.count', { done, total: items.length })}</span>

@@ -144,15 +144,15 @@ export function WhatsNew20({ isReplay, onClose, onHistory }: { isReplay: boolean
 function DetailHeader({ index, onBack, onShow }: { index: number; onBack: () => void; onShow: (index: number) => void }) {
   return (
     <DialogHeader className="phone:flex phone:min-h-20 phone:gap-2 phone:pt-6 phone:pr-15 phone:pb-2 phone:pl-3 grid min-h-19 shrink-0 grid-cols-[1fr_auto_1fr] flex-row items-center px-4 pt-4 pb-3">
-      <Button variant="secondary" className="phone:min-h-11 phone:h-11 gap-0.5 justify-self-start pr-3.5 pl-2" onClick={onBack}>
+      <Button variant="secondary" className="phone:min-h-9 phone:h-9 gap-0.5 justify-self-start pr-3.5 pl-2" onClick={onBack}>
         <ChevronLeftIcon className="size-5" /> {t('wn20.back')}
       </Button>
       {/* 창 설명(aria-describedby)도 겸한다 — 화면 읽기 프로그램이 몇 번째인지 읽는다 */}
       <DialogDescription className="phone:flex-1 phone:text-sm text-center leading-5 font-semibold tabular-nums">{t('wn20.count', { n: index + 1, total: TOTAL })}</DialogDescription>
-      <Button variant="secondary" size="icon" className="phone:inline-flex phone:size-11 phone:min-h-11 phone:min-w-11 hidden" aria-label={t('wn20.prev')} disabled={index === 0} onClick={() => onShow(index - 1)}>
+      <Button variant="secondary" size="icon" className="phone:inline-flex phone:size-9 phone:min-h-9 phone:min-w-9 hidden" aria-label={t('wn20.prev')} disabled={index === 0} onClick={() => onShow(index - 1)}>
         <ChevronLeftIcon className="size-5" />
       </Button>
-      <Button variant="secondary" size="icon" className="phone:inline-flex phone:size-11 phone:min-h-11 phone:min-w-11 hidden" aria-label={t('wn20.next')} disabled={index === TOTAL - 1} onClick={() => onShow(index + 1)}>
+      <Button variant="secondary" size="icon" className="phone:inline-flex phone:size-9 phone:min-h-9 phone:min-w-9 hidden" aria-label={t('wn20.next')} disabled={index === TOTAL - 1} onClick={() => onShow(index + 1)}>
         <ChevronRightIcon className="size-5" />
       </Button>
     </DialogHeader>

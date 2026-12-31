@@ -5,7 +5,7 @@ import type { View } from '../store'
 /** 업무 연습·회의 연습 예상 시간(분) — 환영 창·연습 고르기·끝 창·도움말·소개 한 장이 같이 쓴다 (13-0 시간 표시 규칙) */
 export const PRACTICE_MINUTES = { task: 2, meeting: 1 } as const
 
-export type WayKey = 'chat' | 'memo' | 'ai' | 'tools' | 'secretary' | 'office'
+export type WayKey = 'chat' | 'memo' | 'ai' | 'tools' | 'secretary' | 'office' | 'staff'
 
 /** PC 카드 순서: 일 시키는 길(W1·W2) → 직원을 똑똑하게(W3·W4) → 쉽게 하는 법(W5) → 보는 재미(W6) */
 export const PC_WAYS: readonly WayKey[] = ['chat', 'memo', 'ai', 'tools', 'secretary', 'office']
@@ -13,14 +13,24 @@ export const PC_WAYS: readonly WayKey[] = ['chat', 'memo', 'ai', 'tools', 'secre
 export const PHONE_WAYS = ['chat', 'memo', 'results'] as const
 export type PhoneWayKey = (typeof PHONE_WAYS)[number]
 
-/** 보여 줄 PC 카드 — 업무 모드(사무실 숨김)면 사무실 카드를 뺀 5장 */
-export function waysFor(isWorkMode: boolean): WayKey[] {
+/** 사무실 모드 카드 순서: 사무실에서 직원을 눌러 시키는 길이 맨 앞 */
+export const OFFICE_WAYS: readonly WayKey[] = ['staff', 'chat', 'memo', 'ai', 'tools', 'secretary']
+
+/** 안내를 볼 모드. isOffice: 메뉴판 없는 3D 사무실 */
+interface WaysMode {
+  isWorkMode: boolean
+  isOffice: boolean
+}
+
+/** 보여 줄 PC 카드 — 사무실 모드는 사무실용 6장, 업무 모드(사무실 숨김)면 사무실 카드를 뺀 5장 */
+export function waysFor({ isWorkMode, isOffice }: WaysMode): WayKey[] {
+  if (isOffice) return [...OFFICE_WAYS]
   return PC_WAYS.filter((k) => !(isWorkMode && k === 'office'))
 }
 
-/** 도움말 줄 아래 'n가지' — PC 6, 업무 모드 5, 휴대폰 3 */
-export function waysCount({ isWorkMode, isPhone }: { isWorkMode: boolean; isPhone: boolean }): number {
-  return isPhone ? PHONE_WAYS.length : waysFor(isWorkMode).length
+/** 도움말 줄 아래 'n가지' — PC·사무실 모드 6, 업무 모드 5, 휴대폰 3 */
+export function waysCount({ isPhone, ...mode }: WaysMode & { isPhone: boolean }): number {
+  return isPhone ? PHONE_WAYS.length : waysFor(mode).length
 }
 
 /** [지금 해 보기]를 누르면 할 일 */
@@ -49,6 +59,7 @@ export function wayAction(key: WayKey | PhoneWayKey, firstStaffId: string | null
     case 'secretary':
       return { kind: 'view', view: 'secretary' }
     case 'office':
+    case 'staff':
       return { kind: 'view', view: 'map' }
     case 'results':
       return { kind: 'view', view: 'gallery' }

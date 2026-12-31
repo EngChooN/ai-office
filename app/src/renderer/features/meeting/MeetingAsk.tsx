@@ -65,7 +65,7 @@ export function MeetingAsk({ ask, now, chairName }: { ask: Ask; now: number; cha
   const d = ask.decision
   if (!d) return null
   return (
-    <div role="group" aria-label={t('v3meet.ask.label')} className="flex min-w-0 flex-col gap-2.5 rounded-(--r-card) bg-(--wait-bg) p-3.5">
+    <div role="group" aria-label={t('v3meet.ask.label')} className="flex min-w-0 flex-col gap-2.5 rounded-(--r-card) bg-(--wait-bg) p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="phone:text-base m-0 text-[15px] leading-[22px] font-bold text-(--wait)">{t('v3meet.ask.title', { name: d.askedByName })}</h3>
         <span className="text-muted-foreground phone:text-base text-xs">{t('v3meet.ask.waiting', { dur: fmtDur(now - d.ts) })}</span>
@@ -86,7 +86,7 @@ export function MeetingAsk({ ask, now, chairName }: { ask: Ask; now: number; cha
                   ask.setCustom('')
                 }}
                 className={cn(
-                  'phone:min-h-12 phone:text-base flex min-h-11 min-w-0 items-start gap-2.5 rounded-(--r-in) bg-(--surface) px-3 py-2.5 text-left text-sm leading-5 focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
+                  'phone:min-h-10 phone:text-base flex min-h-11 min-w-0 items-start gap-2.5 rounded-(--r-in) bg-(--surface) px-3 py-2.5 text-left text-sm leading-5 focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid',
                   isOn && 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]',
                 )}
               >

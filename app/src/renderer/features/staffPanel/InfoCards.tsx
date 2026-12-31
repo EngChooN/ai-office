@@ -14,6 +14,7 @@ import { ENGINE_NAME } from '@shared/engineModel'
 import { EquipCard } from '../EquipmentTab'
 import { RefDocsEditor } from '../RefDocsEditor'
 import { Avatar } from '../StaffCard'
+import { SkillRows } from '../SkillCard'
 import { useProviders } from '../ProviderCards'
 import { CLAUDE_MODEL_ROWS, codexDefaultWarning, codexLine, hasCodexDots, modelLine, recommendedModelFor, type ModelRow } from '../modelOptions'
 import { CodexModelOptions, KeepModelNames } from '../ModelCards'
@@ -50,7 +51,7 @@ export function ModelSelect({ staff }: { staff: Staff }) {
       <NativeSelect
         value={staff.model}
         onChange={(e) => void window.office.updateStaff(staff.id, { model: e.target.value as ModelChoice })}
-        className="[&_optgroup]:text-foreground [&_option]:text-foreground phone:h-full phone:min-h-12 col-start-1 row-start-1 h-full min-h-11 w-full min-w-0 text-transparent"
+        className="[&_optgroup]:text-foreground [&_option]:text-foreground phone:h-full phone:min-h-10 col-start-1 row-start-1 h-full min-h-11 w-full min-w-0 text-transparent"
       >
         {isCodex ? (
           <CodexModelOptions codex={status?.codex} saved={staff.model} isDetailed />
@@ -184,7 +185,7 @@ function InstructionsCard({ staff }: { staff: Staff }) {
 }
 
 /** 카드 제목 한 줄 (이름·직무·생김새 판) */
-const PaneTitle = ({ children }: { children: string }) => <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{children}</b>
+export const PaneTitle = ({ children }: { children: string }) => <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{children}</b>
 
 /** 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */
 export function ApprovalSummaryCard({ staff }: { staff: Staff }) {
@@ -248,6 +249,12 @@ export function LookCard({ staff }: { staff: Staff }) {
             <PencilIcon />
             {t('v2staff.menu.look')}
           </Button>
+        </div>
+      )}
+      {staff.kind === 'hired' && (
+        <div className="mt-3 border-t border-(--line) pt-3">
+          <b className="mb-2 block text-[13px] leading-5 font-semibold phone:text-base phone:leading-6">{t('skill.title')}</b>
+          <SkillRows staffId={staff.id} />
         </div>
       )}
       {!isWorkMode && <LookDialog staff={staff} isOpen={isLookOpen} onClose={() => setIsLookOpen(false)} />}
@@ -401,11 +408,11 @@ function NameRole({ staff }: { staff: Staff }) {
       <div className="grid grid-cols-2 gap-2 @max-[379px]/panel:grid-cols-1">
         <label className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('staffPanel.profile.name')}</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-12 phone:text-base" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-10 phone:text-base" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('staffPanel.profile.role')}</span>
-          <Input value={role} maxLength={40} onChange={(e) => setRole(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-12 phone:text-base" />
+          <Input value={role} maxLength={40} onChange={(e) => setRole(e.target.value)} onKeyDown={handleKeyDown} className="h-10 text-sm phone:h-10 phone:text-base" />
         </label>
       </div>
       {isDirty && (

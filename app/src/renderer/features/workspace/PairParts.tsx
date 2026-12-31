@@ -169,7 +169,7 @@ function HostPart({ onSlotsChanged }: { onSlotsChanged: () => void }) {
               </Button>
             </div>
             <details className="text-muted-foreground">
-              <summary className="phone:min-h-12 flex min-h-10 w-fit cursor-pointer items-center">{t('peer.host.address')} · {t('peer.host.fingerprint')}</summary>
+              <summary className="phone:min-h-10 flex min-h-10 w-fit cursor-pointer items-center">{t('peer.host.address')} · {t('peer.host.fingerprint')}</summary>
               <p className="selectable font-mono">
                 {win.host}:{win.port}
               </p>
@@ -248,7 +248,7 @@ function ClientPart({ onConnected }: { onConnected: (peerId: string) => void }) 
         />
       )}
       <details open={isManual} onToggle={(e) => setIsManual(e.currentTarget.open)}>
-        <summary className="text-muted-foreground phone:min-h-12 flex min-h-10 w-fit cursor-pointer items-center">{t('peer.client.manual')}</summary>
+        <summary className="text-muted-foreground phone:min-h-10 flex min-h-10 w-fit cursor-pointer items-center">{t('peer.client.manual')}</summary>
         <p className="text-muted-foreground mt-1">{t('peer.client.manualDesc')}</p>
         <div className="mt-2 flex flex-col gap-2">
           <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder={t('peer.client.host')} aria-label={t('peer.client.host')} />

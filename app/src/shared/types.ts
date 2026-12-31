@@ -6,6 +6,10 @@ import type { ScheduleResultItem } from './scheduleResultQueue'
 import type { ApprovalDetail } from './approvalDetail'
 import { EMPTY_COMPANY, sanitizeCompany, type CompanyInfo } from './companyInfo.ts'
 import type { LedgerRow, MissionsView, ShopState, Zone } from './economy'
+import type { Office3dDoc, Photo3d } from './office3d'
+import type { Gift3d, GiftResult } from './office3dEvents'
+import type { NewsEdit, Paper3d } from './office3dPaper'
+import type { StartInput, StartResult, StepEdit } from './office3dStarts'
 import type { RoomMediaKind } from './roomMedia'
 import type { GridItem, SeatSetPart } from './iso/furniture'
 import type { RefDocReject } from './refDocs'
@@ -294,6 +298,8 @@ export interface Staff {
   fault?: StaffFault
   /** 이번 턴에 띄운 도우미(서브에이전트) — 도는 중 + 이번 턴에 끝난 것. 턴이 끝나면 끝난 것은 빠진다 (화면 표시용, main이 채운다, 저장 안 함) */
   helpers?: HelperRun[]
+  /** 지금(또는 방금 끝난) 일의 확인 회차 — 화면 표시용, main이 채운다. 새 일을 시작하면 비운다 */
+  checks?: CheckRound[]
   /** 튜토리얼 연습 회사 데이터 — '연습 회사 정리'와 첫 실제 고용 때 지운다 */
   isPractice?: boolean
   /** 빠른 대화 임시 직원 — 인원·책상·수당에서 빠진다 (shared/quickChat.ts countsAsStaff) */
@@ -447,6 +453,19 @@ export interface ProcessRun {
 }
 
 /** 도우미(서브에이전트) 한 명 — title은 직원이 붙인 일 제목 그대로(번역 안 함), 시각은 PC 시계 ms */
+/** 확인 한 회차 (shared/checks.ts). endedAt이 없으면 확인하는 중 */
+export interface CheckRound {
+  startedAt: number
+  endedAt?: number
+  /** 찾은 문제 수 — 끝났는데 null이면 수를 알 수 없다 */
+  issues?: number | null
+  /** 문제를 찾은 뒤 파일을 고쳤다 */
+  isFixed?: boolean
+}
+
+/** 일을 맡길 때 고른 방식: 빠르게(확인 없이) · 꼼꼼하게(작은 일도 확인). 없으면 직원이 일 크기로 정한다 */
+export type TaskPace = 'fast' | 'careful'
+
 export interface HelperRun {
   id: string
   title: string
@@ -718,6 +737,10 @@ export interface Task {
   checkHow?: string
   /** 완료 보고의 증거 감지 결과 — 끝날 때 한 번 계산 (shared/evidence.ts). 칸이 없는 옛 카드엔 '증거 없음' 표시를 달지 않는다 */
   evidence?: TaskEvidence
+  /** 이 일을 하며 받은 확인 (오래된 순) — 옛 카드엔 없다 */
+  checks?: CheckRound[]
+  /** 맡길 때 고른 방식 (shared/checks.ts) */
+  pace?: TaskPace
 }
 
 /** 완료 보고에서 보인 증거 종류 — 하나도 없을 때만 화면에 작은 '증거 없음' 표시 */
@@ -1382,6 +1405,8 @@ export interface OfficeSnapshot {
   /** 회사 자금 잔액 (원) */
   funds: number
   shop: ShopState
+  /** 3D 사무실 꾸미기 (옛 main이면 없다) */
+  office3d?: Office3dDoc
   /** 받을 수 있는 미션·업적 보상 수 */
   claimable: number
   /** 자동결재(대표 부재 중) 상태 — 앱 상단·메뉴바·설정이 같은 값을 본다 */
@@ -1933,7 +1958,7 @@ export interface OfficeApi {
    * isAutonomous(자율 진행) 켜기는 PC에서만. assigneeId: 담당을 정한 채 할 일로 · parentId: 하위 업무로(기획 childIds엔 안 넣음)
    * · start: 담당이 있으면 바로 맡긴다(= createTask + assignTask). 없는 직원·카드 id는 무시. 돌려주는 카드는 맡긴 뒤 상태
    */
-  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean; doneWhen?: string }): Promise<Task>
+  createTask(input: { title: string; detail: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; assigneeId?: string | null; parentId?: string | null; start?: boolean; doneWhen?: string; pace?: TaskPace }): Promise<Task>
   /** isAutonomous: 휴대폰에서는 끄기만 */
   updateTask(taskId: string, patch: Partial<Pick<Task, 'title' | 'detail' | 'status' | 'teamId' | 'labId' | 'assigneeId' | 'isAutonomous'>>): Promise<void>
   assignTask(taskId: string, staffId: string): Promise<void>
@@ -2028,6 +2053,22 @@ export interface OfficeApi {
   /** 회사 자금 입출금 내역 (최근 순) */
   ledger(): Promise<LedgerRow[]>
   buyItem(itemId: string): Promise<{ ok: boolean; message: string }>
+  /** 3D 사무실 꾸미기를 통째로 저장한다. 방·땅 값은 바뀐 만큼 치르거나 돌려받는다 */
+  saveOffice3d(doc: Office3dDoc): Promise<{ ok: boolean; message: string }>
+  /** 3D 사무실 손님 선물(하루 손님 수만큼) 또는 깜짝 사건 보상(하루 한 번) */
+  office3dGift(kind?: Gift3d): Promise<GiftResult>
+  /** 3D 사무실 회사 앨범 (오래된 순) */
+  office3dAlbum(): Promise<Photo3d[]>
+  /** 주간 신문 묶음, 최근 것이 앞이다 */
+  office3dPapers(): Promise<Paper3d[]>
+  /** 신문을 펴 봄 · 놀이 기구 이용 수 · 화보 사진 */
+  editOffice3dNews(edit: NewsEdit): Promise<GiftResult>
+  /** 목표를 골라 담당 직원·프로젝트·할 일 카드를 준비한다 (일은 시작하지 않는다) */
+  startGoal(input: StartInput): Promise<StartResult>
+  /** 목표의 할 일을 더하거나 뺀다 */
+  editGoalStep(labId: string, edit: StepEdit): Promise<{ ok: boolean; message: string }>
+  /** 앨범에 사진을 남긴다. image가 null이면 그 사진을 지운다 */
+  saveOffice3dPhoto(key: string, image: string | null): Promise<{ ok: boolean; message: string }>
   /** 구역 벽지·바닥 적용 (null = 레벨 기본으로) */
   applySurface(zone: Zone, slot: 'wallpaper' | 'floor', itemId: string | null): Promise<void>
   /** 산 가구를 맵에 꺼내 놓는다 (x·y 생략 시 빈 곳) */

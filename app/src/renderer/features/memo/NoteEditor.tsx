@@ -217,7 +217,7 @@ function NoteBody({ session, state, focusSeq, scrollRef, assigning, setAssigning
   return (
     <div className="flex min-h-0 flex-col">
       {isOneColumn && head}
-      <Pane className="relative flex min-h-0 flex-1 flex-col phone:rounded-b-none" aria-label={state.title || t('memo.untitled')}>
+      <Pane data-esc={(isPicking && !assigning) || undefined} className="relative flex min-h-0 flex-1 flex-col phone:rounded-b-none" aria-label={state.title || t('memo.untitled')}>
         {!isOneColumn && head}
         <StateBands session={session} state={state} isOffline={isOffline} />
         {IS_TOUCH && isPicking && (
@@ -298,7 +298,7 @@ function NoteBody({ session, state, focusSeq, scrollRef, assigning, setAssigning
 }
 
 /** 폰 단추 최소 크기(48)를 머리·막대 안에서는 44로 — 360 폭에서도 한 줄에 들어가게 */
-const TOUCH_BTN = 'phone:min-h-11 phone:text-sm'
+const TOUCH_BTN = 'phone:min-h-9 phone:text-sm'
 /** 쓰는 줄이 아래에 떠 있는 막대에 가리지 않게 */
 const TOUCH_MARGIN = { top: 24, right: 0, bottom: 92, left: 0 }
 const TOUCH_SCROLL = { scrollMargin: TOUCH_MARGIN, scrollThreshold: TOUCH_MARGIN }
@@ -405,12 +405,12 @@ function ShapeButtons({ editor, isDisabled, hasUndo }: { editor: Editor; isDisab
   return (
     <div role="toolbar" aria-label={t('memo.shape.bar')} className={cn('flex shrink-0 items-center gap-0.5', hasUndo && 'w-full justify-between gap-0')}>
       {hasUndo && (
-        <Button variant="ghost" size="icon" disabled={!on.canUndo} aria-label={t('memo.undo')} title={t('memo.undo')} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()} className="size-9 bg-transparent! phone:min-h-11 phone:min-w-11">
+        <Button variant="ghost" size="icon" disabled={!on.canUndo} aria-label={t('memo.undo')} title={t('memo.undo')} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()} className="size-9 bg-transparent! phone:min-h-9 phone:min-w-9">
           <Undo2Icon className="size-[17px]" strokeWidth={2.2} />
         </Button>
       )}
       {items.map(({ icon: Icon, label, isOn, run }) => (
-        <Button key={label} variant="ghost" size="icon" disabled={isDisabled} aria-pressed={isOn} aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={run} className={cn('size-9 phone:min-h-11 phone:min-w-11', isOn && 'text-primary bg-(--sel)')}>
+        <Button key={label} variant="ghost" size="icon" disabled={isDisabled} aria-pressed={isOn} aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={run} className={cn('size-9 phone:min-h-9 phone:min-w-9', isOn && 'text-primary bg-(--sel)')}>
           <Icon className="size-[17px]" strokeWidth={2.2} />
         </Button>
       ))}
@@ -587,7 +587,7 @@ function SentMenu({ links, onInfo }: { links: readonly MemoLinkView[]; onInfo(v:
       opens="down"
       menuWidth={320}
       buttonVariant="secondary"
-      buttonClassName="h-8 w-auto gap-1.5 px-3 text-sm text-primary phone:min-h-11 phone:text-sm"
+      buttonClassName="h-8 w-auto gap-1.5 px-3 text-sm text-primary phone:min-h-9 phone:text-sm"
     >
       {(close) =>
         list.length ? (

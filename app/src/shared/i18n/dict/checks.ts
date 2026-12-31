@@ -1,0 +1,65 @@
+import type { Entry } from './index.ts'
+
+// 확인 과정(3D 사무실·완료 알림) · 빠르게/꼼꼼하게 · 진열대 · 자리 비운 동안 · 직원의 실제 기록 · 간단히 보기
+export default {
+  'check.out.first': { ko: '확인 한 번에 통과', en: 'passed the first check', ja: '確認を一回で合格', zh: '一次通过检查' },
+  'check.out.recheck': { ko: '문제 {n}개 고치고 확인 통과', en: 'fixed {n} issue(s) and passed the check', ja: '問題{n}件を直して確認に合格', zh: '修复 {n} 个问题后通过检查' },
+  'check.out.fixed': { ko: '확인에서 찾은 문제 {n}개를 고침', en: 'fixed {n} issue(s) found by the check', ja: '確認で見つかった問題{n}件を修正', zh: '已修复检查发现的 {n} 个问题' },
+  'check.out.found': { ko: '확인에서 문제 {n}개를 찾음', en: 'the check found {n} issue(s)', ja: '確認で問題{n}件を発見', zh: '检查发现 {n} 个问题' },
+
+  'd3.check.name': { ko: '확인 담당', en: 'Checker', ja: '確認担当', zh: '检查员' },
+  'd3.check.come': { ko: '확인하러 왔어요', en: 'Here to check', ja: '確認しに来ました', zh: '我来检查' },
+  'd3.check.checking': { ko: '하나씩 써 보는 중', en: 'Trying it out', ja: 'ひとつずつ試し中', zh: '正在逐项试用' },
+  'd3.check.found': { ko: '문제 {n}개 찾았어요', en: 'Found {n} issue(s)', ja: '問題が{n}件ありました', zh: '发现 {n} 个问题' },
+  'd3.check.passed': { ko: '문제없어요, 통과!', en: 'All good, passed!', ja: '問題なし、合格！', zh: '没问题，通过！' },
+  'd3.check.unknown': { ko: '확인을 마쳤어요', en: 'Check finished', ja: '確認が終わりました', zh: '检查完毕' },
+  'd3.check.fixing': { ko: '찾은 문제 {n}개 고치는 중', en: 'Fixing {n} issue(s)', ja: '見つかった問題{n}件を修正中', zh: '正在修复 {n} 个问题' },
+  'd3.check.open': { ko: '{name}의 일을 확인하는 중 · 누르면 {name} 보기', en: 'Checking {name}’s work · open {name}', ja: '{name}の仕事を確認中 · 押すと{name}を表示', zh: '正在检查 {name} 的工作 · 点击查看 {name}' },
+  'd3.hand.give': { ko: '이어서 부탁해요', en: 'Over to you', ja: '続きをお願いします', zh: '接下来拜托你了' },
+
+  'staff.msg.pace.fast': {
+    ko: '[방식: 빠르게] 대표가 "빠르게"를 골랐습니다. [큰 일 마무리]의 2) 도우미 확인과 팀의 마지막 확인 단계는 빼세요. 스스로 한 번 돌려 보는 것은 그대로 하고, 보고에 따로 확인받지 않았다고 한 줄 적으세요.',
+    en: '[Pace: fast] The owner chose "fast". Skip step 2 (helper check) of [Finishing big work] and the final check step of a team plan. Still run it once yourself, and say in one line of the report that it was not separately checked.',
+    ja: '[進め方: 早く] 代表が「早く」を選びました。［大きな仕事の仕上げ］の 2) ヘルパーの確認と、チームの最後の確認段階は省いてください。自分で一度動かして見ることはそのまま行い、別の人の確認は受けていないと報告に一行書いてください。',
+    zh: '[方式：快速] 代表选择了“快速”。跳过［大任务收尾］的第 2) 步助手检查以及团队的最后检查步骤。仍需自己运行一遍，并在汇报中用一行说明没有另行检查。',
+  },
+  'staff.msg.pace.careful': {
+    ko: '[방식: 꼼꼼하게] 대표가 "꼼꼼하게"를 골랐습니다. 작은 일이어도 [큰 일 마무리]의 1)~4)를 모두 하세요. 도우미가 문제를 찾았으면 고친 뒤 같은 방법으로 한 번 더 확인을 맡기세요. 계획의 확인 단계도 빼지 마세요.',
+    en: '[Pace: careful] The owner chose "careful". Do all of steps 1–4 of [Finishing big work] even if the job is small. If the helper found problems, fix them and hand the check over once more in the same way. Do not skip the check step of a plan either.',
+    ja: '[進め方: 丁寧に] 代表が「丁寧に」を選びました。小さな仕事でも［大きな仕事の仕上げ］の 1)〜4) をすべて行ってください。ヘルパーが問題を見つけたら、直した後に同じ方法でもう一度確認を任せてください。計画の確認段階も省かないでください。',
+    zh: '[方式：仔细] 代表选择了“仔细”。即使是小任务也要完成［大任务收尾］的第 1)~4) 步。如果助手发现了问题，修复后用同样的方法再请其检查一次。也不要省略计划中的检查步骤。',
+  },
+  'wk.pace.title': { ko: '어떻게 할까요?', en: 'How should it be done?', ja: 'どう進めますか？', zh: '怎么做？' },
+  'wk.pace.auto': { ko: '알아서', en: 'Auto', ja: 'おまかせ', zh: '自动' },
+  'wk.pace.fast': { ko: '빠르게', en: 'Fast', ja: '早く', zh: '快速' },
+  'wk.pace.careful': { ko: '꼼꼼하게', en: 'Careful', ja: '丁寧に', zh: '仔细' },
+  'wk.pace.autoDesc': { ko: '큰 일이면 확인까지, 작은 일이면 바로 끝내요.', en: 'Big jobs get checked; small jobs finish right away.', ja: '大きな仕事は確認まで、小さな仕事はすぐ終えます。', zh: '大任务会检查，小任务直接完成。' },
+  'wk.pace.fastDesc': { ko: '다른 눈으로 확인하지 않고 바로 드려요. 큰 일은 시간이 절반쯤이지만 빠뜨린 게 남을 수 있어요.', en: 'Delivered without a second check. Big jobs take about half the time, but something may be missed.', ja: '別の目の確認なしですぐお渡しします。大きな仕事は時間が半分ほどですが、見落としが残ることがあります。', zh: '不经他人检查直接交付。大任务约省一半时间，但可能有遗漏。' },
+  'wk.pace.carefulDesc': { ko: '다른 눈으로 써 보고 문제를 고친 뒤 드려요. 시간과 사용량이 두 배쯤 들어요.', en: 'Someone else tries it and issues are fixed first. Takes about twice the time and usage.', ja: '別の目で試し、問題を直してからお渡しします。時間と使用量は2倍ほどかかります。', zh: '由他人试用并修复问题后再交付。时间和用量约为两倍。' },
+  'wk.pace.record': { ko: '{name}의 지난 일은 보통 {time} 걸렸어요.', en: '{name}’s past jobs usually took {time}.', ja: '{name}のこれまでの仕事は普段{time}でした。', zh: '{name} 以往的工作通常用时 {time}。' },
+  'wk.pace.time': { ko: '{n}분', en: '{n} min', ja: '{n}分', zh: '{n} 分钟' },
+  'wk.pace.under': { ko: '1분 안쪽', en: 'under a minute', ja: '1分以内', zh: '不到 1 分钟' },
+
+  'away.title': { ko: '자리를 비운 동안', en: 'While you were away', ja: '離れている間に', zh: '您离开期间' },
+  'away.done': { ko: '{n}건이 끝났어요', en: '{n} finished', ja: '{n}件が終わりました', zh: '完成了 {n} 项' },
+  'away.stuck': { ko: '{n}건이 막혔어요', en: '{n} stuck', ja: '{n}件が止まっています', zh: '{n} 项受阻' },
+  'away.decide': { ko: '{n}건을 정해 주세요', en: '{n} need your decision', ja: '{n}件の判断をお願いします', zh: '{n} 项待您决定' },
+  'away.none.done': { ko: '끝난 일은 없어요', en: 'Nothing finished', ja: '終わった仕事はありません', zh: '没有完成的工作' },
+  'away.none.stuck': { ko: '막힌 일은 없어요', en: 'Nothing is stuck', ja: '止まっている仕事はありません', zh: '没有受阻的工作' },
+  'away.none.decide': { ko: '정해 줄 일은 없어요', en: 'Nothing to decide', ja: '判断することはありません', zh: '没有需要决定的事' },
+  'away.see': { ko: '보기', en: 'View', ja: '見る', zh: '查看' },
+  'away.andMore': { ko: '{title} 외 {n}건', en: '{title} and {n} more', ja: '{title} ほか{n}件', zh: '{title} 等 {n} 项' },
+
+  'skill.title': { ko: '실제 기록', en: 'Track record', ja: '実際の記録', zh: '实际记录' },
+  'skill.first': { ko: '확인 한 번에 통과', en: 'Passed first check', ja: '確認を一回で合格', zh: '一次通过检查' },
+  'skill.accepted': { ko: '다시 요청 없이 끝남', en: 'Done without rework', ja: 'やり直しなしで完了', zh: '无需返工完成' },
+  'skill.time': { ko: '보통 걸린 시간', en: 'Usual time', ja: '普段かかる時間', zh: '通常用时' },
+  'skill.of': { ko: '{n}건 가운데 {k}건', en: '{k} of {n}', ja: '{n}件中{k}件', zh: '{n} 项中的 {k} 项' },
+  'skill.few': { ko: '아직 {n}건이라 비율은 이르네요', en: 'Only {n} so far', ja: 'まだ{n}件です', zh: '目前仅 {n} 项' },
+  'skill.none': { ko: '아직 기록이 없어요', en: 'No record yet', ja: 'まだ記録がありません', zh: '还没有记录' },
+
+  'simple.title': { ko: '간단히 보기', en: 'Simple view', ja: 'シンプル表示', zh: '简洁视图' },
+  'simple.desc': { ko: '직원과 일만 보이고 별·목표·손님·선물·소원은 숨겨요. 기록은 그대로 남아요.', en: 'Shows only staff and work. Stars, goals, guests, gifts and wishes are hidden; nothing is lost.', ja: '社員と仕事だけを表示し、星・目標・お客さん・贈り物・願いは隠します。記録は残ります。', zh: '仅显示员工和工作，隐藏星级、目标、访客、礼物和愿望。记录不会丢失。' },
+  'simple.opened': { ko: '회사 키우기가 열렸어요', en: 'Company building unlocked', ja: '会社づくりが開きました', zh: '公司经营已开启' },
+  'simple.openedDesc': { ko: '일을 세 번 끝내서 별과 목표가 보여요. 사무실 설정에서 다시 숨길 수 있어요.', en: 'You finished three jobs, so stars and goals now show. Hide them again in office settings.', ja: '仕事を3回終えたので、星と目標が見えるようになりました。オフィス設定で隠せます。', zh: '已完成三项工作，星级和目标现在可见。可在办公室设置中再次隐藏。' },
+} satisfies Record<string, Entry>

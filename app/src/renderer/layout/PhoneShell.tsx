@@ -1,11 +1,15 @@
+import { PAGE_SEARCH_VIEWS } from './pageTools'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, ChevronRightIcon } from 'lucide-react'
+import { SparkleIcon, SearchIcon, CheckCircle2Icon, FolderIcon, WifiOffIcon, PlusIcon, HelpCircleIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { NAV_GROUPS, NAV_ITEMS, useNavBadges, useOpenGroup, type NavGroup } from '@/features/nav'
 import { NavGlyph, type NavGlyphName } from './NavGlyph'
+import { OfficeMenu } from './OfficeMenu'
+import { useIsOffice3d } from '@/map/office3d/office3dMode'
+import { useIsOfficeOnly, useStartInOffice } from '@/features/officeOnly'
 import { NAV_GROUP_DEFS, groupBadge, groupOfView, visibleGroups, visibleTabs } from '@/features/navGroups'
 import { NavTabs } from '@/features/NavTabs'
 import { NavMoreList } from '@/features/NavMoreList'
@@ -32,11 +36,11 @@ import { askMemoList, CAN_WRITE } from '@/features/memo/phoneMemo'
 // 폰 틀 (docs/specs/android-pc-layout.md 2절): 상단 바 · 연결 배너 · 기존 화면 · 아래 탭 5칸 · 더보기 시트
 // 화면 컴포넌트·색·아이콘·문구는 PC 것을 그대로 쓰고, 틀만 바꾼다. 직원 패널은 전체 화면 시트(StaffPanel의 phone: 클래스)
 
-// 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 모드도 같다 — 첫 화면이 오늘의 업무).
-// 12-17 D5(memo.md 8절): 메모를 넣어 다섯 칸.
+// 아래 탭: 오늘의 업무·대화·결재함·사무실 + 더보기 (첫 화면은 오늘의 업무).
+// 12-30: 사무실에서 모든 기능을 쓸 수 있어 더보기에서 꺼냈다. 메모는 더보기로 — 사무실이 없는 업무 모드에서는 메모가 그 자리에 남는다
 // 12-09 E1: 업무 보드는 오늘의 업무 안 '목록|보드' 탭 줄로, 회의는 '대화' 묶음 탭으로 — 아래 탭은 그 묶음(navGroups)째 고른 모양
-const PHONE_TABS: View[] = ['today', 'chat', 'inbox', 'memo']
-const WORK_TABS: View[] = PHONE_TABS
+const PHONE_TABS: View[] = ['today', 'chat', 'inbox', 'map']
+const WORK_TABS: View[] = ['today', 'chat', 'inbox', 'memo']
 /** 본문 판 아래 끝과 떠 있는 탭 위 끝 사이 숨 간격 (DemoStageHost·ResultDetail도 이 값에 맞춰 계산) */
 const PHONE_FOOT_BREATH = 10
 const NOTICE_MS = 4000
@@ -46,7 +50,8 @@ const RECONNECTED_MS = 1500
 const labelOf = (view: View) =>
   view === 'updates' ? t('shell.updates') : view === 'dashboard' || view === 'org' ? t('navGroup.staffOrg') : (NAV_ITEMS.find((i) => i.view === view)?.label ?? '')
 
-export function PhoneShell({ children }: { children?: React.ReactNode }) {
+/** bar: 화면 맨 위 창 막대 (바탕화면 비서 옆 작은 창) */
+export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?: React.ReactNode }) {
   const view = useOffice((s) => s.view)
   const connection = useMobileUi((s) => s.connection)
   const wasOpen = useMobileUi((s) => s.wasOpen)
@@ -60,12 +65,23 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   const isSplit = useIsSplit()
   const isSlimChat = (isSlim || isSplit) && view === 'chat'
   const isWorkMode = useWorkMode()
+  const isOfficeOnly = useIsOfficeOnly()
+  useStartInOffice(isOfficeOnly)
+  // 빠른 비서(⌘K·메뉴 막대 '비서에게 말하기')를 부르면 비서 화면으로 — 폰·비서 창에는 비서가 하나다 (12-30 대표)
+  const isQuickAsked = useOffice((s) => s.isQuickSecretaryOpen)
+  useLayoutEffect(() => {
+    if (isQuickAsked) useOffice.setState({ isQuickSecretaryOpen: false, view: 'secretary' })
+  }, [isQuickAsked])
+  // 사무실은 위 막대 없이 화면을 꽉 채운다 (12-30 대표) — 막대에 있던 도움말·비서·찾기는 ⋯ 메뉴에
+  const isOfficeFull = isOfficeOnly && view === 'map'
 
   // 시안 폰 틀: 위 막대(+연결 띠·묶음 탭)와 아래 탭은 본문 위에 떠 있고, 본문은 그 밑으로 지나간다(머리 흐림·유리 탭이 비치게).
   // 본문이 가려지지 않게 떠 있는 층 높이를 --phone-head/--phone-foot로 알려 준다 — 공통 틀(ui/page)은 스크롤 안쪽을, 그 밖의 화면은 main이 비운다
   const headRef = useRef<HTMLDivElement>(null)
   const footRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  // 사무실 꾸미기를 끝내 아래 탭이 다시 나타날 때 탭 높이를 새로 잰다 (안 재면 본문 아래가 탭 밑에 깔린다)
+  useOffice((s) => s.isDecorating)
   useLayoutEffect(() => {
     const main = mainRef.current
     if (!main) return
@@ -93,7 +109,8 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
   return (
     // 가로 폰: 노치·카메라 구멍이 있는 좌우를 비운다
     // 대화방(data-phone-room)·비서(data-phone-full) 화면이면 위 막대와 아래 탭을 숨긴다 — index.css .phone-shell:has(…)
-    <div className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div data-office-full={isOfficeFull || undefined} className="phone-shell flex h-full flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+      {bar}
       <div className="relative min-h-0 flex-1">
         <main ref={mainRef} className={cn('phone-main absolute inset-0 flex min-w-0 flex-col overflow-hidden', isOffline && 'pointer-events-none opacity-60')}>
           <div className="min-h-0 flex-1">
@@ -102,10 +119,10 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
             </LoadErrorBoundary>
           </div>
         </main>
-        <div ref={headRef} className={cn('phone-head head-blur island-top absolute inset-x-0 top-0 z-20 flex flex-col', isWhiteHead && 'head-white')}>
+        <div ref={headRef} className={cn('phone-head island-top absolute inset-x-0 top-0 z-20 flex flex-col', !isOfficeFull && 'head-blur', isWhiteHead && 'head-white')}>
           {/* 폰 한 칸 대화방 안(data-phone-room)이면 index.css가 .phone-room-hide를 숨긴다 — 방 머리가 섬·상태 표시줄 자리 바로 아래 온다 (12-11) */}
           <div className="phone-room-hide contents">
-            <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />
+            {!isOfficeFull && <PhoneTopBar onHelp={() => setIsHelpOpen(true)} />}
           </div>
           <ConnectionBanner />
           <BrowserBand />
@@ -133,8 +150,6 @@ export function PhoneShell({ children }: { children?: React.ReactNode }) {
 
 // 위 막대 오른쪽 아이콘: 40 원을 유리 알약 하나에 묶는다(시안 .abtns). 막대 높이 64/56/52 모두 위아래 여백이 같게(12/8/6) 가운데에 놓인다 — 크기는 여기 한 곳에서만 바꾼다
 const HEADER_ICON = 'size-10 phone:min-h-10 phone:min-w-10 rounded-full text-foreground hover:bg-fill'
-/** 화면 안에 찾기 칸이 있는 화면: 머리 찾기 버튼이 그 칸을 펼친다 (시안: 찾기는 머리 오른쪽 하나, 본문 위 찾기 줄 없음) */
-const PAGE_SEARCH_VIEWS: View[] = ['today', 'inbox', 'board', 'manuals', 'knowledge']
 /** 새로 만들기가 있는 화면: 머리 버튼은 찾기 + ＋ (시안 org.js phoneActions — 본문 위 '새 ○○' 버튼 없음). ＋는 화면이 usePageNew로 받는다.
  *  일정 시안은 머리가 ✨+찾기뿐이고 새로 만들기 자리가 없어, 기능을 지키려고 팀 구성과 같은 ＋를 ✨ 자리에 둔다 */
 const PAGE_NEW_VIEWS: View[] = ['org', 'schedule']
@@ -150,6 +165,7 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   const setPageSearchOpen = useMobileUi((s) => s.setPageSearchOpen)
   // 직원 목록 화면: 머리 버튼은 찾기 + ＋(직원 추가) 두 개 (시안 staff.js phoneActions — ✨ 대신 ＋, 아이콘 1~2개 규칙)
   const isStaffList = view === 'dashboard'
+  const hasOfficeBack = useIsOfficeOnly() && view !== 'map'
   // 대화 화면 단체방 칸: 찾기는 방 목록 찾기 칸을 연다(ChatRoomList) — 탭 줄 옆 돋보기를 없애고 머리 찾기 하나로(12-16). 빠른 대화 칸은 찾기 칸이 없어 다른 화면처럼 빠른 비서
   const isRoomsList = useChatView((s) => s.tab === 'rooms')
   const hasPageSearch = PAGE_SEARCH_VIEWS.includes(view) || (view === 'chat' && isRoomsList)
@@ -162,6 +178,12 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
     // 시안 .appbar: 높이 64(버튼 40 + 위아래 12), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
     // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
     <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
+      {/* 사무실 모드에는 아래 탭이 없다 — 사무실로 돌아가는 버튼을 제목 앞에 */}
+      {hasOfficeBack && (
+        <Button size="icon" variant="secondary" className="size-10 shrink-0 rounded-full" onClick={() => setView('map')} aria-label={t('v3office.d3.back')} title={t('v3office.d3.back')}>
+          <ChevronLeftIcon className="size-5" />
+        </Button>
+      )}
       <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
       {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 코인은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에, 자동 승인은 본문 첫 줄에 (390폭에서 제목이 밀려 사라졌음) */}
       <div className="glass glass-btn flex shrink-0 items-center rounded-full">
@@ -169,20 +191,16 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
         <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={onHelp} aria-label={t('helpMenu.open')} data-tour="help">
           <HelpCircleIcon className="size-5" />
         </Button>
-        {/* 비서 ✨: 업무 보드와 비서 자신은 시안대로 뺀다 (다른 화면 머리·⌘K 찾기 시트에서 열 수 있다) */}
-        {view !== 'board' && view !== 'secretary' && !isStaffList && !hasPageNew && (
+        {/* 비서 ✨: 업무 보드와 비서 자신은 뺀다 */}
+        {view !== 'board' && view !== 'secretary' && (
           <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => setView('secretary')} aria-label={t('shell.secretary')}>
             {/* 시안 R.ic(sparkle): 꼭지 넷 별 하나 (작은 별 붙은 ✨ 아님) */}
             <SparkleIcon className="size-5" />
           </Button>
         )}
-        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼치고, 없으면 빠른 비서(⌘K 창과 같은 것: 업무·직원 찾기·비서에게 묻기)를 아래 시트로. 메모는 목록 위에 찾기 칸이 늘 보여 뺀다 */}
-        {view === 'memo' ? null : hasPageSearch ? (
+        {/* 찾기: 화면 안 찾기 칸이 있으면 그 칸을 펼친다. 없는 화면에는 두지 않는다 — 업무·직원 찾기는 비서 ✨ 입력칸에서 (12-30 대표: 빠른 비서를 없애고 비서 하나로) */}
+        {hasPageSearch && (
           <Button size="icon" variant="ghost" className={cn(HEADER_ICON, isPageSearchOpen && 'gsel text-primary')} onClick={() => setPageSearchOpen(!isPageSearchOpen)} aria-label={view === 'chat' ? t('talk.list.find') : t('wk.board.searchOpen')} aria-expanded={isPageSearchOpen}>
-            <SearchIcon className="size-5" />
-          </Button>
-        ) : (
-          <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={() => useOffice.getState().setQuickSecretaryOpen(true)} aria-label={t('v2sec.topbar')}>
             <SearchIcon className="size-5" />
           </Button>
         )}
@@ -253,7 +271,7 @@ function NoticeBar() {
   )
 }
 
-const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox', memo: 'memo' }
+const TAB_GLYPH: Partial<Record<View, NavGlyphName>> = { today: 'home', chat: 'chat', board: 'board', inbox: 'inbox', memo: 'memo', map: 'office' }
 
 function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const view = useOffice((s) => s.view)
@@ -276,15 +294,19 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   const navRef = useRef<HTMLElement>(null)
   const thumbRef = useSlideThumb(navRef)
   // 사무실 꾸미기 판(아래에서 올라오는 판)이 열려 있으면 그 판이 아래를 쓴다 — 탭을 숨긴다 (12-10 16번: 판이 탭에 가렸다)
-  const isDecorOpen = useOffice((s) => s.isDecorating && s.isInside) && view === 'map'
+  const isOffice3d = useIsOffice3d()
+  // 3D 사무실은 건물 밖에서도 꾸민다
+  const isDecorOpen = useOffice((s) => s.isDecorating && (s.isInside || isOffice3d)) && view === 'map'
+  const isOfficeOnly = useIsOfficeOnly()
   // 키보드가 열리면 입력칸이 키보드 바로 위에 붙도록 탭을 숨긴다
   if (isKeyboardOpen || isDecorOpen) return null
+  if (isOfficeOnly || (view === 'map' && isOffice3d)) return <OfficeMenu ref={ref} fab={fabNewLabel ? { label: fabNewLabel, onClick: askPageNew } : undefined} />
   return (
-    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 62, 안 여백 5). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
-    // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 62, 사이 8)
-    // 폭은 화면을 따라 늘지 않고 390 폰의 폭(358)까지만 — 더 넓은 화면(가로·태블릿)에선 그 폭 그대로 가운데 (12-11 대표 지시)
-    <div ref={ref} className="phone-tabbar absolute inset-x-4 mx-auto max-w-[358px] bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
-      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[52px] grid h-[62px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-(--tabbar-inset)">
+    // 시안 .bnav/.tabbar: 화면 좌·우·아래 16 띄운 유리 알약(높이 54, 안 여백 4 — 12-30 대표: 폰 부품을 작게). 아이콘 + 아래 짧은 이름 한 줄(12-05 대표 결정), 고른 탭은 파랑 + 꽉 찬 아이콘 + 회색 알약
+    // 탭 막대 오른쪽에 둥근 ＋(새 업무) 유리 버튼 (시안 .bnav .fab 54, 사이 8)
+    // 폭은 화면을 따라 늘지 않고 340까지만 — 더 넓은 화면(가로·태블릿)에선 그 폭 그대로 가운데 (12-11 대표 지시)
+    <div ref={ref} className="phone-tabbar absolute inset-x-4 mx-auto max-w-[340px] bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 flex items-center gap-2">
+      <nav ref={navRef} aria-label={t('shell.moreDesc')} className="glass glass-lg short:h-[48px] grid h-[54px] relative min-w-0 flex-1 grid-cols-5 rounded-full p-(--tabbar-inset)">
         {/* 고른 탭의 회색 알약 — 탭을 바꾸면 옆으로 미끄러진다 (29절 8번) */}
         <span ref={thumbRef} aria-hidden className="mo-thumb gsel" />
         {tabs.map((v) => {
@@ -293,8 +315,8 @@ function PhoneTabBar({ ref }: { ref: React.Ref<HTMLDivElement> }) {
         })}
         <Tab label={t('shell.more')} shortLabel={t('shell.more')} glyph="more"isSelected={isMoreSelected} badge={moreBadge} onClick={() => setMoreOpen(true)} tour="nav-more" />
       </nav>
-      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[52px] inline-flex size-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full">
-        <PlusIcon className="short:size-[27px] size-[22px]" strokeWidth={2} />
+      <button type="button" onClick={() => (fabNewLabel ? askPageNew() : openNewTask())} aria-label={fabNewLabel ?? t('shell.newTask')} data-tour="nav-new-task" className="glass glass-lg text-primary short:size-[48px] inline-flex size-[54px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full">
+        <PlusIcon className="short:size-[24px] size-5" strokeWidth={2} />
         <span className="short:hidden max-w-[56px] truncate text-[10px] leading-none font-semibold">{view === 'memo' && fabNewLabel ? fabNewLabel : t('shell.newTaskShort')}</span>
       </button>
     </div>
@@ -313,13 +335,13 @@ function Tab({ label, shortLabel, glyph, isSelected, badge, onClick, tour }: { l
       aria-current={isSelected ? 'page' : undefined}
       className={cn('relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full', isSelected ? 'text-primary' : 'text-foreground')}
     >
-      <NavGlyph name={glyph} isFilled={isSelected} size={23} />
+      <NavGlyph name={glyph} isFilled={isSelected} size={21} />
       {/* 대표 결정 12-05: 아이콘 아래 짧은 이름, 두 줄 금지(한 줄 고정) */}
       <span aria-hidden className="max-w-full truncate px-0.5 text-[10px] leading-none font-medium whitespace-nowrap">
         {shortLabel}
       </span>
       {Boolean(badge) && (
-        <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground absolute top-0.5 left-[calc(50%+5px)] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11px] font-bold')}>
+        <span key={bump.key} data-nav-badge className={cn(bump.className, 'bg-primary text-primary-foreground absolute top-0 left-[calc(50%+4px)] inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold')}>
           {badge! > 99 ? '99+' : badge}
         </span>
       )}
@@ -344,6 +366,7 @@ function MoreSheet({ onHelp }: { onHelp: () => void }) {
   // 묶음을 누르면 그 묶음에서 마지막으로 본 탭으로 (화면 위쪽 탭 줄로 옮겨 다닌다)
   const go = (g: NavGroup) => {
     openGroup(g)
+    if (g.id === 'memo' && isPhoneOneColumn()) askMemoList()
     setMoreOpen(false)
   }
   return (

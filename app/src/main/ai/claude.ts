@@ -22,6 +22,10 @@ import type { AgentRuntime, AiBackend, AskOptions, AskResult, CancelQueued, Runt
 // 모듈 객체는 읽기 전용이라 복사해 둔다 — 시험이 query만 바꿔 끼워 어댑터가 SDK에 넘기는 옵션을 볼 수 있게
 export const sdk = { ...createRequire(__filename)('@anthropic-ai/claude-agent-sdk') } as typeof import('@anthropic-ai/claude-agent-sdk')
 
+/** 사무실 도구 서버만 늘 불러 두기 (다른 연결 도구는 그대로 필요할 때 찾는다) */
+const withOfficeLoaded = (servers: RuntimeStartOpts['mcpServers']): RuntimeStartOpts['mcpServers'] =>
+  servers.office ? { ...servers, office: Object.assign({}, servers.office, { alwaysLoad: true }) } : servers
+
 /** 비서에게 여는 기본 도구 — 읽기만 하므로 결재 없이 */
 const SECRETARY_WEB_TOOLS = ['WebSearch', 'WebFetch']
 
@@ -302,7 +306,8 @@ export class ClaudeRuntime implements AgentRuntime {
         // 단계 카드: 목록을 한 번에 통째로 넘기는 TodoWrite를 쓰게 한다 — 두 설정이 함께 있어야 엔진이 이 도구를 연다
         env: { ...process.env, [HIRED_ENV]: '1', CLAUDE_CODE_ENABLE_TASKS: '0' },
         allowedTools: [STEPS_TOOL],
-        mcpServers: o.mcpServers,
+        // 사무실 도구는 늘 바로 쓰게 — 미뤄 두면 새 대화마다 도구 찾기(ToolSearch)로 한 번 더 오간다
+        mcpServers: withOfficeLoaded(o.mcpServers),
         // 사용자·프로젝트 .mcp.json과 claude.ai 커넥터(Gmail·Slack 등)는 붙이지 않는다 — 장비 탭에서 켠 것만 (도구 설명이 매 호출마다 문맥에 실린다)
         // 플러그인·Claude Desktop·직접 추가 MCP도 strict에선 SDK가 읽지 않으므로 equipment가 설정을 읽어 위 mcpServers로 넘긴다.
         // claude.ai 커넥터는 mcpServers로 넘길 수 있는 형식(stdio·http·sse·sdk)이 아니라 붙일 수 없다 (장비 탭에 '불러올 수 없음')
@@ -319,8 +324,31 @@ export class ClaudeRuntime implements AgentRuntime {
                     // agent_id는 도우미(서브에이전트) 안에서 부른 도구일 때만 온다
                     const verdict = o.onToolUse(input.tool_name, input.tool_input, input.agent_id !== undefined, input.tool_use_id)
                     if (verdict && 'ask' in verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask' } }
+                    if (verdict && 'input' in verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput: verdict.input } }
                     if (verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: verdict.deny } }
                   }
+                  return {}
+                },
+              ],
+            },
+          ],
+          // 직원 본인의 턴 끝만 온다 (도우미의 끝은 SubagentStop). 이미 한 번 돌려보낸 턴이면 그대로 끝낸다
+          Stop: [
+            {
+              hooks: [
+                async (input) => {
+                  if (input.hook_event_name !== 'Stop' || input.stop_hook_active) return {}
+                  const reason = o.onTurnEnding?.()
+                  return reason ? { decision: 'block' as const, reason } : {}
+                },
+              ],
+            },
+          ],
+          SubagentStop: [
+            {
+              hooks: [
+                async (input) => {
+                  if (input.hook_event_name === 'SubagentStop' && input.last_assistant_message) o.onHelperSaid?.(input.last_assistant_message)
                   return {}
                 },
               ],

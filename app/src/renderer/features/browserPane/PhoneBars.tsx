@@ -22,7 +22,7 @@ import { TabHistory } from './TabHistory'
 
 const BAR = 'glass glass-lg flex h-[52px] min-w-0 items-center rounded-full px-(--tabbar-inset)'
 /** 막대 안 버튼: 폭 320에서도 한 줄에 들어오게 최소 폭(48)을 푼다 */
-const BAR_BUTTON = 'size-10 disabled:bg-transparent phone:min-h-11 phone:min-w-10'
+const BAR_BUTTON = 'size-10 disabled:bg-transparent phone:min-h-9 phone:min-w-10'
 const ITEM = 'min-h-11'
 /** 알림 섬은 닫을 때까지 맨 위를 덮는다. [다 했어요]가 있을 때만 막대가 섬 높이만큼 자리를 내주고, 페이지도 그만큼 줄어 가려지는 칸이 없다.
  *  가로 화면은 낮아서 아래로 비키지 않고 섬과 반씩 나란히 (index.css .isl-line.isl-ph) */
@@ -108,7 +108,7 @@ function RoomItems({ id, screen, onChat, onDone }: { id: string; screen: ReturnT
 /** 아래 주소 줄: 뒤로 · 주소 · 탭 개수 · 더보기 · 접기. 주소를 고치는 동안에는 주소 칸이 줄을 다 쓴다 */
 export function PhoneAddressBar({ id, state, isUsable, isHeld, onChat, onFold }: { id: string; state: BrowserViewState | undefined; isUsable: boolean; isHeld: boolean; onChat: () => void; onFold: () => void }) {
   return (
-    <div inert={isHeld} data-browser-address className={cn(BAR, 'short:flex-1 [&>[data-slot=button]]:phone:min-h-11 [&:has(>form)>:not(form)]:hidden', isHeld && 'opacity-50')}>
+    <div inert={isHeld} data-browser-address className={cn(BAR, 'short:flex-1 [&>[data-slot=button]]:phone:min-h-9 [&:has(>form)>:not(form)]:hidden', isHeld && 'opacity-50')}>
       <Button type="button" size="icon" variant="ghost" className={BAR_BUTTON} disabled={!isUsable} aria-label={t('browserView.back')} title={t('browserView.back')} onClick={() => void window.officeBrowser?.nav(id, { to: 'back' })}>
         <ChevronLeftIcon />
       </Button>
@@ -135,12 +135,12 @@ function TabsMenu({ id, state, isUsable }: { id: string; state: BrowserViewState
               const isActive = tab.id === state?.activeId
               return (
                 <li key={tab.id} className={cn('flex items-center rounded-(--r-menu-item)', isActive && 'bg-(--sel)')}>
-                  <Button type="button" size="sm" variant="ghost" aria-current={isActive || undefined} title={tab.url} onClick={() => (act({ do: 'show', id: tab.id }), close())} className={cn('text-foreground min-w-0 flex-1 justify-start px-2.5 text-sm font-normal hover:bg-transparent phone:min-h-11 phone:text-sm', isActive && 'text-primary font-semibold')}>
+                  <Button type="button" size="sm" variant="ghost" aria-current={isActive || undefined} title={tab.url} onClick={() => (act({ do: 'show', id: tab.id }), close())} className={cn('text-foreground min-w-0 flex-1 justify-start px-2.5 text-sm font-normal hover:bg-transparent phone:min-h-9 phone:text-sm', isActive && 'text-primary font-semibold')}>
                     <GlobeIcon />
                     <span className="truncate">{tabName(tab)}</span>
                   </Button>
                   {isUsable && (
-                    <Button type="button" size="icon" variant="ghost" className="phone:min-h-11 phone:min-w-11" aria-label={t('browserView.closeTab', { title: tabName(tab) })} title={t('browserView.closeTab', { title: tabName(tab) })} onClick={() => act({ do: 'close', id: tab.id })}>
+                    <Button type="button" size="icon" variant="ghost" className="phone:min-h-9 phone:min-w-9" aria-label={t('browserView.closeTab', { title: tabName(tab) })} title={t('browserView.closeTab', { title: tabName(tab) })} onClick={() => act({ do: 'close', id: tab.id })}>
                       <XIcon />
                     </Button>
                   )}

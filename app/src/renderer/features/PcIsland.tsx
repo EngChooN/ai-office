@@ -10,6 +10,7 @@ import { t } from '@shared/i18n'
 import { pcLinkView, type PcLinkView, type WorkspaceView } from '@shared/workspace'
 import { currentWorkspace, useWorkspaces } from './workspace/useWorkspaces'
 import { AutoApproveChip } from './AutoApproveMark'
+import { useIslandBand } from './islandBand'
 
 const APP_TITLE = 'AI Office'
 
@@ -21,9 +22,10 @@ export function PcIsland() {
   const connection = useRemoteUi((s) => s.connection)
   const link = current ? pcLinkView(current.status, connection) : null
   usePcWindowMarks(current, link?.kind === 'offline')
-  if (!current || !link) return <Island />
+  const band = useIslandBand()
+  if (!current || !link) return <Island band={band} />
   const chip = <PcChip name={current.name} />
-  if (link.kind === 'ready') return <Island lead={chip} idle={<BackIsland chip={chip} />} />
+  if (link.kind === 'ready') return <Island lead={chip} idle={<BackIsland chip={chip} />} band={band} />
   return <Island lead={chip} status={<LinkIsland chip={chip} link={link} />} />
 }
 

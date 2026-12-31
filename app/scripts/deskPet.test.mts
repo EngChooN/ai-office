@@ -3,53 +3,32 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EventEmitter } from 'node:events'
 import {
-  addSettled,
   FLASH_MS,
   nextFaceChange,
-  outcomeFace,
   PET_FACE,
   pickFace,
   type PetFaceState,
   canPetMove,
-  checkPetAnswer,
-  checkPetDecide,
-  checkPetQuestion,
-  fitsPetPanel,
   clampToArea,
   defaultPetBounds,
-  InFlight,
   isDragMove,
   listenAll,
-  mergeAct,
-  nextIdleDelay,
   PANEL_SIZE,
   petAlignFor,
   petCharRect,
-  petAnswer,
-  petDecide,
-  petBlockedOf,
-  APPROVAL_BLOCK_MESSAGE,
-  isPetBlocked,
-  petSkipQuestion,
-  PET_QUESTION_LIMIT,
   petLayout,
   PET_IDLE_ANIM,
   idleBlinkGap,
   petOpacity,
   petSize,
   pickBubble,
-  pickIdleAct,
   PET_MOTION,
   petMotionVars,
   placePanel,
-  pruneSettled,
-  recentAuto,
   REFIT_EVENTS,
   resizePet,
   SCREEN_MARGIN,
   settlePet,
-  settleVanished,
-  SETTLED_MS,
   SNAP_DISTANCE,
   type PetApproval,
   type Rect,
@@ -94,14 +73,8 @@ test('펼침 창: 화면 안·여백 12px 안에 들어가고, 낮은 화면이�
   assert.equal(placePanel({ x: 1100, y: 100, ...PET_SIZE }, low).height, 400 - SCREEN_MARGIN * 2)
 })
 
-test('펼침 창: 내용 높이에 맞추되 최소~최대 안, 화면이 낮으면 더 줄인다', () => {
-  const pet = { x: 1100, y: 600, ...PET_SIZE }
-  assert.equal(placePanel(pet, AREA, 640).height, 640)
-  assert.equal(placePanel(pet, AREA, 100).height, PANEL_SIZE.minHeight)
-  assert.equal(placePanel(pet, AREA, 2000).height, PANEL_SIZE.maxHeight)
-  assert.equal(placePanel(pet, AREA).height, PANEL_SIZE.maxHeight)
-  const low = { x: 0, y: 0, width: 1440, height: 400 }
-  assert.equal(placePanel({ x: 1100, y: 100, ...PET_SIZE }, low, 700).height, 400 - SCREEN_MARGIN * 2)
+test('작은 창: 화면이 넉넉하면 정해 둔 높이 그대로', () => {
+  assert.equal(placePanel({ x: 1100, y: 600, ...PET_SIZE }, { x: 0, y: 0, width: 1440, height: 1000 }).height, PANEL_SIZE.height)
 })
 
 test('펼침 창: 좁은 화면(양옆 모두 400px이 안 남음)에서도 화면 안에 들어간다', () => {
@@ -123,97 +96,6 @@ test('끌기와 클릭: 기준 거리 이하면 클릭, 넘으면 끌기', () =>
 
 const approval = (id: string, extra: Partial<Approval> = {}): Approval => ({ id, staffId: 's1', toolName: 'Bash', summary: 'ls', createdAt: 1, ...extra })
 const staffWith = (approvals: Approval[], kind: Staff['kind'] = 'hired') => [{ id: 's1', kind, name: '김직원', approvals } as unknown as Staff]
-
-test('결재 확인: 대기 중이면 ok, 없으면 already, 질문이면 question, 외부 직원은 already', () => {
-  const staff = staffWith([approval('a1'), approval('q1', { questions: [{ question: '?', header: 'h', options: [], multiSelect: false }] })])
-  assert.equal(checkPetDecide(staff, 'a1'), 'ok')
-  assert.equal(checkPetDecide(staff, 'zz'), 'already')
-  assert.equal(checkPetDecide(staff, 'q1'), 'question')
-  assert.equal(checkPetDecide(staffWith([approval('a1')], 'external'), 'a1'), 'already')
-})
-
-test('결재 중복: 같은 결재를 동시에 두 번 누르면 한 번만 처리한다', async () => {
-  let pending = [approval('a1')]
-  const calls: string[] = []
-  let release: () => void = () => {}
-  const gate = new Promise<void>((r) => (release = r))
-  const deps = {
-    staff: () => staffWith(pending),
-    inFlight: new InFlight(),
-    decide: async (id: string) => {
-      calls.push(id)
-      await gate
-      const had = pending.some((a) => a.id === id)
-      pending = pending.filter((a) => a.id !== id)
-      return had
-    },
-  }
-  const first = petDecide(deps, 'a1', true)
-  const second = await petDecide(deps, 'a1', true)
-  assert.equal(second, 'busy')
-  release()
-  assert.equal(await first, 'done')
-  assert.deepEqual(calls, ['a1'])
-  // 끝난 뒤 다시 누르면 이미 처리됨 — 처리 함수를 부르지 않는다
-  assert.equal(await petDecide(deps, 'a1', false), 'already')
-  assert.deepEqual(calls, ['a1'])
-})
-
-test('결재 막힘: 막힌 허락(BlockedError·원격 422)은 already가 아니라 blocked+까닭, 결재는 대기 유지, 처리 중 표시는 풀림', async () => {
-  const pending = [approval('a1')]
-  const inFlight = new InFlight()
-  const local = Object.assign(new Error('받는 사람을 확인하지 못해 허락할 수 없어요.'), { code: 'blocked', reason: 'recipient_unknown' })
-  const r1 = await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw local } }, 'a1', true)
-  assert.ok(isPetBlocked(r1))
-  assert.deepEqual(r1, { kind: 'blocked', reason: 'recipient_unknown', message: '받는 사람을 확인하지 못해 허락할 수 없어요.' })
-  // 원격: 던져진 값이 일반 객체 {status,code,reason,message}, 문구가 비면 까닭 코드별 한국어 문구
-  const remote = { status: 422, code: 'blocked', reason: 'detail_truncated', message: '' }
-  const r2 = await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject(remote) }, 'a1', true)
-  assert.deepEqual(r2, { kind: 'blocked', reason: 'detail_truncated', message: APPROVAL_BLOCK_MESSAGE.detail_truncated })
-  assert.equal(pending.length, 1)
-  // 막힌 뒤에도 다시 누를 수 있다 (busy로 남지 않음)
-  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => true }, 'a1', true), 'done')
-  // 막힘은 못 한 것이라 걱정 표정, 이미 처리됨은 표정 없음
-  assert.equal(outcomeFace(r1), 'worried')
-  assert.equal(outcomeFace('already'), null)
-  // 막힘이 아닌 오류는 그대로 던진다, 막힘 모양이 아니면 null
-  await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => { throw new Error('boom') } }, 'a1', true), /boom/)
-  assert.equal(petBlockedOf(new Error('x')), null)
-  assert.equal(petBlockedOf({ code: 'blocked' }), null)
-  // 원격 409 already_decided(workspaceLinks의 failOf 모양)는 일반 실패가 아니라 이미 처리됨
-  const gone = { status: 409, code: 'already_decided', message: '이미 처리됐어요' }
-  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject(gone) }, 'a1', true), 'already')
-  // 409라도 다른 까닭(in_progress 등)은 그대로 던진다
-  await assert.rejects(petDecide({ staff: () => staffWith(pending), inFlight, decide: () => Promise.reject({ status: 409, code: 'in_progress', message: '' }) }, 'a1', true))
-  // 정상(true)·진짜 이미 처리(false)는 기존대로
-  assert.equal(await petDecide({ staff: () => staffWith(pending), inFlight, decide: () => false }, 'a1', true), 'already')
-})
-
-test('결재 중복: 확인 뒤 다른 곳에서 먼저 처리돼 처리 함수가 false면 already', async () => {
-  const deps = { staff: () => staffWith([approval('a1')]), inFlight: new InFlight(), decide: () => false }
-  assert.equal(await petDecide(deps, 'a1', true), 'already')
-  // 실패해도 처리 중 표시가 남지 않는다
-  assert.equal(deps.inFlight.begin('a1'), true)
-})
-
-test('결재 우회 방지: 질문은 처리 함수를 부르지 않는다', async () => {
-  let isCalled = false
-  const deps = { staff: () => staffWith([approval('q1', { questions: [{ question: '?', header: 'h', options: [], multiSelect: false }] })]), inFlight: new InFlight(), decide: () => (isCalled = true) }
-  assert.equal(await petDecide(deps, 'q1', true), 'question')
-  assert.equal(isCalled, false)
-})
-
-test('처리 함수가 예외를 내도 처리 중 표시가 풀린다', async () => {
-  const deps = {
-    staff: () => staffWith([approval('a1')]),
-    inFlight: new InFlight(),
-    decide: () => {
-      throw new Error('boom')
-    },
-  }
-  await assert.rejects(petDecide(deps, 'a1', true))
-  assert.equal(deps.inFlight.begin('a1'), true)
-})
 
 const opt = (label: string, description = '') => ({ label, description })
 const q = (question: string, n = 2, extra: Partial<StaffQuestion> = {}): StaffQuestion => ({ question, header: '', options: Array.from({ length: n }, (_, i) => opt(`선택${i + 1}`)), multiSelect: false, ...extra })
@@ -241,125 +123,6 @@ test('질문 답 확인: 질문마다 빈칸 없는 문자열 하나, 모르는 
   assert.equal(isCompleteAnswer(qs, { 'A?': '1', 'B?': '2', 'C?': '3' }), false)
   assert.equal(isCompleteAnswer(qs, { 'A?': '1', 'B?': 2 }), false)
   for (const bad of [null, 'A', ['A?'], undefined]) assert.equal(isCompleteAnswer(qs, bad), false)
-})
-
-test('펼침 창 질문: 질문 1~2개·선택지 2~4개·짧은 글이면 여기서, 넘으면 앱에서 열기', () => {
-  const L = PET_QUESTION_LIMIT
-  assert.equal(fitsPetPanel([q('A?', 2)]), true)
-  assert.equal(fitsPetPanel([q('A?', 4), q('B?', 3, { multiSelect: true })]), true)
-  assert.equal(fitsPetPanel([]), false)
-  assert.equal(fitsPetPanel([q('A?', 1)]), false)
-  assert.equal(fitsPetPanel([q('A?', 5)]), false)
-  assert.equal(fitsPetPanel([q('A?'), q('B?'), q('C?')]), false)
-  assert.equal(fitsPetPanel([q('가'.repeat(L.question))]), true)
-  assert.equal(fitsPetPanel([q('가'.repeat(L.question + 1))]), false)
-  assert.equal(fitsPetPanel([{ ...q('A?'), options: [opt('가'.repeat(L.label)), opt('b')] }]), true)
-  assert.equal(fitsPetPanel([{ ...q('A?'), options: [opt('가'.repeat(L.label + 1)), opt('b')] }]), false)
-  assert.equal(fitsPetPanel([{ ...q('A?'), options: [opt('a', '가'.repeat(L.description)), opt('b')] }]), true)
-  assert.equal(fitsPetPanel([{ ...q('A?'), options: [opt('a', '가'.repeat(L.description + 1)), opt('b')] }]), false)
-  // 이모지는 한 글자로 센다
-  assert.equal(fitsPetPanel([q('😀'.repeat(L.question))]), true)
-  // 하나하나는 괜찮아도 합치면 길면 앱에서
-  const long = (n: string) => ({ ...q(n, 4), question: '가'.repeat(100), options: Array.from({ length: 4 }, (_, i) => opt(`${n}${i}`, '나'.repeat(60))) })
-  assert.equal(fitsPetPanel([long('A')]), true)
-  assert.equal(fitsPetPanel([long('A'), long('B')]), false)
-})
-
-test('질문 확인: 평소 결재는 답하기 길로 못 가고, 질문은 승인 길로 못 간다', () => {
-  const staff = staffWith([approval('a1'), approval('q1', { questions: [q('A?')] }), approval('q2', { questions: [q('A?', 6)] })])
-  assert.equal(checkPetQuestion(staff, 'q1'), 'ok')
-  assert.equal(checkPetQuestion(staff, 'a1'), 'notQuestion')
-  assert.equal(checkPetQuestion(staff, 'q2'), 'tooComplex')
-  assert.equal(checkPetQuestion(staff, 'zz'), 'already')
-  assert.equal(checkPetAnswer(staff, 'q1', { 'A?': '선택1' }), 'ok')
-  assert.equal(checkPetAnswer(staff, 'q1', { 'A?': '' }), 'invalid')
-  assert.equal(checkPetAnswer(staff, 'a1', { 'A?': 'x' }), 'notQuestion')
-  assert.equal(checkPetAnswer(staff, 'q2', { 'A?': 'x' }), 'tooComplex')
-  assert.equal(checkPetAnswer(staff, 'zz', { 'A?': 'x' }), 'already')
-  assert.equal(checkPetAnswer(staffWith([approval('q1', { questions: [q('A?')] })], 'external'), 'q1', { 'A?': 'x' }), 'already')
-  assert.equal(checkPetDecide(staff, 'q1'), 'question')
-})
-
-test('질문 답하기: 앱과 같은 처리 함수로 한 번만, 다른 곳에서 먼저 답했으면 already, 거른 질문은 처리 함수를 부르지 않는다', async () => {
-  let pending = [approval('q1', { questions: [q('A?')] }), approval('a1')]
-  const calls: string[] = []
-  let release: () => void = () => {}
-  const gate = new Promise<void>((r) => (release = r))
-  const inFlight = new InFlight()
-  const deps = {
-    staff: () => staffWith(pending),
-    inFlight,
-    answerQuestion: async (id: string, answers: Record<string, string>) => {
-      calls.push(`${id}:${answers['A?']}`)
-      await gate
-      const had = pending.some((a) => a.id === id)
-      pending = pending.filter((a) => a.id !== id)
-      return had
-    },
-  }
-  const first = petAnswer(deps, 'q1', { 'A?': '선택1' })
-  // 답하는 중 같은 질문을 다시 답하거나 넘기면 busy (결재와 같은 InFlight)
-  assert.equal(await petAnswer(deps, 'q1', { 'A?': '선택2' }), 'busy')
-  assert.equal(await petSkipQuestion({ staff: deps.staff, inFlight, decide: () => true }, 'q1'), 'busy')
-  release()
-  assert.equal(await first, 'done')
-  assert.deepEqual(calls, ['q1:선택1'])
-  assert.equal(await petAnswer(deps, 'q1', { 'A?': '선택1' }), 'already')
-  assert.equal(await petAnswer(deps, 'a1', { 'A?': 'x' }), 'notQuestion')
-  assert.deepEqual(calls, ['q1:선택1'])
-  // 확인 뒤 다른 곳(앱·휴대폰)에서 먼저 답해 처리 함수가 false면 already, 처리 중 표시는 풀린다
-  const other = { staff: () => staffWith([approval('q3', { questions: [q('A?')] })]), inFlight: new InFlight(), answerQuestion: () => false }
-  assert.equal(await petAnswer(other, 'q3', { 'A?': '선택1' }), 'already')
-  assert.equal(other.inFlight.begin('q3'), true)
-})
-
-test('질문 답하기: 답이 없거나 질문과 맞지 않으면 처리 함수를 부르기 전에 invalid (질문 대기가 풀리지 않는다)', async () => {
-  const calls: unknown[] = []
-  const deps = {
-    staff: () => staffWith([approval('q1', { questions: [q('A?')] })]),
-    inFlight: new InFlight(),
-    answerQuestion: (_id: string, answers: Record<string, string>) => (calls.push(answers), true),
-  }
-  const bad: unknown[] = [
-    undefined, // 답이 빠진 요청 (IPC로 답 없이 옴)
-    null,
-    {}, // 빈 객체
-    { 'A?': '   ' }, // 빈칸
-    { 'A?': 5 }, // 범위 밖 선택지 번호 — 답은 글자로만 (선택지에 없는 글은 직접 답하기로 받는다)
-    { 'A?': ['선택1'] },
-    { 'A?': '선택1', 'B?': '선택2' }, // 모르는 질문
-    { 'B?': '선택1' },
-    ['선택1'],
-    '선택1',
-  ]
-  for (const answers of bad) assert.equal(await petAnswer(deps, 'q1', answers), 'invalid', JSON.stringify(answers))
-  // 모르는 결재 id는 답이 맞아도 already
-  assert.equal(await petAnswer(deps, 'zz', { 'A?': '선택1' }), 'already')
-  assert.deepEqual(calls, [])
-  // 처리 중 표시도 남지 않는다
-  assert.equal(deps.inFlight.begin('q1'), true)
-})
-
-test('질문 넘기기: 앱의 넘기기와 같은 decide(id, false), 평소 결재는 이 길로 반려되지 않는다, 예외에도 처리 중 표시가 풀린다', async () => {
-  const decided: [string, boolean][] = []
-  const deps = { staff: () => staffWith([approval('q1', { questions: [q('A?')] }), approval('a1')]), inFlight: new InFlight(), decide: (id: string, allow: boolean) => (decided.push([id, allow]), true) }
-  assert.equal(await petSkipQuestion(deps, 'q1'), 'done')
-  assert.equal(await petSkipQuestion(deps, 'a1'), 'notQuestion')
-  assert.deepEqual(decided, [['q1', false]])
-  const boom = { ...deps, decide: () => { throw new Error('boom') } }
-  await assert.rejects(petSkipQuestion(boom, 'q1'))
-  assert.equal(boom.inFlight.begin('q1'), true)
-})
-
-test('처리 결과: 답하는 중인 질문이 스냅샷에서 먼저 빠져도 "다른 곳에서 처리됨"이 아니라 답함', () => {
-  const a = { ...approval('q1', { questions: [q('A?')] }), staffName: '김직원', staffRole: '개발' } as PetApproval
-  const now = 1000
-  const vanished = settleVanished([], [a], [], new Set(['q1']), now)
-  assert.equal(vanished.length, 0)
-  const mine = addSettled(vanished, a, 'answered', now)
-  assert.deepEqual(mine.map((x) => x.kind), ['answered'])
-  assert.equal(settleVanished(mine, [a], [], new Set(), now).length, 1)
-  assert.deepEqual(addSettled(mine, a, 'skipped', now).map((x) => x.kind), ['skipped'])
 })
 
 test('말풍선 우선순위: 대답 중 → 답 → 새 결재 → 직원 업무', () => {
@@ -547,92 +310,11 @@ test('화면·전원 이벤트: 켤 때 모두 걸고(모니터 연결·분리·
 
 const pa = (id: string): PetApproval => ({ ...approval(id), staffName: '김직원', staffRole: '개발' })
 
-test('처리 결과: 다른 곳에서 처리돼 빠진 결재는 "다른 곳에서 처리됨"으로 4초만 남는다', () => {
-  const t0 = 1000
-  const l = settleVanished([], [pa('a'), pa('b')], [pa('b')], new Set(), t0)
-  assert.deepEqual(
-    l.map((x) => [x.approval.id, x.kind]),
-    [['a', 'elsewhere']],
-  )
-  assert.equal(pruneSettled(l, t0 + SETTLED_MS - 1).length, 1)
-  assert.equal(pruneSettled(l, t0 + SETTLED_MS).length, 0)
-})
-
-test('처리 결과: 연속 스냅샷에서도 각 항목이 자기 시간에 빠지고, 빠진 게 없는 스냅샷이 와도 쌓이지 않는다', () => {
-  let l = settleVanished([], [pa('a'), pa('b'), pa('c')], [pa('b'), pa('c')], new Set(), 0)
-  // 빠진 게 없는 스냅샷 여러 번 (예전에는 이때 정리 타이머가 취소돼 쌓였다)
-  for (let t = 100; t < 2000; t += 100) l = settleVanished(l, [pa('b'), pa('c')], [pa('b'), pa('c')], new Set(), t)
-  l = settleVanished(l, [pa('b'), pa('c')], [pa('c')], new Set(), 2000)
-  assert.deepEqual(
-    l.map((x) => x.approval.id),
-    ['a', 'b'],
-  )
-  // a는 4초에, b는 6초에 빠진다 (그 사이 아무 스냅샷이 없어도 pruneSettled 한 번이면)
-  assert.deepEqual(
-    pruneSettled(l, SETTLED_MS).map((x) => x.approval.id),
-    ['b'],
-  )
-  assert.equal(pruneSettled(l, 2000 + SETTLED_MS).length, 0)
-  // 같은 결재가 두 번 빠진 것으로 보여도 한 번만
-  assert.equal(settleVanished(l, [pa('a')], [], new Set(), 2100).filter((x) => x.approval.id === 'a').length, 1)
-})
-
-test('처리 결과: 내 결과보다 스냅샷이 먼저 와도 내 결재는 "다른 곳에서 처리됨"이 아니라 승인함', () => {
-  const busy = new Set(['a'])
-  let l = settleVanished([], [pa('a')], [], busy, 0)
-  assert.equal(l.length, 0)
-  l = addSettled(l, pa('a'), 'approved', 10)
-  assert.deepEqual(
-    l.map((x) => x.kind),
-    ['approved'],
-  )
-  // 결과가 먼저 오고 스냅샷이 나중에 와도 그대로
-  const l2 = settleVanished(addSettled([], pa('b'), 'rejected', 0), [pa('b')], [], new Set(), 5)
-  assert.deepEqual(
-    l2.map((x) => x.kind),
-    ['rejected'],
-  )
-})
-
-test('처리 결과: 한꺼번에 많이 빠져도 최대 10건만 남긴다', () => {
-  const many = Array.from({ length: 30 }, (_, i) => pa(`x${i}`))
-  assert.equal(settleVanished([], many, [], new Set(), 0).length, 10)
-})
-
-test('자동결재 기록: 최근 10분 것만 최근 순으로 5건까지', () => {
-  const h = (id: string, at: number): AutoHandled => ({ id, at, staffId: 's1', staffName: '김직원', kind: 'approval', toolName: 'Bash', summary: 'ls', category: 'command' })
-  const now = 1_000_000
-  const log = [h('old', now - 11 * 60_000), ...Array.from({ length: 7 }, (_, i) => h(`n${i}`, now - i * 1000))]
-  assert.deepEqual(
-    recentAuto(log, now).map((x) => x.id),
-    ['n0', 'n1', 'n2', 'n3', 'n4'],
-  )
-})
-
-test('움직임: 가끔 동작은 15~30초 사이, 두리번·폴짝 반반', () => {
-  assert.equal(nextIdleDelay(0), 15_000)
-  assert.ok(nextIdleDelay(0.9999) < 30_000)
-  assert.equal(nextIdleDelay(0.5), 22_500)
-  assert.equal(pickIdleAct(0), 'look')
-  assert.equal(pickIdleAct(0.49), 'look')
-  assert.equal(pickIdleAct(0.5), 'hop')
-  assert.equal(pickIdleAct(0.99), 'hop')
-  // 숨쉬기는 대표 지시 2~3초 안
+test('움직임: 숨쉬기 2~3초, 결재 알림 폴짝 두 번', () => {
   assert.ok(PET_MOTION.breatheMs >= 2000 && PET_MOTION.breatheMs <= 3000)
-  // 결재 알림은 폴짝 두 번, 약 0.7초
   assert.equal(PET_MOTION.alertHopMs * PET_MOTION.alertHops, 700)
   // CSS는 PET_MOTION 값을 변수로 받는다 (시간 값이 두 곳에서 어긋나지 않게)
-  assert.deepEqual(petMotionVars(), { '--pet-breathe': '2400ms', '--pet-look': '900ms', '--pet-hop': '400ms', '--pet-alert-hop': '350ms', '--pet-alert-hops': '2' })
-})
-
-test('움직임: 겹치면 결재 알림이 이기고, 동작 중 가끔 동작은 버리며, 결재가 연달아 와도 알림은 하나', () => {
-  assert.equal(mergeAct(null, 'hop'), 'hop')
-  assert.equal(mergeAct(null, 'alert'), 'alert')
-  assert.equal(mergeAct('look', 'alert'), 'alert')
-  assert.equal(mergeAct('hop', 'alert'), 'alert')
-  assert.equal(mergeAct('alert', 'look'), 'alert')
-  assert.equal(mergeAct('look', 'hop'), 'look')
-  assert.equal(mergeAct('alert', 'alert'), 'alert')
+  assert.deepEqual(petMotionVars(), { '--pet-breathe': '2400ms', '--pet-alert-hop': '350ms', '--pet-alert-hops': '2' })
 })
 
 test('움직임: 움직임 줄이기·창이 안 보임·끄는 중 하나라도면 멈춘다', () => {
@@ -700,11 +382,4 @@ test('표정: 10분 조용하면 졸고, 결재·대답·직원 작업이 있으
   assert.equal(pickFace(calm({ quietSince: long, isThinking: true })), 'thinking')
   assert.equal(pickFace(calm({ quietSince: long, isWorking: true })), 'focused')
   assert.equal(nextFaceChange(calm({ hasApproval: true })), null)
-})
-
-test('표정: 펼침 창 처리는 해내면 기쁨, 못 하면 걱정, 이미 처리됨·다른 곳에서 처리 중은 표정 없음', () => {
-  assert.equal(outcomeFace('done'), 'happy')
-  assert.equal(outcomeFace('already'), null)
-  assert.equal(outcomeFace('busy'), null)
-  for (const r of ['question', 'notQuestion', 'tooComplex', 'invalid'] as const) assert.equal(outcomeFace(r), 'worried')
 })

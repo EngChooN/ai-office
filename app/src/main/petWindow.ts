@@ -1,24 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import os from 'node:os'
-import { app, BrowserWindow, dialog, ipcMain, powerMonitor, screen, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
-import { alwaysApproveConfirm } from '../shared/approvalRules'
-import { t } from '../shared/i18n/index.ts'
+import { app, BrowserWindow, ipcMain, powerMonitor, screen } from 'electron'
 import type { OfficeSnapshot } from '../shared/types'
 import { openLinksInBrowser } from './externalLinks'
-import { isPetPlatform, needsBoundsRetry, petAllWorkspaces, petPanelGlass, petPanelType, petTopLevel } from './petPlatform'
+import { isPetPlatform, needsBoundsRetry, petAllWorkspaces, petPanelType, petTopLevel } from './petPlatform'
 import {
   clampToArea,
   defaultPetBounds,
-  InFlight,
-  petAnswer,
-  petApproveAlways,
-  petSkipQuestion,
-  petStopWork,
   listenAll,
   petAlignFor,
   petCharRect,
-  petDecide,
   petLayout,
   petOpacity,
   petSize,
@@ -28,35 +19,28 @@ import {
   REFIT_EVENTS,
   resizePet,
   settlePet,
-  outcomeFace,
   type EventSource,
   type PetAlign,
-  type PetAnswerResult,
-  type PetDecideResult,
-  type PetFlashFace,
   type PetOpenTarget,
   type Rect,
 } from '../shared/deskPet'
+import { PET_GAZE, petCursor, type PetCursor } from '../shared/petActs'
 
-// 바탕화면 비서(맥·윈도우): 캐릭터 창 + 펼침 창 두 개. 설정(isDeskPetOn)을 켜면 뜨고 끄면(숨기기 포함) 창·IPC·화면/전원 이벤트를 모두 정리한다
-// 결재·질문은 앱 화면과 같은 처리 함수(officeHandlers.decide·answerQuestion)로만 처리하고, 이미 끝난 결재·펼침 창에 맞지 않는 질문은 거른다 (shared/deskPet.ts petDecide·petAnswer)
+// 바탕화면 비서(맥·윈도우): 캐릭터 창 + 누르면 옆에 뜨는 작은 창 두 개. 작은 창은 앱 화면을 휴대폰 배치로 그대로 띄운 것이다 (renderer/pocket).
+// 설정(isDeskPetOn)을 켜면 뜨고 끄면(숨기기 포함) 창·IPC·화면/전원 이벤트를 모두 정리한다
 // 앱 종료 판단(window-all-closed)에는 끼지 않는다 — 비서 창이 떠 있어도 앱 종료·트레이 상주 규칙은 그대로다
 
 export interface PetDeps {
-  snapshot(): OfficeSnapshot
-  /** 앱 화면·휴대폰과 같은 결재 처리 함수 */
-  decide(approvalId: string, allow: boolean): boolean | Promise<boolean>
-  /** 앱 화면·휴대폰과 같은 질문 답 처리 함수 */
-  answerQuestion(approvalId: string, answers: Record<string, string>): boolean | Promise<boolean>
-  /** 앱 화면과 같은 "앞으로 자동 승인"·일 멈추기 처리 함수 */
-  approveAlways(approvalId: string): Promise<boolean>
-  interrupt(staffId: string): Promise<void>
   openApp(target: PetOpenTarget): void
   /** 설정의 "바탕화면 비서 캐릭터 보이기"를 바꾼다 (숨기기·다시 불러오기) */
   setOn(isOn: boolean): void
+  /** 작은 창의 바탕색 (앱 창과 같은 색) */
+  background(): string
   /** 창에 화면을 불러온다 (?view=pet|panel) */
   load(win: BrowserWindow, view: 'pet' | 'panel'): void
+  /** 캐릭터 창 · 작은 창(앱 창과 같은 preload) */
   preloadPath: string
+  panelPreloadPath: string
 }
 
 const POS_FILE = () => path.join(app.getPath('userData'), 'desk-pet.json')
@@ -86,26 +70,23 @@ function savePos(b: Rect, align: PetAlign) {
 const areaOf = (b: Rect): Rect => screen.getDisplayMatching(b).workArea
 /** 잠자기·모니터 변경 직후에는 화면 정보가 늦게 바뀌는 일이 있어 한 번 더 맞춘다 */
 const REFIT_AGAIN_MS = 800
-const PET_CHANNELS = ['pet:interactive', 'pet:dragStart', 'pet:dragMove', 'pet:dragEnd', 'pet:togglePanel', 'pet:closePanel', 'pet:panelHeight', 'pet:openApp', 'pet:hide']
-
-const PET_HANDLERS = ['pet:decide', 'pet:answer', 'pet:skip', 'pet:approveAlways', 'pet:stopWork']
+const PET_CHANNELS = ['pet:interactive', 'pet:dragStart', 'pet:dragMove', 'pet:dragEnd', 'pet:togglePanel', 'pet:closePanel', 'pet:openApp', 'pet:hide']
 
 export class PetWindows {
   private pet: BrowserWindow | null = null
   private panel: BrowserWindow | null = null
-  /** 펼침 창을 보여 줘야 하는지 — 화면을 불러오는 중에 열고 닫아도 다 불러온 뒤 이 값대로만 보인다 */
+  /** 작은 창을 보여 줘야 하는지 — 화면을 불러오는 중에 열고 닫아도 다 불러온 뒤 이 값대로만 보인다 */
   private isPanelWanted = false
   private dragFrom: Rect | null = null
-  /** 펼침 창 내용이 알려 준 높이 (모르면 최대 높이) */
-  private panelHeight: number | undefined
   private align: PetAlign = 'right'
   private size = petSize(undefined)
   private opacity = petOpacity(undefined)
   /** 다음에 띄울 때 기본 위치(오른쪽 아래)로 — 트레이·설정의 다시 불러오기 */
   private isResetNext = false
-  private inFlight = new InFlight()
   private unlisten: (() => void) | null = null
   private refitTimer: NodeJS.Timeout | null = null
+  private cursorTimer: NodeJS.Timeout | null = null
+  private cursor: PetCursor | null = null
 
   constructor(private deps: PetDeps) {}
 
@@ -147,6 +128,12 @@ export class PetWindows {
     return [this.pet, this.panel].filter((w): w is BrowserWindow => !!w && !w.isDestroyed())
   }
 
+  /** 앱 화면을 띄운 작은 창 (열어 본 적 없으면 null) — 앱 창이 받는 이벤트를 함께 받는다 */
+  panelWindow(): BrowserWindow | null {
+    return this.panel && !this.panel.isDestroyed() ? this.panel : null
+  }
+  isPanelShown = () => Boolean(this.panelWindow()?.isVisible())
+
   /** 두 창·IPC·화면/전원 이벤트·타이머를 모두 정리한다 (설정 끔·숨기기·앱 종료·캐릭터 창이 닫힘) */
   close() {
     const { pet, panel } = this
@@ -180,8 +167,10 @@ export class PetWindows {
       maximizable: false,
       fullscreenable: false,
       skipTaskbar: true,
-      // 눌러도 다른 앱에서 포커스를 빼앗지 않는다 (입력은 펼침 창에서)
+      // 눌러도 다른 앱에서 포커스를 빼앗지 않는다 (입력은 작은 창에서)
       focusable: false,
+      // 맥: 보통 창이면 누르는 순간 앱 전체가 활성화돼 최소화·가려 둔 앱 창까지 앞으로 나온다
+      type: petPanelType(process.platform),
       show: false,
       opacity: this.opacity / 100,
       title: 'AI Office',
@@ -193,7 +182,7 @@ export class PetWindows {
     pet.once('ready-to-show', () => pet.showInactive())
     // 다시 불러와도(새로 고침) 캐릭터가 설 쪽을 알려 준다
     pet.webContents.on('did-finish-load', () => this.sendAlign())
-    // 어떤 이유로든 캐릭터 창이 닫히면 펼침 창·IPC·이벤트까지 함께 정리한다
+    // 어떤 이유로든 캐릭터 창이 닫히면 작은 창·IPC·이벤트까지 함께 정리한다
     pet.on('closed', () => {
       if (this.pet === pet) this.close()
     })
@@ -213,7 +202,7 @@ export class PetWindows {
     if (needsBoundsRetry(process.platform, bounds, win.getBounds())) win.setBounds(bounds)
   }
 
-  /** 캐릭터 창을 옮기고 위치·서는 쪽을 기억한다. 펼침 창이 열려 있으면 따라간다 (서는 쪽은 창 위치에서 다시 재지 않는다 — settlePet 참고) */
+  /** 캐릭터 창을 옮기고 위치·서는 쪽을 기억한다. 작은 창이 열려 있으면 따라간다 (서는 쪽은 창 위치에서 다시 재지 않는다 — settlePet 참고) */
   private place(bounds: Rect, align: PetAlign) {
     if (!this.pet) return
     this.setBoundsFit(this.pet, bounds)
@@ -235,6 +224,15 @@ export class PetWindows {
     if (this.pet && !this.pet.isDestroyed()) this.pet.webContents.send('pet:align', this.align)
   }
 
+  /** 마우스가 가까이 오면 비서가 쳐다본다: 창 밖 마우스는 화면이 모르니 여기서 위치만 읽어, 가까이 있고 움직였을 때만 알린다 (끄는 중은 쉰다) */
+  private watchCursor = () => {
+    if (!this.pet || this.pet.isDestroyed() || this.dragFrom) return
+    const next = petCursor(petCharRect(this.pet.getBounds(), this.size, this.align), screen.getCursorScreenPoint())
+    if (next?.dx === this.cursor?.dx && next?.dy === this.cursor?.dy) return
+    this.cursor = next
+    this.pet.webContents.send('pet:cursor', next)
+  }
+
   /** 크기 설정이 바뀌면: 캐릭터가 선 쪽 가장자리·아래쪽을 그대로 두고 창을 다시 잰다 */
   private resize(size: number) {
     if (!this.pet) return
@@ -245,15 +243,14 @@ export class PetWindows {
 
   private panelBounds(): Rect {
     const b = this.pet!.getBounds()
-    return placePanel(petCharRect(b, this.size, this.align), areaOf(b), this.panelHeight)
+    return placePanel(petCharRect(b, this.size, this.align), areaOf(b))
   }
 
   private ensurePanel(): BrowserWindow {
     if (this.panel && !this.panel.isDestroyed()) return this.panel
-    const glass = petPanelGlass(process.platform, os.release())
     const panel = new BrowserWindow({
       width: PANEL_SIZE.width,
-      height: PANEL_SIZE.maxHeight,
+      height: PANEL_SIZE.height,
       frame: false,
       resizable: false,
       minimizable: false,
@@ -264,14 +261,12 @@ export class PetWindows {
       type: petPanelType(process.platform),
       show: false,
       title: 'AI Office',
-      // 맥·윈도우: 운영체제 유리 창(바탕화면이 흐리게 비침) — 모서리·그림자는 운영체제가, 판 색은 화면(PetPanel .pet-panel-glass)이 반투명으로.
-      // 그 밖: 투명 창 — 모서리는 화면이 앱 큰 판 규칙(--r-card)대로 둥글린다
-      ...(glass ?? { transparent: true }),
-      backgroundColor: '#00000000',
-      webPreferences: { preload: this.deps.preloadPath, backgroundThrottling: false },
+      // 모서리·그림자는 운영체제가 그린다
+      backgroundColor: this.deps.background(),
+      webPreferences: { preload: this.deps.panelPreloadPath, backgroundThrottling: false },
     })
     this.floatAbove(panel)
-    // 펼침 창의 직원 메시지 속 링크도 기본 브라우저로 (없으면 앱 안에 새 창이 뜬다)
+    // 직원 메시지 속 링크도 기본 브라우저로 (없으면 앱 안에 새 창이 뜬다)
     openLinksInBrowser(panel.webContents)
     // 불러오는 동안 여러 번 열고 닫아도 콜백은 이것 하나 — 다 불러온 때의 의도(isPanelWanted)대로만 보인다
     panel.webContents.on('did-finish-load', () => {
@@ -294,14 +289,13 @@ export class PetWindows {
     this.setBoundsFit(panel, this.panelBounds())
     panel.show()
     panel.focus()
-    panel.webContents.send('pet:panelShown')
     this.sendPanelVisible(true)
   }
 
-  /** 캐릭터 창에 펼침 창이 보이는지 알린다 (완료 ✓ 배지 읽음 처리) */
+  /** 캐릭터 창에는 작은 창이 보이는지(완료 ✓ 배지 읽음 처리), 작은 창에는 화면을 그릴지(안 보이면 사무실 그림을 쉰다) 알린다 */
   private sendPanelVisible(isVisible: boolean) {
     if (this.pet && !this.pet.isDestroyed()) this.pet.webContents.send('pet:panelVisible', isVisible)
-    if (this.panel && !this.panel.isDestroyed()) this.panel.webContents.send('pet:panelVisible', isVisible)
+    if (this.panel && !this.panel.isDestroyed()) this.panel.webContents.send('window:shown', isVisible)
   }
 
   private showPanel() {
@@ -333,31 +327,8 @@ export class PetWindows {
     this.placeSettled(b)
   }
 
-  /** 펼침 창 위에 띄우는 확인 창 (앱 창을 앞으로 부르지 않는다) */
-  private async confirm(message: string, okLabel: string) {
-    const opts = { type: 'question' as const, buttons: [okLabel, t('dialog.cancel')], defaultId: 0, cancelId: 1, message }
-    const parent = this.panel && !this.panel.isDestroyed() ? this.panel : null
-    const { response } = parent ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts)
-    return response === 0
-  }
-
-  /** 보낸 창이 캐릭터·펼침 창일 때만 받는다 (앱 창·다른 창이 pet:* 를 부르지 못하게) */
-  private isMine(e: IpcMainEvent | IpcMainInvokeEvent) {
-    return this.windows().some((w) => w.webContents === e.sender)
-  }
-
-  /** 펼침 창의 처리 결과를 캐릭터 표정으로 알린다 (해내면 기쁨, 못 하면 걱정 — outcomeFace). 결과는 그대로 펼침 창에 돌려준다 */
-  private async withFace<R extends PetDecideResult | PetAnswerResult>(result: R | Promise<R>): Promise<R> {
-    const send = (face: PetFlashFace | null) => face && this.pet && !this.pet.isDestroyed() && this.pet.webContents.send('pet:face', face)
-    try {
-      const r = await result
-      send(outcomeFace(r))
-      return r
-    } catch (err) {
-      send('worried')
-      throw err
-    }
-  }
+  /** 보낸 창이 캐릭터·작은 창일 때만 받는다 (앱 창·다른 창이 pet:* 를 부르지 못하게) */
+  private isMine = (e: Electron.IpcMainEvent) => this.windows().some((w) => w.webContents === e.sender)
 
   private on(channel: string, fn: (...args: unknown[]) => void) {
     ipcMain.on(channel, (e, ...args) => {
@@ -367,8 +338,9 @@ export class PetWindows {
 
   private register() {
     if (this.unlisten) return
+    this.cursorTimer = setInterval(this.watchCursor, PET_GAZE.pollMs)
     this.on('pet:interactive', (isOn) => this.pet?.setIgnoreMouseEvents(!isOn, { forward: true }))
-    // 끄는 동안 펼침 창은 닫지 않고 캐릭터 옆을 따라온다 (놓은 뒤 자리는 placeSettled → place가 다시 잡는다)
+    // 끄는 동안 작은 창은 닫지 않고 캐릭터 옆을 따라온다 (놓은 뒤 자리는 placeSettled → place가 다시 잡는다)
     this.on('pet:dragStart', () => {
       this.dragFrom = this.pet?.getBounds() ?? null
     })
@@ -386,11 +358,6 @@ export class PetWindows {
     })
     this.on('pet:togglePanel', () => (this.isPanelWanted ? this.hidePanel() : this.showPanel()))
     this.on('pet:closePanel', () => this.hidePanel())
-    this.on('pet:panelHeight', (height) => {
-      if (typeof height !== 'number' || !Number.isFinite(height) || height <= 0) return
-      this.panelHeight = height
-      if (this.isPanelWanted && this.panel?.isVisible()) this.setBoundsFit(this.panel, this.panelBounds())
-    })
     this.on('pet:openApp', (input) => {
       const target = input as PetOpenTarget
       // 글 속 화면 링크는 읽던 글을 그대로 두고 큰 창만 앞으로 꺼낸다
@@ -399,28 +366,6 @@ export class PetWindows {
     })
     // 숨기기 = 설정 끔 (트레이 "바탕화면 비서 불러오기"·설정에서 다시 켠다). 정리는 다음 스냅샷의 update가 한다
     this.on('pet:hide', () => this.deps.setOn(false))
-    ipcMain.handle('pet:decide', (e, approvalId: unknown, allow: unknown) => {
-      if (!this.isMine(e) || typeof approvalId !== 'string' || typeof allow !== 'boolean') return 'already'
-      return this.withFace(petDecide({ staff: () => this.deps.snapshot().staff, decide: this.deps.decide, inFlight: this.inFlight }, approvalId, allow))
-    })
-    // 질문 답하기·넘기기: 펼침 창에 알맞은 질문만, 답하기는 답이 질문과 꼭 맞을 때만 (shared/deskPet.ts checkPetAnswer·checkPetQuestion). 결재와 같은 InFlight로 겹침을 막는다
-    ipcMain.handle('pet:answer', (e, approvalId: unknown, answers: unknown) => {
-      if (!this.isMine(e) || typeof approvalId !== 'string') return 'already'
-      return this.withFace(petAnswer({ staff: () => this.deps.snapshot().staff, answerQuestion: this.deps.answerQuestion, inFlight: this.inFlight }, approvalId, answers))
-    })
-    ipcMain.handle('pet:skip', (e, approvalId: unknown) => {
-      if (!this.isMine(e) || typeof approvalId !== 'string') return 'already'
-      return this.withFace(petSkipQuestion({ staff: () => this.deps.snapshot().staff, decide: this.deps.decide, inFlight: this.inFlight }, approvalId))
-    })
-    // ⋯ 메뉴 좁은 통로 두 개: 형식 검사 → 펫 창이 보낸 것만 → 확인은 main 확인 창(펼침 창 위) → 앱과 같은 처리 함수
-    ipcMain.handle('pet:approveAlways', (e, approvalId: unknown) => {
-      if (!this.isMine(e) || typeof approvalId !== 'string') return 'already'
-      return petApproveAlways({ staff: () => this.deps.snapshot().staff, approveAlways: this.deps.approveAlways, confirm: (offer, name) => this.confirm(alwaysApproveConfirm(offer, name), t(offer.kind === 'browser' ? 'browserAuto.button' : 'rule.button')), inFlight: this.inFlight }, approvalId)
-    })
-    ipcMain.handle('pet:stopWork', (e, staffId: unknown) => {
-      if (!this.isMine(e) || typeof staffId !== 'string') return 'already'
-      return petStopWork({ staff: () => this.deps.snapshot().staff, interrupt: this.deps.interrupt, confirm: () => this.confirm(t('question.interruptConfirm'), t('question.interrupt')) }, staffId)
-    })
     const off = listenAll(
       [
         [screen as unknown as EventSource, REFIT_EVENTS.screen],
@@ -430,7 +375,6 @@ export class PetWindows {
     )
     this.unlisten = () => {
       for (const ch of PET_CHANNELS) ipcMain.removeAllListeners(ch)
-      for (const ch of PET_HANDLERS) ipcMain.removeHandler(ch)
       off()
     }
   }
@@ -440,5 +384,8 @@ export class PetWindows {
     this.unlisten = null
     if (this.refitTimer) clearTimeout(this.refitTimer)
     this.refitTimer = null
+    if (this.cursorTimer) clearInterval(this.cursorTimer)
+    this.cursorTimer = null
+    this.cursor = null
   }
 }

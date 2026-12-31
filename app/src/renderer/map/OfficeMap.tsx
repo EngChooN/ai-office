@@ -4,8 +4,8 @@
 // 요약이 세 번째 칸에 없을 때는 머리(폰은 직원 칸 머리)의 [상세·오늘]로 띄운다.
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type RefObject } from 'react'
-import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UsersIcon } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, SignpostIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopMenu } from '@/components/pop-menu'
 import { filterPillClass } from '@/components/ui/filter-pill'
@@ -46,13 +46,13 @@ const GLOW_SPEED = 5
 const MAP_LOAD_TIMEOUT_MS = 20_000
 
 /** 지도 확대·축소 손잡이 — 건물 안은 장면, 밖은 외관이 채운다 (폰 지도 아래 줄·PC 지도 위 버튼이 같이 쓴다) */
-interface ZoomHandle {
+export interface ZoomHandle {
   zoom: (factor: number) => void
   fit: () => void
 }
 
 /** 낮밤 자동이면 1분마다 다시 본다 (외관을 켜 둔 채 저녁이 돼도 바뀌게) */
-function usePhase(): TimeOfDay {
+export function usePhase(): TimeOfDay {
   const dayNight = useOffice((s) => s.settings.dayNight)
   const [phase, setPhase] = useState(() => timeOfDay({ dayNight }))
   useEffect(() => {
@@ -70,10 +70,11 @@ const DRAG_PX = 8
 /** 지도 위 오른쪽 아래 확대·축소·전체 보기 (40px) — 폰도 지도 위에 둔다 (A안: 지도 아래 줄을 없애 지도 카드를 첫 화면에 넣는다).
  * 좁은 한 칸(지도 160)은 가로 한 줄 — 세로면 오른쪽 위 내보내기 단추와 겹친다.
  * 단추마다 작은 유리 (12-15 대표: 어두운 판 → 유리) — 뒤에 판을 깔지 않고 지도 위에 띄운다 */
-function ZoomButtons({ zoom, isDisabled }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean }) {
+export function ZoomButtons({ zoom, isDisabled, className, children }: { zoom: RefObject<ZoomHandle | null>; isDisabled?: boolean; className?: string; /** 같은 줄에 놓는 다른 단추 */ children?: ReactNode }) {
   const btn = 'glass-field flex size-10 items-center justify-center rounded-full text-foreground disabled:opacity-50'
   return (
-    <div role="group" aria-label={t('v3office.zoom.group')} className="absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row">
+    <div role="group" aria-label={t('v3office.zoom.group')} className={cn('absolute right-2 bottom-2 z-10 flex flex-col gap-2 @max-[639px]/page:flex-row', className)}>
+      {children}
       <button type="button" disabled={isDisabled} onClick={() => zoom.current?.zoom(ZOOM_STEP)} className={btn} aria-label={t('v3office.zoom.in')}>
         <PlusIcon className="size-5" />
       </button>
@@ -334,14 +335,14 @@ function ExteriorStreet({ layout, level, phase, zoomRef }: { layout: BlockLayout
 }
 
 /** 다음 위층이 열리는 레벨 (지금이 가장 높은 층수면 null) */
-function nextFloorUnlock(level: number): { floor: number; level: number } | null {
+export function nextFloorUnlock(level: number): { floor: number; level: number } | null {
   const floors = officeOf(level).floors
   const i = LEVEL_TABLE.findIndex((r, idx) => idx + 1 > level && r.floors > floors)
   return i < 0 ? null : { floor: floors + 1, level: i + 1 }
 }
 
 /** 층 칩 이름: '1층'만 — 팀 이름은 아래 안내 줄(FloorNote)에 (12-15 대표: 층 칩·층 카드 중복) */
-function floorName(f: { floor: number }) {
+export function floorName(f: { floor: number }) {
   return t('v3office.floorTab', { floor: f.floor })
 }
 
@@ -401,7 +402,7 @@ function FloorRow() {
 }
 
 /** 다음 확장 설명 상자 (글자 버튼을 눌러야 열린다 — 마우스 올림만으로 열지 않음) */
-function NextBox() {
+export function NextBox() {
   const level = useOffice((s) => s.company.level)
   if (level >= MAX_LEVEL) return null
   const next = level + 1
@@ -416,7 +417,7 @@ function NextBox() {
 }
 
 /** 회사 레벨 줄: 회사 Lv.n · 이름 · 진행 막대 · 다음 확장까지 경험치 · [다음 확장 보기] (경험치 기준) */
-function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleNext: () => void }) {
+export function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleNext: () => void }) {
   const company = useOffice((s) => s.company)
   const previewLevel = useOffice((s) => s.previewLevel)
   const pct = Math.round(Math.min(1, Math.max(0, company.progress)) * 100)
@@ -438,7 +439,7 @@ function LevelRow({ isNextOpen, onToggleNext }: { isNextOpen: boolean; onToggleN
         {/* 좁은 한 칸 배치는 막대·남은 경험치 글을 빼 한 줄로 (직원 칸 자리를 남긴다 — 자세한 것은 [다음 확장 보기]) */}
         <span className={cn('whitespace-nowrap', !isMax && '@max-[639px]/page:hidden')}>{isMax ? t('v3office.lv.max') : t('v3office.lv.left', { xp: Math.max(0, company.nextXp - company.xp).toLocaleString() })}</span>
         {!isMax && (
-          <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-12 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold whitespace-nowrap hover:underline">
+          <button type="button" aria-expanded={isNextOpen} onClick={onToggleNext} className="text-primary phone:min-h-10 phone:text-base cursor-pointer bg-transparent text-[13px] font-semibold whitespace-nowrap hover:underline">
             {t('v3office.lv.next')}
           </button>
         )}
@@ -480,7 +481,7 @@ function FloorNote() {
 }
 
 /** 지도 아래: 조작 안내 한 줄 + 범례(상태별 수 · 회의 · 누르면 직원 패널) */
-function MapFoot({ className }: { className?: string }) {
+export function MapFoot({ className }: { className?: string }) {
   const staff = useOfficeStaff()
   const running = useOffice((s) => s.meetings.find(isMeetingLive))
   const c = toneCounts(staff, useHeldStaffIds())
@@ -516,7 +517,7 @@ function MapFoot({ className }: { className?: string }) {
 }
 
 /** 빈 사무실: 지도 대신 중립 빈 면 + 안내 하나 (직원 추가 입구인 직원·조직 화면으로 — 12-09 B4) */
-function EmptyStage() {
+export function EmptyStage({ onStart }: { onStart?: () => void }) {
   const setView = useOffice((s) => s.setView)
   return (
     <Pane pad aria-label={t('v3office.empty.label')} className="flex flex-col gap-3">
@@ -526,7 +527,12 @@ function EmptyStage() {
         desc={t('v3office.empty.desc')}
         action={
           <div className="flex flex-col items-center gap-1">
-            <Button size="lg" onClick={() => setView('dashboard')}>
+            {onStart && (
+              <Button size="lg" onClick={onStart}>
+                <SignpostIcon /> {t('d3.start.title')}
+              </Button>
+            )}
+            <Button size="lg" variant={onStart ? 'secondary' : 'default'} onClick={() => setView('dashboard')}>
               <UsersIcon /> {t('shell.goHire')}
             </Button>
             {!IS_REMOTE_SCREEN && <MoreLink onClick={() => void window.office.updateSettings({ isOnboarded: false })}>{t('v3office.empty.guide')} ›</MoreLink>}
@@ -697,7 +703,7 @@ export function OfficeMap() {
               <b className="text-lg leading-[26px]">{t('v3office.out.title', { level: company.level, title: levelTitle(company.level, company.title) })}</b>
               {/* 좁은 한 칸 배치: 설명 줄 대신 '다음 확장 보기'를 제목 옆 글자 단추로 (지도 아래 줄을 한 줄로 줄여 직원 칸 자리를 만든다) */}
               {company.level < MAX_LEVEL && (
-                <button type="button" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)} className="text-primary phone:min-h-12 phone:text-base min-h-9 cursor-pointer bg-transparent text-[13px] font-semibold hover:underline @min-[640px]/page:hidden">
+                <button type="button" aria-expanded={isNextOpen} onClick={() => setIsNextOpen((v) => !v)} className="text-primary phone:min-h-10 phone:text-base min-h-9 cursor-pointer bg-transparent text-[13px] font-semibold hover:underline @min-[640px]/page:hidden">
                   {t('v3office.lv.next')} ›
                 </button>
               )}

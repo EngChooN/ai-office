@@ -24,7 +24,7 @@ export default {
   'v2staff.menu.saveFailed': { ko: '대화 기록을 저장하지 못했어요', en: "Couldn't save the chat history", ja: '会話記録を保存できませんでした', zh: '无法保存对话记录' },
   'v2staff.menu.look': { ko: '생김새 바꾸기', en: 'Change look', ja: '見た目を変える', zh: '更换外观' },
   'v2staff.menu.retire': { ko: '퇴사시키기…', en: 'Let go…', ja: '退職させる…', zh: '让其离职…' },
-  'v2staff.menu.workNote': { ko: '업무 모드라 생김새 바꾸기는 숨겨 두었어요 · 설정 › 일반에서 끌 수 있어요', en: 'Change look is hidden in work mode · turn it off in Settings › General', ja: '業務モードのため見た目の変更は隠しています · 設定 › 一般でオフにできます', zh: '工作模式下已隐藏更换外观 · 可在设置 › 常规中关闭' },
+  'v2staff.menu.workNote': { ko: '업무 모드라 생김새 바꾸기는 숨겨 두었어요 · 설정에서 사무실 모드로 바꿀 수 있어요', en: 'Change look is hidden in work mode · switch to Office mode in Settings', ja: '業務モードのため見た目の変更は隠しています · 設定でオフィスモードに切り替えられます', zh: '工作模式下隐藏了更换外观 · 可在设置中切换到办公室模式' },
   'v2staff.retire.title': { ko: '{name} 직원을 퇴사시킬까요?', en: 'Let {name} go?', ja: '{name}さんを退職させますか？', zh: '要让 {name} 离职吗？' },
   'v2staff.retire.desc': { ko: '진행 중인 업무는 멈추고, 대화 기록은 남아요. 되돌릴 수 없어요.', en: 'Work in progress stops and the chat history is kept. This can’t be undone.', ja: '進行中の業務は止まり、会話記録は残ります。元に戻せません。', zh: '进行中的工作会停止，对话记录会保留。此操作无法撤销。' },
   'v2staff.retire.confirm': { ko: '퇴사시키기', en: 'Let go', ja: '退職させる', zh: '让其离职' },

@@ -353,7 +353,10 @@ export class BrowserLive {
       await b.work
       await b.closing
       // 열려 있는 방 브라우저를 다른 화면에서 다시 열어도 직원의 차례를 끊지 않는다
-      if (b.chrome && b.isOpen) return 'ok'
+      if (b.chrome && b.isOpen) {
+        await this.fillTab(b)
+        return 'ok'
+      }
       const profile = this.hooks.claimProfile(staffId)
       if (!profile || this.isProfileHeld(b, profile)) return 'busy'
       if (b.chrome && b.profile !== profile) await this.queue(b, () => this.stop(b))
@@ -361,6 +364,7 @@ export class BrowserLive {
       await this.turnOn(b)
       if (b.chrome) b.isOpen = true
       this.hold(b, viewer)
+      await this.fillTab(b)
       return b.chrome ? 'ok' : 'failed'
     } catch {
       return 'failed'
@@ -667,6 +671,13 @@ export class BrowserLive {
       await this.shown(now)
       if (now.activeId !== activeId || now.owner !== 'user' || now.controller !== viewer) return
     }
+    // 마지막 탭까지 닫았으면 옮길 탭이 없다 — 새 탭을 만들어 그 주소를 연다
+    if (now && nav.to === 'url' && now.place === 'inside' && now.isOpen && !now.tabs.length) {
+      const url = toWebUrl(nav.url)
+      if (!url) return
+      this.hold(now, viewer)
+      return this.addTab(now, url)
+    }
     const b = this.use(staffId, viewer)
     if (!b) return
     if (nav.to === 'reload') return void this.page(b, 'Page.reload')
@@ -689,8 +700,18 @@ export class BrowserLive {
     if (b.place !== 'inside' || !b.isOpen) return
     this.hold(b, viewer)
     if (action.do === 'close') return void (await b.mux.call('Target.closeTarget', { targetId: action.id }))
-    const { targetId } = await b.mux.call('Target.createTarget', { url: 'about:blank' })
+    await this.addTab(b)
+  }
+
+  private async addTab(b: StaffBrowser, url = 'about:blank') {
+    if (!b.mux) return
+    const { targetId } = await b.mux.call('Target.createTarget', { url })
     await this.show(b, targetId)
+  }
+
+  /** 켜져 있는데 탭이 하나도 없으면 빈 탭을 하나 만든다 — 빈 채로 열면 주소도 못 옮긴다 */
+  private async fillTab(b: StaffBrowser) {
+    if (b.chrome && b.place === 'inside' && !b.tabs.length) await this.addTab(b).catch(() => {})
   }
 
   async history(staffId: string): Promise<BrowserPageEntry[]> {

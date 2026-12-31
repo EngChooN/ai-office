@@ -9,9 +9,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /** 한 번 부를 때 보내는 문맥이 이만큼을 넘으면 다음 지시부터 새 대화 */
-export const CONTEXT_ROTATE_TOKENS = 80_000
-/** 새 업무 카드를 받을 때 새 대화로 넘기는 최소 문맥 (이보다 짧으면 넘겨도 아끼는 게 없다) */
-const CARD_ROTATE_MIN_TOKENS = 20_000
+export const CONTEXT_ROTATE_TOKENS = 150_000
+/**
+ * 새 업무 카드를 받을 때 새 대화로 넘기는 문맥. 기본 지시문·도구만으로 4~5만이라 그보다 낮으면 카드마다 앞일을 잊고 같은 파일을 다시 읽는다
+ * (12월 기록: 지시 1,719번 중 844번이 새 대화 — 도구 사용이 4배로 늘었다). 다시 보내는 문맥은 캐시로 읽어 값이 싸다
+ */
+const CARD_ROTATE_TOKENS = 100_000
 
 /**
  * 대화 기억 길이별로 새 대화로 넘기는 기준. null이면 넘기지 않는다(최대 — 길어지면 모델이 스스로 요약한다).
@@ -19,9 +22,9 @@ const CARD_ROTATE_MIN_TOKENS = 20_000
  */
 export function rotateLimits(memory: MemoryLength | undefined): { chat: number; card: number } | null {
   if (memory === 'full') return null
-  if (memory === 'short') return { chat: 40_000, card: CARD_ROTATE_MIN_TOKENS }
-  if (memory === 'long') return { chat: 160_000, card: CONTEXT_ROTATE_TOKENS }
-  return { chat: CONTEXT_ROTATE_TOKENS, card: CARD_ROTATE_MIN_TOKENS }
+  if (memory === 'short') return { chat: 80_000, card: 60_000 }
+  if (memory === 'long') return { chat: 180_000, card: CONTEXT_ROTATE_TOKENS }
+  return { chat: CONTEXT_ROTATE_TOKENS, card: CARD_ROTATE_TOKENS }
 }
 
 /** 인수인계로 넘길 직전 보고 길이 */

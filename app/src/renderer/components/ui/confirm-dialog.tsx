@@ -84,7 +84,7 @@ export function ConfirmActions({
   disabled?: boolean
   isCancelDisabled?: boolean
 }) {
-  const btn = 'h-11 text-[15px] font-bold phone:h-12 phone:text-base'
+  const btn = 'h-11 text-[15px] font-bold phone:h-10 phone:text-base'
   return (
     <div className="flex flex-col-reverse gap-2">
       <Button type="button" variant="secondary" disabled={isCancelDisabled} onClick={onCancel} data-confirm-cancel className={cn('text-foreground data-quiet-focus:outline-none!', btn)}>

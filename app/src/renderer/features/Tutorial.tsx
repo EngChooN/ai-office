@@ -10,6 +10,8 @@ import { coinNum } from './shop/coin'
 import { t, type TKey } from '@shared/i18n'
 import { DONE_STEP, isTutorialRunning, mainProgress, type TutorialScenario, type TutorialSnapshot, type TutorialView } from '@shared/tutorial'
 import { useTourTarget } from './CoachTour'
+import { useIsOfficeOnly } from './officeOnly'
+import { goToOffice, useShownView } from './officeWindow'
 import { placeTip, TIP_MARGIN, type TipSide } from './coachTip'
 import { navTourTarget } from './nav'
 import { hasDoneFirstTask } from '@/lib/firstTaskDone'
@@ -48,7 +50,38 @@ const STEP_TARGET: Record<string, string> = {
 /** 안내 상자를 놓는 순서 — 맡기기는 예시~입력칸 묶음 아래, 낮은 창이면 오른쪽(위에 두면 '새 일을 맡겨 볼까요?' 제목·탭 줄을 가려 마지막에만), 허락은 알림 줄 옆(펼친 [허용]을 가리지 않게), 결과는 줄 아래(옆에 두면 결과 내용을 가린다) */
 const STEP_SIDES: Record<string, readonly TipSide[]> = { x1: ['below', 'right', 'above'], x2: ['left', 'right', 'below'], x4: ['below', 'above', 'right'] }
 
-function targetOf(tut: TutorialSnapshot): string | null {
+/** 사무실 모드에서 대신 보여 줄 안내 글 — 적지 않은 단계는 두 모드가 같은 글을 쓴다 */
+const OFFICE_HINT: Record<string, TKey> = {
+  x1: 'og.tut.x1',
+  x2: 'og.tut.x2',
+  x2wait: 'og.tut.x2wait',
+  x3wait: 'og.tut.x3wait',
+  x4: 'og.tut.x4',
+  b1: 'og.tut.b1',
+  b4: 'og.tut.b4',
+  b5: 'og.tut.b5',
+}
+/** 사무실 모드에서 화면을 여는 단계에 가리킬 물건 */
+const OFFICE_VIEW_TARGET: Partial<Record<TutorialView, string>> = { meeting: 'office-prop-meeting', board: 'office-prop-today' }
+/** 사무실에서 직원이 움직이는 것을 보여 줄 단계 — 열린 창을 닫는다 */
+const OFFICE_WATCH = new Set(['x2', 'b1', 'b4'])
+/** 사무실 옆 창(오른쪽 끝)에 있는 것을 가리킬 때는 사무실 쪽에 안내 상자를 놓는다 */
+const OFFICE_SIDES: readonly TipSide[] = ['left', 'below', 'above']
+/** 허락 단계: 직원을 눌러 여는 결재 판이 왼쪽이나 오른쪽 위에 뜨므로, 가운데 알림 줄 바로 아래에 */
+const OFFICE_ASK_SIDES: readonly TipSide[] = ['below']
+/** 결재 판을 연 뒤에는 판을 비추고 그 옆에 — 눌러야 할 [승인]이 어두워지거나 가려지지 않게 */
+const OFFICE_ASK_OPEN_SIDES: readonly TipSide[] = ['left', 'right', 'below']
+const ASK_PANEL_MIN_H = 120
+
+function targetOf(tut: TutorialSnapshot, isOffice: boolean, view: View): string | null {
+  if (isOffice && tut.until === 'view' && tut.view) {
+    // 상황판(오늘의 업무)까지 열었으면 이제 위쪽 [보드] 탭
+    if (tut.view === 'board' && view === 'today') return 'office-tabs'
+    return [OFFICE_VIEW_TARGET[tut.view], navTourTarget(tut.view === 'office' ? 'map' : tut.view)].filter(Boolean).join('|')
+  }
+  if (isOffice && tut.step === 'x2') return ['tut-ask', STEP_TARGET.x2].filter(Boolean).join('|')
+  // 회의록이 남는 곳을 가리킨다 (마무리 단추는 안내 상자 안에 있어 따로 가리키지 않는다)
+  if (isOffice && tut.step === 'b5') return 'office-prop-meeting'
   // 탭이 보이면 탭, 아니면 사이드바(폰은 아래 탭·더보기) 묶음을 가리킨다
   if (tut.until === 'view' && tut.view) return navTourTarget(tut.view === 'office' ? 'map' : tut.view)
   return (tut.step && STEP_TARGET[tut.step]) ?? null
@@ -162,12 +195,14 @@ export function TutorialChip() {
 /** 진행 중: 누를 곳을 밝게 비추고 옆에 안내 상자 (폰·대상 없는 단계는 화면 아래). 사용자가 연 화면을 엔진에 알린다 */
 export function TutorialGuide() {
   const tut = useOffice((s) => s.tutorial)
-  const view = useOffice((s) => s.view)
+  const isOffice = useIsOfficeOnly()
+  // 사무실 모드에서는 옆 창에 연 화면이 '지금 화면'이다
+  const view = useShownView()
   const setMeetingPreset = useOffice((s) => s.setMeetingPreset)
   const leadName = useOffice((s) => s.staff.find((x) => x.id === s.tutorial?.cast?.leadId)?.name ?? '')
   const running = isRunning(tut)
   const step = running ? tut.step : null
-  const rect = useTourTarget(running ? targetOf(tut) : null)
+  const rect = useTourTarget(running ? targetOf(tut, isOffice, view) : null)
   const now = useNow(running && tut.until === 'timer')
   const tipRef = useRef<HTMLDivElement>(null)
   const [tipH, setTipH] = useState(TIP_H_GUESS)
@@ -185,6 +220,10 @@ export function TutorialGuide() {
   useEffect(() => {
     if (!step) return
     const s = useOffice.getState()
+    if (isOffice) {
+      useOffice.setState({ selectedId: null, isInside: true, isDecorating: false })
+      if (OFFICE_WATCH.has(step)) goToOffice()
+    }
     if (step === 'x1' || step === 'x4') s.setView('today')
     // 허락할 때 펼친 알림 카드가 눌러야 할 완료 보고 줄을 덮지 않게 접는다
     if (step === 'x4') useIslandUi.getState().close()
@@ -231,6 +270,7 @@ export function TutorialGuide() {
 
   if (!running) return null
   const { n, total } = mainProgress(tut.scenario, tut.step)
+  const hint = (isOffice && OFFICE_HINT[tut.step]) || tut.hint
   const act = (input: Parameters<typeof window.office.tutorialAct>[0]) => void window.office.tutorialAct(input)
   const left = tut.until === 'timer' && tut.waitMs !== null ? Math.max(0, Math.ceil((tut.waitMs - (now - tut.stepAt)) / 1000)) : null
   // 대상 옆에 둔다. 대상 없는 단계는 화면 아래 가운데, 폰은 언제나 아래 탭 위 (phone: 변형이 자리 변수보다 뒤에 와서 이긴다)
@@ -238,7 +278,7 @@ export function TutorialGuide() {
   // 여백을 넓힌 단계는 늘어난 만큼 대상을 키워 자리를 잡는다 (강조 테두리와 안내 상자 사이 간격은 다른 단계와 같게)
   const extra = pad - PAD
   const placeRect = rect && extra ? { left: rect.left - extra, top: rect.top - extra, width: rect.width + extra * 2, height: rect.height + extra * 2 } : rect
-  const tip = placeRect ? placeTip(placeRect, tipH, viewSize.w, viewSize.h, STEP_SIDES[tut.step]) : null
+  const tip = placeRect ? placeTip(placeRect, tipH, viewSize.w, viewSize.h, isOffice ? (tut.step !== 'x2' ? OFFICE_SIDES : placeRect.height > ASK_PANEL_MIN_H ? OFFICE_ASK_OPEN_SIDES : OFFICE_ASK_SIDES) : STEP_SIDES[tut.step]) : null
 
   return (
     <>
@@ -256,7 +296,7 @@ export function TutorialGuide() {
         aria-label={t('v3onb.practice.label')}
         className={cn(
           'fixed z-[85] flex flex-col gap-2 overflow-y-auto rounded-(--r-card) border-2 border-primary glass-panel px-4 py-3 shadow-(--shadow-win) transition-all duration-300 motion-reduce:transition-none',
-          tip ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : 'bottom-4 left-1/2 w-[min(400px,calc(100vw-24px))] -translate-x-1/2',
+          tip ? 'top-(--tip-top) left-(--tip-left) w-(--tip-w)' : cn('left-1/2 w-[min(400px,calc(100vw-24px))] -translate-x-1/2', isOffice ? 'bottom-24' : 'bottom-4'),
           'phone:top-auto phone:bottom-[calc(98px+env(safe-area-inset-bottom,0px))] phone:left-1/2 phone:w-[min(400px,calc(100vw-24px))] phone:-translate-x-1/2',
         )}
         style={tip ? ({ '--tip-top': `${tip.top}px`, '--tip-left': `${tip.left}px`, '--tip-w': `${tip.width}px`, maxHeight: viewSize.h - TIP_MARGIN * 2 } as React.CSSProperties) : undefined}
@@ -268,7 +308,7 @@ export function TutorialGuide() {
           ))}
           <span className="ml-1 tabular-nums">{t('v3onb.practice.pos', { n, total })}</span>
         </div>
-        {tut.hint && <b className="phone:text-base text-sm leading-5">{t(tut.hint, { lead: leadName, example: t('today.try.ex1') })}</b>}
+        {hint && <b className="phone:text-base text-sm leading-5">{t(hint, { lead: leadName, example: t('today.try.ex1') })}</b>}
         {tut.note && <p className="text-muted-foreground phone:text-base text-xs">{t(tut.note)}</p>}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button size="sm" variant="ghost" className="mr-auto" onClick={() => act({ type: 'end' })}>
