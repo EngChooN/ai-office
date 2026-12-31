@@ -7,12 +7,12 @@ export default ({ office: o, room: r }) => ({
   scenes: [
     { id: 'hook', raw: 'office', full: true, brand: 'AI Office', from: 0, to: 3.4, cap: '내 컴퓨터에 AI 직원\n사무실이 생겼어요' },
     { id: 'tap', raw: 'office', full: true, from: 3.4, to: o.staff + 0.2, taps: [o.staff], cap: '직원 한 명을\n누르면' },
-    { id: 'talk', raw: 'panel', from: 0.1, to: 2.6, crop: [236, 471], pops: [0.15], cap: '바로 대화가\n열려요' },
-    { id: 'type', raw: 'room', from: r.type - 0.6, to: r.send + 0.15, crop: [440, 606], taps: [r.send], cap: '팀 단체방에\n한 줄 보내면' },
+    { id: 'talk', raw: 'panel', from: 0.1, to: 2.6, crop: [332, 472], pops: [0.15], cap: '바로 대화가\n열려요', say: '“카페 지출 정리를\n맡기시면 됩니다”' },
+    { id: 'type', raw: 'room', from: r.type - 0.6, to: r.send + 0.15, crop: [440, 606], right: 14, taps: [r.send], cap: '팀 단체방에\n한 줄 보내면' },
     { id: 'sent', raw: 'room', from: r.send + 0.5, to: r.send + 1.7, crop: [300, 490], pops: [r.send + 0.5], cap: '팀장 직원이\n받아서' },
     { id: 'work', raw: 'work', full: true, dy: 230, from: 0, to: 3.1, cap: '자리에서\n일하고' },
     { id: 'report', raw: 'room', from: r.came + 0.5, to: r.end - 0.2, crop: [240, 430], x: [92, 336], dings: [r.came + 0.55], cap: '끝나면\n보고해요' },
   ],
-  ending: { title: '말로 일을 맡기는\nAI 직원 사무실' },
+  ending: { title: '말로 일을 맡기는\nAI 직원 사무실', more: '게임·앱·웹사이트도 말해서 만들어요' },
   cover: { raw: 'office', at: 2.5, dy: 150, brand: '내 컴퓨터 속 AI 직원 사무실', title: 'AI Office가\n뭔가요?', note: '예시 회사 화면' },
 })

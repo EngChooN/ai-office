@@ -4,6 +4,8 @@
 //   full: 녹화를 화면 가득 (사무실 전경). 위쪽만 보라로 덮어 자막이 읽히게 한다
 //     dy: 그림을 아래로 내리는 픽셀 (560까지. 빈 위쪽은 보라에 가린다)
 //   crop/x: 대화 화면 조각. 360×640 화면의 [위, 아래]·[왼쪽, 오른쪽] 픽셀. 바탕은 사무실 그림(bg)에 보라를 덮은 것
+//     right: 조각 오른쪽에 붙일 흰 여백 픽셀 (오른쪽 끝 단추를 x 900 안으로 들일 때. 바탕이 흰 화면만)
+//     say: 화면 속 작은 글의 핵심을 카드 아래에 크게 다시 쓴 것 (화면에 있는 말 그대로)
 // 글자는 x 180~900 안에서 가운데, 중요한 것은 y 270~1240 안 (../style.md)
 import { homedir } from 'node:os'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -66,21 +68,22 @@ for (const s of scenes) {
   s.len = Math.round(((s.to - s.from) / s.speed + (s.freeze ?? 0)) * FPS) / FPS
   s.start = t; t += s.len
   if (!s.full) {
-    s.x ??= [49, 360]
-    s.h = Math.round(((s.crop[1] - s.crop[0]) * W) / (s.x[1] - s.x[0]) / 2) * 2
+    s.x ??= [49, 360]; s.right ??= 0
+    s.h = Math.round(((s.crop[1] - s.crop[0]) * W) / (s.x[1] - s.x[0] + s.right) / 2) * 2
     if (TOP + s.h > 1640) throw new Error(`${s.id}: 화면 조각이 너무 아래까지 감 (${TOP + s.h})`)
     await shot(`${TMP}/base-${s.id}.png`, `${tinted('bg.png', 0.88)}<div style="${plate(s.h)};background:#fff;box-shadow:0 24px 70px rgba(27,18,86,.45)"></div>`)
     await shot(`${TMP}/mask-${s.id}.png`, `<div style="position:absolute;inset:0;background:#000"></div><div style="${plate(s.h)};background:#fff"></div>`)
   }
   s.text = `${TMP}/text-${s.id}.png`
-  await shot(s.text, `${s.full ? shade() : ''}${s.brand ? pill(272, s.brand, 50, true) : pill(280, '예시 회사 데이터')}${title(s.cap, s.brand ? 384 : 362)}${s.brand ? pill(626, '예시 회사 화면') : ''}`, true)
+  await shot(s.text, `${s.full ? shade() : ''}${s.brand ? pill(272, s.brand, 50, true) : pill(280, '예시 회사 화면')}${title(s.cap, s.brand ? 384 : 362)}${s.brand ? pill(626, '예시 회사 화면') : ''}${s.say ? mid(TOP + s.h + 28, 'padding:18px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:64px;line-height:1.26;font-weight:800;letter-spacing:-.02em', s.say) : ''}`, true)
 }
 const end = { start: t, len: ending.len ?? 3 }
 const total = t + end.len
 await shot(`${TMP}/ending.png`, `${tinted('bg.png', 0.9)}<img src="${url(join(HERE, 'icon-2.1.0.png'))}" style="position:absolute;left:395px;top:262px;width:290px">
   ${title(ending.title, 562, 92)}
-  ${mid(836, 'padding:20px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:50px;line-height:1.3;font-weight:800', '프로필 링크에서\nAI Office 무료 다운로드')}
-  ${mid(1060, 'font-size:42px;line-height:1.4;font-weight:700;color:#fff', '맥(M1 이후)·윈도우\nAI 사용량은 내 계정에 잡혀요')}`)
+  ${mid(806, 'font-size:50px;line-height:1.3;font-weight:700;letter-spacing:-.03em;color:#fff', ending.more)}
+  ${mid(900, 'padding:20px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:50px;line-height:1.3;font-weight:800', '프로필 링크에서\nAI Office 무료 다운로드')}
+  ${mid(1106, 'font-size:42px;line-height:1.4;font-weight:700;color:#fff', '맥(M1 이후)·윈도우\nAI 사용량은 내 계정에 잡혀요')}`)
 await shot(join(DAY, 'cover.jpg'), `<img src="${url(`${TMP}/cover.png`)}" style="position:absolute;left:0;top:${cover.dy ?? 0}px;width:1080px">${shade(680)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}`)
 await browser.close()
 
@@ -92,7 +95,7 @@ await Promise.all([...scenes.map((s) => {
   const out = ['-map', '[out]', '-t', s.len.toFixed(4), ...enc, `${TMP}/${s.id}.mp4`]
   if (s.full) return ff(['-i', `${REC}/${s.raw}.mp4`, '-i', s.text, '-filter_complex', `${cut},pad=1080:1920+${s.dy ?? 0}:0:${s.dy ?? 0},crop=1080:1920:0:0,format=gbrp[v];[v][1:v]overlay=format=gbrp[out]`, ...out])
   return ff(['-i', `${REC}/${s.raw}.mp4`, ...still(`${TMP}/base-${s.id}.png`), '-i', `${TMP}/mask-${s.id}.png`, '-i', s.text, '-filter_complex', [
-    `${cut},crop=${(s.x[1] - s.x[0]) * 3}:${(s.crop[1] - s.crop[0]) * 3}:${s.x[0] * 3}:${s.crop[0] * 3},scale=${W}:${s.h}:flags=lanczos,setsar=1,pad=1080:1920:${X}:${TOP},format=gbrp[v]`,
+    `${cut},crop=${(s.x[1] - s.x[0]) * 3}:${(s.crop[1] - s.crop[0]) * 3}:${s.x[0] * 3}:${s.crop[0] * 3},pad=iw+${s.right * 3}:ih:0:0:white,scale=${W}:${s.h}:flags=lanczos,setsar=1,pad=1080:1920:${X}:${TOP},format=gbrp[v]`,
     '[2:v]format=gray[m]', '[v][m]alphamerge,format=gbrap[p]', '[1:v]format=gbrp[b]', '[b][p]overlay=format=gbrp[q]', '[q][3:v]overlay=format=gbrp[out]',
   ].join(';'), ...out])
 }), ff([...still(`${TMP}/ending.png`), '-t', String(end.len), ...enc, `${TMP}/ending.mp4`])])
