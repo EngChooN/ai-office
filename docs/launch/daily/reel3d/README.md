@@ -1,0 +1,28 @@
+# 3D 사무실 릴스 찍는 법 (2.1.0)
+
+예시 카페 회사를 새 빈 데이터에 만들어 찍는다. 대표 데이터와 개발 창(9333·5173)은 쓰지 않는다. 촬영 앱은 9334·5273.
+원본(녹화·예시 회사 데이터)은 `~/ai-office-backups/reel-3d-2027-01-01`에 있다.
+
+## 준비
+1. `git worktree add /tmp/reel-3d/wt v2.1.0`
+2. `node_modules`와 `vendor`를 `/tmp/reel-3d/wt/app/`에 `cp -cR`로 복제한다 (`pnpm-lock.yaml`이 같은 작업본에서)
+3. `/tmp/reel-3d/{home,data,rec,work,shop}`를 만들고 이 폴더의 `tool`을 `/tmp/reel-3d/tool`로 복사한다. `지출-12월.csv`는 `shop`으로 옮긴다
+4. `home/Library/Keychains`와 `home/.codex/auth.json`을 진짜 것에 연결한다 (직원이 실제로 답하려면 필요)
+5. `../n`은 Node 24로 실행하는 한 줄 스크립트다
+
+예시 회사를 그대로 쓰려면 원본 폴더의 `data`·`shop`·`ids.json`을 `/tmp/reel-3d`에 놓고 `setup`·`looks`를 건너뛴다.
+
+## 순서
+`up.sh` → `setup.mjs`(직원 8명·팀 2개) → `looks.mjs`(생김새) → 앱을 끄고 `setting`의 `companyLevelMax`를 10으로, `office3d`를 지움(공사 표시 없애기) → `up.sh` → `ready.mjs`(안내 닫기·낮 고정)
+→ `shoot-office.mjs`·`shoot-panel.mjs` → `shoot-work.mjs` → `reset.sh`(대화 비우기) → `shoot-room.mjs` → `stop.sh`
+→ `node reel3d/edit.mjs <폴더>` → `tool/sheet.sh <폴더> "장면 이름들"`로 확인
+
+## 알아 둘 것
+- `shoot-*.mjs`는 `join.mjs`로 영상까지 만든다. 녹화만 다시 이으려면 `join.mjs office room`처럼 부른다.
+- 앱을 끄고 나서 편집한다. 같이 돌리면 크게 느려진다.
+- `window.office3d`(카메라)는 개발 실행에만 있다. 움직임은 `cam.mjs`의 `go()`.
+- 짧은 일은 10초 안에 끝난다. 책상에서 일하는 모습은 긴 일을 여러 개 이어 맡겨야 찍힌다.
+- 마우스가 말풍선 위에 있으면 '답장·복사'가 뜬다. 누른 뒤 (20, 400)으로 치운다.
+- 진행 줄에 `Read /private/tmp/…` 경로가 보인다. 그 줄은 자르거나 그 전에 끊는다.
+- 저장소 갈래의 `app/build/icon.png`는 예전 아이콘일 수 있다. `icon-2.1.0.png`를 쓴다.
+- `app.log`와 `peek.mjs`로 예시 직원 8명만 있는지 찍기 전에 본다.
