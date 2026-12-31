@@ -59,7 +59,7 @@ test('결과를 못 읽으면 모른다 · 시작도 못 했으면 없던 일', 
 })
 
 test('지침이 네 언어 모두 표시를 적게 한다', () => {
-  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(t('staff.bigWorkGuide', { tool: 'Agent', model: '' }, lang).includes(CHECK_MARK), lang)
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(t('staff.checkerBrief', {}, lang).includes(CHECK_MARK) && t('staff.checkerMark', {}, lang).includes(CHECK_MARK), lang)
   for (const [key, e] of Object.entries(DICT)) if (/^(check|away|skill|simple|wk\.pace|d3\.check)\./.test(key)) for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.ok(e[lang], `${key} ${lang}`)
 })
 

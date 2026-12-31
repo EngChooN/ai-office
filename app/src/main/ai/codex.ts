@@ -70,6 +70,8 @@ export class CodexRuntime implements AgentRuntime {
   private threadId: string | null = null
   private turnId: string | null = null
   private turnActive = false
+  /** 이번 지시에서 이미 한 번 돌려보냈다 */
+  private isNudged = false
   private interruptPending = false
   /** 세션을 다시 열 때마다 올려서 이전 프로세스의 늦은 이벤트를 버린다 */
   private generation = 0
@@ -301,6 +303,7 @@ export class CodexRuntime implements AgentRuntime {
     if (!this.threadId || this.turnActive || !this.inbox.length) return
     const next = this.inbox.shift()!
     this.turnActive = true
+    this.isNudged = false
     const gen = this.generation
     // 요청 모델이 바뀌었으면 다시 고른다 — 쉬운 일에 가벼운 모델로 갔다가 기본(undefined)으로 돌아올 때도
     const model = this.modelId !== this.modelAsked ? await this.resolveModel(this.modelId) : this.state.model
@@ -315,6 +318,29 @@ export class CodexRuntime implements AgentRuntime {
       this.turnActive = false
       this.onEvent({ type: 'error', error: r.error.message ?? '지시를 보내지 못했습니다' })
     }
+  }
+
+  /** 직원이 끝내려 할 때 앱이 할 말이 있으면(돌려 보지 않은 코드) 끝난 것으로 알리지 않고 같은 대화에서 이어 하게 한다. 한 지시에 한 번, 새 지시가 기다리면 하지 않는다 */
+  private keepGoing(params: Json, gen: number): boolean {
+    if ((params.turn as Json | undefined)?.status !== 'completed' || this.isNudged || this.quietStop || this.interruptPending || this.autoTurns || this.inbox.length) return false
+    const text = this.opts?.onTurnEnding?.()
+    if (!text) return false
+    this.isNudged = true
+    this.turnId = null
+    this.abortApprovals()
+    this.denied.clear()
+    this.asked.clear()
+    const failed = () => {
+      if (gen !== this.generation) return
+      // 이어 하지 못하면 원래 끝난 대로 알린다
+      this.interruptPending = false
+      for (const e of translateNotification('turn/completed', params, this.state)) this.onEvent(e)
+      this.turnActive = false
+      this.setHelpers(pruneEnded(this.helpers))
+      void this.pump()
+    }
+    this.call('turn/start', { threadId: this.threadId, model: this.state.model, ...tuningParams(this.tuning, this.defaultEffort), input: toCodexInput(withLanguageTurn(text, this.opts?.turnNote), []) }).then((r) => r.error && failed(), failed)
+    return true
   }
 
   /** 명령 요청 성공 후: 턴을 여는 명령(compact·review)은 turn/completed까지 기다리고, 목표 설정·해제는 바로 끝낸다 */
@@ -388,6 +414,7 @@ export class CodexRuntime implements AgentRuntime {
       else this.onItemStarted(item)
     }
     if (method === 'item/completed') this.onItemDone(params.item as Json | undefined)
+    if (method === 'turn/completed' && this.keepGoing(params, gen)) return
     // 한도를 넘어 끊은 턴은 사용량 외에는 앱에 알리지 않는다 (업무로 받지 않았다)
     const events = translateNotification(method, params, this.state)
     if (!this.quietStop) for (const e of events) this.onEvent(e)
@@ -428,7 +455,7 @@ export class CodexRuntime implements AgentRuntime {
     const tool = item ? toolOfItem(item) : null
     if (!item || !tool || !this.opts) return
     const verdict = this.opts.onToolUse(tool.toolName, tool.input, helperThread !== undefined, String(item.id))
-    if (!verdict || 'ask' in verdict) return // ask는 승인 요청 쪽(onRequest)이 결재로 돌린다
+    if (!verdict || !('deny' in verdict)) return // ask는 승인 요청 쪽(onRequest)이 결재로 돌린다
     const id = String(item.id)
     this.denied.set(id, verdict.deny)
     // 승인 정책상 묻지 않고 도는 도구(읽기 명령·웹 검색 등)는 승인 응답으로 막을 수 없으니, 요청이 오지 않으면 턴을 끊는다

@@ -26,6 +26,12 @@ export default {
   'ago.min': { ko: '{n}분 전', en: '{n}m ago', ja: '{n}分前', zh: '{n} 分钟前' },
   'ago.hour': { ko: '{n}시간 전', en: '{n}h ago', ja: '{n}時間前', zh: '{n} 小时前' },
   'ago.day': { ko: '{n}일 전', en: '{n}d ago', ja: '{n}日前', zh: '{n} 天前' },
+  'log.runNudge': {
+    ko: '고친 코드를 돌려 보지 않아 한 번 확인하게 했어요',
+    en: 'Changed code had not been run, so it was sent back once to try it',
+    ja: '直したコードを動かしていなかったため、一度確認してもらいました',
+    zh: '修改后的代码尚未运行，已让其确认一次',
+  },
   'log.bigWorkNudge': {
     ko: '큰 일인데 확인한 기록이 없어 한 번 더 확인하게 했어요',
     en: 'A big job with no check on record, so it was sent back once for a check',

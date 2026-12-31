@@ -25,7 +25,8 @@ import type { Wait } from './browserLive/roomTurn.ts'
 import { computerPermissionNotice } from './computer'
 import { isNetworkError } from '../shared/networkError.ts'
 import { helperToolName, isHelperBarredTool, isHelpersOn } from '../shared/helpers.ts'
-import { BigWorkWatch, checkerModelNote } from '../shared/bigWork.ts'
+import { BigWorkWatch, checkerModelNote, withCheckerBrief } from '../shared/bigWork.ts'
+import { RunWatch } from '../shared/runWatch.ts'
 import { CheckWatch } from '../shared/checks.ts'
 import { STEPS_TOOL } from '../shared/workSteps.ts'
 import { countsAsStaff } from '../shared/quickChat.ts'
@@ -671,7 +672,7 @@ class Worker {
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
       // 직원 지침은 정체성 바로 뒤 — 맨 끝에 두면 참고 문서가 길 때 한도(PROMPT_MAX)에 먼저 잘려 특기가 사라진다
-      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider), model: checkerModelNote(s) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider), model: checkerModelNote(s), brief: t(s.provider === 'codex' ? 'staff.checkerAsk' : 'staff.checkerMark', { brief: t('staff.checkerBrief') }) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
@@ -687,9 +688,16 @@ class Worker {
         else if (isModalBlock(error)) this.modalGlance = glance
       },
       onTurnEnding: () => {
-        if (this.stopping || !countsAsStaff(s) || !this.bigWork.takeNudge(this.hooks.paceOf?.(s.id))) return null
-        this.hooks.log(s.id, 'status', tk('log.bigWorkNudge'))
-        return t('staff.bigWorkNudge')
+        if (this.stopping || !countsAsStaff(s)) return null
+        const pace = this.hooks.paceOf?.(s.id)
+        // GPT는 도우미를 부른 것을 도구로 알 수 없어 큰 일 확인은 Claude만 본다
+        if (s.provider !== 'codex' && this.bigWork.takeNudge(pace)) {
+          this.hooks.log(s.id, 'status', tk('log.bigWorkNudge'))
+          return t('staff.bigWorkNudge')
+        }
+        if (!this.runWatch.takeNudge(pace)) return null
+        this.hooks.log(s.id, 'status', tk('log.runNudge'))
+        return t('staff.runNudge')
       },
       onHelperSaid: (text) => this.tellChecks(this.checks.helperSaid(text, Date.now())),
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
@@ -727,6 +735,8 @@ class Worker {
           // 자율 진행 중이면 대표에게 부탁하라는 대신 건너뛰고 보고에 남기라고 알린다
           return { deny: this.hooks.isAutonomous(s.id) ? t('staff.deny.autonomous', { action: `${risky}: ${String(command).slice(0, 200)}` }) : t('staff.deny.risky', { risky }) }
         }
+        // 도우미가 돌려 본 것도 돌려 본 것이다
+        this.runWatch.note(toolName, toolInput)
         if (!fromHelper) {
           this.bigWork.note(toolName, toolInput)
           this.tellChecks(this.checks.tool(toolName, toolInput, Date.now()))
@@ -748,13 +758,17 @@ class Worker {
         const text = `${toolDisplayName(shownTool)} ${summarizeInput(toolInput, shownTool)}`.slice(0, ACTIVITY_MAX)
         this.hooks.update(s.id, { activity: text })
         this.hooks.log(s.id, 'tool', text)
-        return null
+        // 확인을 맡기는 부탁이면 확인하는 방법을 앱이 붙인다 (Claude만)
+        const briefed = fromHelper || s.provider === 'codex' ? null : withCheckerBrief(toolName, toolInput)
+        return briefed && { input: briefed }
       },
     })
   }
 
   /** 이번 턴에 쓴 코드의 양 — 큰 일을 확인 없이 끝내면 한 번 돌려보낸다 */
   private bigWork = new BigWorkWatch()
+  /** 이번 턴에 고치고 아직 돌려 보지 않은 코드 */
+  private runWatch = new RunWatch()
   /** 이번 일의 확인 회차 */
   private checks = new CheckWatch()
   private isHelperRunning = false
@@ -859,6 +873,7 @@ class Worker {
     // 턴이 끝나면(성공·실패) 쓰다 만 글은 지운다 — 끝 보고는 기록으로 온다
     if (m.type === 'error' || m.type === 'result') {
       this.bigWork.reset()
+      this.runWatch.reset()
       if (m.type === 'error' || !this.isHelperRunning) this.tellChecks(this.checks.settle(Date.now()))
       // 답 없이 예고만 하고 끝났으면 빈 화면이 되지 않게 내보낸다. 실패·중단한 턴의 예고는 버린다
       if (m.type === 'result' && m.ok && !this.stopping) this.releasePreambles()

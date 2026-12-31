@@ -60,7 +60,12 @@ test('확인자 모델: Claude 직원은 Opus로 올리고, 이미 Opus·Fable�
 
 test('지침은 네 언어 모두에 있고 빈칸이 남지 않는다', () => {
   for (const lang of LANGS) {
-    const guide = t('staff.bigWorkGuide', { tool: 'Agent', model: ' (model: "opus")' }, lang)
+    // Claude는 앱이 확인 방법을 붙이고, GPT는 지침에서 읽는다
+    for (const key of ['staff.checkerMark', 'staff.checkerAsk'] as const) {
+      const brief = t(key, { brief: t('staff.checkerBrief', {}, lang) }, lang)
+      assert.ok(brief.includes('CHECK_RESULT') && !/\{\w+\}/.test(brief), `${lang} ${key}`)
+    }
+    const guide = t('staff.bigWorkGuide', { tool: 'Agent', model: ' (model: "opus")', brief: t('staff.checkerMark', {}, lang) }, lang)
     assert.ok(guide.includes('Agent') && guide.includes('(model: "opus")') && !/\{\w+\}/.test(guide), lang)
     assert.ok(t('staff.bigWorkNudge', {}, lang).length > 100, lang)
     const lead = t('staff.leadGuide', {}, lang)

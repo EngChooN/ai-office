@@ -70,9 +70,9 @@ export interface RuntimeStartOpts {
   shellNetwork?: boolean
   /** 도구 사용 전 결재 */
   canUseTool(toolName: string, input: Record<string, unknown>, signal: AbortSignal, callId?: string): Promise<ToolDecision>
-  /** 도구 실행 직전: deny 사유를 돌려주면 막고, ask면 권한 모드와 상관없이 결재(canUseTool)로 되돌린다. fromHelper = 도우미(서브에이전트) 안에서 부른 도구 */
-  onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | null
-  /** 직원이 턴을 끝내려 한다 — 글을 돌려주면 끝내지 않고 그 말을 듣고 이어 한다 (Claude만) */
+  /** 도구 실행 직전: deny 사유를 돌려주면 막고, ask면 권한 모드와 상관없이 결재(canUseTool)로 되돌린다. input이면 그 입력으로 바꿔 실행한다 (Claude만). fromHelper = 도우미(서브에이전트) 안에서 부른 도구 */
+  onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | { input: Record<string, unknown> } | null
+  /** 직원이 턴을 끝내려 한다 — 글을 돌려주면 끝내지 않고 그 말을 듣고 이어 한다. 한 지시에 한 번만 묻는다 */
   onTurnEnding?(): string | null
   /** 도우미가 끝나며 한 마지막 말 (Claude만) */
   onHelperSaid?(text: string): void

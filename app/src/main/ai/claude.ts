@@ -324,6 +324,7 @@ export class ClaudeRuntime implements AgentRuntime {
                     // agent_id는 도우미(서브에이전트) 안에서 부른 도구일 때만 온다
                     const verdict = o.onToolUse(input.tool_name, input.tool_input, input.agent_id !== undefined, input.tool_use_id)
                     if (verdict && 'ask' in verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask' } }
+                    if (verdict && 'input' in verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput: verdict.input } }
                     if (verdict) return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: verdict.deny } }
                   }
                   return {}

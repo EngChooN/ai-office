@@ -139,7 +139,7 @@ import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsProm
 import { draftCovered, isSameRule, matchRule, ruleLabel, type ApprovalRule } from '../shared/approvalRules'
 import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../shared/askDecision'
 import { findPendingDuplicate } from '../shared/pendingAsk'
-import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
+import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pastFeedback, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { refineInputError, refinePrompt, parseRefined, type RefinePurpose, type RefineResult } from '../shared/refineInstruction.ts'
 import { backupOf, layoutFileOf, parseLayoutFile, planLayout, restoreLayout, type LayoutBackup, type LayoutFile } from './officeLayout.ts'
@@ -6252,6 +6252,8 @@ export class Office extends EventEmitter<{
     // 업무 요청 목록에 수정 요청으로 남긴다 (하위 업무면 맨 위 업무에) — 고칠 점이 없으면 '다시 요청'만
     const topId = topTaskId(taskId, (id) => this.tasks.get(id))
     const top = this.tasks.get(topId)
+    // 다시 요청하며 적은 고칠 점은 비슷한 다음 일에도 보여 준다 (이번 지시에는 이미 들어 있으니 맡긴 뒤에 남긴다)
+    if (note && !task.isPractice) this.rememberKnowledge({ kind: 'feedback', title: task.title, body: note, tags: [] })
     if (top && !top.isPractice) this.addRequest(topId, { ...makeRequest({ kind: 'change', text: note || t('officeMsg.reworkRequestText'), at: now, toStaffId: staffId, ...(top.fromChat ? { room: top.fromChat.room ?? GLOBAL_ROOM } : top.room !== undefined ? { room: top.room } : {}) }), ...(memoEdit ? { memoEdit } : {}) })
     return this.tasks.get(taskId) ?? cur
   }
@@ -8024,7 +8026,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
         ? taskContext(thread.task.title, thread.messages, nameOf, { isReply: Boolean(replyTo) })
         : roomContext(before, nameOf, { to: id, isPlain: Boolean(replyTo || pick?.inThread) })
       const context = earlier ? `\n\n${earlier}` : ''
-      const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${hint}${planNote}`
+      const past = isCommand || linked ? '' : pastFeedback(this.knowledge, body)
+      const pastNote = past ? `\n\n${past}` : ''
+      const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${pastNote}${hint}${planNote}`
       // 담당 리더 자신의 업무에 붙은 말은 그 카드의 일로 이어 간다 — 대기 메시지로 기다리는 동안 카드가 먼저 닫히지 않게 (턴 끝 pendingCards)
       // 끝난 업무를 이 말로 다시 열었으면 누가 받든 이 턴이 그 카드의 일이다 (아무도 안 맡아 '진행 중'에 갇히지 않게)
       if (linked?.isOwner || linked?.reopened) o.cardId = linked.taskId

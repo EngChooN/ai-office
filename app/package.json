@@ -11,6 +11,7 @@
   },
   "main": ".vite/build/index.cjs",
   "scripts": {
+    "prestart": "node scripts/fetch-codex.mts || node -e 0",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
