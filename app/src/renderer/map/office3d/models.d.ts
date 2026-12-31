@@ -61,7 +61,7 @@ export interface Models {
   WALK_LEN: number
   motionAt(name: string, t: number): Pose | null
   PLAY: Record<string, [unknown[], number, ...unknown[]]>
-  hand(g: T.Group, what: 'paper' | 'bat' | 'book' | 'mug' | 'hammer' | 'box' | 'can' | 'pen' | 'phone' | 'cookie' | 'water' | null): void
+  hand(g: T.Group, what: 'paper' | 'bat' | 'book' | 'mug' | 'hammer' | 'box' | 'can' | 'pen' | 'phone' | 'cookie' | 'water' | 'cue' | 'dart' | 'mic' | 'stick' | 'vr' | 'brush' | 'club' | 'chopsticks' | null): void
   REST: Pose
   SEAT: Pose
 }

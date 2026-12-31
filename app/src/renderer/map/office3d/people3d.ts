@@ -4,9 +4,10 @@ import * as T from 'three'
 import { poseRig, SEAT_Y, swingOf, type Furnished, type Rig, type Seat, type Stop3d } from './furniture'
 import { DESK_MENU, deskAct, GEAR_ACTS, heldFor, isOwnProp, LEAN_BACK, pickAct, REST_MENU, restAct, SCREENS, STAND_MENU, TYPE, type Act, type Doing } from './acts3d'
 import { WALKING_DESK } from './gear3d'
+import type { PlacedToy } from './toys3d'
 import type { PersonLook } from './look3d'
 import type { Gait, Models, Pose } from './models'
-import { freshLine, GEAR_LINES, HI_LINES, murmurAt, MURMURS, TALKS, TURNS, type GearSay, type Murmur, type MurmurSay, type ShortSay, type TalkSay } from '@shared/office3dTalk'
+import { freshLine, GEAR_LINES, HI_LINES, TOY_LINES, murmurAt, MURMURS, TALKS, TURNS, type GearSay, type Murmur, type MurmurSay, type ShortSay, type TalkSay, type ToySay } from '@shared/office3dTalk'
 import type { BondLevel } from '@shared/office3dBonds'
 import { MOOD_LINES, TEMPO_3D, type Policy3d } from '@shared/office3dPolicy'
 import type { Season3d } from '@shared/office3dSeasons'
@@ -31,7 +32,7 @@ export interface Person3d {
 /** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
 export interface Say3d {
   id: string
-  say: TalkSay | GearSay | ShortSay | MurmurSay | 'zzz' | 'dots' | CheckSay
+  say: TalkSay | GearSay | ShortSay | MurmurSay | ToySay | 'zzz' | 'dots' | CheckSay
 }
 /** 확인 담당의 말과, 다음 담당에게 일을 넘기는 직원의 말 — 실제 진행에서만 나온다 */
 export type CheckSay = 'check.come' | `check.${CheckStage}` | 'hand.give'
@@ -73,6 +74,8 @@ interface Trip {
   /** 걸음 빠르기 배수 */
   haste?: number
   act?: Stop3d['act'] | 'chat' | 'give'
+  /** 놀이 기구의 몇 번째 자리로 가는지. isOn = 올라타서 노는 중 */
+  play?: { on: PlacedToy; i: number; isOn: boolean }
   end?: () => void
 }
 interface Actor {
@@ -194,6 +197,10 @@ const TEAM_SIZE = 5
 const NEXT_STROLL = [3, 7] as const
 /** 멀리까지는 가지 않는다 */
 const STROLL_FAR = 14
+/** 놀이 기구로 보내는 간격 (초), 함께 놀 동료를 데려갈 확률, 놀면서 혼잣말할 확률 */
+const NEXT_PLAY = [2, 5] as const
+const JOIN = 0.8
+const TOY_MURMUR = 0.6
 /** 모션 데스크 높이를 바꾸는 간격, 오르내리는 초, 이보다 낮아지면 앉는다 */
 const NEXT_LIFT = [22, 44] as const
 const LIFT_SECONDS = 1.7
@@ -230,11 +237,13 @@ export class People {
   /** 산 장비를 두고 하는 혼잣말 */
   private solo: { id: string; itemId: string; n: number; left: number } | null = null
   private nextSolo = 4
-  private murmurs: { id: string; say: MurmurSay; left: number }[] = []
+  private murmurs: { id: string; say: MurmurSay | ToySay; left: number }[] = []
   private nextMurmur = 1.5
   private nextDeskChat = 3
   private nextTeam = 18
   private nextStroll = 3
+  private nextPlay = 1.5
+  private lastToy = ''
   private friends: Friends = new Map()
   /** 두 사람이 다시 인사해도 되는 때 */
   private readonly greeted = new Map<string, number>()
@@ -278,10 +287,12 @@ export class People {
         continue
       }
       const isMoved = old.spotKey !== key
+      // 제 책상에서 쉬다가 놀러 간 직원은 자리가 그대로여도, 일을 받으면 바로 돌아온다
+      const isCalled = !!old.trip?.play && p.act !== 'rest'
       if (old.p.act !== p.act) this.quit(old)
       old.p = p
       this.refreshLook(old)
-      if (!isMoved) continue
+      if (!isMoved && !isCalled) continue
       old.spotKey = key
       this.standUp(old)
       old.spot = spot
@@ -347,6 +358,11 @@ export class People {
       this.nextStroll = between(...NEXT_STROLL) * this.tempo.outing
       this.stroll()
     }
+    if ((this.nextPlay -= dt) < 0) {
+      this.nextPlay = between(...NEXT_PLAY) * this.tempo.outing
+      this.playToy()
+    }
+    this.moveToys()
     this.talk(dt)
     this.praise(dt)
     this.mutter(dt)
@@ -824,7 +840,7 @@ export class People {
     return Math.hypot(end[0] - q.at[0], end[1] - q.at[1]) < 0.6
   })
   /** 자리를 뜬 직원이 이미 넷 중 하나쯤 되는지 */
-  private isBusyOutside = (all: readonly Actor[]) => all.filter((a) => a.trip).length >= Math.min(8, Math.max(MAX_OUTINGS, Math.round(all.length / 4)))
+  private isBusyOutside = (all: readonly Actor[]) => all.filter((a) => a.trip && !a.trip.play).length >= Math.min(8, Math.max(MAX_OUTINGS, Math.round(all.length / 4)))
   /** 멀지 않고 비어 있는 들를 곳 */
   private stopFor(a: Actor, all: readonly Actor[]): Stop3d | null {
     const list = this.place.stops.filter((q) => Math.hypot(q.at[0] - a.g.position.x, q.at[1] - a.g.position.z) < STROLL_FAR && !this.nav.isStopped(q.at) && !this.isTaken(q, a, all))
@@ -841,6 +857,85 @@ export class People {
     const a = free.length ? oneOf(free) : null
     const stop = a && this.stopFor(a, all)
     if (a && stop) this.visitStop(a, stop)
+  }
+  private playersOf = (toy: PlacedToy) => [...this.actors.values()].filter((a) => a.trip?.play?.on === toy)
+  /** 쉬는 직원이 놀이 기구를 쓰러 간다. 여럿이 쓰는 기구는 동료를 데려간다 */
+  private playToy() {
+    if (this.motion.isCalm || !this.place.toys.length) return
+    const all = [...this.actors.values()]
+    const resting = all.filter((a) => a.p.act === 'rest' && !a.isLeaving)
+    if (all.filter((a) => a.trip?.play).length >= Math.max(2, Math.ceil(resting.length / 2))) return
+    const free = resting.filter((a) => !a.trip && !a.isDozing && !a.hello && !a.joy && !this.chatOf(a) && ['sofa', 'bean', 'stand', 'cafe', 'desk'].includes(a.spot.kind))
+    if (!free.length) return
+    const idle = this.place.toys.filter((q) => !this.playersOf(q).length)
+    const others = idle.filter((q) => q.key !== this.lastToy)
+    if (!idle.length) return
+    const toy = oneOf(others.length ? others : idle)
+    const seconds = between(...toy.toy.seconds)
+    const open = toy.spots.flatMap((q, i) => (this.nav.isStopped(q.at) ? [] : [i]))
+    // 먼저 고른 한 사람과 친한 동료부터 데려간다
+    const lead = oneOf(free)
+    const team = [...free.filter((a) => a !== lead && !this.isFriend(lead, a)), ...free.filter((a) => a !== lead && this.isFriend(lead, a)), lead]
+    let sent = 0
+    for (const i of open) {
+      if (sent && Math.random() > JOIN) break
+      const a = team.pop()
+      if (!a) break
+      if (this.sendToToy(a, toy, i, seconds)) sent++
+    }
+    if (sent) this.lastToy = toy.key
+  }
+  private sendToToy(a: Actor, on: PlacedToy, i: number, stay: number): boolean {
+    const spot = on.spots[i]
+    if (!this.nav.route([a.g.position.x, a.g.position.z], spot.at)) return false
+    this.standUp(a)
+    const isOk = this.go(a, spot.at, { stay, play: { on, i, isOn: false }, end: () => this.walkToSpot(a) })
+    if (!isOk) this.settle(a)
+    return isOk
+  }
+  /** 기구 위에서 노는 한 장. 처음이면 올라타고, 시간이 다 되면 내려온다 */
+  private stepPlay(a: Actor, t: Trip, play: NonNullable<Trip['play']>, dt: number) {
+    const { on, i } = play
+    const { x, z, ry, y, isSeat } = on.spots[i]
+    if (!play.isOn) {
+      play.isOn = true
+      this.K.shift(a.g, x, y, z, ry)
+      if (isSeat) this.K.sit(a.g)
+      if (this.hasRoom() && Math.random() < TOY_MURMUR) {
+        this.murmurs = this.murmurs.filter((m) => m.id !== a.p.id)
+        this.murmurs.push({ id: a.p.id, say: `toy.${on.model}.${this.fresh(`toy.${on.model}`, TOY_LINES)}`, left: SOLO_SECONDS })
+      }
+    }
+    t.t += dt
+    const n = this.playersOf(on).filter((b) => b.trip?.play?.isOn).length
+    const { pose, hop = 0, rate = 12, held = null } = on.toy.play(t.t, { K: this.K, i, n, beat: this.clock })
+    this.K.hand(a.g, held)
+    a.g.position.y = y + hop
+    this.K.drive(a.g, dt, pose, rate)
+    if ((t.stay -= dt) > 0) return
+    this.offToy(a)
+    a.trip = null
+    t.end?.()
+  }
+  private offToy(a: Actor) {
+    const play = a.trip?.play
+    if (!play?.isOn) return
+    play.isOn = false
+    a.g.userData.sitting = false
+    this.K.hand(a.g, null)
+    const [x, z] = play.on.spots[play.i].at
+    this.K.shift(a.g, x, 0, z)
+  }
+  /** 노는 동안에만 공이 오간다 */
+  private moveToys() {
+    for (const q of this.place.toys) {
+      if (!q.fx) continue
+      const ts = q.spots.map(() => -1)
+      for (const a of this.playersOf(q)) if (a.trip?.play?.isOn) ts[a.trip.play.i] = a.trip.t
+      const at = this.motion.isCalm || ts.every((t) => t < 0) ? null : q.toy.move?.(this.clock, ts)
+      q.fx.visible = !!at
+      if (at) q.fx.position.set(...at)
+    }
   }
   private visitStop(a: Actor, stop: Stop3d) {
     this.standUp(a)
@@ -952,7 +1047,7 @@ export class People {
     a.lookKey = key
     const held = a.g.userData.held as Parameters<Models['hand']>[1]
     const g = this.build(a.p)
-    if (a.isSeated) this.K.sit(g)
+    if (a.isSeated || (a.trip?.play?.isOn && a.trip.play.on.spots[a.trip.play.i].isSeat)) this.K.sit(g)
     g.position.copy(a.g.position)
     g.rotation.copy(a.g.rotation)
     g.userData.cur = { ...a.g.userData.cur }
@@ -977,6 +1072,7 @@ export class People {
   }
 
   private standUp(a: Actor) {
+    this.offToy(a)
     a.trip = null
     a.doing = null
     this.K.hand(a.g, null)
@@ -1054,11 +1150,12 @@ export class People {
     if (!t) return
     const to = t.path[t.i]
     if (to) {
-      this.greet(a)
+      if (!a.trip?.play) this.greet(a)
       if (a.hello) return
       if (this.stepTo(a, dt, to, t.i === t.path.length - 1)) t.i++
       return
     }
+    if (t.play) return this.stepPlay(a, t, t.play, dt)
     if (t.act === 'chat' && t.t === 0) this.meetMate(a)
     else if (t.t === 0 && t.act && t.act in MURMURS && this.hasRoom() && Math.random() < STOP_MURMUR) this.mumble(a, t.act as Murmur)
     t.t += dt

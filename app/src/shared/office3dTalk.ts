@@ -30,10 +30,13 @@ export const murmurAt = (hour: number): Murmur | null => (hour >= 6 && hour < 11
 /** 산 책상·의자에 앉은 직원의 혼잣말 수 (문구 d3.talk.gear.<물건 번호>.<n>). 0번은 처음 받았을 때 */
 export const GEAR_LINES = 2
 export type GearSay = `gear.${string}.${number}`
+/** 놀이 기구를 쓰는 직원의 혼잣말 수 (문구 d3.talk.toy.<모형>.<n>) */
+export const TOY_LINES = 2
+export type ToySay = `toy.${string}.${number}`
 /** 친한 동료와 마주쳤을 때의 인사 수 */
 export const HI_LINES = 2
 export type ShortSay = `hi.${number}` | 'thanks' | `mood.${Exclude<Policy3d, 'free'> | Season3d}.${number}`
-export const talkText = (say: TalkSay | GearSay | ShortSay | MurmurSay) => t(`d3.talk.${say}` as TKey)
+export const talkText = (say: TalkSay | GearSay | ShortSay | MurmurSay | ToySay) => t(`d3.talk.${say}` as TKey)
 
 /** 최근에 하지 않은 말의 번호를 고르고, 고른 것을 recent에 적는다. 종류의 60%를 다 말해야 처음 것이 다시 나온다 */
 export function freshLine(count: number, recent: number[], random: () => number = Math.random): number {

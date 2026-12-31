@@ -1,5 +1,6 @@
 // 3D 사무실의 가구 — 방 종류마다 저절로 놓고, 직원이 앉거나 설 자리와 눌러서 기능을 여는 물건을 함께 돌려준다
 import * as T from 'three'
+import { TOYS, toySpots, type PlacedToy } from './toys3d'
 import type { Office3dDoc, Placed3d, Rot4, Spot3d } from '@shared/office3d'
 import type { View } from '@/store'
 import { freeObject } from './batch'
@@ -103,6 +104,8 @@ export interface Furnished {
   rigs: Rig[]
   /** 탁구공 — 둘이 칠 때만 보인다 */
   balls: { roomId: string; o: T.Object3D; from: Point; to: Point }[]
+  /** 놓아 준 놀이 기구 */
+  toys: PlacedToy[]
   /** 회의실 화면 덮개 — 회의가 없을 때만 보인다 */
   screenOff: T.Object3D | null
   /** 이달의 직원 액자의 이름표 자리 */
@@ -166,8 +169,8 @@ export function poseRig(r: Rig) {
 /** 보러 갈 만한 물건 (모형 이름) */
 const SIGHTS: Record<Sight3d, readonly string[]> = {
   water: ['pot', 'cactus', 'flowerVase', 'monstera', 'tree', 'topiary', 'plantShelf', 'planter', 'blossom', 'blossomPot', 'maple'],
-  view: ['aquarium', 'fishbowl', 'tvSet', 'globe', 'holoGlobe', 'trophyCase', 'trophy', 'goldStatue', 'dino', 'rocket', 'robot', 'telescope', 'jukebox', 'lavaLamp', 'diamond', 'hallOfFame', 'planetarium', 'xmasTree', 'snowman', 'magazine', 'gacha', 'claw'],
-  snack: ['snackBasket', 'miniFridge', 'fridge', 'popcorn', 'iceFridge', 'juiceBar', 'saladBar', 'sushiBelt', 'cottonCandy', 'coldBrew', 'kitchen'],
+  view: ['aquarium', 'fishbowl', 'tvSet', 'globe', 'holoGlobe', 'trophyCase', 'trophy', 'goldStatue', 'dino', 'rocket', 'robot', 'telescope', 'jukebox', 'lavaLamp', 'diamond', 'hallOfFame', 'planetarium', 'xmasTree', 'snowman', 'magazine', 'gacha'],
+  snack: ['snackBasket', 'miniFridge', 'fridge', 'popcorn', 'iceFridge', 'juiceBar', 'saladBar', 'sushiBelt', 'cottonCandy', 'coldBrew', 'kitchen', 'bunCart'],
   pet: ['dogBed', 'catTower', 'parrot'],
 }
 const SIGHT_OF = new Map((Object.keys(SIGHTS) as Sight3d[]).flatMap((k) => SIGHTS[k].map((m) => [m, k] as const)))
@@ -637,6 +640,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     stops: [...stops, ...sights()],
     rigs,
     balls,
+    toys: playthings(),
     framePoint,
     screenOff,
     shelfSlots: () => shelf?.slots ?? [],
@@ -652,6 +656,26 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
         p.o = o
       }
     },
+  }
+
+  /** 직원이 쓸 놀이 기구. 회의실·대표실에 놓은 것은 장식으로만 둔다 */
+  function playthings(): PlacedToy[] {
+    return placed.flatMap((m): PlacedToy[] => {
+      const toy = TOYS[m.ref[0]]
+      if (!toy || f.rooms.some((r) => (r.kind === 'meet' || r.kind === 'boss') && insideFoot([r.r], m.spot.x, m.spot.z))) return []
+      let fx: T.Object3D | null = null
+      if (toy.fx) {
+        const o = K.exact(toy.fx)(K)
+        o.userData.live = 1
+        o.position.set(0, -9, 0)
+        const { middle } = footOf(K, m.ref)
+        const g = put(new T.Group().add(new T.Group().add(o)), m.spot.x, m.spot.z, m.spot.rot * HP)
+        g.children[0].position.set(-middle[0], 0, -middle[1])
+        o.visible = false
+        fx = o
+      }
+      return [{ key: m.key, model: m.ref[0], toy, spots: toySpots(toy, { x: m.spot.x, z: m.spot.z, ry: m.spot.rot * HP }, footOf(K, m.ref).middle), fx }]
+    })
   }
 
   /** 놓인 물건 앞에 서서 볼 자리. 물건과 같은 방 안에 있을 때만 */
