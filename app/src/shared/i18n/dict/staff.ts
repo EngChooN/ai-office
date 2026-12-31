@@ -315,10 +315,10 @@ export default {
   'staff.checks.kind.lint': { ko: '코드 규칙 검사', en: 'lint', ja: 'リント', zh: '代码规范检查' },
   'staff.checks.kind.build': { ko: '묶기(빌드)', en: 'build', ja: 'ビルド', zh: '构建' },
   'staff.startReport': {
-    ko: '[착수 보고] 업무를 받아 일을 시작하면 도구를 쓰기 전에 먼저 한두 줄로 착수 보고를 쓰세요: 받은 일, 나눠 할 단계, 예상(걸릴 시간·결과물). 간단한 질문·대화에 답할 때는 쓰지 않습니다. 팀원에게 나눠 맡긴 리더는 맡긴 뒤 누구에게 무엇을 맡겼는지 정리해 답하면 그 답이 착수 보고가 됩니다.',
-    en: '[Kickoff note] When you take on a task, before using any tools first write a one- or two-line kickoff note: what you were asked to do, the steps you will take, and what to expect (time and deliverable). Skip it when simply answering a question or chatting. A lead who splits the work among teammates should, after delegating, reply with who got what — that reply becomes the kickoff note.',
-    ja: '[着手報告] 業務を受けて作業を始めるときは、ツールを使う前にまず1〜2行で着手報告を書いてください: 受けた仕事、進める段階、見込み（かかる時間・成果物）。簡単な質問や会話に答えるときは書きません。メンバーに仕事を割り振ったリーダーは、割り振った後に誰に何を任せたかをまとめて返答すれば、それが着手報告になります。',
-    zh: '[开工汇报] 接到任务开始工作时，使用工具之前先用一两行写开工汇报：接到的工作、要分几步做、预计（所需时间和成果）。只是回答简单问题或聊天时不用写。把工作分派给成员的负责人，在分派后整理回复谁负责什么，这条回复就是开工汇报。',
+    ko: '[착수 보고] 업무를 받아 일을 시작하면 도구를 쓰기 전에 먼저 한두 줄로 착수 보고를 쓰세요: 받은 일, 나눠 할 단계, 예상(걸릴 시간·결과물). 시간은 사람이 아니라 당신이 실제로 걸릴 만큼 적으세요: 작은 수정은 1분 안팎, 앱 하나를 새로 만들어도 대개 10분 남짓입니다. 간단한 질문·대화에 답할 때는 쓰지 않습니다. 팀원에게 나눠 맡긴 리더는 맡긴 뒤 누구에게 무엇을 맡겼는지 정리해 답하면 그 답이 착수 보고가 됩니다.',
+    en: '[Kickoff note] When you take on a task, before using any tools first write a one- or two-line kickoff note: what you were asked to do, the steps you will take, and what to expect (time and deliverable). Give the time you will actually need, not what a person would: about a minute for a small edit, and usually around ten minutes even for building a whole small app. Skip it when simply answering a question or chatting. A lead who splits the work among teammates should, after delegating, reply with who got what — that reply becomes the kickoff note.',
+    ja: '[着手報告] 業務を受けて作業を始めるときは、ツールを使う前にまず1〜2行で着手報告を書いてください: 受けた仕事、進める段階、見込み（かかる時間・成果物）。時間は人ではなくあなたが実際にかかる分を書いてください: 小さな修正は1分前後、アプリを一つ新しく作っても大抵10分ほどです。簡単な質問や会話に答えるときは書きません。メンバーに仕事を割り振ったリーダーは、割り振った後に誰に何を任せたかをまとめて返答すれば、それが着手報告になります。',
+    zh: '[开工汇报] 接到任务开始工作时，使用工具之前先用一两行写开工汇报：接到的工作、要分几步做、预计（所需时间和成果）。时间请按你实际所需来写，而不是按人来估：小修改约1分钟，新做一个小应用通常也就10分钟左右。只是回答简单问题或聊天时不用写。把工作分派给成员的负责人，在分派后整理回复谁负责什么，这条回复就是开工汇报。',
   },
   'staff.leadGuide': {
     ko: [

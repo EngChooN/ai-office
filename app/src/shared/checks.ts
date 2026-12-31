@@ -2,6 +2,7 @@
 // 확인을 맡긴 부탁인지는 부탁 글에 든 표시(CHECK_MARK)로 안다: 지침(staff.bigWorkGuide)이 도우미의 마지막 줄에 'CHECK_RESULT: 문제 수'를 적게 한다.
 // 표시가 없거나 수를 못 읽으면 지어내지 않고 모른다(issues null)로 둔다. 테스트: scripts/checks.test.mts
 import type { CheckRound, Staff, Task } from './types'
+import { bashWrites } from './writtenFiles.ts'
 
 export const CHECK_MARK = 'CHECK_RESULT'
 /** 카드 하나에 남기는 확인 회차 수 */
@@ -9,6 +10,23 @@ export const CHECK_ROUNDS_MAX = 20
 const RESULT_RE = /CHECK_RESULT\W*(\d{1,3})\b/g
 const HELPER_TOOLS = new Set(['Agent', 'Task'])
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+
+const TEMP_PATH = /^['"]?(?:\/private)?\/(?:tmp|var\/folders)\//
+/** 스크립트(python·node heredoc)가 파일을 쓰는 코드이거나, 대상 이름 없이 파일을 바꾸는 명령 */
+const WRITE_CODE = /\.write(?:_text|_bytes|lines)?\(|\bwrite(?:File|FileSync|TextFile)\(|\bopen\([^)\n]*,\s*['"][wax]|\bgit\s+(?:apply|am|restore|checkout)\b|\bpatch\b\s/
+const PRINT_CODE = /\b(?:sys\.|process\.)?std(?:out|err)\.write\(/g
+
+/** 고친 것으로 칠 명령인가. 시험을 돌리거나 임시 파일만 쓴 명령은 고친 것이 아니다 */
+export function isEditCommand(command: string): boolean {
+  const { writes, targets } = bashWrites(command)
+  if (!writes) return false
+  return targets.some((p) => !TEMP_PATH.test(p)) || WRITE_CODE.test(command.replace(PRINT_CODE, ''))
+}
+const isEdit = (name: string, input: unknown): boolean => {
+  if (EDIT_TOOLS.has(name)) return true
+  const command = (input as { command?: unknown } | null)?.command
+  return name === 'Bash' && typeof command === 'string' && isEditCommand(command)
+}
 
 /** 도우미 보고에서 찾은 문제 수 (마지막에 적은 것). 없으면 null */
 export function issuesIn(text: string): number | null {
@@ -43,7 +61,7 @@ export class CheckWatch {
       return (this.list = [...this.list, { startedAt: at }].slice(-CHECK_ROUNDS_MAX))
     }
     const last = this.list.at(-1)
-    return EDIT_TOOLS.has(name) && last?.endedAt !== undefined && last.issues && !last.isFixed ? this.patch({ isFixed: true }) : null
+    return last?.endedAt !== undefined && last.issues && !last.isFixed && isEdit(name, input) ? this.patch({ isFixed: true }) : null
   }
 
   /** 도우미가 마지막으로 한 말 */

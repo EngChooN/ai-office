@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BigWorkWatch } from '../src/shared/bigWork.ts'
-import { CHECK_MARK, checkOutcome, checkStage, CheckWatch, issuesIn, parseChecks, skillOf } from '../src/shared/checks.ts'
+import { CHECK_MARK, checkOutcome, checkStage, CheckWatch, isEditCommand, issuesIn, parseChecks, skillOf } from '../src/shared/checks.ts'
 import { DICT } from '../src/shared/i18n/dict/index.ts'
 import { t } from '../src/shared/i18n/index.ts'
 
@@ -32,6 +32,17 @@ test('찾고 → 고치고 → 다시 통과', () => {
   w.helperSaid('CHECK_RESULT: 0', 40)
   assert.deepEqual(checkOutcome(w.rounds), { kind: 'recheck', n: 2 })
   assert.deepEqual(parseChecks(JSON.parse(JSON.stringify(w.rounds))), w.rounds)
+})
+
+test('명령으로 고쳐도 고친 것이고, 시험만 돌린 명령은 아니다', () => {
+  for (const c of ["sed -i '' 's/a/b/' src/app.ts", "python3 - <<'EOF'\nfrom pathlib import Path\nPath('a.ts').write_text('x')\nEOF", "cat > server.js <<'EOF'\nx\nEOF", 'node -e "require(\'fs\').writeFileSync(\'a.js\', \'x\')"', 'git apply fix.diff']) assert.equal(isEditCommand(c), true, c)
+  for (const c of ['npm test', 'npm test > /tmp/log.txt 2>&1', 'node -e "fetch(\'http://localhost:3000\').then(r => console.log(r.status))"', 'grep -n x src/app.ts', "python3 - <<'EOF'\nimport sys\nsys.stdout.write('ok')\nEOF", "sed -n 1,20p a.ts"]) assert.equal(isEditCommand(c), false, c)
+  const w = new CheckWatch()
+  w.tool('Agent', ask, 1)
+  w.helperSaid('CHECK_RESULT: 3', 2)
+  assert.equal(w.tool('Bash', { command: 'npm test' }, 3), null)
+  w.tool('Bash', { command: "sed -i '' 's/a/b/' src/app.ts" }, 4)
+  assert.deepEqual(checkOutcome(w.rounds), { kind: 'fixed', n: 3 })
 })
 
 test('결과를 못 읽으면 모른다 · 시작도 못 했으면 없던 일', () => {

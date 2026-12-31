@@ -2989,7 +2989,8 @@ export class Office extends EventEmitter<{
   /** 기획 하위 카드가 기획의 몇 번째 단계인가 (하위는 적은 순서대로 진행한다) */
   private onChecks(staffId: string, rounds: CheckRound[]) {
     this.patch(staffId, { checks: rounds.length ? rounds : undefined })
-    const taskId = rounds.length ? this.taskOriginOf(staffId) : null
+    // 대화로 시킨 일의 카드에도 남긴다 (완료 보고가 붙는 카드와 같은 것)
+    const taskId = rounds.length ? cardIdsOf(this.origins.get(staffId) ?? []).find((id) => this.tasks.has(id)) : undefined
     const task = taskId ? this.tasks.get(taskId) : undefined
     // 앞 턴에서 받은 확인은 남기고 이번 턴 것만 갈아 끼운다
     if (task) this.saveTask({ ...task, checks: [...(task.checks ?? []).filter((c) => c.startedAt < rounds[0].startedAt), ...rounds].slice(-CHECK_ROUNDS_MAX) })
