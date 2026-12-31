@@ -92,7 +92,7 @@ export interface Best3d {
   n: number
 }
 export const EMPTY_OFFICE_3D: Office3dDoc = { v: 1, items: [], base: {}, rooms: [], surfaces: {}, land: 0, grades: {}, owned: {} }
-/** 앨범 사진. key가 같은 순간은 한 번만 남는다: level:7 · tier:2 · land:1 · room · grade · party:2026-12-30 · year:2026-12-30 · town:2 · season:2026-winter · shot:시각 */
+/** 앨범 사진. key가 같은 순간은 한 번만 남는다: level:7 · move:4(이사한 건물 단계) · tier:2 · land:1 · room · grade · party:2026-12-30 · year:2026-12-30 · town:2 · season:2026-winter · shot:시각 */
 export interface Photo3d {
   key: string
   ts: number
@@ -101,7 +101,7 @@ export interface Photo3d {
 }
 export const ALBUM_MAX = 40
 const PHOTO_MAX_CHARS = 300_000
-export const isPhotoKey = (v: unknown): v is string => typeof v === 'string' && /^(level:\d{1,2}|tier:[1-4]|town:[1-4]|season:\d{4}-(spring|summer|autumn|winter)|land:[1-3]|room|grade|(party|year):\d{4}-\d{2}-\d{2}|shot:\d{10,15})$/.test(v)
+export const isPhotoKey = (v: unknown): v is string => typeof v === 'string' && /^(level:\d{1,2}|move:[2-7]|tier:[1-4]|town:[1-4]|season:\d{4}-(spring|summer|autumn|winter)|land:[1-3]|room|grade|(party|year):\d{4}-\d{2}-\d{2}|shot:\d{10,15})$/.test(v)
 export const isPhotoImage = (v: unknown): v is string => typeof v === 'string' && v.length <= PHOTO_MAX_CHARS && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v)
 
 const MAN = 10_000

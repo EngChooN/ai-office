@@ -10,7 +10,8 @@ import type { Season3d } from '@shared/office3dSeasons'
 import type { View } from '@/store'
 import { Batcher, freeObject } from './batch'
 import { checkResize, checkRoom, checkSpot, doorZone, overlaps, rectOf, roomAt, zoneAt, type No3d } from './build3d'
-import { buildCompany, shellPlan } from './company3d'
+import { buildCompany, eraOf, shellPlan } from './company3d'
+import { Unveiling, type Guest3d } from './move3d'
 import { buildOutdoors, buildWalls, buildYard, entryCells, FLOOR_H, Grounds, type Outdoors, type Walls, type Yard } from './building'
 import { catOf, isFlatItem, modelRefOf, type ModelRef } from './catalog3d'
 import { Projects, type Project3d } from './projects3d'
@@ -66,6 +67,8 @@ export interface World3d extends Decor3d {
   town: number
   /** 거리에 세울 프로젝트 건물, 정문에서 가까운 자리부터 */
   projects: readonly Project3d[]
+  /** 이사하는 날 앞마당에 나올 직원 */
+  crowd: readonly Guest3d[]
 }
 export interface Best3dView {
   title: string
@@ -154,6 +157,25 @@ const HEAT_Y = 0.07
 const HEAT_GAP = 0.2
 const PHOTO = [640, 400] as const
 const PHOTO_QUALITY = 0.82
+/** 이사 사진에서 건물 대각선에 견준 화면 반쪽 */
+const MOVE_HALF = 0.62
+const MOVE_PX = 1000
+/** 투명하지 않은 부분만 */
+function drawnRect(canvas: HTMLCanvasElement): { x: number; y: number; w: number; h: number } {
+  const { width: W, height: H } = canvas
+  const px = canvas.getContext('2d')?.getImageData(0, 0, W, H).data
+  let [x0, y0, x1, y1] = [W, H, 0, 0]
+  if (px)
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++)
+        if (px[(y * W + x) * 4 + 3] > 20) {
+          x0 = Math.min(x0, x)
+          x1 = Math.max(x1, x + 1)
+          y0 = Math.min(y0, y)
+          y1 = Math.max(y1, y + 1)
+        }
+  return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: W, h: H }
+}
 /** 앨범에 방을 찍을 때의 확대 */
 const ROOM_ZOOM = 1.9
 const LAND_ZOOM = 1.15
@@ -218,6 +240,9 @@ export class Office3dScene {
   private fallKey = ''
   private policy: Policy3d = 'free'
   private confetti: Confetti | null = null
+  /** 이사 장면과, 끝났다고 알려 줄 곳 */
+  private moving: Unveiling | null = null
+  private readonly onMoved: (() => void)[] = []
   private photos: { roomId: string | null; done: (image: string) => void }[] = []
   /** 레벨이 올라 건물이 솟는 중 (0~1) */
   private rise = 1
@@ -293,7 +318,7 @@ export class Office3dScene {
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
     this.visitors.others = () => [...(this.people?.bodies() ?? []), ...(this.secretary ? [this.secretary.body] : [])]
     this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], [
-      () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.projects.objects()],
+      () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.projects.objects(), ...(this.moving?.objects() ?? [])],
       () => [...(this.place?.rigs.flatMap((r) => [r.chair, r.top].filter((o) => o !== null)) ?? []), ...this.movers.objects()],
     ])
     this.setQuality(options.isLight ? 1 : 0)
@@ -376,9 +401,13 @@ export class Office3dScene {
     if (isNewFloor || isNewLand) this.placeVisitors()
     this.showEvents()
     this.refreshTool()
+    if (this.moving && floor !== null) this.endMove()
     if (isGrown && !this.options.isCalm) {
-      this.rise = 0
-      this.celebrate()
+      if (floor === null && eraOf(plan) > eraOf(was.plan)) this.startMove(true)
+      else {
+        this.rise = 0
+        this.celebrate()
+      }
     }
     if (isFirst || isGrown || (was?.floor === null) !== (floor === null)) this.fit(isFirst)
     // 땅을 새로 사면 그쪽을 보여 준다
@@ -386,6 +415,85 @@ export class Office3dScene {
       this.goal = new T.Vector3(plan.lot[0] + 5, 0, 0)
       this.zoomTo = LAND_ZOOM
     }
+  }
+
+  // ── 이사 ──
+
+  /** 새 건물을 덮은 천을 걷는 장면. 이미 보여 주는 중이면 그것이 끝나기를 기다린다. 안을 보고 있거나 움직임을 줄였으면 바로 끝난다 */
+  unveil(): Promise<void> {
+    if (!this.world || this.world.floor !== null || this.options.isCalm) return Promise.resolve()
+    if (!this.moving) this.startMove(false)
+    return new Promise((done) => this.onMoved.push(done))
+  }
+  private startMove(isCovered: boolean) {
+    this.endMove()
+    const { plan, crowd } = this.world!
+    this.rise = 1
+    this.facades.scale.y = 1
+    const shell = shellPlan(plan)
+    const top = boundsOf(this.facades).max.y + 0.3
+    const parts = shell.floors[0].foot.map((r): [Rect, number] => {
+      const n = shell.floors.filter((f) => f.foot.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])).length
+      return [r, n === shell.floors.length ? top : n * FLOOR_H + 0.8]
+    })
+    this.moving = new Unveiling(this.K, parts, plan.gate, crowd, isCovered)
+    this.scene.add(this.moving.group)
+    this.fit()
+  }
+  private endMove() {
+    if (!this.moving) return
+    this.drop(this.moving.group)
+    this.moving = null
+    this.facades.visible = true
+    for (const done of this.onMoved.splice(0)) done()
+  }
+  /** 이사 전후 건물을 같은 크기로 나란히 담은 사진 */
+  movePhoto(before: Plan3d, words: { before: string; after: string }): string {
+    const draw = (plan: Plan3d) => {
+      const g = new T.Group()
+      const shell = shellPlan(plan)
+      shell.floors.forEach((_, i) => g.add(this.grounds.facade(shell, i + 1)))
+      g.add(buildCompany(this.K, plan))
+      return { g, box: boundsOf(g) }
+    }
+    const both = [draw(before), draw(this.world!.plan)]
+    const half = Math.max(...both.map((q) => q.box.getSize(new T.Vector3()).length())) * MOVE_HALF
+    const canvas = document.createElement('canvas')
+    ;[canvas.width, canvas.height] = PHOTO
+    const c = canvas.getContext('2d')
+    const [W, H] = PHOTO
+    if (c) {
+      const sky = c.createLinearGradient(0, 0, 0, H)
+      sky.addColorStop(0, '#e6f0fd')
+      sky.addColorStop(1, '#f7faf4')
+      c.fillStyle = sky
+      c.fillRect(0, 0, W, H)
+    }
+    const faces = both.map(({ g, box }) => {
+      const at = box.getCenter(new T.Vector3())
+      const face = this.shoot(g, MOVE_PX, { at: [at.x, at.y, at.z], half, from: [12, 11, 16] })
+      return { face, r: drawnRect(face) }
+    })
+    // 두 건물을 같은 배율로, 바닥을 맞춰
+    const k = Math.min((W / 2 - 34) / Math.max(...faces.map((f) => f.r.w)), (H - 100) / Math.max(...faces.map((f) => f.r.h)))
+    faces.forEach(({ face, r }, i) => {
+      if (!c) return
+      const x = (W / 2) * i + W / 4
+      c.drawImage(face, r.x, r.y, r.w, r.h, x - (r.w * k) / 2, H - 70 - r.h * k - Math.max(0, (H - 100 - Math.max(...faces.map((f) => f.r.h)) * k) / 2), r.w * k, r.h * k)
+      c.font = '700 20px Pretendard, system-ui, sans-serif'
+      c.textAlign = 'center'
+      c.fillStyle = i ? '#1f6fe5' : '#5b6b80'
+      c.fillText([words.before, words.after][i], x, H - 26)
+    })
+    if (c) {
+      c.fillStyle = '#1f6fe5'
+      c.beginPath()
+      c.moveTo(W / 2 - 6, H - 41)
+      c.lineTo(W / 2 + 7, H - 33)
+      c.lineTo(W / 2 - 6, H - 25)
+      c.fill()
+    }
+    return canvas.toDataURL('image/jpeg', PHOTO_QUALITY)
   }
 
   setStaff(staff: readonly Person3d[]) {
@@ -547,6 +655,7 @@ export class Office3dScene {
     this.people?.dispose()
     this.visitors.clear()
     this.projects.dispose()
+    this.endMove()
     this.confetti?.dispose()
     this.falling?.dispose()
     this.batcher.dispose()
@@ -776,7 +885,12 @@ export class Office3dScene {
     }
     this.outdoors?.street.step(dt, this.options.isCalm)
     this.works?.step(this.clock, dt)
-    if (this.projects.isGrowing()) this.fastUntil = ms + 200
+    if (this.projects.isGrowing() || this.moving) this.fastUntil = ms + 200
+    const moved = this.moving?.step(dt)
+    // 천 밖으로 튀어나온 곳이 먼저 보이지 않게
+    if (this.moving) this.facades.visible = !this.moving.isHidden
+    if (moved === 'drop') this.celebrate()
+    else if (moved === 'end') this.endMove()
     if (this.projects.step(dt, this.options.isCalm)) {
       this.outdoors?.street.setGuests(this.projects.paths())
       this.rebuilt()
@@ -790,7 +904,7 @@ export class Office3dScene {
     this.movers.step(dt, this.options.isCalm)
     this.moveCamera(dt)
     this.batcher.update(dt)
-    if (this.photos.length && this.rise === 1) this.takePhotos()
+    if (this.photos.length && this.rise === 1 && !this.moving) this.takePhotos()
     this.renderer.render(this.scene, this.camera)
     this.options.onFrame()
   }
@@ -1520,6 +1634,7 @@ export class Office3dScene {
     this.roomFrom = null
     if (this.pointers.size || this.isDragged || e.type === 'pointercancel') return
     if (this.projects.isGrowing()) return this.projects.finish()
+    if (this.moving) return this.endMove()
     if (this.tool) return this.clickTool(e)
     const pick = this.pickAt(e.clientX, e.clientY)
     if (pick) return this.options.onPick(pick, e.clientX, e.clientY)

@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { showToast } from '@/lib/toast'
-import { fmtDate, t } from '@shared/i18n'
+import { fmtDate, t, type TKey } from '@shared/i18n'
 import type { Office3dDoc, Photo3d } from '@shared/office3d'
 import type { Event3d } from '@shared/office3dEvents'
 import { seasonKey, type Season3d } from '@shared/office3dSeasons'
@@ -24,6 +24,12 @@ const load = () =>
     () => useAlbum.setState({ photos: null }),
   )
 
+/** 끝난 이사: 새 건물의 단계와 예전 배치 */
+export interface Move3d {
+  era: number
+  before: Plan3d
+}
+
 /** 새 모습이 자리 잡을 때까지 기다렸다 찍는다 */
 const SETTLE_MS = 3000
 
@@ -34,7 +40,7 @@ async function save(key: string, image: string): Promise<boolean> {
 }
 
 /** 기념할 순간이 앨범에 없으면 한 장씩 찍어 넣는다 */
-export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, town, floor, events, day, isPaused }: { plan: Plan3d; doc: Office3dDoc; tier: number; town: number; floor: number | null; events: readonly Event3d[]; day: string; isPaused: boolean }) {
+export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, town, floor, events, day, isPaused, move }: { plan: Plan3d; doc: Office3dDoc; tier: number; town: number; floor: number | null; events: readonly Event3d[]; day: string; isPaused: boolean; move: Move3d | null }) {
   const photos = useAlbum((s) => s.photos)
   // 못 넣은 사진을 끝없이 다시 찍지 않는다
   const tried = useRef(new Set<string>())
@@ -43,6 +49,8 @@ export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, town, floor
   const built = roomOf(doc.rooms[0]?.id)
   const graded = roomOf(Object.keys(doc.grades)[0])
   const shots: [key: string, focus: string | null][] = [
+    // 이사는 밖을 볼 때 보여 주고, 다 본 뒤 사진을 남긴다
+    ...(move && floor === null ? [[`move:${move.era}`, 'move'] as [string, string]] : []),
     [`level:${plan.level}`, null],
     ...(tier ? [[`tier:${tier}`, null] as [string, null]] : []),
     ...(town ? [[`town:${town}`, null] as [string, null]] : []),
@@ -55,8 +63,17 @@ export function useAlbumShots(sceneRef: SceneRef, { plan, doc, tier, town, floor
   const next = photos && !isPaused ? shots.find(([key]) => !photos.some((p) => p.key === key) && !tried.current.has(key)) : undefined
   const key = next?.[0]
   const focus = next?.[1] ?? null
+  const before = move?.before
   useEffect(() => {
-    if (!key) return
+    const scene = sceneRef.current
+    if (!key || focus !== 'move' || !before || !scene) return
+    void scene.unveil().then(() => {
+      tried.current.add(key)
+      return save(key, scene.movePhoto(before, { before: t('d3.album.before'), after: t('d3.album.after') }))
+    })
+  }, [key, focus, before, sceneRef])
+  useEffect(() => {
+    if (!key || focus === 'move') return
     const timer = window.setTimeout(() => {
       tried.current.add(key)
       void sceneRef.current?.photo(focus).then((image) => save(key, image))
@@ -70,6 +87,8 @@ function nameOf(key: string): string {
   switch (kind) {
     case 'level':
       return t('d3.album.level', { n: Number(value) })
+    case 'move':
+      return t('d3.album.move', { name: t(`d3.era.${value}` as TKey) })
     case 'tier':
       return tierName(Number(value))
     case 'town':

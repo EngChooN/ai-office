@@ -122,6 +122,9 @@ test('앨범: 사진만 받고, 같은 순간은 한 번만, 가득 차면 오�
   const image = 'data:image/jpeg;base64,/9j/4AAQ'
   assert.equal(office.saveOffice3dPhoto('level:3', 'https://example.com/a.jpg').ok, false)
   assert.equal(office.saveOffice3dPhoto('nope', image).ok, false)
+  assert.equal(office.saveOffice3dPhoto('move:1', image).ok, false)
+  assert.ok(office.saveOffice3dPhoto('move:4', image).ok)
+  assert.ok(office.saveOffice3dPhoto('move:4', null).ok)
   assert.ok(office.saveOffice3dPhoto('level:3', image).ok)
   const [first] = office.office3dAlbum()
   office.saveOffice3dPhoto('level:3', `${image}AAAA`)

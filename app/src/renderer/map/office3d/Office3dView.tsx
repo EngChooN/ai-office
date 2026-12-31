@@ -60,6 +60,7 @@ import { Biz3d, goGrant, type Fame, type WishRow } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
 import { eraOf } from './company3d'
+import { CROWD_MAX, type Guest3d } from './move3d'
 import { CompanyPill } from './CompanyPill'
 import { heatOf, type HeatMode } from './heat3d'
 import { HeatPanel, heatText, useMonthCosts } from './HeatPanel'
@@ -159,6 +160,15 @@ function useOffice3dData() {
     const works = siteOf(real, now.plan, worksNow, goal > level ? () => applyDoc(planOffice(goal, buildFloors(goal, staff, teams, meetings.filter(isMeetingLive))), doc).plan : null)
     return { ...works, hidden: now.hidden }
   }, [basePlan, doc, real, worksNow, goal, level, staff, teams, meetings])
+  // 막 끝난 이사 (앨범에 사진이 없으면 밖을 볼 때 장면을 보여 준다)
+  const work = real.works?.level
+  const from = work?.from && !workOf(real, 'level', worksNow) && work.from < level ? work.from : null
+  const move = useMemo(() => {
+    if (from === null) return null
+    const before = planOffice(from, buildFloors(from, staff, teams, []))
+    return eraOf(basePlan) > eraOf(before) ? { era: eraOf(basePlan), before } : null
+    // 건물 모습은 레벨만으로 정해진다 (직원이 바뀔 때마다 새로 만들지 않는다)
+  }, [from, level])
   // 옥상은 건물 밖에서 내려다본다
   const isRoof = viewFloor === roofFloorOf(level)
   const floor = isInside && !isRoof ? Math.min(viewFloor, plan.floors.length) : null
@@ -182,7 +192,7 @@ function useOffice3dData() {
     return out
   }, [floor, plan, staff, teams, meetings, workHours, now, doc.tastes])
   const today = new Date(now)
-  return { level, goal, staff, teams, doc, real, site, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, now, month: today.getMonth() + 1, day: today.getDate() }
+  return { level, goal, staff, teams, doc, real, move, site, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, now, month: today.getMonth() + 1, day: today.getDate() }
 }
 
 export function Office3dView({ onFail }: { onFail: () => void }) {
@@ -205,7 +215,7 @@ export function Office3dView({ onFail }: { onFail: () => void }) {
 }
 
 function Stage({ onFail }: { onFail: () => void }) {
-  const { level, goal, staff, teams, doc, real, site, plan, basePlan, hiddenCount, floor, isRoof, people, now, month, day } = useOffice3dData()
+  const { level, goal, staff, teams, doc, real, move, site, plan, basePlan, hiddenCount, floor, isRoof, people, now, month, day } = useOffice3dData()
   const gear = useOffice((s) => s.shop.gear)
   const isDecorating = useOffice((s) => s.isDecorating)
   const hold = useDecor3d((s) => s.hold)
@@ -318,6 +328,8 @@ function Stage({ onFail }: { onFail: () => void }) {
   const seen = real.sites?.seen
   const projectsKey = JSON.stringify(sites.shown.map((x) => viewOf(x, seen ? Math.min(x.stage, seen[x.id] ?? 0) : x.stage)))
   const projects = useMemo(() => JSON.parse(projectsKey) as Project3d[], [projectsKey])
+  const crowdKey = JSON.stringify(staff.slice(0, CROWD_MAX).map((s): Guest3d => ({ ...personLook(s.avatar), top: teams.find((x) => x.id === s.teamId)?.color ?? NO_TEAM_COLOR })))
+  const crowd = useMemo(() => JSON.parse(crowdKey) as Guest3d[], [crowdKey])
 
   const { costs, isFailed: isCostFailed } = useMonthCosts(heatMode === 'cost')
   const heat = useMemo(() => heatMode && heatOf(heatMode, plan.floors, { staff, awaiting, costs }), [heatMode, plan, staff, awaiting, costs])
@@ -399,7 +411,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setStaff(people), [people])
   const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
-  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage, projects }), [plan, floor, doc, teams, gear, counts, best, site, town.stage, projects])
+  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage, projects, crowd }), [plan, floor, doc, teams, gear, counts, best, site, town.stage, projects, crowd])
   useEffect(() => sceneRef.current?.setPaper(!!unread), [!!unread])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
   // 실제 확인 과정만 보인다 — 값이 같으면 다시 알리지 않는다
@@ -428,7 +440,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setFriends(friends), [friends])
   const paintRooms = heatRooms ?? (spotRoom && spotRoom.floor === floor && !isDecorating ? spotRoom.rooms : null)
   useEffect(() => sceneRef.current?.setHeat(paintRooms), [paintRooms])
-  useAlbumShots(sceneRef, { plan, doc, tier, town: town.stage, floor, events, day: date, isPaused: isDecorating || heatRooms !== null })
+  useAlbumShots(sceneRef, { plan, doc, tier, town: town.stage, floor, events, day: date, isPaused: isDecorating || heatRooms !== null, move })
   const builtId = doc.rooms.findLast((r) => r.floor === floor)?.id ?? null
   usePaperPhoto(sceneRef, builtId && (floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])).some((r) => r.id === builtId) ? builtId : null, isDecorating || heatRooms !== null || isSimple)
   useEffect(() => sceneRef.current?.setTool(isDecorating ? toolOf(hold) : null), [isDecorating, hold])

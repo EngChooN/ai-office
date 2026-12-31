@@ -71,6 +71,8 @@ export function withLevelWork<D extends Pick<Office3dDoc, 'works'>>(doc: D, was:
 /** 방·땅·방 단계가 바뀐 만큼 공사를 시작하고, 끝났거나 없어진 것은 지운다 */
 export function withDocWorks(prev: DocIn, next: Office3dDoc, now: number): Office3dDoc {
   const works = liveOf(prev.works, now)
+  // 끝난 이사는 아직 못 본 장면을 나중에 보여 주려고 다음 레벨까지 남긴다
+  if (prev.works?.level) works.level = prev.works.level
   const start = (key: string, ms: number) => {
     works[key] = { at: now, ms }
   }

@@ -54,6 +54,11 @@ test('허물거나 되돌리면 공사도 사라지고 하던 다른 공사는 �
   const busy = withLevelWork(withDocWorks(doc(), doc({ rooms: [room], land: 1, grades: { lobby: 2 } }), T0), 5, 6, T0)
   const back = withDocWorks(busy, doc({ works: busy.works }), T0 + 1000)
   assert.deepEqual(Object.keys(back.works!), ['level'])
+  // 끝난 이사는 아직 못 본 장면을 위해 남지만, 모습은 새 레벨이다
+  const later = T0 + busy.works!.level.ms + 1
+  const kept = withDocWorks(back, back, later)
+  assert.equal(kept.works!.level.from, busy.works!.level.from)
+  assert.equal(shownLevel(9, kept, later), 9)
   assert.equal(workOf(back, 'room:built:a', T0 + 1000), null)
 })
 test('화면이 보낸 공사 기록은 쓰지 않는다', () => {
