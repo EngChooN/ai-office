@@ -6,8 +6,8 @@ export default ({ 'pc-office': o, 'pc-room': r }) => ({
   bg: { raw: 'work', at: 2 },
   scenes: [
     { id: 'hook', raw: 'pc-office', pc: true, brand: 'AI Office', from: 0, to: 3, cap: '내 컴퓨터에 AI 직원\n사무실이 생겼어요' },
-    { id: 'tap', raw: 'pc-office', pc: true, from: 3, to: o.staff + 0.25, taps: [o.staff], cap: '직원 한 명을\n누르면' },
-    { id: 'talk', raw: 'pc-office', pc: true, from: o.staff + 0.25, to: o.staff + 3.25, pops: [o.staff + 0.9], cap: '바로 대화가\n열려요', say: '“카페 지출 정리를\n맡기시면 됩니다”', sayAt: o.staff + 0.9 },
+    { id: 'tap', raw: 'pc-office', pc: true, from: 3, to: o.staff + 0.2, taps: [o.staff], cap: '직원 한 명을\n누르면' },
+    { id: 'talk', raw: 'pc-office', pc: true, from: o.staff + 0.31, to: o.staff + 3.35, pops: [o.staff + 0.9], cap: '바로 대화가\n열려요', say: '“카페 지출 정리를\n맡기시면 됩니다”', sayAt: o.staff + 0.9 },
     { id: 'type', raw: 'pc-room', pc: true, from: r.focus - 0.6, to: r.send + 0.15, taps: [r.send], cap: '팀 단체방에\n한 줄 보내면', lens: [858, 722, 220, 34], sayAt: r.type },
     { id: 'sent', raw: 'pc-room', pc: true, from: r.send + 0.5, to: r.send + 2.1, pops: [r.send + 0.7], cap: '팀장 직원이\n받아서', say: '이리드 님이 받았어요.', sayAt: r.send + 0.7 },
     { id: 'work', raw: 'pc-work', pc: true, from: 0, to: 3.2, cap: '자리에서\n일하고' },
