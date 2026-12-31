@@ -79,10 +79,17 @@ export default {
   // 둘러보기 — 회사 키우기
   'og.level.title': { ko: '회사 레벨', en: 'Company level', ja: '会社レベル', zh: '公司等级' },
   'og.level.body': {
-    ko: '직원이 일을 끝낼수록 회사가 커져요. 레벨이 오르면 공사를 거쳐 건물이 넓어지고 층이 늘어나요. 누르면 지금 일하는 직원 수도 보여요.',
-    en: 'The company grows as staff finish work. Each level brings construction that makes the building larger and adds floors. Click to see how many staff are working now.',
-    ja: 'スタッフが仕事を終えるほど会社が大きくなります。レベルが上がると工事を経て建物が広がり、階が増えます。クリックすると今働いている人数も見えます。',
-    zh: '员工完成的工作越多，公司就越大。升级后经过施工，大楼会变宽并增加楼层。点击还能看到正在工作的员工人数。',
+    ko: '직원이 일을 끝낼수록 회사가 커져요. 차고에서 시작해 벽돌 작업실, 2층 상가, 캠퍼스까지 일곱 번 다른 건물로 바뀌어요. 누르면 다음 건물과 [우리 거리]가 보여요.',
+    en: 'The company grows as staff finish work. It starts as a garage and changes into seven different buildings, up to a campus. Click to see the next building and [Our street].',
+    ja: 'スタッフが仕事を終えるほど会社が大きくなります。ガレージから始まり、レンガの工房や2階建ての店舗ビル、キャンパスまで7つの建物に変わります。クリックすると次の建物と[わたしたちの通り]が見えます。',
+    zh: '员工完成的工作越多，公司就越大。从车库开始，经过砖砌工作室、两层商铺，直到园区，会变成七种不同的建筑。点击可查看下一座建筑和[我们的街道]。',
+  },
+  'og.street.title': { ko: '목표와 프로젝트 건물', en: 'Goals and project buildings', ja: '目標とプロジェクトの建物', zh: '目标与项目建筑' },
+  'og.street.body': {
+    ko: '[우리 거리]에서 목표를 고르면 담당 직원과 할 일이 준비돼요. 할 일을 끝낼 때마다 회사 옆 건물이 한 단계씩 자라요. 건물을 누르면 지금까지 나온 결과물이 보여요.',
+    en: 'Pick a goal in [Our street] and the staff and to-dos are set up for you. Each to-do you finish grows a building next to the company. Click a building to see its results.',
+    ja: '[わたしたちの通り]で目標を選ぶと、担当スタッフとやることが用意されます。やることを終えるたびに会社の隣の建物が一段階ずつ育ちます。建物を押すとこれまでの成果物が見えます。',
+    zh: '在[我们的街道]选择目标后，会备好负责员工和待办。每完成一项待办，公司旁边的建筑就会成长一级。点击建筑可查看已有的成果。',
   },
   'og.biz.title': { ko: '경영 현황', en: 'Company overview', ja: '経営状況', zh: '经营概况' },
   'og.biz.body': {

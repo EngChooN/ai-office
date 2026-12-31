@@ -5,6 +5,8 @@ import { modelRefOf } from './catalog3d'
 import { gearChair, gearDesk } from './gear3d'
 import { placeRef } from './furniture'
 import { makeModels, type Models } from './models.js'
+import type { SiteColor, SiteKind } from '@shared/office3dSites'
+import { buildSite } from './sites3d'
 import { shopModels } from './shopModels'
 import { makeCanvas, makeTiles, wallPattern } from './surfaces'
 
@@ -100,5 +102,24 @@ function drawThing(itemId: string): string | null {
 export function thing3d(itemId: string): string | null {
   let url = shots.get(itemId)
   if (url === undefined) shots.set(itemId, (url = drawThing(itemId)))
+  return url
+}
+
+const SITE_PX = 320
+/** 프로젝트 건물 한 채 */
+export function site3d(kind: SiteKind, color: SiteColor, stage: number): string {
+  const key = `site:${kind}:${color}:${stage}`
+  const known = shots.get(key)
+  if (known) return known
+  const o = buildSite(openStudio().K, { id: 'shot', kind, color, deco: null, sign: null, stage, isRedo: false, topColor: null })
+  const box = new T.Box3().setFromObject(o)
+  const c = box.getCenter(new T.Vector3())
+  const half = Math.max(2.6, box.getSize(new T.Vector3()).length() / 2.75)
+  const url = shoot(o, SITE_PX, SITE_PX, (camera) => {
+    Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, far: 60 })
+    camera.position.set(c.x + 14, c.y + 11, c.z + 18)
+    camera.lookAt(c)
+  })
+  shots.set(key, url)
   return url
 }

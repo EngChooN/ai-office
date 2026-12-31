@@ -249,6 +249,9 @@ export const SECRETARY_TOOLS: Record<OfficeMethod, ToolSpec> = {
   saveOffice3d: exclude('layout'),
   office3dGift: exclude('layout'),
   office3dAlbum: exclude('layout'),
+  // 목표 고르기는 대표가 화면에서 직접 고른다 (비서는 프로젝트·업무 만들기를 쓴다)
+  startGoal: exclude('layout'),
+  editGoalStep: exclude('layout'),
   saveOffice3dPhoto: exclude('layout'),
   // 채팅 자동완성용 (직원 세션을 잠깐 띄운다) — 비서에게는 필요 없다
   loadStaffCommands: exclude('screen', 'dashboard'),

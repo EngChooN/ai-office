@@ -9,8 +9,10 @@ import type { Season3d } from '@shared/office3dSeasons'
 import type { View } from '@/store'
 import { Batcher, freeObject } from './batch'
 import { checkResize, checkRoom, checkSpot, doorZone, overlaps, rectOf, roomAt, zoneAt, type No3d } from './build3d'
-import { buildOutdoors, buildRoofGarden, buildWalls, buildYard, entryCells, FLOOR_H, Grounds, type Outdoors, type Walls, type Yard } from './building'
+import { buildCompany, shellPlan } from './company3d'
+import { buildOutdoors, buildWalls, buildYard, entryCells, FLOOR_H, Grounds, type Outdoors, type Walls, type Yard } from './building'
 import type { ModelRef } from './catalog3d'
+import { Projects, type Project3d } from './projects3d'
 import { furnish, placeRef, solidsOf, type Decor3d, type Furnished, type Movable, type PropCounts } from './furniture'
 import { footOf } from './make3d'
 import { makeModels, type Models, type ModelWords } from './models'
@@ -27,7 +29,7 @@ import { shopModels } from './shopModels'
 import { makeTiles } from './surfaces'
 import { Works, type Site3d } from './works3d'
 
-export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'guest'; id: string } | { kind: 'event'; event: Event3d } | { kind: 'result'; id: string }
+export type Pick3d = { kind: 'staff'; id: string } | { kind: 'prop'; view: View } | { kind: 'building' } | { kind: 'best' } | { kind: 'project'; id: string } | { kind: 'guest'; id: string } | { kind: 'event'; event: Event3d } | { kind: 'result'; id: string }
 /** 꾸미기 도구. moving = 놓여 있던 물건을 옮기는 중 */
 export type Tool3d =
   | { kind: 'pick' }
@@ -57,6 +59,8 @@ export interface World3d extends Decor3d {
   site: Site3d
   /** 동네 단계 */
   town: number
+  /** 거리에 세울 프로젝트 건물, 정문에서 가까운 자리부터 */
+  projects: readonly Project3d[]
 }
 export interface Best3dView {
   title: string
@@ -126,6 +130,9 @@ const LIGHTS: Record<TimeOfDay, Light> = {
   night: { sky: '#93aee6', ground: '#4d5f8c', ambient: 1.2, sun: '#bfd0ff', strength: 0.95, from: [-12, 32, 26], windows: 1.25 },
 }
 const LAMP_COUNT = 8
+const PROJECT_ZOOM = 1.7
+/** 밖을 볼 때 한 화면에 함께 담는 프로젝트 건물 수 */
+const NEAR_PROJECTS = 2
 /** 레벨이 올랐을 때 새 건물이 솟는 시간 */
 const RISE_SECONDS = 1.6
 const MARK = { ok: '#0A64D6', bad: '#e04a3f' } as const
@@ -224,6 +231,7 @@ export class Office3dScene {
   private size = { w: 0, h: 0 }
   /** 화면 아래 가려진 높이(px) */
   private foot = 0
+  private readonly projects: Projects
   private raf = 0
   private lostAt: number | null = null
   private last = 0
@@ -264,6 +272,8 @@ export class Office3dScene {
         this.handles.add(o)
       }
     this.grounds = new Grounds(this.K, makeTiles())
+    this.projects = new Projects(this.K, (o) => this.drop(o))
+    this.outside.add(this.projects.group)
     this.sun.castShadow = true
     Object.assign(this.sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 140 })
     this.sun.shadow.radius = 2.5
@@ -274,7 +284,7 @@ export class Office3dScene {
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
     this.visitors.others = () => [...(this.people?.bodies() ?? []), ...(this.secretary ? [this.secretary.body] : [])]
     this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], [
-      () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? [])],
+      () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.projects.objects()],
       () => [...(this.place?.rigs.flatMap((r) => [r.chair, r.top].filter((o) => o !== null)) ?? []), ...this.movers.objects()],
     ])
     this.setQuality(options.isLight ? 1 : 0)
@@ -306,17 +316,20 @@ export class Office3dScene {
     this.world = world
     const isGrown = !!was && plan.level > was.plan.level
 
-    const outdoorsKey = JSON.stringify([plan.level, plan.lot, plan.gate, plan.floors[0].foot, plan.sites, world.town])
+    const outdoorsKey = JSON.stringify([plan.level, plan.lot, plan.gate, plan.floors[0].foot, plan.sites, world.town, world.projects.length])
     const isNewLand = outdoorsKey !== this.outdoorsKey
     if (isNewLand) {
       this.outdoorsKey = outdoorsKey
       if (this.outdoors) this.drop(this.outdoors.group)
-      this.outdoors = buildOutdoors(this.K, plan, this.options.isLight, world.town)
+      this.outdoors = buildOutdoors(this.K, plan, this.options.isLight, world.town, world.projects.length)
       this.outside.add(this.outdoors.group)
       // 넓힌 땅까지 그림자가 닿게
       this.sun.shadow.camera.left = -34 - Math.max(0, -26 - plan.lot[0])
       this.sun.shadow.camera.updateProjectionMatrix()
     }
+    if (this.outdoors) this.outdoors.entrance.visible = floor !== null
+    const isNewProject = this.projects.set(plan, world.projects)
+    if (isNewProject || isNewLand) this.outdoors?.street.setGuests(this.projects.paths())
     const yardKey = JSON.stringify([outdoorsKey, doc.items.filter((i) => i.floor === 0), Object.entries(doc.base).filter(([k]) => k.startsWith('yard/'))])
     const isNewYard = yardKey !== this.yardKey
     if (isNewYard) {
@@ -346,7 +359,7 @@ export class Office3dScene {
       this.worksKey = worksKey
       this.buildWorks(worksKey ? site : null)
     }
-    if (isNewShell || isNewYard || isNewWorks) {
+    if (isNewShell || isNewYard || isNewWorks || isNewLand || isNewProject) {
       this.rebuilt()
       this.applyGlow()
       this.lightRooms()
@@ -434,7 +447,10 @@ export class Office3dScene {
   /** 회사 전체가 보이는 가운데와 확대 */
   private whole() {
     const { plan, floor } = this.world!
-    const foot = plan.floors[(floor ?? 1) - 1]?.foot ?? plan.floors[0].foot
+    const base = plan.floors[(floor ?? 1) - 1]?.foot ?? plan.floors[0].foot
+    // 밖에서는 가까운 프로젝트 건물까지 함께 보인다
+    const near = floor === null ? this.projects.boxes().map((q) => q.r).sort((a, b) => Math.abs(a[0] - plan.gate[0]) - Math.abs(b[0] - plan.gate[0])).slice(0, NEAR_PROJECTS) : []
+    const foot = [...base, ...near]
     const x0 = Math.min(...foot.map((r) => r[0]))
     const x1 = Math.max(...foot.map((r) => r[2]))
     const z0 = Math.min(...foot.map((r) => r[1]))
@@ -474,6 +490,19 @@ export class Office3dScene {
     if (!isSeen) this.goal = new T.Vector3(x, 0, z)
   }
 
+  /** 프로젝트 건물로 다가간다 */
+  focusProject(id: string) {
+    const at = this.projects.at(id)
+    if (!at) return
+    this.goal = new T.Vector3(at.x, 0, at.z - 1)
+    this.zoomTo = PROJECT_ZOOM
+  }
+  /** 건물이 자라는 장면. 다 보여 주면(누르면 바로) done을 부른다 */
+  growProject(next: Project3d, done: () => void) {
+    if (this.projects.grow(next, this.options.isCalm, done)) this.focusProject(next.id)
+    else done()
+  }
+
   // ── 이름표 자리 (그림 칸 안 px) ──
 
   staffPoint(id: string, up = 1.25): Point | null {
@@ -508,6 +537,7 @@ export class Office3dScene {
     this.canvas.removeEventListener('webglcontextrestored', this.handleRestored)
     this.people?.dispose()
     this.visitors.clear()
+    this.projects.dispose()
     this.confetti?.dispose()
     this.falling?.dispose()
     this.batcher.dispose()
@@ -548,9 +578,10 @@ export class Office3dScene {
     for (const o of [...this.facades.children]) this.drop(o)
     this.grounds.paint(plan, f, doc.surfaces)
     this.outside.position.y = f ? -(f.floor - 1) * FLOOR_H : 0
-    const shown = f ? f.floor - 1 : plan.floors.length
-    for (let i = 1; i <= shown; i++) this.facades.add(this.grounds.facade(plan, i))
-    if (!f && plan.hasRoof) this.facades.add(buildRoofGarden(this.K, plan))
+    const shell = f ? plan : shellPlan(plan)
+    const shown = f ? f.floor - 1 : shell.floors.length
+    for (let i = 1; i <= shown; i++) this.facades.add(this.grounds.facade(shell, i))
+    if (!f) this.facades.add(buildCompany(this.K, plan))
     if (!f) return
     this.walls = buildWalls(this.K, plan, f, doc.surfaces)
     this.walls.cut(this.yaw)
@@ -734,6 +765,12 @@ export class Office3dScene {
     }
     this.outdoors?.street.step(dt, this.options.isCalm)
     this.works?.step(this.clock, dt)
+    if (this.projects.isGrowing()) this.fastUntil = ms + 200
+    if (this.projects.step(dt, this.options.isCalm)) {
+      this.outdoors?.street.setGuests(this.projects.paths())
+      this.rebuilt()
+      this.applyGlow()
+    }
     if (this.isRebuilt) {
       this.isRebuilt = false
       this.scene.updateMatrixWorld()
@@ -897,7 +934,7 @@ export class Office3dScene {
     if (tool.isYard && floor > 0) return { floor, r, no: 'yard' }
     // 처음부터 있던 실내 가구는 그 층 안에서만 옮긴다
     if (tool.isIndoor && !isIn) return { floor, r, no: 'inside' }
-    const blocks = [...this.movables().filter((m) => m.key !== tool.moving), ...(this.place?.blocks ?? []), ...(floor === 0 ? (this.outdoors?.blocks ?? []).map((q) => ({ r: q, isFlat: false })) : [])]
+    const blocks = [...this.movables().filter((m) => m.key !== tool.moving), ...(this.place?.blocks ?? []), ...(floor === 0 ? [...(this.outdoors?.blocks ?? []), ...(this.yard?.blocks ?? [])].map((q) => ({ r: q, isFlat: false })) : [])]
     const no = checkSpot(plan, floor, r, tool.isFlat, blocks)
     if (no || tool.isFlat || !f || !isIn) return { floor, r, no }
     // 지금 갈 수 있는 자리는 놓은 뒤에도 갈 수 있어야 한다
@@ -1173,6 +1210,10 @@ export class Office3dScene {
     const r = w.site.lands[n]?.r
     return r ? this.project((r[0] + r[2]) / 2, 2, (r[1] + r[3]) / 2) : null
   }
+  projectPoint(id: string): Point | null {
+    const at = this.projects.at(id)
+    return at && (this.world?.floor === null || this.world?.floor === 1) ? this.project(at.x, at.y + 0.5, at.z) : null
+  }
   bestPoint(): Point | null {
     const at = this.place?.framePoint
     return at ? this.project(at.x, at.y, at.z) : null
@@ -1392,6 +1433,7 @@ export class Office3dScene {
     }
     this.roomFrom = null
     if (this.pointers.size || this.isDragged || e.type === 'pointercancel') return
+    if (this.projects.isGrowing()) return this.projects.finish()
     if (this.tool) return this.clickTool(e)
     const pick = this.pickAt(e.clientX, e.clientY)
     if (pick) return this.options.onPick(pick, e.clientX, e.clientY)
@@ -1427,13 +1469,15 @@ export class Office3dScene {
     if (guest) return guest.id === 'tour' ? { kind: 'event', event: 'tour' } : { kind: 'guest', id: guest.id }
     const event = this.events.find((e) => e !== 'tour' && isNear(this.eventPoint(e), 16))
     if (event) return { kind: 'event', event }
+    if (this.world.floor === 1 && isNear(this.bestPoint(), 24)) return { kind: 'best' }
+    const isBoxHit = ([a, b, c, d]: Rect, h: number) =>
+      [0, h / 2, h].some((v) => isInside([x, y], [[a, b], [c, b], [c, d], [a, d]].map(([p, q]) => this.project(p, v, q))))
+    const project = this.world.floor === null || this.world.floor === 1 ? this.projects.boxes().find((q) => isBoxHit(q.r, q.h)) : undefined
+    if (project) return { kind: 'project', id: project.id }
     if (this.world.floor === null) {
       const foot = this.world.plan.floors[0].foot
       const top = this.world.plan.floors.length * FLOOR_H
-      const isIn = foot.some((r) => [0, top / 2, top].some((h) => {
-        const c = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([a, b]) => this.project(a, h, b))
-        return isInside([x, y], c)
-      }))
+      const isIn = foot.some((r) => isBoxHit(r, top))
       return isIn ? { kind: 'building' } : null
     }
     let best: { d: number; pick: Pick3d } | null = null

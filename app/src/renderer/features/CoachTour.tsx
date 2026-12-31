@@ -117,6 +117,7 @@ const OFFICE_STEPS: TourStep[] = [
   windowStep('knowledge', 'manuals', '📘', 'coachTour.manuals.body'),
   windowStep('knowledge', 'knowledge', '📚', 'v3onb.tour.knowledge.body'),
   officeStep('grow', 'office-level|office-biz', '📈', 'og.level.title', 'og.level.body'),
+  officeStep('grow', 'office-level|office-biz', '🎯', 'og.street.title', 'og.street.body'),
   officeStep('grow', 'office-biz', '⭐', 'og.biz.title', 'og.biz.body'),
   officeStep('grow', 'office-decor', '🔨', 'og.decor.title', 'og.decor.body'),
   windowStep('grow', 'shop', '🛍️', 'og.shop.body'),

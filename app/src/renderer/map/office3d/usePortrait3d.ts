@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { SiteColor, SiteKind } from '@shared/office3dSites'
 import { useIsOffice3d } from './office3dMode'
 
 type Studio = typeof import('./portrait3d')
@@ -35,3 +36,5 @@ function usePicture(isOff: boolean, take: (s: Studio) => string | null): Picture
 export const usePortrait3d = (avatar: number, isBust: boolean, isOff = false) => usePicture(isOff, (s) => s.portrait3d(avatar, isBust))
 /** 상점 물건 그림 */
 export const useThing3d = (itemId: string) => usePicture(false, (s) => s.thing3d(itemId))
+/** 프로젝트 건물 그림 */
+export const useSite3d = (kind: SiteKind, color: SiteColor, stage: number) => usePicture(false, (s) => s.site3d(kind, color, stage))

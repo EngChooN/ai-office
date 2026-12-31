@@ -13,6 +13,7 @@ import { useOffice } from '@/store'
 import { isInSeason, priceOf, SHOP_ITEMS, shopItem } from '@shared/economy'
 import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, GRADE_PRICE, gradeCost, isPlaceable3d, LAND_MAX, LAND_PRICES, ownedOf, ROOM_MAX, ROOM_MIN, ROOM_NAME_MAX, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
 import { t, type TKey } from '@shared/i18n'
+import { fitsPass, PASS_SIZE, passesLeft } from '@shared/office3dStarts'
 import { workOf } from '@shared/office3dWorks'
 import { countStars, fameOf, lostGrades, roomKey, starsOf, WANTS, type No3d } from './build3d'
 import { catOf, modelRefOf, wantOf } from './catalog3d'
@@ -24,7 +25,7 @@ import { useWorksNow, WorkLeft } from './shown3d'
 type SceneRef = RefObject<Office3dScene | null>
 type Cat = Cat3d | 'mine'
 const TABS: readonly DecorTab[] = ['in', 'out', 'room', 'finish']
-const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', gym: 'd3.room.gym', garden: 'd3.room.garden', lab: 'd3.room.lab', studio: 'd3.room.studio', nap: 'd3.room.nap', free: 'd3.room.free' }
+export const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', gym: 'd3.room.gym', garden: 'd3.room.garden', lab: 'd3.room.lab', studio: 'd3.room.studio', nap: 'd3.room.nap', free: 'd3.room.free' }
 /** 방 종류를 보여 주는 모형 */
 const ROOM_MODEL: Partial<Record<BuildKind, string>> = { lounge: 'sofa', cafe: 'coffee', play: 'pingpong', archive: 'shelf', gym: 'gymBike', garden: 'smallFountain', lab: 'printer3d', studio: 'piano', nap: 'sleepPod' }
 
@@ -120,6 +121,7 @@ function Rooms({ sceneRef }: { sceneRef: SceneRef }) {
   const hold = useDecor3d((s) => s.hold)
   const doc = useOffice((s) => s.office3d)
   const funds = useOffice((s) => s.funds)
+  const hasPass = (kind: BuildKind) => !!doc && passesLeft(doc, kind) > 0
   const land = doc?.land ?? 0
   const nextLand = land < LAND_MAX ? ((land + 1) as 1 | 2 | 3) : null
   const landPrice = LAND_PRICES[land] ?? 0
@@ -139,7 +141,7 @@ function Rooms({ sceneRef }: { sceneRef: SceneRef }) {
               </span>
             )}
             <span className="truncate font-semibold">{t(ROOM_LABEL[kind])}</span>
-            <span className="text-muted-foreground tabular-nums">{t('d3.room.per', { amount: coinText(ROOM_PRICE[kind]) })}</span>
+            <span className="text-muted-foreground tabular-nums">{hasPass(kind) ? t('d3.start.passUse') : t('d3.room.per', { amount: coinText(ROOM_PRICE[kind]) })}</span>
           </Button>
         )
       })}
@@ -197,7 +199,9 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
   const [slot, setSlot] = useState<keyof Finish3d>('wall')
   const lostCount = doc ? lostGrades(plan, doc).length : 0
   const isItems = tab === 'in' || tab === 'out'
-  const size = rect && hold?.kind === 'room' ? t('d3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: coinText(roomCost({ kind: hold.room, r: [...rect] })) }) : null
+  const isPassing = hold?.kind === 'room' && !!doc && passesLeft(doc, hold.room) > 0
+  const isFree = isPassing && rect !== null && fitsPass([...rect])
+  const size = rect && hold?.kind === 'room' ? [t('d3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: isFree ? t('d3.start.passUse') : coinText(roomCost({ kind: hold.room, r: [...rect] })) }), ...(isPassing && !isFree ? [t('d3.start.passSize', { w: PASS_SIZE[0], d: PASS_SIZE[1] })] : [])].join(' · ') : null
   const resizing = hold?.kind === 'resize' ? doc?.rooms.find((r) => r.id === hold.id) : undefined
   const change = resizing && rect ? roomCost({ kind: resizing.kind, r: [...rect] }) - roomCost(resizing) : 0
   const resizeHint = resizing && (rect ? t(change < 0 ? 'd3.resize.back' : 'd3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: coinText(Math.abs(change)) }) : t('d3.hint.resize'))

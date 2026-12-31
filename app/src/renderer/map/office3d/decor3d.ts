@@ -10,6 +10,8 @@ import { cleanRoomName, extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND
 import { goalOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '@shared/office3dEvents'
 import { withGoalDone } from '@shared/office3dGoals'
 import type { Policy3d } from '@shared/office3dPolicy'
+import type { Sites3d } from '@shared/office3dSites'
+import { fitsPass, passesLeft } from '@shared/office3dStarts'
 import { withWishDone } from '@shared/office3dWishes'
 import { withDocWorks } from '@shared/office3dWorks'
 import { t } from '@shared/i18n'
@@ -99,7 +101,7 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   return run
 }
 /** 메인이 바꾸는 값과 방침 — 되돌리기로 옛 값이 돌아오지 않게 */
-const mainOnly = ({ owned, today, founded, best, works, wishes, goals, seasons, policy }: Office3dDoc) => ({ owned, today, founded, best, works, wishes, goals, seasons, policy })
+const mainOnly = ({ owned, today, founded, best, runners, works, wishes, goals, seasons, policy, starts, sites }: Office3dDoc) => ({ owned, today, founded, best, runners, works, wishes, goals, seasons, policy, starts, sites })
 /** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 const textOf = ({ items, base, rooms, surfaces, land, grades, names = {} }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades, names }, sorted)
@@ -131,6 +133,12 @@ export function undo() {
 export async function setPolicy(policy: Policy3d) {
   const doc = docNow()
   if (doc && (doc.policy ?? 'free') !== policy) await save({ ...doc, policy }, doc)
+}
+
+/** 프로젝트 건물의 모습·자리를 바꾼다 (되돌리기에는 넣지 않는다) */
+export async function saveSites(change: (sites: Sites3d) => Sites3d) {
+  const doc = docNow()
+  if (doc) await save({ ...doc, sites: change(doc.sites ?? { look: {}, seen: {} }) }, doc)
 }
 
 // ── 물건 ──
@@ -228,7 +236,9 @@ function isShort(price: number): boolean {
 export async function buildRoom(kind: BuildKind, floor: number, r: Rect) {
   const doc = docNow()
   if (!doc) return
-  const room = { id: `built:${newId()}`, floor, kind, r: [...r] as [number, number, number, number] }
+  const at = [...r] as [number, number, number, number]
+  const isFree = passesLeft(doc, kind) > 0 && fitsPass(at)
+  const room = { id: `built:${newId()}`, floor, kind, r: at, ...(isFree ? { isFree: true as const } : {}) }
   if (isShort(roomCost(room))) return
   useDecor3d.setState({ hold: null, no: null, rect: null, selected: `room:${room.id}` })
   if (!(await commit({ ...doc, rooms: [...doc.rooms, room] }))) selectThing(null)

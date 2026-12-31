@@ -49,18 +49,24 @@ import { checkStage } from '@shared/checks'
 import { planGroups } from '@shared/planHandoff'
 import { useAlbumShots } from './Album3d'
 import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d'
+import { SiteWindows3d } from './SiteWindows3d'
+import { openSiteWindow, projectOf, stageName, useFirstStart, useGoalPay, useSiteGrowth, useSites, useSiteWindow } from './sitesUi3d'
+import { Star3d } from './Star3d'
 import { Biz3d, type Fame, type WishRow } from './Biz3d'
 import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
+import { eraOf } from './company3d'
 import { CompanyPill } from './CompanyPill'
 import { heatOf, type HeatMode } from './heat3d'
 import { HeatPanel, heatText, useMonthCosts } from './HeatPanel'
 import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawer3d'
+import type { Project3d } from './projects3d'
 import { planOffice, type Plan3d, type Room3d } from './plan3d'
 import { Office3dScene, type Best3dView, type Pick3d, type ToolEvent3d } from './scene3d'
 import { useShownLevel, useWorksNow, WorkLeft } from './shown3d'
 import { canClaim, goalCounts, GOALS_3D } from '@shared/office3dGoals'
 import { seasonOf } from '@shared/office3dSeasons'
+import type { Site3dInfo } from '@shared/office3dSites'
 import { talkText } from '@shared/office3dTalk'
 import { townOf } from '@shared/office3dTown'
 import { townName } from './Goals3d'
@@ -178,10 +184,16 @@ export function Office3dView({ onFail }: { onFail: () => void }) {
   if (!hasStaff)
     return (
       <div className="@container/page h-full overflow-y-auto p-6">
-        <EmptyStage />
+        <EmptyStage onStart={() => openSiteWindow({ kind: 'start' })} />
+        <SiteWindows3d />
       </div>
     )
-  return <Stage onFail={onFail} />
+  return (
+    <>
+      <Stage onFail={onFail} />
+      <SiteWindows3d />
+    </>
+  )
 }
 
 function Stage({ onFail }: { onFail: () => void }) {
@@ -283,10 +295,17 @@ function Stage({ onFail }: { onFail: () => void }) {
   const takeGoal = async (id: string) => {
     if (await takeGift(`goal:${id}`)) sceneRef.current?.celebrate()
   }
+  const [isStarOpen, setIsStarOpen] = useState(false)
   const openBiz = () => {
     setIsBizOpen(true)
     setIsListOpen(false)
   }
+
+  const sites = useSites(real)
+  const viewOf = (x: Site3dInfo, stage: number) => projectOf(x, stage, staff, (s) => teams.find((y) => y.id === s.teamId)?.color ?? NO_TEAM_COLOR)
+  const seen = real.sites?.seen
+  const projectsKey = JSON.stringify(sites.shown.map((x) => viewOf(x, seen ? Math.min(x.stage, seen[x.id] ?? 0) : x.stage)))
+  const projects = useMemo(() => JSON.parse(projectsKey) as Project3d[], [projectsKey])
 
   const { costs, isFailed: isCostFailed } = useMonthCosts(heatMode === 'cost')
   const heat = useMemo(() => heatMode && heatOf(heatMode, plan.floors, { staff, awaiting, costs }), [heatMode, plan, staff, awaiting, costs])
@@ -304,7 +323,9 @@ function Stage({ onFail }: { onFail: () => void }) {
       const st = useOffice.getState()
       st.setViewFloor(1)
       st.setInside(true)
-    } else if (pick.kind === 'guest') void takeFrom(pick.id)
+    } else if (pick.kind === 'best') setIsStarOpen(!!doc.best && !isSimple)
+    else if (pick.kind === 'project') openSiteWindow({ kind: 'site', id: pick.id })
+    else if (pick.kind === 'guest') void takeFrom(pick.id)
     else if (pick.kind === 'event') void takeEvent(pick.event)
     else if (pick.kind === 'prop') useOffice.getState().setView(pick.view)
     else if (pick.kind === 'result') openResult(pick.id)
@@ -357,7 +378,7 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setStaff(people), [people])
   const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
-  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage }), [plan, floor, doc, teams, gear, counts, best, site, town.stage])
+  useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage, projects }), [plan, floor, doc, teams, gear, counts, best, site, town.stage, projects])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
   // 실제 확인 과정만 보인다 — 값이 같으면 다시 알리지 않는다
   const checkKey = JSON.stringify(staff.flatMap((s): Check3d[] => {
@@ -370,6 +391,9 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setDay(gifts, events, season), [gifts, events, season])
   const policy = real.policy ?? 'free'
   useEffect(() => sceneRef.current?.setPolicy(policy), [policy])
+  useFirstStart()
+  const isSiteOpen = useSiteWindow((s) => s.open !== null)
+  useSiteGrowth(sceneRef, real, sites, viewOf, floor === null || floor === 1, !isDecorating && !isSiteOpen)
   // 보고 있는 동안 동네가 자라면 알린다
   const townSeen = useRef(town.stage)
   useEffect(() => {
@@ -445,7 +469,8 @@ function Stage({ onFail }: { onFail: () => void }) {
     if (selectedId && floor === homeFloor) sceneRef.current?.focusStaff(selectedId)
   }, [selectedId, floor, homeFloor])
 
-  useWorkDone(real)
+  useWorkDone(real, eraOf(plan))
+  useGoalPay(real)
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
   const nameOfRoom = (r: Room3d) => doc.names?.[roomKey(floor ?? 1, r)] ?? roomName(r, teams)
@@ -508,10 +533,16 @@ function Stage({ onFail }: { onFail: () => void }) {
             ),
           )}
           {!isDecorating && !isSimple && floor === 1 && best && doc.best && (
-            <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => doc.best && selectFromOffice(doc.best.staffId)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
+            <Button variant="ghost" size="sm" data-tag="best:" data-rank={45} onClick={() => setIsStarOpen(true)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto cursor-pointer')}>
               <AwardIcon aria-hidden className="size-3.5 text-(--wait)" /> {t('d3.biz.best')}
             </Button>
           )}
+          {!isDecorating && !heatRooms && (floor === null || floor === 1) && sites.shown.map((x) => (
+            <Button key={x.id} variant="ghost" size="sm" data-tag={`project:${x.id}`} data-rank={floor === null ? 8 : 25} title={stageName(x.kind, x.stage)} onClick={() => openSiteWindow({ kind: 'site', id: x.id })} className={cn(TAG, GLASS_TAG, 'pointer-events-auto max-w-48 cursor-pointer')}>
+              <TagText>{real.sites?.isNameHidden ? t('d3.site.hidden') : x.name}</TagText>
+              {x.steps && <span className="text-muted-foreground shrink-0 tabular-nums">{x.steps.done}/{x.steps.total}</span>}
+            </Button>
+          ))}
           {coins.map((c) => (
             <span key={c.key} data-tag={`coin:${c.id}`} data-rank={-1} className={cn(TAG, 'bg-(--wait) text-white shadow-lg dark:text-black')}>
               <CoinsIcon aria-hidden className="size-3.5" /> {coinSigned(TASK_BONUS)}
@@ -589,8 +620,23 @@ function Stage({ onFail }: { onFail: () => void }) {
         )}
         {isBizOpen && !isDecorating && !isSimple && (
           <div className="absolute top-[calc(64px+var(--hud-top,0px))] right-3 bottom-[204px] z-10 flex flex-col justify-start phone:inset-x-2 phone:ml-auto phone:max-w-md phone:top-auto phone:bottom-[max(8px,var(--phone-foot,0px))] phone:z-20 phone:max-h-[calc(80%-var(--phone-foot,0px))] short:right-20 short:bottom-2 short:max-h-[96%]">
-            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
+            <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} onBest={() => setIsStarOpen(true)} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
+        )}
+        {isStarOpen && doc.best && (
+          <Star3d
+            best={doc.best}
+            runners={doc.runners ?? []}
+            staff={staff}
+            tasks={tasks}
+            bonds={bonds}
+            onClap={() => doc.best && sceneRef.current?.rejoice(doc.best.staffId)}
+            onTalk={() => {
+              setIsStarOpen(false)
+              if (doc.best) selectFromOffice(doc.best.staffId)
+            }}
+            onClose={() => setIsStarOpen(false)}
+          />
         )}
         {/* 처음 한 번: 직원과 물건을 눌러 보라고 알린다 */}
         {createPortal(<FirstHint id="office" target="office-prop-today|office-staff" sides={['below', 'right', 'left']} isOn={floor !== null && !isDecorating && !windowView} />, document.body)}
@@ -666,15 +712,20 @@ function SiteTag({ doc, work, tag, label }: { doc: Office3dDoc; work: string; ta
   ) : null
 }
 /** 보고 있는 동안 공사가 끝나면 알린다. 되돌려서 사라진 공사는 알리지 않는다 */
-function useWorkDone(doc: Office3dDoc) {
+function useWorkDone(doc: Office3dDoc, era: number) {
+  const eraSeen = useRef(era)
   const now = useWorksNow()
   const seen = useRef<string[]>([])
   useEffect(() => {
     const live = Object.keys(doc.works ?? {}).filter((k) => workOf(doc, k, now))
     const done = seen.current.filter((k) => doc.works?.[k] && !live.includes(k))
     seen.current = live
-    if (done.length) showToast({ kind: 'ok', title: t(done.includes('level') ? 'd3.work.done.level' : done.some((k) => k.startsWith('land:')) ? 'd3.work.done.land' : 'd3.work.done.room') })
-  }, [doc, now])
+    if (done.includes('level') && era > eraSeen.current) {
+      eraSeen.current = era
+      const isInside = useOffice.getState().isInside
+      showToast({ kind: 'ok', title: t('d3.era.moved', { name: t(`d3.era.${era}` as TKey) }), actions: isInside ? [{ label: t('v3office.outside'), onClick: () => useOffice.getState().setInside(false) }] : undefined })
+    } else if (done.length) showToast({ kind: 'ok', title: t(done.includes('level') ? 'd3.work.done.level' : done.some((k) => k.startsWith('land:')) ? 'd3.work.done.land' : 'd3.work.done.room') })
+  }, [doc, now, era])
 }
 
 type CheckLine = Say3d & { say: CheckSay }
@@ -796,7 +847,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
   tags.forEach((el, i) => {
     const [kind, ...rest] = (el.dataset.tag ?? '').split(':')
     const id = rest.join(':')
-    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' || kind === 'wish' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
+    const at = kind === 'site-level' || kind === 'site-land' ? scene.sitePoint(kind === 'site-land' ? Number(id) : null) : kind === 'staff' ? scene.staffPoint(id) : kind === 'prop' ? (props.get(id) ?? null) : kind === 'coin' || kind === 'say' || kind === 'wish' ? scene.staffPoint(id, 1.75) : kind === 'guest' ? scene.guestPoint(id, id === 'tour' ? 2.2 : 1.4) : kind === 'event' ? scene.eventPoint(id as Event3d) : kind === 'best' ? scene.bestPoint() : kind === 'project' ? scene.projectPoint(id) : kind === 'picked' ? scene.selectedPoint() : kind === 'ghost' ? scene.ghostPoint() : scene.roomPointById(id)
     const [w, h] = sizes[i]
     let box: Box | null = at && [at[0] - w / 2, at[1] - h, at[0] + w / 2, at[1]]
     // 고른 물건의 메뉴는 숨기지 않고 화면 안으로 밀어 넣는다

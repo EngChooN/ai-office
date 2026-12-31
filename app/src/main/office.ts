@@ -229,11 +229,12 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
-import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, GOAL_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, WISH_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, GOAL_LABEL, START_DONE_LABEL, START_STEP_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, WISH_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
 import { dropOf, eventsOf, giftsLeft, goalOf, hasGot, isGift3d, isPartyDay, rewardOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '../shared/office3dEvents'
 import { bondsOf } from '../shared/office3dBonds'
 import { canClaim, goal3d, goalCounts, withGoalDone } from '../shared/office3dGoals'
 import { seasonOf } from '../shared/office3dSeasons'
+import { arePassesOk, cleanStep, payStarts, STEP_MAX, type Start3d, type StepEdit } from '../shared/office3dStarts'
 import { townOf } from '../shared/office3dTown'
 import { fillWishes, WISH_COINS, withWishDone, type Wish3d } from '../shared/office3dWishes'
 import { shownLevel, withDocWorks, withLevelWork } from '../shared/office3dWorks'
@@ -5561,7 +5562,7 @@ export class Office extends EventEmitter<{
   /** 꾸민 결과를 통째로 저장한다. 방·땅 값은 바뀐 만큼만 치르거나 돌려준다 (되돌리기도 같은 길) */
   saveOffice3d(input: Office3dDoc) {
     const next = checkDoc(input, this.office3d, this.shop)
-    if (!next) return { ok: false, message: t('d3.save.fail') }
+    if (!next || !arePassesOk(next)) return { ok: false, message: t('d3.save.fail') }
     const cost = docCost(next) - docCost(this.office3d)
     const funds = this.funds()
     if (cost > 0 && funds < cost) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(cost - funds) }) }
@@ -5620,6 +5621,38 @@ export class Office extends EventEmitter<{
     return { ok: true, message: t('d3.got.goal', { reward: coinLabel(goal.coins) }), ...(itemId ? { itemId } : {}) }
   }
 
+  // ── 목표로 시작한 프로젝트 ──
+
+  markStart(labId: string, start: Start3d) {
+    this.saveOffice3dDoc({ ...this.office3d, starts: { ...this.office3d.starts, [labId]: start } })
+  }
+  /** 할 일을 더하거나 뺀다. 이미 시작한 할 일은 빼지 않는다 */
+  editGoalStep(labId: string, edit: StepEdit) {
+    const start = this.office3d.starts?.[labId]
+    const lab = this.labs.get(labId)
+    if (!start || !lab) return { ok: false, message: t('officeMsg.labMissing') }
+    const live = start.steps.filter((id) => this.tasks.has(id))
+    if ('remove' in edit) {
+      const task = this.tasks.get(edit.remove)
+      if (!live.includes(edit.remove) || task?.status !== 'todo') return { ok: false, message: t('d3.start.busy') }
+      this.markStart(labId, { ...start, steps: live.filter((id) => id !== edit.remove) })
+      this.deleteTask(edit.remove)
+      return { ok: true, message: '' }
+    }
+    const title = cleanStep(edit.add)
+    if (!title || live.length >= STEP_MAX) return { ok: false, message: t('d3.start.full', { n: STEP_MAX }) }
+    const task = this.createTask({ title, detail: t('d3.start.freeDetail', { goal: lab.goal || lab.name, step: title }), teamId: null, labId, assigneeId: lab.leadId })
+    this.markStart(labId, { ...start, steps: [...live, task.id] })
+    return { ok: true, message: '' }
+  }
+  /** 할 일을 끝낼 때마다 보상을 한 번씩 준다 */
+  private payGoals() {
+    const paid = payStarts(this.office3d.starts, this.tasks)
+    if (!paid) return
+    for (const p of paid.pays) db.addLedger(p.coins, 'bonus', p.taskId ? START_STEP_LABEL : START_DONE_LABEL, `start3d:${p.labId}:${p.taskId ?? 'done'}`)
+    this.saveOffice3dDoc({ ...this.office3d, starts: paid.starts })
+  }
+
   // ── 직원의 소원 ──
 
   /** 지금 꾸민 모습에서 소원이 이뤄졌는지 보는 함수 */
@@ -5660,20 +5693,19 @@ export class Office extends EventEmitter<{
   }
 
   /** 이달에 일을 가장 많이 끝낸 직원. 끝낸 일이 늘 때만 다시 센다 */
-  private bestCache: { key: string; best: Office3dDoc['best'] } = { key: '', best: undefined }
-  private office3dBest(): Pick<Office3dDoc, 'best'> {
+  private bestCache: { key: string; top: Pick<Office3dDoc, 'best' | 'runners'> } = { key: '', top: {} }
+  private office3dBest(): Pick<Office3dDoc, 'best' | 'runners'> {
     const now = new Date()
     const staff = [...this.hired.values()].filter((s) => !s.isQuick)
     const key = `${todayKey(now)}:${staff.map((s) => s.id).join()}:${db.lastResultId()}`
-    if (key === this.bestCache.key) return this.bestCache.best ? { best: this.bestCache.best } : {}
+    if (key === this.bestCache.key) return this.bestCache.top
     const from = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
-    let best: Office3dDoc['best']
-    for (const s of staff) {
-      const n = db.resultCountBetween(s.id, from, now.getTime() + 1)
-      if (n > (best?.n ?? 0)) best = { staffId: s.id, n }
-    }
-    this.bestCache = { key, best }
-    return best ? { best } : {}
+    const [best, ...rest] = staff
+      .map((s) => ({ staffId: s.id, n: db.resultCountBetween(s.id, from, now.getTime() + 1) }))
+      .filter((x) => x.n > 0)
+      .sort((x, y) => y.n - x.n)
+    this.bestCache = { key, top: best ? { best, ...(rest.length ? { runners: rest.slice(0, 2) } : {}) } : {} }
+    return this.bestCache.top
   }
 
   // ── 3D 사무실 앨범 ──
@@ -6830,6 +6862,7 @@ export class Office extends EventEmitter<{
     }
     db.upsertTask(t)
     this.tasks.set(t.id, t)
+    if (t.status === 'done' && prev?.status !== 'done' && t.labId && this.office3d?.starts?.[t.labId]) this.payGoals()
     // 검토에 들어간 순간의 코드 버전을 남긴다 (git은 비동기라 저장 뒤에 채운다). 할 일·진행 중으로 돌아가면 그 회차는 무효.
     // 검토 중 대표 응답 대기를 마치고 돌아온 것은 같은 회차 — 기준을 다시 찍지 않는다
     const resumed = cur.state === 'awaitingUser' && (!!cur.reviewCommit || this.reviewRounds.has(t.id))

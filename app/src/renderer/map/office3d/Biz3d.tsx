@@ -1,12 +1,13 @@
 // 경영 현황 — 오늘(사건·소원·목표·코인·팀별 끝낸 일), 도전 과제, 회사(평판·동네·방침·친한 사이·앨범). 숫자는 모두 앱의 실제 기록이고 별·평판만 꾸민 모습으로 셈한다
 import { useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react'
-import { BookOpenIcon, HeartIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, HeartIcon, SignpostIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/segmented'
 import { coinSigned, coinText } from '@/features/shop/coin'
 import { requestShopTab } from '@/features/shopTab'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
+import { openSiteWindow } from './sitesUi3d'
 import { todayKey, type LedgerRow, type MissionProgress } from '@shared/economy'
 import { fmtNumber, t } from '@shared/i18n'
 import { EXTRAS_3D, GIFTS, GUESTS, type Office3dDoc } from '@shared/office3d'
@@ -83,7 +84,7 @@ export function Dotted({ children }: { children: ReactNode }) {
   )
 }
 
-export function Biz3d({ fame, gifts, events, best, wishes, onWish, bonds, doc, counts, town, onGoal, sceneRef, staff, teams, onTake, onClose }: { doc: Office3dDoc; counts: GoalCounts; town: Town; onGoal: (id: string) => void; wishes: readonly WishRow[]; onWish: (id: string) => void; bonds: readonly Bond3d[]; fame: Fame; gifts: number; events: readonly EventRow[]; best: Best3dView | null; sceneRef: RefObject<Office3dScene | null>; onTake: (event: Event3d) => void; staff: readonly Staff[]; teams: readonly Team[]; onClose: () => void }) {
+export function Biz3d({ fame, gifts, events, best, onBest, wishes, onWish, bonds, doc, counts, town, onGoal, sceneRef, staff, teams, onTake, onClose }: { onBest: () => void;  doc: Office3dDoc; counts: GoalCounts; town: Town; onGoal: (id: string) => void; wishes: readonly WishRow[]; onWish: (id: string) => void; bonds: readonly Bond3d[]; fame: Fame; gifts: number; events: readonly EventRow[]; best: Best3dView | null; sceneRef: RefObject<Office3dScene | null>; onTake: (event: Event3d) => void; staff: readonly Staff[]; teams: readonly Team[]; onClose: () => void }) {
   const { daily, rows, isFailed, load } = useBiz()
   const [tab, setTab] = useState<(typeof BIZ_TABS)[number]>('today')
   const { owned } = doc
@@ -115,6 +116,9 @@ export function Biz3d({ fame, gifts, events, best, wishes, onWish, bonds, doc, c
       <Segmented size="sm" aria-label={t('d3.biz')} value={tab} onValueChange={setTab} options={BIZ_TABS.map((value) => ({ value, label: value === 'goal' && canClaimAny ? <Dotted>{t('d3.biz.tab.goal')}</Dotted> : t(`d3.biz.tab.${value}`) }))} />
       {tab === 'today' && (
         <>
+      <Button variant="secondary" className="shrink-0" onClick={() => openSiteWindow({ kind: 'street' })}>
+        <SignpostIcon /> {t('d3.site.street')}
+      </Button>
       <div>
         <h3 className="text-muted-foreground text-xs">{t('d3.biz.events')}</h3>
         <ul className="mt-1.5 flex flex-col gap-1.5">
@@ -261,9 +265,9 @@ export function Biz3d({ fame, gifts, events, best, wishes, onWish, bonds, doc, c
       <div>
         <h3 className="text-muted-foreground text-xs">{t('d3.biz.best')}</h3>
         {best ? (
-          <p className="mt-1 flex items-center justify-between">
+          <Button variant="ghost" className="-mx-3 mt-0.5 w-[calc(100%+1.5rem)] justify-between px-3 font-normal" onClick={onBest}>
             <b className="font-semibold">{best.name}</b> <span className="text-muted-foreground text-xs">{best.count}</span>
-          </p>
+          </Button>
         ) : (
           <p className="text-muted-foreground mt-1 text-xs">{t('d3.biz.bestNone')}</p>
         )}

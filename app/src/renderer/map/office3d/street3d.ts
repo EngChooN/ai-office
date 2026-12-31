@@ -46,6 +46,8 @@ interface Car {
 /** 단계마다 다니는 사람과 차의 수 (가벼운 화면은 사람만 절반) */
 const WALKERS = [8, 11, 14, 18, 22] as const
 const CARS = [5, 6, 8, 10, 11] as const
+/** 프로젝트 건물을 찾아오는 사람은 여기까지 */
+const GUESTS_MAX = 9
 export interface StreetPlan {
   westEnd: number
   /** 느린 기기: 절반만 */
@@ -59,6 +61,7 @@ export interface StreetPlan {
 
 export class StreetLife {
   private readonly walkers: Walker[] = []
+  private guests: Walker[] = []
   private readonly cars: Car[] = []
   /** 켜진 불: [큰길 초록, 큰길 빨강] … */
   private readonly lights: { o: T.Object3D; axis: 'x' | 'z'; isGo: boolean }[] = []
@@ -66,8 +69,8 @@ export class StreetLife {
 
   constructor(
     private readonly K: Models,
-    group: T.Group,
-    plan: StreetPlan,
+    private readonly group: T.Group,
+    private readonly plan: StreetPlan,
   ) {
     const W = plan.westEnd
     const paths: Point[][] = [
@@ -84,20 +87,7 @@ export class StreetLife {
     ]
     // 사람이 길보다 많으면 같은 길을 반대쪽에서 한 번 더 걷는다
     const crowd = Array.from({ length: WALKERS[plan.stage] }, (_, i) => (i < paths.length ? paths[i] : [...paths[i % paths.length]].reverse()))
-    crowd.filter((_, i) => !plan.isLight || i % 2 === 0).forEach((path, i) => {
-      const g = K.person({ ...LOOKS[i % LOOKS.length], big: 1, mood: 'smile', bag: i % 3 === 1 ? '#c9a27e' : undefined })
-      g.scale.setScalar(SCALE)
-      g.userData.live = 1
-      group.add(g)
-      const dog = i % 4 === 3 ? dogOf(K) : null
-      if (dog) group.add(dog)
-      // 길 중간에서 시작해 처음부터 거리에 사람이 있다
-      const [a, b] = path
-      const q = Math.random()
-      g.position.set(a[0] + (b[0] - a[0]) * q, 0, a[1] + (b[1] - a[1]) * q)
-      dog?.position.set(g.position.x, 0, g.position.z + 0.5)
-      this.walkers.push({ g, path, i: 1, dir: 1, walked: 0, stay: 0, gait: { ...GAIT, v: between(0.7, 1) }, dog })
-    })
+    this.walkers.push(...crowd.filter((_, i) => !plan.isLight || i % 2 === 0).map((path, i) => this.addWalker(path, i, i % 4 === 3)))
     const LINE = [['#ef9d90', 'x', 1, -14], ['#8fb9e6', 'x', -1, 9], ['#ffe08a', 'x', 1, 20], ['bus', 'x', -1, 30], ['#a9d3b4', 'x', -1, -20], ['#ffffff', 'z', 1, -30], ['#c9bdf0', 'z', -1, 40], ['#f6c79a', 'z', -1, 4], ['#b9c6d8', 'x', 1, -36], ['#f2c94c', 'z', 1, 30], ['#f7a8b8', 'x', -1, -40]] as const
     for (const [color, axis, dir, at] of LINE.slice(0, CARS[plan.stage])) {
       const isBus = color === 'bus'
@@ -111,6 +101,33 @@ export class StreetLife {
     }
     this.addLights(group)
     this.showLights()
+  }
+
+  private addWalker(path: Point[], i: number, hasDog: boolean): Walker {
+    const { K, group } = this
+    const g = K.person({ ...LOOKS[i % LOOKS.length], big: 1, mood: 'smile', bag: i % 3 === 1 ? '#c9a27e' : undefined })
+    g.scale.setScalar(SCALE)
+    g.userData.live = 1
+    group.add(g)
+    const dog = hasDog ? dogOf(K) : null
+    if (dog) group.add(dog)
+    // 길 중간에서 시작해 처음부터 거리에 사람이 있다
+    const [a, b] = path
+    const q = Math.random()
+    g.position.set(a[0] + (b[0] - a[0]) * q, 0, a[1] + (b[1] - a[1]) * q)
+    dog?.position.set(g.position.x, 0, g.position.z + 0.5)
+    return { g, path, i: 1, dir: 1, walked: 0, stay: 0, gait: { ...GAIT, v: between(0.7, 1) }, dog }
+  }
+  /** 프로젝트 건물을 찾아오는 사람. 길이 바뀌면 새로 세운다 */
+  setGuests(paths: Point[][]) {
+    const list = paths.filter((_, i) => !this.plan.isLight || i % 2 === 0).slice(0, GUESTS_MAX)
+    for (const w of this.guests) {
+      this.walkers.splice(this.walkers.indexOf(w), 1)
+      w.g.removeFromParent()
+      freeGeometry(w.g)
+    }
+    this.guests = list.map((path, i) => this.addWalker(path, i + 2, false))
+    this.walkers.push(...this.guests)
   }
 
   objects(): T.Object3D[] {

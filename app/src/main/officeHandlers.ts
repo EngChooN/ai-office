@@ -11,6 +11,7 @@ import type { MemoAssignInput, MemoClaimInput, MemoDeviceRef, MemoSaveInput, Mem
 import type { Zone } from '../shared/economy'
 import type { Office3dDoc } from '../shared/office3d'
 import type { Gift3d } from '../shared/office3dEvents'
+import type { StepEdit } from '../shared/office3dStarts'
 import type { GridItem, SeatSetPart } from '../shared/iso/furniture'
 import type { OfficeMethod } from '../shared/officeApiShape'
 import type { RoomMediaKind } from '../shared/roomMedia'
@@ -33,6 +34,7 @@ import { peerErrorKey } from './peer/peerErrors'
 import type { PeerManager } from './peer/peerManager'
 import type { Secretary } from './secretary'
 import { claudeStatus, openClaudeLogin, openCodexLogin, providerStatus } from './setup'
+import { startGoal } from './officeStart'
 import { hireMarket } from './staffPack'
 import * as feature from './featureApi'
 import { listServices as serviceList, connectService as serviceConnect, checkService as serviceCheck, disconnectService as serviceDisconnect } from './serviceConnect'
@@ -250,6 +252,8 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     saveOffice3d: (doc: Office3dDoc) => office.saveOffice3d(doc),
     office3dGift: (kind?: Gift3d) => office.office3dGift(kind ?? undefined),
     office3dAlbum: () => office.office3dAlbum(),
+    startGoal: (input: unknown) => startGoal(office, input),
+    editGoalStep: (labId: string, edit: StepEdit) => office.editGoalStep(labId, edit),
     saveOffice3dPhoto: (key: string, image: string | null) => office.saveOffice3dPhoto(key, image),
     applySurface: (zone: Zone, slot: 'wallpaper' | 'floor', itemId: string | null) => office.applySurface(zone, slot, itemId),
     placeItem: (itemId: string, x?: number, y?: number) => office.placeItem(itemId, x, y),

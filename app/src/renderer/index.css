@@ -359,6 +359,9 @@
 @layer base {
   * {
     @apply border-border;
+    /* 스크롤 막대: 트랙은 투명, 막대는 얇게. 메뉴처럼 둥근 판 안이 스크롤돼도 기본 막대의 네모난 검은 띠가 보이지 않는다 */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
   }
   html,
   body,
@@ -455,6 +458,32 @@
   top: 0;
   animation: confetti-fall 2.4s ease-in forwards;
 }
+
+/* 둥근 메뉴 안 스크롤 막대: 위아래 모서리를 비우고 안쪽에 뜬 알약 모양 (표준 막대는 자리를 못 옮긴다) */
+.glass-menu { scrollbar-width: auto; scrollbar-color: auto; }
+.glass-menu::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+.glass-menu::-webkit-scrollbar-track { margin-block: 14px; background: transparent; }
+.glass-menu::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: color-mix(in srgb, currentColor 28%, transparent) content-box; }
+.glass-menu::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, currentColor 45%, transparent); }
+
+/* 이달의 직원 시상대 (map/office3d/Star3d.tsx) */
+.star-stage { --star-ink: #6b4c0a; background: radial-gradient(120% 90% at 50% 62%, #fff9e6 0%, #ffe9ad 58%, #ffd877 100%); }
+[data-mode='dark'] .star-stage { --star-ink: #ffe6a6; background: radial-gradient(120% 90% at 50% 62%, #6d5520 0%, #45371a 60%, #2c2516 100%); }
+.star-rays { position: absolute; z-index: -2; left: 50%; top: 58%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; background: repeating-conic-gradient(rgb(255 255 255 / .5) 0 10deg, transparent 10deg 24deg); -webkit-mask: radial-gradient(closest-side, #000, transparent 78%); mask: radial-gradient(closest-side, #000, transparent 78%); animation: star-rays 48s linear infinite; }
+[data-mode='dark'] .star-rays { opacity: .16; }
+.star-stand { animation: star-stand .5s cubic-bezier(.2, 1.3, .4, 1) var(--at, 0s) backwards; }
+.star-person { width: auto; max-width: none; object-fit: contain; transform-origin: 50% 100%; margin-bottom: -5px; animation: star-person 2.6s ease-in-out infinite; animation-delay: var(--at, 0s); }
+.star-block { background: linear-gradient(#dfe6ee, #c3cdd9); color: #475569; box-shadow: inset 0 3px 0 rgb(255 255 255 / .75); }
+.star-block[data-place='1'] { background: linear-gradient(#ffd766, #f0b429); color: #6b4c0a; }
+.star-block[data-place='3'] { background: linear-gradient(#eebf97, #d79a69); color: #6a3f1c; }
+.star-paper { position: absolute; top: -14px; width: 8px; height: 13px; border-radius: 2px; opacity: 0; animation: star-paper 2.8s ease-in var(--at, 0s) forwards; }
+.star-clap { display: inline-block; animation: star-clap .4s ease-out; }
+@keyframes star-rays { to { transform: rotate(1turn); } }
+@keyframes star-stand { from { transform: translateY(70px); opacity: 0; } }
+@keyframes star-person { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, .982); } }
+@keyframes star-paper { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(380px) rotate(var(--turn, 300deg)); } }
+@keyframes star-clap { 40% { transform: scale(1.5) rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .star-rays, .star-stand, .star-person, .star-paper, .star-clap { animation: none; } }
 
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만
@@ -1383,9 +1412,6 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
     background: var(--panel-bg);
     -webkit-backdrop-filter: var(--panel-blur);
     backdrop-filter: var(--panel-blur);
-    /* 둥근 판 안이 스크롤될 때 기본 막대 트랙(네모)이 판 모서리 밖으로 삐져나와 오른쪽이 잘려 보인다 → 트랙은 투명, 막대는 얇게 */
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
   }
   /* 폰 긴 시트(data-tall)는 거의 불투명(.97)이라 비치는 게 없다 → 흐림 끔(--panel-blur none이 굴절 켜짐 값도 이긴다) */
   .glass-panel[data-tall] { --panel-bg: var(--glass-bg-tall); --panel-blur: none; }

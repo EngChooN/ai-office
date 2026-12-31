@@ -5,7 +5,7 @@
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
-import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, UsersIcon } from 'lucide-react'
+import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, SignpostIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopMenu } from '@/components/pop-menu'
 import { filterPillClass } from '@/components/ui/filter-pill'
@@ -517,7 +517,7 @@ export function MapFoot({ className }: { className?: string }) {
 }
 
 /** 빈 사무실: 지도 대신 중립 빈 면 + 안내 하나 (직원 추가 입구인 직원·조직 화면으로 — 12-09 B4) */
-export function EmptyStage() {
+export function EmptyStage({ onStart }: { onStart?: () => void }) {
   const setView = useOffice((s) => s.setView)
   return (
     <Pane pad aria-label={t('v3office.empty.label')} className="flex flex-col gap-3">
@@ -527,7 +527,12 @@ export function EmptyStage() {
         desc={t('v3office.empty.desc')}
         action={
           <div className="flex flex-col items-center gap-1">
-            <Button size="lg" onClick={() => setView('dashboard')}>
+            {onStart && (
+              <Button size="lg" onClick={onStart}>
+                <SignpostIcon /> {t('d3.start.title')}
+              </Button>
+            )}
+            <Button size="lg" variant={onStart ? 'secondary' : 'default'} onClick={() => setView('dashboard')}>
               <UsersIcon /> {t('shell.goHire')}
             </Button>
             {!IS_REMOTE_SCREEN && <MoreLink onClick={() => void window.office.updateSettings({ isOnboarded: false })}>{t('v3office.empty.guide')} ›</MoreLink>}

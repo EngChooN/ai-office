@@ -4,6 +4,8 @@
 import { isGridFurniture, shopItem, type ShopState } from './economy.ts'
 import { tx } from './i18n/index.ts'
 import { isPolicy3d, type Policy3d } from './office3dPolicy.ts'
+import { checkSites, type Sites3d } from './office3dSites.ts'
+import type { Starts3d } from './office3dStarts.ts'
 import type { Wishes3d } from './office3dWishes.ts'
 import type { Works3d } from './office3dWorks.ts'
 
@@ -27,6 +29,8 @@ export interface BuiltRoom3d {
   kind: BuildKind
   /** [서, 북, 동, 남] 칸 */
   r: [number, number, number, number]
+  /** 목표 이용권으로 지은 방 — 값이 없고, 허물어도 돌려받지 않는다 */
+  isFree?: true
 }
 export interface Finish3d {
   wall?: string
@@ -59,10 +63,16 @@ export interface Office3dDoc {
   goals?: string[]
   /** 함께한 계절 행사 — 메인만 바꾼다 */
   seasons?: string[]
+  /** 목표로 시작한 프로젝트 (열쇠는 프로젝트 id) — 메인만 바꾼다 */
+  starts?: Starts3d
+  /** 프로젝트 건물의 모습 */
+  sites?: Sites3d
   /** 회사 방침 (없으면 free) */
   policy?: Policy3d
   /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
   best?: Best3d
+  /** 이달의 순위 2·3등 (best와 같은 때 채운다. 옛 회사 PC는 보내지 않는다) */
+  runners?: Best3d[]
 }
 /** 옛 회사 PC가 보낸 문서에 없는 칸을 채운다 */
 export const fullDoc = (doc: Office3dDoc | null | undefined): Office3dDoc => (doc?.grades ? doc : { ...EMPTY_OFFICE_3D, ...doc })
@@ -115,7 +125,8 @@ const MAX_ITEMS = 1200
 const MAX_ROOMS = 40
 const MAX_BASE = 3000
 
-export const roomCost = (r: Pick<BuiltRoom3d, 'kind' | 'r'>) => (r.r[2] - r.r[0]) * (r.r[3] - r.r[1]) * ROOM_PRICE[r.kind]
+export const roomCells = (r: BuiltRoom3d['r']) => (r[2] - r[0]) * (r[3] - r[1])
+export const roomCost = (r: Pick<BuiltRoom3d, 'kind' | 'r' | 'isFree'>) => (r.isFree ? 0 : roomCells(r.r) * ROOM_PRICE[r.kind])
 /** 방과 방 단계, 땅에 들어간 코인 */
 export const docCost = (d: Pick<Office3dDoc, 'rooms' | 'land' | 'grades'>) =>
   d.rooms.reduce((a, r) => a + roomCost(r), 0) + Object.values(d.grades).reduce((a, g) => a + gradeCost(g), 0) + LAND_PRICES.slice(0, d.land).reduce((a, n) => a + n, 0)
@@ -186,6 +197,8 @@ export const GIFT_LABEL = '손님 선물'
 export const EVENT_LABEL = { parcel: '택배 상자', tour: '견학단 방문', year: '창립 기념일', party: '축하 파티', season: '계절 행사' } as const
 export const WISH_LABEL = '직원 소원'
 export const GOAL_LABEL = '도전 과제'
+export const START_STEP_LABEL = '목표 할 일'
+export const START_DONE_LABEL = '목표 달성'
 
 export const isPlaceable3d = (itemId: string) => EXTRA_BY_ID.has(itemId) || isGridFurniture(itemId)
 /** 가진 개수 (3D 전용은 문서에, 상점 가구는 상점에) */
@@ -206,7 +219,7 @@ function roomOf(v: unknown): BuiltRoom3d | null {
   const [a, b, c, d] = v.r as [number, number, number, number]
   if (a < BOUNDS[0] || b < BOUNDS[1] || c > BOUNDS[2] || d > BOUNDS[3]) return null
   if ([c - a, d - b].some((n) => n < ROOM_MIN || n > ROOM_MAX)) return null
-  return { id: v.id, floor: v.floor, kind: v.kind as BuildKind, r: [a, b, c, d] }
+  return { id: v.id, floor: v.floor, kind: v.kind as BuildKind, r: [a, b, c, d], ...(v.isFree === true ? { isFree: true } : {}) }
 }
 
 /** 화면이 보낸 문서를 다시 만든다: 모르는 값·안 산 물건이 있으면 null. 산 개수·오늘 받은 것·회사를 연 날·공사·소원·과제는 늘 저장된 값을 쓴다 */
@@ -271,5 +284,8 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
   // 옛 화면은 방침도 모른다
   const policy = input.policy ?? prev.policy
   if (policy !== undefined && !isPolicy3d(policy)) return null
-  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
+  // 옛 화면은 프로젝트 건물도 모른다
+  const sites = input.sites === undefined ? prev.sites : checkSites(input.sites)
+  if (sites === null) return null
+  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.starts ? { starts: prev.starts } : {}), ...(sites ? { sites } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }

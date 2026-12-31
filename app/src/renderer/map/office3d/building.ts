@@ -5,6 +5,7 @@ import { boundsOf } from './motion3d'
 import { LAND_EDGES, type Finish3d, type Office3dDoc } from '@shared/office3d'
 import { baseKey, hallId, isShown, overlaps, rectOf, roomKey, zoneAt } from './build3d'
 import type { ModelRef } from './catalog3d'
+import { companyProps } from './company3d'
 import { buildItem, solidsOf, type Movable } from './furniture'
 import { footOf, make } from './make3d'
 import { doorCells, type Solid } from './nav3d'
@@ -263,7 +264,7 @@ export class Grounds {
     const owner = (x: number, z: number) => (insideFoot(foot, x, z) ? '-' : null)
     for (const e of scanWalls(owner, new Set(floor === 1 ? entryCells(plan) : []))) {
       if (e.side === 'g') continue
-      g.add(placeOn(K.facadeWall(plan.skin, e.n, FLOOR_H, Math.abs(e.x + e.z * 3), { awning: plan.skin === 'brick' && floor === 1 && e.side === 'S' && e.n > 4 }), e, TURN[e.side]))
+      g.add(placeOn(K.exact(K.facadeWall)(plan.skin === 'brick' && floor === 1 ? 'shop' : plan.skin, e.n, FLOOR_H, Math.abs(e.x + e.z * 3), { awning: plan.skin === 'brick' && floor === 1 && e.side === 'S' && e.n > 4 }), e, TURN[e.side]))
     }
     const covered = new Set<string>()
     const isUnder = (x: number, z: number) => insideFoot(foot, x, z) && insideFoot(above, x, z)
@@ -274,7 +275,7 @@ export class Grounds {
       }
     for (const e of scanWalls(owner, covered)) {
       if (e.side === 'g') continue
-      const o = placeOn(K.parapet(plan.skin, e.n), e, TURN[e.side])
+      const o = placeOn(K.exact(K.parapet)(plan.skin, e.n), e, TURN[e.side])
       o.position.y = FLOOR_H
       g.add(o)
     }
@@ -326,12 +327,14 @@ export interface Outdoors {
   /** 바깥 물건을 겹쳐 놓을 수 없는 자리 */
   blocks: Rect[]
   group: T.Group
+  /** 안에서 볼 때의 현관 (밖에서는 company3d.ts의 현관이 대신한다) */
+  entrance: T.Object3D
   solids: Solid[]
   street: StreetLife
 }
 
 /** 회사 땅과 동네. 배치가 바뀔 때만 다시 만든다 */
-export function buildOutdoors(K: Models, plan: Plan3d, isLight = false, stage = 0): Outdoors {
+export function buildOutdoors(K: Models, plan: Plan3d, isLight = false, stage = 0, siteCount = 0): Outdoors {
   const group = new T.Group()
   const solids: Solid[] = []
   const blocks: Rect[] = [...(plan.sites ?? [])]
@@ -344,7 +347,7 @@ export function buildOutdoors(K: Models, plan: Plan3d, isLight = false, stage = 
     return o
   }
   const [gx, gz] = plan.gate
-  add(K.build.entrance(plan.level > 1, plan.level), gx, gz)
+  const entrance = add(K.build.entrance(plan.level > 1, plan.level), gx, gz)
 
   if (hasParking(plan))
     [['#e5604d', 0], ['#f4efe6', 1], ['#4fa96b', 3]].forEach(([c, i]) => {
@@ -353,8 +356,8 @@ export function buildOutdoors(K: Models, plan: Plan3d, isLight = false, stage = 
     })
 
   buildLand()
-  const street = buildTown(K, group, plan, isLight, stage)
-  return { group, solids, street, blocks }
+  const street = buildTown(K, group, plan, isLight, stage, siteCount)
+  return { group, entrance, solids, street, blocks }
 
   /** 산 땅: 정원길, 주차장, 별관 */
   function buildLand() {
@@ -389,6 +392,8 @@ export interface Yard {
   group: T.Group
   solids: Solid[]
   movables: Movable[]
+  /** 회사 단계마다 서는 것의 자리 (겹쳐 놓을 수 없다) */
+  blocks: Rect[]
 }
 
 const isOnSite = (p: Plan3d, r: Rect) => !!p.sites?.some((s) => overlaps(s, r))
@@ -398,6 +403,8 @@ export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
   const movables = doc.items.filter((i) => i.floor === 0 && isShown(plan, i)).flatMap((i) => buildItem(K, i) ?? []).filter((m) => !isOnSite(plan, m.r))
   const [lx0, lz0, lx1, lz1] = plan.lot
   const [gx, gz] = plan.gate
+  const props = companyProps(K, plan).filter((p) => !isOnSite(plan, p.r) && !movables.some((m) => overlaps(m.r, p.r)) && !Object.entries(doc.base).some(([k, at]) => k.startsWith('yard/') && at !== 'off' && overlaps([at.x - 1, at.z - 1, at.x + 1, at.z + 1], p.r)))
+  for (const p of props) group.add(p.build())
   const isClear = (x: number, z: number, r: number) =>
     !plan.floors[0].foot.some((q) => x > q[0] - r - 0.3 && x < q[2] + r + 0.3 && z > q[1] - r - 0.3 && z < q[3] + r + 0.3) &&
     !(Math.abs(x - gx) < 1.6 + r && z > gz - 1) &&
@@ -411,7 +418,7 @@ export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
     const ref = [name, ...args] as unknown as ModelRef
     const spot = moved ?? { x, z, rot: (((Math.round(ry / HP) % 4) + 4) % 4) as 0 | 1 | 2 | 3 }
     const rect = rectOf(spot.x, spot.z, spot.rot, footOf(K, ref).size)
-    if (isOnSite(plan, rect) || (!moved && movables.some((m) => !m.isFlat && overlaps(m.r, rect)))) return
+    if (isOnSite(plan, rect) || props.some((p) => overlaps(p.r, rect)) || (!moved && movables.some((m) => !m.isFlat && overlaps(m.r, rect)))) return
     const o = make(K, ...ref)
     o.position.set(spot.x, 0, spot.z)
     o.rotation.y = moved ? moved.rot * HP : ry
@@ -419,24 +426,5 @@ export function buildYard(K: Models, plan: Plan3d, doc: Office3dDoc): Yard {
     movables.push({ key, ref, floor: 0, spot, r: rect, isFlat: false, o, box: boundsOf(o), solids: moved ? solidsOf(rect) : [[x, z, r]] })
   })
   for (const m of movables) group.add(m.o)
-  return { group, solids: movables.flatMap((m) => m.solids), movables }
-}
-
-/** 옥상 정원 — 맨 위층 지붕에 쉬는 자리를 놓는다 (건물 밖에서 내려다볼 때만 그린다) */
-export function buildRoofGarden(K: Models, plan: Plan3d): T.Group {
-  const g = new T.Group()
-  const [x0, z0, x1, z1] = plan.floors[plan.floors.length - 1].foot[0]
-  const z = (z0 + z1) / 2
-  const row: Item[] = [[0, z, 'gazebo'], [0, z - 1.4, 'picnic', 0.2], [0, z + 1.2, 'gardenBed'], [0, z, 'maple'], [0, z + 0.6, 'bench'], [0, z - 0.8, 'topiary'], [0, z, 'picnic', 0, 0.9, '#f7c9b6'], [0, z + 1, 'tulips'], [0, z - 0.6, 'ginkgo']]
-  const step = 3
-  const n = Math.min(row.length, Math.floor((x1 - x0 - 2) / step))
-  for (let i = 0; i < n; i++) {
-    const [, iz, name, ry = 0, , ...args] = row[i]
-    const o = make(K, name, ...args)
-    o.position.set(x0 + 2 + i * step, 0, iz)
-    o.rotation.y = ry
-    g.add(o)
-  }
-  g.position.y = plan.floors.length * FLOOR_H
-  return g
+  return { group, solids: [...movables.flatMap((m) => m.solids), ...props.flatMap((p) => (p.isSolid ? solidsOf(p.r) : []))], movables, blocks: props.map((p) => p.r) }
 }

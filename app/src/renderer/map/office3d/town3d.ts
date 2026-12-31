@@ -1,6 +1,7 @@
 // 3D 사무실의 동네 — 골목과 교차로, 이웃집 마당, 길 건너 공원과 개울, 뒷동네. 회사가 크면 뒤쪽 건물도 높아지고 동네도 자란다(growth3d.ts).
 // 다니는 사람과 차는 보여 주기만 한다. 땅을 쓰는 회사 물건(마당·주차장·별관)은 building.ts
 import * as T from 'three'
+import { SITE_SLOTS } from '@shared/office3dSites'
 import { overlaps } from './build3d'
 import { buildGrowth, growthSpots } from './growth3d'
 import { make } from './make3d'
@@ -51,14 +52,41 @@ export const WALK_N = 14.6
 export const WALK_S = 21.4
 const PARK_WALK_Z = 28.7
 
+/** 프로젝트 건물 가운데의 z */
+export const SITE_Z = 10
+
+/** 길가 땅 한 칸 한 칸. 회사 땅·동쪽 길·공사장과 겹치는 칸은 뺀다 */
+function plotsOf(plan: Plan3d): { x: number; k: number; isNear: boolean }[] {
+  const [lx0, lz0, lx1, lz1] = plan.lot
+  const lot: Rect = [lx0 - 1, lz0 - 1, lx1 + 1, lz1 + 1]
+  const [aw, ae] = [AVENUE_X - AVENUE_SIDE, AVENUE_X + AVENUE_SIDE]
+  const [west, east] = [lx0 - SIDE_LANE, lx1 + SIDE_LANE]
+  const blocks = [[west - LANE_HALF, WEST_END + LANE_HALF, 0], ...(aw - lx1 > PLOT_W + SIDE_LANE * 2 ? [[east + LANE_HALF, aw, 2]] : []), [ae, EAST_END - LANE_HALF, 4]]
+  return blocks.flatMap(([from, to, seed]) => {
+    const s = Math.sign(to - from)
+    // 남는 폭은 집 사이에 고르게 나눈다 — 한쪽 끝만 휑하지 않게
+    const n = Math.floor(Math.abs(to - from) / PLOT_W)
+    const step = Math.abs(to - from) / Math.max(1, n)
+    return Array.from({ length: n }, (_, i) => ({ x: from + s * (i + 0.5) * step, k: i + seed, isNear: i < NEAR_PLOTS })).filter(({ x }) => {
+      const r: Rect = [x - 2.9, -13, x + 2.9, 13]
+      return !overlaps(r, lot) && !overlaps(r, AVENUE) && !plan.sites?.some((q) => overlaps(r, q))
+    })
+  })
+}
+/** 프로젝트 건물이 서는 x. 정문에서 가까운 자리부터 */
+export const siteSlots = (plan: Plan3d): number[] =>
+  plotsOf(plan)
+    .map((q) => q.x)
+    .sort((a, b) => Math.abs(a - plan.gate[0]) - Math.abs(b - plan.gate[0]))
+    .slice(0, SITE_SLOTS)
+
 type Put = (o: T.Object3D, x: number, z: number, ry?: number, s?: number) => T.Object3D
 
 /** 이 단계부터 뒤쪽 집이 건물로 바뀐다 */
 const REBUILD_STAGE = 3
 
-export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: boolean, stage: number): StreetLife {
+export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: boolean, stage: number, siteCount: number): StreetLife {
   const [lx0, lz0, lx1, lz1] = plan.lot
-  const lot: Rect = [lx0 - 1, lz0 - 1, lx1 + 1, lz1 + 1]
   const put: Put = (o, x, z, ry = 0, s = 1) => {
     o.position.set(x, 0, z)
     o.rotation.y = ry
@@ -70,7 +98,7 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
   const flat = (r: Rect, color: string, y = 0.012) => b.add(new T.BoxGeometry(r[2] - r[0], 0.02, r[3] - r[1]), color, (r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2)
   const disc = (x: number, z: number, w: number, color: string, y = 0.012, d = w) => b.add(new T.CylinderGeometry(1, 1, 0.02, 30), color, x, y, z, { s: [w, 1, d] })
   const solid = (r: Rect, color: string, h: number, y = 0) => b.add(new T.BoxGeometry(r[2] - r[0], h, r[3] - r[1]), color, (r[0] + r[2]) / 2, y + h / 2, (r[1] + r[3]) / 2)
-  const isTaken = (r: Rect) => overlaps(r, lot) || overlaps(r, AVENUE) || !!plan.sites?.some((s) => overlaps(r, s))
+  const isTaken = (r: Rect) => overlaps(r, [lx0 - 1, lz0 - 1, lx1 + 1, lz1 + 1]) || overlaps(r, AVENUE) || !!plan.sites?.some((s) => overlaps(r, s))
   const [aw, ae] = [AVENUE_X - AVENUE_SIDE, AVENUE_X + AVENUE_SIDE]
   /** 회사와 동쪽 길 사이에 집이 들어갈 틈이 있는지 */
   const hasEastBlock = aw - lx1 > PLOT_W + SIDE_LANE * 2
@@ -170,25 +198,17 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
 
   /** 길가 가게와 집, 집집마다 다른 마당. 사이사이 텃밭·농구장·주차장이 있다 */
   function neighbours() {
-    const blocks = [[west - LANE_HALF, WEST_END + LANE_HALF, 0], ...(hasEastBlock ? [[east + LANE_HALF, aw, 2]] : []), [ae, EAST_END - LANE_HALF, 4]]
-    for (const [from, to, seed] of blocks) {
-      const s = Math.sign(to - from)
-      // 남는 폭은 집 사이에 고르게 나눈다 — 한쪽 끝만 휑하지 않게
-      const n = Math.floor(Math.abs(to - from) / PLOT_W)
-      const step = Math.abs(to - from) / Math.max(1, n)
-      for (let i = 0; i < n; i++) {
-        const x = from + s * (i + 0.5) * step
-        const k = i + seed
-        if (isTaken([x - 2.9, -13, x + 2.9, 13])) continue
-        const isNear = i < NEAR_PLOTS
+    const mine = siteSlots(plan).slice(0, siteCount)
+    for (const { x, k, isNear } of plotsOf(plan)) {
+        if (!mine.includes(x)) {
         put(K.build.shopHouse(5, [2.6, 3.7, 2.6, 3.3][k % 4], SHOP[k % 5], k), x, 10.4)
         if (isNear) shopFront(x, k)
+        }
         home(x, 0, k, k + 2, isNear)
         if (stage >= REBUILD_STAGE && k % 5 !== 3) midrise(x, -9.6, k, 5 + (stage - REBUILD_STAGE) * 2.5)
         else home(x, -10, k + 3, k + 4, isNear)
         // 집 뒤 나무 울타리
         for (const q of [-2, 0, 2]) put(K.plant[q ? 'bush' : ['birch', 'oak', 'maple'][k % 3]](k + q + 3).mesh(), x + q, -13.7, 0, q ? 0.7 : 0.75)
-      }
     }
     for (let x = WEST_END + 3; x < EAST_END; x += 9) if (Math.abs(x - AVENUE_X) > 6) put(K.build.lamp(), x, 15.3)
     if (hasEastBlock) return

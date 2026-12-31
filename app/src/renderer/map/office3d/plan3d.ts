@@ -2,7 +2,7 @@
 // 좌표는 칸(1칸 = 1): x는 동쪽, z는 남쪽(정문 쪽)이 +. 북쪽 줄(z −12~−4)에 업무실과 회의실, 가운데 복도(z −4~−1),
 // 1층 남쪽에 로비·대표실·휴게실. 방이 넘치면 건물을 넓히고 → 방을 좁히고 → 남쪽에도 놓고 → 그래도 넘치면 팀끼리 방을 같이 쓴다.
 // 테스트: scripts/office3d.test.mts
-import { levelRowOf, meetingRoomOf, officeOf, roofFloorOf, type FloorData } from '../../../shared/officeLevel.ts'
+import { levelRowOf, MAX_LEVEL, meetingRoomOf, officeOf, roofFloorOf, type FloorData } from '../../../shared/officeLevel.ts'
 import type { Meeting, Staff, Team } from '../../../shared/types.ts'
 
 /** [서, 북, 동, 남] */
@@ -299,3 +299,10 @@ export const planKey = (p: Plan3d, floor: number) => JSON.stringify([p.level, fl
 
 export const roomOfStaff = (f: Floor3d | undefined, staffId: string) => f?.rooms.find((r) => r.staffIds.includes(staffId))
 export const insideFoot = (foot: readonly Rect[], x: number, z: number) => foot.some((r) => x >= r[0] && x < r[2] && z >= r[1] && z < r[3])
+
+/** 회사가 다음 건물로 이사하는 레벨. 마지막 건물이면 null */
+export function nextEraOf(level: number): { level: number; era: number } | null {
+  const now = levelRowOf(level).exterior
+  for (let n = level + 1; n <= MAX_LEVEL; n++) if (levelRowOf(n).exterior > now) return { level: n, era: levelRowOf(n).exterior }
+  return null
+}
