@@ -69,17 +69,25 @@ dl{margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font
 @media(max-width:860px){.two,.three{grid-template-columns:minmax(0,1fr);gap:32px}section{padding-block:52px}.loop{grid-template-columns:1fr}.loop li{clip-path:none;margin:0;padding:14px 18px;border-bottom:2px solid #fff}}
 @media(max-width:600px){.goals{grid-template-columns:repeat(2,minmax(0,1fr))}.mock{padding:16px}.press,.ph>div,.extra,.corner{grid-template-columns:minmax(0,1fr)}.paper{padding:18px}.mag{padding:0}.paper .k{gap:14px}.extra>div{padding:20px}.corner dl{grid-template-columns:1fr;gap:0}.corner dd{margin-bottom:10px}.rec .huge{font-size:84px}
 .st thead{display:none}.st tr{display:block;padding:14px 0;border-bottom:1px solid #c5d3cc}.st td{display:block;border:0;padding:2px 0}.st td:first-child{font-weight:700;font-size:18px}.st td[data-l]::before{content:attr(data-l) " ";color:var(--sub);font-size:14px}.isl{border-radius:22px;flex-wrap:wrap}.gw{overflow-x:auto;margin-inline:-20px;padding-inline:20px}.gw svg{min-width:760px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.gr{margin-top:30px}.gr h3{font-size:22px;margin:0}.gr h3 span{font-size:15px;font-weight:500;color:var(--sub);margin-left:6px}
+.gr ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.gr li{text-align:center;font-size:15px;line-height:1.4;margin:0}.gr li svg{width:100%;display:block;overflow:visible}.gr li b{display:block;font-size:14px;color:var(--sub)}.gr .fin b{color:var(--blue)}
+@media(max-width:860px){.gr ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 6px}.gr .fin{overflow-wrap:anywhere}#eras h3 span{display:block;margin:0}}
+.flo{animation:flo 3s ease-in-out infinite alternate}@keyframes flo{to{transform:translateY(-7px)}}.tw{animation:tw 1.4s ease-in-out infinite alternate}@keyframes tw{from{opacity:.45}}.fl{animation:tw .25s linear infinite alternate}.spin{animation:sp 16s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#eras{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 24px;align-items:end}#eras>li{margin:0}#eras svg{width:100%;display:block;overflow:visible}#eras h3{font-size:22px;margin:10px 0 0}#eras h3 span{font-size:15px;font-weight:600;color:var(--blue);margin-left:4px}#eras p{font-size:15px;color:var(--sub);margin:2px 0 8px}#eras ul{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.5;min-height:90px}#eras ul li{margin:0;display:flex;gap:8px}#eras ul b{min-width:20px;color:var(--blue)}
+#eras>li:last-child{grid-column:span 2}#eras>li:last-child svg{max-width:380px}
+#company{background:var(--sky)}
+@media(max-width:860px){#eras{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:32px 18px}#eras ul{min-height:0}}
+@media(prefers-reduced-motion:reduce){.flo,.tw,.fl,.spin{animation:none}html{scroll-behavior:auto}}
 </style></head><body>
 <header><div class="w"><h1>끝낸 일이 동네에 건물로 남는 사무실</h1>
 <p>타이쿤, 시티즈 스카이라인, 심즈에서 고른 여섯 가지를 하나의 흐름으로 묶은 기획입니다. 목표를 고르면 할 일이 정해지고, 일을 끝낼 때마다 회사 옆에 내 건물이 올라갑니다.</p></div>
-<svg id="town" viewBox="0 0 1200 400" role="img" aria-label="터 닦기부터 다 지은 건물까지, 회사 옆 길을 따라 늘어선 프로젝트 건물 여섯 채"></svg></header>
-<nav aria-label="차례"><div class="w"><a href="#flow">전체 흐름</a><a href="#goal">목표 고르기</a><a href="#build">프로젝트 건물</a><a href="#tip">조언 한 줄</a><a href="#news">주간 신문</a><a href="#taste">직원 취향</a><a href="#copy">방 본뜨기</a><a href="#order">만드는 순서</a></div></nav>
+<svg id="town" viewBox="0 20 1200 380" role="img" aria-label="온실 정원, 책 탑, 로켓 발사장, 시장 거리, 천문대, 놀이공원이 회사 옆 길을 따라 늘어선 모습"></svg></header>
+<nav aria-label="차례"><div class="w"><a href="#flow">전체 흐름</a><a href="#goal">목표 고르기</a><a href="#build">프로젝트 건물</a><a href="#company">회사 건물</a><a href="#tip">조언 한 줄</a><a href="#news">주간 신문</a><a href="#taste">직원 취향</a><a href="#copy">방 본뜨기</a><a href="#order">만드는 순서</a></div></nav>
 
 <section id="flow"><div class="w"><h2>놀다 보면 실제 일이 앞으로 갑니다</h2>
 <p class="lead">지금 사무실은 꾸미는 재미는 있지만, 처음 켠 사람이 “뭘 시키지?”에서 멈추기 쉽습니다. 일을 끝내도 숫자만 오르고요. 그 앞과 뒤를 잇습니다.</p>
-<ol class="loop"><li><b>목표를 고른다</b><span>첫 직원과 할 일이 준비돼요</span></li><li><b>일을 맡긴다</b><span>막히면 비서가 한 줄로 짚어요</span></li><li><b>건물이 자란다</b><span>끝낸 일이 층으로 쌓여요</span></li><li><b>신문에 실린다</b><span>매주 다른 주인공이 1면에</span></li><li><b>사무실을 가꾼다</b><span>취향에 맞춰 꾸미고 본떠요</span></li></ol>
-<div class="three"><div><h3>실제로 일어난 일만 보여 줍니다</h3><p>건물 층, 신문 기사, 조언은 모두 업무 기록에서 셉니다. 꾸며 낸 진행률은 없습니다.</p></div><div><h3>AI 사용량이 늘지 않습니다</h3><p>여섯 가지 모두 AI를 부르지 않고 앱이 직접 계산합니다. AI는 대표가 일을 시작할 때만 씁니다.</p></div><div><h3>벌이 없습니다</h3><p>기한, 파산, 배고픔은 없습니다. 한 달을 쉬었다 와도 건물은 그대로입니다.</p></div></div>
+<ol class="loop"><li><b>목표를 고른다</b><span>첫 직원과 할 일이 준비돼요</span></li><li><b>일을 맡긴다</b><span>막히면 비서가 한 줄로 짚어요</span></li><li><b>건물이 자란다</b><span>종류마다 다른 곳이 돼요</span></li><li><b>신문에 실린다</b><span>매주 다른 주인공이 1면에</span></li><li><b>사무실을 가꾼다</b><span>취향에 맞춰 꾸미고 본떠요</span></li></ol>
+<div class="three"><div><h3>실제로 일어난 일만 보여 줍니다</h3><p>건물의 성장, 신문 기사, 조언은 모두 업무 기록에서 셉니다. 꾸며 낸 진행률은 없습니다.</p></div><div><h3>AI 사용량이 늘지 않습니다</h3><p>여섯 가지 모두 AI를 부르지 않고 앱이 직접 계산합니다. AI는 대표가 일을 시작할 때만 씁니다.</p></div><div><h3>벌이 없습니다</h3><p>기한, 파산, 배고픔은 없습니다. 한 달을 쉬었다 와도 건물은 그대로입니다.</p></div></div>
 </div></section>
 
 <section id="goal" class="c"><div class="w"><h2>목표를 골라 시작하기</h2><p class="lead">타이쿤의 시나리오처럼, 고르기만 하면 첫 주에 할 일이 준비됩니다.</p>
@@ -93,13 +101,23 @@ dl{margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font
 <p class="cap">무료 방은 세 단계를 끝내면 이용권으로 받고, 원하는 자리에 8×6칸까지 직접 짓습니다. 단계마다 코인 500만, 목표를 다 이루면 3,000만을 한 번씩 받습니다. 업무 세 건을 끝내면 받는 하루 미션(1,500만)과 견줘 정했습니다.</p>
 </div></section>
 
-<section id="build" class="g"><div class="w"><h2>프로젝트가 건물로 자라기</h2><p class="lead">시티즈의 도시처럼, 회사 옆 빈터가 내가 만든 것으로 채워집니다. 회사 레벨은 회사가 큰 정도이고, 이 건물은 무엇을 해냈는지입니다.</p>
-<div class="gw"><svg id="grow" viewBox="0 0 1100 250" style="width:100%;height:auto;margin-top:18px;display:block" role="img" aria-label="건물이 자라는 순서"></svg></div>
-<table class="st" style="margin-top:0"><thead><tr><th>모습</th><th>목표로 시작한 프로젝트</th><th>그냥 만든 프로젝트</th></tr></thead><tbody>
-<tr><td>터 닦기</td><td data-l="목표:">시작한 때</td><td data-l="일반:">만든 때</td></tr>
-<tr><td>1층부터 5층</td><td data-l="목표:">한 단계 끝날 때마다 한 층. 단계 수를 바꿔도 마지막 단계에서 5층</td><td data-l="일반:">끝낸 업무 1, 3, 6, 10, 15건</td></tr>
-<tr><td>간판과 불빛</td><td data-l="목표:">프로젝트를 ‘끝냄’으로 바꾼 때</td><td data-l="일반:">같음</td></tr></tbody></table>
-<div class="three"><div><h3>누르면 결과물이 열립니다</h3><p>건물을 누르면 그 프로젝트의 결과물, 남은 단계, 함께한 직원이 나옵니다. 장식이 아니라 바로 가는 길입니다.</p></div><div><h3>한 번 지은 층은 사라지지 않습니다</h3><p>끝낸 일을 다시 요청하면 그 층에 공사 천이 덮였다가, 다시 끝나면 걷힙니다. 프로젝트를 지우면 건물도 치웁니다.</p></div><div><h3>길가에는 여섯 채까지</h3><p>최근 프로젝트 여섯 채가 회사 옆에 섭니다. 나머지는 ‘우리 거리’ 목록에 남고, 세우고 싶은 건물을 직접 고를 수 있습니다.</p></div></div>
+<section id="build" class="g"><div class="w"><h2>프로젝트마다 다른 건물로 자라기</h2><p class="lead">층만 높아지지 않습니다. 무엇을 하는 프로젝트인지에 따라 다른 곳이 되고, 단계마다 새로운 것이 생깁니다. 프로젝트를 끝내면 그곳에서만 볼 수 있는 마지막 장면이 나옵니다.</p>
+<div id="grow"></div>
+<div class="three"><div><h3>자라는 순간을 보여 줍니다</h3><p>업무를 끝내고 사무실에 들어오면 그 일을 한 직원들이 나와 새 부분을 짓습니다. 3초쯤이고, 누르면 바로 넘어갑니다.</p></div><div><h3>단계가 오르면 사람이 모입니다</h3><p>1단계에는 한 명, 5단계에는 여러 명이 찾아옵니다. 회전목마를 타고, 시장에서 물건을 고르고, 망원경을 들여다봅니다.</p></div><div><h3>같은 종류도 똑같지 않습니다</h3><p>색과 간판, 마당 장식을 고를 수 있습니다. 가장 많이 일한 직원의 물건도 하나 놓입니다. 종류는 언제든 무료로 바꿉니다.</p></div></div>
+<h3 style="margin-top:54px;font-size:26px">얼마나 해야 자라나</h3>
+<p class="lead">프로젝트는 업무 하나가 아니라 여러 업무를 묶는 폴더입니다. 프로젝트 하나가 건물 한 채이고, 프로젝트 없이 시킨 일은 건물을 만들지 않습니다. 업무는 개수가 아니라 크기로 셉니다.</p>
+<div class="two" style="margin-top:20px"><table class="st"><thead><tr><th>끝낸 업무</th><th>벽돌</th></tr></thead><tbody>
+<tr><td>간단한 일: 질문, 짧은 수정</td><td data-l="벽돌:">1개</td></tr><tr><td>보통 일: 결과물이 나온 일</td><td data-l="벽돌:">3개</td></tr><tr><td>큰 일: 기획안을 세우거나 여러 직원이 나눠 한 일</td><td data-l="벽돌:">10개</td></tr></tbody></table>
+<table class="st"><thead><tr><th>모습</th><th>모은 벽돌</th></tr></thead><tbody>
+<tr><td>빈터에 표지판</td><td data-l="벽돌:">3개</td></tr><tr><td>1단계, 2단계</td><td data-l="벽돌:">5개, 15개</td></tr><tr><td>3단계, 4단계</td><td data-l="벽돌:">35개, 70개</td></tr><tr><td>5단계</td><td data-l="벽돌:">120개</td></tr><tr><td>마지막 장면</td><td data-l="조건:">3단계를 넘긴 프로젝트를 ‘끝냄’으로 바꾼 때</td></tr></tbody></table></div>
+<p class="cap">간단한 일만으로 5단계에 가려면 120건을 끝내야 합니다. 숫자는 만들면서 실제 업무 기록에 대 보고 조정합니다.</p>
+<div class="three"><div><h3>목표로 시작하면 한 단계에 한 번</h3><p>할 일 다섯 개가 정해져 있고 대표가 결과를 확인해야 끝나므로, 하나 끝낼 때마다 건물도 한 단계 자랍니다. 직접 적은 할 일이 간단한 일이면 벽돌로만 셉니다.</p></div><div><h3>누르면 결과물이 열립니다</h3><p>그 프로젝트의 결과물, 다음에 생길 것, 함께한 직원이 나옵니다. 다시 요청한 일이 있으면 그 부분에 공사 천이 덮이지만 사라지지는 않습니다.</p></div><div><h3>길가에는 여섯 채까지</h3><p>최근 프로젝트 여섯 채가 회사 옆에 섭니다. 나머지는 ‘우리 거리’ 목록에 남고, 세우고 싶은 건물을 직접 고를 수 있습니다.</p></div></div>
+</div></section>
+
+<section id="company"><div class="w"><h2>레벨이 오르면 다른 회사가 됩니다</h2><p class="lead">지금은 레벨이 올라도 비슷한 건물에 층이 얹힙니다. 이사를 여섯 번 하며 일곱 가지 모습을 거치게 바꿉니다. 재료, 지붕, 입구, 마당이 통째로 달라져 멀리서도 몇 레벨쯤인지 알 수 있습니다.</p>
+<ol id="eras"></ol>
+<div class="three"><div><h3>이사하는 날은 크게</h3><p>공사 천에 덮였던 건물이 한 번에 드러나고, 직원들이 앞마당에서 손뼉을 칩니다. 이사 전과 후를 나란히 담은 사진이 앨범에 남습니다.</p></div><div><h3>이사가 없는 레벨에도 하나씩</h3><p>레벨마다 새로 열리는 공간이 바깥에서도 보입니다. 도서관이 열리면 책장 모양 창이, 운동실이 열리면 옥상 트랙이 생깁니다.</p></div><div><h3>다음 모습은 그림자로</h3><p>회사 레벨을 누르면 다음 건물이 그림자로 보이고 남은 경험치가 나옵니다. 무엇이 될지 궁금해서 한 번 더 일하게 합니다.</p></div></div>
+<p class="cap">층 수, 방, 필요한 경험치는 지금 그대로입니다(그림은 층을 줄여 그렸습니다). 직원 자리와 꾸민 방은 바뀌지 않고 겉모습만 새로 만듭니다.</p>
 </div></section>
 
 <section id="tip"><div class="w"><h2>조언 한 줄</h2><p class="lead">시티즈의 조언자처럼 지금 가장 도움이 되는 것 하나만 짚고, 바로 가는 단추를 붙입니다.</p>
@@ -136,7 +154,7 @@ dl{margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font
 </div></section>
 
 <section id="order"><div class="w"><h2>두 가지씩 세 번에 나눠 만듭니다</h2><p class="lead">짝지은 것끼리 같은 자료를 씁니다. 한 번 끝날 때마다 바로 써 볼 수 있고, 앞 단계만으로도 쓸모가 있습니다.</p>
-<div class="three"><div><h3 style="font-size:24px;color:var(--blue)">1차: 목표와 건물</h3><p>가장 먼저입니다. 새로 온 사람이 멈추는 문제를 풀고, 뒤의 신문과 조언에 실을 거리가 여기서 나옵니다.</p><p style="margin-top:12px"><b>끝난 기준</b><br>새 회사에서 다섯 번 안에 눌러 첫 업무를 시작한다. 업무를 끝내면 건물이 한 층 오르고, 누르면 그 결과물이 열린다.</p></div>
+<div class="three"><div><h3 style="font-size:24px;color:var(--blue)">1차: 목표와 두 가지 건물</h3><p>가장 먼저입니다. 새로 온 사람이 멈추는 문제를 풀고, 뒤의 신문과 조언에 실을 거리가 여기서 나옵니다.</p><p style="margin-top:12px"><b>끝난 기준</b><br>새 회사에서 다섯 번 안에 눌러 첫 업무를 시작한다. 목표의 한 단계를 끝내면 건물 모습이 바뀌고, 누르면 그 결과물이 열린다. 회사 건물 일곱 가지는 이름을 가려도 서로 구분된다.</p><p style="margin-top:12px">로켓 발사장과 차고, 벽돌 작업실을 먼저 만들어 움직임과 휴대폰 속도를 확인하고 나머지를 이어 만듭니다.</p></div>
 <div><h3 style="font-size:24px;color:var(--blue)">2차: 조언과 신문</h3><p>대부분 이미 있는 기록을 읽어 씁니다. ‘가장 붐빈 곳’처럼 아직 세지 않는 것만 새로 셉니다. 신문의 직원 인터뷰는 3차에서 취향이 생기면 더 다양해집니다.</p><p style="margin-top:12px"><b>끝난 기준</b><br>조언이 하루에 같은 말을 두 번 하지 않는다. 신문의 모든 숫자가 업무 보드의 숫자와 같다. 8주 치를 이어서 만들었을 때 같은 특집이 두 주 연달아 나오지 않고, 같은 제목이 없다.</p></div>
 <div><h3 style="font-size:24px;color:var(--blue)">3차: 취향과 본뜨기</h3><p>꾸미기를 오래 즐기게 하는 부분입니다. 앞의 둘보다 급하지 않아 마지막에 둡니다.</p><p style="margin-top:12px"><b>끝난 기준</b><br>취향을 바꿔도 AI에게 보내는 글이 한 글자도 달라지지 않는다. 본떠 놓은 값이 하나씩 산 값과 같다.</p></div></div>
 <div class="two"><div><h3>새 회사에는 조금씩 보여 줍니다</h3><p>지금 있는 ‘간단히 보기’에서는 목표와 건물만 나옵니다. 업무 세 건을 끝내면 조언, 신문, 취향, 본뜨기가 함께 열립니다.</p></div><div><h3>미리 알아 둘 걱정</h3><ul><li>건물 여섯 채만큼 그릴 양이 늘어납니다. 휴대폰에서는 단순한 모양으로 그리고, 실제 휴대폰으로 재야 합니다.</li><li>목표 단계의 지시문은 실제 직원으로 한 번씩 돌려 보고 다듬어야 합니다. 이때 AI 사용량이 듭니다.</li><li>건물 이름표에 프로젝트 이름이 보입니다. 화면을 공유할 때 가리는 설정을 함께 넣습니다.</li></ul></div></div>
@@ -151,7 +169,7 @@ const G=[['앱·홈페이지 만들기','#4f93ee','기획 담당, 화면 개발 
 ['조사하고 정리하기','#8c7be0','자료 조사 담당','궁금한 것 정하기 → 자료 모으기 → 표로 비교 → 한 장 요약 → 다음 할 일','자료실'],
 ['내 일상 돕기','#5bb98c','자료 조사 담당','이번 주 할 일 정리 → 장보기·식단 → 미뤄 둔 일 알아보기 → 여행·모임 계획 → 매주 되풀이하기','실내 정원'],
 ['직접 정하기','#9aa7b6','대표가 고름','한 문장으로 적으면 빈 단계 다섯 칸을 만들고 대표가 채움','휴게실']];
-const shade=(h,k)=>'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join('');
+const shade=(h,k)=>(h=h.length<5?h.replace(/\w/g,'$&$&'):h)&&'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join('');
 const P=(ox,oy,s)=>(x,y,z)=>[ox+(x-y)*s*.866,oy+(x+y)*s*.5-z*s].map(n=>n.toFixed(1)).join();
 const poly=(pts,f,o='')=>`<polygon points="${pts.join(' ')}" fill="${f}" ${o}/>`;
 const box=(p,x,y,z,w,d,h,c)=>poly([p(x,y+d,z),p(x+w,y+d,z),p(x+w,y+d,z+h),p(x,y+d,z+h)],shade(c,.93))+poly([p(x+w,y,z),p(x+w,y+d,z),p(x+w,y+d,z+h),p(x+w,y,z+h)],shade(c,.83))+poly([p(x,y,z+h),p(x+w,y,z+h),p(x+w,y+d,z+h),p(x,y+d,z+h)],c);
@@ -164,19 +182,131 @@ const t=n*1.05;s+=box(p,-.1,-.1,t,3.2,3.2,.16,c);
 if(work){for(const[x,y]of[[.2,2.7],[2.7,2.7],[2.7,.2]])s+=box(p,x,y,t+.16,.12,.12,1,'#f3c14b');s+=box(p,.2,2.7,t+1.1,2.6,.12,.12,'#f3c14b')+box(p,2.7,.2,t+1.1,.12,2.6,.12,'#f3c14b')}
 if(done)s+=box(p,.4,2.2,t+.16,2.2,.14,.95,c)+box(p,2.2,.4,t+.16,.5,.5,.6,'#eef1f5')+box(p,.4,.4,t+.16,.9,.9,.35,'#8cc79a');
 return s};
+
+// 프로젝트 종류별 건물: site(p, 종류, 단계 0~6), 6 = 끝냄
+const C=(p,x,y,z)=>p(x,y,z).split(',').map(Number),U=p=>C(p,0,0,0)[1]-C(p,0,0,1)[1];
+const cyl=(p,x,y,z,a,h,c,b=a)=>{const u=U(p),[X,Y]=C(p,x,y,z),A=a*u*1.22,a2=a*u*.7,B=b*u*1.22,b2=b*u*.7,T=Y-h*u;return`<path d="M${X-A} ${Y}A${A} ${a2} 0 0 0 ${X+A} ${Y}L${X+B} ${T}H${X-B}Z" fill="${shade(c,.94)}"/><path d="M${X+A*.25} ${Y+a2*.96}A${A} ${a2} 0 0 0 ${X+A} ${Y}L${X+B} ${T}H${X+B*.25}Z" fill="${shade(c,.82)}"/>`+(b?`<ellipse cx="${X}" cy="${T}" rx="${B}" ry="${b2}" fill="${c}"/>`:'')};
+const dome=(p,x,y,z,a,c,k=1)=>{const u=U(p),[X,Y]=C(p,x,y,z),A=a*u*1.22,a2=a*u*.7;return`<path d="M${X-A} ${Y}A${A} ${A*k} 0 0 1 ${X+A} ${Y}A${A} ${a2} 0 0 1 ${X-A} ${Y}Z" fill="${c}"/><path d="M${X+A*.2} ${Y-A*k*.98}A${A} ${A*k} 0 0 1 ${X+A} ${Y}A${A} ${a2} 0 0 1 ${X+A*.45} ${Y+a2*.89}Q${X+A*.75} ${Y-A*k*.4} ${X+A*.2} ${Y-A*k*.98}Z" fill="${shade(c,.86)}"/>`};
+const man=(p,x,y,c)=>{const u=U(p),[X,Y]=C(p,x,y,0);return`<ellipse cx="${X}" cy="${Y}" rx="${u*.28}" ry="${u*.13}" fill="#0002"/><rect x="${X-u*.17}" y="${Y-u*.62}" width="${u*.34}" height="${u*.62}" rx="${u*.16}" fill="${c}"/><circle cx="${X}" cy="${Y-u*.78}" r="${u*.22}" fill="#f4cdb0"/><path d="M${X-u*.23} ${Y-u*.78}a${u*.23} ${u*.23} 0 0 1 ${u*.46} 0z" fill="#4a3730"/>`};
+const line=(p,a,b,c,w)=>{const[x,y]=C(p,...a),[X,Y]=C(p,...b);return`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" stroke-width="${w*U(p)}" stroke-linecap="round"/>`};
+const dot=(p,x,y,z,a,c,cls='')=>{const[X,Y]=C(p,x,y,z);return`<circle class="${cls}" cx="${X}" cy="${Y}" r="${a*U(p)}" fill="${c}"/>`};
+const flag=(p,x,y,h,c)=>{const u=U(p),[X,Y]=C(p,x,y,h);return line(p,[x,y,0],[x,y,h],'#8a95a3',.07)+`<path d="M${X} ${Y}l${u*.7} ${u*.22}l${-u*.7} ${u*.26}z" fill="${c}"/>`};
+const door=(p,x,y,w,h,c)=>poly([p(x,y,0),p(x+w,y,0),p(x+w,y,h),p(x,y,h)],c);
+const awn=(p,x,y,w,z,c)=>{let o='';const n=5;for(let i=0;i<n;i++){const a=x+w*i/n,b=x+w*(i+1)/n;o+=poly([p(a,y,z+.35),p(b,y,z+.35),p(b,y+.6,z),p(a,y+.6,z)],i%2?'#ffffff':c)}return o};
+const book=(p,x,y,z,w,d,c,h=.62)=>box(p,x,y,z,w,d,.1,c)+box(p,x+.08,y+.08,z+.1,w-.16,d-.16,h-.2,'#fffaf0')+poly([p(x,y+d,z),p(x+.22,y+d,z),p(x+.22,y+d,z+h),p(x,y+d,z+h)],shade(c,.8))+box(p,x,y,z+h-.1,w,d,.1,c);
+const parasol=(p,x,y,c)=>line(p,[x,y,0],[x,y,1],'#a98a68',.08)+cyl(p,x,y,.8,.55,.45,c,0);
+const base=(p,c)=>poly([p(-.2,-.2,0),p(4.2,-.2,0),p(4.2,4.2,0),p(-.2,4.2,0)],c);
+const hut=(p,x,y,w,d,h,wall,roof,lit)=>box(p,x,y,0,w,d,h,wall)+poly([p(x+w,y+d*.25,h*.4),p(x+w,y+d*.7,h*.4),p(x+w,y+d*.7,h*.8),p(x+w,y+d*.25,h*.8)],lit?'#ffdf7a':'#9cc3ef')+door(p,x+w*.35,y+d,w*.3,h*.7,'#8b6a4e')+box(p,x-.12,y-.12,h,w+.24,d+.24,.18,roof);
+const KIND={
+rocket:(p,n)=>{let o=base(p,'#e9edf2');const L=n>4;o+=hut(p,.1,.1,1.7,1.3,1,'#fff','#2f7be0',L);
+if(n>1)o+=cyl(p,2.6,2.5,0,1.15,.22,'#b9c3cf')+cyl(p,2.6,2.5,.22,.85,.06,'#f0b429');
+if(n>2){for(let i=0;i<5;i++)o+=box(p,1.25,1.75,i*.95,.42,.42,.95,i%2?'#ffffff':'#e8573f');if(n<6)o+=box(p,1.6,1.95,3.2,.7,.16,.16,'#e8573f')}
+const lift=n>5?3.4:0,z=.3+lift;
+if(n===3)o+=cyl(p,2.6,2.5,z,.55,1.3,'#f7f9fb')+line(p,[1.6,1.95,2.6],[2.6,2.5,2.6],'#e8573f',.12)+line(p,[2.6,2.5,2.6],[2.6,2.5,1.65],'#6d7b8c',.06);
+if(n>5){for(const[x,y,a]of[[2,3.1,.6],[3.2,2.9,.65],[2.6,2.6,.7],[1.7,2.6,.45],[3.4,2.2,.5]])o+=dot(p,x,y,.3,a,'#fff','puff');const[X,Y]=C(p,2.6,2.5,z),u=U(p);o+=`<path class="fl" d="M${X-u*.45} ${Y}Q${X} ${Y+u*2.6} ${X+u*.45} ${Y}Z" fill="#ff9d2e"/><path class="fl" d="M${X-u*.24} ${Y}Q${X} ${Y+u*1.5} ${X+u*.24} ${Y}Z" fill="#ffe27a"/>`}
+if(n>3){const[X,Y]=C(p,2.6,2.5,z),u=U(p);o+=`<path d="M${X-u*.6} ${Y-u*.9}L${X-u*1.15} ${Y+u*.2}L${X-u*.5} ${Y}ZM${X+u*.6} ${Y-u*.9}L${X+u*1.15} ${Y+u*.2}L${X+u*.5} ${Y}Z" fill="#e8573f"/>`+cyl(p,2.6,2.5,z,.55,2.5,'#f7f9fb')+cyl(p,2.6,2.5,z+2.5,.55,1.15,'#e8573f',0)+`<circle cx="${X}" cy="${Y-u*1.85}" r="${u*.33}" fill="#2f7be0"/><circle cx="${X}" cy="${Y-u*1.85}" r="${u*.2}" fill="#bfe0ff"/>`}
+if(L){o+=line(p,[.7,3.3,0],[.7,3.3,.8],'#8a95a3',.12);const[X,Y]=C(p,.7,3.3,1),u=U(p);o+=`<ellipse cx="${X}" cy="${Y}" rx="${u*.62}" ry="${u*.4}" fill="#dfe6ee" transform="rotate(-28 ${X} ${Y})"/><circle cx="${X+u*.2}" cy="${Y-u*.32}" r="${u*.1}" fill="#e8573f"/>`+flag(p,3.9,.5,1.8,'#2f7be0')}
+if(n<2)o+=box(p,2.4,2.2,0,1,.6,.45,'#c9a27a')+poly([p(2.5,2.3,.46),p(3.2,2.3,.46),p(3.2,2.7,.46),p(2.5,2.7,.46)],'#5a9bee');return o},
+market:(p,n)=>{let o=base(p,'#f3e6d3');const L=n>4,c='#ef7f5a';
+if(n===1)o+=box(p,1.3,1.6,.35,1.5,.9,.5,'#d99a5f')+cyl(p,1.6,2.6,0,.28,.12,'#6b513e')+cyl(p,2.6,2.6,0,.28,.12,'#6b513e')+parasol(p,2,2,c)+dot(p,1.6,2.3,.95,.16,'#e8573f')+dot(p,2,2.3,.95,.16,'#f0b429')+dot(p,2.4,2.3,.95,.16,'#6fb86a');
+if(n===2)o+=box(p,.8,1,0,2.4,1.2,.75,'#fff')+line(p,[.8,1,.7],[.8,1,1.6],'#a98a68',.1)+line(p,[3.2,1,.7],[3.2,1,1.6],'#a98a68',.1)+awn(p,.6,1,2.8,1.75,c)+awn(p,.6,1.6,2.8,1.4,c)+[1.1,1.6,2.1,2.6].map((x,i)=>dot(p,x,2,.9,.17,['#e8573f','#f0b429','#6fb86a','#b07ad0'][i])).join('');
+if(n>2){const H=n>3?2.4:1.4;o+=box(p,.3,.3,0,3.1,2,H,'#fff6ea')+poly([p(.6,2.3,.25),p(1.8,2.3,.25),p(1.8,2.3,1),p(.6,2.3,1)],L?'#ffdf7a':'#9cc3ef')+door(p,2.2,2.3,.6,1.05,'#8b5a43')+awn(p,.4,2.3,2.9,1.1,c)+poly([p(3.4,.7,.3),p(3.4,1.9,.3),p(3.4,1.9,1),p(3.4,.7,1)],L?'#f5cf6a':'#8db8ea');
+if(n>3)for(const x of[.6,1.6,2.6])o+=poly([p(x,2.3,1.65),p(x+.5,2.3,1.65),p(x+.5,2.3,2.2),p(x,2.3,2.2)],L?'#ffdf7a':'#9cc3ef');
+o+=box(p,.2,.2,H,3.3,2.2,.18,c);if(n>3)o+=box(p,.7,1.9,H+.18,2.1,.16,.8,'#ffcf4a')+[1.1,1.75,2.4].map(x=>dot(p,x,2.07,H+.6,.16,'#e8573f')).join('')}
+if(n>3)o+=parasol(p,1,3.5,'#5bb98c')+cyl(p,1,3.5,0,.35,.3,'#fff')+parasol(p,2.4,3.6,'#ffcf4a');
+if(L){o+=cyl(p,3.6,3.3,0,.5,.25,'#cfd6de')+cyl(p,3.6,3.3,.2,.38,.08,'#7fc0f5')+line(p,[3.6,3.3,.3],[3.6,3.3,1],'#a9d8fb',.12);for(let i=0;i<8;i++)o+=dot(p,.2+i*.5,4,1.5-Math.sin(i/7*3.14)*.4,.11,i%2?'#ffcf4a':'#ff8f70');o+=line(p,[.1,4,0],[.1,4,1.6],'#8a95a3',.07)+line(p,[3.9,4,0],[3.9,4,1.6],'#8a95a3',.07)}
+if(n>5){const[X,Y]=C(p,1.2,.6,4.6),u=U(p);o+=`<g class="flo"><path d="M${X-u*1.15} ${Y}a${u*1.15} ${u*1.2} 0 0 1 ${u*2.3} 0q0 ${u*.7}-${u*.8} ${u*1.25}h${-u*.7}q${-u*.8}-${u*.55}-${u*.8}-${u*1.25}z" fill="#ef7f5a"/><path d="M${X-u*.45} ${Y}a${u*.45} ${u*1.2} 0 0 1 ${u*.9} 0q0 ${u*.7}-${u*.25} ${u*1.25}h${-u*.4}q${-u*.25}-${u*.55}-${u*.25}-${u*1.25}z" fill="#ffe08a"/><path d="M${X-u*.3} ${Y+u*1.25}v${u*.4}m${u*.6} 0v${-u*.4}" stroke="#8b6a4e" stroke-width="1.2"/><rect x="${X-u*.34}" y="${Y+u*1.6}" width="${u*.68}" height="${u*.45}" rx="2" fill="#b97f4c"/></g>`}
+return o},
+books:(p,n)=>{let o=base(p,'#f6ecd2');const B=['#e2574c','#2f7be0','#5bb98c','#f0b429','#8c7be0','#ef7f5a'];
+if(n===1)o+=book(p,1,1.2,0,1.7,1.3,B[0],.4)+book(p,1.1,1.3,.4,1.5,1.2,B[1],.4)+book(p,1.2,1.2,.8,1.4,1.2,B[3],.4);
+const open=(x,y,z,w,k)=>poly([p(x,y,z),p(x+w,y,z+k),p(x+w,y+w*1.7,z+k),p(x,y+w*1.7,z)],'#fffdf6')+poly([p(x,y,z),p(x-w,y,z+k),p(x-w,y+w*1.7,z+k),p(x,y+w*1.7,z)],'#eee3cc')+[.3,.55,.8].map(t=>line(p,[x+w*.2,y+w*1.7*t,z+k*.25],[x+w*.85,y+w*1.7*t,z+k*.9],'#c9b994',.05)+line(p,[x-w*.2,y+w*1.7*t,z+k*.25],[x-w*.85,y+w*1.7*t,z+k*.9],'#c4b48e',.05)).join('');
+if(n===2)o+=box(p,.8,.8,0,2.2,1.9,1.2,'#fffaf0')+door(p,1.6,2.7,.6,.9,'#8b5a43')+poly([p(3,1.2,.4),p(3,2.2,.4),p(3,2.2,.95),p(3,1.2,.95)],'#9cc3ef')+open(1.9,.6,1.25,1.35,.55);
+if(n>2){const m=n>3?6:3;for(let i=0;i<m;i++){const j=[0,.28,-.12,.22,-.05,.18][i];o+=book(p,.45+j,.5-j*.6,i*.78,2.9-i*.14,2.5-i*.12,B[i],.78)}o+=door(p,1.5,3,.7,1.15,'#6b4a38')+dot(p,2.05,3,.55,.07,'#ffcf4a');for(let i=1;i<m;i++)o+=poly([p(1.2+i*.05,3.0-i*.12,i*.78+.2),p(1.65+i*.05,3.0-i*.12,i*.78+.2),p(1.65+i*.05,3.0-i*.12,i*.78+.56),p(1.2+i*.05,3.0-i*.12,i*.78+.56)],n>4?'#ffcf4a':'#9cc3ef');
+if(n>4){o+=open(1.8,.5,4.7,1.5,.7)+poly([p(1.75,3.05,4.65),p(2.05,3.05,4.65),p(2.05,3.05,3.2),p(1.9,3.05,3.45),p(1.75,3.05,3.2)],'#e2574c')}}
+if(n>3)o+=box(p,3.4,3.1,0,.5,.9,.3,'#c9a27a')+tree(p,.4,3.7,U(p)/22,'#e6a94b');
+if(n>5){const u=U(p);for(const[x,y,z,a]of[[.4,.2,6.8,-15],[3,.2,6.9,18],[4.3,1.2,5.8,30],[-.8,1.6,5.4,-28]]){const[X,Y]=C(p,x,y,z);o+=`<path class="flo" d="M${X} ${Y}q${u*.4} ${-u*.55} ${u*.85} ${-u*.2}q${-u*.4} 0 ${-u*.85} ${u*.5}q${-u*.4} ${-u*.5} ${-u*.85} ${-u*.5}q${u*.45} ${-u*.35} ${u*.85} ${u*.2}z" fill="#fff" stroke="#d6c69f" stroke-width=".8"/>`}}return o},
+obs:(p,n)=>{const N=n>5;let o=base(p,'#e4e0f3');const v='#8c7be0';const scope=(x,y,z,k)=>line(p,[x,y,z],[x+1.1*k,y-.2*k,z+1.1*k],'#4b4478',.34*k)+line(p,[x+.8*k,y-.15*k,z+.8*k],[x+1.15*k,y-.2*k,z+1.15*k],'#ffcf4a',.42*k);
+if(n===1)o+=line(p,[2,2,1],[1.5,2.5,0],'#a98a68',.1)+line(p,[2,2,1],[2.6,2.4,0],'#a98a68',.1)+line(p,[2,2,1],[1.9,1.4,0],'#a98a68',.1)+scope(1.7,2.1,.8,1);
+if(n===2)o+=hut(p,.7,.8,2.3,1.9,1.2,'#fff',v)+scope(1.4,1.8,1.5,1);
+if(n>2){const R=n>3?1.55:1.3,H=n>3?2.5:1.7;if(n>4)o+=cyl(p,.4,.9,0,.65,1.2,'#fff')+dome(p,.4,.9,1.2,.7,'#b3a7ee');o+=cyl(p,2,1.9,0,R,H-.5,'#ffffff')+cyl(p,2,1.9,H-.5,R+.03,.14,'#b3a7ee')+cyl(p,2,1.9,H-.36,R,.36,'#ffffff');const[X,Y]=C(p,2,1.9,H),u=U(p);
+o+=dome(p,2,1.9,H,R+.05,v,.86);if(n>3)o+=`<path d="M${X-u*.1} ${Y-u*1.62}Q${X+u*.95} ${Y-u*1.45} ${X+u*1.15} ${Y-u*.2}L${X+u*.6} ${Y}Q${X+u*.5} ${Y-u*1.2} ${X-u*.1} ${Y-u*1.62}Z" fill="#37305f"/>`+scope(2.35,1.8,H+.65,1.1);
+for(const a of[-.62,0,.62]){const wx=X+a*u*1.5,wy=Y+u*(H*.75+.85-a*a*.9);o+=`<rect x="${wx-u*.16}" y="${wy-u*.3}" width="${u*.32}" height="${u*.5}" rx="${u*.16}" fill="${n>4?'#ffcf4a':'#9cc3ef'}"/>`}}
+if(n>4)for(const[a,b]of[[[.4,3.7],[1.2,3.3]],[[1.2,3.3],[2.1,3.8]],[[2.1,3.8],[3.2,3.5]],[[3.2,3.5],[3.8,2.8]]])o+=line(p,[...a,0],[...b,0],'#8c7be0',.06)+dot(p,...a,0,.13,'#ffcf4a')+dot(p,...b,0,.13,'#ffcf4a');
+if(N){const[X,Y]=C(p,3.7,1.6,4.0),u=U(p);o=`<path class="tw" d="M${X-u*.2} ${Y+u*.1}L${X+u*.6} ${Y-u*3.4}L${X+u*2.6} ${Y-u*2.6}L${X} ${Y+u*.3}Z" fill="#ffe27a" opacity=".6"/>`+o;for(const[x,z,a]of[[-.4,5.6,.16],[.8,6.6,.2],[1.6,5.4,.12],[2.6,6.9,.14],[-1,4.4,.12]])o+=dot(p,x,1,z,a,'#f7b733','tw')}return o},
+garden:(p,n)=>{let o=base(p,'#cfe8c4');const sp=(x,y,c)=>line(p,[x,y,0],[x,y,.35],'#4fa673',.1)+dot(p,x,y,.45,.18,c);
+if(n===1){for(let i=0;i<3;i++){o+=box(p,.6,.6+i*1.1,0,2.8,.7,.16,'#a77b55');for(let k=0;k<4;k++)o+=sp(.95+k*.7,1+i*1.1,'#6fc07a')}}
+if(n>1){for(let k=0;k<9;k++)o+=box(p,-.05+k*.47,-.1,0,.12,.1,.5,'#fff');o+=box(p,-.1,-.1,.28,4,.06,.1,'#fff')}
+if(n>4){o+=cyl(p,.7,.9,0,.32,2.6,'#a77b55');const[X,Y]=C(p,.7,.9,3.6),u=U(p);o+=`<circle cx="${X-u*.8}" cy="${Y+u*.2}" r="${u*.95}" fill="#5fae70"/><circle cx="${X+u*.8}" cy="${Y+u*.1}" r="${u*.9}" fill="#4f9c62"/><circle cx="${X}" cy="${Y-u*.6}" r="${u*1.05}" fill="#74c07e"/>`+box(p,.2,1,1.7,1.2,1,.8,'#e3b27a')+poly([p(.55,2,1.8),p(1,2,1.8),p(1,2,2.35),p(.55,2,2.35)],'#ffdf7a')+box(p,.1,.9,2.5,1.4,1.2,.16,'#e8573f')+line(p,[1.1,2,0],[1.1,2,1.7],'#8b6a4e',.1)+line(p,[1.35,2,0],[1.35,2,1.7],'#8b6a4e',.1)}
+if(n===2)o+=cyl(p,1.2,1.3,0,.8,.06,'#fff')+cyl(p,1.2,1.3,.06,.65,.02,'#7fc0f5');
+if(n>2){const g='#bfe6ef',W=n>3?2.5:1.9,x=n>4?1.6:n>3?1:1.1,y=.7,H=n>3?1.6:1.1;o+=box(p,x,y,0,W,1.8,.22,'#fff')+box(p,x+.05,y+.05,.22,W-.1,1.7,H,g);for(let i=0;i<=4;i++)o+=line(p,[x+W*i/4,y+1.8,.2],[x+W*i/4,y+1.8,H+.2],'#fff',.08);for(let i=0;i<=2;i++)o+=line(p,[x+W,y+.9*i,.2],[x+W,y+.9*i,H+.2],'#fff',.08);
+o+=[.4,1,1.6].map((k,i)=>dot(p,x+k,y+1.8,.55,.24,['#6fc07a','#f08fb0','#4fa673'][i])).join('');const[X,Y]=C(p,x+W/2,y+.9,H+.22);if(n>3)o+=dome(p,x+W/2,y+.9,H+.22,1.05,'#d6f0f5',.85)+`<path d="M${X} ${Y-U(p)*1.08}V${Y+U(p)*.7}" stroke="#fff" stroke-width="${U(p)*.09}"/>`+dot(p,x+W/2,y+.9,H+1.45,.14,'#ffcf4a');else o+=poly([p(x,y,H+.2),p(x+W,y,H+.2),p(x+W,y+.9,H+.85),p(x,y+.9,H+.85)],'#d6f0f5')+poly([p(x,y+1.8,H+.2),p(x+W,y+1.8,H+.2),p(x+W,y+.9,H+.85),p(x,y+.9,H+.85)],'#e4f6f9','stroke="#fff"')}
+if(n>1)[[.4,3.2],[.9,3.6],[1.5,3.2],[2,3.7],[2.6,3.2],[3.1,3.7],[3.7,3.2]].forEach(([x,y],i)=>o+=sp(x,y,['#f08fb0','#ffcf4a','#fff','#e8573f'][i%4]));
+if(n>5){const u=U(p);for(const[x,y,z,c]of[[.2,3.4,2.4,'#f08fb0'],[3.8,2.2,3.2,'#5a9bee'],[2.6,.2,4.6,'#ffcf4a'],[3.9,3.9,1.6,'#b07ad0']]){const[X,Y]=C(p,x,y,z);o+=`<g class="flo"><ellipse cx="${X-u*.22}" cy="${Y}" rx="${u*.24}" ry="${u*.34}" fill="${c}" transform="rotate(-25 ${X} ${Y})"/><ellipse cx="${X+u*.22}" cy="${Y}" rx="${u*.24}" ry="${u*.34}" fill="${c}" transform="rotate(25 ${X} ${Y})"/></g>`}for(const[a,b]of[[-.9,0],[.2,-.9],[.9,.2],[-.1,.1]]){const[X,Y]=C(p,.7,.9,3.6);o+=`<circle cx="${X+a*u}" cy="${Y+b*u}" r="${u*.17}" fill="#e8573f"/>`}}return o},
+park:(p,n)=>{let o=base(p,'#dbe9f7');const L=n>4,u=U(p);
+if(n>2){const[X,Y]=C(p,1.5,.9,3),R=u*2.35;let w='';for(let i=0;i<8;i++){const a=i*Math.PI/4,x=X+Math.cos(a)*R*.9,y=Y+Math.sin(a)*R;w+=`<path d="M${X} ${Y}L${x} ${y}" stroke="#a9b6c6" stroke-width="${u*.09}"/>`;if(n>3)w+=`<circle cx="${x}" cy="${y}" r="${u*.4}" fill="${['#e8573f','#ffcf4a','#5bb98c','#5a9bee'][i%4]}"/><circle cx="${x}" cy="${y-u*.06}" r="${u*.17}" fill="#fff"/>`}
+const[a,b]=C(p,.4,1.9,0),[c,d]=C(p,2.6,.9,0);o+=`<path d="M${X} ${Y}L${a} ${b}M${X} ${Y}L${c+u*.3} ${d}" stroke="#5f6f82" stroke-width="${u*.2}" stroke-linecap="round"/><ellipse cx="${X}" cy="${Y}" rx="${R*.9}" ry="${R}" fill="none" stroke="${L?'#f0a92e':'#7f90a5'}" stroke-width="${u*.15}"/><g class="${n>5?'spin':''}" style="transform-origin:${X}px ${Y}px">${w}</g><circle cx="${X}" cy="${Y}" r="${u*.3}" fill="#e8573f"/>`}
+if(n>1){const x=n>2?2.9:2.2,y=n>2?2.7:1.8;o+=cyl(p,x,y,0,1,.2,'#fff');for(const[a,c]of[[-.7,'#f08fb0'],[0,'#5a9bee'],[.7,'#ffcf4a']])o+=line(p,[x+a,y-a*.8+.3,.2],[x+a,y-a*.8+.3,1.3],'#e0a93a',.07)+dot(p,x+a,y-a*.8+.4,.65,.24,c);o+=cyl(p,x,y,1.3,1.1,.18,'#e8573f')+cyl(p,x,y,1.48,1.1,.75,'#ffcf4a',0)+dot(p,x,y,2.3,.13,'#e8573f')}
+o+=box(p,.3,3,0,.8,.7,.8,'#fff')+box(p,.2,2.9,.8,1,.9,.2,'#e8573f')+poly([p(.45,3.7,.3),p(.95,3.7,.3),p(.95,3.7,.65),p(.45,3.7,.65)],'#ffdf7a');if(n<2)o+=flag(p,2,1.4,1.8,'#e8573f')+flag(p,3.2,2.4,1.8,'#5a9bee');
+if(L)for(let i=0;i<3;i++)o+=box(p,1.55+i*.8,3.6,.1,.65,.4,.42,['#e8573f','#5bb98c','#5a9bee'][i])+dot(p,1.75+i*.8,4,.1,.12,'#3b4657')+dot(p,2.05+i*.8,4,.1,.12,'#3b4657');
+if(n>5)for(const[x,z,c]of[[-1.2,5.6,'#e8573f'],[2.9,6.2,'#f0a92e'],[4.4,4.4,'#5a9bee']]){const[X,Y]=C(p,x,0,z);o+=`<g class="tw">`+Array.from({length:10},(_,i)=>{const a=i*.628;return`<path d="M${X+Math.cos(a)*u*.3} ${Y+Math.sin(a)*u*.3}L${X+Math.cos(a)*u*.8} ${Y+Math.sin(a)*u*.8}" stroke="${c}" stroke-width="${u*.13}" stroke-linecap="round"/>`}).join('')+`</g>`}return o}};
+const KS=['rocket','market','books','obs','garden','park'];
+const VIS=[[3.6,3.9,'#5a9bee'],[1.5,4,'#ef7f5a'],[2.9,4.1,'#5bb98c'],[4,2.6,'#8c7be0'],[.3,4.1,'#f0b429']];
+const site=(p,k,n)=>n<1?tower(p,0,'#0b63e0'):KIND[k](p,n)+VIS.slice(0,Math.min(n,5)).map(v=>man(p,...v)).join('');
+
+// 회사 건물 일곱 시대: company(p, 1~7)
+const winF=(p,x,y,z,w,h,c)=>poly([p(x,y,z),p(x+w,y,z),p(x+w,y,z+h),p(x,y,z+h)],c),winR=(p,x,y,z,w,h,c)=>poly([p(x,y,z),p(x,y+w,z),p(x,y+w,z+h),p(x,y,z+h)],c);
+const bush=(p,x,y,z,a,c='#6fbf80')=>dot(p,x,y,z+a*.5,a,shade(c,.86))+dot(p,x-.1,y-.1,z+a*.7,a*.75,c);
+const glass=(p,x,y,z,w,d,h,n,m)=>{let o=box(p,x,y,z,w,d,h,'#c4e2fa');for(let i=0;i<=n;i++)o+=line(p,[x+w*i/n,y+d,z],[x+w*i/n,y+d,z+h],'#fff',.06);for(let i=0;i<=m;i++)o+=line(p,[x+w,y+d*i/m,z],[x+w,y+d*i/m,z+h],'#eaf5ff',.06);return o+winF(p,x+w*.1,y+d,z+h*.2,w/n*.7,h*.6,'#ffe9a3')+winR(p,x+w,y+d*.4,z+h*.2,d/m*.6,h*.6,'#ffdf87')+box(p,x-.06,y-.06,z+h,w+.12,d+.12,.12,'#fff')};
+const car=(p,x,y,c)=>box(p,x,y,.12,1.5,.75,.3,c)+box(p,x+.35,y+.08,.42,.75,.6,.28,'#d5e9fb')+dot(p,x+.3,y+.76,.14,.16,'#2f3947')+dot(p,x+1.2,y+.76,.14,.16,'#2f3947');
+const company=(p,e)=>{const b='#1f6fe0';let o=poly([p(-.2,-.2,0),p(5.2,-.2,0),p(5.2,5.2,0),p(-.2,5.2,0)],e<3?'#cfe6c4':'#eef1f5');
+if(e===1){o+=poly([p(1,3,0),p(3,3,0),p(3,5.2,0),p(1,5.2,0)],'#dcdfe4')+box(p,.6,.8,0,2.9,2.2,1.5,'#f3ede3');for(let i=0;i<5;i++)o+=winF(p,1,3,.08+i*.22,1.9,.18,i>2?'#c5ced9':'#4a5666');
+o+=dot(p,1.5,3,.4,.16,'#ffcf4a')+box(p,1.7,2.95,.05,.8,.1,.45,'#d9a06a')+poly([p(.4,3.2,1.45),p(3.7,3.2,1.45),p(3.7,1.9,2.4),p(.4,1.9,2.4)],'#9aa8b8')+poly([p(3.5,.8,1.5),p(3.5,3,1.5),p(3.5,1.9,2.32)],'#e4dccd')+car(p,3.6,3.6,'#ef7f5a')+line(p,[4.5,1.6,0],[4.5,1.6,1.7],'#8a95a3',.1)+box(p,4.1,1.6,1.4,.8,.08,.6,'#fff')+man(p,2,4.2,'#5a9bee')+bush(p,.2,4.5,0,.35)}
+if(e===2){o+=box(p,.7,.7,0,3.1,2.5,1.7,'#e8a183');for(let i=1;i<7;i++)o+=line(p,[.7,3.2,i*.24],[3.8,3.2,i*.24],'#d98d6f',.03)+line(p,[3.8,.7,i*.24],[3.8,3.2,i*.24],'#c97f63',.03);
+o+=winF(p,.95,3.2,.45,1.1,.8,'#ffe9a3')+door(p,2.6,3.2,.65,1.2,'#1f6fe0')+winR(p,3.8,1.2,.5,1.3,.75,'#bfe0fa')+awn(p,.8,3.2,1.5,1.35,b)+box(p,1.1,1.1,1.7,.4,.4,1.5,'#c97f63')+poly([p(.5,3.45,1.65),p(4,3.45,1.65),p(4,1.95,2.8),p(.5,1.95,2.8)],'#5f7186')+poly([p(3.8,.7,1.7),p(3.8,3.2,1.7),p(3.8,1.95,2.68)],'#d9906f')+box(p,2.1,2.9,2.1,1.5,.12,.55,'#fff')+dot(p,2.5,3.02,2.38,.14,b)+line(p,[2.8,3.02,2.38],[3.4,3.02,2.38],b,.12);
+o+=poly([p(2.6,3.2,0),p(3.25,3.2,0),p(3.25,5.2,0),p(2.6,5.2,0)],'#e6dccb')+box(p,4,4,0,.12,.12,.7,'#8a95a3')+box(p,3.85,3.95,.6,.45,.3,.3,'#e8573f')+bush(p,1,3.9,0,.38)+bush(p,1.7,4,0,.32,'#f0a0b8')+man(p,2.9,4.4,'#ef7f5a')+man(p,1.6,4.7,'#5a9bee')}
+if(e===3){o+=box(p,.5,.5,0,3.8,2.8,1.4,'#fdf4e4')+winF(p,.8,3.3,.2,1.6,.9,'#ffe9a3')+door(p,2.8,3.3,.8,1.1,'#2b8f88')+awn(p,.6,3.3,2,1.15,'#2b9c94')+winR(p,4.3,1,.2,1.9,.9,'#ffdf87')+box(p,.4,.4,1.4,4,3,.14,'#2b9c94');
+o+=box(p,.5,.5,1.54,2.6,2.8,1.4,'#fff')+[.8,1.7].map(x=>winF(p,x,3.3,1.9,.6,.75,'#bfe0fa')).join('')+winR(p,3.1,1,1.75,1.4,1,'#bfe0fa')+box(p,.4,.4,2.94,2.8,3,.14,'#2b9c94');
+o+=box(p,3.2,3.2,1.54,1.1,.06,.3,'#e9eef4')+line(p,[3.75,2.2,1.54],[3.75,2.2,2.5],'#a98a68',.08)+cyl(p,3.75,2.2,2.3,.65,.5,'#ff8f70',0);
+for(let i=0;i<6;i++)o+=box(p,4.35,.6+i*.42,0,.65,.42,1.5-i*.25,'#dfe5ec');
+o+=box(p,.7,2.1,3.08,1.9,.14,1.05,'#26324a')+line(p,[.95,2.24,3.6],[1.4,2.24,3.6],'#ff7ab0',.16)+line(p,[1.65,2.24,3.35],[1.65,2.24,3.85],'#7fe0f0',.16)+dot(p,2.15,2.24,3.6,.22,'#ffcf4a','tw')+parasol(p,1,4.5,'#ffcf4a')+cyl(p,1,4.5,0,.3,.3,'#fff')+man(p,1.7,4.6,'#8c7be0')+man(p,3.2,4.3,'#5a9bee')+man(p,4.2,4.4,'#5bb98c')}
+if(e===4){o+=box(p,.4,.4,0,3.3,3,4,'#ffffff');for(let f=0;f<3;f++){const z=.2+f*1.3;o+=f?[.65,1.65,2.65].map(x=>winF(p,x,3.4,z+.15,.75,.75,(x+f)%2<1?'#ffe9a3':'#bfe0fa')).join('')+[.7,1.7].map(y=>winR(p,3.7,y,z+.15,.7,.75,'#a9d2f5')).join(''):winF(p,.6,3.4,.05,2.9,1,'#c4e2fa')+winR(p,3.7,.6,.05,1.7,1,'#a9d2f5');o+=box(p,.36,.36,1.25+f*1.3,3.38,3.08,.1,f%2?'#dfe7f0':b)}
+o+=box(p,3.45,2.55,0,1.05,1.05,4.6,'#bfe4fb')+[0,1,2,3].map(i=>line(p,[3.45,3.6,i*1.15],[4.5,3.6,i*1.15],'#fff',.06)+line(p,[4.5,2.55,i*1.15],[4.5,3.6,i*1.15],'#fff',.06)).join('')+winF(p,3.65,3.6,2,.65,.9,'#ff9d5c')+box(p,3.4,2.5,4.6,1.15,1.15,.14,b);
+o+=box(p,.6,.6,4.06,1,1,.55,'#dfe7f0')+cyl(p,2.4,1.4,4.1,.75,.08,'#e98f6f')+cyl(p,2.4,1.4,4.18,.5,.04,'#8cc79a')+box(p,1,3.4,1.1,1.6,.7,.12,b)+line(p,[1.1,4,0],[1.1,4,1.1],'#8a95a3',.08)+line(p,[2.5,4,0],[2.5,4,1.1],'#8a95a3',.08)+flag(p,4.7,4.6,2,b)+bush(p,.4,4.5,0,.38)+bush(p,3.4,4.6,0,.38)+man(p,1.7,4.5,'#ef7f5a')+man(p,2.4,4.8,'#5bb98c')}
+if(e===5){o+=glass(p,.3,.3,0,4.3,3.9,1.5,6,5)+[.5,1.3,2.1,2.9,3.7,4.3].map(x=>bush(p,x,4,1.6,.24)).join('')+[1,2,3].map(y=>bush(p,4.4,y,1.6,.24)).join('');o+=glass(p,.3,.3,1.6,3.4,3,1.3,5,4)+[.6,1.5,2.4,3.3].map((x,i)=>bush(p,x,3.1,3,.26,i%2?'#f0a0b8':'#6fbf80')).join('')+[1,2].map(y=>bush(p,3.5,y,3,.24)).join('');
+o+=glass(p,.3,.3,3,2.5,2.1,1.3,4,3)+tree(p,.9,1,.001);const[X,Y]=C(p,1.3,1.2,4.4),u=U(p);o+=`<path d="M${X} ${Y}v${-u*.6}" stroke="#a77b55" stroke-width="${u*.16}"/><circle cx="${X}" cy="${Y-u*1}" r="${u*.62}" fill="#5fae70"/><circle cx="${X-u*.15}" cy="${Y-u*1.15}" r="${u*.42}" fill="#7cc78a"/>`+dome(p,3.9,4.2,0,.75,'#e0f1fd')+dot(p,3.9,4.2,1,.1,'#ffcf4a')+parasol(p,1,4.8,'#ff8f70')+parasol(p,2.1,4.8,b)+man(p,1.6,5,'#8c7be0')+man(p,2.9,4.9,'#5bb98c')}
+if(e>5){const T=(q,x,y,k)=>{let t=cyl(q,x,y,0,1.75*k,.9,'#fff');for(let i=0;i<5;i++){const z=.9+i*1.05;t+=cyl(q,x,y,z,1.45*k,.8,i%2?'#a8d4f8':'#c4e2fa')+cyl(q,x,y,z+.8,1.52*k,.25,'#fff')}t+=cyl(q,x,y,6.15,1.5*k,.3,'#fff',2.1*k)+cyl(q,x,y,6.45,2.1*k,.6,'#ffe08a')+cyl(q,x,y,7.05,2.15*k,.18,b)+dome(q,x,y,7.23,1.3*k,'#e0f1fd',.7)+line(q,[x,y,8.2],[x,y,9.6],'#fff',.12)+dot(q,x,y,9.7,.17,'#e8573f','tw');return t};
+if(e===6){o+=T(p,2.1,2.1,1)+box(p,2.6,3.2,0,1.4,1.2,.9,'#d6ecfc')+box(p,2.5,3.1,.9,1.6,1.4,.12,b)+bush(p,.4,4.4,0,.4)+bush(p,1.2,4.8,0,.35)+bush(p,4.7,2.2,0,.4)+car(p,3.4,4.6,'#26324a')+man(p,2.6,4.9,'#ef7f5a')+man(p,1.9,4.7,'#5a9bee')}
+else{o+=glass(p,3.5,-.1,0,1.5,2,2.6,3,3)+T(p,1.6,1.5,.72)+box(p,2.6,1.2,1.9,1,.5,.5,'#ffe08a')+glass(p,.1,3.2,0,1.8,1.5,1.7,3,3)+dome(p,1,3.9,1.85,.62,'#8c7be0');
+const[X,Y]=C(p,3.4,3.7,0),u=U(p);o+=`<ellipse cx="${X}" cy="${Y}" rx="${u*1.35}" ry="${u*.75}" fill="#fff"/><ellipse cx="${X}" cy="${Y}" rx="${u*1.2}" ry="${u*.64}" fill="#7fc0f5"/>`+line(p,[3.4,3.7,0],[3.4,3.7,.9],'#c9e8ff',.18)+dot(p,3.4,3.7,1,.24,'#e4f5ff');
+for(const x of[.3,2.6,4.9])o+=line(p,[x,5,0],[x,5,1.2],'#aab6c4',.16);o+=box(p,-.4,4.9,1.2,6,.22,.14,'#cfd8e2')+[0,1,2].map(i=>box(p,1.4+i*1.02,4.82,1.36,.95,.4,.5,i===2?b:'#fff')+winF(p,1.55+i*1.02,5.22,1.52,.6,.2,'#26324a')).join('')+bush(p,4.8,2.7,0,.36)+bush(p,2.4,2.9,0,.32)+man(p,2.2,4.2,'#5bb98c')+man(p,4.6,4.2,'#ef7f5a')}}
+return o};
 const $=i=>document.getElementById(i);
 {const s=30,p0=P(600,150,s);let o='<rect y="150" width="1200" height="250" fill="#dcefd6"/>';
-const list=[[0,'#e8b53a',{}],[1,'#8c7be0',{work:1}],[2,'#5bb98c',{work:1}],[3,'#f08a6b',{work:1}],[4,'#4f93ee',{work:1}],[5,'#0b63e0',{done:1}]];
+const list=[['garden',5],['books',6],['rocket',6],['market',6],['obs',4],['park',6]];
 o+='<path d="M0 352H1200V400H0Z" fill="#cfd6de"/><path d="M0 344H1200V354H0Z" fill="#f2f4f7"/><path d="M20 378H1180" stroke="#fff" stroke-width="4" stroke-dasharray="34 26"/>';
 for(let i=0;i<13;i++)o+=tree(P(40+i*94,215+(i*37%26),30),0,0,.95,['#8cc79a','#a5d3a0','#f2bd6b','#79b98c'][i%4]);
-list.forEach(([n,c,f],i)=>{o+=tower(P(105+i*198,250,s),n,c,f)});
+list.forEach(([n,c,f],i)=>{o+=site(P(104+i*198,238,23),n,c)});
 for(let i=0;i<6;i++)o+=tree(P(202+i*198,336,30),0,0,.9,i%2?'#a5d3a0':'#8cc79a');
 $('town').innerHTML=o}
-{const names=['시작','1층','2층','3층','4층','5층','끝냄'];$('grow').innerHTML=names.map((l,i)=>{const n=Math.min(i,5);return tower(P(80+i*157,172,17),n,'#0b63e0',{done:i===6})+`<text x="${80+i*157}" y="244" text-anchor="middle" font-size="19" font-weight="700" fill="#141a24">${l}</text>`}).join('')}
-$('goals').innerHTML=G.map((g,i)=>`<div class="${i?'':'on'}"><svg viewBox="0 0 120 74" aria-hidden="true">${tower(P(60,34,9.5),i===5?0:2,g[1],{done:i<5})}</svg>${g[0]}</div>`).join('');
+const ROW=[['로켓 발사장','앱·홈페이지 만들기',['설계 창고','발사대','조립 탑','로켓 완성','관제소'],'로켓이 날아올라요'],
+['시장 거리','가게 알리기',['손수레','천막 가게','첫 가게','2층 가게','분수 광장'],'열기구가 떠올라요'],
+['책 탑','글 꾸준히 쓰기',['책 세 권','작은 책방','세 권 높이 집','여섯 권 높이 탑','펼친 책 지붕'],'책장이 새처럼 날아요'],
+['천문대','조사하고 정리하기',['망원경','관측 오두막','둥근 지붕','열리는 지붕','별자리 마당'],'밤하늘로 빛을 쏴요'],
+['온실 정원','내 일상 돕기',['텃밭','꽃밭과 연못','작은 온실','유리 온실','나무 위 집'],'열매가 열리고 나비가 와요'],
+['놀이공원','직접 정하기',['매표소','회전목마','관람차 뼈대','대관람차','꼬마 기차'],'관람차가 돌고 불꽃이 터져요']];
+$('grow').innerHTML=ROW.map((g,i)=>`<div class="gr"><h3>${g[0]} <span>${g[1]}</span></h3><ol>${[...g[2],g[3]].map((t,k)=>`<li class="${k>4?'fin':''}"><svg viewBox="20 14 140 170" aria-hidden="true">${site(P(90,104,17),KS[i],k+1)}</svg><b>${k>4?'끝냄':k+1+'단계'}</b>${t}</li>`).join('')}</ol></div>`).join('');
+const ERA=[['차고','레벨 1~2','고물차 옆에서 시작해요',['창업 첫날의 차고','간판과 농구대']],
+['벽돌 작업실','레벨 3~5','처음으로 내 문이 생겨요',['차고를 떠나 벽돌집으로','차양과 우편함','밤에 켜지는 간판']],
+['2층 상가','레벨 6~9','길 가던 사람이 쳐다봐요',['바깥 계단과 네온 간판','옥상 휴게실 파라솔','유리 현관 로비','반짝이는 게임 간판']],
+['오피스 빌딩','레벨 10~13','승강기가 오르내려요',['밖이 보이는 유리 승강기','밤에 뜨는 달 조명','책장 모양 큰 창','옥상 달리기 트랙']],
+['유리 사옥','레벨 14~17','층마다 정원이 있어요',['계단처럼 물러난 유리 건물','야외 카페','둥근 유리 강당','꼭대기 하늘 정원']],
+['전망 타워','레벨 18~19','동네 어디서나 보여요',['둥근 탑과 전망대','황금 트로피 조명']],
+['캠퍼스','레벨 20','동네가 우리 회사예요',['본관, 별관, 구름다리, 호수, 순환 열차']]];
+let lv=0;$('eras').innerHTML=ERA.map((g,i)=>`<li><svg viewBox="${i>4?'20 0 220 270':'20 40 220 230'}" aria-hidden="true">${company(P(130,158,i>4?17.5:19.5),i+1)}</svg><h3>${g[0]} <span>${g[1]}</span></h3><p>${g[2]}</p><ul>${g[3].map(t=>`<li><b>${++lv}</b>${t}</li>`).join('')}</ul></li>`).join('');
+$('goals').innerHTML=G.map((g,i)=>`<div class="${i?'':'on'}"><svg viewBox="0 0 120 74" aria-hidden="true">${site(P(60,40,8),KS[i],5)}</svg>${g[0]}</div>`).join('');
 $('gt').innerHTML=G.map(g=>`<tr><td><b>${g[0]}</b></td><td data-l="직원:">${g[2]}</td><td data-l="단계:">${g[3]}</td><td data-l="방:">${g[4]}</td></tr>`).join('');
 {let o='<rect width="520" height="190" fill="#cfe4fb"/><rect y="80" width="520" height="110" fill="#dcefd6"/>';for(let i=0;i<8;i++)o+=tree(P(20+i*70,112,30),0,0,.8,i%3?'#8cc79a':'#f2bd6b');
-$('n1').innerHTML=o+tower(P(260,112,17),5,'#0b63e0',{done:1})+tower(P(95,125,15),0,'#e8b53a')+tower(P(430,120,16),1,'#5bb98c');
+$('n1').innerHTML=o+site(P(100,122,13),'garden',2)+site(P(425,122,13),'market',1)+site(P(260,108,17),'rocket',6);
 const who=(x,y,k,hair,top,f)=>`<g transform="translate(${x} ${y}) scale(${k*f} ${k})"><ellipse cy="100" rx="42" ry="9" fill="#0002"/><path d="M-17 60V98M17 60V98" stroke="#3b4657" stroke-width="17" stroke-linecap="round"/><rect x="-32" y="4" width="64" height="66" rx="24" fill="${top}"/><path d="M-30 22L-44 50M30 22L52 38" stroke="${top}" stroke-width="15" stroke-linecap="round"/><circle cy="-30" r="36" fill="#f7d3b8"/><path d="M-38-26C-44-78 44-80 38-26C30-46 10-50-6-48C-22-46-32-40-38-26Z" fill="${hair}"/><circle cx="2" cy="-26" r="4" fill="#2a2320"/><circle cx="22" cy="-26" r="4" fill="#2a2320"/><path d="M6-13Q12-7 19-13" stroke="#a4553d" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
 $('n2').innerHTML='<rect width="520" height="250" fill="#f58f78"/><circle cx="260" cy="180" r="150" fill="#ffb8a6"/>'+who(180,128,1.1,'#4a2f26','#fff',1)+who(345,128,1.1,'#23262e','#2f77dd',-1)+'<path d="M250 214h28l-5 26h-18z" fill="#fff"/><path d="M264 214C240 200 244 178 262 190C268 166 292 184 266 214Z" fill="#4fa673"/>';
 $('n5').innerHTML='<rect width="520" height="210" fill="#e8553d"/>'+tower(P(260,112,20),4,'#ffcf4a',{done:1})+[[60,40],[120,120],[90,170],[420,50],[470,130],[400,165],[170,45],[350,30]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="16" height="9" fill="${['#fff','#ffcf4a','#a9cdf5'][i%3]}" transform="rotate(${i*41} ${x} ${y})"/>`).join('');
