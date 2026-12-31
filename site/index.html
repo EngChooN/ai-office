@@ -20,7 +20,7 @@ var DOWNLOADS = {
   donate: 'https://fairy.hada.io/@ai-office', // 앱의 [후원하기]와 같은 주소 (머리 막대·후원 띠·푸터 세 곳)
   changelog: '',  // 변경 기록 페이지 주소 (비우면 GitHub 저장소의 CHANGELOG.md)
   license: 'MIT', // 라이선스 이름
-  version: '2.0.1', // 기본값. 페이지가 열리면 GitHub 최신 Release의 tag_name으로 바뀜 (실패·시간 초과면 이 값)
+  version: '2.1.0', // 기본값. 페이지가 열리면 GitHub 최신 Release의 tag_name으로 바뀜 (실패·시간 초과면 이 값)
   latestApi: 'https://api.github.com/repos/EngChooN/ai-office/releases/latest'
 };
 </script>
@@ -60,7 +60,7 @@ var DOWNLOADS = {
 <meta name="twitter:description" content="AI 직원들이 걸어 다니며 일하는 3D 사무실 앱이에요. 직원을 눌러 일을 맡기면 자리에서 일하고, 허락이 필요하면 찾아와 묻고, 끝나면 보고와 엑셀·파워포인트·워드 파일로 알려 줘요. 무료 오픈소스, 어려운 설정은 필요 없어요.">
 <meta name="twitter:image" content="https://engchoon.github.io/ai-office/assets/og.png?v=20261230">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Office","url":"https://engchoon.github.io/ai-office/","image":"https://engchoon.github.io/ai-office/assets/og.png?v=20261230","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Windows, Android","softwareVersion":"2.0.0","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/EngChooN/ai-office/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://github.com/EngChooN/ai-office/releases/latest"},"screenshot":["https://engchoon.github.io/ai-office/assets/screens/ko/today.webp","https://engchoon.github.io/ai-office/assets/screens/ko/o-chat.webp","https://engchoon.github.io/ai-office/assets/screens/ko/memo.webp","https://engchoon.github.io/ai-office/assets/screens/ko/docs.webp","https://engchoon.github.io/ai-office/assets/screens/ko/o-main.webp"],"inLanguage":"ko","description":"AI 직원을 뽑아 일을 맡기는 앱이에요. 채팅하듯 할 일을 적으면 직원들이 나눠서 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 엑셀·파워포인트·워드 파일로 알려 줘요. 무료 오픈소스, 어려운 설정은 필요 없어요."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI Office","url":"https://engchoon.github.io/ai-office/","image":"https://engchoon.github.io/ai-office/assets/og.png?v=20261230","applicationCategory":"BusinessApplication","operatingSystem":"macOS, Windows, Android","softwareVersion":"2.1.0","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/EngChooN/ai-office/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://github.com/EngChooN/ai-office/releases/latest"},"screenshot":["https://engchoon.github.io/ai-office/assets/screens/ko/today.webp","https://engchoon.github.io/ai-office/assets/screens/ko/o-chat.webp","https://engchoon.github.io/ai-office/assets/screens/ko/memo.webp","https://engchoon.github.io/ai-office/assets/screens/ko/docs.webp","https://engchoon.github.io/ai-office/assets/screens/ko/o-main.webp"],"inLanguage":"ko","description":"AI 직원을 뽑아 일을 맡기는 앱이에요. 채팅하듯 할 일을 적으면 직원들이 나눠서 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 엑셀·파워포인트·워드 파일로 알려 줘요. 무료 오픈소스, 어려운 설정은 필요 없어요."}
 </script>
 <script type="application/ld+json" id="ld-faq">
 {"@context":"https://schema.org","@type":"FAQPage","inLanguage":"ko","mainEntity":[{"@type":"Question","name":"AI Office는 어떤 앱인가요?","acceptedAnswer":{"@type":"Answer","text":"AI 직원을 뽑아 일을 맡기는 무료 앱이에요. 3D 사무실에서 직원을 눌러 할 일을 적으면 직원이 일하고, 중요한 일은 먼저 물어보고, 끝나면 보고와 파일로 알려 줘요. 직원들은 내 컴퓨터에 로그인된 Claude나 GPT 계정으로 일해요."}},{"@type":"Question","name":"게임인가요, 일하는 앱인가요?","acceptedAnswer":{"@type":"Answer","text":"일하는 앱이에요. 사무실에서 움직이는 직원은 실제로 맡긴 일을 하고 있는 AI예요. 레벨과 코인, 꾸미기는 재미로 더한 것이라 일의 결과나 AI 사용량에 영향을 주지 않아요."}},{"@type":"Question","name":"사무실 그림 없이 쓸 수도 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 화면 위에서 '업무'를 누르면 목록과 표로 보는 업무 모드로 바뀌어요. 직원과 업무, 대화는 그대로예요. '사무실'을 누르면 다시 돌아와요."}},{"@type":"Question","name":"예전 사무실로 돌아갈 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 새 3D 사무실이 익숙해질 때까지 당분간 예전 사무실도 함께 둬요. 사무실 설정에서 ‘예전 사무실로 보기’를 켜면 되고, 언제든 다시 바꿀 수 있어요. 이 설정은 기기마다 따로 적용돼요."}},{"@type":"Question","name":"말로 맡긴다는 건 목소리로 시킨다는 뜻인가요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 대화방에 채팅하듯 글로 적어요. 목소리로 시키는 기능은 없어요."}},{"@type":"Question","name":"돈이 드나요?","acceptedAnswer":{"@type":"Answer","text":"앱은 무료예요. 직원들은 내 Claude나 GPT 계정으로 일해서, AI 사용량은 그 계정에 잡혀요. 연습해 보기는 AI 사용량이 들지 않아요."}},{"@type":"Question","name":"개발을 전혀 몰라도 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 직원을 뽑고, 말로 일을 시키고, 결재함에서 승인·반려만 하면 돼요. 명령어를 입력할 일은 없어요."}},{"@type":"Question","name":"따로 가입하거나 API 키가 필요한가요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 컴퓨터에 로그인된 Claude 또는 GPT(ChatGPT) 계정을 그대로 써요. 직원들은 그 계정으로 일하고, 사용량도 그 계정에 잡혀요."}},{"@type":"Question","name":"Claude와 GPT 중 하나만 있어도 되나요?","acceptedAnswer":{"@type":"Answer","text":"네. 하나만 로그인해 있으면 바로 시작할 수 있고, 나머지는 설정에서 나중에 연결하면 돼요. 둘 다 있으면 직원마다 어느 쪽으로 일할지 골라요."}},{"@type":"Question","name":"어떤 일을 시킬 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"회의록 정리, 자료 조사, 문서 초안 같은 일을 말로 맡겨요. 항공권·최저가 비교나 구독 정리 같은 생활 심부름도 돼요. 결제와 예약 확정은 직원이 직접 하지 않아요."}},{"@type":"Question","name":"결과물은 어떤 모양으로 받나요?","acceptedAnswer":{"@type":"Answer","text":"보고 글과 함께 엑셀·파워포인트·워드 파일로 받을 수 있어요. 업무 카드에서 바로 미리 보고, 열거나 내려받아요. 폰에서는 내려받기만 돼요."}},{"@type":"Question","name":"직원이 마음대로 파일을 바꾸지 않나요?","acceptedAnswer":{"@type":"Answer","text":"영향이 큰 일은 결재함에 먼저 올라오고, 승인해야 진행돼요. 직원이 바꾼 파일은 '작업 전으로 되돌리기'로 한 번에 돌릴 수 있어요. 삭제처럼 되돌리기 어려운 위험한 명령은 대표가 확인할 때까지 기다려요(완전 자율을 켜면 확인 없이 진행돼요)."}},{"@type":"Question","name":"직원이 내 이름으로 글이나 메시지를 보내기도 하나요?","acceptedAnswer":{"@type":"Answer","text":"보내기 전에 결재 카드에 보낼 글 전문이 보여요. 읽어 보고 승인해야 보내요."}},{"@type":"Question","name":"직원이 내 컴퓨터 화면을 마음대로 조작하나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 장비를 지급받은 직원만 화면을 볼 수 있고, 클릭·입력은 결재함에서 승인해야만 해요."}},{"@type":"Question","name":"비서는 뭘 해 주나요?","acceptedAnswer":{"@type":"Answer","text":"직원 현황 알려 주기, 결재 승인·반려, 밤사이 요약, 파일·폴더 찾아 열기, 팀·프로젝트 방에 말 남기기를 해 줘요. 큰일은 확인 카드를 먼저 보여 줘요. 바탕화면 비서는 묻기·맡기기·결재 탭으로 나뉘어 있어요."}},{"@type":"Question","name":"비서가 내 컴퓨터 파일을 마음대로 열 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 직원 결과물·첨부·프로젝트 폴더 안에서만 찾고, 열기 전에는 확인 카드가 한 번 떠요. 실행 파일은 열지 않고 폴더만 보여 줘요. 휴대폰에서는 찾기만 되고 열 수는 없어요."}},{"@type":"Question","name":"내 데이터는 어디에 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"직원·업무·대화 기록은 내 컴퓨터 안에 저장돼요. 휴대폰 연결은 기본으로 꺼져 있고, 켤 때만 연결돼요. GPT 로그인 정보는 앱이 갖지 않고 로그인 도구가 관리해요."}},{"@type":"Question","name":"휴대폰·다른 PC도 연결되나요?","acceptedAnswer":{"@type":"Answer","text":"네. 안드로이드 휴대폰은 PC의 설정에서 QR로 연결해요. 새 폰은 PC에서 허락해야 연결되고, 8대까지 돼요. 다른 PC도 최대 3대까지 연결해 'PC 바꾸기'로 오가며 쓸 수 있어요(PC 앱에서만). 연결한 PC 앱이 켜져 있어야 해요."}},{"@type":"Question","name":"휴대폰 앱만 따로 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. PC에서 켜 둔 AI Office를 원격으로 쓰는 앱이라 PC 앱이 켜져 있어야 해요. 집 밖에서도 연결할 수 있어요."}},{"@type":"Question","name":"설치할 때 경고창이 떠요.","acceptedAnswer":{"@type":"Answer","text":"아직 앱에 서명을 하지 않아서 나오는 안내예요. Mac은 시스템 설정 › 개인정보 보호 및 보안에서 \"그래도 열기\", Windows는 \"추가 정보 › 실행\"을 누르면 열려요."}},{"@type":"Question","name":"화면 색이나 어두운 모드를 바꿀 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 설정의 '화면 모드'에서 라이트·다크를 고르거나 기기 설정을 따르게 해요. 사무실의 낮과 밤은 지금 시각을 따라가요."}},{"@type":"Question","name":"어떤 언어로 쓸 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"한국어, 영어, 일본어, 중국어를 지원해요. 처음에는 컴퓨터(휴대폰) 언어를 따르고, 지원하지 않는 언어면 영어로 시작해요. 설정의 '언어'에서 언제든 바꿀 수 있어요."}},{"@type":"Question","name":"문제나 바라는 점은 어디에 알리나요?","acceptedAnswer":{"@type":"Answer","text":"이 페이지 아래 '의견 보내기'나 앱 설정의 '피드백 보내기'를 누르면 GitHub 작성 화면이 열려요."}}]}
@@ -471,7 +471,7 @@ footer .links .off{pointer-events:none;text-decoration:none}
 <main>
 <!-- 1 · 첫 화면: 약속 한 줄 + 내려받기 + '오늘의 업무' 사진 (폰은 같은 사진에서 고른 업무 부분만 16:10으로) -->
 <section class="hero" id="hero"><div class="wrap">
-  <p class="rank" data-i18n="hero.rank"><!--p-->AI Office 2.0 · 무료 · 오픈소스<!--/p--></p>
+  <p class="rank" data-i18n="hero.rank"><!--p-->AI Office 2.1 · 무료 · 오픈소스<!--/p--></p>
   <h1 data-i18n="hero.title"><!--p-->AI 직원들이 일하는<br><em>내 사무실</em><!--/p--></h1>
   <p class="lead" data-i18n="hero.lead"><!--p-->직원을 눌러 할 일을 맡기면 자리에서 일하고, 허락이 필요하면 대표실로 찾아와요. 끝나면 보고와 파일로 받아요. 누가 무슨 일을 하는지 사무실만 봐도 알 수 있어요.<!--/p--></p>
   <div class="cta" id="cta"></div>
@@ -719,7 +719,7 @@ var I18N = {
     "nav.menu": "메뉴",
     "theme.toLight": "라이트 모드로 바꾸기",
     "theme.toDark": "다크 모드로 바꾸기",
-    "hero.rank": "AI Office 2.0 · 무료 · 오픈소스",
+    "hero.rank": "AI Office 2.1 · 무료 · 오픈소스",
     "hero.title": "AI 직원들이 일하는<br><em>내 사무실</em>",
     "hero.lead": "직원을 눌러 할 일을 맡기면 자리에서 일하고, 허락이 필요하면 대표실로 찾아와요. 끝나면 보고와 파일로 받아요. 누가 무슨 일을 하는지 사무실만 봐도 알 수 있어요.",
     "hero.other": "다른 기기용 보기",
@@ -1077,7 +1077,7 @@ var I18N = {
     "nav.menu": "Menu",
     "theme.toLight": "Switch to light mode",
     "theme.toDark": "Switch to dark mode",
-    "hero.rank": "AI Office 2.0 · Free · Open source",
+    "hero.rank": "AI Office 2.1 · Free · Open source",
     "hero.title": "Your own office,<br><em>staffed by AI</em>",
     "hero.lead": "Click a staff member and hand them a job. They work at their desk, come to your office when they need permission, and bring back a report and files. One look at the office tells you who is doing what.",
     "hero.other": "Other devices",
@@ -1435,7 +1435,7 @@ var I18N = {
     "nav.menu": "メニュー",
     "theme.toLight": "ライトモードに切り替え",
     "theme.toDark": "ダークモードに切り替え",
-    "hero.rank": "AI Office 2.0 · 無料 · オープンソース",
+    "hero.rank": "AI Office 2.1 · 無料 · オープンソース",
     "hero.title": "AI社員が働く<br><em>自分だけのオフィス</em>",
     "hero.lead": "社員をクリックして仕事を任せると、席で働き、許可が必要なら代表室に来ます。終わったら報告とファイルで受け取れます。誰が何をしているか、オフィスを見るだけでわかります。",
     "hero.other": "ほかの端末向けを見る",
@@ -1793,7 +1793,7 @@ var I18N = {
     "nav.menu": "菜单",
     "theme.toLight": "切换到浅色模式",
     "theme.toDark": "切换到深色模式",
-    "hero.rank": "AI Office 2.0 · 免费 · 开源",
+    "hero.rank": "AI Office 2.1 · 免费 · 开源",
     "hero.title": "AI 员工为你工作的<br><em>专属办公室</em>",
     "hero.lead": "点一下员工、交代工作，他们就会在工位上做，需要许可时来总裁室找你，做完交上汇报和文件。谁在做什么，看一眼办公室就知道。",
     "hero.other": "查看其他设备版本",

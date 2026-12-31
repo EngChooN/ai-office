@@ -28,9 +28,9 @@ test('목록으로 돌아올 때: 떠난 자리를 지키고, 마지막에 본 �
 })
 
 test('열림 상태: 다시 보기는 따로 표시되고, 열 때마다 처음부터, 닫혀도 종류는 그대로', () => {
-  openWhatsNewAgain()
+  openWhatsNewAgain('2.0')
   const first = useWhatsNewStore.getState()
-  assert.deepEqual([first.isOpen, first.isReplay], [true, true])
+  assert.deepEqual([first.isOpen, first.isReplay, first.edition], [true, true, '2.0'])
   closeWhatsNew()
   assert.deepEqual([useWhatsNewStore.getState().isOpen, useWhatsNewStore.getState().isReplay], [false, true], '닫히는 동안 모양이 바뀌지 않게')
   openWhatsNew()

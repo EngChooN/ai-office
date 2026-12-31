@@ -50,6 +50,7 @@ import { planGroups } from '@shared/planHandoff'
 import { useAlbumShots } from './Album3d'
 import { applyDoc, countStars, fameOf, roomKey, starsOf, WANTS } from './build3d'
 import { SiteWindows3d } from './SiteWindows3d'
+import { useWhatsNewStore } from '@/features/whatsNewStore'
 import { openSiteWindow, projectOf, stageName, useFirstStart, useGoalPay, useSiteGrowth, useSites, useSiteWindow } from './sitesUi3d'
 import { Star3d } from './Star3d'
 import { PaperWindow } from './Paper3d'
@@ -413,6 +414,11 @@ function Stage({ onFail }: { onFail: () => void }) {
   const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
   useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage, projects, crowd }), [plan, floor, doc, teams, gear, counts, best, site, town.stage, projects, crowd])
+  // 2.1 안내의 첫 장면: 밖에서 새 건물의 천을 걷는다
+  const isIntro = useWhatsNewStore((x) => x.isOpen && x.isIntro)
+  useEffect(() => {
+    if (isIntro && floor === null) void sceneRef.current?.unveil()
+  }, [isIntro, floor])
   useEffect(() => sceneRef.current?.setPaper(!!unread), [!!unread])
   useEffect(() => sceneRef.current?.setPhase(phase), [phase])
   // 실제 확인 과정만 보인다 — 값이 같으면 다시 알리지 않는다

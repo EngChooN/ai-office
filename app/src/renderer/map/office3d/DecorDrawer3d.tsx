@@ -195,11 +195,10 @@ function hintOf(tab: DecorTab, floor: number | null): TKey {
 }
 
 export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, onClose }: { plan: Plan3d; basePlan: Plan3d; floor: number | null; hiddenCount: number; sceneRef: SceneRef; onClose: () => void }) {
-  const { tab, hold, no, rect, history } = useDecor3d()
+  const { tab, isPrints, hold, no, rect, history } = useDecor3d()
   const doc = useOffice((s) => s.office3d)
   const [cats, setCats] = useState<{ in: Cat; out: Cat }>({ in: 'rest', out: 'tree' })
   const [slot, setSlot] = useState<keyof Finish3d>('wall')
-  const [isPrints, setIsPrints] = useState(false)
   const isSimple = useSimpleView()
   const lostCount = doc ? lostGrades(plan, doc).length : 0
   const isItems = tab === 'in' || tab === 'out'
@@ -299,7 +298,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
               selected={isPrints === v}
               onClick={() => {
                 holdThing(null)
-                setIsPrints(v)
+                useDecor3d.setState({ isPrints: v })
               }}
             >
               {t(v ? 'd3.print.tab.mine' : 'd3.print.tab.new')}

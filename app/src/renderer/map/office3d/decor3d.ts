@@ -44,6 +44,8 @@ export type Hold3d =
 
 interface DecorUi3d {
   tab: DecorTab
+  /** '방 짓기'에서 본뜬 방을 보는 중 */
+  isPrints: boolean
   hold: Hold3d | null
   /** 고른 것: 물건 key 또는 'room:<방 id>' */
   selected: string | null
@@ -54,7 +56,7 @@ interface DecorUi3d {
   spot: PrintSpot | null
   history: { prev: Office3dDoc; next: Office3dDoc }[]
 }
-const CLOSED: DecorUi3d = { tab: 'in', hold: null, selected: null, no: null, rect: null, spot: null, history: [] }
+const CLOSED: DecorUi3d = { tab: 'in', isPrints: false, hold: null, selected: null, no: null, rect: null, spot: null, history: [] }
 const HISTORY_MAX = 50
 export const useDecor3d = create<DecorUi3d>(() => CLOSED)
 
