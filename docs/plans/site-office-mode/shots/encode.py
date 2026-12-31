@@ -3,7 +3,7 @@ import os, sys, glob
 from PIL import Image
 RAW = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../site/assets/screens')
-SIZE = {'o-main': (2160, 1350), 'o-chat': (1440, 900), 'o-ask': (1200, 750), 'o-today': (1200, 750), 'o-meet': (1200, 750), 'o-decor': (1200, 750), 'o-goal': (1200, 750), 'o-paper': (1200, 750), 'o-move': (1200, 750), 'today': (1400, 885)}
+SIZE = {'o-main': (2160, 1350), 'o-chat': (1440, 900), 'o-ask': (1200, 750), 'o-today': (1200, 750), 'o-meet': (1200, 750), 'o-decor': (1200, 750), 'o-goal': (1200, 750), 'o-paper': (1200, 750), 'o-move': (1200, 750), 'o-fun': (1200, 750), 'o-guest': (1200, 750), 'o-dex': (1200, 750), 'today': (1400, 885)}
 LIMIT = {'o-main': 480}  # KB — 첫 화면은 그림이 촘촘해 조금 더 준다
 only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 for f in sorted(glob.glob(f'{RAW}/*.*.png')):

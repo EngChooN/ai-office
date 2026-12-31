@@ -1,4 +1,4 @@
-// 소개 사이트 스크린샷용 '자란 회사' (office3d=1&demo=ko|en|ja|zh와 함께): grow=<회사 레벨> — 길가의 프로젝트 건물, 고른 목표의 할 일, 회사 신문
+// 소개 사이트 스크린샷용 '자란 회사' (office3d=1&demo=ko|en|ja|zh와 함께): grow=<회사 레벨>(&fun=1) — 길가의 프로젝트 건물, 고른 목표의 할 일, 회사 신문
 // 앱(dist-mobile)에는 들어가지 않는다 — fakeShell.ts·main.ts만 쓴다
 import type { Lang } from '@shared/i18n'
 import type { Paper3d } from '@shared/office3dPaper'
@@ -39,6 +39,25 @@ export function growCompany(snapshot: OfficeSnapshot, lang: Lang, now: number, l
     ...snapshot.office3d!,
     starts: { 'gl-rocket': { key: 'app', steps: steps.map((s) => s.id), paid: ['gs0', 'gs1'], at: now - 3 * DAY_MS } },
     sites: { look: Object.fromEntries(SITES.map((s) => [`gl-${s.kind}`, { kind: s.kind }])), seen: Object.fromEntries(SITES.map((s) => [`gl-${s.kind}`, 6])) },
+  } as OfficeSnapshot['office3d']
+}
+
+/** 쉬는 직원이 직접 쓰는 놀이 가구와 자리 (레벨 7의 1층) */
+const TOYS: readonly (readonly [itemId: string, x: number, z: number])[] = [
+  ['d3-boardGame', 1.25, 4], ['pool-table', 8.5, 0], ['d3-karaoke', 11.25, 1], ['d3-footBath', 1.25, 0],
+  ['d3-danceMachine', -2.75, 4], ['d3-miniTramp', 0.75, 1.75], ['d3-bunCart', 9, 1.5], ['yoga-mat', 2.75, 2],
+]
+/** 손님·택배·계절 행사에서 받아 둔 가구 */
+const PRESENTS = ['luckyCat', 'snowGlobe', 'paperMoon', 'nestingDolls', 'robotDog', 'toyTrain', 'ufoLamp', 'petalLamp', 'scarecrow']
+/** fun=1: 일을 마친 직원들이 쉬면서 논다 — 놀이 가구를 놓고, 두 명만 일한다. 모두 1층에 있도록 한 팀으로 모은다 */
+export function playCompany(snapshot: OfficeSnapshot) {
+  snapshot.staff = snapshot.staff.map((s, i) => (i < 2 ? s : { ...s, teamId: 'dt1', status: 'idle' as const, pendingApprovals: [] }))
+  snapshot.office3d = {
+    ...snapshot.office3d!,
+    items: TOYS.map(([itemId, x, z], i) => ({ uid: `toy${i}`, itemId, floor: 1, x, z, rot: 0 })),
+    owned: Object.fromEntries(PRESENTS.map((id) => [`d3-${id}`, 1])),
+    goals: ['dex.3', 'wish.1', 'pal.1', 'season.1'],
+    seasons: ['spring', 'autumn'],
   } as OfficeSnapshot['office3d']
 }
 

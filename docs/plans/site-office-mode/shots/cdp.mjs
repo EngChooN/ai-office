@@ -8,7 +8,7 @@ export async function browser(port){const prof=fs.mkdtempSync(path.join(os.tmpdi
  return {port,root,close:async()=>{ch.kill();await wait(400);fs.rmSync(prof,{recursive:true,force:true,maxRetries:5})}}}
 // 사진 속 시각: 라이트는 낮 2시 30분, 다크는 저녁 8시 30분(사무실도 밤이 된다)
 const AT={light:new Date(2026,11,21,14,30),dark:new Date(2026,11,21,20,30)}
-export async function page(b,{lang='ko',mode='light',q='',w=1440,h=900,dpr=1,url,init=''}){
+export async function page(b,{lang='ko',mode='light',q='',w=1440,h=900,dpr=1,url,day,init=''}){
  // 쪽마다 저장소를 따로 — 먼저 연 쪽의 '마지막 화면' 기록이 섞이지 않게
  const root=await b.root();const ctx=(await root('Target.createBrowserContext')).browserContextId;const targetId=(await root('Target.createTarget',{url:'about:blank',browserContextId:ctx})).targetId
  const t=await fetch(`http://127.0.0.1:${b.port}/json`).then(r=>r.json()).then(l=>l.find(x=>x.id===targetId));const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r)
@@ -17,7 +17,7 @@ export async function page(b,{lang='ko',mode='light',q='',w=1440,h=900,dpr=1,url
  const js=async(x)=>{const r=await cmd('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception?.description??'eval');return r.result.result.value}
  await cmd('Runtime.enable');await cmd('Page.enable');await cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:dpr,mobile:false});await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:mode}]});await cmd('Emulation.setLocaleOverride',{locale:{ko:'ko-KR',en:'en-US',ja:'ja-JP',zh:'zh-CN'}[lang]})
  const F={ja:"'Hiragino Sans'",zh:"'PingFang SC'"}[lang]
- await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`{const D=Date,off=${AT[mode]-Date.now()};window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+off)}static now(){return D.now()+off}};try{localStorage.setItem('ao.hint.bubblePress','1')}catch{};document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=${JSON.stringify((F?`:root,body{--font-sans:-apple-system,${F}!important}`:'')+'.sidebar{align-self:stretch!important;max-height:none!important}*{caret-color:transparent!important}')};document.head.append(s)})};${init}`})
+ await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`{const D=Date,off=${(day?new Date(`${day}T${mode==='dark'?'20':'14'}:30:00`):AT[mode])-Date.now()};window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+off)}static now(){return D.now()+off}};try{localStorage.setItem('ao.hint.bubblePress','1')}catch{};document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=${JSON.stringify((F?`:root,body{--font-sans:-apple-system,${F}!important}`:'')+'.sidebar{align-self:stretch!important;max-height:none!important}*{caret-color:transparent!important}')};document.head.append(s)})};${init}`})
  await cmd('Page.navigate',{url:url??`http://127.0.0.1:5498/pc/mobile-preview.html?tips=0&calm=1&demo=${lang}&mode=${mode}&${q}`})
  for(let i=0;i<100&&!url;i++){if(await js(`!!document.querySelector('html[data-preview-ready]')`).catch(()=>0))break;await wait(200)}
  await wait(1500)
