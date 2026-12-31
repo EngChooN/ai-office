@@ -5,7 +5,8 @@ import { bondsOf, type BondLevel } from './office3dBonds.ts'
 import { hashOf, yearOf } from './office3dEvents.ts'
 import { seasonKey, seasonOf, type Season3d } from './office3dSeasons.ts'
 import type { Site3dInfo, SiteColor, SiteKind } from './office3dSites.ts'
-import { tasteOf, type WishKind } from './office3dWishes.ts'
+import { tastesOf, type Taste } from './office3dTastes.ts'
+import { wishOrder, type WishKind } from './office3dWishes.ts'
 import { todayKey } from './economy.ts'
 import { isDoneNotQuit } from './taskQuit.ts'
 import type { Lab, Meeting, Staff, Task } from './types.ts'
@@ -41,7 +42,7 @@ export type Corner =
   | { key: 'boss'; n: number; sec: number }
   | { key: 'things'; labels: string[]; n: number }
   | { key: 'town'; name: string; site: SiteKind; stage: number; left: number | null }
-  | { key: 'talk'; who: Person; v: number; taste: WishKind }
+  | { key: 'talk'; who: Person; v: number; taste: WishKind; like?: Taste }
   | { key: 'sky'; sky: 'sun' | 'wind' | 'rain'; v: number }
   | { key: 'ask'; who: Person; v: number }
   | { key: 'want'; who: Person; wish: WishKind }
@@ -52,7 +53,7 @@ export type CornerKey = Corner['key']
 export const TITLES = { work: 8, pair: 8, hire: 6, office: 8, record: 8, card: 9, extra: 5 } as const
 export type TitleSet = keyof typeof TITLES
 /** 재미 코너와 지면 속 한마디의 가짓수 */
-export const QUIPS = { talk: 6, sky: 3, ask: 6, comic: 6, people: 6, office: 6, card: 6 } as const
+export const QUIPS = { talk: 7, sky: 3, ask: 6, comic: 6, people: 6, office: 6, card: 6 } as const
 
 export interface Paper3d {
   id: string
@@ -111,7 +112,7 @@ const weeksBefore = (monday: number, n: number) => {
 }
 
 export interface PaperIn {
-  doc: Pick<Office3dDoc, 'rooms' | 'grades' | 'founded' | 'wishes' | 'starts'>
+  doc: Pick<Office3dDoc, 'rooms' | 'grades' | 'founded' | 'wishes' | 'starts' | 'tastes'>
   level: number
   staff: readonly Pick<Staff, 'id' | 'name' | 'avatar' | 'hiredAt' | 'isPractice'>[]
   tasks: readonly Task[]
@@ -332,7 +333,7 @@ function corners({ from, to, input, papers, no, week, done, lead }: { from: numb
   const talk = (): Corner | null => {
     if (!order.length) return null
     const who = someone()
-    return { key: 'talk', who, v: pick('talk'), taste: tasteOf(who.id)[0] }
+    return { key: 'talk', who, v: pick('talk'), taste: wishOrder(who.id, doc.tastes)[0], like: tastesOf(who.id, doc.tastes)[0] }
   }
   const sky = (): Corner | null => {
     const past = papers.filter((p) => p.kind !== 'extra').slice(0, 4).map((p) => p.done)

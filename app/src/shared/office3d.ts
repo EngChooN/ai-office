@@ -6,7 +6,9 @@ import { tx } from './i18n/index.ts'
 import { isPolicy3d, type Policy3d } from './office3dPolicy.ts'
 import { checkSites, type Sites3d } from './office3dSites.ts'
 import type { News3d } from './office3dPaper.ts'
+import { checkPrints, type Print3d } from './office3dPrints.ts'
 import type { Starts3d } from './office3dStarts.ts'
+import { checkTastes, type Tastes3d } from './office3dTastes.ts'
 import type { Wishes3d } from './office3dWishes.ts'
 import type { Works3d } from './office3dWorks.ts'
 
@@ -70,6 +72,10 @@ export interface Office3dDoc {
   sites?: Sites3d
   /** 주간 신문이 견줄 지난 모습과 펴 본 기록 — 메인만 바꾼다 */
   news?: News3d
+  /** 대표가 바꾼 직원 취향 (열쇠는 직원 번호). AI에게는 보내지 않는다 */
+  tastes?: Tastes3d
+  /** 본뜬 방 보관함 */
+  prints?: Print3d[]
   /** 회사 방침 (없으면 free) */
   policy?: Policy3d
   /** 이달에 일을 가장 많이 끝낸 직원 — 저장하지 않고 메인이 실제 기록으로 채워 보낸다 */
@@ -290,5 +296,9 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
   // 옛 화면은 프로젝트 건물도 모른다
   const sites = input.sites === undefined ? prev.sites : checkSites(input.sites)
   if (sites === null) return null
-  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.news ? { news: prev.news } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.starts ? { starts: prev.starts } : {}), ...(sites ? { sites } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
+  // 옛 화면은 취향과 본뜬 방도 모른다
+  const tastes = input.tastes === undefined ? prev.tastes : checkTastes(input.tastes)
+  const prints = input.prints === undefined ? prev.prints : checkPrints(input.prints)
+  if (tastes === null || prints === null) return null
+  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(tastes ? { tastes } : {}), ...(prints ? { prints } : {}), ...(prev.news ? { news: prev.news } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.starts ? { starts: prev.starts } : {}), ...(sites ? { sites } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }

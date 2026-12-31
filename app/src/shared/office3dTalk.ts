@@ -22,6 +22,8 @@ export const MURMURS = {
   play: 4, run: 3, queue: 3, read: 3,
   morning: 3, lunch: 3, evening: 3, night: 3,
   team: 3,
+  /** 취향 이야기 (office3dTastes.ts) */
+  like_plant: 3, like_morning: 3, like_night: 3, like_chatty: 3, like_quiet: 3, like_sporty: 3, like_coffee: 3, like_game: 3, like_book: 3, like_music: 3, like_tidy: 3, like_nap: 3,
 } as const
 export type Murmur = keyof typeof MURMURS
 export type MurmurSay = `me.${Murmur}.${number}`

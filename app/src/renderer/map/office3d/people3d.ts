@@ -11,6 +11,8 @@ import { freshLine, GEAR_LINES, HI_LINES, TOY_LINES, murmurAt, MURMURS, TALKS, T
 import type { BondLevel } from '@shared/office3dBonds'
 import { MOOD_LINES, TEMPO_3D, type Policy3d } from '@shared/office3dPolicy'
 import type { Season3d } from '@shared/office3dSeasons'
+import { LIKES, likesItem, likesToy, tasteAt, type Taste } from '@shared/office3dTastes'
+import type { Rect } from './plan3d'
 import type { Nav, Point } from './nav3d'
 import { BODY, freeNear, newBody, rest, SEATED, walkOn, type Body, type Mover } from './steer3d'
 import type { Act3d, Mark3d } from './state3d'
@@ -28,6 +30,8 @@ export interface Person3d {
   /** 제 방과 그 안의 자리 순서 */
   homeId: string
   seat: number
+  /** 쉴 때의 모습만 정한다 */
+  tastes: readonly Taste[]
 }
 
 /** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
@@ -78,6 +82,8 @@ interface Trip {
   /** 놀이 기구의 몇 번째 자리로 가는지. isOn = 올라타서 노는 중 */
   play?: { on: PlacedToy; i: number; isOn: boolean }
   end?: () => void
+  /** 좋아하는 가구를 써 보러 가는 길 — 다 쓰면 고맙다고 한다 */
+  isThanks?: boolean
 }
 interface Actor {
   p: Person3d
@@ -133,6 +139,12 @@ const HELLO_SECONDS = 1.7
 const HELLO_AGAIN = 90
 const HELLO_RETRY = 3
 const JOY_SECONDS = 4
+/** 취향에 맞는 곳을 먼저 고를 확률, 취향 이야기를 할 확률, 새 가구를 써 보는 초 */
+const TASTE_FIRST = 0.6
+const TASTE_MURMUR = 0.3
+const WELCOME_SECONDS = 6
+/** 취향에 맞는 몸짓을 더 자주 고른다 */
+const menuFor = (menu: typeof REST_MENU, tastes: readonly Taste[]) => menu.map(([k, n, a, b]) => [k, tastes.some((q) => LIKES[q].acts?.includes(k)) ? n * 3 : n, a, b] as const)
 /** 분위기 혼잣말 간격과, 함께 외치는 직원 수·시간 (초) */
 const NEXT_MOOD = [12, 22] as const
 const SHOUT_SIZE = 4
@@ -439,7 +451,7 @@ export class People {
     const id = checkerOf(makerId)
     const old = this.actors.get(id)
     if (old) this.remove(old)
-    const a = this.spawn({ id, look: CHECKER_LOOK, color: '#ffffff', act: 'work', mark: null, roomId: maker.p.roomId, homeId: maker.p.homeId, seat: -1 }, id, spot)
+    const a = this.spawn({ id, look: CHECKER_LOOK, color: '#ffffff', act: 'work', mark: null, roomId: maker.p.roomId, homeId: maker.p.homeId, seat: -1, tastes: [] }, id, spot)
     const c: Checker = { a, makerId, stage: 'checking', phase: 'come', t: 0 }
     this.checkers.set(makerId, c)
     if (isFirst || this.motion.isCalm) return this.read(c)
@@ -703,7 +715,13 @@ export class People {
     if (!free.length) return
     const a = oneOf(free)
     const time = !a.trip && Math.random() < TIME_MURMUR ? murmurAt(new Date().getHours()) : null
-    this.mumble(a, time ?? this.murmurOf(a)!)
+    const like = !time && !a.trip && Math.random() < TASTE_MURMUR ? this.tasteMurmur(a) : null
+    this.mumble(a, time ?? like ?? this.murmurOf(a)!)
+  }
+  /** 지금 이야기할 만한 취향 하나 */
+  private tasteMurmur(a: Actor): Murmur | null {
+    const list = tasteAt(a.p.tastes, new Date().getHours())
+    return list.length ? `like_${oneOf(list)}` : null
   }
   private murmurOf(a: Actor): Murmur | null {
     if (a.p.act !== 'work' && a.p.act !== 'rest') return null
@@ -743,6 +761,29 @@ export class People {
     if (!a || this.motion.isCalm) return
     a.joy = JOY_SECONDS
     a.isThankful = true
+  }
+  /** 새로 놓은 가구를 좋아하는 직원이 가장 먼저 가서 써 보고 고맙다고 한다. 갈 사람이 없으면 그대로 둔다 */
+  welcome({ key, model, cat, r }: { key: string; model: string; cat: string; r: Rect }) {
+    if (this.motion.isCalm) return
+    const fans = [...this.actors.values()].filter((a) => likesItem(a.p.tastes, model, cat) && (a.p.act === 'rest' || a.p.act === 'work') && !a.trip && !a.isLeaving && !this.chatOf(a) && !this.checkers.has(a.p.id))
+    const toy = this.place.toys.find((q) => q.key === key)
+    const [x, z] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]
+    const sides: Point[] = [[x, r[3] + 0.45], [r[2] + 0.45, z], [r[0] - 0.45, z], [x, r[1] - 0.45]]
+    // 쉬는 직원부터
+    for (const a of fans.sort((p, q) => Number(q.p.act === 'rest') - Number(p.p.act === 'rest'))) {
+      const at = sides.find((q) => !this.nav.isStopped(q) && this.nav.route([a.g.position.x, a.g.position.z], q))
+      if (!toy && !at) continue
+      a.isDozing = false
+      let isGone = !!toy && a.p.act === 'rest' && this.sendToToy(a, toy, 0, WELCOME_SECONDS)
+      if (!isGone && at) {
+        this.standUp(a)
+        isGone = this.go(a, at, { stay: 2.5, act: 'view', ry: Math.atan2(x - at[0], z - at[1]), end: () => this.walkToSpot(a) })
+        if (!isGone) this.settle(a)
+      }
+      if (!isGone || !a.trip) continue
+      a.trip.isThanks = true
+      return
+    }
   }
   /** 걷다가 친한 동료 옆을 지나면 서로 손을 흔든다 */
   private greet(a: Actor) {
@@ -865,7 +906,9 @@ export class People {
     const list = this.place.stops.filter((q) => Math.hypot(q.at[0] - a.g.position.x, q.at[1] - a.g.position.z) < STROLL_FAR && !this.nav.isStopped(q.at) && !this.isTaken(q, a, all))
     if (!list.length) return null
     // 화분이 많아도 물만 주지 않게 할 일부터 고른다
-    const act = oneOf([...new Set(list.map((q) => q.act))])
+    const acts = [...new Set(list.map((q) => q.act))]
+    const liked = acts.filter((k) => a.p.tastes.some((q) => LIKES[q].stops?.includes(k)))
+    const act = oneOf(liked.length && Math.random() < TASTE_FIRST ? liked : acts)
     return oneOf(list.filter((q) => q.act === act))
   }
   /** 쉬는 직원이 둘러보러 갔다가 제자리로 돌아온다 */
@@ -889,11 +932,14 @@ export class People {
     const idle = this.place.toys.filter((q) => !this.playersOf(q).length)
     const others = idle.filter((q) => q.key !== this.lastToy)
     if (!idle.length) return
-    const toy = oneOf(others.length ? others : idle)
+    // 좋아하는 기구가 비어 있으면 그 직원이 먼저 나선다
+    const fans = (others.length ? others : idle).flatMap((q) => free.filter((a) => likesToy(a.p.tastes, q.model)).map((a) => [a, q] as const))
+    const fan = fans.length && Math.random() < TASTE_FIRST ? oneOf(fans) : null
+    const toy = fan?.[1] ?? oneOf(others.length ? others : idle)
     const seconds = between(...toy.toy.seconds)
     const open = toy.spots.flatMap((q, i) => (this.nav.isStopped(q.at) ? [] : [i]))
     // 먼저 고른 한 사람과 친한 동료부터 데려간다
-    const lead = oneOf(free)
+    const lead = fan?.[0] ?? oneOf(free)
     const team = [...free.filter((a) => a !== lead && !this.isFriend(lead, a)), ...free.filter((a) => a !== lead && this.isFriend(lead, a)), lead]
     let sent = 0
     for (const i of open) {
@@ -935,6 +981,7 @@ export class People {
     if ((t.stay -= dt) > 0) return
     this.offToy(a)
     a.trip = null
+    if (t.isThanks) this.rejoice(a.p.id)
     t.end?.()
   }
   private offToy(a: Actor) {
@@ -1214,6 +1261,7 @@ export class People {
     this.K.drive(a.g, dt, chat ? this.chatPose(a, chat, dt) : this.poseAtStop(a, t), 13)
     if ((t.stay -= dt) > 0) return
     a.trip = null
+    if (t.isThanks) this.rejoice(a.p.id)
     t.end?.()
   }
 
@@ -1395,7 +1443,7 @@ export class People {
       const back: Pose = a.isSeated ? LEAN_BACK : {}
       if (held === 'mug' || held === 'can') return K.drive(g, dt, { ...(a.spot.kind === 'cafe' ? {} : back), ...(K.motionAt('coffee', (t + a.phase * 3) % 6) ?? MUG) }, 8)
       if (held === 'book') return K.drive(g, dt, { ...K.motionAt('book', t + a.phase), ...back }, 8)
-      if (!a.doing || (a.doing.t += dt) > a.doing.d) this.start(a, ...pickAct(a.isSeated ? REST_MENU : STAND_MENU, a.doing?.k))
+      if (!a.doing || (a.doing.t += dt) > a.doing.d) this.start(a, ...pickAct(menuFor(a.isSeated ? REST_MENU : STAND_MENU, a.p.tastes), a.doing?.k))
       return K.drive(g, dt, restAct(a.doing!, { K, isSeated: a.isSeated }), 9)
     }
     if (a.spot.kind !== 'desk') return K.drive(g, dt, { hy: 0.1 }, 9)

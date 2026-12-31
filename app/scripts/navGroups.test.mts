@@ -114,6 +114,7 @@ test('직원 정보 C안: 옛 소개·바뀐 파일·도구 항목이 시안 표
   const MOVES = [
     ['profile', 'nameRole', 'basic'],
     ['profile', 'look', 'basic'],
+    ['new', 'taste', 'basic'], // 12-31에 새로 생긴 항목
     ['profile', 'place', 'basic'],
     ['profile', 'engineModel', 'basic'], // 고급의 엔진
     ['profile', 'approval', 'way'],

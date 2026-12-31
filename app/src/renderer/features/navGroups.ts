@@ -137,6 +137,7 @@ export const STAFF_INFO_SECTION_LABEL: Record<StaffInfoSection, TKey> = {
 export type StaffInfoItem =
   | 'nameRole'
   | 'look'
+  | 'taste'
   | 'place'
   | 'engineModel'
   | 'approval'
@@ -149,7 +150,7 @@ export type StaffInfoItem =
   | 'usage'
 /** 칸마다 항목 순서 = 화면 순서. 엔진·모델은 한 카드(엔진 → 모델) */
 export const STAFF_INFO_ITEMS: Record<StaffInfoSection, readonly StaffInfoItem[]> = {
-  basic: ['nameRole', 'engineModel', 'place', 'look', 'usage'],
+  basic: ['nameRole', 'engineModel', 'place', 'look', 'taste', 'usage'],
   way: ['approval', 'instructions', 'refDocs', 'schedules', 'workStyle', 'tools', 'resume'],
 }
 /** 이 항목이 있는 칸 */

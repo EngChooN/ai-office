@@ -185,7 +185,7 @@ function InstructionsCard({ staff }: { staff: Staff }) {
 }
 
 /** 카드 제목 한 줄 (이름·직무·생김새 판) */
-const PaneTitle = ({ children }: { children: string }) => <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{children}</b>
+export const PaneTitle = ({ children }: { children: string }) => <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{children}</b>
 
 /** 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */
 export function ApprovalSummaryCard({ staff }: { staff: Staff }) {

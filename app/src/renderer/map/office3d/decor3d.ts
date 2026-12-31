@@ -6,12 +6,14 @@ import { requestShopTab } from '@/features/shopTab'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { priceOf, shopItem, todayKey } from '@shared/economy'
-import { cleanRoomName, extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
+import { cleanRoomName, extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, ROOM_MAX, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
 import { goalOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '@shared/office3dEvents'
 import { withGoalDone } from '@shared/office3dGoals'
 import type { Policy3d } from '@shared/office3dPolicy'
 import type { Sites3d } from '@shared/office3dSites'
+import { layPrint, PRINT_MAX, quotePrint, quoteTotal, STARTER_PRINTS, takePrint, type Print3d } from '@shared/office3dPrints'
 import { fitsPass, passesLeft } from '@shared/office3dStarts'
+import type { TastePair } from '@shared/office3dTastes'
 import { withWishDone } from '@shared/office3dWishes'
 import { withDocWorks } from '@shared/office3dWorks'
 import { t } from '@shared/i18n'
@@ -23,12 +25,20 @@ import type { Movable } from './furniture'
 import type { Plan3d, Rect } from './plan3d'
 import type { Tool3d, ToolEvent3d } from './scene3d'
 
+/** 본뜬 방을 놓으려고 누른 자리. out = 문 앞이라 빠지는 가구의 번째 */
+export interface PrintSpot {
+  print: Print3d
+  floor: number
+  r: Rect
+  out: number[]
+}
 export type DecorTab = 'in' | 'out' | 'room' | 'finish'
 /** 손에 든 것 */
 export type Hold3d =
   | { kind: 'item'; itemId: string; rot: Spot3d['rot'] }
   | { kind: 'move'; key: string; itemId?: string; ref: Movable['ref']; isFlat: boolean; rot: Spot3d['rot'] }
   | { kind: 'room'; room: BuildKind }
+  | { kind: 'print'; print: Print3d }
   | { kind: 'resize'; id: string }
   | { kind: 'finish'; slot: keyof Finish3d; itemId: string | null }
 
@@ -41,9 +51,10 @@ interface DecorUi3d {
   no: No3d | null
   /** 그리고 있는 방 */
   rect: Rect | null
+  spot: PrintSpot | null
   history: { prev: Office3dDoc; next: Office3dDoc }[]
 }
-const CLOSED: DecorUi3d = { tab: 'in', hold: null, selected: null, no: null, rect: null, history: [] }
+const CLOSED: DecorUi3d = { tab: 'in', hold: null, selected: null, no: null, rect: null, spot: null, history: [] }
 const HISTORY_MAX = 50
 export const useDecor3d = create<DecorUi3d>(() => CLOSED)
 
@@ -60,6 +71,7 @@ export function toolOf(hold: Hold3d | null): Tool3d {
   if (!hold) return { kind: 'pick' }
   if (hold.kind === 'room' || hold.kind === 'finish') return { kind: hold.kind }
   if (hold.kind === 'resize') return hold
+  if (hold.kind === 'print') return { kind: 'print', print: hold.print }
   if (hold.kind === 'move') return { kind: 'place', ref: hold.ref, rot: hold.rot, isFlat: hold.isFlat, isYard: hold.key.startsWith('yard/') || !!(hold.itemId && extra3d(hold.itemId)?.isYard), isIndoor: !hold.itemId && !hold.key.startsWith('yard/'), moving: hold.key }
   const ref = modelRefOf(hold.itemId)
   return ref ? { kind: 'place', ref, rot: hold.rot, isFlat: isFlatItem(hold.itemId), isYard: !!extra3d(hold.itemId)?.isYard, moving: null } : { kind: 'pick' }
@@ -101,7 +113,7 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
   return run
 }
 /** 메인이 바꾸는 값과 방침 — 되돌리기로 옛 값이 돌아오지 않게 */
-const mainOnly = ({ owned, today, founded, best, runners, works, wishes, goals, seasons, policy, starts, sites }: Office3dDoc) => ({ owned, today, founded, best, runners, works, wishes, goals, seasons, policy, starts, sites })
+const mainOnly = ({ owned, today, founded, best, runners, works, wishes, goals, seasons, policy, starts, sites, tastes, prints }: Office3dDoc) => ({ owned, today, founded, best, runners, works, wishes, goals, seasons, policy, starts, sites, tastes, prints })
 /** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
 const textOf = ({ items, base, rooms, surfaces, land, grades, names = {} }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades, names }, sorted)
@@ -149,15 +161,16 @@ export function leftOf(doc: Office3dDoc, shop: { owned: Record<string, number> }
 }
 let isBuying = false
 /** 사고 나서 새 자료가 오기 전에도 바로 놓을 수 있게 개수를 먼저 올려 둔다 */
-async function buy(itemId: string): Promise<boolean> {
+async function buy(...itemIds: string[]): Promise<boolean> {
   isBuying = true
   try {
-    return await buyNow(itemId)
+    for (const id of itemIds) if (!(await buyNow(id, itemIds.length > 1))) return false
+    return true
   } finally {
     isBuying = false
   }
 }
-async function buyNow(itemId: string): Promise<boolean> {
+async function buyNow(itemId: string, isQuiet: boolean): Promise<boolean> {
   const countNow = () => (extra3d(itemId) ? docNow()?.owned[itemId] : useOffice.getState().shop.owned[itemId]) ?? 0
   const before = countNow()
   const res = await window.office.buyItem(itemId).catch(() => ({ ok: false, message: t('d3.save.fail') }))
@@ -168,7 +181,7 @@ async function buyNow(itemId: string): Promise<boolean> {
   const add = (owned: Record<string, number>) => ({ ...owned, [itemId]: Math.max(countNow(), before + 1) })
   const { shop, office3d } = useOffice.getState()
   const price = extra3d(itemId)?.price ?? priceNow(itemId)
-  showToast({ kind: 'ok', title: t('d3.buy.done', { name: nameOf(itemId), amount: coinText(price) }) })
+  if (!isQuiet) showToast({ kind: 'ok', title: t('d3.buy.done', { name: nameOf(itemId), amount: coinText(price) }) })
   if (!extra3d(itemId)) useOffice.setState({ shop: { ...shop, owned: add(shop.owned) } })
   else if (office3d) show({ ...office3d, owned: add(office3d.owned) })
   return true
@@ -184,6 +197,18 @@ export const nameOf = (itemId: string) => {
 let seq = 0
 const newId = () => `${Date.now().toString(36)}${(seq++).toString(36)}`
 
+/** 개수가 다 찬 물건은 안 보이는 것을 거두어 쓴다 */
+function freeHidden(doc: Office3dDoc, plan: Plan3d, adding: readonly string[]): Placed3d[] {
+  const { shop } = useOffice.getState()
+  const over = new Map<string, number>()
+  for (const id of new Set(adding)) over.set(id, doc.items.filter((i) => i.itemId === id).length + adding.filter((q) => q === id).length - ownedOf(doc, shop, id))
+  return doc.items.filter((i) => {
+    const n = over.get(i.itemId) ?? 0
+    if (n <= 0 || isShown(plan, i)) return true
+    over.set(i.itemId, n - 1)
+    return false
+  })
+}
 export async function placeItem(itemId: string, at: Omit<Placed3d, 'uid' | 'itemId'>, plan: Plan3d) {
   let doc = docNow()
   // 사는 중에 한 번 더 눌러 두 개를 사지 않게
@@ -194,11 +219,8 @@ export async function placeItem(itemId: string, at: Omit<Placed3d, 'uid' | 'item
     doc = docNow()
     if (!doc) return
   }
-  const mine = doc.items.filter((i) => i.itemId === itemId)
-  // 개수가 다 찼으면 안 보이는 것을 하나 거두어 쓴다
-  const spare = mine.length >= ownedOf(doc, useOffice.getState().shop, itemId) ? mine.find((i) => !isShown(plan, i)) : undefined
   const uid = newId()
-  const next = { ...doc, items: [...doc.items.filter((i) => i !== spare), { uid, itemId, ...at }] }
+  const next = { ...doc, items: [...freeHidden(doc, plan, [itemId]), { uid, itemId, ...at }] }
   const isMore = leftOf(next, useOffice.getState().shop, plan, itemId) > 0 || extra3d(itemId)?.cat === 'path'
   if (!isMore) useDecor3d.setState({ hold: null, no: null, selected: uid })
   await commit(next)
@@ -301,6 +323,66 @@ export async function applyFinish(zone: string, slot: keyof Finish3d, itemId: st
   await commit({ ...doc, surfaces: { ...without(doc.surfaces, (k) => k === zone), ...(finish.wall || finish.floor ? { [zone]: finish } : {}) } })
 }
 
+// ── 취향과 본뜬 방 (되돌리기에는 넣지 않는다) ──
+
+/** 직원의 취향을 바꾼다. 떠난 직원의 것은 지운다 */
+export async function saveTaste(staffId: string, pair: TastePair) {
+  const doc = docNow()
+  const here = new Set(useOffice.getState().staff.map((s) => s.id))
+  if (doc) await save({ ...doc, tastes: { ...without(doc.tastes ?? {}, (id) => !here.has(id)), [staffId]: pair } }, doc)
+}
+
+export const printName = (p: Print3d) => (STARTER_PRINTS.includes(p) ? t(`d3.print.${p.id as 'focus' | 'rest' | 'guest'}`) : p.name)
+export async function copyRoom(room: { kind: string; r: Rect }, floor: number, key: string, name: string) {
+  const doc = docNow()
+  if (!doc) return
+  const prints = doc.prints ?? []
+  if (prints.length >= PRINT_MAX) return void showToast({ kind: 'err', title: t('d3.print.full', { max: PRINT_MAX }) })
+  const print = takePrint(room, floor, key, doc, `print:${newId()}`, name)
+  if (!print) return void showToast({ kind: 'err', title: t('d3.print.big', { n: ROOM_MAX }) })
+  if (await save({ ...doc, prints: [print, ...prints] }, doc)) showToast({ kind: 'ok', title: t('d3.print.done', { name: print.name }), desc: t('d3.print.doneHint') })
+}
+export function deletePrint(id: string) {
+  const doc = docNow()
+  const { hold } = useDecor3d.getState()
+  if (hold?.kind === 'print' && hold.print.id === id) holdThing(null)
+  if (doc?.prints) void save({ ...doc, prints: doc.prints.filter((p) => p.id !== id) }, doc)
+}
+const isPrintFree = (doc: Office3dDoc, { print, r }: PrintSpot) => passesLeft(doc, print.kind) > 0 && fitsPass([...r])
+export const quoteFor = (spot: PrintSpot, doc: Office3dDoc, shop: { owned: Record<string, number> }, plan: Plan3d, level: number, tier: number) =>
+  quotePrint(spot.print, { leftOf: (id) => leftOf(doc, shop, plan, id), hasFinish: (id) => !!shop.owned[id], level, tier, isFree: isPrintFree(doc, spot), out: spot.out })
+/** 누른 자리에 본뜬 방을 놓는다. 모자란 가구는 하나씩 살 때와 같은 길로 산다. isOwnOnly = 가진 것만 */
+export async function laySpot(plan: Plan3d, tier: number, isOwnOnly: boolean) {
+  const { spot } = useDecor3d.getState()
+  let doc = docNow()
+  if (!spot || !doc || isBuying) return
+  const { shop, company } = useOffice.getState()
+  const q = quoteFor(spot, doc, shop, plan, company.level, tier)
+  if (isShort(isOwnOnly ? q.room : quoteTotal(q))) return
+  const isFree = isPrintFree(doc, spot)
+  useDecor3d.setState({ spot: null })
+  if (!isOwnOnly && (q.need.length || q.finishes.length)) {
+    const isBought = await buy(...q.need.map((i) => spot.print.items[i].itemId), ...q.finishes)
+    doc = docNow()
+    // 도중에 못 샀으면 그때까지 산 것은 가진 것으로 남는다
+    if (!isBought || !doc) return
+  }
+  const picked = isOwnOnly ? q.have : [...q.have, ...q.need].sort((a, b) => a - b)
+  const { room, items, base } = layPrint(spot.print, spot.floor, spot.r, picked, newId, isFree)
+  const { owned } = useOffice.getState().shop
+  const { wall, floor } = spot.print.finish
+  const finish: Finish3d = { ...(wall && owned[wall] ? { wall } : {}), ...(floor && owned[floor] ? { floor } : {}) }
+  const next: Office3dDoc = {
+    ...doc,
+    rooms: [...doc.rooms, room],
+    items: [...freeHidden(doc, plan, items.map((i) => i.itemId)), ...items],
+    base: { ...doc.base, ...base },
+    surfaces: finish.wall || finish.floor ? { ...doc.surfaces, [room.id]: finish } : doc.surfaces,
+  }
+  useDecor3d.setState({ hold: null, no: null, rect: null, selected: `room:${room.id}` })
+  if (!(await commit(next))) selectThing(null)
+}
+
 /** 장면에서 온 누르기 */
 export function handleTool(e: ToolEvent3d, plan: Plan3d) {
   const { hold } = useDecor3d.getState()
@@ -308,6 +390,7 @@ export function handleTool(e: ToolEvent3d, plan: Plan3d) {
   else if (e.type === 'select') selectThing(e.key)
   else if (e.type === 'turn') moveThing(e.key, e.floor, { x: e.x, z: e.z, rot: e.rot })
   else if (e.type === 'room' && hold?.kind === 'room') void buildRoom(hold.room, e.floor, e.r)
+  else if (e.type === 'print' && hold?.kind === 'print') useDecor3d.setState({ spot: { print: hold.print, floor: e.floor, r: e.r, out: e.out } })
   else if (e.type === 'resize' && hold?.kind === 'resize') resizeRoom(e.id, e.r, e.out)
   else if (e.type === 'zone' && hold?.kind === 'finish') void applyFinish(e.id, hold.slot, hold.itemId)
   else if (e.type === 'place') {

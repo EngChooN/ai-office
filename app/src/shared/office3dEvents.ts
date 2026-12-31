@@ -2,9 +2,12 @@
 // 놓쳐도 손해가 없고, 직원이 하는 일에는 아무 영향도 주지 않는다. 테스트: scripts/office3dEvents.test.mts
 import { EXTRAS_3D, GIFTS, GUESTS, type Office3dDoc } from './office3d.ts'
 import { todayKey } from './economy.ts'
+import { hashOf } from './hash.ts'
 import { seasonOf, SEASONS_3D } from './office3dSeasons.ts'
 import { isDoneNotQuit } from './taskQuit.ts'
 import type { Task } from './types.ts'
+
+export { hashOf }
 
 export const EVENTS_3D = ['parcel', 'tour', 'year', 'party', 'season'] as const
 export type Event3d = (typeof EVENTS_3D)[number]
@@ -40,12 +43,6 @@ const HUNDRED_COINS = 300 * MAN
 const BIG_TASK = 3
 const BUSY_DAY = 10
 
-/** 날짜마다 늘 같은 수 */
-export function hashOf(text: string): number {
-  let h = 2166136261
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
-  return (h ^ (h >>> 13)) >>> 0
-}
 const dateOf = (day: string) => Date.parse(`${day}T00:00:00Z`)
 
 /** 창립 기념일이면 몇 해(year) 또는 며칠(days)째인지 */

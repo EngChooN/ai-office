@@ -229,7 +229,7 @@ function CornerBody({ corner: c, onWish }: { corner: Corner; onWish: ((wish: Wis
           <p>
             <b>{say(`d3.corner.talk.${c.v + 1}.q`)}</b>
             <br />
-            {c.who.name}: {say(`d3.corner.talk.${c.v + 1}.a`, { wish: t(`d3.wish.${c.taste}`) })}
+            {c.who.name}: {say(`d3.corner.talk.${c.v + 1}.a`, { wish: t(`d3.wish.${c.taste}`), like: c.like ? t(`d3.taste.${c.like}.rest`) : '' })}
           </p>
         </div>
       )

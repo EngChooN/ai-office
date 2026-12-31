@@ -4,6 +4,7 @@ import * as T from 'three'
 import type { TimeOfDay } from '@shared/dayNight'
 import { ROOM_MIN, type Rot4 } from '@shared/office3d'
 import type { Event3d } from '@shared/office3dEvents'
+import type { Print3d } from '@shared/office3dPrints'
 import { POLICY_COLORS, type Policy3d } from '@shared/office3dPolicy'
 import type { Season3d } from '@shared/office3dSeasons'
 import type { View } from '@/store'
@@ -11,7 +12,7 @@ import { Batcher, freeObject } from './batch'
 import { checkResize, checkRoom, checkSpot, doorZone, overlaps, rectOf, roomAt, zoneAt, type No3d } from './build3d'
 import { buildCompany, shellPlan } from './company3d'
 import { buildOutdoors, buildWalls, buildYard, entryCells, FLOOR_H, Grounds, type Outdoors, type Walls, type Yard } from './building'
-import type { ModelRef } from './catalog3d'
+import { catOf, isFlatItem, modelRefOf, type ModelRef } from './catalog3d'
 import { Projects, type Project3d } from './projects3d'
 import { furnish, placeRef, solidsOf, type Decor3d, type Furnished, type Movable, type PropCounts } from './furniture'
 import { footOf } from './make3d'
@@ -35,6 +36,8 @@ export type Tool3d =
   | { kind: 'pick' }
   | { kind: 'place'; ref: ModelRef; rot: Rot4; isFlat: boolean; isYard: boolean; isIndoor?: boolean; moving: string | null }
   | { kind: 'room' }
+  /** 본뜬 방을 통째로 놓는다 */
+  | { kind: 'print'; print: Print3d }
   /** 지은 방의 변이나 모서리를 끌어 크기를 바꾼다 */
   | { kind: 'resize'; id: string }
   | { kind: 'finish' }
@@ -43,6 +46,8 @@ export type ToolEvent3d =
   | { type: 'place'; floor: number; x: number; z: number; rot: Rot4 }
   | { type: 'turn'; key: string; floor: number; x: number; z: number; rot: Rot4 }
   | { type: 'room'; floor: number; r: Rect }
+  /** out = 문 앞이라 놓지 못하는 가구의 번째 */
+  | { type: 'print'; floor: number; r: Rect; out: number[] }
   /** out = 새 벽 밖이나 문 앞에 걸려 치울 물건 */
   | { type: 'resize'; id: string; r: Rect; out: string[] }
   | { type: 'zone'; id: string }
@@ -828,7 +833,7 @@ export class Office3dScene {
     this.hoverKey = ''
     this.roomFrom = null
     this.grip = null
-    const key = tool?.kind === 'place' ? tool.ref.join() : ''
+    const key = tool?.kind === 'place' ? tool.ref.join() : tool?.kind === 'print' ? tool.print.id : ''
     if (key !== this.ghostKey) {
       if (this.ghost) this.drop(this.ghost)
       this.ghost = null
@@ -837,6 +842,9 @@ export class Office3dScene {
         this.ghost = placeRef(this.K, tool.ref, { x: 0, z: 0, rot: 0 })
         this.ghost.visible = this.options.isTouch
         this.ghost.position.set(this.center.x, 0, this.center.z)
+        this.scene.add(this.ghost)
+      } else if (tool?.kind === 'print') {
+        this.ghost = this.printGhost(tool.print)
         this.scene.add(this.ghost)
       }
     }
@@ -1045,10 +1053,45 @@ export class Office3dScene {
     this.tellHover(this.roomFrom ? no : null, this.roomFrom ? r : null)
     return { floor: f.floor, r, no }
   }
+  /** 방 한가운데를 원점으로 가구를 늘어놓은 그림자 */
+  private printGhost({ size: [w, d], items }: Print3d): T.Group {
+    const g = new T.Group()
+    for (const { itemId, x, z, rot } of items) {
+      const ref = modelRefOf(itemId)
+      if (ref) g.add(placeRef(this.K, ref, { x: x - w / 2, z: z - d / 2, rot }))
+    }
+    g.visible = false
+    return g
+  }
+  private showPrint([x, z]: Point) {
+    const f = this.floorNow()
+    if (this.tool?.kind !== 'print' || !f || !this.world) return null
+    const { size: [w, d], items } = this.tool.print
+    const [a, b] = [Math.round(x - w / 2), Math.round(z - d / 2)]
+    const r: Rect = [a, b, a + w, b + d]
+    const got = checkRoom(this.world.plan, f.floor, r)
+    const no = 'no' in got ? got.no : null
+    if (this.ghost) {
+      this.ghost.visible = true
+      this.ghost.position.set(a + w / 2, 0, b + d / 2)
+    }
+    this.showMark(r, !no)
+    this.tellHover(no, null)
+    const out = 'door' in got ? items.flatMap((i, n) => {
+      const ref = modelRefOf(i.itemId)
+      return ref && !isFlatItem(i.itemId) && overlaps(doorZone(got.door), rectOf(i.x + a, i.z + b, i.rot, this.sizeOf(ref)), 0.05) ? [n] : []
+    }) : []
+    return { floor: f.floor, r, no, out }
+  }
+  /** 바닥에서 차지하는 크기 */
+  sizeOf(ref: ModelRef) {
+    return footOf(this.K, ref).size
+  }
   private hoverTool(e: PointerEvent) {
     const at = this.groundAt(e.clientX, e.clientY)
     if (this.tool?.kind === 'place') this.showGhost(at)
     else if (this.tool?.kind === 'room') this.showRoom(at)
+    else if (this.tool?.kind === 'print') this.showPrint(at)
     else if (this.tool?.kind === 'finish') this.showMark(this.zoneRect(at), true)
     else if (this.tool?.kind === 'resize') return void (this.canvas.style.cursor = this.gripAt(at) ? 'pointer' : 'grab')
     this.canvas.style.cursor = this.tool?.kind === 'pick' ? (this.movableAt(e.clientX, e.clientY) ? 'pointer' : 'grab') : 'crosshair'
@@ -1064,6 +1107,9 @@ export class Office3dScene {
     if (tool?.kind === 'place') {
       if (this.options.isTouch) this.showGhost(at)
       else this.placeAt(at)
+    } else if (tool?.kind === 'print') {
+      const got = this.showPrint(at)
+      if (got && !got.no) this.options.onTool({ type: 'print', floor: got.floor, r: got.r, out: got.out })
     } else if (tool?.kind === 'finish') {
       const id = f && zoneAt(f, ...at)
       if (id) this.options.onTool({ type: 'zone', id })
@@ -1101,6 +1147,11 @@ export class Office3dScene {
   /** 선물을 준 손님이 돌아가게 한다. 못 받았으면 null로 되돌린다 */
   thankGuest(id: string | null) {
     this.visitors.thank(id)
+  }
+  /** 새로 놓은 가구를 좋아하는 직원이 먼저 가서 써 본다 */
+  welcome(key: string) {
+    const m = this.movableOf(key)
+    if (m?.itemId) this.people?.welcome({ key, model: m.ref[0], cat: catOf(m.itemId), r: m.r })
   }
   /** 책상·의자가 바뀐 직원을 찾아 기뻐하게 한다 (처음 볼 때는 그대로 둔다) */
   private greetGear(staffIds: readonly string[], world: World3d) {

@@ -2,6 +2,7 @@
 // 누가 무엇을 바라는지는 직원 번호와 날짜로 정하고, 이뤄졌는지는 실제 꾸민 모습으로 본다(wish3d.ts). 테스트: scripts/office3dWishes.test.mts
 import type { Office3dDoc } from './office3d.ts'
 import { hashOf } from './office3dEvents.ts'
+import { LIKES, tastesOf, type Tastes3d } from './office3dTastes.ts'
 
 export const WISH_KINDS = ['plant', 'light', 'rest', 'finish', 'desk', 'chair', 'fun', 'yard', 'present'] as const
 export type WishKind = (typeof WISH_KINDS)[number]
@@ -21,11 +22,14 @@ export interface Wishes3d {
 export const WISH_MAX = 3
 export const WISH_COINS = 2_000_000
 
-type Doc = Pick<Office3dDoc, 'wishes'>
+type Doc = Pick<Office3dDoc, 'wishes' | 'tastes'>
 const NONE: Wishes3d = { day: '', open: [], done: {} }
 
-/** 직원마다 늘 같은 취향: 먼저 바라는 것부터 */
-export const tasteOf = (id: string): WishKind[] => [...WISH_KINDS].sort((a, b) => hashOf(`${id}/${a}`) - hashOf(`${id}/${b}`))
+/** 직원이 먼저 바라는 것부터: 취향에서 나온 소원이 앞이고, 나머지는 직원마다 늘 같은 순서 */
+export function wishOrder(id: string, tastes?: Tastes3d): WishKind[] {
+  const rest = [...WISH_KINDS].sort((a, b) => hashOf(`${id}/${a}`) - hashOf(`${id}/${b}`))
+  return [...new Set([...tastesOf(id, tastes).map((k) => LIKES[k].wish), ...rest])]
+}
 
 /** 지금까지 들어준 소원 수 */
 export const grantedOf = (w: Wishes3d | undefined) => w?.total ?? Object.values(w?.done ?? {}).reduce((a, list) => a + list.length, 0)
@@ -41,7 +45,7 @@ export function fillWishes<D extends Doc>(doc: D, staffIds: readonly string[], d
     for (const id of [...staffIds].sort((a, b) => hashOf(day + a) - hashOf(day + b))) {
       if (open.length >= WISH_MAX) break
       if (open.some((w) => w.id === id)) continue
-      const kind = tasteOf(id).find((k) => !now.done[id]?.includes(k) && !isMet({ id, kind: k }))
+      const kind = wishOrder(id, doc.tastes).find((k) => !now.done[id]?.includes(k) && !isMet({ id, kind: k }))
       if (kind) open.push({ id, kind })
     }
   // 떠난 직원의 기록은 남기지 않는다

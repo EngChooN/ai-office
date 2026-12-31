@@ -21,6 +21,8 @@ interface TourStep {
   /** 가리킬 data-tour (빈 값이면 설명 상자만 가운데) */
   target: string
   icon: string
+  /** 간단히 보기에서는 숨긴 기능이라 건너뛴다 */
+  isGrown?: boolean
   /** 메뉴 화면을 설명하는 단계: 제목은 실제 메뉴 이름(묶음 › 탭) */
   menu?: View
   /** 메뉴가 아닌 단계의 제목 번역 키 (렌더할 때 t()로 읽는다) */
@@ -120,8 +122,10 @@ const OFFICE_STEPS: TourStep[] = [
   officeStep('grow', 'office-level|office-biz', '🎯', 'og.street.title', 'og.street.body'),
   officeStep('grow', 'office-biz', '⭐', 'og.biz.title', 'og.biz.body'),
   officeStep('grow', 'office-biz', '🗞️', 'og.paper.title', 'og.paper.body'),
-  officeStep('office', '', '💡', 'og.advice.title', 'og.advice.body'),
+  { ...officeStep('office', '', '💡', 'og.advice.title', 'og.advice.body'), isGrown: true },
   officeStep('grow', 'office-decor', '🔨', 'og.decor.title', 'og.decor.body'),
+  { ...officeStep('grow', 'office-decor', '📐', 'og.print.title', 'og.print.body'), isGrown: true },
+  { ...officeStep('grow', 'office-staff', '🪴', 'og.taste.title', 'og.taste.body'), isGrown: true },
   windowStep('grow', 'shop', '🛍️', 'og.shop.body'),
   windowStep('company', 'dashboard', '🗂️', 'coachTour.dashboard.body'),
   windowStep('company', 'settings', '⚙️', 'coachTour.settings.body'),
@@ -142,7 +146,7 @@ const GAME_TARGETS = new Set(['nav-map', 'hud', 'nav-shop'])
 /** 보여 줄 단계: 나머지 화면을 장 순서대로. 업무 모드·휴대폰에서 못 쓰는 단계는 뺀다 */
 function tourSteps({ isWorkMode, isOffice }: GuideMode): TourStep[] {
   // 간단히 보기에서는 별·목표 단추가 없다
-  if (isOffice) return OFFICE_STEPS.filter((s) => !(IS_REMOTE_SCREEN && s.isDesktopOnly) && !(s.target === 'office-biz' && isSimpleView()))
+  if (isOffice) return OFFICE_STEPS.filter((s) => !(IS_REMOTE_SCREEN && s.isDesktopOnly) && !((s.target === 'office-biz' || s.isGrown) && isSimpleView()))
   const chapterOrder = (s: TourStep) => CHAPTERS.findIndex((c) => c.id === s.chapter)
   return [...MORE_STEPS]
     .sort((a, b) => chapterOrder(a) - chapterOrder(b))

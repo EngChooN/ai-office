@@ -132,3 +132,26 @@ test('앨범: 사진만 받고, 같은 순간은 한 번만, 가득 차면 오�
   assert.ok(office.saveOffice3dPhoto(`shot:${1e12}`, null).ok)
   assert.equal(office.office3dAlbum().length, ALBUM_MAX - 1)
 })
+
+test('본뜬 방을 놓으면 물어본 값만큼만 빠지고, 다시 놓을 때는 모자란 것만 산다', async () => {
+  const { layPrint, quotePrint, quoteTotal, STARTER_PRINTS } = await import('../src/shared/office3dPrints.ts')
+  const [print] = STARTER_PRINTS
+  let seq = 0
+  const leftOf = (id: string) => (doc().owned[id] ?? 0) - doc().items.filter((i) => i.itemId === id).length
+  const lay = (x: number) => {
+    const q = quotePrint(print, { leftOf, hasFinish: () => false, level: office.snapshot().company.level, tier: 0, isFree: false })
+    const before = funds()
+    for (const i of q.need) assert.ok(office.buyItem(print.items[i].itemId).ok)
+    const laid = layPrint(print, 1, [x, 0, 0, 0], [...q.have, ...q.need], () => `print${seq++}`, false)
+    assert.ok(office.saveOffice3d({ ...doc(), rooms: [...doc().rooms, laid.room], items: [...doc().items, ...laid.items] }).ok)
+    assert.equal(before - funds(), quoteTotal(q))
+    return { q, laid }
+  }
+  db.addLedger(5e8, 'bonus', '시험')
+  const first = lay(-20)
+  assert.equal(first.q.need.length, print.items.length)
+  // 첫 방의 가구를 거두면 두 번째 방은 가진 것으로 채운다
+  const uids = new Set(first.laid.items.map((i) => i.uid))
+  assert.ok(office.saveOffice3d({ ...doc(), items: doc().items.filter((i) => !uids.has(i.uid)) }).ok)
+  assert.equal(lay(-10).q.need.length, 0)
+})

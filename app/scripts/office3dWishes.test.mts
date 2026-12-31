@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { EMPTY_OFFICE_3D, EXTRAS_3D, type Office3dDoc } from '../src/shared/office3d.ts'
 import { bondsOf, friendsOf } from '../src/shared/office3dBonds.ts'
 import { dropOf } from '../src/shared/office3dEvents.ts'
-import { fillWishes, tasteOf, WISH_KINDS, WISH_MAX, withWishDone } from '../src/shared/office3dWishes.ts'
+import { fillWishes, wishOrder, WISH_KINDS, WISH_MAX, withWishDone } from '../src/shared/office3dWishes.ts'
 import { buildFloors } from '../src/shared/officeLevel.ts'
 import { roomKey } from '../src/renderer/map/office3d/build3d.ts'
 import { heatOf } from '../src/renderer/map/office3d/heat3d.ts'
@@ -19,7 +19,7 @@ test('소원은 하루에 한 번 세 개까지 채워지고, 들어준 소원�
   assert.equal(first.wishes?.open.length, WISH_MAX)
   assert.equal(new Set(first.wishes?.open.map((w) => w.id)).size, WISH_MAX)
   const wish = first.wishes!.open[0]
-  assert.equal(wish.kind, tasteOf(wish.id)[0])
+  assert.equal(wish.kind, wishOrder(wish.id)[0])
   const done = withWishDone(first, wish.id)
   assert.deepEqual([done.wishes?.open.length, done.wishes?.done[wish.id]], [WISH_MAX - 1, [wish.kind]])
   // 같은 날은 채우지 않고 문서도 그대로다

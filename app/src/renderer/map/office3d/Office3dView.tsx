@@ -53,6 +53,7 @@ import { SiteWindows3d } from './SiteWindows3d'
 import { openSiteWindow, projectOf, stageName, useFirstStart, useGoalPay, useSiteGrowth, useSites, useSiteWindow } from './sitesUi3d'
 import { Star3d } from './Star3d'
 import { PaperWindow } from './Paper3d'
+import { PrintWindow } from './Prints3d'
 import { loadPapers, openPaper, usePaperPhoto, useSpotCounts } from './papers3d'
 import { useAdviceSpot } from '@/features/adviceBand'
 import { Biz3d, goGrant, type Fame, type WishRow } from './Biz3d'
@@ -71,6 +72,7 @@ import { canClaim, goalCounts, GOALS_3D } from '@shared/office3dGoals'
 import { seasonOf } from '@shared/office3dSeasons'
 import type { Site3dInfo } from '@shared/office3dSites'
 import { talkText } from '@shared/office3dTalk'
+import { tastesOf } from '@shared/office3dTastes'
 import { townOf } from '@shared/office3dTown'
 import { townName } from './Goals3d'
 import { actOf, isOffHours, roomFor } from './state3d'
@@ -79,6 +81,9 @@ import { isWishMet } from './wish3d'
 import { groundSites, type Site3d } from './works3d'
 
 const CLOCK_MS = 60_000
+/** 꾸미기를 마친 뒤 직원이 보러 가기까지와, 한 번에 반기는 가구 수 */
+const WELCOME_MS = 900
+const WELCOME_MAX = 3
 /** 기능 칸이 열려 사무실 폭이 바뀐 뒤에 카메라 자리를 본다 */
 const WINDOW_SETTLE_MS = 80
 /** 소속 팀이 없는 직원의 옷 색 */
@@ -172,10 +177,10 @@ function useOffice3dData() {
         const { act, mark } = actOf(s, live)
         if (off && (act === 'rest' || act === 'off')) return
         const room = roomFor(f, id, act, act === 'rest' ? resting++ : 0) ?? home
-        out.push({ id, look: personLook(s.avatar), color: teams.find((x) => x.id === s.teamId)?.color ?? NO_TEAM_COLOR, act, mark, roomId: room.id, homeId: home.id, seat })
+        out.push({ id, look: personLook(s.avatar), color: teams.find((x) => x.id === s.teamId)?.color ?? NO_TEAM_COLOR, act, mark, roomId: room.id, homeId: home.id, seat, tastes: tastesOf(id, doc.tastes) })
       })
     return out
-  }, [floor, plan, staff, teams, meetings, workHours, now])
+  }, [floor, plan, staff, teams, meetings, workHours, now, doc.tastes])
   const today = new Date(now)
   return { level, goal, staff, teams, doc, real, site, plan, basePlan, hiddenCount: hidden.length, floor, isRoof, people, now, month: today.getMonth() + 1, day: today.getDate() }
 }
@@ -429,6 +434,8 @@ function Stage({ onFail }: { onFail: () => void }) {
   useEffect(() => sceneRef.current?.setTool(isDecorating ? toolOf(hold) : null), [isDecorating, hold])
   useEffect(() => sceneRef.current?.setSelected(isDecorating ? picked : null), [isDecorating, picked])
 
+  useWelcome(sceneRef, doc, isDecorating, !isSimple)
+
   // 상점 '놓기'로 왔으면 그 물건을 들고 시작한다
   const pendingTake = useDecor((s) => s.pendingTake)
   useEffect(() => {
@@ -648,6 +655,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             <Biz3d fame={fame} gifts={gifts} events={events.map((e) => ({ kind: e, name: eventName(e, doc, date), isOpen: openEvents.includes(e) }))} onTake={(e) => void takeEvent(e)} best={best} onBest={() => setIsStarOpen(true)} wishes={wishes} onWish={(id) => void takeWish(id)} bonds={bonds} doc={real} counts={goals} town={town} onGoal={(id) => void takeGoal(id)} sceneRef={sceneRef} staff={staff} teams={teams} onClose={() => setIsBizOpen(false)} />
           </div>
         )}
+        {isDecorating && <PrintWindow plan={plan} tier={tier} sceneRef={sceneRef} />}
         <PaperWindow openWishes={wishes} onWish={goGrant} />
         {isStarOpen && doc.best && (
           <Star3d
@@ -740,6 +748,24 @@ function sayOf(v: Visitor3d, room: Room3d, doc: Office3dDoc): string | null {
 }
 
 /** 놓을 수 없는 까닭을 마우스 가까이에 보인다 */
+/** 꾸미기를 마치면 새로 놓은 가구를 좋아하는 직원이 먼저 와서 쓴다 */
+function useWelcome(sceneRef: RefObject<Office3dScene | null>, doc: Office3dDoc, isDecorating: boolean, isOn: boolean) {
+  const seen = useRef<Set<string> | null>(null)
+  const docRef = useRef(doc)
+  docRef.current = doc
+  useEffect(() => {
+    const uids = docRef.current.items.map((i) => i.uid)
+    if (isDecorating) {
+      seen.current = new Set(uids)
+      return
+    }
+    const fresh = uids.filter((id) => seen.current && !seen.current.has(id)).slice(-WELCOME_MAX)
+    seen.current = null
+    if (!isOn || !fresh.length) return
+    const timer = setTimeout(() => fresh.forEach((id) => sceneRef.current?.welcome(id)), WELCOME_MS)
+    return () => clearTimeout(timer)
+  }, [isDecorating, isOn, sceneRef])
+}
 function GhostNote() {
   const no = useDecor3d((s) => s.no)
   return no ? (

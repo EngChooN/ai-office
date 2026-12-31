@@ -6,6 +6,7 @@ import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { coinText } from '@/features/shop/coin'
+import { useSimpleView } from '@/features/simpleView'
 import { SWATCH } from '@/features/shop/items'
 import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
@@ -17,9 +18,10 @@ import { fitsPass, PASS_SIZE, passesLeft } from '@shared/office3dStarts'
 import { workOf } from '@shared/office3dWorks'
 import { countStars, fameOf, lostGrades, roomKey, starsOf, WANTS, type No3d } from './build3d'
 import { catOf, modelRefOf, wantOf } from './catalog3d'
-import { buyLand, hasMoved, holdThing, leftOf, nameOf, refundHidden, renameRoom, restoreBase, stowThing, turnHold, undo, upgradeRoom, useDecor3d, wreckRoom, type DecorTab } from './decor3d'
+import { buyLand, copyRoom, hasMoved, holdThing, leftOf, nameOf, refundHidden, renameRoom, restoreBase, stowThing, turnHold, undo, upgradeRoom, useDecor3d, wreckRoom, type DecorTab } from './decor3d'
 import type { Plan3d, Room3d } from './plan3d'
 import type { Office3dScene } from './scene3d'
+import { PrintCards } from './Prints3d'
 import { useWorksNow, WorkLeft } from './shown3d'
 
 type SceneRef = RefObject<Office3dScene | null>
@@ -197,6 +199,8 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
   const doc = useOffice((s) => s.office3d)
   const [cats, setCats] = useState<{ in: Cat; out: Cat }>({ in: 'rest', out: 'tree' })
   const [slot, setSlot] = useState<keyof Finish3d>('wall')
+  const [isPrints, setIsPrints] = useState(false)
+  const isSimple = useSimpleView()
   const lostCount = doc ? lostGrades(plan, doc).length : 0
   const isItems = tab === 'in' || tab === 'out'
   const isPassing = hold?.kind === 'room' && !!doc && passesLeft(doc, hold.room) > 0
@@ -205,7 +209,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
   const resizing = hold?.kind === 'resize' ? doc?.rooms.find((r) => r.id === hold.id) : undefined
   const change = resizing && rect ? roomCost({ kind: resizing.kind, r: [...rect] }) - roomCost(resizing) : 0
   const resizeHint = resizing && (rect ? t(change < 0 ? 'd3.resize.back' : 'd3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: coinText(Math.abs(change)) }) : t('d3.hint.resize'))
-  const hint = no ? noText(no) : (resizeHint ?? size ?? t(hold && 'rot' in hold ? (IS_TOUCH ? 'd3.hint.itemTouch' : 'd3.hint.item') : hintOf(tab, floor)))
+  const hint = no ? noText(no) : hold?.kind === 'print' || (tab === 'room' && isPrints && !isSimple && !hold) ? t(floor === null ? 'd3.hint.outside' : 'd3.print.hint') : (resizeHint ?? size ?? t(hold && 'rot' in hold ? (IS_TOUCH ? 'd3.hint.itemTouch' : 'd3.hint.item') : hintOf(tab, floor)))
   // 손가락으로 쓰는 기기에서는 놓을 자리가 보이게 든 동안 서랍을 한 줄로 접는다
   const isFolded = IS_TOUCH && hold !== null
   return (
@@ -286,6 +290,23 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
           ))}
         </div>
       )}
+      {!isFolded && tab === 'room' && !isSimple && (
+        <div className="flex gap-1.5">
+          {([false, true] as const).map((v) => (
+            <Chip
+              key={String(v)}
+              className="min-h-8 px-3 text-xs"
+              selected={isPrints === v}
+              onClick={() => {
+                holdThing(null)
+                setIsPrints(v)
+              }}
+            >
+              {t(v ? 'd3.print.tab.mine' : 'd3.print.tab.new')}
+            </Chip>
+          ))}
+        </div>
+      )}
       {!isFolded && tab === 'finish' && (
         <div className="flex gap-1.5">
           {(['wall', 'floor'] as const).map((s) => (
@@ -305,7 +326,7 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
       )}
       <div className={cn('-mx-4 flex min-h-[124px] gap-2 overflow-x-auto px-4 pt-0.5 pb-1', isFolded && 'hidden')}>
         {isItems && <Items key={tab + cats[tab]} isYard={tab === 'out'} cat={cats[tab]} plan={plan} sceneRef={sceneRef} />}
-        {tab === 'room' && <Rooms sceneRef={sceneRef} />}
+        {tab === 'room' && (isPrints && !isSimple ? <PrintCards sceneRef={sceneRef} card={CARD} /> : <Rooms sceneRef={sceneRef} />)}
         {tab === 'finish' && <Finishes slot={slot} />}
       </div>
     </section>
@@ -354,6 +375,7 @@ function ThingMenu({ id, sceneRef }: { id: string; sceneRef: SceneRef }) {
 function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; plan: Plan3d; name: string }) {
   const doc = useOffice((s) => s.office3d)
   const now = useWorksNow()
+  const isSimple = useSimpleView()
   if (!doc) return null
   const stars = starsOf(floor, room, doc, wantOf)
   const built = doc.rooms.find((r) => r.id === room.id)
@@ -386,6 +408,11 @@ function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; pl
         {hasMoved(doc, key) && (
           <Button variant="secondary" size="sm" onClick={() => restoreBase(key)}>
             {t('d3.finish.base')}
+          </Button>
+        )}
+        {!isSimple && !room.site && !room.isOpen && (
+          <Button variant="secondary" size="sm" onClick={() => void copyRoom(room, floor, key, name)}>
+            {t('d3.act.copy')}
           </Button>
         )}
         {built && !room.site && (

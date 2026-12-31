@@ -345,7 +345,7 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
  */
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
   // owned·today·founded·works·best는 메인이 가진 값만 쓴다
-  saveOffice3d: { 0: ['v', 'items', 'base', 'rooms', 'surfaces', 'land', 'grades', 'names', 'policy', 'sites'] },
+  saveOffice3d: { 0: ['v', 'items', 'base', 'rooms', 'surfaces', 'land', 'grades', 'names', 'policy', 'sites', 'tastes', 'prints'] },
   startGoal: { 0: fieldsOf('startGoal', 0, { key: true, what: true, who: true, steps: true, staffId: true }) },
   // 더하기와 빼기의 필드가 달라 직접 적는다
   editGoalStep: { 1: ['add', 'remove'] },
