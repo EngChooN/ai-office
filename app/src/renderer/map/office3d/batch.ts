@@ -23,6 +23,13 @@ interface Pack {
   wait: number
 }
 
+/** 함께 움직이는 무리 하나. 무리마다 따로 모아, 손에 든 것이 바뀌어도 의자까지 다시 모으지 않는다 */
+interface Crew {
+  of: () => T.Object3D[]
+  src: { o: T.Mesh; geometry: T.BufferGeometry; material: T.Mesh['material'] }[]
+  out: T.SkinnedMesh[]
+}
+
 const isMergeable = (o: T.Object3D): o is T.Mesh => {
   const m = o as T.Mesh
   return m.isMesh && !(o as T.InstancedMesh).isInstancedMesh && !o.userData.live && !!m.geometry.index && !Array.isArray(m.material) && !(m.material as T.MeshLambertMaterial).map
@@ -93,17 +100,17 @@ function mergeStill(list: T.Mesh[]): T.Mesh {
 
 export class Batcher {
   private readonly packs: Pack[]
-  private crewSrc: { o: T.Mesh; geometry: T.BufferGeometry; material: T.Mesh['material'] }[] = []
-  private crewOut: T.SkinnedMesh[] = []
+  private readonly crews: Crew[]
   /** 숨은 부품은 크기 0으로 */
   private readonly gone = new T.Matrix4().makeScale(0, 0, 0)
 
   constructor(
     private readonly scene: T.Scene,
     groups: (() => T.Object3D[])[],
-    private readonly movers: () => T.Object3D[],
+    movers: (() => T.Object3D[])[],
   ) {
     scene.matrixWorldAutoUpdate = false
+    this.crews = movers.map((of) => ({ of, src: [], out: [] }))
     this.packs = groups.map((of) => ({ of, src: [], out: [], wait: 0 }))
   }
 
@@ -121,8 +128,10 @@ export class Batcher {
         if (!k.src.length) k.wait = 1
       }
     }
-    const parts = this.partsOfMovers()
-    if (parts.length !== this.crewSrc.length || parts.some((o, i) => this.crewSrc[i].o !== o || this.crewSrc[i].geometry !== o.geometry || this.crewSrc[i].material !== o.material)) this.gather(parts)
+    for (const c of this.crews) {
+      const parts = this.partsOf(c)
+      if (parts.length !== c.src.length || parts.some((o, i) => c.src[i].o !== o || c.src[i].geometry !== o.geometry || c.src[i].material !== o.material)) this.gather(c, parts)
+    }
   }
 
   /** 방을 새로 지은 직후 부른다: 원본을 한 번도 그리지 않고 다음 장에서 바로 합친다 */
@@ -136,7 +145,7 @@ export class Batcher {
   /** 합친 덩어리를 모두 버리고 원본으로 돌아간다 */
   dispose() {
     for (const k of this.packs) this.unpack(k)
-    this.dropCrew()
+    for (const c of this.crews) this.dropCrew(c)
   }
 
   private isShown(o: T.Object3D): boolean {
@@ -164,7 +173,7 @@ export class Batcher {
 
   private pack(k: Pack) {
     this.unpack(k)
-    const moving = new Set(this.movers())
+    const moving = new Set(this.crews.flatMap((c) => c.of()))
     const shown: T.Mesh[] = []
     const walk = (o: T.Object3D) => {
       if (moving.has(o)) return
@@ -188,26 +197,27 @@ export class Batcher {
     }
   }
 
-  private partsOfMovers() {
+  private partsOf(c: Crew) {
     const list: T.Mesh[] = []
-    for (const g of this.movers()) g.traverse((o) => isMergeable(o) && list.push(o))
-    return list
+    for (const g of c.of()) g.traverse((o) => isMergeable(o) && list.push(o))
+    // 의자의 움직이는 부품은 의자로도, 부품으로도 들어온다
+    return [...new Set(list)]
   }
 
-  private dropCrew() {
-    for (const e of this.crewSrc) e.o.layers.set(DRAWN)
-    for (const m of this.crewOut) {
+  private dropCrew(c: Crew) {
+    for (const e of c.src) e.o.layers.set(DRAWN)
+    for (const m of c.out) {
       this.scene.remove(m)
       m.skeleton.dispose()
       m.geometry.dispose()
     }
-    this.crewSrc = []
-    this.crewOut = []
+    c.src = []
+    c.out = []
   }
 
-  private gather(parts: T.Mesh[]) {
-    this.dropCrew()
-    this.crewSrc = parts.map((o) => ({ o, geometry: o.geometry, material: o.material }))
+  private gather(crew: Crew, parts: T.Mesh[]) {
+    this.dropCrew(crew)
+    crew.src = parts.map((o) => ({ o, geometry: o.geometry, material: o.material }))
     for (const list of groupByKey(parts)) {
       const size = sizeOf(list)
       const position = new Float32Array(size.v * 3)
@@ -249,7 +259,7 @@ export class Batcher {
       m.bind(new T.Skeleton(bones, list.map(() => new T.Matrix4())), new T.Matrix4())
       m.frustumCulled = false
       copyLook(m, list[0])
-      this.crewOut.push(m)
+      crew.out.push(m)
       this.scene.add(m)
     }
     for (const o of parts) o.layers.set(HIDDEN)

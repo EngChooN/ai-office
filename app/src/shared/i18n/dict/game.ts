@@ -401,7 +401,7 @@ export default {
   'item.desk-walnut.name': { ko: '월넛 책상', en: 'Walnut desk', ja: 'ウォールナットデスク', zh: '胡桃木书桌' },
   'item.desk-walnut.desc': { ko: '짙은 원목 상판', en: 'A dark wood top', ja: '濃い色の無垢材天板', zh: '深色实木桌面' },
   'item.desk-standing.name': { ko: '스탠딩 책상', en: 'Standing desk', ja: 'スタンディングデスク', zh: '站立式书桌' },
-  'item.desk-standing.desc': { ko: '높이 조절 책상', en: 'A height-adjustable desk', ja: '高さ調節できるデスク', zh: '可调节高度的书桌' },
+  'item.desk-standing.desc': { ko: '앉았다 섰다, 높이가 바뀌는 책상', en: 'Moves up and down so you can sit or stand', ja: '座ったり立ったり、高さが変わるデスク', zh: '可坐可站，高度会变化的书桌' },
   'item.desk-gaming.name': { ko: '게이밍 책상', en: 'Gaming desk', ja: 'ゲーミングデスク', zh: '电竞书桌' },
   'item.desk-gaming.desc': { ko: 'RGB 조명 + 듀얼 모니터', en: 'RGB lighting + dual monitors', ja: 'RGBライト＋デュアルモニター', zh: 'RGB 灯光＋双显示器' },
   'item.desk-glass.name': { ko: '유리 책상', en: 'Glass desk', ja: 'ガラスデスク', zh: '玻璃书桌' },

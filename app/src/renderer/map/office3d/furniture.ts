@@ -5,7 +5,7 @@ import type { View } from '@/store'
 import { freeObject } from './batch'
 import { baseKey, roomKey, checkSpot, isShown, overlaps, rectOf, type Block3d } from './build3d'
 import { isFlatItem, modelRefOf, SITS, type ModelRef } from './catalog3d'
-import { gearChair, gearDesk, STANDING_DESK } from './gear3d'
+import { gearChair, gearDeskParts, LIFT_DROP, SWING_TOP, WALKING_DESK, WALKING_Y } from './gear3d'
 import { footOf, make } from './make3d'
 import type { Models } from './models'
 import { boundsOf } from './motion3d'
@@ -30,9 +30,30 @@ export interface Seat {
   sitY?: number
   /** 제 책상에 놓인 산 책상·의자 */
   gear?: { desk?: string; chair?: string }
+  /** 직원과 함께 움직이는 의자와 책상 윗부분 (제 책상만) */
+  rig?: Rig
   /** 서 있는 높이 (러닝머신 위) */
   y?: number
   exit: Point
+}
+export interface Rig {
+  /** 걷는 책상에는 의자가 없다 */
+  chair: T.Object3D | null
+  home: Spot
+  /** 오르내리는 책상의 윗부분 */
+  top: T.Object3D | null
+  /** 올려 두었는지와 지금 높이(0~1), 의자를 뒤로 민 정도(0~1) */
+  isUp: boolean
+  up: number
+  back: number
+  /** 높이를 다시 바꿀 때까지 남은 초 */
+  wait: number
+  /** 매단 의자가 흔들리는 축의 높이 (0이면 바닥) */
+  pivot: number
+  /** 의자째 도는 각도·앞뒤로 기운 각도의 목표와 지금 값 */
+  aim: { turn: number; tip: number }
+  turn: number
+  tip: number
 }
 /** 누르면 기능 창이 열리는 물건 */
 export interface Prop3d {
@@ -41,9 +62,11 @@ export interface Prop3d {
   /** 이름표 높이 */
   y: number
 }
-/** 일하는 직원이 잠깐 들르는 곳 */
+/** 놓인 물건을 보러 가는 곳: 화분에 물 주기, 구경, 간식, 동물 쓰다듬기 */
+export type Sight3d = 'water' | 'view' | 'snack' | 'pet'
+/** 직원이 잠깐 들르는 곳 */
 export interface Stop3d {
-  act: 'coffee' | 'cooler' | 'printer' | 'shelf' | 'whiteboard' | 'vending'
+  act: 'coffee' | 'cooler' | 'printer' | 'shelf' | 'whiteboard' | 'vending' | Sight3d
   at: Point
   ry: number
 }
@@ -76,6 +99,8 @@ export interface Furnished {
   /** 비서가 설 곳 (1층 로비에만) */
   secretary: Spot | null
   stops: Stop3d[]
+  /** 직원과 함께 움직이는 의자·책상 윗부분 */
+  rigs: Rig[]
   /** 탁구공 — 둘이 칠 때만 보인다 */
   balls: { roomId: string; o: T.Object3D; from: Point; to: Point }[]
   /** 회의실 화면 덮개 — 회의가 없을 때만 보인다 */
@@ -120,6 +145,32 @@ function shelfItem(K: Models, kind: ShelfItem['kind'], i: number): T.Object3D {
 }
 
 /** 물건 앞 d칸, 옆으로 side칸 */
+/** 책상 의자에 앉는 높이, 서서 일할 때 의자를 뒤로 미는 거리 */
+export const SEAT_Y = -0.03
+const PUSHED = 0.46
+/** 앞뒤로 흔들릴 때 의자와 직원이 앞으로 나가는 거리 */
+export const swingOf = (r: Rig) => -r.pivot * Math.sin(r.tip)
+/** 지금 값대로 의자와 책상 윗부분을 놓는다 */
+export function poseRig(r: Rig) {
+  if (r.top) r.top.position.y = (r.up - 1) * LIFT_DROP
+  const o = r.chair
+  if (!o) return
+  const d = swingOf(r)
+  const [x, z] = inFrontOf(r.home, d - r.back * PUSHED)
+  o.position.set(x, 0, z)
+  o.rotation.set(r.tip, r.home.ry + r.turn, 0)
+  const still = o.userData.still as T.Object3D | undefined
+  still?.position.set(0, -d * Math.sin(r.tip), -d * Math.cos(r.tip))
+  still?.rotation.set(-r.tip, 0, 0)
+}
+/** 보러 갈 만한 물건 (모형 이름) */
+const SIGHTS: Record<Sight3d, readonly string[]> = {
+  water: ['pot', 'cactus', 'flowerVase', 'monstera', 'tree', 'topiary', 'plantShelf', 'planter', 'blossom', 'blossomPot', 'maple'],
+  view: ['aquarium', 'fishbowl', 'tvSet', 'globe', 'holoGlobe', 'trophyCase', 'trophy', 'goldStatue', 'dino', 'rocket', 'robot', 'telescope', 'jukebox', 'lavaLamp', 'diamond', 'hallOfFame', 'planetarium', 'xmasTree', 'snowman', 'magazine', 'gacha', 'claw'],
+  snack: ['snackBasket', 'miniFridge', 'fridge', 'popcorn', 'iceFridge', 'juiceBar', 'saladBar', 'sushiBelt', 'cottonCandy', 'coldBrew', 'kitchen'],
+  pet: ['dogBed', 'catTower', 'parrot'],
+}
+const SIGHT_OF = new Map((Object.keys(SIGHTS) as Sight3d[]).flatMap((k) => SIGHTS[k].map((m) => [m, k] as const)))
 export const inFrontOf = (o: { x: number; z: number; ry: number }, d: number, side = 0): Point => [o.x + Math.sin(o.ry) * d + Math.cos(o.ry) * side, o.z + Math.cos(o.ry) * d - Math.sin(o.ry) * side]
 
 /** 물건이 막는 자리를 동그라미로 — 긴 물건은 여러 개로 잇는다 */
@@ -175,6 +226,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
   const props: Prop3d[] = []
   let secretary: Spot | null = null
   const stops: Stop3d[] = []
+  const rigs: Rig[] = []
   const movables: Movable[] = []
   const blocks: Block3d[] = []
   const balls: Furnished['balls'] = []
@@ -299,15 +351,20 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
           const k = desks.length
           const at = { x: x + q * 0.6, z: z + s * 0.72, ry: s < 0 ? 0 : Math.PI }
           const gear = gearOf(r.staffIds[k] ?? '')
-          const isStanding = gear?.desk === STANDING_DESK
-          const desk = gearDesk(K, gear?.desk)
-          const seat = gearChair(K, gear?.chair) ?? (isStanding ? K.build.desk('#f7f3ea', k, 0, color, true, 'desk') : null)
-          if (!desk || !seat) put(K.build.desk('#f7f3ea', k, 0, color, k >= r.staffIds.length, desk ? 'desk' : seat ? 'chair' : ''), at.x, at.z, at.ry)
-          if (desk) put(desk, at.x, at.z, at.ry)
-          // 서서 일하는 책상이면 의자는 뒤로 밀어 둔다
-          if (seat) put(seat, ...(isStanding ? inFrontOf(at, -0.46) : ([at.x, at.z] as Point)), at.ry)
+          const isWalking = gear?.desk === WALKING_DESK
+          const isEmpty = k >= r.staffIds.length
+          const desk = gearDeskParts(K, gear?.desk)
+          // 모션 데스크는 자리마다 올려 두었거나 내려 두었다
+          const isRaised = !!desk?.top && k % 2 === 0
+          put(desk?.o ?? K.build.desk('#f7f3ea', k, 0, color, isEmpty, 'chair'), at.x, at.z, at.ry)
+          // 의자는 직원과 함께 돌고 흔들리므로 따로 둔다
+          const chair = isWalking ? null : put(gearChair(K, gear?.chair) ?? K.build.desk('#f7f3ea', k, 0, color, isEmpty, 'desk'), at.x, at.z, at.ry)
+          const rig: Rig | undefined = isEmpty ? undefined : { chair, home: at, top: desk?.top ?? null, isUp: isRaised, up: isRaised ? 1 : 0, back: isRaised ? 1 : 0, pivot: gear?.chair === 'chair-swing' ? SWING_TOP : 0, wait: 6 + ((k * 7) % 5) * 5, aim: { turn: 0, tip: 0 }, turn: 0, tip: 0 }
+          if (rig) rigs.push(rig)
+          for (const o of [chair, desk?.top]) if (o) o.rotation.order = 'YXZ'
+          if (rig?.top) poseRig(rig)
           // 통로 쪽(섬 바깥)으로 일어난다
-          desks.push({ kind: 'desk', ...at, sitY: isStanding ? undefined : -0.03, gear, exit: inFrontOf(at, -0.12, 0.78 * q * (s < 0 ? 1 : -1)) })
+          desks.push({ kind: 'desk', ...at, sitY: isWalking || isRaised ? undefined : SEAT_Y, y: isWalking ? WALKING_Y : undefined, gear, rig, exit: inFrontOf(at, -0.12, 0.78 * q * (s < 0 ? 1 : -1)) })
         }
     }
     stop('whiteboard', thing('whiteboard', c - 1.3, b + 0.5, 0, 0.8), 0.95)
@@ -577,7 +634,8 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     seats,
     props,
     secretary,
-    stops,
+    stops: [...stops, ...sights()],
+    rigs,
     balls,
     framePoint,
     screenOff,
@@ -594,6 +652,27 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
         p.o = o
       }
     },
+  }
+
+  /** 놓인 물건 앞에 서서 볼 자리. 물건과 같은 방 안에 있을 때만 */
+  function sights(): Stop3d[] {
+    return movables.flatMap((m): Stop3d[] => {
+      const act = SIGHT_OF.get(m.ref[0])
+      const home = act && f.rooms.find((r) => insideFoot([r.r], m.spot.x, m.spot.z))
+      if (!act || !home) return []
+      const [a, b, c, d] = m.r
+      const x = (a + c) / 2
+      const z = (b + d) / 2
+      // 앞·옆 가운데 비어 있는 첫 자리
+      for (const q of [0, 1, 3, 2]) {
+        const ry = (m.spot.rot + q) * HP
+        const far = (Math.abs(Math.sin(ry)) * (c - a) + Math.abs(Math.cos(ry)) * (d - b)) / 2 + 0.42
+        const at = inFrontOf({ x, z, ry }, far)
+        const isFree = at[0] > home.r[0] + 0.3 && at[0] < home.r[2] - 0.3 && at[1] > home.r[1] + 0.3 && at[1] < home.r[3] - 0.3 && !movables.some((o) => !o.isFlat && at[0] > o.r[0] - 0.15 && at[0] < o.r[2] + 0.15 && at[1] > o.r[1] - 0.15 && at[1] < o.r[3] + 0.15) && !blocks.some((o) => at[0] > o.r[0] && at[0] < o.r[2] && at[1] > o.r[1] && at[1] < o.r[3])
+        if (isFree) return [{ act, at, ry: ry + Math.PI }]
+      }
+      return []
+    })
   }
 
   /** 복도 벽에 기능 물건을 건다. 문 앞은 비운다. 1층에만 두고, 위층은 화분·정수기만 */

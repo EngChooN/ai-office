@@ -537,7 +537,7 @@ function Stage({ onFail }: { onFail: () => void }) {
             )
           })}
           {!isDecorating && !heatRooms && says.filter((q) => !isCheckSay(q)).map((q) => (
-            <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={33} className={cn(TAG, SAY_TAG)}>
+            <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={29} className={cn(TAG, SAY_TAG)}>
               {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say as Parameters<typeof talkText>[0])}
             </span>
           ))}
@@ -770,6 +770,9 @@ function PropTags({ badges, floor, onOpen }: { badges: Partial<Record<View, numb
 
 type Box = [x0: number, y0: number, x1: number, y1: number]
 
+/** 말풍선이 막혔을 때 반 칸씩 올려 보는 횟수 */
+const SAY_LIFTS = 4
+
 /** 이름표를 그림에 맞춘다: 급한 것부터 놓고, 먼저 놓인 것과 겹치면 숨긴다 */
 function placeTags(scene: Office3dScene, host: HTMLElement) {
   const props = new Map<string, readonly [number, number]>(scene.propPoints().map((p) => [p.view, p.at]))
@@ -801,7 +804,16 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
       const top = Math.max(8, Math.min(base.height - h - 8, box[1]))
       box = [left, top, left + w, top + h]
     }
-    const isFree = box !== null && (isPinned || !placed.some((q) => box[0] < q[2] + TAG_GAP && q[0] < box[2] + TAG_GAP && box[1] < q[3] + TAG_GAP && q[1] < box[3] + TAG_GAP))
+    const isClear = (b: Box) => !placed.some((q) => b[0] < q[2] + TAG_GAP && q[0] < b[2] + TAG_GAP && b[1] < q[3] + TAG_GAP && q[1] < b[3] + TAG_GAP)
+    let isFree = box !== null && (isPinned || isClear(box))
+    // 말풍선은 막히면 조금씩 올려 본다 — 사람이 모인 곳에서는 이름표에 가려 말하는 것이 거의 안 보였다
+    for (let n = 1; box && !isFree && kind === 'say' && n <= SAY_LIFTS; n++) {
+      const lift = n * (h + TAG_GAP) * 0.5
+      const up: Box = [box[0], at![1] - h - lift, box[2], at![1] - lift]
+      if (!isClear(up)) continue
+      box = up
+      isFree = true
+    }
     el.style.visibility = isFree ? 'visible' : 'hidden'
     if (!isFree || !box) return
     placed.push(box)

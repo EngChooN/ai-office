@@ -16,11 +16,11 @@ export interface Tempo3d {
   shout?: readonly [number, number]
 }
 export const TEMPO_3D: Record<Policy3d, Tempo3d> = {
-  free: { outing: 1, drink: 0.4, chat: 1, chats: 2 },
+  free: { outing: 1, drink: 0.4, chat: 1, chats: 3 },
   focus: { outing: 2.6, drink: 0.4, chat: 2.6, chats: 1 },
-  talk: { outing: 0.8, drink: 0.3, chat: 0.35, chats: 4 },
-  rest: { outing: 0.5, drink: 0.75, chat: 0.8, chats: 2 },
-  cheer: { outing: 1, drink: 0.4, chat: 0.8, chats: 2, shout: [16, 28] },
+  talk: { outing: 0.8, drink: 0.3, chat: 0.4, chats: 5 },
+  rest: { outing: 0.5, drink: 0.75, chat: 0.8, chats: 3 },
+  cheer: { outing: 1, drink: 0.4, chat: 0.8, chats: 3, shout: [16, 28] },
 }
 /** 깃발 색 */
 export const POLICY_COLORS: Record<Exclude<Policy3d, 'free'>, string> = { focus: '#5B9BEF', talk: '#f2b84c', rest: '#7fc79a', cheer: '#f08aa6' }

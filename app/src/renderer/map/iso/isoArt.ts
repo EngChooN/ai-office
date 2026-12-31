@@ -2143,6 +2143,12 @@ const ITEMS: Record<string, ItemDef> = {
   'desk-executive': deskGear('임원 책상', { top: (q) => (q.u < 0.015 || q.u > 0.985 || q.v < 0.03 || q.v > 0.97 ? K.gold : K.walnutT), side: K.walnut, monitors: 3, edge: K.gold }),
   'desk-hologram': deskGear('홀로그램 책상', { top: '#eef0f6', side: K.metalL, metalLegs: true, monitors: 2, screen: '#c8f4ff' }),
   'desk-gold': deskGear('황금 책상', { top: (q) => (frac((q.u + q.v) * 3) < 0.08 ? '#f6e2a0' : K.gold), side: '#b8923a' }),
+  'desk-triple': deskGear('트리플 모니터 책상', { top: '#f4f6fa', side: '#c9d2df', monitors: 3 }),
+  'desk-drawing': deskGear('드로잉 책상', { top: '#f1dfc4', side: '#d3b488', screen: '#fff3dc' }),
+  'desk-garden': deskGear('정원 책상', { top: '#dcb888', side: '#a97f52', more: [b(0.3, 0.8, 1.6, 0.12, 14, 5, '#8cc583')] }),
+  'desk-retro': deskGear('레트로 책상', { top: '#c98d5a', side: '#8f5f3a', screen: '#a8f0c6', edge: '#8f5f3a' }),
+  'desk-music': deskGear('음악 작업 책상', { top: '#5d5180', side: '#3b3252', screen: '#c9a8ff', edge: '#3b3252' }),
+  'desk-treadmill': deskGear('워킹 책상', { top: '#e3cfae', side: K.metalL, z: 20, metalLegs: true }),
   'chair-mesh': chairGear('메쉬 의자', { seat: '#9aa0ad', back: '#b8bdcb' }),
   'chair-wood': chairGear('원목 의자', { seat: K.wood, back: K.woodD, base: K.woodD, woodLegs: true }),
   'chair-pink': chairGear('파스텔 의자', { seat: K.pink }),
@@ -2173,6 +2179,12 @@ const ITEMS: Record<string, ItemDef> = {
   },
   'chair-neon': chairGear('네온 게이밍 의자', { seat: '#2e3246', back: '#2e3246', backH: 18, more: [b(0.2, 0.13, 0.6, 0.02, 12, 18, K.screen, { role: 'back' })] }),
   'chair-throne': chairGear('왕좌', { seat: '#c0384a', back: K.gold, base: K.gold, backH: 24, wide: true, woodLegs: true, more: [b(0.3, 0.13, 0.4, 0.02, 14, 16, '#c0384a', { role: 'back' })] }),
+  'chair-stool': chairGear('회전 스툴', { seat: '#ffcf5c', backH: 1 }),
+  'chair-beanbag': chairGear('빈백 의자', { seat: '#f2937c', wide: true, backH: 9 }),
+  'chair-rocking': chairGear('흔들의자', { seat: '#e9a79b', back: '#b57d4e', base: '#b57d4e', backH: 17, woodLegs: true }),
+  'chair-swing': chairGear('그네 의자', { seat: '#bfe0d2', back: '#d6ab7a', backH: 6 }),
+  'chair-cat': chairGear('고양이 의자', { seat: '#8f9bb0', more: [b(0.24, 0.14, 0.14, 0.1, 25, 5, '#8f9bb0', { role: 'back' }), b(0.62, 0.14, 0.14, 0.1, 25, 5, '#8f9bb0', { role: 'back' })] }),
+  'chair-massage': chairGear('안마 의자', { seat: '#e8dccb', back: '#6d5a52', base: '#6d5a52', wide: true, backH: 20 }),
 
   // ── 고정 칸 (기술 설계 2-4절: 계단·엘리베이터 왼쪽 뒤 2×2, 출입구 앞쪽 가운데 1칸) — 서랍 가구가 아니다 ──
   'fixed-entrance': {
