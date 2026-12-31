@@ -93,10 +93,10 @@ export default {
   },
   'og.decor.title': { ko: '꾸미기', en: 'Decorate', ja: '模様替え', zh: '装饰' },
   'og.decor.body': {
-    ko: '가구를 놓고, 빈 땅에 방을 짓고, 벽지와 바닥을 바꿔요. 놓은 가구는 쉬는 직원이 직접 써요.',
-    en: 'Place furniture, build rooms on empty land, and change walls and floors. Staff on a break will use what you place.',
-    ja: '家具を置き、空き地に部屋を建て、壁紙と床を変えます。置いた家具は休憩中のスタッフが使います。',
-    zh: '摆放家具、在空地上建房间、更换壁纸和地板。休息中的员工会使用您摆放的家具。',
+    ko: '가구를 놓고, 빈 땅에 방을 짓고, 벽지와 바닥을 바꿔요. 방을 누르면 이름을 짓고, 지은 방은 크기도 바꿀 수 있어요. 놓은 가구는 쉬는 직원이 직접 써요.',
+    en: 'Place furniture, build rooms on empty land, and change walls and floors. Click a room to rename it, or resize the ones you built. Staff on a break will use what you place.',
+    ja: '家具を置き、空き地に部屋を建て、壁紙と床を変えます。部屋を押すと名前を付けられ、建てた部屋は大きさも変えられます。置いた家具は休憩中のスタッフが使います。',
+    zh: '摆放家具、在空地上建房间、更换壁纸和地板。点击房间可以命名，自己建的房间还能调整大小。休息中的员工会使用您摆放的家具。',
   },
   'og.shop.body': {
     ko: '일을 끝내서 모은 코인으로 가구와 벽지를 사요. 손님이나 택배 상자에서 상점에 없는 가구가 나오기도 해요.',

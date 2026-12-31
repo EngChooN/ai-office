@@ -2,13 +2,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SHOP_ITEMS, isGridFurniture } from '../src/shared/economy.ts'
-import { checkDoc, docCost, EMPTY_OFFICE_3D, EXTRAS_3D, GRADE_PRICE, LAND_EDGES, LAND_PRICES, roomCost, type BuiltRoom3d, type Office3dDoc } from '../src/shared/office3d.ts'
+import { checkDoc, cleanRoomName, docCost, EMPTY_OFFICE_3D, EXTRAS_3D, GRADE_PRICE, LAND_EDGES, LAND_PRICES, ROOM_NAME_MAX, roomCost, type BuiltRoom3d, type Office3dDoc } from '../src/shared/office3d.ts'
 import officeWords from '../src/shared/i18n/dict/office3d.ts'
 import { buildFloors } from '../src/shared/officeLevel.ts'
-import { applyDoc, baseKey, checkRoom, checkSpot, countStars, fameOf, holdsAbove, isShown, lostGrades, rectOf, roomKey, starsOf, zoneAt } from '../src/renderer/map/office3d/build3d.ts'
+import { applyDoc, baseKey, checkResize, checkRoom, checkSpot, countStars, fameOf, holdsAbove, isShown, lostGrades, rectOf, roomKey, starsOf, zoneAt } from '../src/renderer/map/office3d/build3d.ts'
 import { catOf, modelRefOf, wantOf } from '../src/renderer/map/office3d/catalog3d.ts'
 import { makeNav } from '../src/renderer/map/office3d/nav3d.ts'
-import { planOffice, type Rect } from '../src/renderer/map/office3d/plan3d.ts'
+import { isTheme, planOffice, type Rect } from '../src/renderer/map/office3d/plan3d.ts'
 
 const office = (level: number, teamCount = 1) => {
   const teams = Array.from({ length: teamCount }, (_, i) => ({ id: `t${i}`, kind: 'hired' as const, floor: 1 }))
@@ -165,4 +165,57 @@ test('빈칸이 섞인 방 자리는 받지 않는다', () => {
   const holes = [1, 2, 3, 4] as unknown as BuiltRoom3d['r']
   delete (holes as unknown as number[])[1]
   assert.equal(checkDoc(withDoc({ rooms: [built([0, 0, 4, 4], { r: holes })] }), EMPTY_OFFICE_3D, { owned: {} }), null)
+})
+
+test('지은 방은 크기를 바꿀 수 있고, 겹치거나 떨어지거나 위층을 받치던 칸은 뺄 수 없다', () => {
+  const room = built([-9, 1, -5, 5])
+  const { plan } = applyDoc(office(1), withDoc({ rooms: [room] }))
+  // 자기 자신과는 겹친다고 보지 않는다
+  assert.ok('door' in checkResize(plan, 1, room.id, [-9, 0, -5, 6]))
+  assert.deepEqual(checkResize(plan, 1, room.id, [-9, 1, -3, 5]), { no: 'room' })
+  assert.deepEqual(checkResize(plan, 1, room.id, [-9, 1, -6, 5]), { no: 'hall' })
+  assert.deepEqual(checkResize(plan, 1, room.id, [-7, 1, -5, 5]), { no: 'small' })
+  assert.deepEqual(checkResize(plan, 1, '없는 방', [-9, 1, -5, 5]), { no: 'out' })
+  // 위층 방이 딛고 있으면 줄일 수 없다
+  const two = applyDoc(office(8), withDoc({ rooms: [built([-12, -1, -5, 6]), built([-12, -1, -6, 4], { id: 'built:b', floor: 2 })] }))
+  assert.equal(two.hidden.length, 0)
+  assert.deepEqual(checkResize(two.plan, 1, 'built:a', [-9, -1, -5, 6]), { no: 'above' })
+  assert.ok('door' in checkResize(two.plan, 1, 'built:a', [-12, -1, -5, 5]))
+})
+
+test('위층마다 그 층만의 방이 있고, 같은 층별 방이 되풀이되지 않는다', () => {
+  for (const level of [8, 12, 14, 18, 20]) {
+    const p = office(level, 3)
+    const kinds = p.floors.slice(1).map((f) => f.rooms.filter((r) => r.id.startsWith('theme')).map((r) => r.kind))
+    for (const list of kinds) assert.equal(list.length, 2, `Lv.${level} ${JSON.stringify(kinds)}`)
+    assert.equal(new Set(kinds.flat()).size, kinds.flat().length, `Lv.${level} ${JSON.stringify(kinds)}`)
+    for (const f of p.floors.slice(1)) assert.ok(f.rooms.filter((r) => r.kind === 'lounge').length <= 1)
+  }
+  assert.ok(isTheme('gym') && !isTheme('lounge'))
+})
+
+test('층별 방 자리에 먼저 지은 방이 있으면 지은 방을 남긴다', () => {
+  const p = office(8)
+  const theme = p.floors[1].rooms.find((r) => r.id === 'theme')
+  assert.ok(theme)
+  const [a, b] = theme.r
+  const { plan, hidden } = applyDoc(p, withDoc({ rooms: [built([a, b, a + 4, b + 4], { floor: 2 })] }))
+  assert.equal(hidden.length, 0)
+  assert.ok(plan.floors[1].rooms.some((r) => r.id === 'built:a'))
+  assert.ok(!plan.floors[1].rooms.some((r) => r.id === 'theme'))
+  // 원래 배치는 그대로다
+  assert.ok(p.floors[1].rooms.some((r) => r.id === 'theme'))
+})
+
+test('방 이름: 다듬어 저장하고, 비우면 지우고, 옛 화면이 빼고 보내면 그대로 둔다', () => {
+  assert.equal(cleanRoomName('  새벽\n운동방 '), '새벽 운동방')
+  assert.equal([...cleanRoomName('🏋️'.repeat(30))].length <= ROOM_NAME_MAX, true)
+  const has = (over: object) => checkDoc({ ...EMPTY_OFFICE_3D, ...over }, EMPTY_OFFICE_3D, {})
+  assert.deepEqual(has({ names: { lobby: ' 우리 로비 ', meet: '   ' } })?.names, { lobby: '우리 로비' })
+  assert.equal(has({ names: { lobby: 3 } }), null)
+  assert.equal(has({ names: [] }), null)
+  const named = withDoc({ names: { lobby: '우리 로비' } })
+  assert.deepEqual(checkDoc({ ...EMPTY_OFFICE_3D }, named, {})?.names, { lobby: '우리 로비' })
+  assert.equal(checkDoc({ ...EMPTY_OFFICE_3D, names: {} }, named, {})?.names, undefined)
+  assert.equal(docCost(named), docCost(EMPTY_OFFICE_3D))
 })

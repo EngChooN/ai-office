@@ -44,7 +44,7 @@ interface Car {
   v: number
 }
 /** 단계마다 다니는 사람과 차의 수 (가벼운 화면은 사람만 절반) */
-const WALKERS = [6, 9, 12, 16, 20] as const
+const WALKERS = [8, 11, 14, 18, 22] as const
 const CARS = [5, 6, 8, 10, 11] as const
 export interface StreetPlan {
   westEnd: number
@@ -54,7 +54,7 @@ export interface StreetPlan {
   /** 동네 단계 0~4: 클수록 사람과 차가 많다 */
   stage: number
   /** 집 앞 골목 */
-  lanes: [Point, Point][]
+  lanes: Point[][]
 }
 
 export class StreetLife {

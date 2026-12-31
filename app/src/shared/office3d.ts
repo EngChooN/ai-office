@@ -19,7 +19,7 @@ export interface Placed3d extends Spot3d {
   itemId: string
   floor: number
 }
-export const BUILD_KINDS = ['lounge', 'cafe', 'play', 'archive', 'free'] as const
+export const BUILD_KINDS = ['lounge', 'cafe', 'play', 'archive', 'gym', 'garden', 'lab', 'studio', 'nap', 'free'] as const
 export type BuildKind = (typeof BUILD_KINDS)[number]
 export interface BuiltRoom3d {
   id: string
@@ -43,6 +43,8 @@ export interface Office3dDoc {
   land: Land3d
   /** 올린 방 단계. 이름은 화면의 roomKey */
   grades: Record<string, Grade3d>
+  /** 대표가 지은 방 이름. 열쇠는 화면의 roomKey */
+  names?: Record<string, string>
   /** 3D에서만 파는 물건 (산 개수) — 메인만 바꾼다 */
   owned: Record<string, number>
   /** 오늘 받은 선물과 사건 보상 — 메인만 바꾼다 */
@@ -85,7 +87,7 @@ export const isPhotoImage = (v: unknown): v is string => typeof v === 'string' &
 
 const MAN = 10_000
 /** 방 값 (한 칸) */
-export const ROOM_PRICE: Record<BuildKind, number> = { lounge: 120 * MAN, cafe: 160 * MAN, play: 160 * MAN, archive: 120 * MAN, free: 80 * MAN }
+export const ROOM_PRICE: Record<BuildKind, number> = { lounge: 120 * MAN, cafe: 160 * MAN, play: 160 * MAN, archive: 120 * MAN, gym: 180 * MAN, garden: 140 * MAN, lab: 200 * MAN, studio: 200 * MAN, nap: 150 * MAN, free: 80 * MAN }
 /** 땅 값: 정원, 주차장, 별관 */
 export const LAND_PRICES: readonly number[] = [100_000_000, 200_000_000, 400_000_000]
 export const LAND_MAX = LAND_PRICES.length
@@ -104,6 +106,11 @@ const BOUNDS = [-26, -14, 33, 13] as const
 /** 산 땅의 서쪽 끝 */
 export const LAND_EDGES = [-34, -43, -52] as const
 const MAX_GRADES = 200
+const MAX_NAMES = 200
+/** 방 이름의 가장 긴 글자 수 */
+export const ROOM_NAME_MAX = 20
+/** 줄바꿈 같은 보이지 않는 글자를 빼고 앞뒤 빈칸을 자른다 */
+export const cleanRoomName = (v: string) => [...v.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ').trim()].slice(0, ROOM_NAME_MAX).join('').trim()
 const MAX_ITEMS = 1200
 const MAX_ROOMS = 40
 const MAX_BASE = 3000
@@ -252,8 +259,17 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
     if (!isId(key) || (g !== 2 && g !== 3)) return null
     grades[key] = g
   }
+  // 옛 화면은 방 이름도 모른다
+  const named = input.names ?? prev.names ?? {}
+  if (!isObject(named) || Object.keys(named).length > MAX_NAMES) return null
+  const names: Record<string, string> = {}
+  for (const [key, v] of Object.entries(named)) {
+    if (!isId(key) || typeof v !== 'string') return null
+    const name = cleanRoomName(v)
+    if (name) names[key] = name
+  }
   // 옛 화면은 방침도 모른다
   const policy = input.policy ?? prev.policy
   if (policy !== undefined && !isPolicy3d(policy)) return null
-  return { v: 1, items, base, rooms, surfaces, land, grades, owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
+  return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }

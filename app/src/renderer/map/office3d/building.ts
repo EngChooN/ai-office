@@ -139,7 +139,7 @@ export function buildWalls(K: Models, plan: Plan3d, f: Floor3d, surfaces: Surfac
   }
 }
 
-const floorTile: Record<string, TileName> = { meet: 'grey', boss: 'wood', lobby: 'tile', lounge: 'wood', cafe: 'wood', play: 'wood', archive: 'grey', work: 'grey', free: 'wood' }
+const floorTile: Record<string, TileName> = { meet: 'grey', boss: 'wood', lobby: 'tile', lounge: 'wood', cafe: 'wood', play: 'wood', archive: 'grey', work: 'grey', free: 'wood', gym: 'grey', garden: 'lawn', lab: 'tile', studio: 'wood', nap: 'wood', hall: 'terra', sky: 'wood', trophies: 'tile' }
 const HALLS: TileName[] = ['wood', 'wood', 'terra', 'tile', 'wood', 'wood']
 
 export class Grounds {

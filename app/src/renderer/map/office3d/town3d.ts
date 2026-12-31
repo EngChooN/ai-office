@@ -25,12 +25,27 @@ const PETAL = ['#f7a8b8', '#fbe08a', '#ffffff', '#c9bdf0', '#f6b49a']
 /** 큰길 가운데 z와, 동쪽 교차로 큰길 가운데 x */
 export const STREET_Z = 18
 export const AVENUE_X = 41
-const AVENUE: Rect = [AVENUE_X - 4.4, -70, AVENUE_X + 4.4, 70]
-/** 집들 앞 골목의 z */
+const AVENUE_END = 110
+const AVENUE: Rect = [AVENUE_X - 4.4, -AVENUE_END, AVENUE_X + 4.4, AVENUE_END]
+/** 동쪽 길 보도의 바깥 끝 — 골목은 여기서 만난다 */
+const AVENUE_SIDE = 4.2
+/** 집들 앞 골목의 z. 마지막은 집 뒤 산책길로, 회사 뒤까지 이어진다 */
 const LANES = [5.2, -5.1]
+const BACK_WALK_Z = -16
+const LANE_HALF = 0.95
+/** 회사 울타리 옆으로 큰길과 골목을 잇는 샛길의 거리 */
+const SIDE_LANE = 2
+/** 뒷길 [북, 남] */
+const BACK_ROAD = [-37.6, -33.8] as const
+/** 뒷건물 사이로 산책길과 뒷길을 잇는 오솔길의 x */
+const TRAILS = [-29, 4.4, 25.5]
 const STREAM_Z = 44.5
-/** 골목 끝 */
-const WEST_END = -50
+/** 동네의 서쪽·동쪽 끝. 골목은 끝에서 남북 길로 이어진다 */
+const WEST_END = -73
+const EAST_END = 80
+const PLOT_W = 6.1
+/** 여기까지는 마당까지 꾸민 집, 그 너머는 집과 나무만 */
+const NEAR_PLOTS = 6
 /** 보도 가운데 */
 export const WALK_N = 14.6
 export const WALK_S = 21.4
@@ -56,11 +71,18 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
   const disc = (x: number, z: number, w: number, color: string, y = 0.012, d = w) => b.add(new T.CylinderGeometry(1, 1, 0.02, 30), color, x, y, z, { s: [w, 1, d] })
   const solid = (r: Rect, color: string, h: number, y = 0) => b.add(new T.BoxGeometry(r[2] - r[0], h, r[3] - r[1]), color, (r[0] + r[2]) / 2, y + h / 2, (r[1] + r[3]) / 2)
   const isTaken = (r: Rect) => overlaps(r, lot) || overlaps(r, AVENUE) || !!plan.sites?.some((s) => overlaps(r, s))
+  const [aw, ae] = [AVENUE_X - AVENUE_SIDE, AVENUE_X + AVENUE_SIDE]
+  /** 회사와 동쪽 길 사이에 집이 들어갈 틈이 있는지 */
+  const hasEastBlock = aw - lx1 > PLOT_W + SIDE_LANE * 2
+  const [west, east] = [lx0 - SIDE_LANE, lx1 + SIDE_LANE]
 
   K.distant(K.exact(() => {
     avenue()
+    lanes()
     neighbours()
     park()
+    farm()
+    school()
     backTown()
     fence()
   }))()
@@ -71,61 +93,145 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
   m.receiveShadow = true
   group.add(m)
   put(birds(K), 4, 30)
-  return new StreetLife(K, group, { westEnd: Math.min(-44, lx0 - 6), isLight, stage, parkZ: PARK_WALK_Z, lanes: lx1 + 2 < AVENUE[0] - 6 ? LANES.map((z): [Point, Point] => [[lx1 + 2, z], [AVENUE[0] + 0.4, z]]) : [] })
+  const strolls: Point[][] = [
+    [[west, 13.6], [west, LANES[0]], [WEST_END + 14, LANES[0]]],
+    hasEastBlock ? [[aw, LANES[0]], [east, LANES[0]], [east, LANES[1]], [aw, LANES[1]]] : [[ae, LANES[0]], [EAST_END, LANES[0]]],
+    [[west, LANES[1]], [west, BACK_WALK_Z], [aw, BACK_WALK_Z]],
+  ]
+  return new StreetLife(K, group, { westEnd: Math.min(-44, lx0 - 6), isLight, stage, parkZ: PARK_WALK_Z, lanes: strolls })
 
   /** 동쪽 큰길과 신호등이 있는 교차로 */
   function avenue() {
     const x = AVENUE_X
-    flat([x - 2.5, -70, x + 2.5, 70], ROAD, 0.014)
+    flat([x - 2.5, -AVENUE_END, x + 2.5, AVENUE_END], ROAD, 0.014)
     for (const s of [-1, 1])
-      for (const [z0, z1] of [[-70, STREET_Z - 2.5], [STREET_Z + 2.5, 70]]) {
+      for (const [z0, z1] of [[-AVENUE_END, BACK_ROAD[0]], [BACK_ROAD[1], STREET_Z - 2.5], [STREET_Z + 2.5, AVENUE_END]]) {
         flat([s < 0 ? x - 4.2 : x + 2.5, z0, s < 0 ? x - 2.5 : x + 4.2, z1], PAVE, 0.016)
         solid([x + s * 2.52 - 0.06, z0, x + s * 2.52 + 0.06, z1], CURB, 0.08)
       }
     // 교차로 안은 차선과 턱을 덮는다
     flat([x - 2.5, STREET_Z - 2.6, x + 2.5, STREET_Z + 2.6], ROAD, 0.075)
-    for (let z = -66; z < 68; z += 3) if (Math.abs(z - STREET_Z) > 6) flat([x - 0.065, z - 0.75, x + 0.065, z + 0.75], WHITE, 0.022)
+    for (let z = -108; z < 110; z += 3) if (Math.abs(z - STREET_Z) > 6 && Math.abs(z - (BACK_ROAD[0] + BACK_ROAD[1]) / 2) > 4.6) flat([x - 0.065, z - 0.75, x + 0.065, z + 0.75], WHITE, 0.022)
     for (const s of [-1, 1])
       for (let i = 0; i < 6; i++) {
         const q = -2.05 + i * 0.82
         flat([x + s * 3.5 - 0.6, STREET_Z + q - 0.21, x + s * 3.5 + 0.6, STREET_Z + q + 0.21], WHITE, 0.03)
         flat([x + q - 0.21, STREET_Z + s * 3.5 - 0.6, x + q + 0.21, STREET_Z + s * 3.5 + 0.6], WHITE, 0.03)
       }
+    // 뒷길과 만나는 건널목, 개울 위 다리 난간
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 6; i++) {
+        const q = -2.05 + i * 0.82
+        flat([x + q - 0.21, (s < 0 ? BACK_ROAD[0] : BACK_ROAD[1]) + s * 0.8 - 0.5, x + q + 0.21, (s < 0 ? BACK_ROAD[0] : BACK_ROAD[1]) + s * 0.8 + 0.5], WHITE, 0.03)
+      }
+      const u = x + s * 4.1
+      flat([u - 0.5, STREAM_Z - 6, u + 0.5, STREAM_Z + 6], '#e6e9ed', 0.05)
+      for (const y of [0.34, 0.62]) solid([u - 0.05, STREAM_Z - 5.6, u + 0.05, STREAM_Z + 5.6], WHITE, 0.07, y)
+      for (let i = 0; i < 8; i++) solid([u - 0.08, STREAM_Z - 5.6 + i * 1.6 - 0.08, u + 0.08, STREAM_Z - 5.6 + i * 1.6 + 0.08], WHITE, 0.78)
+    }
     // 정문 앞 건널목
     const gx = plan.gate[0]
     for (let i = 0; i < 6; i++) flat([gx - 0.9, STREET_Z - 2.26 + i * 0.82, gx + 0.9, STREET_Z - 1.84 + i * 0.82], WHITE, 0.03)
     for (let z = -60; z < 66; z += 8) if (Math.abs(z - STREET_Z) > 7 && Math.abs(z - STREAM_Z) > 4) for (const s of [-1, 1]) put(z % 16 ? K.build.lamp() : K.plant.birch(Math.abs(z)).mesh(), x + s * 3.7, z)
   }
 
-  /** 길가 가게와 집, 집집마다 다른 마당 */
+  /** 골목 한 줄: 바닥과 양쪽 턱. 다른 골목과 만나는 자리(cuts)에서는 턱을 끊는다 */
+  function lane(axis: 'x' | 'z', at: number, from: number, to: number, cuts: readonly number[] = [], half = LANE_HALF) {
+    if (to - from < 0.5) return
+    const rect = (a: number, c: number, q0: number, q1: number): Rect => (axis === 'x' ? [a, at + q0, c, at + q1] : [at + q0, a, at + q1, c])
+    // 만나는 자리에서 바닥이 겹쳐 번쩍이지 않게 남북 길을 조금 높인다
+    flat(rect(from, to, -half, half), PAVE, axis === 'x' ? 0.012 : 0.016)
+    const stops = [...cuts].filter((c) => c > from && c < to).sort((p, q) => p - q)
+    ;[from, ...stops].forEach((a, i) => {
+      const [u, v] = [i ? a + half : a, stops[i] === undefined ? to : stops[i] - half]
+      if (v > u) for (const q of [-half, half]) solid(rect(u, v, q - 0.04, q + 0.04), '#dcd9d1', 0.05)
+    })
+  }
+  /** 골목: 큰길·동쪽 길·뒷길과 모두 이어지고, 회사 땅과 동쪽 길을 가로지르지 않는다 */
+  function lanes() {
+    const rows = [...LANES, BACK_WALK_Z]
+    for (const z of LANES) {
+      lane('x', z, WEST_END, west - LANE_HALF)
+      if (hasEastBlock) lane('x', z, east + LANE_HALF, aw)
+      lane('x', z, ae, EAST_END)
+    }
+    lane('x', BACK_WALK_Z, WEST_END, aw, [west, ...TRAILS, ...(hasEastBlock ? [east] : [])])
+    lane('x', BACK_WALK_Z, ae, EAST_END)
+    for (const x of [west, ...(hasEastBlock ? [east] : [])]) lane('z', x, BACK_WALK_Z + LANE_HALF, 13.75, LANES)
+    for (const x of [WEST_END, EAST_END]) lane('z', x, BACK_WALK_Z - LANE_HALF, 13.75, rows)
+    for (const x of TRAILS) lane('z', x, BACK_ROAD[1] + 1.5, BACK_WALK_Z - LANE_HALF, [], 0.6)
+    // 산책길의 등과 긴 의자
+    for (let x = WEST_END + 6; x < EAST_END; x += 9) {
+      if (Math.abs(x - AVENUE_X) < 6 || TRAILS.some((q) => Math.abs(x - q) < 1.6)) continue
+      put(K.build.lamp(), x, BACK_WALK_Z - 1.4)
+      if (Math.abs(x + 2.4 - AVENUE_X) > 6) put(K.build.bench(), x + 2.4, BACK_WALK_Z - 1.5)
+    }
+  }
+
+  /** 길가 가게와 집, 집집마다 다른 마당. 사이사이 텃밭·농구장·주차장이 있다 */
   function neighbours() {
-    for (const s of [-1, 1]) {
-      const edge = s < 0 ? lx0 : lx1
-      const end = s < 0 ? WEST_END : 62
-      if ((end - edge) * s < 5) continue
-      for (const z of LANES) {
-        const [a, c] = s < 0 ? [end, edge - 0.9] : [edge + 0.9, end]
-        flat([a, z - 0.95, c, z + 0.95], PAVE)
-        for (const q of [-1, 1]) solid([a, z + q * 0.95 - 0.04, c, z + q * 0.95 + 0.04], '#dcd9d1', 0.05)
-      }
-      for (let i = 0; i < 12; i++) {
-        const x = edge + s * (3.6 + i * 6.1)
-        if ((end - x) * s < 2.4) break
-        const k = i + (s > 0 ? 2 : 0)
-        const plot: Rect = [x - 2.9, -13, x + 2.9, 13]
-        if (isTaken(plot)) continue
+    const blocks = [[west - LANE_HALF, WEST_END + LANE_HALF, 0], ...(hasEastBlock ? [[east + LANE_HALF, aw, 2]] : []), [ae, EAST_END - LANE_HALF, 4]]
+    for (const [from, to, seed] of blocks) {
+      const s = Math.sign(to - from)
+      // 남는 폭은 집 사이에 고르게 나눈다 — 한쪽 끝만 휑하지 않게
+      const n = Math.floor(Math.abs(to - from) / PLOT_W)
+      const step = Math.abs(to - from) / Math.max(1, n)
+      for (let i = 0; i < n; i++) {
+        const x = from + s * (i + 0.5) * step
+        const k = i + seed
+        if (isTaken([x - 2.9, -13, x + 2.9, 13])) continue
+        const isNear = i < NEAR_PLOTS
         put(K.build.shopHouse(5, [2.6, 3.7, 2.6, 3.3][k % 4], SHOP[k % 5], k), x, 10.4)
-        shopFront(x, k)
-        put(K.build.house(SHOP[(k + 2) % 5], k), x, 0)
-        yard(x, 0, k)
-        if (stage >= REBUILD_STAGE) midrise(x, -9.6, k, 5 + (stage - REBUILD_STAGE) * 2.5)
-        else {
-          put(K.build.house(SHOP[(k + 4) % 5], k + 3), x, -10)
-          yard(x, -10, k + 3)
-        }
+        if (isNear) shopFront(x, k)
+        home(x, 0, k, k + 2, isNear)
+        if (stage >= REBUILD_STAGE && k % 5 !== 3) midrise(x, -9.6, k, 5 + (stage - REBUILD_STAGE) * 2.5)
+        else home(x, -10, k + 3, k + 4, isNear)
+        // 집 뒤 나무 울타리
+        for (const q of [-2, 0, 2]) put(K.plant[q ? 'bush' : ['birch', 'oak', 'maple'][k % 3]](k + q + 3).mesh(), x + q, -13.7, 0, q ? 0.7 : 0.75)
       }
     }
-    for (let x = -40; x < 60; x += 9) if (Math.abs(x - AVENUE_X) > 6) put(K.build.lamp(), x, 15.3)
+    for (let x = WEST_END + 3; x < EAST_END; x += 9) if (Math.abs(x - AVENUE_X) > 6) put(K.build.lamp(), x, 15.3)
+    if (hasEastBlock) return
+    // 회사가 동쪽 길까지 닿으면 사이에 꽃길만 둔다
+    const mid = (lx1 + 0.9 + aw) / 2
+    for (let z = -12; z < 12; z += 3.4) {
+      put(K.plant.birch(Math.abs(z) + 2).mesh(), mid, z, 0, 0.8)
+      for (let i = 0; i < 6; i++) flower(mid - 0.7 + (i % 3) * 0.6, z + 1.4 + Math.floor(i / 3) * 0.5, i)
+    }
+  }
+  /** 한 자리: 대개는 집, 다섯 자리에 하나는 동네가 함께 쓰는 곳 */
+  function home(x: number, z: number, k: number, color: number, isNear: boolean) {
+    if (k % 5 === 3) return common(x, z, k)
+    put(K.build.house(SHOP[color % 5], k), x, z)
+    if (isNear) return yard(x, z, k)
+    flat([x - 2.75, z - 2.3, x + 2.75, z + 4.05], GRASS[k % 2], 0.008)
+    put(K.plant[['blossom', 'oak', 'maple'][k % 3]](k + 2).mesh(), x - 2, z + 3, 0, 0.75)
+    solid([x - 2.75, z + 3.95, x + 2.75, z + 4.15], HEDGE, 0.36)
+  }
+  function common(x: number, z: number, k: number) {
+    const r: Rect = [x - 2.7, z - 2.3, x + 2.7, z + 4]
+    const kind = Math.floor(k / 5) % 3
+    if (kind === 0) {
+      // 농구장
+      flat(r, '#cfdff0', 0.016)
+      flat([x - 2.5, z - 2.1, x + 2.5, z + 3.8], '#dbe8f5', 0.02)
+      disc(x, z + 0.85, 0.9, WHITE, 0.024)
+      disc(x, z + 0.85, 0.82, '#dbe8f5', 0.028)
+      flat([x - 2.5, z + 0.81, x + 2.5, z + 0.89], WHITE, 0.03)
+      put(make(K, 'hoop'), x, z - 1.8)
+      put(K.build.bench(), x + 2.2, z + 2.6, -HP)
+    } else if (kind === 1) {
+      // 동네 텃밭
+      flat(r, '#eef3e2', 0.016)
+      for (const u of [-1.4, 1.4]) for (const v of [-1, 1.2]) put(make(K, 'gardenBed'), x + u, z + v, 0, 0.95)
+      put(make(K, 'picnic'), x, z + 3, 0.1, 0.7)
+    } else {
+      // 공용 주차장
+      flat(r, '#e1e5ea', 0.016)
+      for (let i = 0; i < 4; i++) flat([x - 2.6 + i * 1.73 - 0.04, z - 2, x - 2.6 + i * 1.73 + 0.04, z + 0.6], WHITE, 0.022)
+      for (const [i, c] of ['#cfe0f7', '#f4c6b8'].entries()) put(K.build.car(c), x - 1.72 + i * 1.75, z - 0.7, HP, 0.92)
+      put(make(K, 'charger'), x + 1.7, z - 1.9)
+    }
   }
   /** 집을 헐고 새로 올린 건물과 작은 앞뜰 */
   function midrise(x: number, z: number, k: number, h: number) {
@@ -193,7 +299,7 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
 
   /** 길 건너 공원: 산책길, 광장, 놀이터, 연못, 꽃밭, 개울과 다리 */
   function park() {
-    const [w, e] = [-40, AVENUE[0] - 0.2]
+    const [w, e] = [WEST_END, AVENUE[0] - 0.2]
     flat([w, PARK_WALK_Z - 0.75, e, PARK_WALK_Z + 0.75], PAVE)
     for (const x of [-30, -13.5, plan.gate[0], 17.4, 31]) flat([x - 0.75, 22.2, x + 0.75, PARK_WALK_Z], PAVE)
     const gx = plan.gate[0]
@@ -224,7 +330,7 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
     const bend = (x: number) => STREAM_Z + Math.sin(x * 0.11) * 1.7 + Math.sin(x * 0.043 + 1) * 1.6
     const ribbon = (half: number, y: number, color: string) => {
       const pos: number[] = []
-      for (let x = -76; x < 84; x += 2)
+      for (let x = -100; x < 104; x += 2)
         for (const [u, s] of [[x, -1], [x, 1], [x + 2, -1], [x + 2, -1], [x, 1], [x + 2, 1]]) pos.push(u, y, bend(u) + s * (half + Math.sin(u * 0.4) * 0.16))
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -251,19 +357,78 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
         if (i < 12) for (const s of [-1, 1]) b.add(new T.BoxGeometry(0.07, 0.07, 0.5), WHITE, x + s * 0.88, 0.66 + (1 - ((i - 5.5) / 6) ** 2) * 0.5, z + ((i - 5.5) / 6) * 2.7, { rx: ((i - 5.5) / 6) * 0.37 })
       }
     }
-    flat([-60, 50.2, 80, 51.8], PAVE, 0.01)
-    for (let i = 0; i < 14; i++) {
-      const x = -46 + i * 7.4
+    flat([-90, 50.2, 90, 51.8], PAVE, 0.01)
+    for (let i = 0; i < 18; i++) {
+      const x = -64 + i * 7.9
       if (Math.abs(x - AVENUE_X) > 6.5) put(K.build.house(SHOP[(i * 2) % 5], i), x, 55, Math.PI)
     }
+  }
+
+  /** 공원 서쪽의 농장: 이랑, 온실, 풍차, 과일나무, 헛간 */
+  function farm() {
+    const [x0, z0, x1, z1] = [-70, 31, -40, 40.6]
+    flat([x0, z0, x1, z1], '#e3efd6', 0.006)
+    for (const [i, c] of ['#a9d3a4', '#f2c94c', '#8dc09a', '#f0a08c', '#b9ddb2'].entries()) {
+      const u = x0 + 3 + i * 3.3
+      solid([u - 1.25, z0 + 1, u + 1.25, z1 - 1], '#e6d3b7', 0.08)
+      for (const q of [-0.8, 0, 0.8]) for (let v = z0 + 1.6; v < z1 - 1.2; v += 0.95) b.add(new T.IcosahedronGeometry(0.24, 0), c, u + q, 0.22, v, { s: [1, 0.9 + ((v * 3) % 1) * 0.3, 1] })
+    }
+    put(make(K, 'greenhouse'), -50, 34.4, 0, 1.7)
+    put(make(K, 'windmill'), -45.4, 34, 0.5, 1.8)
+    put(K.build.house('#f0a08c', 3), -43.8, 38.4, Math.PI, 0.9)
+    for (let i = 0; i < 5; i++) put(K.plant.fruit(i + 3).mesh(), -52.4 + i * 1.7, 38.6, 0, 0.8)
+    for (let x = x0; x <= x1; x += 1.5) solid([x - 0.05, z0 - 0.05, x + 0.05, z0 + 0.05], WHITE, 0.5)
+    for (const y of [0.2, 0.38]) solid([x0, z0 - 0.025, x1, z0 + 0.025], WHITE, 0.05, y)
+    // 큰길과 공원길 사이: 과수원과 쉼터
+    for (let i = 0; i < 9; i++) put(K.plant[['fruit', 'blossom'][i % 2]](i + 2).mesh(), -69 + i * 3.4, 25.4 + (i % 2) * 1.1, 0, 0.85)
+    put(make(K, 'gazebo'), -39.6, 25.6, 0, 1.05)
+    for (let x = -66; x < -38; x += 7) put(K.build.lamp(), x, PARK_WALK_Z + 1.15)
+    for (const x of [-46, -62]) flat([x - 0.75, 22.2, x + 0.75, PARK_WALK_Z], PAVE)
+  }
+
+  /** 동쪽 길 건너 학교: 운동장, 교실 건물, 놀이터 */
+  function school() {
+    const [x0, z0, x1, z1] = [ae + 1.6, 23.8, EAST_END, 40.6]
+    flat([x0, z0, x1, z1], '#eef1ea', 0.006)
+    // 교실
+    put(K.build.tower(15, 4.6, 4.6, WHITE, 6), x1 - 9.4, z1 - 3.4)
+    put(K.build.tower(4.4, 6.4, 4.8, WHITE, 3), x1 - 19, z1 - 3.4)
+    for (let i = 0; i < 10; i++) flower(x1 - 16 + i * 1.5, z1 - 6.6, i)
+    // 달리기 길과 잔디 구장
+    const [cx, cz] = [x1 - 14, z0 + 5.4]
+    const oval = (rx: number, rz: number, c: string, y: number) => {
+      flat([cx - rx + rz, cz - rz, cx + rx - rz, cz + rz], c, y)
+      for (const s of [-1, 1]) disc(cx + s * (rx - rz), cz, rz, c, y)
+    }
+    oval(11.4, 4.8, '#f1c9b4', 0.014)
+    oval(10.7, 4.1, WHITE, 0.018)
+    oval(10.6, 4, '#f1c9b4', 0.022)
+    oval(9.9, 3.3, '#cfe8c9', 0.026)
+    flat([cx - 0.05, cz - 3.2, cx + 0.05, cz + 3.2], WHITE, 0.032)
+    disc(cx, cz, 1.1, WHITE, 0.03)
+    disc(cx, cz, 1.02, '#cfe8c9', 0.034)
+    for (const s of [-1, 1]) {
+      const u = cx + s * 7.6
+      for (const q of [-1, 1]) solid([u - 0.05, cz + q - 0.05, u + 0.05, cz + q + 0.05], WHITE, 0.9)
+      solid([u - 0.05, cz - 1, u + 0.05, cz + 1], WHITE, 0.08, 0.86)
+    }
+    // 놀이터와 자전거 보관대
+    disc(x0 + 4.2, z1 - 4, 3.4, '#fbf2e1', 0.012, 2.8)
+    put(make(K, 'swing'), x0 + 3, z1 - 4.6, 0.2)
+    put(make(K, 'slide'), x0 + 5.6, z1 - 3.4, 0.8)
+    put(make(K, 'bikeRack'), x0 + 3.4, z0 + 1.6)
+    // 울타리 나무
+    for (let x = x0 + 1; x < x1; x += 3.1) put(K.plant.birch(Math.round(x)).mesh(), x, z0 - 0.5, 0, 0.75)
+    for (let z = z0 + 2; z < z1; z += 3.1) put(K.plant.oak(Math.round(z)).mesh(), x1 + 0.9, z, 0, 0.8)
+    for (let z = z0; z < z1; z += 2) solid([x0 - 0.12, z, x0 + 0.12, z + 1.8], HEDGE, 0.42)
   }
 
   /** 뒷동네: 회사 레벨만큼 높고 많아지는 건물과 뒷길, 그 너머 언덕 */
   function backTown() {
     const tall = 0.62 + (plan.level / 20) * 0.75
     const rows = [
-      [-28.4, [[-44, 6, 5, 6], [-34, 7, 6, 6], [-23.5, 6, 4.5, 5], [-12.5, 8, 7, 5], [-1.5, 7, 5, 5], [9.5, 6, 8, 6], [20, 8, 5.5, 6], [30, 6, 6, 5.5], [51, 7, 6, 6], [61, 6, 8, 6]]],
-      [-43.5, [[-50, 8, 6, 6], [-38, 6, 9, 6], [-27, 8, 6, 6], [-15, 6, 11, 6], [-5, 7, 7, 6], [6, 8, 10, 6], [17, 6, 7, 6], [27, 8, 12, 6], [52, 8, 9, 6], [63, 6, 7, 6]]],
+      [-28.4, [[-66, 7, 6, 6], [-55, 6, 7, 5], [-44, 6, 5, 6], [-34, 7, 6, 6], [-23.5, 6, 4.5, 5], [-12.5, 8, 7, 5], [-1.5, 7, 5, 5], [9.5, 6, 8, 6], [20, 8, 5.5, 6], [30, 6, 6, 5.5], [51, 7, 6, 6], [61, 6, 8, 6], [72, 7, 5, 6]]],
+      [-43.5, [[-72, 7, 8, 6], [-61, 6, 5, 6], [-50, 8, 6, 6], [-38, 6, 9, 6], [-27, 8, 6, 6], [-15, 6, 11, 6], [-5, 7, 7, 6], [6, 8, 10, 6], [17, 6, 7, 6], [27, 8, 12, 6], [52, 8, 9, 6], [63, 6, 7, 6], [74, 8, 9, 6]]],
     ] as const
     rows.forEach(([z, list], row) =>
       list.forEach(([x, w, h, d], i) => {
@@ -274,10 +439,12 @@ export function buildTown(K: Models, group: T.Group, plan: Plan3d, isLight: bool
         put(K.build.tower(w, Math.max(3, h * tall), d, WHITE, i + 2 + row * 5), x, z)
       }),
     )
-    flat([-72, -37.6, 86, -33.8], ROAD, 0.01)
-    for (const z of [-38.4, -33]) flat([-72, z - 0.75, AVENUE[0] + 1.8, z + 0.75], PAVE)
-    for (let x = -70; x < 84; x += 3.2) if (Math.abs(x - AVENUE_X) > 4) flat([x - 0.7, -35.76, x + 0.7, -35.64], WHITE, 0.024)
-    for (const [x, z, w, h] of [[-52, -66, 24, 7], [-18, -70, 30, 10], [22, -69, 26, 8], [60, -66, 24, 9], [-82, -34, 14, 6], [-84, 6, 15, 8], [-82, 44, 14, 6], [96, -20, 15, 7], [96, 30, 16, 8]] as const)
+    flat([-100, BACK_ROAD[0], 104, BACK_ROAD[1]], ROAD, 0.01)
+    for (const z of [BACK_ROAD[0] - 0.8, BACK_ROAD[1] + 0.8]) for (const [a, c] of [[-100, aw], [ae, 104]]) flat([a, z - 0.75, c, z + 0.75], PAVE)
+    // 길가에 댄 차
+    for (const [i, x] of [-52, -31, -8, 12, 23, 57, 66].entries()) put(K.build.car(SHOP[i % 5]), x, i % 2 ? BACK_ROAD[0] + 0.7 : BACK_ROAD[1] - 0.7, i % 2 ? Math.PI : 0)
+    for (let x = -98; x < 102; x += 3.2) if (Math.abs(x - AVENUE_X) > 4) flat([x - 0.7, -35.76, x + 0.7, -35.64], WHITE, 0.024)
+    for (const [x, z, w, h] of [[-52, -66, 24, 7], [-18, -70, 30, 10], [22, -69, 26, 8], [60, -66, 24, 9], [-95, -30, 17, 8], [-96, 4, 16, 9], [-94, 40, 16, 7], [100, -20, 15, 7], [101, 30, 16, 8], [-60, 84, 26, 8], [-14, 88, 30, 9], [70, 86, 28, 8]] as const)
       b.add(new T.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, HP), h > 7 ? '#cfe6cc' : '#dbeed7', x, -0.1, z, { s: [w, h, w * 0.62] })
   }
 
@@ -318,16 +485,20 @@ function greens(K: Models, to: T.Group, plan: Plan3d, isLight: boolean, clear: r
   const [x0, z0, x1, z1] = plan.lot
   const spots: Record<string, number[][]> = {}
   const put = (kind: string, x: number, z: number, s: number) => {
-    if (Math.abs(x - AVENUE_X) > 5 && !clear.some((q) => x > q[0] && x < q[2] && z > q[1] && z < q[3])) (spots[kind] ??= []).push([x, z, s])
+    if (Math.abs(x - AVENUE_X) > 5 && !isWay(x, z) && !clear.some((q) => x > q[0] && x < q[2] && z > q[1] && z < q[3])) (spots[kind] ??= []).push([x, z, s])
   }
   const KINDS = ['oak', 'pine', 'birch', 'bush', 'maple', 'ginkgo']
+  // 산책길과 오솔길, 농장과 학교 자리에는 심지 않는다
+  const isWay = (x: number, z: number) => (z < BACK_WALK_Z + 1 && z > BACK_ROAD[1] && TRAILS.some((q) => Math.abs(x - q) < 1.5)) || (z > 30.6 && z < 41 && (x < -39.6 || x > AVENUE_X))
   const far = isLight ? 2 : 1 // 가벼운 화면은 회사 뒤 숲을 절반만 심는다
-  for (let i = 0; i < 190; i += far) put(KINDS[i % KINDS.length], -50 + r() * 122, -24.6 + r() * 7.4, 0.8 + r() * 0.5)
+  for (let i = 0; i < 230; i += far) put(KINDS[i % KINDS.length], -76 + r() * 158, -24.6 + r() * 7.4, 0.8 + r() * 0.5)
   for (let i = 0; i < 46; i++) put(KINDS[i % KINDS.length], -44 + r() * 80, 36.6 + r() * 3.4, 0.85 + r() * 0.35)
-  for (let i = 0; i < 44; i++) put(KINDS[i % KINDS.length], -56 + r() * 128, 59 + r() * 9, 0.9 + r() * 0.5)
-  for (let i = 0; i < 44; i++) put(KINDS[i % KINDS.length], -60 + r() * 132, -56 + r() * 6, 1 + r() * 0.5)
-  for (let x = -45; x < 62; x += 6.5) put('birch', x, 22.9, 1)
-  for (let x = -47; x < 62; x += 12.2) put('birch', x, 13.9, 0.8)
+  for (let i = 0; i < 64; i++) put(KINDS[i % KINDS.length], -80 + r() * 164, 59 + r() * 9, 0.9 + r() * 0.5)
+  for (let i = 0; i < 60; i++) put(KINDS[i % KINDS.length], -84 + r() * 168, -56 + r() * 6, 1 + r() * 0.5)
+  // 동네 양 끝을 두르는 숲
+  for (let i = 0; i < 70; i += far) put(KINDS[i % KINDS.length], i % 2 ? WEST_END - 1.8 - r() * 7 : EAST_END + 2 + r() * 7, -22 + r() * 62, 0.85 + r() * 0.45)
+  for (let x = -71; x < 80; x += 6.5) put('birch', x, 22.9, 1)
+  for (let x = -71.4; x < 80; x += 12.2) put('birch', x, 13.9, 0.8)
   const kinds: [T.BufferGeometry, number[][]][] = Object.entries(spots).map(([kind, list]) => [K.distant(K.plant[kind])(6).geo(), list])
   const trees = kinds.length
 
@@ -335,15 +506,15 @@ function greens(K: Models, to: T.Group, plan: Plan3d, isLight: boolean, clear: r
   const tufts: number[][] = []
   const petals: number[][][] = [[], [], []]
   const isGrass = (x: number, z: number) => {
-    if (Math.abs(x - AVENUE_X) < 4.6 || (z > 13.2 && z < 22.6) || Math.abs(z - PARK_WALK_Z) < 1) return false
+    if (Math.abs(x - AVENUE_X) < 4.6 || (z > 13.2 && z < 22.6) || Math.abs(z - PARK_WALK_Z) < 1 || Math.abs(z - BACK_WALK_Z) < 1.1 || isWay(x, z)) return false
     const isLot = x > x0 && x < x1 && z > z0 && z < z1
     if (!isLot) return z > 22 || z < z0 - 1
     if (Math.abs(x - plan.gate[0]) < 1.8 && z > plan.gate[1]) return false
     if (x < -6 && x > -16 && z > 0 && plan.level >= 10) return false
     return !plan.floors[0].foot.some((q) => x > q[0] - 0.7 && x < q[2] + 0.7 && z > q[1] - 0.7 && z < q[3] + 0.7)
   }
-  for (let i = 0; i < 1500; i += far) {
-    const [x, z] = i < 700 ? [x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)] : [-46 + r() * 100, i % 3 ? 22.6 + r() * 17 : -26 + r() * 11]
+  for (let i = 0; i < 2100; i += far) {
+    const [x, z] = i < 700 ? [x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)] : [-76 + r() * 158, i % 3 ? 22.6 + r() * 17 : -26 + r() * 11]
     if (!isGrass(x, z)) continue
     const s = 0.7 + r() * 0.7
     if (i % 3) tufts.push([x, z, s])

@@ -1,6 +1,6 @@
 // 3D 사무실 짓기·놓기 규칙 — 저장된 꾸미기 문서를 회사 배치에 얹고, 어디에 놓고 지을 수 있는지와 방 별·평판을 셈한다.
 // 그림과 상관없는 계산만 둔다. 테스트: scripts/office3dDecor.test.mts
-import { LAND_EDGES, ROOM_MAX, ROOM_MIN, type BuiltRoom3d, type Office3dDoc, type Placed3d } from '../../../shared/office3d.ts'
+import { EMPTY_OFFICE_3D, LAND_EDGES, ROOM_MAX, ROOM_MIN, type BuiltRoom3d, type Office3dDoc, type Placed3d } from '../../../shared/office3d.ts'
 import { insideFoot, islandCount, NO_TEAM_ROOM, plainRoom, type Door, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d.ts'
 
 /** 못 놓는 까닭 — 문구는 d3.no.* */
@@ -63,11 +63,52 @@ export function checkRoom(p: Plan3d, floor: number, r: Rect): { door: Door } | {
   return door ? { door } : { no: 'hall' }
 }
 
-/** 지은 방과 산 땅을 회사 배치에 얹는다. 회사가 바뀌어 자리가 겹친 방은 빼고 hidden으로 돌려준다 (문서에는 남는다) */
+/** 그 방이 없는 배치 — 크기를 바꿀 때 자기 자신과 겹친다고 보지 않게 */
+const withoutRoom = (p: Plan3d, id: string): Plan3d => ({
+  ...p,
+  floors: p.floors.map((f) => {
+    const own = f.rooms.find((r) => r.id === id)
+    return own ? { ...f, rooms: f.rooms.filter((r) => r !== own), foot: f.foot.filter((r) => !isSameRect(r, own.r)) } : f
+  }),
+})
+const isSameRect = (a: Rect, b: Rect) => a.every((n, i) => n === b[i])
+/** 지은 방의 크기를 바꿀 수 있는지. 위층을 받치던 칸은 뺄 수 없다 */
+export function checkResize(p: Plan3d, floor: number, id: string, r: Rect): { door: Door } | { no: No3d } {
+  const own = p.floors.find((f) => f.floor === floor)?.rooms.find((q) => q.id === id)?.r
+  if (!own) return { no: 'out' }
+  const rest = withoutRoom(p, id)
+  const got = checkRoom(rest, floor, r)
+  if ('no' in got) return got
+  const above = p.floors.find((f) => f.floor === floor + 1)
+  if (above) for (let x = own[0]; x < own[2]; x++) for (let z = own[1]; z < own[3]; z++) if (insideFoot(above.foot, x, z) && !insideFoot([r], x, z)) return { no: 'above' }
+  return got
+}
+
+/** 층별 방을 빼고 바닥도 걷는다 */
+function dropTheme(f: Floor3d, room: Room3d) {
+  f.rooms = f.rooms.filter((r) => r !== room)
+  f.foot = f.foot.filter((r) => !isSameRect(r, room.r))
+}
+const isThemeRoom = (r: Room3d) => r.id === 'theme' || r.id === 'theme2'
+const isHeld = (below: Floor3d | undefined, r: Rect) => {
+  for (let x = r[0]; x < r[2]; x++) for (let z = r[1]; z < r[3]; z++) if (!below || !insideFoot(below.foot, x, z)) return false
+  return true
+}
+
+/** 지은 방과 산 땅을 회사 배치에 얹는다. 층별 방(theme)은 대표가 먼저 지은 방에 자리를 내준다. 회사가 바뀌어 자리가 겹친 방은 빼고 hidden으로 돌려준다 (문서에는 남는다) */
 export function applyDoc(plan: Plan3d, doc: Pick<Office3dDoc, 'rooms' | 'land'>): { plan: Plan3d; hidden: BuiltRoom3d[] } {
   if (!doc.rooms.length && !doc.land) return { plan, hidden: [] }
   const hidden: BuiltRoom3d[] = []
   const out: Plan3d = { ...plan, lot: doc.land ? [LAND_EDGES[doc.land - 1], plan.lot[1], plan.lot[2], plan.lot[3]] : plan.lot, floors: plan.floors.map((f) => ({ ...f, foot: [...f.foot], rooms: [...f.rooms] })) }
+  for (const f of out.floors) {
+    // 층별 방이 생기기 전에 지은 방이 숨지 않게 한다. 위층의 팀 방을 받치는 자리는 비우지 않는다
+    const above = out.floors.find((x) => x.floor === f.floor + 1)
+    for (const theme of f.rooms.filter(isThemeRoom)) {
+      const isBuiltOver = doc.rooms.some((r) => r.floor === f.floor && overlaps(r.r, theme.r))
+      const holds = above?.foot.some((q) => overlaps(q, theme.r) && !above.rooms.some((r) => isThemeRoom(r) && isSameRect(r.r, q)))
+      if ((isBuiltOver && !holds) || (f.floor > 1 && !isHeld(out.floors.find((x) => x.floor === f.floor - 1), theme.r))) dropTheme(f, theme)
+    }
+  }
   for (const room of [...doc.rooms].sort((a, b) => a.floor - b.floor)) {
     const got = checkRoom(out, room.floor, room.r)
     const f = out.floors.find((x) => x.floor === room.floor)
@@ -88,7 +129,7 @@ export const holdsAbove = (p: Plan3d, floor: number, r: Rect) => p.floors.some((
 
 export const roomAt = (f: Floor3d, x: number, z: number): Room3d | undefined => f.rooms.find((r) => insideFoot([r.r], x, z))
 /** 벽지·바닥을 고르는 단위: 방, 또는 층마다 하나인 복도 */
-const MANY_FLOORS = new Set(['meet', 'filler', 'filler2', NO_TEAM_ROOM])
+const MANY_FLOORS = new Set(['meet', 'filler', 'filler2', 'theme', 'theme2', NO_TEAM_ROOM])
 /** 꾸민 것을 적는 방 이름. 회의실처럼 층마다 있는 방은 층까지 적는다 */
 export const roomKey = (floor: number, r: Pick<Room3d, 'id'>) => (MANY_FLOORS.has(r.id) ? `${r.id}@${floor}` : r.id)
 export const zoneAt = (f: Floor3d, x: number, z: number): string | null => {
@@ -164,6 +205,14 @@ function basicsOf(r: Room3d): [string, Want][] {
     case 'lounge': return [['sofa0', 'rest'], ['sofa1', 'rest'], ['beanbag0', 'rest'], ['tree0', 'plant']]
     case 'archive': return [['beanbag0', 'rest'], ['beanbag1', 'rest'], ['sofa0', 'rest']]
     case 'play': return [['beanbag0', 'rest']]
+    case 'gym': return [['pot0', 'plant']]
+    case 'garden': return [['tree0', 'plant'], ['monstera0', 'plant'], ['bench0', 'rest'], ['lamp0', 'light']]
+    case 'lab': return [['pot0', 'plant']]
+    case 'studio': return [['ringLight0', 'light'], ['sofa0', 'rest']]
+    case 'nap': return [['sleepPod0', 'rest'], ['massage0', 'rest'], ['moonLamp0', 'light'], ['pot0', 'plant']]
+    case 'hall': return [['hallSeats0', 'rest'], ['spotlight0', 'light'], ['pot0', 'plant']]
+    case 'sky': return [['cornerSofa0', 'rest'], ['sofa0', 'rest'], ['floorLamp0', 'light'], ['monstera0', 'plant']]
+    case 'trophies': return [['spotlight0', 'light'], ['spotlight1', 'light'], ['armchair0', 'rest']]
     case 'boss': return [['sofa0', 'rest'], ['monstera0', 'plant']]
     case 'lobby': return [['sofa0', 'rest'], ['tree0', 'plant'], ['tree1', 'plant']]
     default: return []
@@ -191,7 +240,9 @@ export function lostGrades(plan: Plan3d, doc: Office3dDoc): string[] {
 export function fameOf(plan: Plan3d, doc: Office3dDoc, wantOf: (itemId: string) => Want | null) {
   const starsIn = (floor: number, r: Room3d) => {
     const grade = doc.grades[roomKey(floor, r)]
-    return countStars(starsOf(floor, r, doc, wantOf)) + (grade ? GRADE_STARS[grade] : 0)
+    // 층별 방은 저절로 생기므로 처음 모습의 별은 빼고 꾸민 만큼만 센다
+    const given = isThemeRoom(r) ? countStars(starsOf(floor, r, EMPTY_OFFICE_3D, () => null)) : 0
+    return Math.max(0, countStars(starsOf(floor, r, doc, wantOf)) - given) + (grade ? GRADE_STARS[grade] : 0)
   }
   const stars = plan.floors.reduce<number>((a, f) => a + f.rooms.reduce((b, r) => b + starsIn(f.floor, r), 0), LAND_STARS[doc.land])
   const tier = TIERS.findLastIndex((n) => stars >= n)

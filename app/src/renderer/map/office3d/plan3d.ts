@@ -14,7 +14,11 @@ export interface Door {
   from: number
   width: number
 }
-export type RoomKind = 'work' | 'meet' | 'lounge' | 'archive' | 'cafe' | 'play' | 'boss' | 'lobby' | 'free'
+/** 층마다 다르게 채우는 방: 운동실·정원·실험실·촬영실·수면실·강당·하늘 라운지·트로피 홀 */
+export const THEME_KINDS = ['gym', 'garden', 'lab', 'studio', 'nap', 'hall', 'sky', 'trophies'] as const
+export type ThemeKind = (typeof THEME_KINDS)[number]
+export const isTheme = (kind: string): kind is ThemeKind => (THEME_KINDS as readonly string[]).includes(kind)
+export type RoomKind = 'work' | 'meet' | 'lounge' | 'archive' | 'cafe' | 'play' | 'boss' | 'lobby' | 'free' | ThemeKind
 
 export interface Room3d {
   id: string
@@ -62,6 +66,8 @@ type FloorIn = Pick<FloorData<Pick<Staff, 'id' | 'teamId'>, Pick<Team, 'id' | 'k
 const SKINS: readonly Skin[] = ['garage', 'wood', 'brick', 'office', 'glass', 'tower', 'campus']
 const NORTH = { z0: -12, z1: -4 } as const
 const HALL_Z = -1
+/** 위층 남쪽 줄 — 1층 로비·대표실 위 */
+const UPPER_SOUTH: Rect = [-5, HALL_Z, 13, HALL_Z + 8]
 /** 동쪽으로 넓힐 수 있는 끝 */
 const MAX_X = 31
 const DESKS_PER_ISLAND = 4
@@ -149,8 +155,25 @@ function workRoom(u: Unit, r: Rect, doorZ: number): Room3d {
 
 export const plainRoom = (id: string, kind: RoomKind, r: Rect, door: Door | null): Room3d => ({ id, kind, r, door, isOpen: kind === 'lobby', teamIds: [], staffIds: [], seats: 0 })
 
-/** 남는 폭에 두는 방 — 위층일수록, 회사가 클수록 다르게 */
-const fillerKind = (level: number, floor: number): RoomKind => (floor === 1 ? (level >= 15 ? 'cafe' : level >= 12 ? 'archive' : 'lounge') : (['archive', 'lounge', 'cafe'] as const)[(floor + level) % 3])
+/** 위층의 색깔: 2층 만드는 층, 3층 쉬고 움직이는 층, 4층 모이는 층, 5층 하늘 층. south = 남쪽 줄의 두 방, north = 북쪽 줄에 남는 자리 */
+const FLOOR_THEMES: Record<number, { south: readonly [RoomKind, RoomKind]; north: readonly [RoomKind, RoomKind] }> = {
+  2: { south: ['lab', 'studio'], north: ['cafe', 'archive'] },
+  3: { south: ['gym', 'nap'], north: ['garden', 'play'] },
+  4: { south: ['hall', 'cafe'], north: ['archive', 'lounge'] },
+  5: { south: ['sky', 'trophies'], north: ['garden', 'cafe'] },
+}
+const themeOf = (floor: number) => FLOOR_THEMES[Math.min(5, Math.max(2, floor))]
+/** 남는 폭에 두는 방 */
+const fillerKinds = (level: number, floor: number): readonly [RoomKind, RoomKind] => (floor === 1 ? [level >= 15 ? 'cafe' : level >= 12 ? 'archive' : 'lounge', 'lounge'] : themeOf(floor).north)
+/** 위층 회의실 폭 — 1층의 큰 회의실과 달리 아담하게 두고, 남는 자리를 다른 방에 준다 */
+const UPPER_MEET_W = 8
+/** 건물이 커지면 2·3층도 이만큼까지 넓힌다 (위로 갈수록 좁아지는 계단 모양) */
+const WIDE_LEVEL = 14
+const WIDE_X1 = 20
+const SOUTH_END = HALL_Z + 8
+/** 층별 방 하나의 가장 좁은 폭, 둘로 나누는 폭 */
+const THEME_MIN = 5
+const THEME_SPLIT = 12
 
 interface Placed {
   units: { north: Unit[]; south: Unit[] }
@@ -196,7 +219,7 @@ function northRooms(p: Placed, x0: number, meet: number, level: number, floor: n
     const parts = left > 14 ? [Math.ceil(left / 2), Math.floor(left / 2)] : [left]
     parts.forEach((w, i) => {
       const r = next(w)
-      rooms.push(plainRoom(i ? 'filler2' : 'filler', i ? 'lounge' : fillerKind(level, floor), r, doorOn(NORTH.z1, r[0], r[2])))
+      rooms.push(plainRoom(i ? 'filler2' : 'filler', fillerKinds(level, floor)[i], r, doorOn(NORTH.z1, r[0], r[2])))
     })
   }
   return rooms
@@ -210,6 +233,18 @@ function southRooms(p: Placed, x0: number): Room3d[] {
   })
 }
 
+/** 위층 남쪽 줄: 넘친 팀이 먼저 쓰고, 남는 자리에 그 층만의 방을 둔다. 방마다 바닥을 따로 두어 하나만 뺄 수 있다 */
+function themeRooms(floor: number, teams: readonly Room3d[]): { rooms: Room3d[]; foot: Rect[] } {
+  const [a, , c] = UPPER_SOUTH
+  const x = teams.length ? teams[teams.length - 1].r[2] : a
+  const foot: Rect[] = teams.map((r) => r.r)
+  const left = c - x
+  if (left < THEME_MIN) return { rooms: [], foot: left > 0 ? [...foot, [x, HALL_Z, c, SOUTH_END]] : foot }
+  const cut = x + Math.ceil(left / 2)
+  const parts: Rect[] = left >= THEME_SPLIT ? [[x, HALL_Z, cut, SOUTH_END], [cut, HALL_Z, c, SOUTH_END]] : [[x, HALL_Z, c, SOUTH_END]]
+  return { rooms: parts.map((r, i) => plainRoom(i ? 'theme2' : 'theme', themeOf(floor).south[i], r, doorOn(HALL_Z, r[0], r[2]))), foot: [...foot, ...parts] }
+}
+
 /** 회사 전체 배치. floors는 buildFloors 결과 — 층·팀·직원 배정은 지금 사무실과 같은 규칙을 쓴다 */
 export function planOffice(levelIn: number, floorsIn: readonly FloorIn[]): Plan3d {
   const level = Math.min(20, Math.max(1, Math.floor(levelIn) || 1))
@@ -218,17 +253,16 @@ export function planOffice(levelIn: number, floorsIn: readonly FloorIn[]): Plan3
   const floors: Floor3d[] = []
   // 위층부터 정한다 — 아래층은 늘 위층보다 넓어야 떠 있는 방이 없다
   let x1 = tier.x0
-  let isSouthAbove = false
   const x0 = floorsIn.some((f) => unitsOf(f).reduce((a, u) => a + looseW(u.islands), meet) > tier.x1 - tier.x0) ? -14 : tier.x0
-  const upperSouth: Rect = [-5, HALL_Z, 13, HALL_Z + 8]
+  const upperMeet = Math.min(meet, UPPER_MEET_W)
   for (const f of [...floorsIn].sort((a, b) => b.floor - a.floor)) {
     const units = unitsOf(f)
     if (f.floor > 1) {
-      const p = placeUnits(units, x0, Math.max(x1, 13), meet, () => upperSouth[2] - upperSouth[0])
-      const south = southRooms(p, upperSouth[0])
-      isSouthAbove ||= south.length > 0
+      const p = placeUnits(units, x0, Math.max(x1, level >= WIDE_LEVEL && f.floor <= 3 ? WIDE_X1 : 13), upperMeet, () => UPPER_SOUTH[2] - UPPER_SOUTH[0])
+      const south = southRooms(p, UPPER_SOUTH[0])
+      const theme = themeRooms(f.floor, south)
       x1 = p.x1
-      floors.push({ floor: f.floor, foot: [[x0, NORTH.z0, x1, HALL_Z], ...(isSouthAbove ? [upperSouth] : [])], rooms: [...northRooms(p, x0, meet, level, f.floor), ...south] })
+      floors.push({ floor: f.floor, foot: [[x0, NORTH.z0, x1, HALL_Z], ...theme.foot], rooms: [...northRooms(p, x0, upperMeet, level, f.floor), ...south, ...theme.rooms] })
       continue
     }
     const p = placeUnits(units, x0, Math.max(x1, tier.x1), meet, (end) => Math.max(0, end - 13))

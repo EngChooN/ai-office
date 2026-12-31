@@ -1,8 +1,9 @@
 // 3D 사무실 꾸미기 서랍 — 아래쪽에 떠서 가구·바깥·방 짓기·벽과 바닥을 고른다. 고른 것은 사무실에서 자리를 눌러 놓는다
 import { useEffect, useMemo, useState, type RefObject } from 'react'
-import { SquareDashedIcon, StarIcon, Undo2Icon, XIcon } from 'lucide-react'
+import { PencilIcon, SquareDashedIcon, StarIcon, Undo2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
+import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { coinText } from '@/features/shop/coin'
 import { SWATCH } from '@/features/shop/items'
@@ -10,12 +11,12 @@ import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
 import { useOffice } from '@/store'
 import { isInSeason, priceOf, SHOP_ITEMS, shopItem } from '@shared/economy'
-import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, GRADE_PRICE, gradeCost, isPlaceable3d, LAND_MAX, LAND_PRICES, ownedOf, ROOM_MAX, ROOM_MIN, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
+import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, GRADE_PRICE, gradeCost, isPlaceable3d, LAND_MAX, LAND_PRICES, ownedOf, ROOM_MAX, ROOM_MIN, ROOM_NAME_MAX, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
 import { t, type TKey } from '@shared/i18n'
 import { workOf } from '@shared/office3dWorks'
 import { countStars, fameOf, lostGrades, roomKey, starsOf, WANTS, type No3d } from './build3d'
 import { catOf, modelRefOf, wantOf } from './catalog3d'
-import { buyLand, hasMoved, holdThing, leftOf, nameOf, refundHidden, restoreBase, stowThing, turnHold, undo, upgradeRoom, useDecor3d, wreckRoom, type DecorTab } from './decor3d'
+import { buyLand, hasMoved, holdThing, leftOf, nameOf, refundHidden, renameRoom, restoreBase, stowThing, turnHold, undo, upgradeRoom, useDecor3d, wreckRoom, type DecorTab } from './decor3d'
 import type { Plan3d, Room3d } from './plan3d'
 import type { Office3dScene } from './scene3d'
 import { useWorksNow, WorkLeft } from './shown3d'
@@ -23,9 +24,9 @@ import { useWorksNow, WorkLeft } from './shown3d'
 type SceneRef = RefObject<Office3dScene | null>
 type Cat = Cat3d | 'mine'
 const TABS: readonly DecorTab[] = ['in', 'out', 'room', 'finish']
-const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', free: 'd3.room.free' }
+const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', gym: 'd3.room.gym', garden: 'd3.room.garden', lab: 'd3.room.lab', studio: 'd3.room.studio', nap: 'd3.room.nap', free: 'd3.room.free' }
 /** 방 종류를 보여 주는 모형 */
-const ROOM_MODEL: Partial<Record<BuildKind, string>> = { lounge: 'sofa', cafe: 'coffee', play: 'pingpong', archive: 'shelf' }
+const ROOM_MODEL: Partial<Record<BuildKind, string>> = { lounge: 'sofa', cafe: 'coffee', play: 'pingpong', archive: 'shelf', gym: 'gymBike', garden: 'smallFountain', lab: 'printer3d', studio: 'piano', nap: 'sleepPod' }
 
 export const tierName = (tier: number) => t(`d3.tier.${tier as 0 | 1 | 2 | 3 | 4}`)
 export const noText = (no: No3d) => t(`d3.no.${no}`, { n: no === 'small' ? ROOM_MIN : ROOM_MAX })
@@ -197,7 +198,10 @@ export function DecorDrawer3d({ plan, basePlan, floor, hiddenCount, sceneRef, on
   const lostCount = doc ? lostGrades(plan, doc).length : 0
   const isItems = tab === 'in' || tab === 'out'
   const size = rect && hold?.kind === 'room' ? t('d3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: coinText(roomCost({ kind: hold.room, r: [...rect] })) }) : null
-  const hint = no ? noText(no) : (size ?? t(hold && 'rot' in hold ? (IS_TOUCH ? 'd3.hint.itemTouch' : 'd3.hint.item') : hintOf(tab, floor)))
+  const resizing = hold?.kind === 'resize' ? doc?.rooms.find((r) => r.id === hold.id) : undefined
+  const change = resizing && rect ? roomCost({ kind: resizing.kind, r: [...rect] }) - roomCost(resizing) : 0
+  const resizeHint = resizing && (rect ? t(change < 0 ? 'd3.resize.back' : 'd3.room.size', { w: rect[2] - rect[0], d: rect[3] - rect[1], amount: coinText(Math.abs(change)) }) : t('d3.hint.resize'))
+  const hint = no ? noText(no) : (resizeHint ?? size ?? t(hold && 'rot' in hold ? (IS_TOUCH ? 'd3.hint.itemTouch' : 'd3.hint.item') : hintOf(tab, floor)))
   // 손가락으로 쓰는 기기에서는 놓을 자리가 보이게 든 동안 서랍을 한 줄로 접는다
   const isFolded = IS_TOUCH && hold !== null
   return (
@@ -356,10 +360,10 @@ function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; pl
   const nextGrade = grade ? 3 : 2
   return (
     <div className="flex max-w-72 flex-col gap-1.5 p-1">
-      <p className="flex items-center gap-2 font-semibold">
-        <span className="truncate">{name}</span> <Stars n={countStars(stars)} />
+      <div className="flex items-center gap-1.5 font-semibold">
+        <RoomName key={key} id={key} name={name} /> <Stars n={countStars(stars)} />
         {grade && <span className="text-(--wait) shrink-0">{t('d3.grade', { n: grade })}</span>}
-      </p>
+      </div>
       <ul className="text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5">
         {WANTS.map((w) => (
           <li key={w} className={cn(stars[w] && 'text-foreground font-semibold')}>
@@ -380,6 +384,11 @@ function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; pl
             {t('d3.finish.base')}
           </Button>
         )}
+        {built && !room.site && (
+          <Button variant="secondary" size="sm" onClick={() => holdThing({ kind: 'resize', id: built.id })}>
+            {t('d3.act.resize')}
+          </Button>
+        )}
         {built && (
           <Button variant="secondary" size="sm" onClick={() => wreckRoom(room.id, plan)}>
             {t('d3.act.wreck.back', { amount: coinText(roomCost(built) + gradeCost(grade)) })}
@@ -387,6 +396,43 @@ function RoomMenu({ room, floor, plan, name }: { room: Room3d; floor: number; pl
         )}
       </div>
     </div>
+  )
+}
+
+/** 방 이름. 연필을 누르면 그 자리에서 고친다 */
+function RoomName({ id, name }: { id: string; name: string }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  if (draft === null) {
+    return (
+      <>
+        <span className="truncate">{name}</span>
+        <Button variant="ghost" size="icon" className="size-7 [&_svg]:size-3.5" aria-label={t('d3.act.rename')} title={t('d3.act.rename')} onClick={() => setDraft(name)}>
+          <PencilIcon />
+        </Button>
+      </>
+    )
+  }
+  const done = () => {
+    if (draft.trim() !== name) renameRoom(id, draft)
+    setDraft(null)
+  }
+  return (
+    <Input
+      autoFocus
+      value={draft}
+      maxLength={ROOM_NAME_MAX}
+      aria-label={t('d3.act.rename')}
+      className="h-8 w-44 text-xs"
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={done}
+      onKeyDown={(e) => {
+        // 사무실의 R(돌리기)·Esc(그만두기)가 함께 눌리지 않게
+        e.stopPropagation()
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) done()
+        else if (e.key === 'Escape') setDraft(null)
+      }}
+    />
   )
 }
 

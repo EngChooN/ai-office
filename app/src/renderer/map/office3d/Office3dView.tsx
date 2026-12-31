@@ -88,7 +88,7 @@ const words = () => ({
   poster: [t('v3office.d3.sign.poster1'), t('v3office.d3.sign.poster2')] as const,
 })
 
-const ROOM_NAMES: Partial<Record<Room3d['kind'], TKey>> = { lounge: 'v3office.d3.room.lounge', archive: 'v3office.d3.room.archive', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', boss: 'v3office.d3.room.boss', lobby: 'v3office.d3.room.lobby' }
+const ROOM_NAMES: Partial<Record<Room3d['kind'], TKey>> = { lounge: 'v3office.d3.room.lounge', archive: 'v3office.d3.room.archive', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', gym: 'd3.room.gym', garden: 'd3.room.garden', lab: 'd3.room.lab', studio: 'd3.room.studio', nap: 'd3.room.nap', hall: 'd3.room.hall', sky: 'd3.room.sky', trophies: 'd3.room.trophies', free: 'd3.room.free', meet: 'v3office.d3.room.meet', boss: 'v3office.d3.room.boss', lobby: 'v3office.d3.room.lobby' }
 
 /** 하고 있는 공사를 배치에 표시한다 */
 function siteOf(doc: Office3dDoc, plan: Plan3d, now: number, nextPlan: (() => Plan3d) | null): { plan: Plan3d; site: Site3d } {
@@ -448,6 +448,8 @@ function Stage({ onFail }: { onFail: () => void }) {
   useWorkDone(real)
   const coins = useCoinPops(staff)
   const rooms = floor === null ? [] : (plan.floors[floor - 1]?.rooms ?? [])
+  const nameOfRoom = (r: Room3d) => doc.names?.[roomKey(floor ?? 1, r)] ?? roomName(r, teams)
+  const meetRoom = rooms.find((r) => r.kind === 'meet')
   return (
     <div ref={pageRef} {...(isNarrow && { 'data-layout': 'phone', 'data-slim': '', 'data-pane': '', style: narrowVars(isDecorating) })} className="@container/page relative h-full" data-tour="hud" data-office3d>
       <div ref={stageRef} aria-label={t(floor === null ? 'v3office.exteriorLabel' : 'v3office.mapLabel')} className="relative isolate size-full overflow-hidden bg-(--surface-2)">
@@ -458,7 +460,7 @@ function Stage({ onFail }: { onFail: () => void }) {
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
             <span key={r.id} data-tag={`room:${r.id}`} data-rank={heatRooms ? 0 : r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
-              <TagText>{roomName(r, teams)}</TagText>
+              <TagText>{nameOfRoom(r)}</TagText>
               <HeatValue mode={heatMode} rooms={heatRooms} id={r.id} />
               {floor !== null && !isSimple && <Stars n={countStars(starsOf(floor, r, doc, wantOf))} />}
               {floor !== null && r.site && <RoomWork doc={real} id={r.site === 'new' ? `room:${r.id}` : `grade:${roomKey(floor, r)}`} />}
@@ -469,8 +471,8 @@ function Stage({ onFail }: { onFail: () => void }) {
             <SiteTag key={l.r[0]} doc={real} work={`land:${doc.land + i + 1}`} tag={`land:${i}`} label={t('d3.work.land')} />
           ))}
           {floor === null && site.level && <SiteTag doc={real} work="level" tag="level:" label={t('d3.work.level', { level: goal })} />}
-          {floor !== null && !isDecorating && !heatRooms && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} />}
-          {isDecorating && <PickedMenu plan={plan} floor={floor} nameOfRoom={(r) => roomName(r, teams)} sceneRef={sceneRef} />}
+          {floor !== null && !isDecorating && !heatRooms && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} meetName={meetRoom && nameOfRoom(meetRoom)} />}
+          {isDecorating && <PickedMenu plan={plan} floor={floor} nameOfRoom={nameOfRoom} sceneRef={sceneRef} />}
           {isDecorating && <GhostNote />}
           {!isDecorating && visitors.map((v) => {
             const room = v.room && rooms.find((r) => r.id === v.room)
@@ -756,12 +758,12 @@ const roomName = (r: Room3d, teams: readonly { id: string; name: string }[]) => 
 const PROP_VIEWS: Partial<Record<View, TKey>> = { today: 'v3office.d3.sign.today', memo: 'v3office.d3.sign.memo', schedule: 'nav.schedule', org: 'v3office.d3.sign.org', payroll: 'v3office.d3.sign.cost', settings: 'v3office.d3.sign.settings', inbox: 'v3office.d3.sign.inbox', secretary: 'nav.secretary', gallery: 'navGroup.results', manuals: 'nav.manuals', meeting: 'v3office.d3.room.meet', chat: 'nav.chat' }
 
 /** 눌러서 기능을 여는 물건의 이름표. 그 층에 없는 물건은 placeTags가 숨긴다 */
-function PropTags({ badges, floor, onOpen }: { badges: Partial<Record<View, number>>; floor: number; onOpen: (view: View) => void }) {
+function PropTags({ badges, floor, meetName, onOpen }: { badges: Partial<Record<View, number>>; floor: number; meetName?: string; onOpen: (view: View) => void }) {
   return (Object.entries(PROP_VIEWS) as [View, TKey][]).map(([view, key]) => {
     const n = badges[view] ?? 0
     return (
       <Button key={`${floor}:${view}`} variant="ghost" size="sm" data-tag={`prop:${view}`} data-tour={`office-prop-${view}`} data-rank={n > 0 ? 10 : 20} onClick={() => onOpen(view)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto cursor-pointer')}>
-        <TagText>{t(key)}</TagText>
+        <TagText>{(view === 'meeting' && meetName) || t(key)}</TagText>
         {n > 0 && <span className="bg-primary text-primary-foreground rounded-full px-1.5 tabular-nums">{n}</span>}
       </Button>
     )

@@ -11,7 +11,7 @@ import { footOf, make } from './make3d'
 import type { Models } from './models'
 import { boundsOf } from './motion3d'
 import type { Point, Solid } from './nav3d'
-import { insideFoot, islandCount, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
+import { insideFoot, isTheme, islandCount, type Floor3d, type Plan3d, type Rect, type Room3d } from './plan3d'
 
 const HP = Math.PI / 2
 const PLAIN = '#8fa3bf'
@@ -260,8 +260,8 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     group.add(m.o)
   }
 
-  /** 옮기거나 치울 수 있는 기본 물건. 치웠거나 들어갈 자리가 없으면 null. r = 걸어서 못 지나는 반지름 */
-  const thing = (name: string, x: number, z: number, ry = 0, r = 0.6, ...args: (string | number)[]): Spot | null => {
+  /** 옮기거나 치울 수 있는 기본 물건. 치웠거나 들어갈 자리가 없으면 null. r = 걸어서 못 지나는 반지름('box'면 네모 그대로) */
+  const thing = (name: string, x: number, z: number, ry = 0, r: number | 'box' = 0.6, ...args: (string | number)[]): Spot | null => {
     if (!room) return null
     const id = slot + name
     const n = counted.get(id) ?? 0
@@ -276,11 +276,11 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     const spot = moved ?? { x, z, rot: rotOf(ry) }
     const rect = rectOf(spot.x, spot.z, spot.rot, size)
     if (!moved && movables.some((m) => !m.isFlat && overlaps(m.r, rect, 0.05))) return null
-    if (room.isBuilt && !moved && checkSpot(plan, f.floor, rect, false, blocks)) return null
+    if ((room.isBuilt || isTheme(room.kind)) && !moved && checkSpot(plan, f.floor, rect, false, blocks)) return null
     const at = { x: spot.x, z: spot.z, ry: moved ? moved.rot * HP : ry }
     const o = put(make(K, ...ref), at.x, at.z, at.ry)
     o.updateMatrixWorld(true)
-    const own: Solid[] = r ? [[at.x, at.z, r]] : []
+    const own: Solid[] = r === 'box' ? solidsOf(rect) : r ? [[at.x, at.z, r]] : []
     solids.push(...own)
     movables.push({ key, ref, floor: f.floor, spot, r: rect, isFlat: false, o, box: boundsOf(o), solids: own })
     return at
@@ -511,6 +511,124 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     return { desks: [], others: [...others, ...standing(r)] }
   }
 
+  /** 층마다 다른 방. 문은 북쪽이나 남쪽 벽 가운데에 나므로 벽을 따라 두르고, 자리가 좁으면 안 들어가는 물건은 뺀다 */
+  const themed = (r: Room3d): RoomSeats => {
+    const [a, b, c, d] = r.r
+    const [mx, mz] = [(a + c) / 2, (b + d) / 2]
+    const others: Seat[] = []
+    const add = (name: string, x: number, z: number, turn = 0, ...args: (string | number)[]) => {
+      const at = thing(name, x, z, turn * HP, 'box', ...args)
+      sitOn(others, name, at)
+      playOn(others, name, at)
+      return at
+    }
+    const mat = (w: number, h: number, color: string, x = mx, z = mz) => put(K.build.mat(Math.min(w, c - a - 1), Math.min(h, d - b - 1), color), x, z)
+    switch (r.kind) {
+      case 'gym':
+        mat(4.4, 3.6, '#a9d3b4', mx - 0.3, mz + 0.4)
+        add('climbWall', a + 0.75, mz - 0.9, 1)
+        add('dumbbells', a + 0.5, d - 2.2, 1)
+        for (const x of [c - 0.9, c - 2.2]) add('treadmill', x, d - 1.1, 2)
+        for (const z of [b + 1.4, b + 2.8]) add('gymBike', c - 0.9, z, 3)
+        add('yoga', mx - 1, mz + 0.7)
+        add('yoga', mx + 0.9, mz + 0.7)
+        add('punch', a + 0.8, b + 0.8)
+        add('miniTramp', a + 1.9, d - 1.1)
+        add('pot', c - 0.8, b + 0.6)
+        break
+      case 'garden':
+        add('smallFountain', mx, mz)
+        add('tree', a + 0.7, b + 0.8, 0, 5)
+        add('monstera', c - 0.7, b + 0.8)
+        add('tree', c - 0.7, d - 0.8, 0, 8)
+        add('topiary', a + 0.6, d - 0.8)
+        add('bench', mx - 1.9, mz, 1)
+        add('bench', mx + 1.9, mz, 3)
+        add('lamp', a + 0.6, mz)
+        add('lamp', c - 0.6, mz)
+        add('planter', a + 2.3, d - 0.5, 2)
+        add('planter', c - 2.3, b + 0.5)
+        add('greenhouse', c - 1.2, mz + 1.9)
+        break
+      case 'lab':
+        mat(4.6, 3.4, '#8fb4e0', mx, mz + 0.4)
+        add('monitors', a + 1.4, b + 0.5)
+        add('rack', c - 0.6, b + 0.6)
+        add('rack', c - 1.4, b + 0.6)
+        add('standDesk', mx - 1.3, mz + 0.4)
+        add('standDesk', mx + 1.3, mz + 0.4)
+        add('printer3d', a + 0.6, mz - 0.4, 1)
+        add('printer3d', a + 0.6, mz + 0.6, 1)
+        add('droneDock', c - 0.8, mz - 0.6, 3)
+        add('robot', c - 0.7, mz + 1, 3)
+        add('drafting', a + 1.2, d - 0.8, 2)
+        add('aiCore', c - 0.8, d - 0.9, 3)
+        add('pot', a + 0.8, d - 2.2)
+        break
+      case 'studio':
+        mat(3.4, 3, '#f0a8b8', mx - 1.6, mz + 0.2)
+        add('backdrop', a + 1.3, b + 0.9)
+        add('ringLight', a + 2.9, b + 1.2, 3)
+        add('photoBooth', c - 1.1, b + 1.1, 3)
+        add('guitar', c - 2.7, b + 0.5)
+        add('piano', a + 0.9, mz - 0.4, 1)
+        add('karaoke', a + 1, d - 1.6, 1)
+        add('drum', mx + 0.5, d - 1)
+        add('easel', c - 0.8, d - 2.2, 3)
+        add('sofa', c - 2.9, mz + 0.4, 2, '#f09ab0')
+        add('neon', c - 1.1, d - 0.5, 2)
+        break
+      case 'nap':
+        mat(5, 2.6, '#c9bdf0', mx - 0.4, mz + 0.3)
+        for (let i = 0; i < 3; i++) add('sleepPod', a + 0.8 + i * 1.35, d - 1.3, 2)
+        add('lockers', a + 1, b + 0.5)
+        add('shower', c - 0.7, b + 0.7)
+        add('shower', c - 1.7, b + 0.7)
+        add('footBath', c - 1.2, d - 0.9, 2)
+        add('massage', c - 0.9, mz + 0.4, 3)
+        add('moonLamp', a + 0.5, mz + 0.4)
+        add('pot', a + 0.7, mz - 0.8)
+        break
+      case 'hall': {
+        add('stage', a + 1.4, mz, 1)
+        const rows = Math.min(4, Math.floor((c - a - 4) / 1.05))
+        for (let i = 0; i < rows; i++) add('hallSeats', a + 4.1 + i * 1.05, mz + 0.5, 3)
+        add('spotlight', a + 0.6, d - 0.7, 1)
+        add('spotlight', a + 0.6, b + 0.7, 1)
+        add('pot', c - 0.7, d - 0.7)
+        add('banner', c - 0.6, b + 0.5)
+        break
+      }
+      case 'sky':
+        mat(4.4, 3, '#e8c98a', mx - 1.6, mz + 1)
+        add('cornerSofa', a + 1.3, d - 1.1, 2, '#b9c6d8')
+        add('lowTable', a + 1.6, d - 2.6)
+        add('sofa', a + 0.7, mz - 0.9, 1, '#7fa8d8')
+        add('juiceBar', c - 1.3, b + 0.7)
+        add('barTable', c - 0.9, mz - 0.6)
+        add('barTable', c - 0.9, mz + 0.7)
+        add('telescope', mx + 0.6, d - 0.8, 2)
+        add('planetarium', c - 1.2, d - 1.2)
+        add('floorLamp', a + 0.5, b + 0.6)
+        add('monstera', a + 1.6, b + 0.7)
+        break
+      case 'trophies':
+        add('redCarpet', mx, b + 2.7)
+        add('goldStatue', mx, mz + 1.2)
+        for (const x of [a + 1.2, a + 2.9]) add('trophyCase', x, b + 0.5)
+        add('trophyCase', c - 1.2, b + 0.5)
+        add('hallOfFame', a + 0.4, mz + 0.9, 1)
+        add('bigGlobe', mx - 0.6, d - 1)
+        add('diamond', c - 0.8, d - 1, 3)
+        add('trophy', c - 0.5, mz - 0.6, 3)
+        add('spotlight', mx - 1.4, mz + 0.8, 1)
+        add('spotlight', mx + 1.4, mz + 0.8, 3)
+        add('armchair', c - 0.7, mz + 0.9, 3, '#e8c98a')
+        break
+    }
+    return { desks: [], others: [...others, ...standing(r)] }
+  }
+
   const boss = (r: Room3d): RoomSeats => {
     const [a, b, c, d] = r.r
     const at = { x: a + 5.3, z: b + 2.1, ry: 0 }
@@ -621,7 +739,7 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     group.add(k.group())
   }
 
-  const RULES: Record<Room3d['kind'], (r: Room3d) => RoomSeats> = { work, meet, lounge, archive, cafe, play, boss, lobby, free: (r) => ({ desks: [], others: standing(r) }) }
+  const RULES: Record<Room3d['kind'], (r: Room3d) => RoomSeats> = { work, meet, lounge, archive, cafe, play, boss, lobby, gym: themed, garden: themed, lab: themed, studio: themed, nap: themed, hall: themed, sky: themed, trophies: themed, free: (r) => ({ desks: [], others: standing(r) }) }
   for (const r of f.rooms) {
     room = r
     counted.clear()
@@ -668,9 +786,10 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
     },
   }
 
-  /** 직원이 쓸 놀이 기구. 회의실·대표실에 놓은 것은 장식으로만 둔다 */
+  /** 직원이 쓸 놀이 기구: 대표가 놓은 것과 층별 방에 처음부터 있는 것. 회의실·대표실에 놓은 것은 장식으로만 둔다 */
   function playthings(): PlacedToy[] {
-    return placed.flatMap((m): PlacedToy[] => {
+    const ours = movables.filter((m) => !m.itemId && f.rooms.some((r) => isTheme(r.kind) && insideFoot([r.r], m.spot.x, m.spot.z)))
+    return [...placed, ...ours].flatMap((m): PlacedToy[] => {
       const toy = TOYS[m.ref[0]]
       if (!toy || f.rooms.some((r) => (r.kind === 'meet' || r.kind === 'boss') && insideFoot([r.r], m.spot.x, m.spot.z))) return []
       let fx: T.Object3D | null = null
@@ -678,14 +797,18 @@ export function furnish(K: Models, plan: Plan3d, f: Floor3d, colorOf: (teamId: s
         const o = K.exact(toy.fx)(K)
         o.userData.live = 1
         o.position.set(0, -9, 0)
-        const { middle } = footOf(K, m.ref)
+        const middle = middleOf(m)
         const g = put(new T.Group().add(new T.Group().add(o)), m.spot.x, m.spot.z, m.spot.rot * HP)
         g.children[0].position.set(-middle[0], 0, -middle[1])
         o.visible = false
         fx = o
       }
-      return [{ key: m.key, model: m.ref[0], toy, spots: toySpots(toy, { x: m.spot.x, z: m.spot.z, ry: m.spot.rot * HP }, footOf(K, m.ref).middle), fx }]
+      return [{ key: m.key, model: m.ref[0], toy, spots: toySpots(toy, { x: m.spot.x, z: m.spot.z, ry: m.spot.rot * HP }, middleOf(m)), fx }]
     })
+  }
+  /** 놓은 물건은 한가운데가, 처음부터 있던 물건은 모형 원점이 자리에 온다 */
+  function middleOf(m: Movable) {
+    return m.itemId ? footOf(K, m.ref).middle : ([0, 0] as const)
   }
 
   /** 놓인 물건 앞에 서서 볼 자리. 물건과 같은 방 안에 있을 때만 */

@@ -6,7 +6,7 @@ import { requestShopTab } from '@/features/shopTab'
 import { showToast } from '@/lib/toast'
 import { useOffice } from '@/store'
 import { priceOf, shopItem, todayKey } from '@shared/economy'
-import { extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
+import { cleanRoomName, extra3d, extraName, fullDoc, GRADE_PRICE, LAND_MAX, LAND_PRICES, ownedOf, roomCost, type BuildKind, type Finish3d, type Grade3d, type Land3d, type Office3dDoc, type Placed3d, type Spot3d } from '@shared/office3d'
 import { goalOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '@shared/office3dEvents'
 import { withGoalDone } from '@shared/office3dGoals'
 import type { Policy3d } from '@shared/office3dPolicy'
@@ -27,6 +27,7 @@ export type Hold3d =
   | { kind: 'item'; itemId: string; rot: Spot3d['rot'] }
   | { kind: 'move'; key: string; itemId?: string; ref: Movable['ref']; isFlat: boolean; rot: Spot3d['rot'] }
   | { kind: 'room'; room: BuildKind }
+  | { kind: 'resize'; id: string }
   | { kind: 'finish'; slot: keyof Finish3d; itemId: string | null }
 
 interface DecorUi3d {
@@ -56,6 +57,7 @@ export const selectThing = (selected: string | null) => useDecor3d.setState({ se
 export function toolOf(hold: Hold3d | null): Tool3d {
   if (!hold) return { kind: 'pick' }
   if (hold.kind === 'room' || hold.kind === 'finish') return { kind: hold.kind }
+  if (hold.kind === 'resize') return hold
   if (hold.kind === 'move') return { kind: 'place', ref: hold.ref, rot: hold.rot, isFlat: hold.isFlat, isYard: hold.key.startsWith('yard/') || !!(hold.itemId && extra3d(hold.itemId)?.isYard), isIndoor: !hold.itemId && !hold.key.startsWith('yard/'), moving: hold.key }
   const ref = modelRefOf(hold.itemId)
   return ref ? { kind: 'place', ref, rot: hold.rot, isFlat: isFlatItem(hold.itemId), isYard: !!extra3d(hold.itemId)?.isYard, moving: null } : { kind: 'pick' }
@@ -100,7 +102,7 @@ function save(next: Office3dDoc, prev: Office3dDoc): Promise<boolean> {
 const mainOnly = ({ owned, today, founded, best, works, wishes, goals, seasons, policy }: Office3dDoc) => ({ owned, today, founded, best, works, wishes, goals, seasons, policy })
 /** 꾸민 내용이 같은지 (메인이 바꾸는 값은 빼고, 적힌 순서는 상관없이) */
 const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
-const textOf = ({ items, base, rooms, surfaces, land, grades }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades }, sorted)
+const textOf = ({ items, base, rooms, surfaces, land, grades, names = {} }: Office3dDoc) => JSON.stringify({ items, base, rooms, surfaces, land, grades, names }, sorted)
 const isSame = (a: Office3dDoc, b: Office3dDoc) => textOf(a) === textOf(b)
 
 async function commit(next: Office3dDoc): Promise<boolean> {
@@ -231,7 +233,7 @@ export async function buildRoom(kind: BuildKind, floor: number, r: Rect) {
   useDecor3d.setState({ hold: null, no: null, rect: null, selected: `room:${room.id}` })
   if (!(await commit({ ...doc, rooms: [...doc.rooms, room] }))) selectThing(null)
 }
-const dropRoom = (doc: Office3dDoc, id: string): Office3dDoc => ({ ...doc, rooms: doc.rooms.filter((r) => r.id !== id), base: without(doc.base, (k) => k.startsWith(`${id}/`)), surfaces: without(doc.surfaces, (k) => k === id), grades: without(doc.grades, (k) => k === id) })
+const dropRoom = (doc: Office3dDoc, id: string): Office3dDoc => ({ ...doc, rooms: doc.rooms.filter((r) => r.id !== id), base: without(doc.base, (k) => k.startsWith(`${id}/`)), surfaces: without(doc.surfaces, (k) => k === id), grades: without(doc.grades, (k) => k === id), names: without(doc.names ?? {}, (k) => k === id) })
 export function wreckRoom(id: string, plan: Plan3d) {
   const doc = docNow()
   const room = doc?.rooms.find((r) => r.id === id)
@@ -241,6 +243,23 @@ export function wreckRoom(id: string, plan: Plan3d) {
   const [a, b, c, d] = room.r
   // 방 안에 놓은 물건은 가진 것으로 돌아간다
   void commit({ ...dropRoom(doc, id), items: doc.items.filter((i) => i.floor !== room.floor || i.x < a || i.x >= c || i.z < b || i.z >= d) })
+}
+/** 지은 방의 크기를 바꾼다. 늘어난 칸만 치르고, 줄이면 돌려받는다. 벽지·단계·이름은 그대로 두고 새 벽에 걸린 물건은 가진 것으로 돌아간다 */
+export function resizeRoom(id: string, r: Rect, out: readonly string[]) {
+  const doc = docNow()
+  const room = doc?.rooms.find((q) => q.id === id)
+  if (!doc || !room) return
+  const next = { ...room, r: [...r] as [number, number, number, number] }
+  if (isShort(roomCost(next) - roomCost(room))) return
+  if (out.length) showToast({ title: t('d3.resize.out', { n: out.length }) })
+  void commit({ ...doc, rooms: doc.rooms.map((q) => (q === room ? next : q)), items: doc.items.filter((i) => !out.includes(i.uid)) })
+}
+/** 방 이름을 짓는다. 비우면 처음 이름으로 돌아간다. key = roomKey */
+export function renameRoom(key: string, name: string) {
+  const doc = docNow()
+  const now = cleanRoomName(name)
+  if (!doc || (doc.names?.[key] ?? '') === now) return
+  void commit({ ...doc, names: { ...without(doc.names ?? {}, (k) => k === key), ...(now ? { [key]: now } : {}) } })
 }
 /** 자리가 겹쳐 안 보이는 방과 없어진 방의 단계를 코인으로 돌려받는다 */
 export function refundHidden(basePlan: Plan3d) {
@@ -279,6 +298,7 @@ export function handleTool(e: ToolEvent3d, plan: Plan3d) {
   else if (e.type === 'select') selectThing(e.key)
   else if (e.type === 'turn') moveThing(e.key, e.floor, { x: e.x, z: e.z, rot: e.rot })
   else if (e.type === 'room' && hold?.kind === 'room') void buildRoom(hold.room, e.floor, e.r)
+  else if (e.type === 'resize' && hold?.kind === 'resize') resizeRoom(e.id, e.r, e.out)
   else if (e.type === 'zone' && hold?.kind === 'finish') void applyFinish(e.id, hold.slot, hold.itemId)
   else if (e.type === 'place') {
     const { floor, x, z, rot } = e
