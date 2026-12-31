@@ -400,7 +400,8 @@ function Stage({ onFail }: { onFail: () => void }) {
     }
     sceneRef.current = scene
     zoomRef.current = { zoom: (f) => scene.zoomBy(f), fit: () => scene.fit() }
-    if (import.meta.env.DEV) (window as { office3d?: Office3dScene }).office3d = scene
+    // 개발 화면과 소개 사진용 미리보기 빌드에서만
+    if (import.meta.env.DEV || import.meta.env.MODE === 'preview') (window as { office3d?: Office3dScene }).office3d = scene
     return () => {
       sceneRef.current = null
       zoomRef.current = null
@@ -1046,7 +1047,11 @@ function TopBar({ isSimple, level, work, goal, nextFloors, isRoof, fame, hasGoal
           </Button>
         )}
         {/* 설정 창은 안쪽 화면에서만 열린다 (officeSettingsOpen) */}
-        {isInside && <OfficeSettingsButton />}
+        {isInside && (
+          <div data-tour="office-settings" className="phone:hidden shrink-0">
+            <OfficeSettingsButton />
+          </div>
+        )}
       </div>
     </FloatLayer>
   )

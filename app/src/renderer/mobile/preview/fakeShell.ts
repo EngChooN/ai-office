@@ -23,6 +23,7 @@ import { replyTargetOf } from '@shared/replyQuote'
 import { sanitizeUi } from '@shared/uiTheme'
 import { makeRequest, normalizeRequests, topTaskId } from '@shared/taskRequests'
 import { isMediaOf, type RoomMediaKind } from '@shared/roomMedia'
+import { growCompany } from './demoGrow'
 import { demoApprovalId, DEMO_CHAT, DEMO_DAY_LOG, DEMO_EQUIPMENT, DEMO_EXTERNAL, DEMO_KNOWLEDGE as SHOP_KNOWLEDGE, DEMO_LAB, DEMO_LIVE, DEMO_MEETING, DEMO_PLAN_USAGE, DEMO_SCHEDULES, DEMO_STAFF, DEMO_TASKS, DEMO_TEAMS } from './demoData'
 import { SERVICE_CATALOG } from '@shared/serviceCatalog'
 import { codexDots } from '../../../main/ai/codexPricing.ts'
@@ -1057,6 +1058,8 @@ if (demo && LANGS.includes(demo)) {
   snapshot.settings = { ...snapshot.settings, language: demo }
   // office3d=1: 3D 사무실(사무실 모드)로 — 소개 사이트의 사무실 사진. 아무것도 꾸미지 않은 새 회사
   if (params.get('office3d') === '1') snapshot.office3d = { v: 1, items: [], base: {}, rooms: [], surfaces: {}, land: 0, grades: {}, owned: {} } as unknown as OfficeSnapshot['office3d']
+  // grow=<레벨>: 그 레벨까지 자란 회사 — 길가의 프로젝트 건물·목표·신문 (demoGrow.ts)
+  if (params.get('grow')) growCompany(snapshot, demo, now, Number(params.get('grow')))
   // 비서 화면 예시: 밤사이 요약 → 결재를 물으면 답 안에 결재 카드 (approvalIds는 위 가상 직원의 결재 id)
   const SEC: Record<Lang, { brief: string; ask: string; answer: string }> = {
     ko: { brief: '좋은 아침이에요. 먼저 **정해 주실 것 1가지**가 있어요.\n\n- 가격표에 연 결제도 넣을지 물어요. [답하기](#view=inbox)\n\n**그동안 끝난 일**\n\n- 앱을 껐다 켜도 로그인이 유지돼요. [보기](#view=board)', ask: '결재 남은 거 있어?', answer: '지금 기다리는 결재는 두 건이에요. 아래 카드에서 바로 승인하거나 반려할 수 있어요.' },

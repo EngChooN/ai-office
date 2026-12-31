@@ -43,11 +43,20 @@ It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on y
 
 ## 💡 What you can do
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/en/o-goal-dark.webp">
+    <img src="site/assets/screens/en/o-goal.webp" width="640" alt="Pick a goal and a building grows next to your company">
+  </picture>
+</p>
+
 | | What you can do | How it works |
 |:-:|---|---|
-| 🏢 | **Run your work from the office** | Click a staff member to talk to them. Click things to open features beside the office: the status board is “Today”, the display shelf is “Reports & results”. |
+| 🏢 | **Run your work from the office** | Click a staff member to talk to them. Click things to open features beside the office: the status board is “Today”, the display shelf is “Reports & results”. If the new office feels unfamiliar, you can still use the previous one for now from the office settings. |
 | 🙋 | **They come to you for permission** | When someone needs an answer, they walk to the CEO office and wait. Click them to see the question and reply on the spot. |
-| 🪑 | **Your company grows as you work** | As your staff work, the company levels up and gains floors. Use coins to place furniture and build rooms. *Good to know: coins aren’t real money, and skipping the decorating doesn’t affect the work.* |
+| 🎯 | **Pick a goal and watch it grow** | Pick a goal and the staff and to-dos are set up for you. Each to-do you finish grows a project building next to your company. Click it to see the results. |
+| 🪑 | **Outgrow it, then move** | Move through seven buildings, from a garage to a campus. Decorate rooms with coins, copy a room you like, and place furniture each staff member loves. *Good to know: coins aren’t real money, and skipping the decorating doesn’t affect the work.* |
+| 🗞️ | **A company paper every Monday** | Made from things that really happened last week. The feature changes every week, and you can save it as an image. |
 | 📣 | **Just say it, and reports come in** | Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages. |
 | 🌐 | **Browse the web with your staff, inside the app** | The page your staff is on appears next to the chat. Click and type right there, or mark it up and add it to the chat. *Good to know: the PC needs Chrome, and each staff member’s “Browser” equipment must be turned on. Choosing files and opening in a window work only on the PC. You can also see and use it from your phone.* |
 | 📊 | **Get results as Excel, PowerPoint and Word files** | Get your results as document files. Preview them right on the task card, then open or download them. *Good to know: on your phone you can preview and download.* |

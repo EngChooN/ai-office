@@ -4,6 +4,8 @@ import { browser, page, wait } from './cdp.mjs'
 const [, , OUT, langs = 'ko,en,ja,zh', modes = 'light,dark', only] = process.argv
 const NAME = { d5: { ko: '나회계', en: 'Alex Account', ja: '金田ケイリ', zh: '钱会计' } }
 const press = (sel) => (p) => p.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e?.click();return !!e})()`)
+// 위 알림 줄을 닫아 장면을 가리지 않게
+const hush = (p) => p.js(`[...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().top<40&&b.closest('[class*=isl]')).at(-1)?.click()`).then(() => wait(700))
 const SMALL = { w: 1000, h: 625, dpr: 1.6 }
 const SCENES = {
   'o-main': { w: 1440, h: 900, dpr: 1.7, q: 'view=map&inside=1' },
@@ -12,6 +14,10 @@ const SCENES = {
   'o-today': { ...SMALL, q: 'view=map&inside=1', act: press('[data-tour=nav-today]') },
   'o-meet': { ...SMALL, q: 'view=map&inside=1', act: async (p) => { await press('[data-tour=office-prop-meeting]')(p); await wait(1800); await p.js(`[...document.querySelectorAll('[data-tour=office-window] button')].find(b=>/2\\/2/.test(b.textContent))?.click()`) } },
   'o-decor': { ...SMALL, q: 'view=map&inside=1', act: press('[data-tour=office-decor]') },
+  // 자란 회사(grow=레벨): 길가의 프로젝트 건물 · 월요일 신문 · 새 건물의 천을 걷는 순간
+  'o-goal': { ...SMALL, q: 'view=map&grow=7', act: async (p) => { await hush(p); await p.js(`(()=>{const o=window.office3d;o.focusProject('gl-books');o.goal&&(o.center.copy(o.goal),o.goal=null);o.zoomTo=null;o.zoomBy(0.85);o.pan(110,60)})()`); await wait(1500) } },
+  'o-paper': { w: 1120, h: 700, dpr: 1.43, q: 'view=map&inside=1&grow=7&paper=1', act: async (p) => { await hush(p); await p.js('document.activeElement?.blur()') } },
+  'o-move': { ...SMALL, q: 'view=map&grow=10', act: (p) => hush(p).then(() => p.js(`(async()=>{const o=window.office3d;o.options.isCalm=false;void o.unveil();const m=o.moving,f=m.step.bind(m);while(m.t<${process.env.MOVE_T ?? 2.6}&&f(0.05)!=='end');m.step=()=>null})()`)) },
   today: { w: 1400, h: 885, dpr: 2, q: 'view=today&work=1', act: press('[data-tour=nav-today]') },
 }
 const port = 9500 + (process.pid % 90) * 4

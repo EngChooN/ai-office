@@ -130,6 +130,7 @@ const OFFICE_STEPS: TourStep[] = [
   windowStep('company', 'dashboard', '🗂️', 'coachTour.dashboard.body'),
   windowStep('company', 'settings', '⚙️', 'coachTour.settings.body'),
   { chapter: 'company', target: '', view: 'map', icon: '🧑‍💻', title: 'coachTour.deskPet.title', body: 'coachTour.deskPet.body', isDesktopOnly: true },
+  officeStep('company', 'office-settings|nav-more', '🚪', 'og.old.title', 'og.old.body'),
   { ...officeStep('company', 'office-mode', '🔁', 'og.mode.title', 'og.mode.body'), isDesktopOnly: true },
 ]
 

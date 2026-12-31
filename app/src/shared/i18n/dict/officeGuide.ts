@@ -79,10 +79,10 @@ export default {
   // 둘러보기 — 회사 키우기
   'og.level.title': { ko: '회사 레벨', en: 'Company level', ja: '会社レベル', zh: '公司等级' },
   'og.level.body': {
-    ko: '직원이 일을 끝낼수록 회사가 커져요. 차고에서 시작해 벽돌 작업실, 2층 상가, 캠퍼스까지 일곱 번 다른 건물로 바뀌어요. 누르면 다음 건물과 [우리 거리]가 보여요.',
-    en: 'The company grows as staff finish work. It starts as a garage and changes into seven different buildings, up to a campus. Click to see the next building and [Our street].',
-    ja: 'スタッフが仕事を終えるほど会社が大きくなります。ガレージから始まり、レンガの工房や2階建ての店舗ビル、キャンパスまで7つの建物に変わります。クリックすると次の建物と[わたしたちの通り]が見えます。',
-    zh: '员工完成的工作越多，公司就越大。从车库开始，经过砖砌工作室、两层商铺，直到园区，会变成七种不同的建筑。点击可查看下一座建筑和[我们的街道]。',
+    ko: '직원이 일을 끝낼수록 회사가 커져요. 차고에서 시작해 벽돌 작업실, 2층 상가, 캠퍼스까지 일곱 가지 건물로 이사해요. 새 건물이 다 되면 덮어 둔 천을 걷고, 사진은 앨범에 남아요. 누르면 다음 건물과 [우리 거리]가 보여요.',
+    en: 'The company grows as staff finish work. It starts as a garage and moves through seven different buildings, up to a campus. When a new one is ready the cover comes off, and the photo is kept in the album. Click to see the next building and [Our street].',
+    ja: 'スタッフが仕事を終えるほど会社が大きくなります。ガレージから始まり、レンガの工房や2階建ての店舗ビル、キャンパスまで7つの建物に引っ越します。新しい建物が完成すると布が外れ、写真はアルバムに残ります。クリックすると次の建物と[わたしたちの通り]が見えます。',
+    zh: '员工完成的工作越多，公司就越大。从车库开始，经过砖砌工作室、两层商铺，直到园区，会搬进七种不同的建筑。新楼建好后会揭开盖布，照片留在相册里。点击可查看下一座建筑和[我们的街道]。',
   },
   'og.street.title': { ko: '목표와 프로젝트 건물', en: 'Goals and project buildings', ja: '目標とプロジェクトの建物', zh: '目标与项目建筑' },
   'og.street.body': {
@@ -110,6 +110,13 @@ export default {
     en: 'Buy furniture and wallpaper with the coins you earn from finished work. Guests and parcels sometimes bring furniture the shop doesn’t sell.',
     ja: '仕事を終えて集めたコインで家具や壁紙を買います。お客さんや宅配の箱から、店にない家具が出ることもあります。',
     zh: '用完成工作获得的金币购买家具和壁纸。客人或包裹有时会带来商店里没有的家具。',
+  },
+  'og.old.title': { ko: '예전 사무실로 돌아가기', en: 'Going back to the previous office', ja: '以前のオフィスに戻す', zh: '换回原来的办公室' },
+  'og.old.body': {
+    ko: '새 사무실이 아직 낯설면 [사무실 설정]에서 ‘예전 사무실로 보기’를 켜요. 익숙해질 때까지 당분간 함께 둘게요. 직원과 업무는 그대로이고, 언제든 다시 바꿀 수 있어요.',
+    en: 'If the new office still feels unfamiliar, turn on “Use the previous office” in [Office settings]. We’re keeping it for now while you settle in. Your staff and tasks stay the same, and you can switch back anytime.',
+    ja: '新しいオフィスにまだ慣れないときは、[オフィス設定]で「以前のオフィスで見る」をオンにします。慣れるまで当面は残しておきます。スタッフと業務はそのままで、いつでも戻せます。',
+    zh: '如果还不习惯新办公室，请在[办公室设置]里打开“使用原来的办公室”。在您习惯之前会暂时保留。员工和工作保持不变，随时可以换回来。',
   },
   // 둘러보기 — 회사 운영
   'og.mode.title': { ko: '업무 모드로 바꾸기', en: 'Switch to work mode', ja: '業務モードに切り替え', zh: '切换到工作模式' },
