@@ -7,7 +7,7 @@ import type { Furnished } from './furniture'
 import type { Gait, Models, Pose } from './models'
 import type { Nav, Point } from './nav3d'
 import { freeNear, KID, newBody, rest, walkOn, type Body, type Mover } from './steer3d'
-import { between, freeGeometry, oneOf, turnTo, WALK_SPEED } from './people3d'
+import { between, freeGeometry, turnTo, WALK_SPEED } from './people3d'
 import type { Floor3d, Plan3d } from './plan3d'
 import type { Office3dDoc } from '@shared/office3d'
 
@@ -267,8 +267,13 @@ export class Visitors {
     const picked = rooms.slice(0, BEST_ROOMS).sort(() => Math.random() - 0.5).slice(0, 3)
     const lobby = floor.rooms.find((r) => r.kind === 'lobby')
     a.plan = [...picked.map((r) => r.id), ...(lobby ? [lobby.id] : [])].flatMap((id) => {
-      const list = standsIn(id).filter((s) => nav.route(from, s.at))
-      return list.length ? [oneOf(list)] : []
+      // 섞어 놓고 갈 수 있는 첫 자리 — 모든 자리의 길을 찾으면 손님이 올 때마다 화면이 멈췄다
+      const list = standsIn(id)
+      while (list.length) {
+        const [s] = list.splice(Math.floor(Math.random() * list.length), 1)
+        if (nav.route(from, s.at)) return [s]
+      }
+      return []
     })
   }
   private move(a: Guest, t: number, dt: number) {

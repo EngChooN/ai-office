@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 const { planOffice } = await import('../src/renderer/map/office3d/plan3d.ts')
 const { makeNav } = await import('../src/renderer/map/office3d/nav3d.ts')
@@ -93,4 +94,13 @@ test('한곳에 여럿이 나타나도 따로 선다', () => {
     list.push(newBody({ position: { x, z } }))
   }
   list.forEach((a, i) => list.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) >= BODY * 2 - 1e-9)))
+})
+
+// 3D가 뚝뚝 끊기던 까닭 (2027-01-02): 아래가 되돌아가면 느린 폰에서 0.1~1초씩 멈춘다
+test('손님은 갈 자리 하나의 길만 찾고, 손에 든 물건은 사람과 따로 합친다', () => {
+  const code = (name: string) => readFileSync(new URL(`../src/renderer/map/office3d/${name}`, import.meta.url), 'utf8')
+  assert.ok(!/filter\(\(s\) => nav\.route/.test(code('visitors.ts')), '모든 자리의 길을 찾는다')
+  assert.match(code('scene3d.ts'), /of: \(\) => this\.staffBodies\(\), without: \(\) => this\.heldThings\(\)/)
+  assert.match(code('batch.ts'), /m\.boundingSphere = new T\.Sphere\(\)/)
+  assert.ok(!/useState<(Say3d|Visitor3d)\[\]>/.test(code('Office3dView.tsx')), '말풍선이 사무실 화면 전체를 다시 그린다')
 })

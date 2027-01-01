@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { modelRefOf } from '../src/renderer/map/office3d/catalog3d.ts'
 import { TOYS, toySpots } from '../src/renderer/map/office3d/toys3d.ts'
@@ -46,4 +47,17 @@ test('돌려 놓은 기구의 자리도 함께 돈다', () => {
   assert.ok(Math.abs(Math.sin(b.ry) + 1) < 1e-9, '피아노를 바라본다')
   const [c] = toySpots(TOYS.piano, { x: 0, z: 0, ry: 0 }, [0, 0.2])
   assert.ok(Math.abs(c.z - 0.48) < 1e-9)
+})
+
+const code = (name: string) => readFileSync(new URL(`../src/renderer/map/office3d/${name}`, import.meta.url), 'utf8')
+
+test('누가 쓰는 기구 자리에는 보내지 않고, 방이 꽉 차도 마지막 의자에 겹쳐 앉히지 않는다', () => {
+  const people = code('people3d.ts')
+  assert.match(people, /if \(!spot \|\| this\.isToyTaken\(on, i\)/)
+  assert.ok(!people.includes('Math.max(0, seats.length - 1)'))
+})
+
+test('안마의자에서는 다리를 뻗는다 (굽히면 의자 속에 묻힌다)', () => {
+  const { pose } = TOYS.massage.play(3, { K, i: 0, n: 1, beat: 3 })
+  assert.ok(pose.kL! < 0.8 && pose.kR! < 0.8 && TOYS.massage.spots[0].y! >= 0.18)
 })

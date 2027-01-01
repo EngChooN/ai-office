@@ -163,31 +163,27 @@ document.addEventListener('focusin', (e) => {
 })
 
 // features:['ime'] = 키보드는 화면이 --ime로 비킨다 → 셸은 WebView 크기를 줄이지 않는다 (android-bridge.md "키보드")
-// 'pc-chip' = 위 제목 줄 왼쪽에 폰 앱이 PC 칩을 얹는다 → 셸이 --pc-chip(칩 오른쪽 끝, px)·data-pcchip를 <html>에 넣고, 제목 줄은 그만큼 비킨다 (index.css .pc-header)
+// 'pc-chip' = 위 제목 줄 왼쪽에 폰 앱이 PC 칩을 얹는다 → 셸이 --pc-chip(칩 오른쪽 끝, px)·data-pcchip를 <html>에 넣고, 제목 밑 줄의 자율 표시가 그만큼 비킨다 (features/PcLine)
 // 'iso-office' = 회사 레벨 11 이상을 그릴 수 있다 → 셸이 /v2/call·/v2/events 헤더 X-Office-Capabilities로 PC에 알린다 (없으면 PC가 Lv.10으로 줄여 보냄)
 bridge.notify({ type: 'ready', features: ['ime', 'pc-chip', ...SCREEN_CAPABILITIES] })
 
 // 칩을 얹어도 되는지와 자리(114절):
 //  - 태블릿(PC 배치): 창 맨 윗줄 왼쪽 칸([data-pc-chip-slot="start"], App DesktopShell)이 가려지지 않고 보이면 그 칸 왼쪽 끝에(pad:true — 칸 폭 180이라 앱이 이름까지 그린다, 12-16). 비킬 제목 줄(.pc-header)은 태블릿에 없다
-//  - 폰: 칩이 올라갈 점(왼쪽 위)에 실제로 제목 줄(.pc-header)이 보일 때만 — 제목 줄 세로 가운데, 제목 글자와 같은 왼쪽 16에.
-//    직원 패널·팝업·대화방 연결 안내(제목 위)·가로/낮은 창에서 제목 줄이 숨은 경우는 그 점이 다른 요소라 false → 앱이 예전 별도 PC 줄로 돌린다
+//  - 폰: 제목 밑 줄·사무실 알약(features/PcLine)의 왼쪽 끝에 (2027-01-02, 제목 앞에 두면 ‹가 밀렸다). 창·패널이 덮거나 방 안처럼 제목 줄이 숨으면 false
 let lastChip = ''
 let chipFrame = 0
 // dark = 이 화면의 라이트/다크(<html data-mode>). 칩은 셸이 그려 폰 시스템 테마를 따랐다 → 폰 다크·앱 라이트면 흰 글자가 밝은 제목 줄에 묻혔다(12-21). 셸은 이 값으로 칩 색을 고른다
 function chipNotice(): Extract<BridgeNotice, { type: 'chip' }> {
   const dark = document.documentElement.dataset.mode === 'dark'
-  const slot = document.querySelector<HTMLElement>('[data-pc-chip-slot]')
-  if (slot) {
-    const r = slot.getBoundingClientRect()
-    const isSeen = r.width > 0 && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-pc-chip-slot]')
-    // data-pc-chip-slot="start"(태블릿 맨 윗줄 왼쪽)는 칸 왼쪽 끝에 붙여 그린다(pad) — 아니면 칸 가운데(옛 레일 칸)
-    const isStart = slot.dataset.pcChipSlot === 'start'
-    return isSeen ? { type: 'chip', show: true, x: Math.round(r.left), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), pad: isStart, dark } : { type: 'chip', show: false }
-  }
-  const head = document.elementFromPoint(16, 24)?.closest<HTMLElement>('.pc-header')
-  const r = head?.getBoundingClientRect()
-  if (!r || r.top > 2) return { type: 'chip', show: false }
-  return { type: 'chip', show: true, x: 16, y: Math.round(r.top + r.height / 2), w: Math.round(Math.min(220, r.width * 0.3)), pad: true, dark }
+  const slot = [...document.querySelectorAll<HTMLElement>('[data-pc-chip-slot]')].find((q) => q.getBoundingClientRect().width > 0)
+  if (!slot) return { type: 'chip', show: false }
+  const r = slot.getBoundingClientRect()
+  // 옆에 함께 놓이는 것(자율 표시)과 알약 안 여백은 칩이 쓸 폭에서 뺀다
+  const x = Math.round(r.left + Number(slot.dataset.pcChipInset ?? 0))
+  const w = Math.min(220, Math.round(r.right - x - Number(slot.dataset.pcChipReserve ?? 0)))
+  const isSeen = !!document.elementFromPoint(x + 8, r.top + r.height / 2)?.closest('[data-pc-chip-slot]')
+  if (!isSeen || w <= 0) return { type: 'chip', show: false }
+  return { type: 'chip', show: true, x, y: Math.round(r.top + r.height / 2), w, pad: true, dark }
 }
 function reportChip(): void {
   chipFrame = 0
@@ -195,12 +191,20 @@ function reportChip(): void {
   const key = JSON.stringify(notice)
   if (key === lastChip) return
   lastChip = key
+  // 제목 밑 줄(PcLine)이 칩 폭을 셈한다: 오른쪽 끝(--pc-chip, 셸이 넣음) − 왼쪽 끝(--pc-chip-x). 칩이 사라질 때는 마지막 값을 남긴다
+  const { style } = document.documentElement
+  if (notice.show) style.setProperty('--pc-chip-x', `${notice.x}px`)
+  else if (style.getPropertyValue('--pc-chip')) style.setProperty('--pc-chip-last', style.getPropertyValue('--pc-chip'))
   bridge.notify(notice)
 }
 const scheduleChip = () => {
   if (!chipFrame) chipFrame = requestAnimationFrame(reportChip)
 }
-new MutationObserver(scheduleChip).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-state', 'hidden', 'data-mode'] })
+// 3D 사무실 이름표는 직원을 따라 매번 움직인다 — 그때마다 칩 자리를 다시 재면 화면이 끊긴다. 칩 자리와 상관없으니 넘긴다
+const isTagMove = (m: MutationRecord) => m.target instanceof Element && !!m.target.closest('[data-tag-layer]')
+new MutationObserver((list) => {
+  if (!list.every(isTagMove)) scheduleChip()
+}).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'data-state', 'hidden', 'data-mode'] })
 window.addEventListener('resize', scheduleChip)
 // 앱이 화면을 다시 읽으면 ready를 다시 보낸다 → 상태도 다시 알린다
 scheduleChip()

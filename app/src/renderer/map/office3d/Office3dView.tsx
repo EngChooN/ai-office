@@ -1,6 +1,7 @@
 // 3D 사무실 화면 — 그림(scene3d) 위에 이름표·층 막대·기능 막대를 얹는다. 직원·업무는 앱의 실제 자료를 읽기만 하고,
 // 답하기·결재·설정은 모두 앱의 기존 판과 화면이 맡는다
 import { useEffect, useMemo, useRef, useState, type ReactNode, useLayoutEffect, type CSSProperties, type RefObject } from 'react'
+import { create } from 'zustand'
 import { createPortal } from 'react-dom'
 import { AwardIcon, NewspaperIcon, ChevronLeftIcon, CoinsIcon, GiftIcon, HammerIcon, HeartIcon, LayersIcon, LockIcon, RotateCcwIcon, RotateCwIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -62,6 +63,7 @@ import { modelRefOf, wantOf } from './catalog3d'
 import { handleTool, holdThing, resetDecor3d, selectThing, takeGift, toolOf, turnHold, undo, useDecor3d } from './decor3d'
 import { eraOf } from './company3d'
 import { CROWD_MAX, type Guest3d } from './move3d'
+import { PcPill } from '@/features/PcLine'
 import { CompanyPill } from './CompanyPill'
 import { heatOf, type HeatMode } from './heat3d'
 import { HeatPanel, heatText, useMonthCosts } from './HeatPanel'
@@ -283,8 +285,6 @@ function Stage({ onFail }: { onFail: () => void }) {
   const eventKey = isSimple ? '' : eventsOf({ day: date, tier, founded: doc.founded, isParty }).filter((e) => e === 'party' || e === 'year' || e === 'season' || !hasGot(doc, e, date)).join()
   const events = useMemo(() => (eventKey ? (eventKey.split(',') as Event3d[]) : []), [eventKey])
   const openEvents = events.filter((e) => !hasGot(doc, e, date))
-  const [visitors, setVisitors] = useState<Visitor3d[]>([])
-  const [says, setSays] = useState<Say3d[]>([])
   const takeFrom = async (id: string) => {
     sceneRef.current?.thankGuest(id)
     if (!(await takeGift('gift'))) sceneRef.current?.thankGuest(null)
@@ -389,9 +389,9 @@ function Stage({ onFail }: { onFail: () => void }) {
         foot: footRef.current,
         onPick: (pick, x, y) => pickRef.current(pick, x, y),
         onTool: (e) => toolRef.current(e),
-        onVisitors: setVisitors,
+        onVisitors: (visitors) => useTalk.setState({ visitors }),
         onPlay: (model) => countSpot(model),
-        onSay: setSays,
+        onSay: (says) => useTalk.setState({ says }),
         onFrame: () => tagsRef.current && placeTags(scene, tagsRef.current),
         onLost: () => failRef.current(),
       })
@@ -527,7 +527,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         {/* 떠 있는 아래 탭이 가리는 만큼: 카메라와 이름표가 이 자리를 피한다 */}
         <div ref={footRef} data-hud aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0 phone:h-(--phone-foot)" />
         <div data-hud aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-(--hud-top,0px)" />
-        <div ref={tagsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div ref={tagsRef} data-tag-layer className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* 회의실은 화면(물건) 이름표가 방 이름을 겸한다 */}
           {rooms.filter((r) => r.kind !== 'meet').map((r) => (
             <span key={r.id} data-tag={`room:${r.id}`} data-rank={heatRooms ? 0 : r.site ? 12 : r.kind === 'work' ? 40 : 60} className={cn(TAG, GLASS_TAG, 'text-muted-foreground', r.site && 'max-w-64')}>
@@ -545,23 +545,7 @@ function Stage({ onFail }: { onFail: () => void }) {
           {floor !== null && !isDecorating && !heatRooms && <PropTags onOpen={(view) => useOffice.getState().setView(view)} badges={badges} floor={floor} meetName={meetRoom && nameOfRoom(meetRoom)} />}
           {isDecorating && <PickedMenu plan={plan} floor={floor} nameOfRoom={nameOfRoom} sceneRef={sceneRef} />}
           {isDecorating && <GhostNote />}
-          {!isDecorating && visitors.map((v) => {
-            const room = v.room && rooms.find((r) => r.id === v.room)
-            const say = room ? sayOf(v, room, doc) : null
-            if (v.id === 'tour' ? !say : !v.hasGift && !say) return null
-            // 견학단은 받기 단추가 따로 있어 말풍선만 얹는다
-            if (!v.hasGift)
-              return (
-                <span key={v.id} data-tag={`guest:${v.id}`} data-rank={35} className={cn(TAG, GLASS_TAG, 'max-w-64')}>
-                  {say}
-                </span>
-              )
-            return (
-              <Button key={v.id} variant="ghost" size="sm" data-tag={`guest:${v.id}`} data-rank={5} aria-label={t('d3.guest')} title={t('d3.guest')} onClick={() => void takeFrom(v.id)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto max-w-64 cursor-pointer')}>
-                <GiftIcon aria-hidden className="text-primary size-3.5" /> <TagText>{say ?? t('d3.guest')}</TagText>
-              </Button>
-            )
-          })}
+          {!isDecorating && <GuestTags rooms={rooms} doc={doc} onTake={takeFrom} />}
           {!isDecorating && openEvents.map((e) => (
             <Button key={e} variant="ghost" size="sm" data-tag={`event:${e}`} data-rank={4} title={t('d3.event.open', { name: eventName(e, doc, date) })} onClick={() => void takeEvent(e)} className={cn(TAG, GLASS_TAG, 'text-primary pointer-events-auto max-w-64 cursor-pointer')}>
               <GiftIcon aria-hidden className="size-3.5" /> <TagText>{eventName(e, doc, date)}</TagText>
@@ -599,32 +583,7 @@ function Stage({ onFail }: { onFail: () => void }) {
               <CoinsIcon aria-hidden className="size-3.5" /> {coinSigned(TASK_BONUS)}
             </span>
           ))}
-          {!isDecorating && !heatRooms && says.filter(isCheckSay).map((q) => {
-            const maker = staff.find((s) => s.id === (checkedBy(q.id) ?? q.id))
-            if (!maker) return null
-            const isChecker = checkedBy(q.id) !== null
-            return (
-              <Button key={q.id} variant="ghost" size="sm" data-tag={`say:${q.id}`} data-rank={1} title={isChecker ? t('d3.check.open', { name: maker.name }) : maker.name} onClick={() => selectFromOffice(maker.id)} className={cn(TAG, SAY_TAG, 'pointer-events-auto max-w-72 cursor-pointer')}>
-                {isChecker && <b className="text-primary shrink-0">{t('d3.check.name')}</b>}
-                <span>{checkText(q.say, foundIn(maker))}</span>
-              </Button>
-            )
-          })}
-          {/* 찾은 문제를 고치는 동안 (확인 담당이 돌아간 뒤에도) */}
-          {!isDecorating && !heatRooms && people.map((p) => {
-            const s = staff.find((x) => x.id === p.id)
-            if (!s || p.act !== 'work' || checkStage(s.checks) !== 'found' || says.some((q) => q.id === checkerOf(s.id))) return null
-            return (
-              <span key={`fix:${s.id}`} data-tag={`say:${s.id}`} data-rank={6} className={cn(TAG, SAY_TAG)}>
-                {t('d3.check.fixing', { n: foundIn(s) })}
-              </span>
-            )
-          })}
-          {!isDecorating && !heatRooms && says.filter((q) => !isCheckSay(q)).map((q) => (
-            <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={29} className={cn(TAG, SAY_TAG)}>
-              {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say as Parameters<typeof talkText>[0])}
-            </span>
-          ))}
+          {!isDecorating && !heatRooms && <SayTags people={people} staff={staff} />}
           {!isDecorating && people.map((p) => {
             const s = staff.find((x) => x.id === p.id)
             if (!s) return null
@@ -646,7 +605,7 @@ function Stage({ onFail }: { onFail: () => void }) {
                 aria-label={label}
                 title={label}
                 onClick={(e) => handlePick({ kind: 'staff', id: p.id }, e.clientX, e.clientY)}
-                className={cn(TAG, 'pointer-events-auto cursor-pointer', isAsking ? 'bg-(--wait) text-white shadow-lg dark:text-black' : p.mark === 'stop' ? 'bg-(--err) text-white shadow-lg dark:text-black' : GLASS_TAG, isSelected && 'ring-primary ring-2')}
+                className={cn(TAG, 'pointer-events-auto cursor-pointer', isAsking ? ASK_TAG : p.mark === 'stop' ? STOP_TAG : GLASS_TAG, isSelected && 'ring-primary ring-2')}
               >
                 {isAsking ? <b aria-hidden>?</b> : p.mark === 'stop' ? <b aria-hidden>!</b> : <i aria-hidden className={cn('size-1.5 rounded-full', p.act === 'work' || p.act === 'meet' ? 'bg-primary' : 'bg-(--text-3)')} />}
                 <TagText>{s.name}</TagText>
@@ -895,8 +854,11 @@ function useCoinPops(staff: readonly { id: string; todayDone: number }[]) {
 
 const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-32 items-center gap-1 overflow-hidden rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
 /** 직원의 말풍선: 이름표와 구분되게 꼬리가 있는 흰 말풍선 */
-const SAY_TAG = 'w-max max-w-60 whitespace-normal rounded-[10px] rounded-bl-[3px] bg-white text-[#1f2937] font-medium shadow-md'
+const SAY_TAG = 'w-max max-w-60 whitespace-normal rounded-[10px] rounded-bl-[3px] bg-white hover:bg-white active:bg-white text-[#1f2937] font-medium shadow-md'
 const GLASS_TAG = 'glass-field text-foreground'
+// 버튼 기본 호버색은 비치는 회색이라, 칠한 이름표는 올려도 제 색을 지킨다 (2027-01-02)
+const ASK_TAG = 'bg-(--wait) hover:bg-(--wait) text-white hover:text-white shadow-lg hover:brightness-110 dark:text-black dark:hover:text-black dark:hover:bg-(--wait)'
+const STOP_TAG = 'bg-(--err) hover:bg-(--err) text-white hover:text-white shadow-lg hover:brightness-110 dark:text-black dark:hover:text-black dark:hover:bg-(--err)'
 /** 이름표 글자: 앞에서부터 보이고 길면 끝을 …로 줄인다 (가운데 맞춤인 버튼에 글자를 바로 넣으면 앞뒤가 함께 잘린다) */
 const TagText = ({ children }: { children: ReactNode }) => <span className="min-w-0 truncate">{children}</span>
 
@@ -920,6 +882,68 @@ function PropTags({ badges, floor, meetName, onOpen }: { badges: Partial<Record<
       </Button>
     )
   })
+}
+
+// 말풍선과 손님 이름표는 몇 초마다 바뀐다. 사무실 화면 전체(막대·단추까지)를 다시 그리지 않게 여기만 따로 본다
+const useTalk = create<{ says: readonly Say3d[]; visitors: readonly Visitor3d[] }>(() => ({ says: [], visitors: [] }))
+
+function GuestTags({ rooms, doc, onTake }: { rooms: readonly Room3d[]; doc: Office3dDoc; onTake: (id: string) => Promise<void> }) {
+  const visitors = useTalk((s) => s.visitors)
+  return (
+    <>
+      {visitors.map((v) => {
+        const room = v.room && rooms.find((r) => r.id === v.room)
+        const say = room ? sayOf(v, room, doc) : null
+        if (v.id === 'tour' ? !say : !v.hasGift && !say) return null
+        // 견학단은 받기 단추가 따로 있어 말풍선만 얹는다
+        if (!v.hasGift)
+          return (
+            <span key={v.id} data-tag={`guest:${v.id}`} data-rank={35} className={cn(TAG, GLASS_TAG, 'max-w-64')}>
+              {say}
+            </span>
+          )
+        return (
+          <Button key={v.id} variant="ghost" size="sm" data-tag={`guest:${v.id}`} data-rank={5} aria-label={t('d3.guest')} title={t('d3.guest')} onClick={() => void onTake(v.id)} className={cn(TAG, GLASS_TAG, 'pointer-events-auto max-w-64 cursor-pointer')}>
+            <GiftIcon aria-hidden className="text-primary size-3.5" /> <TagText>{say ?? t('d3.guest')}</TagText>
+          </Button>
+        )
+      })}
+    </>
+  )
+}
+
+function SayTags({ people, staff }: { people: readonly Person3d[]; staff: ReturnType<typeof useOfficeStaff> }) {
+  const says = useTalk((s) => s.says)
+  return (
+    <>
+      {says.filter(isCheckSay).map((q) => {
+        const maker = staff.find((s) => s.id === (checkedBy(q.id) ?? q.id))
+        if (!maker) return null
+        const isChecker = checkedBy(q.id) !== null
+        return (
+          <Button key={q.id} variant="ghost" size="sm" data-tag={`say:${q.id}`} data-rank={1} title={isChecker ? t('d3.check.open', { name: maker.name }) : maker.name} onClick={() => selectFromOffice(maker.id)} className={cn(TAG, SAY_TAG, 'pointer-events-auto max-w-72 cursor-pointer')}>
+            {isChecker && <b className="text-primary shrink-0">{t('d3.check.name')}</b>}
+            <span>{checkText(q.say, foundIn(maker))}</span>
+          </Button>
+        )
+      })}
+      {/* 찾은 문제를 고치는 동안 (확인 담당이 돌아간 뒤에도) */}
+      {people.map((p) => {
+        const s = staff.find((x) => x.id === p.id)
+        if (!s || p.act !== 'work' || checkStage(s.checks) !== 'found' || says.some((q) => q.id === checkerOf(s.id))) return null
+        return (
+          <span key={`fix:${s.id}`} data-tag={`say:${s.id}`} data-rank={6} className={cn(TAG, SAY_TAG)}>
+            {t('d3.check.fixing', { n: foundIn(s) })}
+          </span>
+        )
+      })}
+      {says.filter((q) => !isCheckSay(q)).map((q) => (
+        <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={29} className={cn(TAG, SAY_TAG)}>
+          {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say as Parameters<typeof talkText>[0])}
+        </span>
+      ))}
+    </>
+  )
 }
 
 type Box = [x0: number, y0: number, x1: number, y1: number]
@@ -1036,6 +1060,7 @@ function TopBar({ isSimple, level, work, goal, nextFloors, isRoof, fame, hasGoal
               <span className="phone:inline hidden">Lv.{level}</span> <span className="@max-[759px]/floorbar:hidden portrait:hidden">{tierName(fame.tier)}</span> <Stars n={fame.stars} isRoom={false} />
               {hasGoal && <i role="img" aria-label={t('d3.biz.tab.goal')} className="bg-primary size-1.5 rounded-full" />}
             </Button>}
+            <PcPill className="hidden phone:flex phone:w-[150px] portrait:w-auto portrait:flex-1" />
             <Button variant="secondary" data-tour="office-decor" aria-label={t('d3.decor')} className="phone:size-10 phone:p-0 portrait:ml-auto" onClick={() => useOffice.getState().setDecorating(true)}>
               <HammerIcon /> <span className="@max-[759px]/floorbar:hidden phone:hidden">{t('d3.decor')}</span>
             </Button>

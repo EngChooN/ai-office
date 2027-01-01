@@ -104,6 +104,15 @@ export function makeNav(f: Floor3d, solids: readonly Solid[], entry: readonly st
     return best
   }
   const wallGap = (p: Point) => nearestWall(p)[0]
+  // 벽과 문은 지은 뒤 그대로라, 칸끼리 지날 수 있는지와 벽 옆인지를 한 번만 계산해 둔다 (0 아직, 1 예, 2 아니요)
+  const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
+  const passes = new Uint8Array(W * H * 4)
+  const byWall = new Uint8Array(W * H)
+  const canStep = (i: number, j: number, k: number) => {
+    const at = (j * W + i) * 4 + k
+    return (passes[at] ||= canPass(...middle(i, j), ...middle(i + STEPS[k][0], j + STEPS[k][1])) ? 1 : 2) === 1
+  }
+  const isByWallAt = (i: number, j: number) => (byWall[j * W + i] ||= wallGap(middle(i, j)) < KEEP ? 1 : 2) === 1
   /** 벽에 붙은 점을 어깨만큼 띄운다 */
   const offWall = (p: Point): Point => {
     let q = p
@@ -153,13 +162,13 @@ export function makeNav(f: Floor3d, solids: readonly Solid[], entry: readonly st
         }
         const i = at % W
         const j = Math.floor(at / W)
-        const p = middle(i, j)
-        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const n = (j + dj) * W + i + di
-          if (isOut(i + di, j + dj)) continue
-          const m = middle(i + di, j + dj)
-          if ((stop[n] && !isNear(m)) || !canPass(...p, ...m)) continue
-          const sum = far + 1 + (wallGap(m) < KEEP ? WALL_COST : 0) + (avoid.length && isByBody(m) ? BODY_COST : 0)
+        for (let k = 0; k < 4; k++) {
+          const u = i + STEPS[k][0]
+          const v = j + STEPS[k][1]
+          if (isOut(u, v)) continue
+          const n = v * W + u
+          if ((stop[n] && !isNear(middle(u, v))) || !canStep(i, j, k)) continue
+          const sum = far + 1 + (isByWallAt(u, v) ? WALL_COST : 0) + (avoid.length && isByBody(middle(u, v)) ? BODY_COST : 0)
           if (cost[n] >= 0 && cost[n] <= sum) continue
           cost[n] = sum
           prev[n] = at
@@ -191,9 +200,10 @@ export function makeNav(f: Floor3d, solids: readonly Solid[], entry: readonly st
     for (let q = 0; q < queue.length; q++) {
       const i = queue[q] % W
       const j = Math.floor(queue[q] / W)
-      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (let k = 0; k < 4; k++) {
+        const [di, dj] = STEPS[k]
         const n = (j + dj) * W + i + di
-        if (isOut(i + di, j + dj) || seen[n] || stop[n] || !canPass(...middle(i, j), ...middle(i + di, j + dj))) continue
+        if (isOut(i + di, j + dj) || seen[n] || stop[n] || !canStep(i, j, k)) continue
         seen[n] = 1
         queue.push(n)
       }
