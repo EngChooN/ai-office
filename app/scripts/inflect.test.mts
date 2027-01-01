@@ -19,6 +19,10 @@ test('조사: 받침에 맞게 하나만 남는다', () => {
   assert.equal(ko('{name}(으)로', '서울'), '서울로') // ㄹ 받침
   assert.equal(ko('{name}(으)로', '기획팀'), '기획팀으로')
 })
+test('조사: 단체방 빈 화면 안내는 리더 이름 받침에 맞춘다', () => {
+  assert.match(t('talk.hello.descLead', { name: '서기획' }, 'ko'), /^리더 서기획이 기획안으로/)
+  assert.match(t('talk.hello.descLead', { name: '이리드' }, 'ko'), /^리더 이리드가 기획안으로/)
+})
 test('조사: 따옴표·괄호·숫자 끝도 소리로 고르고, 읽는 법을 모르는 영문은 묶음 그대로', () => {
   assert.equal(ko('"{name}"을(를) 지워요', '메모'), '"메모"를 지워요')
   assert.equal(ko('{name}이(가)', '보고서(최종)'), '보고서(최종)이')

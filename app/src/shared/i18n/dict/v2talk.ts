@@ -125,7 +125,7 @@ export default {
   // 빈 방
   'talk.hello.title': { ko: '이 방에 지시를 적어 주세요', en: 'Write an instruction for this room', ja: 'このルームに指示を書いてください', zh: '请在这个群里写下指示' },
   'talk.hello.descLead': {
-    ko: '리더 {name}가 기획안으로 나눠 보여 드리고, 승인하시면 구성원에게 맡겨요. 승인·보고도 모두 이 방에서 이어져요.',
+    ko: '리더 {name}이(가) 기획안으로 나눠 보여 드리고, 승인하시면 구성원에게 맡겨요. 승인·보고도 모두 이 방에서 이어져요.',
     en: 'Leader {name} will split it into a plan for you, and once you approve, hand it to the members. Approvals and reports all continue in this room.',
     ja: 'リーダー{name}が企画案に分けて見せ、承認するとメンバーに任せます。承認・報告もすべてこのルームで続きます。',
     zh: '负责人{name}会拆成规划给你看，批准后交给成员。批准和报告都在这个群里继续。',
