@@ -3,7 +3,7 @@ import { p, size, wait, mark } from './act.mjs'
 import { go } from './cam.mjs'
 import { pointOf } from './nav.mjs'
 export const PW = 1100, PH = 792
-/** 잘라 확대해도 흐리지 않은 배율. 카메라가 움직이면 MOVE(창 높이 = 1920, 30fps가 나온다), 글을 크게 보일 때는 READ. 대화 칸은 앱에서 끌어 줄일 수 있는 가장 좁은 폭(340) */
+/** 잘라 확대해도 흐리지 않은 배율. 카메라가 움직이면 MOVE(창 높이 = 1920), 글을 크게 보일 때는 READ. 대화 칸은 앱에서 끌어 줄일 수 있는 가장 좁은 폭(340) */
 export const MOVE = 1920 / PH, READ = 3
 export const px = (scale) => [Math.round(PW * scale / 2) * 2, Math.round(PH * scale / 2) * 2]
 export const pcSize = async (scale) => {
@@ -37,11 +37,15 @@ export const clickOn = async (l, k, ms) => { const b = await l.boundingBox(); aw
 export const enter = async () => { const g = p.getByText('들어가기', { exact: true }); if (await g.count()) { await g.click(); await wait(2500) } }
 export const chat = p.locator('[data-office-window="chat"]')
 export const openTeam = async (name) => {
-  await p.locator('[data-tour="office-dock"]').getByText('대화', { exact: true }).click(); await wait(1200)
-  const row = chat.locator('[data-room-item]').filter({ hasText: name }).filter({ hasNotText: '전체 방' }).first()
-  if (!(await row.isVisible())) { await chat.getByRole('button', { name: /뒤로|목록/ }).first().click(); await wait(700) }
-  await row.click(); await wait(1000)
-  if (!(await chat.innerText()).includes(`${name}\n팀 ·`)) throw new Error('다른 방이 열림')
+  if (!(await chat.count())) await p.locator('[data-tour="office-dock"]').getByText('대화', { exact: true }).click()
+  // 목록·다른 방·업무 대화방 어디에 있든 그 팀 방이 나올 때까지 뒤로 간다
+  for (let i = 0; i < 4; i++) {
+    await wait(1100)
+    if ((await chat.innerText()).includes(`${name}\n팀 ·`)) return
+    const row = chat.locator('[data-room-item]').filter({ hasText: name }).filter({ hasNotText: '전체 방' }).first()
+    if (await row.isVisible()) await row.click(); else await chat.getByRole('button', { name: /뒤로|목록/ }).first().click()
+  }
+  throw new Error('다른 방이 열림')
 }
 /** 직원 k가 화면 가로 x에 오게 하는 카메라 자리 (잘라 낸 화면에서 대화 칸 옆에 걸쳐 보이게) */
 export const beside = async (k, x, to) => {

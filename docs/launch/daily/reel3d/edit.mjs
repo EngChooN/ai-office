@@ -7,6 +7,7 @@
 //     right: 조각 오른쪽에 붙일 흰 여백 픽셀 (오른쪽 끝 단추를 x 900 안으로 들일 때. 바탕이 흰 화면만)
 //     say: 화면 속 작은 글의 핵심을 카드 아래에 크게 다시 쓴 것 (화면에 있는 말 그대로)
 //   view: PC 창(1100×792) 녹화를 화면 가득. [[녹화 시각, 왼쪽, 위, 폭], …] 자리 사이를 부드럽게 옮기며 확대한다 (높이는 폭×16/9, 폭은 445까지). 위쪽은 흐린 앱 화면에 보라를 덮어 제목을 얹는다
+//     veil: 위쪽 보라가 끝나기 시작하는 높이 (기본 610). 제목이 한 줄이면 줄여서 화면을 더 보인다
 //     lens: [왼쪽, 위, 폭, 높이] 창의 그 부분을 살아 있는 채로 크게, sayAt(녹화 시각)에 나타난다. 인스타 글에 가리는 맨 아래 입력칸에만 쓴다
 // 글자는 x 180~900 안에서 가운데, 중요한 것은 y 270~1240 안 (../style.md)
 import { homedir } from 'node:os'
@@ -22,7 +23,7 @@ const REC = argv.includes('--rec') ? argv[argv.indexOf('--rec') + 1] : '/tmp/ree
 const DAY = resolve(HERE, '..', argv[0])
 const TMP = join(REC, `edit-${argv[0]}`)
 const AUDIO = resolve(HERE, '../../v2-teaser/video/audio')
-const FPS = 30, X = 120, W = 840, TOP = 620, R = 52
+const FPS = 60, X = 120, W = 840, TOP = 620, R = 52
 // 한 번에 3개까지만 돌린다 (전부 한꺼번에 돌리면 컴퓨터가 멈칫한다)
 const line = []; let busy = 0
 const next = () => { while (busy < 3 && line.length) { busy++; line.shift()() } }
@@ -37,6 +38,11 @@ const run = (args) => new Promise((ok, fail) => {
 rmSync(TMP, { recursive: true, force: true }); mkdirSync(TMP, { recursive: true })
 const table = await import(pathToFileURL(join(DAY, 'reel.mjs')).href)
 const ev = Object.fromEntries(table.raws.map((k) => [k, JSON.parse(readFileSync(`${REC}/${k}.json`, 'utf8')).events]))
+const frames = Object.fromEntries(table.raws.map((k) => {
+  const q = JSON.parse(readFileSync(`${REC}/${k}.json`, 'utf8'))
+  if (q.fps !== FPS) throw new Error(`${k}: ${FPS}fps로 찍은 녹화가 아님. 다시 찍는다`)
+  return [k, q.frames]
+}))
 const { scenes, bg, cover, ending } = table.default(ev)
 const frame = (raw, at, out) => ff(['-ss', String(at), '-i', `${REC}/${raw}.mp4`, '-frames:v', '1', `${TMP}/${out}`])
 await Promise.all([frame(bg.raw, bg.at, 'bg.png'), frame(cover.raw, cover.at, 'cover.png')])
@@ -86,10 +92,15 @@ const shot = async (file, body, clear = false) => {
   await page.screenshot({ path: file, omitBackground: clear, ...(file.endsWith('.jpg') ? { type: 'jpeg', quality: 94 } : {}) })
 }
 const hazeMask = (y, f) => shot(`${TMP}/${f}`, `<div style="position:absolute;inset:0;background:linear-gradient(#fff 0,#fff ${y}px,#000 ${y + 150}px)"></div>`)
-await hazeMask(610, 'haze.png')
+for (const y of new Set(scenes.map((s) => s.veil ?? 610))) await hazeMask(y, `haze-${y}.png`)
 let t = 0
 for (const s of scenes) {
+  // 녹화와 완성본이 모두 60장이라, 장 번호로 잘라 한 장도 겹치거나 고르지 않게 건너뛰지 않는다 (빠르기는 1·2·3배만)
   s.speed ??= 1
+  if (!Number.isInteger(s.speed)) throw new Error(`${s.id}: 빠르기는 1·2·3배만 (그 사이는 장면이 고르지 않게 빠져 떨린다)`)
+  s.a = Math.max(0, Math.round(s.from * FPS)); s.b = s.a + Math.round(((s.to - s.from) * FPS) / s.speed) * s.speed
+  if (s.b > frames[s.raw]) throw new Error(`${s.id}: 녹화(${frames[s.raw]}장)보다 뒤를 씀 (${s.b})`)
+  s.from = s.a / FPS; s.to = s.b / FPS
   s.len = Math.round(((s.to - s.from) / s.speed + (s.freeze ?? 0)) * FPS) / FPS
   s.start = t; t += s.len
   if (s.view) {
@@ -102,7 +113,7 @@ for (const s of scenes) {
     await shot(`${TMP}/mask-${s.id}.png`, `<div style="position:absolute;inset:0;background:#000"></div><div style="${plate(s.h)};background:#fff"></div>`)
   }
   s.text = `${TMP}/text-${s.id}.png`
-  await shot(s.text, `${s.view ? veil() : s.full ? shade() : ''}${s.brand ? pill(272, s.brand, 50, true) : pill(280, '예시 회사 화면')}${title(s.cap, s.brand ? 384 : 362)}${s.brand ? pill(626, '예시 회사 화면') : ''}${s.say ? mid(TOP + s.h + 28, 'padding:18px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:64px;line-height:1.26;font-weight:800;letter-spacing:-.02em', s.say) : ''}`, true)
+  await shot(s.text, `${s.view ? veil(s.veil) : s.full ? shade() : ''}${s.brand ? pill(272, s.brand, 50, true) : pill(280, '예시 회사 화면')}${title(s.cap, s.brand ? 384 : 362)}${s.brand ? pill(398 + 114 * s.cap.split('\n').length, '예시 회사 화면') : ''}${s.say ? mid(TOP + s.h + 28, 'padding:18px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:64px;line-height:1.26;font-weight:800;letter-spacing:-.02em', s.say) : ''}`, true)
 }
 const end = { start: t, len: ending.len ?? 3 }
 const total = t + end.len
@@ -122,7 +133,7 @@ await browser.close()
 const enc = ['-r', String(FPS), '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p']
 const still = (f) => ['-loop', '1', '-framerate', String(FPS), '-i', f]
 await Promise.all([...scenes.map((s) => {
-  const cut = `[0:v]trim=start=${s.from.toFixed(3)}:end=${s.to.toFixed(3)},setpts=(PTS-STARTPTS)/${s.speed},fps=${FPS},tpad=stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone`
+  const cut = `[0:v]trim=start_frame=${s.a}:end_frame=${s.b}${s.speed > 1 ? `,select='not(mod(n,${s.speed}))'` : ''},setpts=N/(${FPS}*TB),tpad=stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone`
   const out = ['-map', '[out]', '-t', s.len.toFixed(4), ...enc, `${TMP}/${s.id}.mp4`]
   if (s.view) {
     const g = [`${cut}${s.lens ? ',split=2[a][z];[a]' : ','}${glide(s)},${haze(1).join(';')}`, '[r][2:v]overlay=format=gbrp[t]']
@@ -132,7 +143,7 @@ await Promise.all([...scenes.map((s) => {
       const fade = `format=rgba,fade=in:st=${((s.sayAt - s.from) / s.speed).toFixed(3)}:d=0.2:alpha=1`
       g.push(`[3:v]${fade}[k]`, `[z]${k},${fade}[l]`, '[t][k]overlay=format=gbrp[t1]', `[t1][l]overlay=${540 - LENS.w / 2}:${LENS.bottom - lensH(s)}:format=gbrp[out]`)
     }
-    return ff(['-i', `${REC}/${s.raw}.mp4`, '-i', `${TMP}/haze.png`, '-i', s.text, ...(s.lens ? still(`${TMP}/say-${s.id}.png`) : []), '-filter_complex', g.join(';'), ...out])
+    return ff(['-i', `${REC}/${s.raw}.mp4`, '-i', `${TMP}/haze-${s.veil ?? 610}.png`, '-i', s.text, ...(s.lens ? still(`${TMP}/say-${s.id}.png`) : []), '-filter_complex', g.join(';'), ...out])
   }
   if (s.full) return ff(['-i', `${REC}/${s.raw}.mp4`, '-i', s.text, '-filter_complex', `${cut},pad=1080:1920+${s.dy ?? 0}:0:${s.dy ?? 0},crop=1080:1920:0:0,format=gbrp[v];[v][1:v]overlay=format=gbrp[out]`, ...out])
   return ff(['-i', `${REC}/${s.raw}.mp4`, ...still(`${TMP}/base-${s.id}.png`), '-i', `${TMP}/mask-${s.id}.png`, '-i', s.text, '-filter_complex', [
@@ -140,6 +151,15 @@ await Promise.all([...scenes.map((s) => {
     '[2:v]format=gray[m]', '[v][m]alphamerge,format=gbrap[p]', '[1:v]format=gbrp[b]', '[b][p]overlay=format=gbrp[q]', '[q][3:v]overlay=format=gbrp[out]',
   ].join(';'), ...out])
 }), ff([...still(`${TMP}/ending.png`), '-t', String(end.len), ...enc, `${TMP}/ending.mp4`])])
+// 배경 음악(108박, 18마디 = 40초)이 영상보다 짧으면 9·10째 마디를 되풀이해 늘린다. 맺음 두 마디는 그대로 끝에 온다
+const BAR = 240 / 108, more = Math.max(0, Math.ceil((total - 40.4) / (BAR * 2)))
+const bed = (src) => {
+  if (!more) return [`${src}anull[bed]`]
+  const g = [`${src}asplit=${more + 1}${Array.from({ length: more + 1 }, (_, i) => `[b${i}]`).join('')}`]
+  for (let i = 0; i <= more; i++) g.push(`[b${i}]atrim=${(i ? BAR * 8 : 0).toFixed(4)}:${i < more ? (BAR * 10 + 0.03).toFixed(4) : 40},asetpts=PTS-STARTPTS[c${i}]`)
+  for (let i = 1; i <= more; i++) g.push(`[${i > 1 ? `d${i - 1}` : 'c0'}][c${i}]acrossfade=d=0.03[${i < more ? `d${i}` : 'bed'}]`)
+  return g
+}
 const sfx = [['ding', end.start + 0.1, 0.5]]
 for (const s of scenes) for (const [k, list, vol] of [['tap', s.taps, 0.9], ['pop', s.pops, 0.75], ['ding', s.dings, 0.6]]) for (const x of list ?? []) sfx.push([k, s.start + (x - s.from) / s.speed, vol])
 const files = [...scenes.map((s) => s.id), 'ending'].map((id) => `${TMP}/${id}.mp4`)
@@ -147,10 +167,10 @@ const n = files.length
 const OUT = join(DAY, 'reel.mp4')
 await ff([...[...files, `${AUDIO}/bed.wav`, ...sfx.map(([k]) => `${AUDIO}/${k}.wav`)].flatMap((f) => ['-i', f]), '-filter_complex', [
   `${files.map((_, i) => `[${i}:v]`).join('')}concat=n=${n}:v=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[vout]`,
-  `[${n}:a]atrim=0:${total.toFixed(3)},volume=0.8[a0]`,
+  ...bed(`[${n}:a]`), `[bed]apad,atrim=0:${total.toFixed(3)},volume=0.8[a0]`,
   ...sfx.map(([, at, vol], i) => `[${n + 1 + i}:a]volume=${vol},adelay=${Math.round(at * 1000)}:all=1[a${i + 1}]`),
   `${sfx.map((_, i) => `[a${i + 1}]`).join('')}[a0]amix=inputs=${sfx.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st=${(total - 1.6).toFixed(2)}:d=1.6,aresample=48000[aout]`,
-].join(';'), '-map', '[vout]', '-map', '[aout]', '-t', total.toFixed(3), '-r', String(FPS), '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', OUT])
+].join(';'), '-map', '[vout]', '-map', '[aout]', '-t', total.toFixed(3), '-r', String(FPS), '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.2', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', OUT])
 await ff(['-i', OUT, '-vf', `fps=1,scale=270:-1,tile=8x${Math.ceil(Math.round(total) / 8)}`, '-frames:v', '1', join(DAY, 'overview.png')])
 const round = (x) => +x.toFixed(2)
 writeFileSync(join(DAY, 'timeline.json'), JSON.stringify({ seconds: round(total), captions: [...scenes.map((s) => ({ text: s.cap, from: round(s.start), to: round(s.start + s.len) })), { text: ending.title, from: round(end.start), to: round(total) }], sounds: sfx.map(([k, at]) => ({ k, at: round(at) })) }, null, 1) + '\n')
