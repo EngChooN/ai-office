@@ -259,7 +259,7 @@ function GroupEmpty({ children }: { children: ReactNode }) {
 function MoreLinks({ group, total, pages, setPages, moreKey, moreN = total, moreSuffix = '' }: { group: BoardGroup; total: number; pages: number; setPages: (n: number) => void; moreKey: 'wk.mine.more' | 'wk.work.more' | 'wk.done.more'; moreN?: number; moreSuffix?: string }) {
   const shown = shownCount(group, total, pages)
   if (total <= shownCount(group, total, 0)) return null
-  const linkClass = 'text-primary focus-ring min-h-10 rounded-full px-3 text-sm font-semibold hover:bg-(--fill) phone:min-h-12 phone:text-base'
+  const linkClass = 'text-primary focus-ring min-h-10 rounded-full px-3 text-sm font-semibold hover:bg-(--fill) phone:min-h-10 phone:text-base'
   return (
     <div className="flex flex-wrap justify-center gap-2 rounded-(--r-in) bg-(--surface)">
       {pages === 0 ? (
@@ -304,7 +304,7 @@ function MineGroup({ tasks, now, pages, setPages, card, isFirst, hasFresh }: { t
       {tasks.length > 1 && (
         <>
           {' · '}
-          <button type="button" onClick={openWaitList} className="text-primary focus-ring rounded-sm font-semibold hover:underline phone:min-h-12">
+          <button type="button" onClick={openWaitList} className="text-primary focus-ring rounded-sm font-semibold hover:underline phone:min-h-10">
             {t('wk.mine.openList')}
           </button>
         </>

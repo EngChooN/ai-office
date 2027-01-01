@@ -39,7 +39,7 @@ function setup(over: Partial<DeskDeps> = {}) {
 
 const hireArgs = (name: string) => [{ name, role: '프론트엔드 개발', avatar: 3, model: 'default', cwd: '', systemPrompt: '', approvalMode: 'ask', teamId: '$1.id' }]
 
-test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 102(+비서 자신)으로 빠짐없이', () => {
+test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 110(+비서 자신)으로 빠짐없이', () => {
   assert.deepEqual(Object.keys(SECRETARY_TOOLS).sort(), [...OFFICE_METHODS].sort())
   // 예약 실행 기록·데모데이 미리보기·기록 있는 날(조회 +3), 예약 실행 멈추기·프로젝트 보관·다시 열기·보류 하나 시작(변경 +4), 멈춘 직원 다시 맡기기(변경 +1)
   assert.equal(methodsOfKind('read').length, 35)
@@ -56,7 +56,8 @@ test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 102(
   // 업무 대화방 화면용 통로(previewChatTarget·taskThread·taskThreadUnread) 제외 +3
   // 시안 12개 뒤쪽 처리: 수정 요청·예약 결과 확인·지시문 다듬기·배치 저장 5개(layout*)는 화면 버튼 전용 (제외 +8)
   // 보낸 말 취소(cancelSent) 제외 +1 (비서 취소·중지는 비서 자신 쪽에서 센다)
-  assert.equal(methodsOfKind('exclude').length, 102 + SECRETARY_SELF_METHODS.length)
+  // 3D 사무실 꾸미기 저장·손님 선물은 화면 전용 (제외 +2)
+  assert.equal(methodsOfKind('exclude').length, 110 + SECRETARY_SELF_METHODS.length)
   // 연결·보안·코드 저장은 비서 도구에 없다
   for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
   for (const m of ['fire', 'deleteTeam', 'mergeTeams', 'deleteLab', 'deleteManual', 'deleteChatGroup']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].risk, 'danger', m)

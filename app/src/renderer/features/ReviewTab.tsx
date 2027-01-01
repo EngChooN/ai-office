@@ -278,7 +278,7 @@ export function ReviewTab({ staff, onAsked, className }: { staff: Staff; onAsked
           {changes.ahead > 0 && sendBtn && <div className="flex flex-wrap gap-2">{sendBtn}</div>}
           <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs phone:text-base">
             {t('v3tools.files.checked', { time: fmtDate(checkedAt, HM) })} ·
-            <button type="button" onClick={load} className="text-primary min-h-10 font-semibold hover:underline phone:min-h-12">
+            <button type="button" onClick={load} className="text-primary min-h-10 font-semibold hover:underline phone:min-h-10">
               {t('v3tools.files.recheck')}
             </button>
           </p>
@@ -352,7 +352,7 @@ export function ReviewTab({ staff, onAsked, className }: { staff: Staff; onAsked
               ))}
               {files.length > FIRST_FILES && (
                 <div className="border-t border-(--line) px-4 py-1.5">
-                  <button type="button" onClick={() => setIsAll((v) => !v)} className="text-primary min-h-10 text-[13px] font-semibold hover:underline phone:min-h-12 phone:text-base">
+                  <button type="button" onClick={() => setIsAll((v) => !v)} className="text-primary min-h-10 text-[13px] font-semibold hover:underline phone:min-h-10 phone:text-base">
                     {isAll ? t('v2staff.clampLess') : t('v3tools.files.all', { n: files.length, more: files.length - FIRST_FILES })}
                   </button>
                 </div>

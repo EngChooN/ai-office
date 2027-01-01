@@ -12,10 +12,15 @@ import { openExampleGallery } from '@/features/examples/exampleStore'
 import { openManualAdd, openServices } from '@/features/knowhow/knowhowStore'
 import { openTaskThread } from '@/features/roomWork/thread'
 import { openOfficeAsk } from '@/map/officeAskOpen'
+import { openPaper } from '@/map/office3d/papers3d'
+import { demoPaper } from './demoGrow'
+import type { Lang } from '@shared/i18n'
 
 const p = new URLSearchParams(location.search)
 // 촬영 도구용: 사무실 그림 속 자리를 찾지 않고 대기 표시를 누른 것처럼 질문·결재 판을 연다 (시안 3번 폰 확인)
 ;(window as unknown as { __openOfficeAsk: typeof openOfficeAsk }).__openOfficeAsk = openOfficeAsk
+// grow=<레벨>: 회사 신문 한 장 (paper=1이면 펼쳐 둔다)
+if (p.get('grow')) window.office.office3dPapers = () => Promise.resolve([demoPaper((p.get('demo') ?? 'ko') as Lang)])
 // 첫 스냅샷이 들어온 뒤
 setTimeout(() => {
   const s = useOffice.getState()
@@ -57,6 +62,7 @@ setTimeout(() => {
   // openthread=ds1: 그 업무의 업무 대화를 바로 연다 (그 업무가 있는 방으로 간다 — demo 이야기 캡처용)
   if (p.get('openthread')) void openTaskThread(p.get('openthread')!)
   // decorate=1: 사무실 꾸미기 판 (inside=1과 함께) · newtask=1: 새 업무 창 (폰 섬 자리·탭바 가림 캡처용, 12-10)
+  if (p.get('paper') === '1') void openPaper()
   if (p.get('decorate') === '1') s.setDecorating(true)
   if (p.get('newtask') === '1') s.openNewTask()
   // examples=all: 업무 예시 전체 보기 · examples=first: 고용 직후 '김기획에게 첫 일을 시켜 보세요' (2.0 새 기능 업무 예시 모음)

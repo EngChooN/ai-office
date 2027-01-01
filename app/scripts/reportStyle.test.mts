@@ -115,3 +115,18 @@ test('휴대폰에서도 보고 말투를 바꿀 수 있다 (원격 설정 허�
   const { pickFields } = await import('../src/main/remote/v2.ts')
   assert.deepEqual(pickFields('updateSettings', [{ reportStyle: 'expert' }]), [{ reportStyle: 'expert' }])
 })
+
+test('큰 일 마무리 지침(조건 적기 → 도우미의 새 눈 확인 → 고치고 다시 대조)이 한 번, 잘리지 않고 들어간다', async () => {
+  const prompt = await promptOfNewStaff('김마무리')
+  assert.equal(count(prompt, t('staff.bigWorkGuide', { tool: 'Agent', model: ' (model: "opus")', brief: t('staff.checkerMark') })), 1)
+  assert.equal(count(prompt, t('staff.checkerBrief')), 0, '확인하는 방법은 맡길 때 앱이 붙인다')
+})
+
+test('싼 모델로 낮추는 업무: 요약·번역만 — 정리·집계처럼 숫자나 판단이 드는 일은 직원 모델 그대로', async () => {
+  const { isLightTask } = await import('../src/main/hired.ts')
+  const card = (text: string) => `${t('staff.msg.board', { title: text })}`
+  assert.equal(isLightTask(card('회의록 요약')), true)
+  assert.equal(isLightTask(card('안내문 번역')), true)
+  assert.equal(isLightTask(card('4분기 매출 집계해서 정리')), false)
+  assert.equal(isLightTask(card('보고 취합')), false)
+})

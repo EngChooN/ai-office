@@ -673,7 +673,7 @@ test('데스크톱은 그대로: 데스크톱 진입·설정에는 모바일 상
   assert.match(css, /@custom-variant short \(&:where\(\[data-layout=phone\]\[data-short\] \*\)\);/)
   assert.doesNotMatch(css, /@media \([^)]*height/)
   const layoutSetters = walk('src/renderer').filter((f) => /dataset\.layout\s*=/.test(read(f)))
-  assert.deepEqual(layoutSetters, ['src/renderer/mobile/install.ts'])
+  assert.deepEqual(layoutSetters.sort(), ['src/renderer/mobile/install.ts', 'src/renderer/pocket/install.ts'])
   // data-shell은 모바일 설치(install.ts)만 붙인다
   const setters = walk('src/renderer').filter((f) => /dataset\.shell\s*=/.test(read(f)))
   assert.deepEqual(setters, ['src/renderer/mobile/install.ts'])
@@ -867,9 +867,9 @@ test('축소형: 대화방·직원 패널은 한 벌 마크업 — 입력칸은 
   const panel = read('src/renderer/features/StaffPanel.tsx')
   assert.match(panel, /<ApprovalBand /)
   assert.equal((panel.match(/<Textarea\n\s+ref=\{bindComposer\}/g) ?? []).length, 1)
-  // 2.0 틀: 아래 탭은 세로 폰·축소형 모두 같은 떠 있는 유리 알약(62)이라 slim: 높이가 따로 없다
+  // 2.0 틀: 아래 탭은 세로 폰·축소형 모두 같은 떠 있는 유리 알약(54)이라 slim: 높이가 따로 없다
   // 12-06 7단계: 탭바는 B안 유리(glass-lg)
-  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass glass-lg short:h-\[52px\] grid h-\[62px\]/)
+  assert.match(read('src/renderer/layout/PhoneShell.tsx'), /glass glass-lg short:h-\[48px\] grid h-\[54px\]/)
 })
 
 // ── 좌우 분할 (폴드 와이드 커버 624×986 등: 폰 배치 중 폭 600 이상, 가로 폰 아님) ──
@@ -942,16 +942,19 @@ test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 
 
 test('폰 대화 탭(12-11): 아래 탭·단체방 칸은 폰 한 칸이면 목록부터, 밖에서 연 방은 같은 방이어도 방으로, 방 안에선 위 막대 숨김', () => {
   const view = read('src/renderer/features/chatView.ts')
-  assert.match(view, /export const isPhoneOneColumn = \(\) => getLayoutState\(\)\.isPhone && window\.matchMedia\('\(max-width: 767px\)'\)\.matches/)
+  assert.match(view, /export const isPhoneOneColumn = isOneColumnNow/)
+  assert.match(read('src/renderer/layout/pane.ts'), /isOneColumnNow = \(\) => isPane \|\| \(getLayoutState\(\)\.isPhone && isSmallWindow\(\)\)/)
   assert.match(view, /useChatView\.setState\(\{ tab: 'rooms', isPhoneList: isPhoneOneColumn\(\) \}\)/)
   assert.match(view, /if \(s\.chatRoom === prev\.chatRoom && s\.chatOpenSeq === prev\.chatOpenSeq\) return/)
   assert.match(read('src/renderer/store.ts'), /openChatRoom: \(chatRoom\) => set\(\(s\) => \(\{ chatRoom, chatOpenSeq: s\.chatOpenSeq \+ 1,/)
   const shell = read('src/renderer/layout/PhoneShell.tsx')
   assert.match(shell, /onClick=\{\(\) => \(setView\(v\), v === 'chat' && isPhoneOneColumn\(\) && openRoomsTab\(\), v === 'memo' && isPhoneOneColumn\(\) && askMemoList\(\)\)\}/)
-  assert.match(shell, /<div className="phone-room-hide contents">\n\s+<PhoneTopBar/)
+  assert.match(shell, /<div className="phone-room-hide contents">\n\s+\{!isOfficeFull && <PhoneTopBar/)
   const css = read('src/renderer/index.css')
   assert.match(css, /\.phone-shell:has\(\[data-phone-room\]\) \.phone-room-hide \{ display: none; \}/)
   assert.match(css, /\.phone-main:has\(\[data-phone-list\]\) \{ padding-bottom: 0; \}/)
+  // 3D 사무실도 탭 밑까지 깔린다 (12-30)
+  assert.match(css, /\.phone-main:has\(\[data-office3d\]\) \{ padding-bottom: 0; \}/)
   assert.match(css, /\.talk-tabs > \.mo-thumb \{ background: var\(--glass-sel\); box-shadow: var\(--glass-sel-edge\); \}/)
   assert.match(read('src/renderer/features/ChatPage.tsx'), /\{isPhoneList \? <span data-phone-list hidden \/> : <span data-phone-room hidden \/>\}/)
   // 폰 목록은 고른 줄을 칠하지 않는다 (PC는 그대로)

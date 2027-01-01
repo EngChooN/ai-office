@@ -153,7 +153,7 @@ function LinkedText({ linked, title, isHere }: { linked: NonNullable<ChatMessage
 }
 
 function SwapMenu({ items, linkedId, kind, isBusy, onKind, onMove }: { items: RoomWorkItem[]; linkedId: string; kind: MoveKind; isBusy: boolean; onKind: (v: MoveKind) => void; onMove: (target: string) => void }) {
-  const itemClass = 'min-h-10 w-full gap-2.5 px-3 phone:min-h-11 disabled:opacity-50'
+  const itemClass = 'min-h-10 w-full gap-2.5 px-3 phone:min-h-9 disabled:opacity-50'
   return (
     <>
       <p className="text-muted-foreground m-0 px-3 pt-1.5 pb-2 text-xs font-semibold max-md:text-[13px]">{t('rh.note.menuTitle')}</p>

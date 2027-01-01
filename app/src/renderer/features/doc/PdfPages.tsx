@@ -47,13 +47,13 @@ export function PdfPages({ file, loading, onFail }: { file: DocFile; loading: Re
   return (
     <>
       <div className="sticky top-0 z-10 flex items-center gap-1 self-end rounded-full bg-(--surface) p-1 shadow-(--shadow-card)">
-        <Button size="icon" variant="ghost" className="size-8 phone:size-11" disabled={zoom === 0} onClick={() => setZoom((z) => z - 1)} aria-label={t('viewer.zoomOut')} title={t('viewer.zoomOut')}>
+        <Button size="icon" variant="ghost" className="size-8 phone:size-9" disabled={zoom === 0} onClick={() => setZoom((z) => z - 1)} aria-label={t('viewer.zoomOut')} title={t('viewer.zoomOut')}>
           <MinusIcon />
         </Button>
         <span aria-live="polite" className="min-w-12 text-center text-[13px] font-semibold tabular-nums phone:text-[15px]">
           {ZOOMS[zoom] * 100}%
         </span>
-        <Button size="icon" variant="ghost" className="size-8 phone:size-11" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom((z) => z + 1)} aria-label={t('viewer.zoomIn')} title={t('viewer.zoomIn')}>
+        <Button size="icon" variant="ghost" className="size-8 phone:size-9" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom((z) => z + 1)} aria-label={t('viewer.zoomIn')} title={t('viewer.zoomIn')}>
           <PlusIcon />
         </Button>
       </div>

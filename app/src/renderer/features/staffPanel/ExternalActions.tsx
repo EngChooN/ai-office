@@ -170,7 +170,7 @@ export function ExternalActions({ staff }: { staff: Staff }) {
 
   return (
     <footer className="flex shrink-0 items-center gap-2 border-t px-3 pt-2 pb-3 phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <Button className="h-11 min-w-0 flex-1 rounded-full phone:h-12" onClick={() => setIsOpen(true)}>
+      <Button className="h-11 min-w-0 flex-1 rounded-full phone:h-10" onClick={() => setIsOpen(true)}>
         {t('staffPanel.external.bring')}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

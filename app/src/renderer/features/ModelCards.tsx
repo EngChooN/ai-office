@@ -127,7 +127,7 @@ export function CodexModelCards({ value, onChange, codex }: { value: string; onC
         />
         {current.map(card)}
         {previous.length > 0 && (
-          <button type="button" aria-expanded={isOpen} onClick={() => setOpened(!isOpen)} className="focus-ring text-muted-foreground hover:text-foreground phone:min-h-12 phone:text-base inline-flex min-h-8 items-center gap-1 self-start rounded-full px-2 text-xs font-semibold">
+          <button type="button" aria-expanded={isOpen} onClick={() => setOpened(!isOpen)} className="focus-ring text-muted-foreground hover:text-foreground phone:min-h-10 phone:text-base inline-flex min-h-8 items-center gap-1 self-start rounded-full px-2 text-xs font-semibold">
             <ChevronDownIcon aria-hidden className={cn('size-3.5', isOpen && 'rotate-180')} />
             {isOpen ? t('model.codex.prevHide') : t('model.codex.prevShow', { n: previous.length })}
           </button>

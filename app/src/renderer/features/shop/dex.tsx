@@ -1,16 +1,44 @@
 // 도감 (시안 report/a/shop.js dex · dexCard): 세트 카드 격자 PC 3열·중간 2열·폰 1열.
 // 가진 물건은 그림, 빈 칸은 회색 실루엣 + '아직 없음' + '어디서 사나요?'(그 물건이 있는 분류로 이동). 다 모으면 완성 배지
+import { useState } from 'react'
 import { CheckIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Segmented } from '@/components/ui/segmented'
 import { Pane } from '@/features/today/parts'
 import { showToast } from '@/lib/toast'
+import { useIsOffice3d } from '@/map/office3d/office3dMode'
 import { useOffice } from '@/store'
 import { isInSeason, isSetComplete, SHOP_ITEMS, SHOP_SETS, shopItem, type ShopItem } from '@shared/economy'
 import { t } from '@shared/i18n'
 import { coinText } from './coin'
 import { Preview } from './items'
+import { OfficeDex } from './officeDex'
 
+type Shelf = 'office' | 'sets'
+/** 3D 사무실을 쓰면 사무실 가구 도감도 함께 본다 */
 export function Collection({ onFind }: { onFind: (item: ShopItem) => void }) {
+  const isOffice3d = useIsOffice3d()
+  const [shelf, setShelf] = useState<Shelf>('office')
+  if (!isOffice3d) return <Sets onFind={onFind} />
+  return (
+    <div className="flex flex-col gap-4">
+      <Segmented
+        size="sm"
+        className="self-start"
+        aria-label={t('d3.dex')}
+        value={shelf}
+        onValueChange={setShelf}
+        options={[
+          { value: 'office', label: t('d3.dex.office') },
+          { value: 'sets', label: t('d3.dex.sets') },
+        ]}
+      />
+      {shelf === 'office' ? <OfficeDex /> : <Sets onFind={onFind} />}
+    </div>
+  )
+}
+
+function Sets({ onFind }: { onFind: (item: ShopItem) => void }) {
   const owned = useOffice((s) => s.shop.owned)
   const level = useOffice((s) => s.company.level)
   const done = SHOP_SETS.filter((set) => isSetComplete(set, owned)).length
@@ -71,7 +99,7 @@ export function Collection({ onFind }: { onFind: (item: ShopItem) => void }) {
                         <button
                           type="button"
                           onClick={() => handleFind(item)}
-                          className="text-primary phone:min-h-12 phone:justify-self-start phone:text-base min-h-8 cursor-pointer bg-transparent text-xs font-semibold hover:underline"
+                          className="text-primary phone:min-h-10 phone:justify-self-start phone:text-base min-h-8 cursor-pointer bg-transparent text-xs font-semibold hover:underline"
                         >
                           {t('v3shop.dex.where')}
                         </button>

@@ -1,5 +1,5 @@
 // 폰 아래 탭 아이콘 (시안 kit.js NAV_IC: 24칸·선 1.8). 고른 탭은 꽉 찬 모양이라 색이 아닌 모양으로도 구분된다
-export type NavGlyphName = 'home' | 'chat' | 'board' | 'inbox' | 'memo' | 'more'
+export type NavGlyphName = 'home' | 'chat' | 'board' | 'inbox' | 'memo' | 'office' | 'more'
 
 const OUTLINE: Record<NavGlyphName, React.ReactNode> = {
   home: <path d="M3.5 10.6 12 3.6l8.5 7V20.5h-5.6v-6.2H9.1v6.2H3.5z" />,
@@ -22,6 +22,12 @@ const OUTLINE: Record<NavGlyphName, React.ReactNode> = {
     <>
       <path d="M13 20.5H6.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2V13z" />
       <path d="M19.5 13H15a2 2 0 0 0-2 2v5.5M8.5 8h7M8.5 11.5h4" />
+    </>
+  ),
+  office: (
+    <>
+      <path d="M4.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14.5 5v15.5M14.5 9.5H18a1.5 1.5 0 0 1 1.5 1.5v9.5M3 20.5h18" />
+      <path d="M8 7.5h3M8 11h3M8 14.5h3" />
     </>
   ),
   more: (
@@ -55,6 +61,12 @@ const FILLED: Record<NavGlyphName, React.ReactNode> = {
     <>
       <path fill="currentColor" d="M13 20.5H6.5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2V13z" />
       <path style={{ stroke: 'var(--surface)' }} d="M19 13.4h-3.8a1.8 1.8 0 0 0-1.8 1.8V20M8.5 8h7M8.5 11.5h4" />
+    </>
+  ),
+  office: (
+    <>
+      <path fill="currentColor" d="M4.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14.5 5v4.5H18a1.5 1.5 0 0 1 1.5 1.5v9.5zM3 20.5h18" />
+      <path style={{ stroke: 'var(--surface)' }} d="M8 7.5h3M8 11h3M8 14.5h3" />
     </>
   ),
   more: (

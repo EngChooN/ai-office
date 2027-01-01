@@ -255,7 +255,7 @@ function AiNote({ since }: { since: number }) {
   const isAi = useOffice((s) => s.settings.demoDay.isAi)
   return (
     <details className="group min-w-0 rounded-(--r-in) bg-(--surface-2)">
-      <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground phone:min-h-10 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
         <span className="text-foreground inline-flex h-[22px] shrink-0 items-center rounded-full bg-(--fill) px-2.5 text-xs">{t('common.more')}</span>
         <span className="min-w-0">{t(isAi ? 'v3demo.open.aiShort' : 'v3demo.open.noAiShort')}</span>
       </summary>

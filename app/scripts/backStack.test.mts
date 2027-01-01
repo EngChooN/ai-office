@@ -123,6 +123,9 @@ const TABLE: [string, string, string, RegExp][] = [
   ['23 서비스 상세', 'features/capability/ServiceTab.tsx', 'ServiceDetail', /useBackButton\(onBack\)/],
   ['24 사무실 안', 'map/OfficeMap.tsx', 'OfficeMap', /useBackLayer\(isInsideWanted, .*setInside\(false\), 'page'\)/],
   ['25 꾸미기', 'map/OfficeMap.tsx', 'OfficeMap', /useBackLayer\(isInsideWanted && isDecorating, .*setDecorating\(false\), 'page'\)/],
+  ['3D 사무실 안', 'map/office3d/Office3dView.tsx', 'Stage', /useBackLayer\(isInsideWanted, .*setInside\(false\), 'page'\)/],
+  ['3D 사무실 꾸미기', 'map/office3d/Office3dView.tsx', 'Stage', /useBackLayer\(isDecorating, stepBack, 'page'\)/],
+  ['3D 사무실 기능 칸', 'map/office3d/Office3dWindow.tsx', 'WindowBody', /useBackLayer\(!isCovered, stepBack\)/],
   ['26 질문·결재 판', 'map/OfficeAskPanel.tsx', 'AskPanel', /useBackLayer\(true, .*closeOfficeAsk, 'page'\)/],
   ['27 찾기 칸', 'components/ui/phone-search.tsx', 'usePhoneSearch', /useBackSearch\(/],
   ['27 탭 줄 찾기', 'components/filter-menu.tsx', 'TabSearch', /useBackSearch\(/],
@@ -134,7 +137,7 @@ const TABLE: [string, string, string, RegExp][] = [
   // 1-2: 고치기 전에도 맞던 것
   ['공용 창', 'components/ui/dialog.tsx', 'DialogContent', /useBackLayer\(el !== null, .*'Escape'/],
   ['공용 메뉴', 'components/pop-menu.tsx', 'PopMenu', /useBackLayer\(isOpen, close\)/],
-  ['직원 패널', 'features/StaffPanel.tsx', 'PanelBody', /useBackLayer\(true, handleClose, 'panel'\)/],
+  ['직원 패널', 'features/StaffPanel.tsx', 'PanelBody', /useBackLayer\(true, handleBack, 'panel'\)/],
   ['업무 대화방', 'features/roomWork/ThreadHead.tsx', 'ThreadHead', /useBackButton\(closeThread\)/],
 ]
 test('기대 동작 표의 화면마다 등록 자리가 있다', () => {

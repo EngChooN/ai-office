@@ -11,6 +11,34 @@ Writing rules
 - Leave out: internal or development matters, re-fixes of features added in the same version, how a security hole worked (if needed, one line on the result), minor wording or spacing tweaks.
 - Couldn't do it before → new feature; easier than before → improvement; was working wrongly → bug fix.
 
+## [2.1.0] - 2026-12-31
+
+Please update the PC and phone apps together. The previous office stays available for now in "Office settings".
+
+### At a glance
+- **New** A 3D office where staff walk and chat
+- **New** Pick a goal and a building grows
+- **New** A company newspaper every Monday
+- **New** Tours, festivals, and office friends
+- **Better** Faster chats, double-checked big jobs
+
+### New features
+- This office redesign was originally meant for 2.0. In the 3D office, select staff and objects to open chats, approvals, and the schedule, place furniture, and build rooms. It works on phones too.
+- Pick a goal and the right staff member and tasks are set up. A building next to your company grows as work gets done, and a bigger company moves to a new building.
+- Every Monday you get a company newspaper made from last week. Choose an employee of the month and keep special moments in the company album.
+- Staff have favorites and friends, and play together. Tours, guests, and parcels arrive, and each season has a festival. Fill the furniture collection and complete challenges.
+- Copy a decorated room and place it elsewhere. Rename and resize rooms, get more land, and add 12 new desks and chairs and play furniture.
+
+### Improvements
+- Simple tasks start right away without a plan, so answers come faster. Choose "Fast" or "Careful" for each new task.
+- Big jobs are checked against your request before they are reported, and you can see the checks.
+- Switch between work mode and office mode in one step. The intro and help match the mode.
+- The desktop secretary and the app icon have a new look, and the secretary has more moves.
+
+### Bug fixes
+- Fixed the address bar not responding in the browser when no tab was open.
+- Fixed sideways scrolling in the memo list in small windows.
+
 ## [2.0.1] - 2026-12-29
 
 Please update the PC and phone apps together.

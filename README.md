@@ -4,7 +4,7 @@
 
 # AI Office
 
-**Just say it — your own office of AI staff gets to work.**
+**Your own office, staffed by AI.**
 
 [English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
@@ -12,12 +12,12 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/en/today-readme-dark.webp">
-    <img src="site/assets/screens/en/today-readme.webp" width="800" alt="AI Office 2.0 “Today” — a question a staff member sent while sorting expenses, with answer choices">
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/en/o-main-dark.webp">
+    <img src="site/assets/screens/en/o-main.webp" width="800" alt="The 3D office in AI Office: staff at desks and in the meeting room, and one waiting for an answer in the CEO office">
   </picture>
 </p>
 
-<p align="center">While sorting your expenses, staff ask you first about anything that needs checking. Pick an answer and they keep working. · <a href="site/assets/screens/en/today.webp">View full screen</a></p>
+<p align="center">Click a staff member to hand off work. When a “?” appears by a name, they need your answer. · <a href="site/assets/screens/en/o-main.webp">View full screen</a></p>
 
 ## ⬇️ Download
 
@@ -35,7 +35,7 @@
   <a href="https://fairy.hada.io/@ai-office"><img alt="Sponsor" src="https://img.shields.io/badge/💛%20Sponsor-ff5e5b?style=flat-square"></a>
 </p>
 
-Tell AI staff what you need, and they split up the work. They ask you first about anything important, and report back in plain words when they're done. No command line. No hard setup.
+Click someone in the 3D office and tell them what you need. Your AI staff work at their desks, ask you first about anything important, and report back in plain words when they're done. No command line. No hard setup.
 
 It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on your computer — no separate sign-up or API key.
 
@@ -43,15 +43,27 @@ It's free. You only need to be logged in to **Claude** or **GPT (ChatGPT)** on y
 
 ## 💡 What you can do
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screens/en/o-goal-dark.webp">
+    <img src="site/assets/screens/en/o-goal.webp" width="640" alt="Pick a goal and a building grows next to your company">
+  </picture>
+</p>
+
 | | What you can do | How it works |
 |:-:|---|---|
+| 🏢 | **Run your work from the office** | Click a staff member to talk to them. Click things to open features beside the office: the status board is “Today”, the display shelf is “Reports & results”. If the new office feels unfamiliar, you can still use the previous one for now from the office settings. |
+| 🙋 | **They come to you for permission** | When someone needs an answer, they walk to the CEO office and wait. Click them to see the question and reply on the spot. |
+| 🎯 | **Pick a goal and watch it grow** | Pick a goal and the staff and to-dos are set up for you. Each to-do you finish grows a project building next to your company. Click it to see the results. |
+| 🪑 | **Outgrow it, then move** | Move through seven buildings, from a garage to a campus. Decorate rooms with coins, copy a room you like, and place furniture each staff member loves. *Good to know: coins aren’t real money, and skipping the decorating doesn’t affect the work.* |
+| 🗞️ | **A company paper every Monday** | Made from things that really happened last week. The feature changes every week, and you can save it as an image. |
+| 🎈 | **Plenty of small surprises** | Staff on a break play board games and sing karaoke, and those who often work together become best friends. Tour groups, guests with gifts, and parcels drop by, and every season has a festival. There’s also a furniture collection and 20 challenges. |
 | 📣 | **Just say it, and reports come in** | Tell your staff what to do in a chat, and they send a kickoff report, step updates and a final report in order. Click a job in “Work in this room” beside the chat to see only that job’s messages. |
-| 📋 | **See it all at a glance in “Today”** | Open the app and see what you need to do, what AI is doing and what’s finished, all on one screen. “Office alerts” at the top shows who’s working, plus approvals, questions and finished work. |
 | 🌐 | **Browse the web with your staff, inside the app** | The page your staff is on appears next to the chat. Click and type right there, or mark it up and add it to the chat. *Good to know: the PC needs Chrome, and each staff member’s “Browser” equipment must be turned on. Choosing files and opening in a window work only on the PC. You can also see and use it from your phone.* |
 | 📊 | **Get results as Excel, PowerPoint and Word files** | Get your results as document files. Preview them right on the task card, then open or download them. *Good to know: on your phone you can preview and download.* |
 | 📝 | **Hand off work right from Memo** | While writing a note, hand the text you select or a to-do line straight to a person or a group room. *Good to know: you write memos on the PC. On your phone you can read, check off and assign.* |
 | 🛒 | **Errands and “Watch a page”** | Hand off errands like comparing flights or lowest prices, or reviewing your subscriptions. “Watch a page” checks a page you choose and sums up only what’s been updated, in 3 lines, on weekday mornings. *Good to know: staff never pay or confirm bookings themselves. “Watch a page” needs the PC app to be running.* |
-| ✨ | **A clear look, and an office where your staff work** | Use the see-through look in Light or Dark. In the office view, watch your staff working at their desks. *Good to know: the office is under “More › Office view”.* |
+| 📋 | **Prefer lists? Switch to Work mode** | Press “Work” at the top to see lists and tables without the office. Your staff, jobs and chats stay the same. |
 | 📱 | **Check in from your phone when you’re out** | Connect your phone with a QR code from Settings on your PC. Then read plans on your phone wherever you are, and approve them or ask for a redo. *Good to know: a phone connecting for the first time must be allowed on your PC. You can connect up to 8 phones.* |
 
 See more details in [Updates](CHANGELOG.en.md).
@@ -60,7 +72,7 @@ See more details in [Updates](CHANGELOG.en.md).
 
 1. **Install and open** — Download the file for your computer above and open it. You need to be logged in to Claude or GPT (ChatGPT) on that computer.
 2. **Hire your first staff member** — Pick a job, then choose whether they work with Claude or GPT.
-3. **Say what you need** — Tell a chat room or the secretary what to do. For important things, just press Approve. When the work is done, a report arrives.
+3. **Click someone and hand it off** — Click a staff member in the office and type what you need. If they come to ask, just press Approve. When the work is done, a report arrives.
    > Please put this month's expenses into an Excel sheet
 
    → You get kickoff and step reports, then an Excel sheet when it's done.
@@ -113,7 +125,7 @@ pnpm install
 pnpm start
 ```
 
-- Stack: Electron Forge + Vite · React 19 · Zustand · Tailwind 4 + shadcn/ui · Phaser 4 · SQLite (`node:sqlite`) · Claude Agent SDK · Codex app-server (GPT staff)
+- Stack: Electron Forge + Vite · React 19 · Zustand · Tailwind 4 + shadcn/ui · three.js · Phaser 4 · SQLite (`node:sqlite`) · Claude Agent SDK · Codex app-server (GPT staff)
 - Sign-in: no separate API key is needed; it uses the Claude Code and Codex sign-ins on this computer as is. Connection status per provider is shown in Settings.
 - Data: on Mac, `~/Library/Application Support/AI Office/office.db`
 - One data folder can be used by only one app at a time (`office.lock`). If the installed app is running, the dev app shows "already running" and quits. To run the dev app or QA while the installed app is open, give it a different folder: `AI_OFFICE_USER_DATA=~/ai-office-dev pnpm start` (the old name `CLAUDE_OFFICE_USER_DATA` is still recognized)

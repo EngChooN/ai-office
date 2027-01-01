@@ -328,7 +328,7 @@ export function StepReportCard({ message: m, children }: { message: ChatMessage;
               {t('talk.card.reviewDone')}
             </Button>
             <span className="flex basis-full flex-wrap gap-x-3">
-              <Button variant="ghost" size="sm" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="h-auto min-w-0 px-0 text-xs hover:bg-transparent hover:underline active:bg-transparent max-md:min-h-11 max-md:text-sm phone:min-h-11 phone:text-sm">
+              <Button variant="ghost" size="sm" onClick={() => m.taskId && openWorkCard(m.taskId)} title={t('chat.delivery.cardTitle')} className="h-auto min-w-0 px-0 text-xs hover:bg-transparent hover:underline active:bg-transparent max-md:min-h-11 max-md:text-sm phone:min-h-9 phone:text-sm">
                 {t('talk.card.openCard')}
               </Button>
             </span>
@@ -845,7 +845,7 @@ export function SearchField({ query, onChange, total, index, onMove, onClose, ch
   }
   return (
     // 머리 밑에 펼치는 찾기 줄 = 머리 검색칸이라 B안 유리 알약 (25절 유리 규칙)
-    <div className="glass-field flex h-10 items-center gap-2 rounded-full px-3 text-sm phone:h-12">
+    <div className="glass-field flex h-10 items-center gap-2 rounded-full px-3 text-sm phone:h-10">
       <SearchIcon className="text-muted-foreground size-4 shrink-0" />
       <input autoFocus value={query} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} placeholder={t('chat.search.placeholder')} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
       {query.trim() && onMove && (

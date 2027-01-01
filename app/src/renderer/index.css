@@ -9,6 +9,17 @@
    (판정은 layout/layoutState.ts 한 곳 — 키보드로 WebView가 줄어도 바뀌지 않는다). 데스크톱 빌드에는 붙지 않는다 */
 /* 휴대폰 앱 전체(폰·태블릿 배치 모두): 키보드(--ime) 비키기 등 */
 @custom-variant mobile (&:where([data-shell=mobile] *));
+/* PC의 좁은 기능 칸([data-pane], layout/pane.ts)은 창이 넓어도 폰 화면이다 — 창 폭을 보는 변형을 칸 기준으로 바꾼다 */
+@custom-variant max-md {
+  @media (width < 48rem) { @slot; }
+  &:where([data-pane] *) { @slot; }
+}
+@custom-variant md {
+  @media (width >= 48rem) { &:where(:not([data-pane] *)) { @slot; } }
+}
+@custom-variant lg {
+  @media (width >= 64rem) { &:where(:not([data-pane] *)) { @slot; } }
+}
 @custom-variant phone (&:where([data-layout=phone] *));
 /* 가로로 돌린 폰: 헤더를 아래 탭 줄로 합치고 제목·탭을 한 줄로 줄인다 */
 @custom-variant short (&:where([data-layout=phone][data-short] *));
@@ -31,17 +42,24 @@
   }
 }
 /* 좁은 데스크톱 창(폭 1000px 미만)이거나, 패널을 옆에 두면 본문이 560 미만이 돼 StaffPanel이 <html data-panel-overlay>를 붙였을 때:
-   직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱은 phone: 규칙을 따른다 */
+   직원 패널을 본문 옆이 아니라 위에 겹쳐 띄운다. 휴대폰 앱과 PC의 비서 창(폰 배치)은 phone: 규칙만 따른다 */
 @custom-variant compact {
   @media (width < 1000px) {
-    &:where(html:not([data-shell=mobile]) *) {
+    &:where(html:not([data-shell=mobile], [data-layout=phone]) *) {
       @slot;
     }
   }
-  &:where(html:not([data-shell=mobile])[data-panel-overlay] *) {
+  &:where(html:not([data-shell=mobile], [data-layout=phone])[data-panel-overlay] *) {
     @slot;
   }
 }
+
+/* 3D 사무실의 기능 칸: 이름은 칸 맨 위 줄이 보여 주니 화면 머리의 같은 제목은 뺀다. 머리 흐림도 칸 바탕색으로 — 다른 색 띠가 생기지 않게 */
+[data-office-window] { --head-blur-bg: color-mix(in srgb, var(--surface) 82%, transparent); }
+[data-office-window] .page-head h1 { display: none; }
+
+/* PC의 비서 창은 맨 윗줄(닫기·숨기기)이 있다 — 화면을 다 덮는 폰 시트는 그 아래에서 시작한다 */
+:root:has([data-pocket-bar]) { --pocket-bar: 40px; }
 
 /* 바깥 UI 토큰 — 2.0 확정 시안 하나(애플식, docs/design-refresh/renewal/report/a/theme.css) × 라이트·다크.
    <html data-mode>는 index.html 인라인 스크립트와 lib/uiTheme.ts가 정한다. 사무실(Phaser) 캔버스 색은 여기 없다.
@@ -95,7 +113,7 @@
   /* 탭바 안쪽 간격 — 막대 테두리~고른 칸 사이, 위·아래·좌·우 같게(애플 동심 규칙: 안쪽 곡률 = 바깥 − 간격, 알약끼리라 저절로 맞음).
      화면 안 탭바(Segmented·위 메뉴 탭·빠른 대화 탭)는 PC·폰 모두 3, 폰 맨 아래 큰 탭바만 5 (96절, 12-11 대표 결정) */
   --tab-inset: 3px;
-  --tabbar-inset: 5px;
+  --tabbar-inset: 4px;
   /* 탭 칸 안 글자 양옆 여백 — 모든 탭바 PC·폰 16(애플 기본 여백 16pt). 칸은 글자+양옆 16, 꽉 채워 똑같이 나누지 않는다 (97절, 12-11 대표 결정) */
   --tab-pad-x: 16px;
   /* 넘쳐서 옆으로 미는 탭 막대의 흐린 끝 폭 — 밀 거리가 남은 쪽만 (segmented.tsx data-fade-*, 12-15 QA 390) */
@@ -341,6 +359,9 @@
 @layer base {
   * {
     @apply border-border;
+    /* 스크롤 막대: 트랙은 투명, 막대는 얇게. 메뉴처럼 둥근 판 안이 스크롤돼도 기본 막대의 네모난 검은 띠가 보이지 않는다 */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
   }
   html,
   body,
@@ -438,47 +459,93 @@
   animation: confetti-fall 2.4s ease-in forwards;
 }
 
-/* 바탕화면 비서 펼침 창 (docs/design/desktop-secretary/panel-concepts D2): 작은 글자가 많아 보조 글자·선을 진하게.
-   테마마다 색이 달라 고정값 대신 글자색과 바탕색을 섞는다 (라이트 ≈ 7:1) */
-.pet-panel {
-  --muted-foreground: color-mix(in oklab, var(--foreground) 74%, var(--background));
-  --border: color-mix(in oklab, var(--foreground) 22%, var(--background));
-  --input: color-mix(in oklab, var(--foreground) 38%, var(--background));
-}
-/* 117절(12-11 대표 지시 6번 "유리처럼 비치게"): 맥·윈도우 11은 창 자체가 운영체제 유리(petPanelGlass)라 판은 반투명으로만 —
-   바탕화면이 흐리게 비친다. 모서리·그림자는 운영체제가 그려 판엔 둥글림·테두리가 없다. 투명도 줄이기면 불투명 판(유리 규칙 95절과 같은 값) */
-.pet-panel-glass { background: color-mix(in oklab, var(--surface) 58%, transparent); }
-.pet-panel-glass:where(:root[data-solid] *) { background: var(--surface); }
-/* 떠 있는 머리줄 뒤 띠 (12-12 대표 '대화가 머리·탭바 뒤로 보여도 됨'): 단체방 위 흐림(.room-fade-t, 아래 '채팅방 상단 A안')과 같은 값을 쓴다 —
-   그라디언트·마스크·높이는 .room-fade-t 규칙을 공유(1회 정의, 12-15 대표). 여기선 자리만 잡는다. */
-.pet-fade-t { position: absolute; top: 0; left: 0; right: 0; z-index: 9; pointer-events: none; }
-/* 빠른 버튼·입력 알약·탭바 (12-13 검수 '뒤 글자가 버튼 글자와 섞임'): 비서창 펼침 창도 굴절 유리(⑧, PetRoot startLiquidGlass)를 켠다(12-15).
-   아래 덮개는 굴절을 못 쓸 때(data-refract 꺼짐 — 움직임 줄이기 등)만 — 옛 B안 유리(어둠 흰 7~20%)가 그대로면 거의 투명했다. 대화방 같은 요소(.lgx-field·칩·막대, 굴절 켜짐)와 같은 덮개 진하기 —
-   밝음 흰 50%·어둠 판 색 70%, 올리면 +.15. 흐림은 B안 8px 그대로. 투명도 줄이기(data-solid)는 원래 불투명 규칙 */
-:root:not([data-skin='game']) .pet-panel { --pet-lg-ov: 255, 255, 255; --pet-lg-op: .5; }
-:root[data-mode='dark']:not([data-skin='game']) .pet-panel { --pet-lg-ov: 30, 33, 41; --pet-lg-op: .7; }
-:root:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel :is([data-slot='chip']:not([aria-pressed='true'], :disabled), .lgx-field, .pet-tabs .glass-field) {
-  background: linear-gradient(160deg, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .05)), rgba(var(--pet-lg-ov), var(--pet-lg-op)) 52%, rgba(var(--pet-lg-ov), calc(var(--pet-lg-op) + .03)));
-}
-:root:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .65; }
-:root[data-mode='dark']:not([data-refract='on']):not([data-skin='game']):not([data-solid]) .pet-panel [data-slot='chip']:not([aria-pressed='true'], :disabled):hover { --pet-lg-op: .85; }
+/* 둥근 메뉴 안 스크롤 막대: 위아래 모서리를 비우고 안쪽에 뜬 알약 모양 (표준 막대는 자리를 못 옮긴다) */
+.glass-menu { scrollbar-width: auto; scrollbar-color: auto; }
+.glass-menu::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+.glass-menu::-webkit-scrollbar-track { margin-block: 14px; background: transparent; }
+.glass-menu::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: color-mix(in srgb, currentColor 28%, transparent) content-box; }
+.glass-menu::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, currentColor 45%, transparent); }
+
+/* 이달의 직원 시상대 (map/office3d/Star3d.tsx) */
+.star-stage { --star-ink: #6b4c0a; background: radial-gradient(120% 90% at 50% 62%, #fff9e6 0%, #ffe9ad 58%, #ffd877 100%); }
+[data-mode='dark'] .star-stage { --star-ink: #ffe6a6; background: radial-gradient(120% 90% at 50% 62%, #6d5520 0%, #45371a 60%, #2c2516 100%); }
+.star-rays { position: absolute; z-index: -2; left: 50%; top: 58%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; background: repeating-conic-gradient(rgb(255 255 255 / .5) 0 10deg, transparent 10deg 24deg); -webkit-mask: radial-gradient(closest-side, #000, transparent 78%); mask: radial-gradient(closest-side, #000, transparent 78%); animation: star-rays 48s linear infinite; }
+[data-mode='dark'] .star-rays { opacity: .16; }
+.star-stand { animation: star-stand .5s cubic-bezier(.2, 1.3, .4, 1) var(--at, 0s) backwards; }
+.star-person { width: auto; max-width: none; object-fit: contain; transform-origin: 50% 100%; margin-bottom: -5px; animation: star-person 2.6s ease-in-out infinite; animation-delay: var(--at, 0s); }
+.star-block { background: linear-gradient(#dfe6ee, #c3cdd9); color: #475569; box-shadow: inset 0 3px 0 rgb(255 255 255 / .75); }
+.star-block[data-place='1'] { background: linear-gradient(#ffd766, #f0b429); color: #6b4c0a; }
+.star-block[data-place='3'] { background: linear-gradient(#eebf97, #d79a69); color: #6a3f1c; }
+.star-paper { position: absolute; top: -14px; width: 8px; height: 13px; border-radius: 2px; opacity: 0; animation: star-paper 2.8s ease-in var(--at, 0s) forwards; }
+.star-clap { display: inline-block; animation: star-clap .4s ease-out; }
+@keyframes star-rays { to { transform: rotate(1turn); } }
+@keyframes star-stand { from { transform: translateY(70px); opacity: 0; } }
+@keyframes star-person { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, .982); } }
+@keyframes star-paper { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(380px) rotate(var(--turn, 300deg)); } }
+@keyframes star-clap { 40% { transform: scale(1.5) rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .star-rays, .star-stand, .star-person, .star-paper, .star-clap { animation: none; } }
+
+/* 주간 신문 (map/office3d/Paper3d.tsx). 종이라서 어두운 화면에서도 종이 색 그대로 */
+.np-desk { overflow-y: auto; min-height: 0; max-height: min(68dvh, 760px); padding: 4px 20px 12px; }
+.np { background: #fff; color: #17202c; font-size: 15px; line-height: 1.6; box-shadow: 0 6px 22px rgb(20 40 70 / .16); }
+.np-front { padding: 22px 24px 24px; }
+.np-mast { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 2px 12px; border-bottom: 3px double currentColor; padding-bottom: 8px; font-family: 'Nanum Myeongjo', AppleMyungjo, 'Hiragino Mincho ProN', 'Songti SC', serif; }
+.np-mast b { font-size: 24px; line-height: 1.15; }
+.np-mast span { font-size: 13px; }
+.np-head { margin: 14px 0 12px; font-size: 25px; line-height: 1.3; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+.np-label { display: block; font-size: 13px; }
+.np-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
+.np-scene { display: flex; justify-content: center; margin-bottom: 16px; background: linear-gradient(#d6e8fb 58%, #dcefd6 58%); }
+.np-back { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 0 24px; padding: 4px 0 22px; border-top: 1px solid rgb(23 32 44 / .25); }
+.np-corner { min-width: 0; padding-top: 14px; font-size: 14px; overflow-wrap: anywhere; }
+.np-corner:nth-child(3), .np-wide { grid-column: 1 / -1; }
+.np-corner h4 { margin-bottom: 4px; font-size: 15px; font-weight: 800; }
+.np-corner small { white-space: nowrap; margin-left: 4px; font-size: 12px; font-weight: 400; opacity: .7; }
+.np-comic { position: relative; display: flex; align-items: end; justify-content: center; gap: 14px; background: #eaf2fc; border: 2px solid #17202c; padding: 14px 14px 0; color: #17202c; }
+.np-comic p { align-self: center; max-width: 60%; margin-bottom: 14px; border-radius: 16px; background: #fff; padding: 8px 14px; }
+.np[data-kind='people'], .np-mini[data-kind='people'] { background: #ffd9d2; }
+.np[data-kind='people'] .np-mast { border: 0; padding: 0; font-family: inherit; }
+.np[data-kind='people'] .np-mast b { display: none; }
+.np[data-kind='people'] .np-head { margin-top: 2px; font-size: 28px; }
+.np[data-kind='people'] .np-label { color: #9c3524; }
+.np-cover { display: flex; justify-content: center; align-items: end; gap: 8px; height: 230px; padding-top: 16px; background: radial-gradient(circle at 50% 80%, #ffb8a6 0 150px, #f58f78 151px); }
+.np[data-kind='office'], .np-mini[data-kind='office'] { background: #17324f; color: #fff; }
+.np[data-kind='office'] .np-mast { border-bottom: 0; padding: 0; font-family: inherit; }
+.np[data-kind='office'] .np-mast b { display: none; }
+.np[data-kind='office'] .np-label { color: #9dc6f5; }
+.np[data-kind='office'] .np-back { border-color: rgb(255 255 255 / .3); }
+.np[data-kind='record'], .np-mini[data-kind='record'] { background: #ffe08a; }
+.np-huge { margin: 6px 0 8px; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -.05em; }
+.np-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 8px; margin-top: 16px; text-align: center; font-size: 13px; }
+.np-bars li { display: flex; flex-direction: column; justify-content: end; }
+.np-bars i { display: block; background: #17202c; }
+.np-bars [data-top] i { background: #d4381f; }
+.np[data-kind='card'], .np-mini[data-kind='card'] { background: #f6f3ea; }
+.np[data-kind='card'] .np-front { border-top: 10px solid; border-image: repeating-linear-gradient(110deg, #d9412b 0 16px, #f6f3ea 16px 26px, #2f6fd0 26px 42px, #f6f3ea 42px 52px) 10; }
+.np[data-kind='card'] .np-mast { border-bottom: 0; padding: 0; }
+.np[data-kind='extra'], .np-mini[data-kind='extra'] { background: #c9321c; color: #fff; }
+.np[data-kind='extra'] .np-head { font-size: 38px; line-height: 1.15; }
+.np-cheer { position: relative; display: flex; justify-content: center; align-items: end; gap: 4px; height: 190px; overflow: hidden; background: #e8553d; }
+.np-cheer > i { position: absolute; width: 14px; height: 8px; }
+.np-cheer > img { position: relative; }
+.np-mini { height: auto; width: 100%; aspect-ratio: 3 / 4; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; border-radius: 4px; background: #fff; color: #17202c; padding: 8px; text-align: left; white-space: normal; box-shadow: inset 0 0 0 1px rgb(20 40 70 / .14); }
+.np-mini small { font-size: 12px; font-weight: 400; }
+.np-mini b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 13px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+[data-layout='phone'] .np-desk { padding-inline: 12px; }
+[data-layout='phone'] :is(.np-cols, .np-back) { grid-template-columns: minmax(0, 1fr); }
+[data-layout='phone'] .np-front { padding: 18px; }
+[data-layout='phone'] .np-back { margin-inline: 18px; }
 
 /* 바탕화면 비서 캐릭터 움직임 (shared/deskPet.ts PET_MOTION · docs/design/desktop-secretary/README.md 동작 제안표)
    동작 시간은 PET_MOTION이 CSS 변수로 넘긴다 (petMotionVars) — 여기 기본값은 변수가 없을 때만
-   그림 한 장을 발밑 기준으로 움직이고, steps로 끊어 도트 그림처럼 보이게 한다. 클릭 영역(button)·말풍선은 움직이지 않는다 */
+   그림 한 장을 발밑 기준으로 부드럽게 움직인다. 클릭 영역(button)·말풍선은 움직이지 않는다 */
 .pet-motion {
   display: block;
   transform-origin: 50% 100%;
-  animation: pet-breathe var(--pet-breathe, 2.4s) steps(1, end) infinite;
-}
-.pet-motion[data-act='look'] {
-  animation: pet-look var(--pet-look, 900ms) steps(1, end) 1;
-}
-.pet-motion[data-act='hop'] {
-  animation: pet-hop var(--pet-hop, 400ms) steps(1, end) 1;
+  animation: pet-breathe var(--pet-breathe, 2.4s) ease-in-out infinite;
 }
 .pet-motion[data-act='alert'] {
-  animation: pet-hop var(--pet-alert-hop, 350ms) steps(1, end) var(--pet-alert-hops, 2);
+  animation: pet-hop var(--pet-alert-hop, 350ms) ease-in-out var(--pet-alert-hops, 2);
 }
 .pet-motion[data-held] {
   animation: none;
@@ -503,24 +570,6 @@
     transform: scaleY(0.98);
   }
 }
-/* 두리번: 왼쪽으로 기울기 → 기본 → 오른쪽 → 기본 */
-@keyframes pet-look {
-  0% {
-    transform: none;
-  }
-  15% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: none;
-  }
-  65% {
-    transform: rotate(3deg);
-  }
-  100% {
-    transform: none;
-  }
-}
 /* 폴짝: 웅크림 → 위로 → 착지 */
 @keyframes pet-hop {
   0% {
@@ -541,16 +590,16 @@
 }
 
 /* ── 바탕화면 비서 캐릭터 반응 (shared/deskPet.ts PET_FX · renderer/deskPet/PetFx.tsx · secretary-window/mix.html) ──
-   표정마다 몸짓: 기쁨 점프 · 걱정 흔들기 · 놀람 통통 · 졸림 살랑살랑. 움직일 수 있을 때(data-live)만, 가끔 동작(data-act)이 이긴다.
+   표정마다 몸짓: 기쁨 점프 · 걱정 흔들기 · 놀람 통통 · 졸림 살랑살랑. 움직일 수 있을 때(data-live)만, 결재 알림(data-act)이 이긴다.
    흔들림 폭은 캐릭터 바깥쪽 여백(pad = 16px × 배율) 안 — 캐릭터 키 80~160px 모두 창 밖으로 잘리지 않는다 */
 .pet-motion[data-live][data-fx='jump']:not([data-act]) {
-  animation: pet-fx-jump 550ms steps(1, end) 2;
+  animation: pet-fx-jump 550ms ease-in-out 2;
 }
 .pet-motion[data-live][data-fx='shake']:not([data-act]) {
-  animation: pet-fx-shake 500ms steps(1, end) 2;
+  animation: pet-fx-shake 500ms ease-in-out 2;
 }
 .pet-motion[data-live][data-fx='bounce']:not([data-act]) {
-  animation: pet-fx-bounce 360ms steps(1, end) 1;
+  animation: pet-fx-bounce 360ms ease-in-out 1;
 }
 .pet-motion[data-live][data-fx='sway']:not([data-act]) {
   animation: pet-fx-sway 2.4s ease-in-out infinite;
@@ -630,6 +679,11 @@
   }
 }
 /* 머리 옆 표시·하트: 나타날 때 톡 커지고, 말줄임표 점은 차례로 뛰고, zZ는 떠오르고, 하트는 위로 떠오르며 사라진다 */
+.pet-badge {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22));
+  transform-origin: 50% 100%;
+  animation: pet-fx-in 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
 .pet-fx-mark {
   animation: pet-fx-in 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -651,6 +705,7 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
+  .pet-badge,
   .pet-fx * {
     animation: none !important;
   }
@@ -896,22 +951,24 @@ body:where(:root[data-solid] *) { background: var(--page); }
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):hover { background: var(--glass-primary-bg-hover); }
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: #3A3A3C; }
 [data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:disabled { color: var(--text-3); }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']):where(:root[data-solid] *) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button):where(:root[data-solid] *) { background: var(--glass-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])):where(:root[data-solid] *) { background: var(--primary-fill); backdrop-filter: none; -webkit-backdrop-filter: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select']) { background: var(--glass-solid); }
+  :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button'], [data-slot='input'], [data-slot='select'], .help-button) { background: var(--glass-solid); }
   :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:is([data-variant='default'], :not([data-variant])) { background: var(--primary-fill); }
 }
 
 /* PC 맨 윗줄 흐림 잇기 (12-10): 본문 칸이 맨 윗줄(.app-top 44px, App DesktopShell) 밑까지 올라가, 공통 틀(ui/page) 머리(.head-blur)가 윗줄까지 이어서 흐린다.
    메뉴판·직원 패널은 윗줄 아래 그대로. 머리는 윗줄만큼 위 여백을 늘려 스크롤 0일 때 자리는 같다.
-   공통 틀이 아닌 화면(대화)·본문 위 띠(데모데이·빈 사무실·공급자 안내)가 있을 때는 본문이 예전처럼 윗줄 아래에서 시작한다.
+   공통 틀이 아닌 화면(대화)·본문 위 띠(빈 사무실)가 있을 때는 본문이 예전처럼 윗줄 아래에서 시작한다.
    게임 테마는 본문이 픽셀 틀(panel)이고 흐림이 없어 그대로 둔다 */
 :root:not([data-skin='game']) .app-top { z-index: 40; }
 :root:not([data-skin='game']) .app-body { margin-top: -44px; }
 :root:not([data-skin='game']) .app-body > :not(main) { margin-top: 44px; height: auto; } /* h-full이면 윗줄만큼 넘친다 — 늘이기(stretch)가 여백을 빼고 채운다 */
 :root:not([data-skin='game']) .app-body > main { padding-top: 44px; }
 :root:not([data-skin='game']) .app-body > main:has(> .mo-page:first-child > [data-page-scroll]) { padding-top: 0; }
+/* 사무실 모드의 사무실: 창 끝까지 꽉 채우고 맨 윗줄 버튼은 그림 위에 뜬다 (12-30 대표). 사무실 안 떠 있는 단추는 윗줄 아래에서 시작한다(--hud-top). 본문 위 띠가 있으면 띠 아래부터 */
+:root:not([data-skin='game']) .app-body[data-office-full] > main:has(> .mo-page:first-child) { --hud-top: 44px; padding-top: 0; }
 :root:not([data-skin='game']) .app-body > main > .mo-page:first-child > [data-page-scroll] > .page-head { padding-top: calc(1rem + 44px); }
 /* 메뉴판 칸 머리 흐림 (114절, 12-11 대표 지시 "사이드바랑 메인 컨텐츠 블러 유무로 경계가 생긴다"): 본문 머리(.head-blur)와 같은 높이·같은 흐림을 메뉴판 칸(창 왼쪽 끝~메뉴판 오른쪽 끝)에도 깐다.
    높이·위치는 공통 틀(ui/page)이 .app-body에 --side-band-h·--app-head-top으로 넣고, 공통 틀이 아닌 화면(대화 등)은 0이라 없다. 메뉴판 유리는 그 위에 */
@@ -933,6 +990,11 @@ body:where(:root[data-solid] *) { background: var(--page); }
 
 /* 폰 틀: 공통 틀(ui/page)을 쓰지 않는 화면은 떠 있는 위 막대·아래 탭 밑에 가리지 않게 main이 비운다 */
 .phone-main:not(:has([data-page-scroll])) { padding-top: var(--phone-head, 0px); padding-bottom: var(--phone-foot, 0px); }
+/* 사무실 모드의 사무실: 위 막대 없이 화면 맨 위까지 채우고, 떠 있는 단추만 상태 표시줄·알림 띠 아래로 내린다(--hud-top). 상태 표시줄 자리에는 글자가 읽히게 옅은 바탕을 깐다 */
+.phone-shell[data-office-full] .phone-main { --hud-top: var(--phone-head, 0px); padding-top: 0; }
+.phone-shell[data-office-full] .phone-head { background: color-mix(in srgb, var(--page) 60%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* 3D 사무실은 아래 탭 밑까지 화면 끝으로 깔리고 ⋯ 메뉴가 그 위에 뜬다 — 단추·카메라는 사무실 화면이 --phone-foot만큼 스스로 비킨다 (12-30) */
+.phone-main:has([data-office3d]) { padding-bottom: 0; }
 /* 폰(768 미만)에서 대화방(단체방·빠른 대화)을 열면 아래 탭을 숨겨 입력 줄이 맨 아래에 붙는다 (시안 theme.css .app:has(.room) .bnav). 뒤로는 방 머리 ‹ */
 @media (max-width: 767px) {
   .phone-shell:has([data-phone-room]) .phone-tabbar { display: none; }
@@ -1067,6 +1129,8 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
 .isl-tt { flex: 1; min-width: 0; height: 100%; line-height: 40px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
 .isl-tt span { color: rgba(255,255,255,.62); font-weight: 500; }
 .isl-lk { flex: none; height: 32px; padding: 0 11px; border-radius: 16px; font-size: 13px; font-weight: 700; color: var(--island-link); white-space: nowrap; }
+.isl-lk.is-second { color: rgba(255,255,255,.72); }
+.isl-lk + .isl-lk { margin-left: -9px; }
 .isl-xb { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); }
 .isl-lk:hover, .isl-xb:hover, .isl-sb:hover, .isl-ib:hover { background: rgba(255,255,255,.1); }
 .isl-timer { position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 1px; background: rgba(255,255,255,.12); overflow: hidden; }
@@ -1360,9 +1424,22 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']) { background: var(--lg-on); box-shadow: var(--lg-on-edge); }
 .glass:is(.glass-btn, .glass-lg):where(:root[data-solid] *)::before, .glass-field:where(:root[data-solid] *), .glass-menu:where(:root[data-solid] *) { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .lg-on:where(:root[data-solid] *) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
-:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *) { background: var(--glass-solid); }
+/* 굴절을 못 쓰는 환경(움직임 줄이기 등)의 어두운 화면: 밝은 3D 사무실 위 유리는 옅은 흰색 대신 사진 창과 같은 어두운 판 */
+:root[data-refract='off']:not([data-solid], [data-skin='game'])[data-mode='dark'] :is([data-office3d], .app-top) {
+  --lg-bg: linear-gradient(160deg, rgba(30,33,41,.72), rgba(30,33,41,.66) 52%, rgba(30,33,41,.7));
+  --lg-bg-hover: linear-gradient(160deg, rgba(62,66,78,.84), rgba(62,66,78,.8) 52%, rgba(62,66,78,.82));
+}
+/* 떠 있는 층은 밝은 3D 사무실 위에도 놓인다: 어두운 화면에서 올림·열림·눌림이 옅은 흰색만이면 흰 글자가 묻힌다 → 어두운 바탕을 함께 깐다 (12-30 대표) */
+:root:not([data-skin='game'])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button) { --float-base: linear-gradient(rgba(30,33,41,.78), rgba(30,33,41,.78)); }
+:root:not([data-skin='game'])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button):is([aria-expanded='true'], [aria-pressed='true']) { --lg-on: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), var(--float-base); }
+/* 3D 사무실 위에 바로 놓인 유리 단추(색 지도)도 켜졌을 때 어두운 바탕을 지킨다 */
+:root:not([data-skin='game'])[data-mode='dark'] [data-office3d] .glass-field[aria-pressed='true'] { --lg-on: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), linear-gradient(rgba(30,33,41,.78), rgba(30,33,41,.78)); }
+:root:not([data-skin='game']):not([data-solid])[data-mode='dark'] [data-layer-root='float'] :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled) { background: linear-gradient(rgba(255,255,255,.14), rgba(255,255,255,.14)), var(--float-base); }
+/* 어두운 화면 호버 규칙([data-mode='dark'] …)이 이 규칙을 이겨 반투명 흰색이 되지 않게 같은 선택자를 함께 적는다 (12-30) */
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *),
+[data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *) { background: linear-gradient(var(--fill-hover), var(--fill-hover)) var(--glass-solid); }
 .glass-field:is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *),
-:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *) { background: var(--glass-sel); box-shadow: var(--glass-sel-edge); }
+:is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *) { background: linear-gradient(var(--glass-sel), var(--glass-sel)) var(--glass-solid); box-shadow: var(--glass-sel-edge); }
 @media (prefers-contrast: more) {
   .glass-menu { box-shadow: inset 0 0 0 1.5px var(--text); }
   .lg-dark:is(.glass-field, .glass-menu) { box-shadow: inset 0 0 0 1.5px #fff; }
@@ -1386,9 +1463,6 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
     background: var(--panel-bg);
     -webkit-backdrop-filter: var(--panel-blur);
     backdrop-filter: var(--panel-blur);
-    /* 둥근 판 안이 스크롤될 때 기본 막대 트랙(네모)이 판 모서리 밖으로 삐져나와 오른쪽이 잘려 보인다 → 트랙은 투명, 막대는 얇게 */
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
   }
   /* 폰 긴 시트(data-tall)는 거의 불투명(.97)이라 비치는 게 없다 → 흐림 끔(--panel-blur none이 굴절 켜짐 값도 이긴다) */
   .glass-panel[data-tall] { --panel-bg: var(--glass-bg-tall); --panel-blur: none; }
@@ -1624,7 +1698,7 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 /* 흐린 글자 보완: 탭 이름 굵게, '새 업무' 글자·입력칸 안내 글도 글자색(검정/흰색). ＋ 아이콘은 파랑 그대로 */
 :root[data-refract='on']:not([data-skin='game']) .phone-tabbar > .glass-lg span:not([data-nav-badge]) { font-weight: 600; }
 :root:not([data-skin='game']) .phone-tabbar > .glass-lg > [aria-current='page'] > span:not([data-nav-badge]) { font-weight: 700; }
-:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span { color: var(--lgx-ink); }
+:root[data-refract='on']:not([data-skin='game']) .phone-tabbar > button.glass-lg > span:not([data-nav-badge]) { color: var(--lgx-ink); }
 :root[data-refract='on']:not([data-skin='game']) .lgx-field::placeholder,
 :root[data-refract='on']:not([data-skin='game']) .lgx-field ::placeholder { color: var(--lgx-ink); opacity: 1; }
 
@@ -1948,6 +2022,11 @@ html[data-layout='phone'] :is(.mo-dialog[data-sheet], [data-decor-sheet]) [data-
 :root[data-mode='dark']:not([data-skin='game']) .dialog-surface [data-slot='segmented'] { --lg-on: #464A55; --lg-on-edge: 0 1px 2px rgba(0,0,0,.3); }
 :root:not([data-skin='game']) .dialog-surface [data-slot='segmented'] > .mo-thumb.lg-on:not(#lgx) { background: var(--lg-on); box-shadow: var(--lg-on-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root:not([data-skin='game']) .dialog-surface [data-slot='segmented'][data-variant='pills'] > button:not([aria-selected='true'], [aria-pressed='true'], :disabled):hover { background: var(--fill-hover); }
+/* 메뉴판 맨 아래 모드 전환: 유리 판 위 유리 알약이 겹쳐 떠 보이지 않게, 창 안 세그먼트처럼 평평한 두 칸. 모서리는 메뉴 줄(10)에 맞춘다 */
+:root:not([data-skin='game']) [data-slot='work-mode-row'] [data-slot='segmented'] { --r-pill: 10px; --tab-inset: 2px; --tab-pad-x: 6px; --lg-on: #fff; --lg-on-edge: 0 1px 2px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); }
+:root[data-mode='dark']:not([data-skin='game']) [data-slot='work-mode-row'] [data-slot='segmented'] { --lg-on: #464A55; --lg-on-edge: 0 1px 2px rgba(0,0,0,.3); }
+:root:not([data-skin='game']) [data-slot='work-mode-row'] .glass-field:not(#lgx):not(#mode) { background: var(--fill); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root:not([data-skin='game']) [data-slot='work-mode-row'] .mo-thumb.lg-on:not(#lgx):not(#mode) { background: var(--lg-on); box-shadow: var(--lg-on-edge); border-radius: 8px; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-contrast: more) {
   .glass-select { box-shadow: inset 0 0 0 1.5px var(--text); }
   .lg-switch:not([aria-checked='true']) { box-shadow: inset 0 0 0 1.5px var(--text); }
@@ -2077,6 +2156,8 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
   .mo-room-in { animation: mo-room-in var(--dur-room) var(--ease-out); }
   .mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
 }
+[data-pane] .mo-room-in { animation: mo-room-in var(--dur-room) var(--ease-out); }
+[data-pane] .mo-room-back { animation: mo-room-back var(--dur-room) var(--ease-out); }
 
 /* 13-1 같은 창 안에서 다음(오른쪽에서)·이전·목록으로(왼쪽에서) 넘기기 — '새로워진 점' 창 본문 */
 @keyframes mo-turn-next { from { transform: translateX(16px); opacity: 0; } }
@@ -2114,68 +2195,6 @@ html[data-layout='phone'] .mo-drawer[data-state='closed'] { animation-name: mo-u
   .mo-typing > i { animation: none !important; }
   .mo-press:active:not(:disabled) { scale: none; }
   .mo-flash { animation: none; background-color: var(--mo-flash-tint); box-shadow: 0 0 0 10px var(--mo-flash-tint); }
-}
-
-/* ── 바탕화면 비서 펼침 창 탭·결재 카드 더미 (renderer/deskPet/PetPanel·PetApprovalTab, 시안 docs/design-refresh/secretary-window/mix.html #M) ──
-   색은 토큰만 쓴다 — 게임 테마는 data-slot='card'·'chip'·segmented(glass-field·lg-on) 규칙이 그대로 픽셀 틀을 입힌다 */
-/* 결재 탭 배지: 처리할 장수 (시안 .tabs .n) — 흰 글자가 늘 읽히게 위험 버튼 바탕색 */
-.pet-tabs .pet-tab-count {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  background: var(--danger-fill);
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-/* 더미: 맨 위 카드는 흐름 안(창 높이 재기), 뒤 카드 두 장은 그 뒤에 조금씩 내려 겹친다 (시안 .deck .card:nth-last-child) */
-.pet-deck { margin-bottom: 16px; }
-.pet-deck-sheet {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  transform: translateY(8px) scale(0.96);
-  transform-origin: 50% 100%;
-}
-.pet-deck-sheet[data-depth='2'] {
-  z-index: -2;
-  transform: translateY(16px) scale(0.92);
-  opacity: 0.7;
-}
-/* 카드 안 예전 부품: 결재 줄의 위 선·완료 카드의 겉 틀은 더미 카드가 대신한다 */
-.pet-deck-card > [data-approval] {
-  border-top: 0;
-  padding: 0;
-}
-.pet-deck-card .pet-card {
-  border: 0;
-  background: none;
-  box-shadow: none;
-  padding: 0;
-}
-/* 처리한 카드는 옆으로 날아가고, '나중에'는 아래로 내려간다 (PetApprovalTab FLY_MS와 같은 350ms) */
-.pet-deck-fly {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 2;
-  pointer-events: none;
-  animation: pet-deck-gone 350ms ease-in forwards;
-}
-.pet-deck-fly[data-how='later'] { animation-name: pet-deck-later; }
-@keyframes pet-deck-gone {
-  to { opacity: 0; transform: translateX(110%) rotate(8deg); }
-}
-@keyframes pet-deck-later {
-  to { opacity: 0; transform: translateY(40px) scale(0.9); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pet-deck-fly { display: none; }
 }
 
 /* ===== ⑪ 스크롤 잘림 페이드 (104절, 12-11 대표 A안·24px) =====

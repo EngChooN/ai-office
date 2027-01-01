@@ -43,6 +43,7 @@ import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold
 import { useBackLayer } from '@/mobile/backStack'
 import { useLeaveLayer } from '@/lib/leaveLayers'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
+import { closeOfficeWindow, useOfficeWindow } from './officeWindow'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { withLiveLogs } from '@shared/recordLogs'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
@@ -334,8 +335,14 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     })
   }, [staffFocus, quoteJump, staff.id, tab, history.logs, history.hasMore, history.older, history.loadOlder, shownLogs, clearStaffFocus, scrollToItem])
 
-  const handleClose = () => select(null)
-  useBackLayer(true, handleClose, 'panel')
+  // 3D 사무실에서 다른 기능을 보다가 열었으면 ‹로 보던 화면에 돌아가고, ✕는 둘 다 닫는다
+  const hasWindow = useOfficeWindow((s) => s.view !== null)
+  const handleBack = () => select(null)
+  const handleClose = () => {
+    closeOfficeWindow()
+    select(null)
+  }
+  useBackLayer(true, handleBack, 'panel')
   // 폰·좁은 창에서는 이 패널이 본문을 덮는다 — 글 속 화면 링크를 누르면 닫는다. 지시 글은 저장되고, 질문에 직접 쓰던 답만 묻는다
   useLeaveLayer(true, {
     isCovering: () => {
@@ -527,7 +534,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         // 판: 옆 칸·폰 전체 화면은 불투명, 좁은 창(compact)에서 본문 위에 겹칠 때만 진한 유리 (45절 ④)
         // 창 변형은 옆 칸 / 본문 위 겹침(compact·폰 전체 화면) 둘뿐 — 안쪽 배치는 같다 (ux10 10번, 폴드 분할도 한 줄 쌓기)
         'glass-panel panel-opaque compact:panel-glass @container/panel phone:fixed',
-        'phone:inset-0 phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
+        'phone:inset-0 phone:mt-(--pocket-bar,0px) phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
       )}
     >
       <ResizeHandle width={width} onResize={onResize} />
@@ -543,7 +550,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
           <LayerProvider value="plate">
             <div className="glass glass-btn staff-plate flex min-h-0 flex-col rounded-[30px] px-2 pt-1.5 pb-1">
               <header className="flex min-h-[52px] min-w-0 shrink-0 items-center gap-2">
-                <Button variant="ghost" size="icon" layer="content" className="hidden size-10 shrink-0 rounded-full phone:inline-flex" onClick={handleClose} aria-label={t('v2staff.back')}>
+                <Button variant="ghost" size="icon" layer="content" className={cn('size-10 shrink-0 rounded-full phone:inline-flex', !hasWindow && 'hidden')} onClick={handleBack} aria-label={t('v2staff.back')} title={t('v2staff.back')}>
                   <ChevronLeftIcon className="size-[22px]" />
                 </Button>
                 {/* 얼굴·이름을 누르면 '직원 설정' 창 (12-16 C안 — 톱니와 같은 곳). 빠른 대화 임시 직원·외부 직원은 설정할 것이 없어 글자 그대로 */}

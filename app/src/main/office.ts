@@ -60,6 +60,8 @@ import {
   type StaffStats,
   type Task,
   type TaskFailure,
+  type TaskPace,
+  type CheckRound,
   type TaskRequest,
   type TaskPlan,
   type LineAlert,
@@ -137,7 +139,7 @@ import { labGuideDocs, mergeRefDocs, normalizeRefDocPath, refDocKey, refDocsProm
 import { draftCovered, isSameRule, matchRule, ruleLabel, type ApprovalRule } from '../shared/approvalRules'
 import { askDecisionInput, matchPastDecisions, sameAskDecisions } from '../shared/askDecision'
 import { findPendingDuplicate } from '../shared/pendingAsk'
-import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
+import { KNOWLEDGE_MAX, knowledgeBrief, normalizeKnowledge, pastFeedback, pickKnowledge, type KnowledgeEntry, type KnowledgeInput } from '../shared/knowledge'
 import { maskSecrets } from '../shared/redact'
 import { refineInputError, refinePrompt, parseRefined, type RefinePurpose, type RefineResult } from '../shared/refineInstruction.ts'
 import { backupOf, layoutFileOf, parseLayoutFile, planLayout, restoreLayout, type LayoutBackup, type LayoutFile } from './officeLayout.ts'
@@ -163,7 +165,7 @@ import { roomWorkList, taskEndedAt } from '../shared/roomWork'
 import { initialRequestOf, makeRequest, normalizeRequests, REOPEN_MS, sortedRequest, topTaskId, unresolvedCountOf } from '../shared/taskRequests'
 import { remoteSafeEquipment } from '../shared/staffPack'
 import * as shopGrid from './shopGrid'
-import { MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
+import { buildFloors, MAX_FLOORS, meetingRoomOf } from '../shared/officeLevel'
 import { addOfficeNotice, type OfficeNotice, type OfficeNoticeKind } from '../shared/officeNotice'
 import { BUDGET_PERIODS, budgetTokens, linkPlanReset, nextBudgetAlert, periodStart, planAlertScope, pruneAlertKeys, stampPlanKey } from '../shared/budget'
 import { findById, importFile, importFileAsync, removeAttachment, mimeOf, attachmentById, saveUpload } from './attachments'
@@ -227,6 +229,22 @@ import {
   type ShopState,
   type Zone,
 } from '../shared/economy'
+import { ALBUM_MAX, BUILD_LABEL, checkDoc, docCost, EVENT_LABEL, extra3d, extraName, GIFT_LABEL, GOAL_LABEL, START_DONE_LABEL, START_STEP_LABEL, isPhotoImage, isPhotoKey, UNBUILD_LABEL, WISH_LABEL, type Extra3d, type Office3dDoc, type Photo3d } from '../shared/office3d'
+import { dropOf, eventsOf, giftsLeft, goalOf, hasGot, isGift3d, isPartyDay, rewardOf, wisherOf, withGot, type DayGift3d, type Gift3d, type GiftResult } from '../shared/office3dEvents'
+import { bondsOf } from '../shared/office3dBonds'
+import { canClaim, goal3d, goalCounts, withGoalDone } from '../shared/office3dGoals'
+import { seasonOf } from '../shared/office3dSeasons'
+import { addSpots, hasAllKinds, mondayOf, pressRun, STAND_ITEM, type NewsEdit, type Paper3d } from '../shared/office3dPaper'
+import { sitesOf } from '../shared/office3dSites'
+import { isNewCompany } from '../shared/simpleView'
+import { arePassesOk, cleanStep, payStarts, STEP_MAX, type Start3d, type StepEdit } from '../shared/office3dStarts'
+import { townOf } from '../shared/office3dTown'
+import { fillWishes, WISH_COINS, withWishDone, type Wish3d } from '../shared/office3dWishes'
+import { shownLevel, withDocWorks, withLevelWork } from '../shared/office3dWorks'
+import { applyDoc, fameOf } from '../renderer/map/office3d/build3d'
+import { wantOf } from '../renderer/map/office3d/catalog3d'
+import { planOffice } from '../renderer/map/office3d/plan3d'
+import { isWishMet } from '../renderer/map/office3d/wish3d'
 import { ASK_USER_TOOL, askToolOf, HiredStaffManager, stallTiming } from './hired'
 import { askAsProvider, askOnce, type createRuntime, type RateLimitInfo } from './ai'
 import { createApprovalEffectAi, type AskFn } from './approvalEffectAi'
@@ -250,6 +268,7 @@ import { clipLeaderReport } from '../shared/memberReport'
 import { briefBlock, cleanBrief } from '../shared/taskBrief'
 import { cleanSize, planSizeWarnings } from '../shared/planSize'
 import { evidenceOf } from '../shared/evidence'
+import { CHECK_ROUNDS_MAX, checkOutcome } from '../shared/checks'
 import { countedLine, fullLine, lineAlertOf, moveCandidates } from '../shared/lineAlert'
 import { ownerWaitDue, waitLabel, waitTime } from '../shared/workWait'
 import { appendTaskHistory, followTask, hasReviewRound, normalizeWork, noteTaskHistory, rewindTaskHistory, snapshotFor, tagTaskHistory, type ReReview } from './workStatus'
@@ -278,8 +297,10 @@ const AUTO_SAVE_DEBOUNCE_MS = 1500
 /** 요약에 적는 대신 답한 질문 수 */
 /** 업무 카드 보고는 상세 창에서 전체를 보므로 넉넉히 남긴다 */
 const TASK_RESULT_MAX = 20_000
-const PLAN_CONTEXT_MAX = 8_000
-const PREV_RESULT_MAX = 3_000
+const PLAN_CONTEXT_MAX = 16_000
+const PREV_RESULT_MAX = 6_000
+/** 하위 업무·검토·취합에 함께 보내는 대표의 요청 원문 */
+const OWNER_WORDS_MAX = 8_000
 const LEDGER_DAYS = 60
 const LEDGER_MAX = 300
 /** 새로 꺼낸 가구를 놓는 자리 (맵 좌표) */
@@ -444,6 +465,8 @@ export class Office extends EventEmitter<{
   /** 촬영용 데모(CLAUDE_OFFICE_DEMO=1)가 채운 결재 — 세션이 없으니 누르면 카드만 처리한다 */
   private demoApprovalIds = new Set<string>()
   private shop!: ShopState
+  /** 3D 사무실 꾸미기 (docs/design-refresh/office-tycoon-3d) */
+  private office3d!: Office3dDoc
   /** 레벨업 보상을 어디까지 챙겼는지 (매 갱신마다 DB를 두드리지 않게) */
   private rewardedLevel = 0
   /** 기본 지급을 확인한 레벨 (메모리 — 중복은 DB 키 levelgrant:{n}이 막는다) */
@@ -577,6 +600,8 @@ export class Office extends EventEmitter<{
         this.onFinished(id, summary, backgroundTasks, pending, isError)
       },
       steps: (id, input) => this.onSteps(id, input),
+      checks: (id, rounds) => this.onChecks(id, rounds),
+      paceOf: (id) => this.paceOf(this.taskOriginOf(id)),
       stopped: (id, isCanceled) => {
         this.browserLive?.leaveRooms(id)
         if (isCanceled) this.onTurnCanceled(id)
@@ -791,6 +816,8 @@ export class Office extends EventEmitter<{
     this.praise = db.loadPraise()
     this.unreadReports = db.loadUnreadReports()
     this.shop = db.loadShop()
+    this.office3d = db.loadOffice3d()
+    this.markFounded()
     this.companyLevelMax = db.loadCompanyLevelMax()
     for (const s of db.loadSchedules()) this.schedules.set(s.id, s)
     this.settleScheduleRunsOnStart()
@@ -941,6 +968,7 @@ export class Office extends EventEmitter<{
       funds: this.funds(),
       claimable: this.claimableCount(),
       shop: this.shop,
+      office3d: { ...this.office3d, ...this.office3dBest() },
       autoApprove: this.autoApproveStatus(),
       secretary: this.secretaryState(),
       staffCommands: Object.fromEntries([...this.commands].map(([id, c]) => [id, c.list.map((cmd) => ({ ...cmd, localizedDescription: this.describeCommand(cmd) }))])),
@@ -1253,6 +1281,7 @@ export class Office extends EventEmitter<{
   private checkCompanyLevel() {
     const c = this.company()
     if (this.companyLevel && c.level > this.companyLevel) {
+      this.saveOffice3dDoc(withLevelWork(this.office3d, this.companyLevel, c.level, Date.now()))
       this.postChat('me', t('officeMsg.levelUp', { level: c.level, title: c.title }))
       if (!this.settings.isWorkMode) this.emit('notify', { title: t('notify.levelUp'), body: `Lv.${c.level} ${c.title}`, staffId: '' })
     }
@@ -1612,6 +1641,7 @@ export class Office extends EventEmitter<{
     const isNewCard =
       origin.kind === 'task' &&
       this.lastDoneTask.get(staffId) !== origin.taskId &&
+      !this.isSamePlanWork(staffId, origin.taskId) &&
       !(this.origins.get(staffId) ?? []).some((o) => o.kind === 'task' && o.taskId === origin.taskId)
     const s = this.hired.get(staffId)
     // 연습 직원은 AI를 부르지 않는다 (튜토리얼 진행은 대본이 맡는다)
@@ -1663,6 +1693,14 @@ export class Office extends EventEmitter<{
     // 일하는 동안 미뤄 둔 작업 폴더 변경은 손이 빈 뒤 첫 지시 전에 적용한다 (끝나자마자 이어 받은 다음 업무가 옛 폴더에서 돌지 않게)
     this.syncWorkDir(s)
     this.manager.instruct(staffId, text, attachments, isNewCard, sendId)
+  }
+
+  /** 이 직원이 이미 알고 있는 기획의 일인가: 자기가 세운 기획의 단계 검토·취합이거나, 방금 끝낸 단계와 같은 기획의 다음 단계 — 새 대화로 넘기지 않는다 */
+  private isSamePlanWork(staffId: string, taskId: string): boolean {
+    const task = this.tasks.get(taskId)
+    if (task?.plan && task.assigneeId === staffId && (task.plan.isAggregating || task.plan.handoffFor)) return true
+    const last = this.tasks.get(this.lastDoneTask.get(staffId) ?? '')
+    return Boolean(task?.parentId && last && (last.parentId === task.parentId || last.id === task.parentId))
   }
 
   // ── 자율 진행 (묻지 않고 끝까지) ───────────────────────
@@ -2953,6 +2991,21 @@ export class Office extends EventEmitter<{
   }
 
   /** 기획 하위 카드가 기획의 몇 번째 단계인가 (하위는 적은 순서대로 진행한다) */
+  private onChecks(staffId: string, rounds: CheckRound[]) {
+    this.patch(staffId, { checks: rounds.length ? rounds : undefined })
+    // 대화로 시킨 일의 카드에도 남긴다 (완료 보고가 붙는 카드와 같은 것)
+    const taskId = rounds.length ? cardIdsOf(this.origins.get(staffId) ?? []).find((id) => this.tasks.has(id)) : undefined
+    const task = taskId ? this.tasks.get(taskId) : undefined
+    // 앞 턴에서 받은 확인은 남기고 이번 턴 것만 갈아 끼운다
+    if (task) this.saveTask({ ...task, checks: [...(task.checks ?? []).filter((c) => c.startedAt < rounds[0].startedAt), ...rounds].slice(-CHECK_ROUNDS_MAX) })
+  }
+
+  /** 대표가 고른 방식 — 나눠 맡은 일은 맨 위 업무를 따른다 */
+  private paceOf(taskId: string | null | undefined): TaskPace | undefined {
+    const task = taskId ? this.tasks.get(taskId) : undefined
+    return task?.pace ?? (task?.parentId ? this.tasks.get(task.parentId)?.pace : undefined)
+  }
+
   private planStepOf(t: Task) {
     const ids = (t.parentId ? this.tasks.get(t.parentId)?.plan?.childIds : undefined) ?? []
     const i = ids.indexOf(t.id)
@@ -3040,7 +3093,9 @@ export class Office extends EventEmitter<{
     // 팀원 일을 기다리는 답이나 착수·중간 보고뿐이면 '보고' 알림을 띄우지 않는다 (끝난 줄 알게 된다)
     const isOnlyWaiting = origins.length > 0 && origins.every((o) => isWaitingOrigin(o))
     const isProgressOnly = [...reports.values()].every((m) => m.reportKind === 'start' || m.reportKind === 'step')
-    if (!isOnlyWaiting && !isProgressOnly) this.emit('notify', { title: t('notify.report', { name }), body: short.slice(0, 120) || t('notify.reportDone'), staffId })
+    const outcome = checkOutcome(reportTaskId ? this.tasks.get(reportTaskId)?.checks : this.hired.get(staffId)?.checks)
+    const checkNote = outcome ? ` · ${t(`check.out.${outcome.kind}`, { n: outcome.n })}` : ''
+    if (!isOnlyWaiting && !isProgressOnly) this.emit('notify', { title: `${t('notify.report', { name })}${checkNote}`, body: short.slice(0, 120) || t('notify.reportDone'), staffId })
     // 글 질문 카드는 직원당 하나(결재함 카드는 방이 없다)라 보고가 여러 방에 갔어도 하나만 올린다 — 알림 방 기준은 보고 방 중 첫 방
     this.finishingRoom.set(staffId, room)
     try {
@@ -5499,7 +5554,255 @@ export class Office extends EventEmitter<{
     this.scheduleEmit()
   }
 
+  // ── 3D 사무실 꾸미기 ──
+
+  private saveOffice3dDoc(next: Office3dDoc) {
+    this.office3d = next
+    db.saveOffice3d(next)
+    this.scheduleEmit()
+  }
+
+  /** 꾸민 결과를 통째로 저장한다. 방·땅 값은 바뀐 만큼만 치르거나 돌려준다 (되돌리기도 같은 길) */
+  saveOffice3d(input: Office3dDoc) {
+    const next = checkDoc(input, this.office3d, this.shop)
+    if (!next || !arePassesOk(next)) return { ok: false, message: t('d3.save.fail') }
+    const cost = docCost(next) - docCost(this.office3d)
+    const funds = this.funds()
+    if (cost > 0 && funds < cost) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(cost - funds) }) }
+    if (cost) db.addLedger(-cost, cost > 0 ? 'purchase' : 'refund', cost > 0 ? BUILD_LABEL : UNBUILD_LABEL)
+    this.saveOffice3dDoc(withDocWorks(this.office3d, next, Date.now()))
+    return { ok: true, message: '' }
+  }
+
+  /** 3D 사무실 평판과 축하할 날인지 — 화면이 받은 것과 같은 자료로 셈한다 */
+  private office3dState(now: Date) {
+    const { company, staff: all, teams, meetings, tasks } = this.snapshot()
+    const staff = all.filter((s) => !s.isQuick)
+    const level = shownLevel(company.level, this.office3d, now.getTime())
+    const plan = planOffice(level, buildFloors(level, staff, teams, meetings.filter(isMeetingLive)))
+    const { tier } = fameOf(applyDoc(plan, this.office3d).plan, this.office3d, wantOf)
+    return { tier, level, isParty: isPartyDay(tasks, staff.reduce((n, s) => n + (s.todayDone || 0), 0), now) }
+  }
+
+  /** 3D 사무실의 손님 선물(하루 손님 수만큼)과 깜짝 사건 보상(하루 한 번씩) */
+  office3dGift(kind: Gift3d = 'gift'): GiftResult {
+    if (!isGift3d(kind)) return { ok: false, message: t('d3.gift.done') }
+    const wisher = wisherOf(kind)
+    if (wisher !== null) return this.grantWish(wisher)
+    const goal = goalOf(kind)
+    if (goal !== null) return this.grantGoal(goal)
+    return this.takeDayGift(kind as DayGift3d)
+  }
+  private takeDayGift(kind: DayGift3d): GiftResult {
+    const now = new Date()
+    const day = todayKey(now)
+    const { tier, isParty } = this.office3dState(now)
+    const doc = this.office3d
+    const isOpen = kind === 'gift' ? giftsLeft(doc, tier, day) > 0 : !hasGot(doc, kind, day) && eventsOf({ day, tier, founded: doc.founded, isParty }).includes(kind)
+    if (!isOpen) return { ok: false, message: t('d3.gift.done') }
+    const coins = rewardOf(kind, { day, tier, founded: doc.founded })
+    const nth = kind === 'gift' && doc.today?.day === day ? doc.today.got.filter((k) => k === 'gift').length : 0
+    db.addLedger(coins, 'bonus', kind === 'gift' ? GIFT_LABEL : EVENT_LABEL[kind], `${kind}3d:${day}${nth ? `:${nth}` : ''}`)
+    const drop = extra3d(dropOf(kind, day, nth, doc.owned) ?? '')
+    const next = withGot(doc, kind, day)
+    this.saveOffice3dDoc(drop ? { ...next, owned: { ...next.owned, [drop.id]: (next.owned[drop.id] ?? 0) + 1 } } : next)
+    return { ok: true, message: t(`d3.got.${kind}`, { reward: coinLabel(coins), name: kind === 'season' ? t(`d3.season.${seasonOf(day)!}`) : '' }), ...(drop ? { itemId: drop.id } : {}) }
+  }
+
+  /** 이룬 도전 과제의 보상 */
+  private grantGoal(id: string): GiftResult {
+    const goal = goal3d(id)
+    if (!goal) return { ok: false, message: t('d3.goal.notYet') }
+    const { staff, tasks, meetings } = this.snapshot()
+    const { tier, level } = this.office3dState(new Date())
+    const doc = this.office3d
+    const counts = goalCounts(doc, { pals: bondsOf(staff.filter((s) => !s.isQuick).map((s) => s.id), tasks, meetings).length, town: townOf({ level, tier, land: doc.land }).stage })
+    if (!canClaim(doc, goal, counts)) return { ok: false, message: t('d3.goal.notYet') }
+    db.addLedger(goal.coins, 'bonus', GOAL_LABEL, `goal3d:${id}`)
+    const { doc: next, itemId } = withGoalDone(doc, id)
+    this.saveOffice3dDoc(next)
+    return { ok: true, message: t('d3.got.goal', { reward: coinLabel(goal.coins) }), ...(itemId ? { itemId } : {}) }
+  }
+
+  // ── 목표로 시작한 프로젝트 ──
+
+  markStart(labId: string, start: Start3d) {
+    this.saveOffice3dDoc({ ...this.office3d, starts: { ...this.office3d.starts, [labId]: start } })
+  }
+  /** 할 일을 더하거나 뺀다. 이미 시작한 할 일은 빼지 않는다 */
+  editGoalStep(labId: string, edit: StepEdit) {
+    const start = this.office3d.starts?.[labId]
+    const lab = this.labs.get(labId)
+    if (!start || !lab) return { ok: false, message: t('officeMsg.labMissing') }
+    const live = start.steps.filter((id) => this.tasks.has(id))
+    if ('remove' in edit) {
+      const task = this.tasks.get(edit.remove)
+      if (!live.includes(edit.remove) || task?.status !== 'todo') return { ok: false, message: t('d3.start.busy') }
+      this.markStart(labId, { ...start, steps: live.filter((id) => id !== edit.remove) })
+      this.deleteTask(edit.remove)
+      return { ok: true, message: '' }
+    }
+    const title = cleanStep(edit.add)
+    if (!title || live.length >= STEP_MAX) return { ok: false, message: t('d3.start.full', { n: STEP_MAX }) }
+    const task = this.createTask({ title, detail: t('d3.start.freeDetail', { goal: lab.goal || lab.name, step: title }), teamId: null, labId, assigneeId: lab.leadId })
+    this.markStart(labId, { ...start, steps: [...live, task.id] })
+    return { ok: true, message: '' }
+  }
+  /** 할 일을 끝낼 때마다 보상을 한 번씩 준다 */
+  private payGoals() {
+    const paid = payStarts(this.office3d.starts, this.tasks)
+    if (!paid) return
+    for (const p of paid.pays) db.addLedger(p.coins, 'bonus', p.taskId ? START_STEP_LABEL : START_DONE_LABEL, `start3d:${p.labId}:${p.taskId ?? 'done'}`)
+    this.saveOffice3dDoc({ ...this.office3d, starts: paid.starts })
+  }
+
+  // ── 직원의 소원 ──
+
+  /** 지금 꾸민 모습에서 소원이 이뤄졌는지 보는 함수 */
+  private wishCheck() {
+    const staff = [...this.hired.values()].filter((s) => !s.isQuick)
+    const level = shownLevel(this.company().level, this.office3d, Date.now())
+    const { plan } = applyDoc(planOffice(level, buildFloors(level, staff, [...this.teams.values()], this.meetings.filter(isMeetingLive))), this.office3d)
+    return (wish: Wish3d) => isWishMet(wish, plan, this.office3d, this.shop.gear)
+  }
+  /** 날이 바뀌거나 직원이 바뀌면 소원을 다시 채운다 */
+  private wishKey = ''
+  private freshenWishes() {
+    const ids = [...this.hired.values()].filter((s) => countsAsStaff(s) && !s.isPractice).map((s) => s.id)
+    const day = todayKey(new Date())
+    const key = `${day}:${ids.join()}`
+    if (key === this.wishKey) return
+    this.wishKey = key
+    const next = fillWishes(this.office3d, ids, day, this.wishCheck())
+    if (next === this.office3d) return
+    this.office3d = next
+    db.saveOffice3d(next)
+  }
+  private grantWish(staffId: string) {
+    const wish = this.office3d.wishes?.open.find((w) => w.id === staffId)
+    const name = this.hired.get(staffId)?.name
+    if (!wish || !name || !this.wishCheck()(wish)) return { ok: false, message: t('d3.wish.notYet') }
+    db.addLedger(WISH_COINS, 'bonus', WISH_LABEL, `wish3d:${staffId}:${wish.kind}`)
+    this.saveOffice3dDoc(withWishDone(this.office3d, staffId))
+    return { ok: true, message: t('d3.got.wish', { name, reward: coinLabel(WISH_COINS) }) }
+  }
+
+  /** 회사를 연 날: 남아 있는 가장 오래된 기록 */
+  private markFounded() {
+    if (this.office3d.founded) return
+    const first = Math.min(db.firstLogTs() ?? Infinity, ...[...this.hired.values()].map((s) => s.hiredAt), Date.now())
+    this.office3d = { ...this.office3d, founded: todayKey(new Date(first)) }
+    db.saveOffice3d(this.office3d)
+  }
+
+  /** 이달에 일을 가장 많이 끝낸 직원. 끝낸 일이 늘 때만 다시 센다 */
+  private bestCache: { key: string; top: Pick<Office3dDoc, 'best' | 'runners'> } = { key: '', top: {} }
+  private office3dBest(): Pick<Office3dDoc, 'best' | 'runners'> {
+    const now = new Date()
+    const staff = [...this.hired.values()].filter((s) => !s.isQuick)
+    const key = `${todayKey(now)}:${staff.map((s) => s.id).join()}:${db.lastResultId()}`
+    if (key === this.bestCache.key) return this.bestCache.top
+    const from = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    const [best, ...rest] = staff
+      .map((s) => ({ staffId: s.id, n: db.resultCountBetween(s.id, from, now.getTime() + 1) }))
+      .filter((x) => x.n > 0)
+      .sort((x, y) => y.n - x.n)
+    this.bestCache = { key, top: best ? { best, ...(rest.length ? { runners: rest.slice(0, 2) } : {}) } : {} }
+    return this.bestCache.top
+  }
+
+  // ── 조언과 주간 신문 ──
+
+  private papers: Paper3d[] | null = null
+  office3dPapers(): Paper3d[] {
+    return (this.papers ??= db.loadPapers3d())
+  }
+  private savePapers(papers: Paper3d[]) {
+    this.papers = papers
+    db.savePapers3d(papers)
+  }
+  /** 날이 바뀌거나 회사가 크면 나올 신문이 있는지 본다. 갓 시작한 회사는 일을 세 번 끝낸 뒤부터 */
+  private paperKey = ''
+  private printPapers() {
+    const now = Date.now()
+    const level = shownLevel(this.company().level, this.office3d, now)
+    const tasks = [...this.tasks.values()]
+    const isNew = isNewCompany(tasks, level)
+    const key = `${todayKey(new Date(now))}:${level}:${isNew}`
+    if (key === this.paperKey) return
+    this.paperKey = key
+    if (isNew) return
+    const since = mondayOf(mondayOf(now) - 1)
+    const labs = [...this.labs.values(), ...this.archivedLabs.values()]
+    const done = pressRun(
+      { doc: this.office3d, level, staff: [...this.hired.values()].filter((s) => countsAsStaff(s)), tasks, meetings: this.meetings, labs, sites: sitesOf(labs, tasks, this.office3d), bought: db.boughtSince(since), answers: db.answersSince(since) },
+      this.office3d.news,
+      this.office3dPapers(),
+      now,
+    )
+    if (!done) return
+    this.savePapers(done.papers)
+    this.office3d = { ...this.office3d, news: done.news }
+    db.saveOffice3d(this.office3d)
+  }
+  /** 신문을 펴 봤거나, 화면이 센 놀이 기구 이용을 더하거나, 화보 사진을 붙인다 */
+  editOffice3dNews(edit: NewsEdit): GiftResult {
+    const { news } = this.office3d
+    const fail = { ok: false, message: t('d3.save.fail') }
+    if (!news || typeof edit !== 'object' || edit === null) return fail
+    if ('spots' in edit) {
+      if (typeof edit.spots !== 'object' || edit.spots === null) return fail
+      this.saveOffice3dDoc({ ...this.office3d, news: addSpots(news, edit.spots) })
+      return { ok: true, message: '' }
+    }
+    if ('photo' in edit) {
+      const paper = this.office3dPapers().find((p) => p.id === edit.photo?.id)
+      if (!paper || paper.image || !isPhotoImage(edit.photo.image)) return fail
+      this.savePapers(this.office3dPapers().map((p) => (p === paper ? { ...p, image: edit.photo.image } : p)))
+      return { ok: true, message: '' }
+    }
+    const paper = this.office3dPapers().find((p) => p.id === edit.read)
+    if (!paper) return fail
+    const kinds = paper.kind === 'card' || news.kinds.includes(paper.kind) ? news.kinds : [...news.kinds, paper.kind]
+    const isStand = !news.hasStand && hasAllKinds(kinds)
+    if (kinds === news.kinds && !isStand && !news.unread.includes(paper.id)) return { ok: true, message: '' }
+    const { owned } = this.office3d
+    this.saveOffice3dDoc({ ...this.office3d, news: { ...news, unread: news.unread.filter((id) => id !== paper.id), kinds, ...(isStand ? { hasStand: true } : {}) }, ...(isStand ? { owned: { ...owned, [STAND_ITEM]: (owned[STAND_ITEM] ?? 0) + 1 } } : {}) })
+    return { ok: true, message: isStand ? t('d3.paper.stand') : '', ...(isStand ? { itemId: STAND_ITEM } : {}) }
+  }
+
+  // ── 3D 사무실 앨범 ──
+
+  office3dAlbum(): Photo3d[] {
+    return db.loadAlbum3d()
+  }
+  /** 사진 한 장을 남긴다. image가 null이면 지운다. 같은 순간은 처음 것만 남는다 */
+  saveOffice3dPhoto(key: string, image: string | null) {
+    if (!isPhotoKey(key) || (image !== null && !isPhotoImage(image))) return { ok: false, message: t('d3.album.fail') }
+    const album = db.loadAlbum3d()
+    if (image === null) db.saveAlbum3d(album.filter((p) => p.key !== key))
+    // 가득 차면 가장 오래된 것부터 비운다
+    else if (!album.some((p) => p.key === key)) db.saveAlbum3d([...album, { key, ts: Date.now(), image }].slice(-ALBUM_MAX))
+    return { ok: true, message: '' }
+  }
+
+  /** 3D에서만 파는 물건 사기 */
+  private buyExtra3d(item: Extra3d) {
+    const level = this.company().level
+    if (level < item.minLevel) return { ok: false, message: t('officeMsg.shopMinLevel', { level: item.minLevel }) }
+    if (item.minTier && this.office3dState(new Date()).tier < item.minTier) return { ok: false, message: t('d3.lock.tier', { name: t(`d3.tier.${item.minTier as 1 | 2 | 3 | 4}`) }) }
+    const funds = this.funds()
+    if (funds < item.price) return { ok: false, message: t('officeMsg.shopShort', { amount: coinLabel(item.price - funds) }) }
+    const name = extraName(item)
+    db.addLedger(-item.price, 'purchase', `구매: ${name}`)
+    this.saveOffice3dDoc({ ...this.office3d, owned: { ...this.office3d.owned, [item.id]: (this.office3d.owned[item.id] ?? 0) + 1 } })
+    return { ok: true, message: t('officeMsg.shopBought', { name, where: '', bonus: '' }) }
+  }
+
   buyItem(itemId: string) {
+    const extra = extra3d(itemId)
+    if (extra?.from) return { ok: false, message: t('d3.lock.present') }
+    if (extra) return this.buyExtra3d(extra)
     const item = shopItem(itemId)
     if (!item) return { ok: false, message: t('officeMsg.shopNoItem') }
     const level = this.company().level
@@ -5598,7 +5901,8 @@ export class Office extends EventEmitter<{
       case 'instructions':
         return db.countLogs('instruction', since)
       case 'purchases':
-        return db.countLedgerKind('purchase', since)
+        // 방 짓기는 허물면 값이 돌아오므로 '사기'로 세지 않는다
+        return db.countLedgerKind('purchase', since, BUILD_LABEL)
       case 'staff':
         return [...this.hired.values()].filter(countsAsStaff).length
       case 'level':
@@ -5807,7 +6111,7 @@ export class Office extends EventEmitter<{
    * 업무 카드를 만든다. assigneeId: 담당을 정해 둔 채 할 일로 · parentId: 그 카드의 하위 업무로 (기획 childIds에는 넣지 않는다)
    * · start: 담당이 있으면 바로 맡긴다(assignTask — 다른 일 중이면 대기열). 없는 직원·카드 id는 무시한다
    */
-  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; screenChatId?: number; assigneeId?: string | null; parentId?: string | null; start?: boolean }): Task {
+  createTask(input: { title: string; detail: string; doneWhen?: string; checkHow?: string; teamId: string | null; labId?: string | null; attachments?: Attachment[]; isAutonomous?: boolean; room?: string; screenChatId?: number; assigneeId?: string | null; parentId?: string | null; start?: boolean; pace?: TaskPace }): Task {
     // 업무 연습의 맡기기 걸음: 연습 직원에게 맡긴 일은 연습 카드로 (AI에게 보내지 않는다).
     // 연습 엔진의 createPracticeTask는 담당 없이 부르므로 여기에 다시 걸리지 않는다
     if (input.assigneeId && this.hired.get(input.assigneeId)?.isPractice) {
@@ -5887,7 +6191,9 @@ export class Office extends EventEmitter<{
     const brief = knowledgeBrief(pickKnowledge(this.knowledge, `${task.title}\n${task.detail}`))
     const knowledge = brief ? `\n\n${brief}` : ''
     const briefText = briefBlock(task)
-    this.instruct(staffId, `${t('staff.msg.board', { title: task.title })}${task.detail ? `\n${task.detail}` : ''}${briefText ? `\n\n${briefText}` : ''}${context}${knowledge}${leadGuide}`, { kind: 'task', taskId }, task.attachments ?? [])
+    const pace = this.paceOf(taskId)
+    const paceText = pace ? `\n\n${t(`staff.msg.pace.${pace}`)}` : ''
+    this.instruct(staffId, `${t('staff.msg.board', { title: task.title })}${task.detail ? `\n${task.detail}` : ''}${briefText ? `\n\n${briefText}` : ''}${paceText}${context}${knowledge}${leadGuide}`, { kind: 'task', taskId }, task.attachments ?? [])
   }
 
   /** 직원이 캡처 도구를 썼다 — 지금 하는 카드에 기억해 둔다 (증거 감지) */
@@ -6041,6 +6347,8 @@ export class Office extends EventEmitter<{
     // 업무 요청 목록에 수정 요청으로 남긴다 (하위 업무면 맨 위 업무에) — 고칠 점이 없으면 '다시 요청'만
     const topId = topTaskId(taskId, (id) => this.tasks.get(id))
     const top = this.tasks.get(topId)
+    // 다시 요청하며 적은 고칠 점은 비슷한 다음 일에도 보여 준다 (이번 지시에는 이미 들어 있으니 맡긴 뒤에 남긴다)
+    if (note && !task.isPractice) this.rememberKnowledge({ kind: 'feedback', title: task.title, body: note, tags: [] })
     if (top && !top.isPractice) this.addRequest(topId, { ...makeRequest({ kind: 'change', text: note || t('officeMsg.reworkRequestText'), at: now, toStaffId: staffId, ...(top.fromChat ? { room: top.fromChat.room ?? GLOBAL_ROOM } : top.room !== undefined ? { room: top.room } : {}) }), ...(memoEdit ? { memoEdit } : {}) })
     return this.tasks.get(taskId) ?? cur
   }
@@ -6359,6 +6667,7 @@ export class Office extends EventEmitter<{
         const prev = children.filter(isFinished).map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? ''}\n${c.result.slice(0, PREV_RESULT_MAX)}`)
         const context = [
           `\n\n---\n${t('staff.msg.parent', { parent: parent.title, lead: lead?.name ?? '', i: children.indexOf(next) + 1, n: children.length })}`,
+          this.ownerWords(parent),
           `\n${t('staff.msg.spec')}\n${parent.plan.spec.slice(0, PLAN_CONTEXT_MAX)}`,
           parent.plan.feedback ? `\n${t('staff.msg.feedback')}\n${parent.plan.feedback}` : '',
           prev.length ? `\n${t('staff.msg.prev')}\n${prev.join('\n\n')}` : '',
@@ -6374,6 +6683,13 @@ export class Office extends EventEmitter<{
     // 마지막 단계도 중간 보고 알림 — 대표 답은 기다리지 않는다. 리더가 다른 업무 중이면 그 뒤 맨 앞에서 쓴다고 알린다
     const lead = this.hired.get(parent.assigneeId)?.name ?? ''
     if (last && !isResume) this.emit('notify', { title: t('notify.stepDone', { step: last.title }), body: busy ? t('notify.stepDoneLastQueued', { lead, title: busy.title }) : t('notify.stepDoneLast', { lead }), staffId: parent.assigneeId })
+  }
+
+  /** 대표가 처음 시킨 말과 붙은 추가·수정 요청 원문 — 리더가 옮겨 적다 빠뜨린 조건을 맡은 사람·검토하는 사람이 알아채게 */
+  private ownerWords(parent: Task): string {
+    const more = (parent.requests ?? []).filter((r) => r.kind !== 'initial' && !r.isUnsorted && r.state !== 'skipped').map((r) => `- ${r.text}`)
+    const words = [parent.detail.trim() || parent.title, ...more].join('\n').slice(0, OWNER_WORDS_MAX)
+    return `\n${t('staff.msg.ownerWords')}\n${words}`
   }
 
   /**
@@ -6401,7 +6717,7 @@ export class Office extends EventEmitter<{
     const results = children.map((c) => `### ${c.title} — ${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')}\n${c.result || t('staff.msg.noReport')}`).join('\n\n')
     this.instruct(
       leadId,
-      `${t('staff.msg.subDone', { title: parent.title })}\n\n${results}`,
+      `${t('staff.msg.subDone', { title: parent.title })}\n${this.ownerWords(parent)}\n\n${results}`,
       { kind: 'task', taskId: parent.id },
     )
   }
@@ -6426,7 +6742,7 @@ export class Office extends EventEmitter<{
     const isMany = doneKids.length > 1 || nextKids.length > 1
     this.instruct(
       parent.assigneeId,
-      `${isMany ? t('staff.msg.stepReviewMany', { title: parent.title, next: nextKids.map((c) => `"${c.title}"(${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')})`).join(', ') }) : t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n\n${doneText}`,
+      `${isMany ? t('staff.msg.stepReviewMany', { title: parent.title, next: nextKids.map((c) => `"${c.title}"(${this.hired.get(c.assigneeId ?? '')?.name ?? t('staff.msg.noAssignee')})`).join(', ') }) : t('staff.msg.stepReview', { title: parent.title, i: children.findIndex((c) => c.id === nextId), n: children.length, next: next?.title ?? '', name: nextName })}\n${this.ownerWords(parent)}\n\n${doneText}`,
       { kind: 'task', taskId: parent.id },
     )
   }
@@ -6609,6 +6925,7 @@ export class Office extends EventEmitter<{
     }
     db.upsertTask(t)
     this.tasks.set(t.id, t)
+    if (t.status === 'done' && prev?.status !== 'done' && t.labId && this.office3d?.starts?.[t.labId]) this.payGoals()
     // 검토에 들어간 순간의 코드 버전을 남긴다 (git은 비동기라 저장 뒤에 채운다). 할 일·진행 중으로 돌아가면 그 회차는 무효.
     // 검토 중 대표 응답 대기를 마치고 돌아온 것은 같은 회차 — 기준을 다시 찍지 않는다
     const resumed = cur.state === 'awaitingUser' && (!!cur.reviewCommit || this.reviewRounds.has(t.id))
@@ -7794,7 +8111,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       const isFirst = !recorded
       const linked = isCommand || recorded ? undefined : this.linkChatRequest(mine.id, id, body || text, room ?? GLOBAL_ROOM, quotedTaskId, pick)
       if (linked) recorded = true
-      // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request). 붙지 않은 리더 지시는 '새 일은 계획부터' (대표 결정 12-09)
+      // 자기 업무에 붙었으면 요청 id를 알려 준다 (완료 보고 전 check_request). 붙지 않은 리더 지시는 '작은 일은 바로, 큰 일만 계획부터' (12-30)
       const linkNote = linked?.isOwner ? `\n\n${t('staff.msg.requestLinkedSelf', { title: linked.title, requestId: linked.requestId })}` : ''
       // 보인 대로 기록한다: '기록 안 함'은 계획 안내도 없고, 값을 보고 보낸 말에는 붙이기 안내를 빼고, 이미 다른 직원 몫으로 기록했으면 안내하지 않는다
       const noHint = !isFirst || pick !== undefined
@@ -7805,7 +8122,9 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
         ? taskContext(thread.task.title, thread.messages, nameOf, { isReply: Boolean(replyTo) })
         : roomContext(before, nameOf, { to: id, isPlain: Boolean(replyTo || pick?.inThread) })
       const context = earlier ? `\n\n${earlier}` : ''
-      const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${hint}${planNote}`
+      const past = isCommand || linked ? '' : pastFeedback(this.knowledge, body)
+      const pastNote = past ? `\n\n${past}` : ''
+      const msg = isCommand ? message : linked ? `${message}${context}${linkNote}` : `${message}${context}${pastNote}${hint}${planNote}`
       // 담당 리더 자신의 업무에 붙은 말은 그 카드의 일로 이어 간다 — 대기 메시지로 기다리는 동안 카드가 먼저 닫히지 않게 (턴 끝 pendingCards)
       // 끝난 업무를 이 말로 다시 열었으면 누가 받든 이 턴이 그 카드의 일이다 (아무도 안 맡아 '진행 중'에 갇히지 않게)
       if (linked?.isOwner || linked?.reopened) o.cardId = linked.taskId
@@ -8442,7 +8761,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     return `${t('staff.tool.request.classified', { title: task.title, kind })}${kind === 'change' ? `\n${t('staff.tool.request.changeHint', { title: task.title })}` : addHint}`
   }
 
-  /** 새 일은 크기와 상관없이 계획부터 (76절): 리더 카드로 받아 이번 답에서 propose_plan(task)이 이 카드를 고르게 한다 — 승인 전엔 시작하지 않는다 */
+  /** 새 일: 리더 카드로 받는다. 작은 일은 이번 답에서 바로 하고, 큰 일은 propose_plan(task)이 이 카드를 고른다 (12-30: 크기와 상관없이 계획부터 → 큰 일만) */
   private planCardFor(staffId: string, card: Task): string {
     // 팀원 없는 직원은 계획 없이 그 카드를 이어받는다 (이미 있던 카드는 끝날 때 갈 칸을 바꾸지 않는다)
     if (!this.hasDelegates(staffId)) return this.takeSplitCard(staffId, card, card.fromChat?.chatId, false)
@@ -8518,6 +8837,7 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     // 이미 다른 업무에 붙어 있던 말이면 거기서 뗀다 (같은 업무면 그대로)
     if (chat.linkedTask?.taskId === task.id) return t('staff.tool.attach.done', { title: task.title, reopened: '' })
     if (chat.linkedTask) this.dropRequest(chat.linkedTask.taskId, chat.linkedTask.requestId)
+    this.foldAutoCard(staffId, chatId, task.id)
     const body = chat.text.replace(/(^|\s)@\S+/g, ' ').trim() || chat.text
     const req = makeRequest({ kind: 'add', text: body, at: chat.ts, chatId, room, toStaffId: staffId })
     const reopen = task.status === 'review' || task.status === 'done'
@@ -8532,6 +8852,18 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       this.setDelivery(chatId, staffId, { taskId: task.id })
     }
     return t('staff.tool.attach.done', { title: task.title, reopened: reopen ? t('staff.tool.attach.reopened') : '' })
+  }
+
+  /** 이번 말로 방금 저절로 생긴 빈 카드는 그 말을 앞 업무에 붙이면 거둔다 — 두 카드가 되어 하나가 진행 중에 남지 않게. 이번 턴은 붙인 업무의 일로 잇는다 */
+  private foldAutoCard(staffId: string, chatId: number, intoId: string) {
+    const card = this.cardOfChat(chatId)
+    if (!card || card.id === intoId || card.assigneeId !== staffId || card.status !== 'doing' || card.plan || card.result) return
+    if ([...this.tasks.values()].some((x) => x.parentId === card.id)) return
+    for (const o of this.origins.get(staffId) ?? []) if (o.cardId === card.id) o.cardId = intoId
+    this.setDelivery(chatId, staffId, { taskId: intoId })
+    db.deleteTaskRow(card.id)
+    this.tasks.delete(card.id)
+    this.taskStartedAt.delete(card.id)
   }
 
   /** 그 대화 말로 이미 생긴 최상위 업무 카드 (끝난 것 포함, 가장 나중 것) */
@@ -8996,7 +9328,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
     const saved = db.insertLog(staffId, type, marked, attachments, i18n !== undefined && marked !== text ? remoteMarkedI18n(i18n) : i18n, replyTo)
     const entry = extra ? (db.updateLog(staffId, saved.id, extra) ?? saved) : saved
     this.emit('log', entry)
-    if (type === 'tool') this.cardForChatWork(staffId)
+    // 도구를 찾거나 말을 가르는 사무실 도구는 아직 일이 아니다 — 카드를 먼저 만들면 말을 앞 업무에 붙인 뒤 빈 카드가 진행 중으로 남는다
+    if (type === 'tool' && !/^(?:ToolSearch|mcp__office__(?:team|classify_request|attach_to_task))\b/.test(marked)) this.cardForChatWork(staffId)
     this.scheduleEmit()
     return entry
   }
@@ -9022,6 +9355,8 @@ ${m.summary}`, teamId: this.teamOf(chair.id)?.id ?? null, labId: lab?.id ?? null
       this.emitTimer = null
       this.syncWorkDirs()
       this.checkCompanyLevel()
+      this.freshenWishes()
+      this.printPapers()
       this.emit('snapshot', this.snapshot())
     }, 50)
   }

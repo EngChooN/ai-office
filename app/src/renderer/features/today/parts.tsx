@@ -237,7 +237,7 @@ export function Row({
 /** 판 아래 '더 보기' 글자 버튼 (시안 .more-link) */
 export function MoreLink({ children, onClick, className }: { children: ReactNode; onClick: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cn('text-primary phone:min-h-12 phone:text-base min-h-9 cursor-pointer bg-transparent py-2 text-left text-[13px] font-semibold hover:underline', className)}>
+    <button type="button" onClick={onClick} className={cn('text-primary phone:min-h-10 phone:text-base min-h-9 cursor-pointer bg-transparent py-2 text-left text-[13px] font-semibold hover:underline', className)}>
       {children}
     </button>
   )
@@ -305,7 +305,7 @@ export function DetailFrame({
   // 폰 새 화면은 자판이 열리면(--ime) 아래를 그만큼 비워 본문 끝 입력칸까지 내려 볼 수 있게 — PC에서는 fixed가 아니라 bottom이 아무 일도 안 한다
   return (
     <PhoneLayer isOn={isPhoneOpen}>
-      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
+      <div className={cn('min-w-0', isPhoneOpen ? 'phone:fixed phone:inset-0 phone:mt-(--pocket-bar,0px) phone:flex phone:flex-col phone:bg-(--page)' : 'phone:hidden', isPhoneOpen && (isUnderChat ? 'phone:z-30' : 'phone:z-40'))} style={isPhoneOpen ? { bottom: 'var(--ime, 0px)' } : undefined}>
         {/* 폰 새 화면 머리: 뒤로(유리 원) + 제목 */}
         <header className="island-top phone:flex hidden box-content h-16 shrink-0 items-center gap-2 px-4">
           <button ref={backRef} type="button" onClick={onBack} aria-label={t('pending.backTo', { name: backLabel })} className="glass glass-btn focus-ring inline-flex size-12 shrink-0 items-center justify-center rounded-full">
@@ -574,7 +574,7 @@ export function ImpactTable({ rows }: { rows: [string, ReactNode][] }) {
 export function Adv({ tag, note, children, isOpen }: { tag: string; note?: string; children: ReactNode; isOpen?: boolean }) {
   return (
     <details open={isOpen} className="group min-w-0 rounded-(--r-card) bg-(--surface)">
-      <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
+      <summary className="text-muted-foreground phone:min-h-10 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
         <span className="text-foreground inline-flex h-[22px] shrink-0 items-center rounded-full bg-(--fill) px-2.5 text-xs">{tag}</span>
         {note && <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>}
         <ChevronDownIcon aria-hidden className="ml-auto size-4 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180" />

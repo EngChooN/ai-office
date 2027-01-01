@@ -29,7 +29,7 @@ export function ProgressLine({ staff, progress, variant, writing, onStop }: { st
         <span className="text-foreground max-w-[40%] min-w-0 truncate font-medium">{staff.name}</span>
         {dot}
         <span className={cn('min-w-0 truncate font-medium', meta.text)}>{t(PROGRESS_LABEL[progress.state])}</span>
-        {onStop && <StopButton onStop={onStop} title={t('stop.staffTitle', { name: staff.name })} className="h-6 gap-1 px-2 text-[11px] leading-4 phone:h-auto phone:min-h-11 phone:px-3 phone:text-sm" />}
+        {onStop && <StopButton onStop={onStop} title={t('stop.staffTitle', { name: staff.name })} className="h-6 gap-1 px-2 text-[11px] leading-4 phone:h-auto phone:min-h-9 phone:px-3 phone:text-sm" />}
         {/* 자리가 모자라면 이름·상태보다 이 글이 먼저 줄어든다 */}
         {detail && <span className="min-w-0 shrink-[999] truncate">· {detail}</span>}
         {more && <span className="shrink-0">· {more}</span>}

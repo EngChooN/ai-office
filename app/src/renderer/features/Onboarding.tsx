@@ -21,6 +21,11 @@ import { ipcErrorText } from '@shared/ipcError'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { ErrorDetail } from './ErrorDetail'
+import { useIsOffice3d } from '@/map/office3d/office3dMode'
+import { useIsOfficeOnly } from './officeOnly'
+import { goToOffice } from './officeWindow'
+import officeImage from './img/mode-office.webp'
+import workImage from './img/mode-work.webp'
 
 // 첫 실행 안내 (시안 onboarding.js): 환영(1/4) → AI 계정(2/4) → 연습 고르기(3/4) → 연습(진짜 화면 위 안내 — 이 창은 숨는다) → 끝(4/4)
 // PC는 가운데 560 창, 폰 폭은 전체 화면. 작업 폴더는 직원을 추가할 때 고르고(고용 창 첫 힌트), 연습은 AI를 부르지 않는다 (handoff onboarding-shorten)
@@ -56,6 +61,10 @@ export function Onboarding() {
   const isLoaded = useOffice((s) => s.isLoaded)
   const tut = useOffice((s) => s.tutorial)
   const isWorkMode = useWorkMode()
+  const isOffice = useIsOfficeOnly()
+  // 첫 화면: 사무실 모드는 사무실, 업무 모드는 오늘의 업무
+  const goHome = () => (isOffice ? goToOffice() : useOffice.getState().setView('today'))
+  const isOffice3d = useIsOffice3d()
   const [isMapAnswered, setIsMapAnswered] = useState(false)
   const [step, setStepState] = useState<Step>(keptStep)
   const setStep = useCallback((next: Step) => {
@@ -155,19 +164,19 @@ export function Onboarding() {
   // 나중에 하기: 다시 보는 곳을 알려 준다
   const handleLater = () => {
     finish()
-    useOffice.getState().setView('today')
+    goHome()
     showToast(t('guideHint.replayToast'))
   }
   // [다음]: 안내를 마치고 오늘의 업무 위에 '이런 방법도 있어요' 한 장 — [첫 직원 데려오기]·다른 연습·둘러보기는 그 한 장에 있다 (12-2)
   const handleNext = () => {
     finish()
-    useOffice.getState().setView('today')
+    goHome()
     openWays('onboarding')
   }
   const startPractice = (scenario: 'task' | 'meeting') => {
     setStep('practice')
     practiceStartedAt = Date.now()
-    useOffice.getState().setView('today')
+    goHome()
     void window.office.tutorialStart(scenario)
   }
   const later = (
@@ -181,7 +190,7 @@ export function Onboarding() {
       <OnbFrame
         step={step}
         title={t('onboarding.welcome.title')}
-        desc={t('v3onb.welcome.desc')}
+        desc={t(isOffice ? 'og.onb.desc' : 'v3onb.welcome.desc')}
         hasCue
         left={later}
         actions={
@@ -190,7 +199,8 @@ export function Onboarding() {
           </Button>
         }
       >
-        <div className="flex min-w-0 items-center gap-3 rounded-(--r-card) bg-(--surface-2) p-3">
+        {isOffice && <img src={officeImage} alt="" className="block aspect-[16/7] w-full rounded-(--r-card) object-cover" />}
+        <div className="flex min-w-0 items-center gap-3 rounded-(--r-card) bg-(--surface-2) p-4">
           <div className="flex shrink-0 -space-x-2">
             {CAST.map((c) => (
               <Avatar key={c.avatar} avatar={c.avatar} className="size-10 rounded-full bg-(--surface)" />
@@ -203,9 +213,9 @@ export function Onboarding() {
         <ol className="grid gap-2 sm:grid-cols-3">
           {(
             [
-              ['onboarding.welcome.flow.task', 'v3onb.welcome.flow.taskDesc'],
-              ['onboarding.welcome.flow.approve', 'v3onb.welcome.flow.approveDesc'],
-              ['onboarding.welcome.flow.result', 'v3onb.welcome.flow.resultDesc'],
+              ['onboarding.welcome.flow.task', isOffice ? 'og.onb.taskDesc' : 'v3onb.welcome.flow.taskDesc'],
+              ['onboarding.welcome.flow.approve', isOffice ? 'og.onb.approveDesc' : 'v3onb.welcome.flow.approveDesc'],
+              ['onboarding.welcome.flow.result', isOffice ? 'og.onb.resultDesc' : 'v3onb.welcome.flow.resultDesc'],
             ] as const
           ).map(([title, desc], i) => (
             <li key={title} className="flex min-w-0 items-start gap-2.5 rounded-(--r-in) bg-(--surface) p-3 shadow-(--shadow-card) sm:flex-col">
@@ -254,30 +264,32 @@ export function Onboarding() {
         <b className="block text-base leading-6 text-(--primary-press) dark:text-primary">{t('v3onb.done.nextTitle')}</b>
         <p className="phone:text-base mt-1 text-[13px] leading-5">{t('v3onb.done.nextDesc')}</p>
       </div>
-      <div className="flex flex-col gap-2 rounded-(--r-card) bg-(--surface-2) p-4">
-        <b className="block text-base leading-6">{t('v3onb.map.title')}</b>
-        <p className="text-muted-foreground phone:text-base m-0 text-[13px] leading-5">{t('v3onb.map.desc')}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant={isMapAnswered && !isWorkMode ? 'default' : 'outline'}
-            onClick={() => {
-              setIsMapAnswered(true)
-              void window.office.updateSettings({ isWorkMode: false })
-            }}
-          >
-            {t('v3onb.map.yes')}
-          </Button>
-          <Button
-            variant={isMapAnswered && isWorkMode ? 'default' : 'outline'}
-            onClick={() => {
-              setIsMapAnswered(true)
-              void window.office.updateSettings({ isWorkMode: true })
-            }}
-          >
-            {t('v3onb.map.no')}
-          </Button>
+      {isOffice3d ? <ModePick /> : (
+        <div className="flex flex-col gap-2 rounded-(--r-card) bg-(--surface-2) p-4">
+          <b className="block text-base leading-6">{t('v3onb.map.title')}</b>
+          <p className="text-muted-foreground phone:text-base m-0 text-[13px] leading-5">{t('v3onb.map.desc')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={isMapAnswered && !isWorkMode ? 'default' : 'outline'}
+              onClick={() => {
+                setIsMapAnswered(true)
+                void window.office.updateSettings({ isWorkMode: false })
+              }}
+            >
+              {t('v3onb.map.yes')}
+            </Button>
+            <Button
+              variant={isMapAnswered && isWorkMode ? 'default' : 'outline'}
+              onClick={() => {
+                setIsMapAnswered(true)
+                void window.office.updateSettings({ isWorkMode: true })
+              }}
+            >
+              {t('v3onb.map.no')}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
       {(reward > 0 && !isWorkMode) || took !== null ? (
         <dl className="grid grid-cols-2 gap-2">
           {reward > 0 && !isWorkMode && <Stat label={t('v3onb.done.reward')} value={t('v3onb.done.coin', { amount: coinNum(reward) })} />}
@@ -286,6 +298,40 @@ export function Onboarding() {
       ) : null}
       <p className="text-muted-foreground phone:text-base text-xs">{t('onboarding.finish.cleanupNote')}</p>
     </OnbFrame>
+  )
+}
+
+const MODES = [
+  { isWorkMode: false, image: officeImage, title: 'og.onb.mode.office', desc: 'og.onb.mode.officeDesc' },
+  { isWorkMode: true, image: workImage, title: 'og.onb.mode.work', desc: 'og.onb.mode.workDesc' },
+] as const
+
+/** 끝 화면의 시작 화면 고르기 — 사무실 모드가 기본이고, 업무 모드로도 시작할 수 있다 */
+function ModePick() {
+  const isWorkMode = useWorkMode()
+  return (
+    <div className="flex flex-col gap-2">
+      <b className="block text-base leading-6">{t('og.onb.mode.title')}</b>
+      <p className="text-muted-foreground phone:text-base m-0 text-[13px] leading-5">{t('og.onb.mode.desc')}</p>
+      <div role="radiogroup" aria-label={t('og.onb.mode.title')} className="grid grid-cols-2 gap-3 pt-1">
+        {MODES.map((m) => (
+          <button
+            key={m.title}
+            type="button"
+            role="radio"
+            aria-checked={isWorkMode === m.isWorkMode}
+            onClick={() => void window.office.updateSettings({ isWorkMode: m.isWorkMode })}
+            className={cn('flex min-w-0 flex-col overflow-hidden rounded-(--r-card) bg-(--surface) text-left shadow-(--shadow-card)', isWorkMode === m.isWorkMode && 'outline-primary outline-2')}
+          >
+            <img src={m.image} alt="" className="block aspect-[16/10] w-full object-cover" />
+            <span className="px-4 pt-3 pb-4">
+              <b className="phone:text-base block text-sm leading-5">{t(m.title)}</b>
+              <span className="text-muted-foreground phone:text-base text-xs leading-[18px]">{t(m.desc)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -349,7 +395,8 @@ function OnbFrame({ step, title, desc, hasCue, left, actions, children }: { step
 
 /** '나중에 하기'를 누르면 어떻게 되는지 미리 알린다 */
 function LaterNote() {
-  return <p className="text-muted-foreground phone:text-base text-xs">{t('v3onb.laterNote')}</p>
+  const isOffice = useIsOfficeOnly()
+  return <p className="text-muted-foreground phone:text-base text-xs">{t(isOffice ? 'og.onb.laterNote' : 'v3onb.laterNote')}</p>
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -364,7 +411,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** 고르기 칸 (시안 .onboarding-opt): 동그라미 + 제목·설명, 고르면 파란 안쪽 테두리 */
 function Opt({ isOn, isBig, title, desc, right, onPick, children }: { isOn: boolean; isBig?: boolean; title: string; desc: ReactNode; right?: ReactNode; onPick: () => void; children?: ReactNode }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) shadow-(--shadow-card)', isBig ? 'p-4' : 'p-3', isOn && 'shadow-[inset_0_0_0_2px_var(--primary)]')}>
+    <div className={cn('flex min-w-0 flex-col gap-2 rounded-(--r-card) bg-(--surface) shadow-(--shadow-card) p-4', isOn && 'shadow-[inset_0_0_0_2px_var(--primary)]')}>
       <button type="button" role="radio" aria-checked={isOn} onClick={onPick} className="flex min-h-12 min-w-0 items-start gap-2.5 text-left">
         <span aria-hidden className={cn('mt-0.5 size-5 shrink-0 rounded-full bg-(--surface)', isOn ? 'border-[6px] border-primary' : 'border-[1.5px] border-(--input)')} />
         <span className="min-w-0 flex-1">
@@ -545,7 +592,7 @@ function LoginStep({
       </div>
       {/* 다른 AI 계정은 접어 둔다 (ChatGPT). 고른 것이 ChatGPT면 펼친 채 */}
       <details open={isOthersOpen || picked === 'codex'} onToggle={(e) => setIsOthersOpen(e.currentTarget.open)} className="group min-w-0 rounded-(--r-card) bg-(--surface-2)">
-        <summary className="text-muted-foreground phone:min-h-12 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
+        <summary className="text-muted-foreground phone:min-h-10 phone:text-base flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] font-[650] [&::-webkit-details-marker]:hidden">
           {t('v3onb.account.others')}
           <span aria-hidden className="ml-auto transition-transform group-open:rotate-180">
             ▾

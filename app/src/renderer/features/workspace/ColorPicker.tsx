@@ -16,7 +16,7 @@ export function ColorPicker({ value, onChange }: { value: WorkspaceColor; onChan
             aria-label={t(`workspace.color.${c}`)}
             title={t(`workspace.color.${c}`)}
             onClick={() => onChange(c)}
-            className={cn('phone:size-12 flex size-10 items-center justify-center rounded-full')}
+            className={cn('phone:size-10 flex size-10 items-center justify-center rounded-full')}
           >
             <span className={cn('block size-7 rounded-full', value === c && 'ring-2 ring-(--primary) ring-offset-2 ring-offset-(--surface)')} style={{ background: `var(--ws-${c})` }} />
           </button>

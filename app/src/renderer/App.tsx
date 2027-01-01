@@ -15,22 +15,25 @@ import { QuickStartDialog } from '@/features/QuickChat'
 import { NavTabs } from '@/features/NavTabs'
 import { NAV_GROUP_DEFS, groupOfView, showsTabRow } from '@/features/navGroups'
 import { Sidebar, SidebarToggle } from '@/features/Sidebar'
+import { OfficeTopTools } from '@/features/OfficeTopTools'
+import { useIsOfficeOnly, useStayInOffice } from '@/features/officeOnly'
 import { StaffPanel } from '@/features/StaffPanel'
+import { useIsWindowWide } from '@/features/officeWindow'
+import { Office3dWindow } from '@/map/office3d/Office3dWindow'
 import { BrowserPane } from '@/features/browserPane/BrowserPane'
-import { BrowserBand } from '@/features/browserPane/BrowserBand'
 import { LevelUp } from '@/features/LevelUp'
 import { DemoStage } from '@/features/DemoStageHost'
-import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { WhatsNew } from '@/features/WhatsNew'
 import { UpdateNotice } from '@/features/AppUpdate'
 import { RemoteLanNotice, RemoteUpgradeNotice } from '@/features/RemoteUpgradeNotice'
 import { DeviceRequestDialog } from '@/features/connect/DeviceRequestDialog'
 import { ConnectDraftWatch } from '@/features/connect/ConnectDraftWatch'
 import { ConnectGuideDialog } from './features/connect/ConnectGuideDialog'
-import { ProviderBanner } from '@/features/ProviderBanner'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
-import { IS_MOBILE_SHELL, IS_REMOTE_SCREEN } from '@/shell'
+import { IS_MOBILE_SHELL, IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
+import { PocketBar } from '@/pocket/PocketBar'
 import { OfficeNoticeToast } from '@/features/OfficeNoticeToast'
+import { AwayDialog } from '@/features/away/AwayReport'
 import { PcIsland } from '@/features/PcIsland'
 import { HelpButton } from '@/features/HelpMenu'
 import { PhoneShell } from '@/layout/PhoneShell'
@@ -38,7 +41,7 @@ import { preloadPages, renderPage, retryPage } from '@/layout/pages'
 import { LoadErrorBoundary } from '@/components/load-error-boundary'
 import { useLayout } from '@/layout/useLayout'
 import { useLang } from '@/lib/i18n'
-import { connectOffice, useOffice, useWorkMode } from './store'
+import { connectOffice, useOffice } from './store'
 import { ToastHost } from '@/lib/toast'
 import { useLinkFocus } from '@/lib/openView'
 import { LinkNoticeHost } from '@/components/link-notice'
@@ -116,17 +119,18 @@ function AppBody() {
       <TutorialPicker isOpen={isPickerOpen} onClose={() => setIsPickerOpen(false)} />
       <TutorialGuide />
       <TutorialDone />
-      <WhatsNew isBusy={isTourOpen || isPickerOpen} />
-      <UpdateNotice isBusy={isTourOpen || isPickerOpen} />
-      <LevelUp isBusy={isTourOpen || isPickerOpen} />
+      {/* 앱 창에도 뜨는 안내·축하는 비서 창에서 빼 한 번만 보인다 */}
+      {!IS_POCKET && <WhatsNew isBusy={isTourOpen || isPickerOpen} />}
+      {!IS_POCKET && <UpdateNotice isBusy={isTourOpen || isPickerOpen} />}
+      {!IS_POCKET && <LevelUp isBusy={isTourOpen || isPickerOpen} />}
       {/* 빠른 비서(⌘K): PC는 가운데 창, 폰은 아래 시트 (폰은 위 막대 찾기 버튼으로 연다) */}
       <QuickSecretary />
       {/* PC 주인에게만 (휴대폰에서 QR을 다시 만들면 그 휴대폰이 끊긴다) */}
-      {!IS_REMOTE_SCREEN && <RemoteUpgradeNotice />}
+      {!IS_REMOTE_SCREEN && !IS_POCKET && <RemoteUpgradeNotice />}
       {/* 다른 기기 화면: PC 앱 알림 대신 못 본 안내를 한 줄로 */}
       {IS_REMOTE_SCREEN && <OfficeNoticeToast />}
-      {!IS_REMOTE_SCREEN && <RemoteLanNotice />}
-      {!IS_REMOTE_SCREEN && <DeviceRequestDialog />}
+      {!IS_REMOTE_SCREEN && !IS_POCKET && <RemoteLanNotice />}
+      {!IS_REMOTE_SCREEN && !IS_POCKET && <DeviceRequestDialog />}
       {/* 휴대폰·PC 연결 안내 창 (오늘 카드·메뉴판 줄·도움말·설정·PC 전환에서 openConnectGuide로 연다) */}
       {!IS_REMOTE_SCREEN && <ConnectGuideDialog />}
       {!IS_REMOTE_SCREEN && <ConnectDraftWatch />}
@@ -142,6 +146,8 @@ function AppBody() {
       <DocViewer />
       {/* 업무 카드·지우기 확인·결과물 상세 등 업무 창 (어디서든 openWorkCard 등으로 연다) */}
       <WorkDialogs />
+      {/* 자리를 비운 동안 끝난 일·막힌 일·정해 줄 일 세 줄 */}
+      <AwayDialog />
       <ImageViewerHost />
       <ToastHost />
       <LinkNoticeHost />
@@ -151,7 +157,7 @@ function AppBody() {
   // 휴대폰 앱: 폰↔태블릿 배치가 바뀌어도(회전·폴드 펼침) 고용 창 같은 대화상자는 다시 만들지 않게 틀 밖 형제로 둔다 (모두 Portal·fixed라 자리는 같다)
   return (
     <>
-      {isPhone ? <PhoneShell /> : <DesktopShell isTablet />}
+      {isPhone ? <PhoneShell bar={IS_POCKET && <PocketBar />} /> : <DesktopShell isTablet />}
       {overlays}
     </>
   )
@@ -162,7 +168,11 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
   const view = useOffice((s) => s.view)
   const staff = useOffice((s) => s.staff)
   const isLoaded = useOffice((s) => s.isLoaded)
-  const isWorkMode = useWorkMode()
+  // 사무실 모드: 기능이 모두 사무실 안에 있어 메뉴판을 뺀다 (12-30 대표 결정)
+  const isOfficeOnly = useIsOfficeOnly()
+  useStayInOffice(isOfficeOnly)
+  // 기능 칸을 넓게 보는 동안은 맨 윗줄 뒤로 사무실이 비치지 않게 한다
+  const isWideWindow = useIsWindowWide()
 
   // 12-06 2단계 나안(두 줄 머리): 첫 줄은 창 맨 위 44px 줄 — 왼쪽 맥 신호등(main trafficLightPosition으로 이 줄 가운데에 맞춤)·
   // 오른쪽 윈도우 창 버튼(titleBarOverlay height 44) 자리를 비우고, 가운데에 알림 알약(Island)을 둔다. 빈 곳은 창 끌기.
@@ -177,26 +187,23 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
             앱은 칸 폭 80 미만이면 이름을 숨긴다(PcPicker). 840폭에서 아일랜드 한 줄 알림(가운데 440)과 겹치지 않는 폭 (12-16) */}
         {isTablet && <div data-pc-chip-slot="start" className="absolute top-0 left-3 h-11 w-[180px]" />}
         {/* 사이드바 숨기기(121절 3안): 신호등 옆 — 넓은 PC 메뉴판에만 (1024 미만 아이콘 줄·태블릿은 그대로) */}
-        {!isTablet && <SidebarToggle />}
+        {!isTablet && !isOfficeOnly && <SidebarToggle />}
         {/* 창 맨 위 줄 오른쪽 '? 도움말'은 떠 있는 조작층 — 머리 버튼과 같은 유리(86절 B4) */}
         <FloatLayer className="contents">
-          <HelpButton variant="pill" className="win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
+          {isOfficeOnly && <OfficeTopTools isTablet={isTablet} />}
+          <HelpButton variant="pill" className="h-8 win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
         </FloatLayer>
       </div>
       {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
-      <div className="app-body relative flex min-h-0 flex-1 overflow-hidden">
+      <div data-office-full={(isOfficeOnly && view === 'map' && !isWideWindow) || undefined} className="app-body relative flex min-h-0 flex-1 overflow-hidden">
         {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판.
             넓은 PC(1024 이상)는 메뉴판이 창 맨 위부터 붙은 판이라 필요 없다 (121절 3안) */}
-        <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />
-        <Sidebar isTablet={isTablet} />
+        {!isOfficeOnly && <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />}
+        {!isOfficeOnly && <Sidebar isTablet={isTablet} />}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {/* 데모데이 진행 중 띠 (시안 shell demoday-live: 본문 맨 위, 가리지 않고 자리를 차지). 업무 모드에선 숨김 */}
-          {!isWorkMode && <DemoLiveBand />}
-          {window.officeBrowser && <BrowserBand />}
+          {/* 데모데이·브라우저·AI 연결 안내는 자리를 차지하지 않게 맨 윗줄 아일랜드가 보인다 (features/islandBand, 12-30 대표) */}
           {/* 빠른 대화 임시 직원만 있으면 아직 빈 사무실이다 (시안 shell empty: 본문 맨 위 띠) */}
           {isLoaded && !staff.some((s) => !s.isQuick) && view !== 'dashboard' && <EmptyOfficeHint />}
-          {/* 공급자 연결은 PC에서 (휴대폰에서 누르면 휴대폰 설정 화면으로 가 버린다) */}
-          {!IS_REMOTE_SCREEN && <ProviderBanner />}
           {/* 메뉴를 바꾸면 새 화면이 살짝 나타난다 (29절 12번, index.css .mo-page) — 화면마다 새로 그리므로 key로 다시 시작 */}
           <div key={view} className="mo-page min-h-0 flex-1">
             {/* 묶음 탭 줄은 페이지 제목 아래에 (ui/page). '대화' 묶음은 왼쪽 방 목록의 회의실 줄로 오가므로 PC에서는 그리지 않는다 */}
@@ -210,6 +217,7 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
         </main>
         {/* 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 다른 PC 창에는 방 브라우저만 */}
         {window.officeBrowser && <BrowserPane />}
+        <Office3dWindow />
         <StaffPanel />
       </div>
       {children}

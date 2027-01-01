@@ -20,6 +20,8 @@ import { t, tr } from '@shared/i18n'
 import { ExampleChips, SecretaryComposer, SecretaryMessages, SecretarySearch, type SecretaryFocus } from './SecretaryChat'
 import { useFindShortcut } from '../ChatExtras'
 import { RoomBackButton, RoomTitlePill } from '../talkKit'
+import { useIsPhonePane } from '@/layout/pane'
+import { PhoneFinds } from './HitRows'
 import { SecretaryFace } from './SecretaryFace'
 import { requestSecretaryDraft } from './draft'
 import { CanHelpCard, CardShelf, useShelf } from './CardShelf'
@@ -113,6 +115,7 @@ function PendingFold({ onGo, selectedId }: { onGo: (msgId: number) => void; sele
 }
 
 export function SecretaryPage() {
+  const isPane = useIsPhonePane()
   const foot = useFloatingFoot()
   // 쓰는 값만 꺼낸다 — 스냅샷마다 비서 상태가 새 객체로 와도 값이 같으면 화면 틀을 다시 그리지 않는다 (대화 목록은 SecretaryMessages가 따로)
   const { usageTodayTokens, isLimited, hasMessages } = useOffice(
@@ -175,8 +178,9 @@ export function SecretaryPage() {
           {/* 폰: 단체방 머리와 같은 자리·부품으로 대화 위에 떠 있다. PC: 틀 없이 대화 위 줄 그대로 */}
           <div ref={headRef} className="contents phone:pointer-events-none phone:absolute phone:inset-x-0 phone:top-0 phone:z-20 phone:flex phone:flex-col phone:gap-2 phone:px-3 phone:pt-[calc(var(--phone-head,0px)+6px)] phone:[&>*]:pointer-events-auto">
             <div className="hidden min-w-0 items-center gap-2 phone:flex">
-              <RoomBackButton onClick={goPrevView} />
-              <RoomTitlePill name={t('secretary.name')} isLoaded icon={<SecretaryFace />} className="flex-1" />
+              {/* 사무실 기능 칸에서는 칸의 이름 줄과 ✕가 대신한다 */}
+              {!isPane && <RoomBackButton onClick={goPrevView} />}
+              {isPane ? <span className="flex-1" /> : <RoomTitlePill name={t('secretary.name')} isLoaded icon={<SecretaryFace />} className="flex-1" />}
               <PopMenu opens="down" icon={<MoreHorizontalIcon className="size-5" />} label={t('shell.more')} buttonClassName="glass glass-btn size-[46px] rounded-full">
                 {(close) => (
                   <>
@@ -225,6 +229,7 @@ export function SecretaryPage() {
             <div ref={foot.footRef} style={{ bottom: 'var(--phone-foot, 0px)' }} className={cn(COMPOSER_FOOT, 'md:px-4 md:py-3')}>
               {/* 한도 안내도 보내기 거절과 같은 띠 모양 (시안 error ③) */}
               {isLimited && <Banner tone="wait" title={t('v2sec.band.limited')} desc={t('secretary.limited')} />}
+              <PhoneFinds draftKey="secretary:draft" />
               <SecretaryComposer draftKey="secretary:draft" disabled={isLoading} />
             </div>
           </section>

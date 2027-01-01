@@ -231,10 +231,10 @@ function Viewer() {
   }
 
   const percent = Math.round(cur.scale * 100)
-  const tool = 'focus-ring inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white/90 hover:bg-white/12 disabled:opacity-35 disabled:hover:bg-transparent phone:min-h-12 phone:text-sm'
+  const tool = 'focus-ring inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white/90 hover:bg-white/12 disabled:opacity-35 disabled:hover:bg-transparent phone:min-h-10 phone:text-sm'
   // 사진 위에 뜬 버튼·도구 막대는 바텀시트 어둠 값 유리 (.lg-viewer, 112절)
   const floatGlass = 'glass-field lg-dark lg-viewer'
-  const round = cn(floatGlass, 'focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full text-white phone:size-12')
+  const round = cn(floatGlass, 'focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full text-white phone:size-10')
   return (
     <div role="dialog" aria-modal="true" aria-label={t('viewer.label')} className={cn('viewer fixed inset-0 z-[110] bg-[#0d0f14]/95 text-white', entry && 'mo-viewer')}>
       {/* 사진 칸: 휠·두 손가락으로 확대, 끌어서 옮기기, 맞춤 크기에선 옆으로 밀어 넘기기 */}
@@ -287,13 +287,13 @@ function Viewer() {
       {/* 아래 도구 (4단계 A안): − 100% ＋ · 화면 맞춤 · 원래 크기 | 3 / 6 · 원래 메시지로 가기 — 유리 막대만 뜨고 바탕 띠는 없다 */}
       <div ref={bottomRef} className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]">
         <div role="toolbar" aria-label={t('viewer.tools')} className={cn(floatGlass, 'pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[26px] p-1')}>
-          <button type="button" onClick={() => zoomTo(cur.scale / ZOOM_STEP)} aria-label={t('viewer.zoomOut')} className={cn(tool, 'w-10 px-0 phone:w-12')}>
+          <button type="button" onClick={() => zoomTo(cur.scale / ZOOM_STEP)} aria-label={t('viewer.zoomOut')} className={cn(tool, 'w-10 px-0 phone:w-10')}>
             <MinusIcon className="size-4" />
           </button>
           <span aria-live="polite" className="min-w-12 text-center text-[13px] text-white/80 tabular-nums phone:text-sm">
             {percent}%
           </span>
-          <button type="button" onClick={() => zoomTo(cur.scale * ZOOM_STEP)} aria-label={t('viewer.zoomIn')} className={cn(tool, 'w-10 px-0 phone:w-12')}>
+          <button type="button" onClick={() => zoomTo(cur.scale * ZOOM_STEP)} aria-label={t('viewer.zoomIn')} className={cn(tool, 'w-10 px-0 phone:w-10')}>
             <PlusIcon className="size-4" />
           </button>
           <button type="button" onClick={() => setView(null)} disabled={isFit} className={tool}>

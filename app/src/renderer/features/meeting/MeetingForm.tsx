@@ -93,7 +93,7 @@ export function MeetingForm({
     }
   }
   const startButton = (size?: 'lg') => (
-    <Button type="submit" form="meeting-new" size={size} disabled={!canStart} data-tour={size ? undefined : 'tut-meeting-start'}>
+    <Button type="submit" form="meeting-new" size={size} disabled={!canStart} data-tour="tut-meeting-start">
       <PlayIcon /> {isStarting ? t('v3meet.busy') : t('meeting.start')}
     </Button>
   )

@@ -90,7 +90,7 @@ export function StaffExportDialog({ open, onOpenChange, initialId }: { open: boo
         title={title}
         onClick={() => setTarget(id)}
         className={cn(
-          'focus-ring inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold phone:min-h-12 phone:text-base',
+          'focus-ring inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold phone:min-h-10 phone:text-base',
           isOn ? 'bg-(--surface) text-(--primary-press) shadow-[inset_0_0_0_2px_var(--primary)] dark:text-primary' : 'bg-(--fill)',
         )}
       >
@@ -114,7 +114,7 @@ export function StaffExportDialog({ open, onOpenChange, initialId }: { open: boo
           <>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[13px] phone:text-base">{t('v3hire.export.count', { n: picked.length, total: staff.length })}</span>
-              <Button type="button" size="sm" variant="ghost" className="phone:h-12" onClick={() => setPicked(isAll ? [] : staff.map((s) => s.id))}>
+              <Button type="button" size="sm" variant="ghost" className="phone:h-10" onClick={() => setPicked(isAll ? [] : staff.map((s) => s.id))}>
                 {isAll ? t('v3hire.export.none') : t('v3hire.export.all')}
               </Button>
             </div>

@@ -1,3 +1,4 @@
+import { isSmallScreen } from '@/layout/pane'
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { GlobeIcon, BookOpenIcon, CalendarClockIcon, ChevronDownIcon, ChevronRightIcon, FlaskConicalIcon, HourglassIcon, ImagesIcon, MegaphoneIcon, MessageCircleQuestionIcon, MessageCircleWarningIcon, PaperclipIcon, PlusIcon, RotateCcwIcon, SearchIcon, ShieldCheckIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -176,7 +177,7 @@ function RoomChatPage() {
   useEffect(() => setIsMediaOpen(false), [room?.room])
   // 원래 메시지로 가기: 폰은 모음 화면이 대화를 덮고 있어 먼저 닫는다 (PC는 칸을 둔 채 대화만 옮긴다)
   const gotoMessage = useCallback((id: number) => {
-    if (window.matchMedia('(max-width: 767px)').matches) setIsMediaOpen(false)
+    if (isSmallScreen()) setIsMediaOpen(false)
     void goToMessage(id)
   }, [])
   // 업무 대화방: 가운데가 그 업무의 대화로 바뀐다. 단체방 목록은 숨긴 채 그대로 두어 뒤로 왔을 때 보던 자리가 남는다

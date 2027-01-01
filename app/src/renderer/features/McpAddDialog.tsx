@@ -199,7 +199,7 @@ export function McpAddDialog({
                     aria-pressed={isOn}
                     onClick={() => pickPreset(p)}
                     className={cn(
-                      'phone:min-h-12 flex min-h-10 min-w-0 flex-col items-start gap-0.5 rounded-(--r-in) border px-4 py-3 text-left transition-colors hover:bg-(--sel)',
+                      'phone:min-h-10 flex min-h-10 min-w-0 flex-col items-start gap-0.5 rounded-(--r-in) border px-4 py-3 text-left transition-colors hover:bg-(--sel)',
                       isOn && 'border-primary bg-(--sel)',
                     )}
                   >
@@ -248,7 +248,7 @@ export function McpAddDialog({
 
         {/* 3. 고급 (개발자용) — 이름·프로그램 실행·설정 붙여넣기·헤더 */}
         <details open={isAdvOpen} onToggle={(e) => setIsAdvOpen(e.currentTarget.open)} className="flex min-w-0 flex-col">
-          <summary className="phone:min-h-12 text-muted-foreground flex min-h-10 cursor-pointer items-center font-semibold">{t('uxd.mcp.advanced')}</summary>
+          <summary className="phone:min-h-10 text-muted-foreground flex min-h-10 cursor-pointer items-center font-semibold">{t('uxd.mcp.advanced')}</summary>
           <div className="flex min-w-0 flex-col gap-3 pt-1">
             <Banner tone="info" title={t('uxd.mcp.advancedTitle')} desc={t('uxd.mcp.advancedNote')} />
             {!shownEditing && <p className="text-muted-foreground phone:text-base m-0 text-xs">{t('uxd.mcp.notion')}</p>}
@@ -305,7 +305,7 @@ export function McpAddDialog({
                 <div role="radiogroup" aria-label={t('mcpAdd.transport')} className="flex flex-wrap items-center gap-3 text-[13px]">
                   {t('mcpAdd.transport')}
                   {(['http', 'sse'] as const).map((k) => (
-                    <label key={k} className="phone:min-h-12 flex min-h-10 items-center gap-1.5">
+                    <label key={k} className="phone:min-h-10 flex min-h-10 items-center gap-1.5">
                       <input type="radio" checked={transport === k} onChange={() => setTransport(k)} /> {k}
                     </label>
                   ))}

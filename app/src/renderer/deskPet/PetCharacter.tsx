@@ -18,7 +18,6 @@ import {
   idleBlinkGap,
   isRubbing,
   isDragMove,
-  mergeAct,
   needsGreeting,
   newReports,
   nextFaceChange,
@@ -32,37 +31,35 @@ import {
   petWorkingCount,
   pickBubble,
   pickFace,
-  pickIdleAct,
   type PetAct,
   type PetAlign,
   type PetBubble,
   type PetFlashFace,
   type RubSample,
 } from "@shared/deskPet";
+import { newTrouble } from "@shared/petActs";
 import { t } from "@shared/i18n";
 import { approvalHeadline } from "@shared/approvalEffect";
 import { PetSprite } from "./PetSprite";
 import { PetBadge, type PetBadgeKind } from "./PetBadge";
 import { PetFx } from "./PetFx";
+import { usePetClip } from "./usePetClip";
 
-// 캐릭터 창: 캐릭터 그림(PetSprite) + 머리 위 도트 말풍선(PetBadge) + 글자 말풍선 하나. 누르면 펼침 창, 끌면 옮기기 (이동 거리로 구분 — shared/deskPet.ts isDragMove)
+// 캐릭터 창: 캐릭터 그림(PetSprite) + 머리 위 말풍선(PetBadge) + 글자 말풍선 하나. 누르면 작은 창, 끌면 옮기기 (이동 거리로 구분 — shared/deskPet.ts isDragMove)
 // 투명한 곳은 클릭이 뒤 창으로 지나가고, 캐릭터·말풍선 위에서만 마우스를 받는다 (setInteractive)
-// 움직임(숨쉬기·가끔 동작·결재 알림)은 button 안쪽 그림 래퍼에만 준다 — 클릭 영역·말풍선·결재 배지는 제자리 (usePetMotion)
+// 동작 그림(평소 동작 6가지 · 결재에 손 흔들기 · 완료에 박수 · 문제에 놀람 · 답 쓰는 중 타자 · 끌면 버둥·놓으면 착지 · 마우스 쳐다보기)은 usePetClip — 도는 동안 정지 그림 대신 보인다
+// 움직임(숨쉬기·결재 알림)은 button 안쪽 그림 래퍼에만 준다 — 클릭 영역·말풍선·결재 배지는 제자리 (usePetMotion)
 // 표정은 상황에 따라 얼굴 그림을 바꾼다 (usePetFace — 고르는 규칙은 shared/deskPet.ts pickFace)
-// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 일 끝났어요' 말풍선 · 펼침 창을 열 때까지 초록 ✓ 배지 (useDone)
+// 직원이 일을 끝내면(보고가 오면) 기쁨 표정 · '○○ 일 끝났어요' 말풍선 · 작은 창을 열 때까지 초록 ✓ 배지 (useDone)
 // 말풍선 세 상태(시안 desktop · pet): '결재 n건'(주황 글자) · '○○ 일 끝났어요' · '생각하는 중…' — 흰 판 + 아래 꼬리
-// 대표 의견(12-04 '비서가 너무 가만히 있음'): 숨쉬기를 조금 크게, 가끔 동작(두리번·폴짝)을 더 자주. 움직임 줄이기·투명도 줄이기 설정이면 끈다
+// 움직임 줄이기·투명도 줄이기 설정이면 움직임과 동작 그림을 모두 끈다
 // 캐릭터 반응(secretary-window/mix.html, 새 그림 없음): 표정마다 몸짓(data-fx)·머리 옆 표시, 머리 쓰다듬기 → 하트, 끄는 동안 대롱대롱(data-dangle),
 // 결재 4건부터 발밑 서류 더미, 6시간 넘게 안 쓰다 켜면 인사 말풍선 (판단은 shared/deskPet.ts 캐릭터 반응, 그리기는 PetFx·index.css)
 
 /** 말풍선을 보여 주는 시간 (대답 중은 끝날 때까지) */
 const BUBBLE_MS = 5000;
-/** 가끔 동작 간격 (shared PET_MOTION의 15~30초는 너무 드물어 6~14초로) */
-const IDLE_MIN_MS = 6_000;
-const IDLE_MAX_MS = 14_000;
-const nextIdleDelay = (r: number) => IDLE_MIN_MS + r * (IDLE_MAX_MS - IDLE_MIN_MS);
-/** 평소 숨쉬기를 조금 더 보이게 (index.css pet-breathe는 1px — 바탕화면에서 거의 안 보였다). 가끔 동작 중에는 그 동작이 이긴다.
- * 평소 동작 그림(data-anim)이 도는 동안은 그림이 숨쉬니 CSS 숨쉬기를 끈다 (가끔 동작은 그 위에 얹는다) */
+/** 평소 숨쉬기를 조금 더 보이게 (index.css pet-breathe는 1px — 바탕화면에서 거의 안 보였다). 결재 알림이 이긴다.
+ * 평소 숨쉬기 그림이나 동작 그림(data-anim)이 도는 동안은 CSS 숨쉬기를 끈다 */
 const LIVE_CSS = `
 .pet-motion[data-live]:not([data-act]){animation:pet-breathe-live var(--pet-breathe,2.4s) steps(1,end) infinite}
 .pet-motion[data-live][data-anim]:not([data-act]){animation:none}
@@ -79,6 +76,11 @@ export function PetCharacter() {
   const workingCount = petWorkingCount(staff);
   const isLoaded = useOffice((s) => s.isLoaded);
 
+  // 크기는 설정값으로 바로 바뀐다 (창 크기는 main이 같은 스냅샷으로 맞춘다). 캐릭터는 가까운 화면 가장자리 쪽에 선다
+  const size = useOffice((s) => s.settings.deskPetSize);
+  const layout = petLayout(size);
+  const align = useAlign();
+
   // 방금 끝난 비서 답 — 대답 중이 끝나면 마지막 비서 말을 5초
   const [reply, setReply] = useState<{ text: string; isError: boolean } | null>(
     null,
@@ -91,6 +93,8 @@ export function PetCharacter() {
     hasApproval: approvals.length > 0,
     isHidden,
   });
+  // 동작 그림이 반응을 부르는 곳보다 뒤에 만들어져 ref로 잇는다
+  const react = useRef<ReturnType<typeof usePetClip>["react"]>(() => {});
   useEffect(() => {
     if (wasBusy.current && !secretary.isBusy) {
       const last = [...secretary.messages]
@@ -99,20 +103,32 @@ export function PetCharacter() {
       if (last) {
         setReply({ text: last.text, isError: Boolean(last.isError) });
         flash(last.isError ? "worried" : "happy");
+        if (last.isError) react.current("oops");
       }
     }
     wasBusy.current = secretary.isBusy;
   }, [secretary.isBusy, secretary.messages, flash]);
-  // 펼침 창에서 결재·질문을 처리한 결과 (main이 알려 준다)
-  useEffect(() => pet().onFace(flash), [flash]);
   // 오랜만에 켜면(또는 화면 잠금을 풀고 돌아오면) 인사 — 대답 말풍선 자리를 빌린다
   const markUsed = useGreeting(isHidden, (text) => {
     setReply({ text, isError: false });
     flash("happy");
   });
 
-  const done = useDone(isLoaded, flash);
-  // 캐릭터·말풍선을 눌러 펼침 창을 열고 닫으면 완료 배지는 본 것으로 친다
+  const done = useDone(isLoaded, () => {
+    flash("happy");
+    react.current("clap");
+  });
+  // 직원 상태가 '오류'로 바뀐 순간 놀란다
+  const trouble = useRef<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    if (!isLoaded) return;
+    const next = newTrouble(trouble.current, staff);
+    trouble.current = next.ids;
+    if (!next.isNew) return;
+    flash("worried");
+    react.current("oops");
+  }, [staff, isLoaded, flash]);
+  // 캐릭터·말풍선을 눌러 작은 창을 열고 닫으면 완료 배지는 본 것으로 친다
   const togglePanel = useCallback(() => {
     done.clearUnread();
     pet().togglePanel();
@@ -122,6 +138,15 @@ export function PetCharacter() {
     markUsed();
   }, togglePanel);
   const motion = usePetMotion(drag.isDragging);
+  const clip = usePetClip({
+    canMove: motion.canMove,
+    isDragging: drag.isDragging,
+    isTyping: secretary.isBusy,
+    face,
+    align,
+    layout,
+  });
+  react.current = clip.react;
   // 머리를 좌우로 문지르면 하트 + 기쁨 (누르지 않고 올려 둔 채 움직일 때만 — 클릭·끌기와 겹치지 않는다)
   const rub = useRub(() => {
     flash("happy");
@@ -141,7 +166,10 @@ export function PetCharacter() {
     const fresh = isFirst
       ? approvals
       : approvals.filter((a) => !seenIds.current!.has(a.id));
+    // 기다리던 결재가 하나라도 처리되면 기뻐한다 (앱·휴대폰 어디서 처리하든)
+    const isSettled = [...(seenIds.current ?? [])].some((id) => !ids.has(id));
     seenIds.current = ids;
+    if (isSettled) flash("happy");
     if (!approvals.length) return setNewApproval(null);
     if (!fresh.length) return;
     setNewApproval({
@@ -151,6 +179,7 @@ export function PetCharacter() {
     if (isFirst) return;
     motion.play("alert");
     flash("surprised");
+    react.current("wave");
   }, [approvals, isLoaded, motion.play, flash]);
 
   // 직원 업무: 일하는 인원이 바뀌면 5초
@@ -182,15 +211,14 @@ export function PetCharacter() {
   }, [kind, bubbleKey]);
 
   // 표정이 '평소'면 평소 동작 그림이 숨쉬고 깜빡인다 — 그동안 따로 도는 깜빡임은 끈다 (다른 표정은 정지 그림 + CSS 숨쉬기 + 깜빡임)
-  const isIdleAnim = motion.isMoving && face === "idle";
+  const isIdleAnim = motion.isMoving && face === "idle" && !clip.frame;
   const isDangling = drag.isDragging && motion.canMove;
   const idleFrame = useIdleAnim(isIdleAnim);
-  const isBlinking = useBlink(motion.isMoving && !isIdleAnim, motion.isActing);
-  // 크기는 설정값으로 바로 바뀐다 (창 크기는 main이 같은 스냅샷으로 맞춘다). 캐릭터는 가까운 화면 가장자리 쪽에 선다
-  const size = useOffice((s) => s.settings.deskPetSize);
-  const layout = petLayout(size);
-  const align = useAlign();
-  // 생각 중도 글자 말풍선 '생각하는 중…' (시안 세 상태). 결재 대기 '!'·완료 '✓' 도트 배지는 글자 말풍선이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
+  const isBlinking = useBlink(
+    motion.isMoving && !isIdleAnim && !clip.frame,
+    motion.isActing,
+  );
+  // 생각 중도 글자 말풍선 '생각하는 중…' (시안 세 상태). 결재 대기 '!'·완료 '✓' 말풍선는 글자 말풍선이 떠 있는 동안 접어 둔다 — 머리 위에 두 개가 겹쳐 쌓이지 않게
   const isTextBubble = bubble !== null;
   const badge: PetBadgeKind | null = isTextBubble
     ? null
@@ -242,7 +270,7 @@ export function PetCharacter() {
           data-dangle={isDangling ? "" : undefined}
           data-live={motion.isMoving ? "" : undefined}
           data-fx={PET_FX[face].motion ?? undefined}
-          data-anim={isIdleAnim ? "" : undefined}
+          data-anim={isIdleAnim || clip.isPlaying ? "" : undefined}
           style={
             {
               "--pet-scale": layout.scale,
@@ -256,6 +284,7 @@ export function PetCharacter() {
             face={face}
             isBlinking={isBlinking}
             idleFrame={isIdleAnim ? idleFrame : null}
+            clip={clip.frame}
             isFlipped={align === "right"}
             layout={layout}
           />
@@ -295,9 +324,11 @@ function bubbleText(b: NonNullable<PetBubble>) {
   }
 }
 
-/** 직원 업무 완료: 안 읽은 보고 수가 늘면(main이 보고마다 올린다 — shared/deskPet.ts newReports) 기쁨 표정과 말풍선, 펼침 창을 열 때까지 배지 수.
- * 펼침 창이 열려 있는 동안 끝난 일은 창의 완료 카드로 이미 보이니 배지에 쌓지 않고, 창이 열리면 배지를 비운다 */
-function useDone(isLoaded: boolean, flash: (face: PetFlashFace) => void) {
+/** 직원 업무 완료: 안 읽은 보고 수가 늘면(main이 보고마다 올린다 — shared/deskPet.ts newReports) 기쁨 표정과 말풍선, 작은 창을 열 때까지 배지 수.
+ * 작은 창이 열려 있는 동안 끝난 일은 창의 완료 카드로 이미 보이니 배지에 쌓지 않고, 창이 열리면 배지를 비운다 */
+function useDone(isLoaded: boolean, onDone: () => void) {
+  const notify = useRef(onDone);
+  notify.current = onDone;
   const staff = useOffice((s) => s.staff);
   const counts = useRef<Map<string, number> | null>(null);
   const isPanelVisible = useRef(false);
@@ -313,8 +344,8 @@ function useDone(isLoaded: boolean, flash: (face: PetFlashFace) => void) {
     if (!r.done.length) return;
     setShown({ staffName: r.done[0].staffName, count: r.done.length });
     if (!isPanelVisible.current) setUnread((n) => n + r.done.length);
-    flash("happy");
-  }, [staff, isLoaded, flash]);
+    notify.current();
+  }, [staff, isLoaded]);
   useEffect(
     () =>
       pet().onPanelVisible((isVisible) => {
@@ -431,7 +462,7 @@ function useIdleAnim(isOn: boolean) {
   return frame;
 }
 
-/** 누른 채 기준 거리 넘게 움직이면 끌기(창 옮기기), 아니면 클릭(펼침 창 열고 닫기) */
+/** 누른 채 기준 거리 넘게 움직이면 끌기(창 옮기기), 아니면 클릭(작은 창 열고 닫기) */
 function useDragOrClick(onPress: () => void, onClick: () => void) {
   const start = useRef<{ x: number; y: number; isDrag: boolean } | null>(null);
   // 끄는 동안 움직임을 멈추려고 화면에도 알린다 (start는 매 움직임마다 읽는 ref)
@@ -479,8 +510,8 @@ function useDragOrClick(onPress: () => void, onClick: () => void) {
   };
 }
 
-/** 캐릭터 움직임: 숨쉬기는 CSS가 되풀이하고, 가끔 동작은 15~30초마다 무작위로, 결재 알림은 play('alert')로.
- * 움직임 줄이기·창이 안 보임·끄는 중이면 모두 멈추고 무작위 타이머도 걸지 않는다 (shared/deskPet.ts canPetMove) */
+/** 캐릭터 움직임: 숨쉬기는 CSS가 되풀이하고, 결재 알림(폴짝 두 번)은 play('alert')로.
+ * 움직임 줄이기·창이 안 보임·끄는 중이면 모두 멈춘다 (shared/deskPet.ts canPetMove) */
 function usePetMotion(isDragging: boolean) {
   // 움직임 줄이기 또는 투명도 줄이기(맥 손쉬운 사용)를 켰으면 움직이지 않는다
   const isReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -495,25 +526,12 @@ function usePetMotion(isDragging: boolean) {
   moving.current = isMoving;
 
   const play = useCallback((next: PetAct) => {
-    if (moving.current) setAct((cur) => mergeAct(cur, next));
+    if (moving.current) setAct(next);
   }, []);
   // 멈추면 하던 동작도 거둔다 (다시 움직일 때 반쯤 하던 동작이 이어지지 않게)
   useEffect(() => {
     if (!isMoving) setAct(null);
   }, [isMoving]);
-  // 가끔 동작: 움직일 수 있을 때만 타이머를 건다 (창이 안 보이면 타이머가 없다)
-  useEffect(() => {
-    if (!isMoving) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const next = () => {
-      timer = setTimeout(() => {
-        play(pickIdleAct(Math.random()));
-        next();
-      }, nextIdleDelay(Math.random()));
-    };
-    next();
-    return () => clearTimeout(timer);
-  }, [isMoving, play]);
 
   // 동작 하나가 끝나면 숨쉬기로 돌아간다 (안쪽 그림에서 올라온 이벤트는 거른다)
   const onAnimationEnd = (e: AnimationEvent<HTMLElement>) => {

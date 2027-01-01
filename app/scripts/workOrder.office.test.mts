@@ -106,6 +106,7 @@ type Priv = {
   delegateFrom(l: string, m: string, i: string): string
   classifyRequest(staffId: string, requestId: string, kind: 'add' | 'change' | 'new' | 'question'): string
   isWorkingOn(staffId: string, taskId: string): boolean
+  attachToTask(staffId: string, taskId: string, chatId: number): string
 }
 const priv = () => office as unknown as Priv
 
@@ -184,6 +185,34 @@ test('단계가 끝나면 앱이 바로 넘기지 않고 리더에게 검토를 
   assert.equal(card(id).plan?.isAggregating, true)
   assert.match(rt(a).sent.at(-1)!, /\[하위 업무 완료\]/)
   assert.ok(noticeTitles().includes('개발 끝났어요'))
+})
+
+test('대표의 요청 원문이 단계 담당·리더 검토·취합 지시에 그대로 간다 — 붙은 추가 요청도, 건너뛴·안 가른 요청은 빼고', async () => {
+  const { a, b, c } = await team()
+  const words = '결제를 붙여 줘. 단, 예전 쿠폰 화면은 그대로 둬.'
+  const parent = office.createTask({ title: '결제', detail: words, teamId: null, assigneeId: a })
+  const req = (id: string, text: string, over = {}) => ({ id, kind: 'add' as const, text, at: 1, toStaffId: a, state: 'todo' as const, ...over })
+  const subtasks = [['개발', b], ['품질 확인', c]].map(([title, who]) => ({ title, detail: '', assigneeId: who, assigneeName: '' }))
+  const cur = card(parent.id)
+  priv().saveTask({ ...cur, status: 'doing', requests: [...cur.requests!, req('r1', '환불 버튼도'), req('r2', '안 할 말', { state: 'skipped' }), req('r3', '아직 모르는 말', { isUnsorted: true })], plan: { spec: '리더가 줄인 기획서', subtasks, status: 'waiting', feedback: '', isAggregating: false, proposedAt: Date.now() } })
+  assert.equal(office.reviewPlan(parent.id, true, ''), true)
+  await settle()
+  const hasWords = (text: string) => {
+    assert.ok(text.includes(words), text)
+    assert.ok(text.includes('환불 버튼도'))
+    assert.ok(!text.includes('안 할 말') && !text.includes('아직 모르는 말'))
+  }
+  hasWords(rt(b).sent.at(-1)!)
+  rt(b).result('개발 끝')
+  await settle()
+  hasWords(rt(a).sent.at(-1)!)
+  rt(a).result('넘깁니다')
+  await settle()
+  hasWords(rt(c).sent.at(-1)!)
+  rt(c).result('확인 끝')
+  await settle()
+  assert.match(rt(a).sent.at(-1)!, /\[하위 업무 완료\]/)
+  hasWords(rt(a).sent.at(-1)!)
 })
 
 test('리더가 검토하는 중에 앱이 꺼졌다 켜지면 검토를 다시 맡긴다 (다음 단계를 몰래 시작하지 않는다)', async () => {
@@ -454,20 +483,50 @@ test('(4) 대화로 리더에게 일을 시키면 "계획부터" 안내가 붙�
   assert.match(priv().classifyRequest(a, String(chatId), 'new'), /propose_plan/)
   assert.equal(plansOf().length, before, '도구를 쓰며 생긴 그 카드로 계획 — 새 카드 없음')
   for (const lang of ['ko', 'en', 'ja', 'zh'] as const) assert.match(t('staff.leadGuide', {}, lang), /- question/, lang)
-  assert.doesNotMatch(t('staff.ctx.leaderGuide', {}, 'ko'), /작은 단발성 일은/)
-  assert.doesNotMatch(t('staff.ctx.leaderGuide', {}, 'en'), /straight to someone/)
+  // 12-30: 작은 일은 계획·결재 없이 바로 — 대화 안내와 리더 지침이 같은 말을 한다
+  assert.match(msg, /작은 일이면 계획 없이 바로/)
+  assert.match(t('staff.ctx.leaderGuide', {}, 'ko'), /작은 일.*계획·결재 없이 바로/)
+  assert.match(t('staff.ctx.leaderGuide', {}, 'en'), /small jobs.*no plan or approval/)
+})
+
+test('이어서 한 말을 앞 업무에 붙이면 방금 저절로 생긴 빈 카드는 거둔다 (진행 중으로 남지 않게)', async () => {
+  const { tm, a } = await team()
+  const first = '@정리드 합계 버그 고쳐 줘'
+  office.sendChat(first, [], tm.id)
+  await settle()
+  const log = (text: string) => (office as unknown as { log(id: string, type: string, text: string): void }).log(a, 'tool', text)
+  log('ToolSearch select:x')
+  log('mcp__office__team {}')
+  const mine = () => office.snapshot().tasks.filter((x) => x.assigneeId === a)
+  const n = mine().length
+  log('Read src/a.js')
+  assert.equal(mine().length, n + 1, '파일을 읽기 시작하면 카드가 생기고, 도구 찾기·팀 확인으로는 생기지 않는다')
+  const top = mine().find((x) => x.fromChat?.chatId === chatIdOf(first))!
+  rt(a).result('고쳤습니다.')
+  await settle()
+  const next = '@정리드 방금 그거 5개로 올려 줘'
+  office.sendChat(next, [], tm.id)
+  await settle()
+  log('Read src/a.js')
+  assert.equal(mine().length, n + 2)
+  priv().attachToTask(a, top.id, chatIdOf(next))
+  assert.equal(mine().length, n + 1, '빈 카드는 거두고')
+  rt(a).result('5개로 올렸습니다.')
+  await settle()
+  assert.notEqual(card(top.id)?.status, 'doing', '붙인 업무가 이번 턴의 보고로 닫힌다')
 })
 
 // ── 리더 지시문 ──
 
-test('리더 지시문: 작은 일 예외가 빠지고 분류 규칙이 4개 언어 모두에 있다', () => {
+test('리더 지시문: 작은 일은 바로, 되돌리기 어려운 일은 작아도 계획부터 — 분류 규칙이 4개 언어 모두에 있다', () => {
   for (const lang of ['ko', 'en', 'ja', 'zh'] as const) {
     const text = t('staff.leadGuide', {}, lang)
     assert.ok(text.includes('classify_request'), lang)
     assert.ok(['add', 'change', 'new'].every((k) => text.includes(`- ${k}`)), lang)
   }
-  assert.doesNotMatch(t('staff.leadGuide', {}, 'ko'), /기획안 없이 직접 처리해도/)
-  assert.doesNotMatch(t('staff.leadGuide', {}, 'en'), /without a plan\./)
+  assert.match(t('staff.leadGuide', {}, 'ko'), /작은 일.*계획·결재 없이/)
+  assert.match(t('staff.leadGuide', {}, 'ko'), /자료 삭제·이전.*작아 보여도 계획부터/)
+  for (const lang of ['ko', 'en', 'ja', 'zh'] as const) for (const k of ['staff.leadGuide', 'staff.ctx.leaderGuide', 'staff.msg.chatPlanFirst', 'staff.tool.request.splitPlan'] as const) assert.doesNotMatch(t(k, {}, lang), /크기와 상관없이 (?:새 )?(?:계획|mcp)|예외 없이|no exceptions|[Ww]hatever its size|例外なく|没有例外|不论大小[要，]/, `${k} ${lang}`)
 })
 
 test("'계획은 그대로예요' 알림·말풍선에서 계획 카드 열기 (대표 결정 12-09): 알림 표시·[계획 다시 보기] 조건", async () => {

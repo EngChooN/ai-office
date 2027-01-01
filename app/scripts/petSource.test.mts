@@ -58,11 +58,12 @@ test('상대 PC 이벤트: 보는 PC 것만 비서 창에 — 다른 PC·이 PC�
   src.onMessage('ws1', { type: 'event', name: 'chat', data: { id: 1 } })
   src.onMessage('ws2', { type: 'event', name: 'snapshot', data: snap('남의 PC') })
   src.onMessage('ws1', { type: 'event', name: 'log', data: {} })
-  assert.deepEqual(sent.map(([c]) => c), ['office:onSnapshot', 'office:onChat'])
+  src.onMessage('ws1', { type: 'event', name: '모르는 이벤트', data: {} })
+  assert.deepEqual(sent.map(([c]) => c), ['office:onSnapshot', 'office:onChat', 'office:onLog'])
   assert.equal(nameOf(src.snapshot()), '새 상대')
   state.target = 'self'
   src.onMessage('ws1', { type: 'event', name: 'snapshot', data: snap('무시') })
-  assert.equal(sent.length, 2)
+  assert.equal(sent.length, 3)
 })
 
 test('결재·질문 같은 호출은 보는 PC로 간다', async () => {

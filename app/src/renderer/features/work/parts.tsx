@@ -226,7 +226,7 @@ export function Facts({ rows, className }: { rows: [ReactNode, ReactNode][]; cla
 export function More({ label, children, className, defaultOpen }: { label: ReactNode; children: ReactNode; className?: string; defaultOpen?: boolean }) {
   return (
     <details className={cn('group min-w-0', className)} open={defaultOpen}>
-      <summary className="text-primary flex min-h-8 cursor-pointer list-none items-center gap-1 text-[13px] font-semibold phone:min-h-12 phone:text-base [&::-webkit-details-marker]:hidden">
+      <summary className="text-primary flex min-h-8 cursor-pointer list-none items-center gap-1 text-[13px] font-semibold phone:min-h-10 phone:text-base [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="inline-block w-4 group-open:hidden">
           ＋
         </span>
@@ -243,7 +243,7 @@ export function More({ label, children, className, defaultOpen }: { label: React
 /** 글자 링크 모양 버튼 ('개발팀 단체방 ›') */
 export function LinkButton({ children, onClick, className }: { children: ReactNode; onClick: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cn('text-primary focus-ring rounded-sm text-left font-semibold hover:underline phone:min-h-12', className)}>
+    <button type="button" onClick={onClick} className={cn('text-primary focus-ring rounded-sm text-left font-semibold hover:underline phone:min-h-10', className)}>
       {children}
     </button>
   )

@@ -46,6 +46,7 @@ import { claudeModelLabel } from '@shared/modelNames'
 import type { UiMode } from '@shared/uiTheme'
 import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
 import { moreTourCount } from './CoachTour'
+import { useIsOfficeOnly } from './officeOnly'
 import { showToast } from '@/lib/toast'
 import { PET_OPACITY_RANGE, PET_SIZE_RANGE, petOpacity, petSize } from '@shared/deskPet'
 import { officeOf } from '@shared/officeLevel'
@@ -209,7 +210,19 @@ function ReduceTransparencyRow() {
 function WorkModeRow() {
   const isWorkMode = useOffice((s) => s.settings.isWorkMode)
   const save = useSaveSetting()
-  return <SwitchRow id={SECTION_ID.workMode} rowKey="isWorkMode" icon={ic(BriefcaseIcon, GRAY)} label={t('settingsPage.workMode.title')} desc={t('v3set.e.workMode.desc')} checked={isWorkMode} onChange={(v) => save('isWorkMode', { isWorkMode: v })} />
+  return (
+    <SetRow id={SECTION_ID.workMode} rowKey="isWorkMode" icon={ic(BriefcaseIcon, GRAY)} label={t('mode.title')} desc={t('v3set.e.workMode.desc')}>
+      <Segmented
+        aria-label={t('mode.title')}
+        value={isWorkMode ? 'work' : 'office'}
+        onValueChange={(v) => save('isWorkMode', { isWorkMode: v === 'work' })}
+        options={[
+          { value: 'work', label: t('settingsPage.workMode.title') },
+          { value: 'office', label: t('mode.office') },
+        ]}
+      />
+    </SetRow>
+  )
 }
 
 const screenRows = (
@@ -377,7 +390,7 @@ function DemoDayFold() {
 function RangeInput({ min, max, step = 1, value, onChange, label, valueText }: { min: number; max: number; step?: number; value: number; onChange: (v: number) => void; label: string; valueText: string }) {
   return (
     <span className="flex w-[260px] max-w-full items-center gap-3">
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} aria-valuetext={valueText} className="accent-primary phone:h-12 h-10 min-w-0 flex-1 cursor-pointer" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} aria-valuetext={valueText} className="accent-primary phone:h-10 h-10 min-w-0 flex-1 cursor-pointer" />
       <output className="phone:text-base min-w-12 text-right text-sm font-bold tabular-nums">{valueText}</output>
     </span>
   )
@@ -480,6 +493,7 @@ function OutsideStaffRows() {
 /** 처음 안내 다시 보기: 처음 안내 · 나머지 화면 둘러보기 · 연습 · 힌트 (처음 안내·연습은 PC에서만 — 휴대폰·원격 화면은 둘러보기·힌트만) */
 function GuideFold() {
   const isWorkMode = useOffice((s) => s.settings.isWorkMode)
+  const isOffice = useIsOfficeOnly()
   const requestTour = useOffice((s) => s.requestTour)
   const requestPractice = useOffice((s) => s.requestPractice)
   const hasPractice = useOffice((s) => Boolean(s.tutorial?.hasPractice))
@@ -493,7 +507,7 @@ function GuideFold() {
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={requestTour}>
-          {t('helpMenu.tour', { n: moreTourCount(isWorkMode) })}
+          {t('helpMenu.tour', { n: moreTourCount({ isWorkMode, isOffice }) })}
         </Button>
         {!IS_REMOTE_SCREEN && (
           <Button variant="outline" size="sm" onClick={requestPractice}>
@@ -577,7 +591,7 @@ function StatusLine({ view, onGo }: { view: SettingsView; onGo: (id: string) => 
       <span className="text-muted-foreground phone:hidden mr-0.5 text-[13px] font-semibold">{t('v3set.e.status')}</span>
       <StatusChip isOn={!!aiN} label={aiN === null ? t('v3set.e.st.aiChecking') : aiN > 0 ? t('v3set.e.st.ai', { n: aiN }) : t('v3set.e.st.aiNone')} onClick={() => onGo(PROVIDER_SECTION_ID)} />
       <StatusChip isOn={isAutoOn} label={isAutoOn ? t('v3set.e.st.autoOn') : t('v3set.e.st.autoOff')} onClick={() => onGo(AUTO_APPROVE_SECTION_ID)} />
-      <StatusChip isOn={isWorkMode} label={isWorkMode ? t('v3set.e.st.workOn') : t('v3set.e.st.workOff')} onClick={() => onGo(SECTION_ID.workMode)} />
+      <StatusChip isOn label={isWorkMode ? t('v3set.e.st.workOn') : t('v3set.e.st.workOff')} onClick={() => onGo(SECTION_ID.workMode)} />
       {isRemoteOn !== null && <StatusChip isOn={isRemoteOn} label={isRemoteOn ? t('v3set.e.st.phoneOn') : t('v3set.e.st.phoneOff')} onClick={() => onGo(view === 'simple' ? SECTION_ID.phone : SECTION_ID.remote)} />}
       <StatusChip
         isOn={!!update && update.state !== 'failed'}
@@ -776,6 +790,7 @@ export function SettingsPage() {
 
   const viewSwitch: ReactNode = (
     <Segmented
+      size="bar"
       aria-label={t('v3set.e.viewSwitch')}
       value={view}
       onValueChange={pick}

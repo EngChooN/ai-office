@@ -22,6 +22,7 @@ test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 �
     'features/Tutorial.tsx',
     'features/WaysIntro.tsx', // 처음 안내 끝 창 뒤 '이런 방법도 있어요' 한 장의 [첫 직원 데려오기]·직원이 필요한 카드 (처음 안내 2.0 12-2, 끝 창에서 옮김)
     'features/examples/ExampleFillDialog.tsx', // 업무 예시 '직원 뽑고 맡기기' — 고용 창에 다녀와 그 직원에게 맡긴다 (v2-features 기획서 §1.6)
+    'layout/PaneTools.tsx', // 3D 사무실의 좁은 기능 칸 — 폰 위 막대 ＋와 같은 자리
     'layout/PhoneShell.tsx',
     'lib/openView.ts', // 비서 답의 '직원 추가' 링크
     'mobile/preview/main.ts', // 폰 미리보기 개발 도구
@@ -39,17 +40,25 @@ test("직원 추가 입구(data-tour=hire)는 직원·조직 머리 버튼 · �
   assert.match(tut, /if \(step === 'x1' \|\| step === 'x4'\) s\.setView\('today'\)/)
 })
 
-test('폰 아래 탭: 오늘의 업무·대화·결재함·메모 + 더보기 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {
+test('폰 아래 탭: 오늘의 업무·대화·결재함·사무실 + 더보기, 업무 모드는 사무실 대신 메모 (업무 보드는 오늘의 업무 탭 줄, 의견·후원은 도움말)', () => {
   const phone = read('layout/PhoneShell.tsx')
-  assert.match(phone, /const PHONE_TABS: View\[\] = \['today', 'chat', 'inbox', 'memo'\]/)
+  assert.match(phone, /const PHONE_TABS: View\[\] = \['today', 'chat', 'inbox', 'map'\]/)
+  assert.match(phone, /const WORK_TABS: View\[\] = \['today', 'chat', 'inbox', 'memo'\]/)
   assert.match(phone, /grid-cols-5/)
+  // 3D 사무실에서는 탭 막대 대신 ⋯ 하나 — 펼친 메뉴에 새 업무·모든 묶음·도움말이 있어 나가는 길이 막히지 않는다 (12-30)
+  assert.match(phone, /if \(isOfficeOnly \|\| \(view === 'map' && isOffice3d\)\) return <OfficeMenu ref=\{ref\}/)
+  const menu = read('layout/OfficeMenu.tsx')
+  assert.match(menu, /const HIDDEN = new Set\(\['map'\]\)/)
+  assert.match(menu, /openNewTask\(\)/)
+  assert.match(menu, /setHelpOpen\(true\)/)
+  assert.match(menu, /useBackLayer\(isOpen, close\)/)
   assert.ok(!phone.includes('openDonate'))
 })
 
 test('메모 메뉴: 오늘의 업무 바로 아래, 업무 모드에서도 보이고, 숫자 없음, 미리 불러오지 않음, 휴대폰 앱에도 보임', async () => {
   const { NAV_GROUP_DEFS, visibleGroups } = await import('../src/renderer/features/navGroups.ts')
   const { t } = await import('../src/shared/i18n/index.ts')
-  for (const isWorkMode of [false, true]) assert.deepEqual(visibleGroups(NAV_GROUP_DEFS, isWorkMode).slice(0, 3).map((g) => g.id), ['today', 'memo', 'talk'])
+  for (const isWorkMode of [false, true]) assert.deepEqual(visibleGroups(NAV_GROUP_DEFS, isWorkMode).filter((g) => !g.isTop).slice(0, 3).map((g) => g.id), ['today', 'memo', 'talk'])
   assert.deepEqual((['ko', 'en', 'ja', 'zh'] as const).map((lang) => t('nav.memo', undefined, lang)), ['메모', 'Memo', 'メモ', '备忘录'])
   const nav = read('features/nav.ts')
   const badges = nav.slice(nav.indexOf('export function useNavBadges'), nav.indexOf('export function useNavTabCounts'))

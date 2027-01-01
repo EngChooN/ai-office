@@ -24,6 +24,7 @@ const EXEMPT: Record<string, string> = {
   'staff.msg.pastDecision': INSIDE,
   'staff.msg.parent': INSIDE,
   'staff.msg.spec': INSIDE,
+  'staff.msg.ownerWords': INSIDE,
   'staff.msg.feedback': INSIDE,
   'staff.msg.prev': INSIDE,
   'staff.msg.leadNote': INSIDE,
@@ -38,6 +39,8 @@ const EXEMPT: Record<string, string> = {
   'staff.msg.requestAttachDone': INSIDE,
   'staff.msg.helpLeaderOptions': INSIDE,
   'staff.msg.sameFolder': INSIDE,
+  'staff.msg.pace.fast': INSIDE,
+  'staff.msg.pace.careful': INSIDE,
   'staff.msg.fullAutonomous': AFTER_LOG,
 }
 

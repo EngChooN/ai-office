@@ -2,6 +2,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { initialTextClass } from '@/lib/initialText'
+import { usePortrait3d } from '@/map/office3d/usePortrait3d'
 import { avatarArtSize, avatarUrl, avatarUrlFitted } from '@/map/sprites'
 import { useOffice, useWorkMode } from '@/store'
 import { initials } from '@shared/dashboard'
@@ -52,7 +53,7 @@ function useDevicePixelRatio() {
 /** 픽셀 직원 그림 img. 그려질 크기(기기 px)를 재서 그 크기에 맞춘 그림을 쓴다 — 점 폭이 고르다(56절).
  *  재기 전(그리기 전 한 번)·시트 전에는 원래 그림을 도트 그대로 늘린다.
  *  높이만 정한 img(발표 대화창 등)는 폭이 그림 비율을 따르므로 비율을 원본으로 못 박는다 — 맞춘 그림은 반올림으로 비율이 조금 달라 폭이 흔들린다(57절) */
-export function PixelAvatarImg({ avatar, bust = false, className }: { avatar: number; bust?: boolean; className?: string }) {
+function PixelImg({ avatar, bust = false, className }: { avatar: number; bust?: boolean; className?: string }) {
   const ref = useRef<HTMLImageElement>(null)
   const [box, setBox] = useState<{ w: number; h: number } | null>(null)
   useLayoutEffect(() => {
@@ -84,12 +85,20 @@ export function PixelAvatarImg({ avatar, bust = false, className }: { avatar: nu
   )
 }
 
-/** 직원 아바타. 업무 모드면 픽셀 캐릭터 대신 이니셜 원 (이름을 모르면 캐릭터 그대로).
+/** 직원 그림: 3D 사무실을 쓰면 같은 모형으로 찍은 그림, 예전 사무실로 보면 도트 그림. isPixel = 도트 무대(발표) 위라 늘 도트로 */
+export function StaffImg({ avatar, bust = false, className, isPixel }: { avatar: number; bust?: boolean; className?: string; isPixel?: boolean }) {
+  const shot = usePortrait3d(avatar, bust, isPixel)
+  if (shot === 'pixel') return <PixelImg avatar={avatar} bust={bust} className={className} />
+  if (!shot) return <span aria-hidden className={cn('inline-block', className)} />
+  return <img src={shot} alt="" draggable={false} className={cn('object-contain', className)} />
+}
+
+/** 직원 아바타. 업무 모드면 캐릭터 대신 이니셜 원 (이름을 모르면 캐릭터 그대로).
  *  캐릭터 그림은 뒤가 비어 겹치면 섞이고 어두운 화면에선 떠 보여 기본으로 평면 원 바탕을 깐다(12-08 대표). 모양·바탕은 className으로 바꿀 수 있다 */
 export function Avatar({ avatar, className, name, teamId }: { avatar: number; className?: string; name?: string; teamId?: string | null }) {
   const isWorkMode = useWorkMode()
   if (isWorkMode && name) return <InitialAvatar name={name} teamId={teamId} className={className} />
-  return <PixelAvatarImg avatar={avatar} bust className={cn('size-10 shrink-0 rounded-full bg-(--surface-2)', className)} />
+  return <StaffImg avatar={avatar} bust className={cn('size-10 shrink-0 rounded-full bg-(--surface-2)', className)} />
 }
 
 /** 팀장·랩 리드 표시. 업무 모드면 ★ 대신 "리드" 글자 */

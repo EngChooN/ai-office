@@ -1,7 +1,7 @@
 // 휴대폰 메모의 갈림 (memo.md 3-11·3-12·9-15) — 쓰기 켬/끔, 한 칸 보기, 아래 탭에서 온 부탁. 글 쓰는 부품은 불러오지 않는다(폰 틀이 바로 읽는다)
 import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
-import { getLayoutState, subscribeLayout } from '@/layout/layoutState'
+import { isOneColumnNow, subscribeOneColumn } from '@/layout/pane'
 import { useMobileUi } from '@/mobile/ui'
 import { IS_TOUCH } from '@/shell'
 
@@ -16,16 +16,8 @@ const IS_TEST_APP = typeof __MEMO_PHONE_WRITE__ !== 'undefined' && __MEMO_PHONE_
 export const CAN_WRITE = !IS_TOUCH || IS_PHONE_WRITE_READY || IS_TEST_APP
 
 /** 목록과 글이 한 칸에 번갈아 보이는 폰 (대화 화면과 같은 선: 폭 768 미만) */
-export const isOneColumn = () => getLayoutState().isPhone && window.matchMedia('(max-width: 767px)').matches
-const listen = (cb: () => void) => {
-  const stop = subscribeLayout(cb)
-  window.addEventListener('resize', cb)
-  return () => {
-    stop()
-    window.removeEventListener('resize', cb)
-  }
-}
-export const useIsOneColumn = () => useSyncExternalStore(listen, isOneColumn)
+export const isOneColumn = isOneColumnNow
+export const useIsOneColumn = () => useSyncExternalStore(subscribeOneColumn, isOneColumn)
 
 /** PC와 끊긴 동안 — 마지막으로 본 글을 읽기만 한다. PC 창은 늘 거짓 */
 export const useIsMemoOffline = () => useMobileUi((s) => s.wasOpen && s.connection !== 'open')

@@ -8,11 +8,12 @@ import { closeWays, openWays, useWaysStore } from '../src/renderer/features/ways
 const src = (path: string) => readFileSync(new URL(`../src/renderer/${path}`, import.meta.url), 'utf8')
 
 test('카드: PC 6장, 업무 모드는 사무실을 뺀 5장, 휴대폰 3장 (12-2·13-6)', () => {
-  assert.deepEqual(waysFor(false), ['chat', 'memo', 'ai', 'tools', 'secretary', 'office'])
-  assert.deepEqual(waysFor(true), ['chat', 'memo', 'ai', 'tools', 'secretary'])
-  assert.equal(waysCount({ isWorkMode: false, isPhone: false }), 6)
-  assert.equal(waysCount({ isWorkMode: true, isPhone: false }), 5)
-  assert.equal(waysCount({ isWorkMode: false, isPhone: true }), 3)
+  assert.deepEqual(waysFor({ isWorkMode: false, isOffice: false }), ['chat', 'memo', 'ai', 'tools', 'secretary', 'office'])
+  assert.deepEqual(waysFor({ isWorkMode: true, isOffice: false }), ['chat', 'memo', 'ai', 'tools', 'secretary'])
+  assert.deepEqual(waysFor({ isWorkMode: false, isOffice: true }), ['staff', 'chat', 'memo', 'ai', 'tools', 'secretary'], '사무실 모드는 직원을 눌러 시키는 길이 맨 앞')
+  assert.equal(waysCount({ isWorkMode: false, isOffice: false, isPhone: false }), 6)
+  assert.equal(waysCount({ isWorkMode: true, isOffice: false, isPhone: false }), 5)
+  assert.equal(waysCount({ isWorkMode: false, isOffice: false, isPhone: true }), 3)
 })
 
 test('[지금 해 보기]: 12-1 표의 화면으로 연다', () => {
@@ -84,5 +85,5 @@ test('둘러보기: 장은 메뉴 순서, 메모 1곳, 마치면 오늘의 업�
   const chapters = [...tour.slice(tour.indexOf('const CHAPTERS'), tour.indexOf('\n]', tour.indexOf('const CHAPTERS'))).matchAll(/id: '(\w+)'/g)].map((m) => m[1])
   assert.deepEqual(chapters, ['work', 'review', 'results', 'office', 'knowledge', 'company'])
   assert.match(tour, /menuStep\('work', 'memo'/)
-  assert.match(tour, /onClose\(\)\n\s+setView\('today'\)/)
+  assert.match(tour, /if \(isOffice\) goToOffice\(\)\n\s+else setView\('today'\)/)
 })

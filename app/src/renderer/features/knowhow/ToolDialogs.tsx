@@ -126,12 +126,12 @@ export function ToolRow({
     <div className={cn('min-w-0 border-t border-(--line) first:border-t-0', isOpen && 'bg-(--fill)')}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2">
         {children ? (
-          <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="phone:min-h-12 flex min-h-10 min-w-0 flex-[1_1_180px] items-center gap-2.5 text-left focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
+          <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((v) => !v)} className="phone:min-h-10 flex min-h-10 min-w-0 flex-[1_1_180px] items-center gap-2.5 text-left focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
             {head}
             <ChevronDownIcon aria-hidden className={cn('text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />
           </button>
         ) : (
-          <div className="phone:min-h-12 flex min-h-10 min-w-0 flex-[1_1_180px] items-center gap-2.5">{head}</div>
+          <div className="phone:min-h-10 flex min-h-10 min-w-0 flex-[1_1_180px] items-center gap-2.5">{head}</div>
         )}
         <ToolBadge state={state} />
         {right}

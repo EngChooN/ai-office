@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
-import { PixelAvatarImg } from './StaffCard'
+import { StaffImg } from './StaffCard'
 import { t, type TKey } from '@shared/i18n'
 import { CLOTH_COLORS, encodeChoice, HAIR_COLORS, SKINS, type Choice } from '@shared/look'
 import { choiceOf, fitChoice, GENDER_OF, PL_SLOTS, randomChoice, type Gender } from '@shared/pixelLabLook'
@@ -90,7 +90,7 @@ function ColorRow({ label, colors, names, value, onPick }: { label: string; colo
               aria-label={`${label} ${name}`}
               title={name}
               onClick={() => onPick(i)}
-              className={cn('focus-ring inline-flex flex-col items-center gap-0.5 rounded-(--r-in) phone:min-h-12 phone:min-w-12 phone:py-1', isOn && 'phone:bg-(--fill)')}
+              className={cn('focus-ring inline-flex flex-col items-center gap-0.5 rounded-(--r-in) phone:min-h-10 phone:min-w-10 phone:py-1', isOn && 'phone:bg-(--fill)')}
             >
               <i
                 aria-hidden
@@ -121,7 +121,7 @@ export function AvatarEditor({ value, onChange, isDraft = false, name }: { value
     <div className="@container min-w-0">
     <div className="grid min-w-0 grid-cols-1 gap-4 @min-[520px]:grid-cols-[200px_minmax(0,1fr)]">
       <div className="flex flex-col items-center gap-3 rounded-(--r-card) bg-(--surface-2) p-4">
-        <PixelAvatarImg avatar={value} className="size-28 rounded-2xl" />
+        <StaffImg avatar={value} className="size-28 rounded-2xl" />
         {name && <b className="text-[15px] leading-[22px] [overflow-wrap:anywhere] phone:text-base">{name}</b>}
         <Button type="button" variant="secondary" onClick={() => onChange(encodeChoice(randomChoice()))}>
           <DicesIcon /> {t('v3hire.look.random')}

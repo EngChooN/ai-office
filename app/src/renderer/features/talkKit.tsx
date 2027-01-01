@@ -7,7 +7,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { copyText } from '@/lib/copyText'
 import { showToast } from '@/lib/toast'
 import { EXIT_MS, useBump, useExit } from '@/lib/motion'
-import { IS_TOUCH } from '@/shell'
+import { IS_POCKET, IS_TOUCH } from '@/shell'
 import { isWindows } from '@/lib/platform'
 import { NEWLINE_HINT } from '@/lib/composerKeys'
 import { useBackButton, useBackLayer } from '@/mobile/backStack'
@@ -177,14 +177,14 @@ export function useFitPlaceholder(el: HTMLTextAreaElement | null, candidates: st
 }
 
 /**
- * 입력칸 아래 짧은 한 줄 힌트 (C2): 키(Enter 전송·Shift+Enter 줄바꿈 — 폰은 화면 키보드라 뺌) · 파일 끌어놓기 · / 명령 · @ 부르기.
+ * 입력칸 아래 짧은 한 줄 힌트 (C2): 키(Enter 전송·Shift+Enter 줄바꿈) · 파일 끌어놓기 · / 명령 · @ 부르기.
  * 그 입력칸이 지원하는 것만 켠다 — @는 방 대화에만, / 는 직원 1:1에만
  */
 export function ComposerHintLine({ isFiles = false, isSlash = false, isMention = false }: { isFiles?: boolean; isSlash?: boolean; isMention?: boolean }) {
-  const parts = [!IS_TOUCH && t('composerHint.keys'), isFiles && t(IS_TOUCH ? 'composerHint.filesTouch' : 'composerHint.files'), isSlash && t('composerHint.slash'), isMention && t('composerHint.mention')].filter(Boolean)
-  if (parts.length === 0) return null
-  // 폰 앱은 안내 줄을 두지 않는다 — 입력칸을 바닥에 붙인다 (12-10 폰 피드백 3번)
-  return <p className="text-muted-foreground mobile:hidden m-0 px-3 text-[11px] leading-4 max-md:text-xs">{parts.join(' · ')}</p>
+  // 폰과 비서 작은 창에는 안내 줄을 두지 않는다 — 입력칸을 바닥에 붙인다 (12-10 폰 피드백 3번, 12-30 대표 지시)
+  if (IS_TOUCH || IS_POCKET) return null
+  const parts = [t('composerHint.keys'), isFiles && t('composerHint.files'), isSlash && t('composerHint.slash'), isMention && t('composerHint.mention')].filter(Boolean)
+  return <p className="text-muted-foreground m-0 px-3 text-[11px] leading-4 max-md:text-xs">{parts.join(' · ')}</p>
 }
 
 /** 빠른 대화 임시 직원 표시: 얼굴 대신 sparkle 원 (시안 quickchat .quickchat-ico) */
@@ -509,7 +509,7 @@ export function useBubbleActions({ actions, label, preview, onDesktop }: { actio
       aria-label={label}
       title={label}
       onClick={() => open('key')}
-      className="bg-popover text-foreground absolute -right-2 -bottom-3 z-10 inline-flex size-6 items-center justify-center rounded-full border text-xs leading-none opacity-0 shadow-sm pointer-events-none focus-visible:pointer-events-auto focus-visible:opacity-100 phone:size-12 phone:text-base phone:shadow-md"
+      className="bg-popover text-foreground absolute -right-2 -bottom-3 z-10 inline-flex size-6 items-center justify-center rounded-full border text-xs leading-none opacity-0 shadow-sm pointer-events-none focus-visible:pointer-events-auto focus-visible:opacity-100 phone:size-10 phone:text-base phone:shadow-md"
     >
       ⋯
     </button>

@@ -45,7 +45,7 @@ test('단축키: 맥 ⌘↵ · 윈도우 Ctrl+↵, 한글 조합 중·꾹 누름
 test('배선: 단체방·빠른 대화(ChatPage)와 직원 패널이 같은 카드를 쓰고, 결재함 쪽 QuestionBox는 그대로', () => {
   assert.match(read('features/ChatPage.tsx'), /if \(a\.questions\) return <QuestionCard /)
   assert.match(read('features/StaffPanel.tsx'), /<QuestionCard /)
-  for (const f of ['features/today/PendingDetail.tsx', 'features/ApprovalTab.tsx', 'deskPet/parts/ApprovalCard.tsx']) assert.match(read(f), /<QuestionBox/)
+  for (const f of ['features/today/PendingDetail.tsx', 'features/ApprovalTab.tsx']) assert.match(read(f), /<QuestionBox/)
   // 휴대폰: 서버가 비워 돌려주는 성공(null)을 true로 — 아니면 답이 갔는데 실패로 보인다
   assert.match(read('mobile/remoteOffice.ts'), /call\('answerQuestion', args\)\) !== false/)
 })

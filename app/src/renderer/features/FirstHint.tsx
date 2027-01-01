@@ -31,6 +31,7 @@ const TEXT: Record<FirstHintId, TKey> = {
   island: 'firstHint.island',
   memo: IS_REMOTE_SCREEN ? 'firstHint.memo.remote' : 'firstHint.memo',
   results: 'firstHint.results',
+  office: 'og.hint.office',
 }
 
 /** 지금 화면에 붙어 있는(isOn) 힌트 — 같은 화면 두 힌트의 순서(shared/firstHints SHOW_AFTER)에 쓴다 */

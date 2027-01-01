@@ -59,7 +59,7 @@ export function useFeedback() {
           <DialogTitle>{t('settingsPage.guide.feedback')}</DialogTitle>
           <DialogDescription>{t('v3demo.fb.desc', { n })}</DialogDescription>
         </DialogHeader>
-        <label className="phone:min-h-12 flex min-w-0 cursor-pointer items-start gap-3">
+        <label className="phone:min-h-10 flex min-w-0 cursor-pointer items-start gap-3">
           <input type="checkbox" checked={isAttached} onChange={(e) => setIsAttached(e.target.checked)} className="accent-primary mt-0.5 size-5 shrink-0" />
           <span className="min-w-0">
             <b className="phone:text-base block text-sm leading-5">{t('v3demo.fb.include', { n })}</b>

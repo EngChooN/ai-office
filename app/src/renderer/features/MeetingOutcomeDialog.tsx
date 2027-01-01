@@ -178,7 +178,7 @@ function TodoList({ items }: { items: { title: string; assignee: string | null }
 function Choice({ isOn, onPick, title, desc, children }: { isOn: boolean; onPick: () => void; title: string; desc: string; children?: ReactNode }) {
   return (
     <div className={cn('min-w-0 rounded-(--r-in) bg-(--surface-2) p-3', isOn && 'bg-(--surface) shadow-[inset_0_0_0_2px_var(--primary)]')}>
-      <button type="button" role="radio" aria-checked={isOn} onClick={onPick} className="phone:min-h-12 flex w-full min-w-0 items-start gap-2.5 text-left focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
+      <button type="button" role="radio" aria-checked={isOn} onClick={onPick} className="phone:min-h-10 flex w-full min-w-0 items-start gap-2.5 text-left focus-visible:outline-3 focus-visible:outline-(--focus) focus-visible:outline-solid">
         <span aria-hidden className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-(--input) text-xs font-extrabold', isOn && 'border-primary bg-primary text-white')}>
           {isOn && <CheckIcon strokeWidth={3.5} className="size-3" />}
         </span>

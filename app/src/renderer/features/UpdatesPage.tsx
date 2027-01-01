@@ -130,12 +130,13 @@ export function ReleaseNotes({ release, isUntrusted = false }: { release: Releas
   )
 }
 
-/** 2.0.0 글 아래 [새로워진 점 다시 보기] — ReleaseNotes는 소식 창·설치 전 새 버전 칸도 같이 쓰므로 그 바깥에 둔다 */
+/** 큰 안내 창이 있던 버전의 글 아래 [다시 보기] — ReleaseNotes는 소식 창·설치 전 새 버전 칸도 같이 쓰므로 그 바깥에 둔다 */
 function WhatsNewAgain({ version }: { version: string }) {
-  if (version !== '2.0.0') return null
+  if (version !== '2.0.0' && version !== '2.1.0') return null
+  const edition = version === '2.0.0' ? '2.0' : '2.1'
   return (
-    <Button variant="secondary" className="phone:w-full w-fit" onClick={openWhatsNewAgain}>
-      {t('wn20.again')}
+    <Button variant="secondary" className="phone:w-full w-fit" onClick={() => openWhatsNewAgain(edition)}>
+      {t(edition === '2.0' ? 'wn20.again' : 'wn21.again')}
     </Button>
   )
 }

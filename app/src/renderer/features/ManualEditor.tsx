@@ -425,7 +425,7 @@ const Num = ({ n }: { n: number }) => (
 /** 위로·아래로·빼기 둥근 단추 40, 폰 48 */
 function IconBtn({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button size="icon" variant="secondary" className="phone:size-12 text-foreground" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <Button size="icon" variant="secondary" className="phone:size-10 text-foreground" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
       {children}
     </Button>
   )

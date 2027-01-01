@@ -117,3 +117,12 @@ test('결재 상세(긴 내용)는 판을 위로 올려 화면 높이 80%를 쓴
   assert.equal(tall.maxHeight, 720)
   assert.ok(tall.top + tall.maxHeight <= 900 - 16)
 })
+
+test('맨 위 줄을 비켜야 하면 판이 그 아래에서 시작하고 화면 밖으로 나가지 않는다', () => {
+  const map = { left: 0, top: 0, width: 1000, height: 625 }
+  for (const isTall of [false, true]) {
+    const p = officeAskPlace(map, { w: 1000, h: 625 }, 600, isTall, 52)
+    assert.equal(p.top >= 52, true)
+    assert.equal(p.top + p.maxHeight <= 625 - PANEL_GAP, true)
+  }
+})

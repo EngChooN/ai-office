@@ -51,12 +51,13 @@ export function NoteList({ className, onExample }: { className?: string; /** 폰
       {/* 찾기 칸은 단체방 목록(ChatRoomList)과 같은 유리 알약 — 뒤 띠 없이 떠 있고 목록이 그 밑으로 지나간다. 목록은 칸 높이(12+32+12, 폰 12+44+12)만큼 띄워 시작 */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-4 pt-3">
-          <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 phone:h-11 phone:px-3.5">
+          <label className="glass-field pointer-events-auto flex h-8 items-center gap-2 rounded-full px-3 phone:h-9 phone:px-3.5">
             <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('memo.search')} aria-label={t('memo.search')} className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[13px] outline-none phone:text-base" />
           </label>
         </div>
-        <div className="min-h-0 flex-1 scroll-pt-14 overflow-y-auto pt-14 pb-3 phone:scroll-pt-[68px] phone:pt-[68px] phone:pb-[calc(var(--phone-foot,0px)+12px)]">
+        {/* 폭을 꽉 채운 줄은 폰에서 누름 영역(ui/button TouchArea)이 4px 밖으로 나간다 → 가로로는 넘기지 않는다 */}
+        <div className="min-h-0 flex-1 scroll-pt-14 overflow-x-hidden overflow-y-auto pt-14 pb-3 phone:scroll-pt-[68px] phone:pt-[68px] phone:pb-[calc(var(--phone-foot,0px)+12px)]">
           {load === 'loading' && (
             <div className="p-4">
               <LoadingNote text={t('memo.loading')} />

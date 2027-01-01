@@ -1,7 +1,7 @@
 // 화면을 처음 열 때 한 번만 뜨는 힌트 (handoff onboarding-shorten ②) — 어떤 힌트를 띄울지 정하는 순수 규칙
 // 본 기록은 앱 설정(seenHints·isHintsOff)에 둔다: PC와 휴대폰 원격 화면이 같은 기록을 본다
 
-export const FIRST_HINT_IDS = ['hire', 'board', 'meeting', 'chat', 'inbox', 'today', 'island', 'memo', 'results'] as const
+export const FIRST_HINT_IDS = ['hire', 'board', 'meeting', 'chat', 'inbox', 'today', 'island', 'memo', 'results', 'office'] as const
 export type FirstHintId = (typeof FIRST_HINT_IDS)[number]
 
 /** 업무 연습을 끝냈거나 예전에 실제 첫 업무를 해 본 사람에게는 띄우지 않는 힌트 (연습에서 이미 해 봤다) */

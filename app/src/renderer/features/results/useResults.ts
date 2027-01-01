@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { useOffice } from '@/store'
+import { shownViewNow, useOfficeWindow } from '@/features/officeWindow'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useMobileUi } from '@/mobile/ui'
 import { showToast } from '@/lib/toast'
@@ -45,9 +46,15 @@ export const useResults = create<ResultsState>((set) => ({
   pick: (pickId) => set({ pickId }),
 }))
 
+const resetTabAway = () => {
+  // 본문이 먼저 바뀌고 창이 따라오는 사이에는 둘 중 하나만 결과물 화면이다
+  const views = [useOffice.getState().view, shownViewNow()]
+  if (!views.includes('gallery') && !views.includes('report')) useResults.setState({ tab: 'items' })
+}
 useOffice.subscribe((s, prev) => {
-  if (s.view !== prev.view && s.view !== 'gallery' && s.view !== 'report') useResults.setState({ tab: 'items' })
+  if (s.view !== prev.view) resetTabAway()
 })
+useOfficeWindow.subscribe(resetTabAway)
 
 /** 다른 화면(오늘의 업무·보드 등)에서 결과 하나를 골라 보고·결과물 화면의 '보고' 탭을 연다 (ResultsPage가 pickId를 받아 고른다) */
 export function openResult(id: string) {
@@ -56,8 +63,8 @@ export function openResult(id: string) {
 }
 
 let loadSeq = 0
-/** 목록을 다시 받는다. 처음 받기에 실패하면 실패 상태, 이미 목록이 있으면 그대로 두고 false */
-export async function loadResults(): Promise<boolean> {
+/** 목록을 다시 받는다. 처음 받기에 실패하면 실패 상태, 이미 목록이 있으면 그대로 두고 false. isQuiet = 결과물 화면이 아니라 알리지 않는다 */
+export async function loadResults(isQuiet = false): Promise<boolean> {
   const seq = ++loadSeq
   const hadEntries = useResults.getState().status === 'ready'
   if (!hadEntries) useResults.setState({ status: 'loading' })
@@ -68,6 +75,7 @@ export async function loadResults(): Promise<boolean> {
   } catch {
     if (seq === loadSeq && !hadEntries) {
       useResults.setState({ status: 'error' })
+      if (isQuiet) return false
       // 닫을 때까지 남는 알림 (시안 error 토스트)
       showToast({
         kind: 'err',
@@ -85,22 +93,23 @@ const REFRESH_WAIT_MS = 300
 let refreshTimer: ReturnType<typeof setTimeout> | undefined
 function refreshSoon() {
   clearTimeout(refreshTimer)
-  refreshTimer = setTimeout(() => void loadResults(), REFRESH_WAIT_MS)
+  // 첫 목록은 화면을 열 때 받는다 — 여기서 실패해도 있던 목록이 남아 알릴 것이 없다
+  refreshTimer = setTimeout(() => void loadResults(true), REFRESH_WAIT_MS)
 }
 
 /**
  * 화면이 열려 있는 동안 목록을 맞춘다: 열 때, 보드 카드가 검토·완료로 넘어갈 때, 직원이 결과물을 (다시) 올려 대화로 보고가 올 때.
  * (업무 카드가 지워진 결과도 새 버전으로)
  */
-export function useResultsSync() {
+export function useResultsSync(isQuiet = false) {
   const reviewCount = useOffice((s) => s.tasks.filter((x) => x.status === 'review' || x.status === 'done').length)
   const isFirst = useRef(true)
   useEffect(() => {
     // 처음 열 때는 기다리지 않는다
-    if (isFirst.current) void loadResults()
+    if (isFirst.current) void loadResults(isQuiet)
     else refreshSoon()
     isFirst.current = false
-  }, [reviewCount])
+  }, [reviewCount, isQuiet])
   useEffect(() => window.office.onGalleryChanged(refreshSoon), [])
   useEffect(() => window.office.onChat((m) => m.attachments?.some((a) => a.artifact) && refreshSoon()), [])
   useEffect(() => () => clearTimeout(refreshTimer), [])

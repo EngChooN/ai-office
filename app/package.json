@@ -1,7 +1,7 @@
 {
   "name": "claude-office",
   "productName": "AI Office",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "description": "AI 직원을 고용해 일을 맡기는 사무실 앱",
   "license": "MIT",
@@ -11,6 +11,7 @@
   },
   "main": ".vite/build/index.cjs",
   "scripts": {
+    "prestart": "node scripts/fetch-codex.mts || node -e 0",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
@@ -45,6 +46,7 @@
     "remark-cjk-friendly": "1.2.3",
     "remark-gfm": "4.0.1",
     "tailwind-merge": "^3.7.0",
+    "three": "0.170.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
@@ -60,6 +62,7 @@
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.170.0",
     "@vitejs/plugin-react": "^6.1.2",
     "electron": "^44.9.1",
     "tailwindcss": "^4.3.3",

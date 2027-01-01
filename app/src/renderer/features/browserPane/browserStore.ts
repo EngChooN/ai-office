@@ -7,6 +7,7 @@ import type { Staff } from '@shared/types'
 import { showToast } from '@/lib/toast'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
+import { shownViewNow, useOfficeWindow } from '@/features/officeWindow'
 import { askConfirm } from '../settingsKit'
 
 // 오른쪽 브라우저 칸의 상태. 어느 직원·방(roomBrowserId) 화면을 열었는지는 이번 실행에서만 기억한다
@@ -31,8 +32,10 @@ export const isInRoomOf = (id: string, s: { view: string; chatRoom: string | nul
 export function openBrowserPane(staffId: string) {
   const office = useOffice.getState()
   // 방 브라우저는 그 방 대화 옆에서만 보인다
-  if (isRoomBrowser(staffId) && !isInRoomOf(staffId, office)) office.openChatRoom(roomOfBrowser(staffId) || null)
-  useBrowserPane.setState((s) => ({ openId: staffId, openView: useOffice.getState().view, folded: s.folded.filter((id) => id !== staffId) }))
+  if (isRoomBrowser(staffId) && !isInRoomOf(staffId, { view: shownViewNow(), chatRoom: office.chatRoom })) office.openChatRoom(roomOfBrowser(staffId) || null)
+  // 사무실을 다 덮은 넓은 칸 뒤에 가려지지 않게 원래 폭으로 돌려 나란히 둔다 (12-30 대표)
+  useOfficeWindow.setState({ isWide: false })
+  useBrowserPane.setState((s) => ({ openId: staffId, openView: shownViewNow(), folded: s.folded.filter((id) => id !== staffId) }))
 }
 
 /** 닫지 않고 숨기기만 한다 (방 브라우저가 대화를 덮을 때 대화로 돌아가기) */
@@ -80,7 +83,7 @@ export async function startBrowser(staffId: string) {
 export function isTalkingWith(staffId: string): boolean {
   const s = useOffice.getState()
   if (s.selectedId === staffId) return true
-  if (s.view !== 'chat') return false
+  if (shownViewNow() !== 'chat') return false
   const quickId = quickStaffIdOf(s.chatRoom)
   if (quickId) return quickId === staffId
   const room = findRoom(s.chatRoom, s.teams, s.labs, s.chatGroups ?? [])
@@ -116,7 +119,7 @@ export function receiveStates(states: BrowserViewState[]) {
   const isClosed = (id: string | null) => before.states.some((b) => b.staffId === id && b.isOpen) && states.some((b) => b.staffId === id && !b.isOpen)
   if (isClosed(before.openId)) hideBrowserPane()
   useBrowserPane.setState({ states, folded: before.folded.filter(isAlive), unshared: before.unshared.filter(isAlive) })
-  const isShowingLive = before.openId !== null && isAlive(before.openId) && (!isRoomBrowser(before.openId) || isInRoomOf(before.openId, useOffice.getState()))
+  const isShowingLive = before.openId !== null && isAlive(before.openId) && (!isRoomBrowser(before.openId) || isInRoomOf(before.openId, { view: shownViewNow(), chatRoom: useOffice.getState().chatRoom }))
   // 휴대폰에서는 화면 전체를 덮으므로 저절로 열지 않는다 — 띠의 [브라우저 열기]로 연다
   if (isShowingLive || IS_REMOTE_SCREEN) return
   const started = states.find((b) => !isRoomBrowser(b.staffId) && hasPage(b) && !before.states.some((p) => p.staffId === b.staffId && hasPage(p)) && !before.folded.includes(b.staffId) && isTalkingWith(b.staffId))

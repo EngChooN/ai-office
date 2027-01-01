@@ -158,7 +158,7 @@ export function NewManualDialog({ open = true, initialWay = 'describe', projectD
               disabled={isDrafting}
               onClick={() => (setWay(w.id), setError(''))}
               className={cn(
-                'phone:min-h-12 flex min-w-0 items-start gap-2.5 rounded-(--r-in) p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed',
+                'phone:min-h-10 flex min-w-0 items-start gap-2.5 rounded-(--r-in) p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) focus-visible:outline-solid disabled:cursor-not-allowed',
                 isOn ? 'bg-(--sel) shadow-[inset_0_0_0_2px_var(--primary)]' : 'bg-(--surface-2) hover:bg-(--fill)',
               )}
             >

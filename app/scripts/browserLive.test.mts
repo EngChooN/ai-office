@@ -512,6 +512,32 @@ for (const [name, folder] of [['끔', 'die-own'], ['켬', path.join('die', '_sha
   })
 }
 
+test('마지막 탭까지 닫았어도 주소를 치면 새 탭에서 열리고, 다시 열면 빈 탭이 생긴다', FAKE, async () => {
+  const { exe, sent } = fakeChrome(0, `const tell = (method, targetInfo) => send({ method, sessionId: globalThis.root, params: { targetId: targetInfo.targetId, targetInfo } })
+    if (m.method === 'Target.setDiscoverTargets') globalThis.root = m.sessionId
+    if (m.method === 'Target.closeTarget') tell('Target.targetDestroyed', { targetId: m.params.targetId })
+    if (m.method === 'Target.createTarget') tell('Target.targetCreated', { targetId: 'T1', type: 'page', title: '', url: m.params.url })`)
+  const { live } = liveOn(exe, path.join(userData, 'no-tab'))
+  const made = () => sent().filter((m) => m.method === 'Target.createTarget').map((m) => m.params?.url)
+  const closeLast = async () => {
+    await live.tab('a', { do: 'close', id: 'T1' })
+    await eventually(() => live.states()[0].tabs.length === 0, '탭이 없다')
+  }
+  try {
+    assert.equal(await live.start('a'), 'ok')
+    assert.deepEqual(made(), [], '탭이 있으면 더 만들지 않는다')
+    await closeLast()
+    await live.nav('a', { to: 'url', url: 'example.com' })
+    assert.deepEqual([made(), live.states()[0].tabs.length], [['https://example.com/'], 1])
+    await closeLast()
+    assert.equal(await live.start('a'), 'ok')
+    assert.deepEqual([made().at(-1), live.states()[0].tabs.length], ['about:blank', 1])
+  } finally {
+    await live.remove('a')
+    live.dispose()
+  }
+})
+
 test('탭을 막 바꾼 뒤의 주소 이동·새로고침·뒤로는 다 붙은 뒤 그 탭에서 한다. 그사이 다른 탭으로 가면 그만둔다', FAKE, async () => {
   const { exe, sent } = fakeChrome(150, `${TWO_TABS} if (m.method === 'Page.getNavigationHistory') { send({ id: m.id, sessionId: m.sessionId, result: { currentIndex: 1, entries: [{ id: 7 }, { id: 8 }] } }); continue }`)
   const { live } = liveOn(exe, path.join(userData, 'nav-tab'))

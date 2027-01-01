@@ -40,6 +40,7 @@ import orgCard from './orgCard.ts'
 import approvalTab from './approvalTab.ts'
 import recordDay from './recordDay.ts'
 import helpers from './helpers.ts'
+import checks from './checks.ts'
 import workStatus from './workStatus.ts'
 import quickChat from './quickChat.ts'
 import tuning from './tuning.ts'
@@ -55,6 +56,11 @@ import v3org from './v3org.ts'
 import v3report from './v3report.ts'
 import v3knowhow from './v3knowhow.ts'
 import v3office from './v3office.ts'
+import office3d from './office3d.ts'
+import office3dPaper from './office3dPaper.ts'
+import office3dTaste from './office3dTaste.ts'
+import office3dSites from './office3dSites.ts'
+import office3dTalk from './office3dTalk.ts'
 import v3shop from './v3shop.ts'
 import v3hire from './v3hire.ts'
 import v3staffEase from './v3staffEase.ts'
@@ -84,6 +90,7 @@ import capability from './capability.ts'
 import docUi from './docUi.ts'
 import knowhowTabs from './knowhowTabs.ts'
 import whatsNew20 from './whatsNew20.ts'
+import whatsNew21 from './whatsNew21.ts'
 import memo from './memo.ts'
 import pcApproval from './pcApproval.ts'
 import pcScheduleResult from './pcScheduleResult.ts'
@@ -97,6 +104,7 @@ import pcLayoutFile from './pcLayoutFile.ts'
 import pcSettingsB from './pcSettingsB.ts'
 import pcConnectPlace from './pcConnectPlace.ts'
 import phoneScreens from './phoneScreens.ts'
+import officeGuide from './officeGuide.ts'
 
 export interface Entry {
   ko: string
@@ -106,7 +114,7 @@ export interface Entry {
 }
 
 /** 영역별 조각 (같은 키가 두 파일에 있으면 테스트가 잡는다) */
-export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, workSteps, tokenSaving, workspace, manualTemplates, manualStart, connect, connectGuide, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, v3staff, v3org, v3report, v3knowhow, v3office, v3shop, v3hire, v3staffEase, uxdTools, uxdMcp, uxdManual, uxdAuto, v3shell, changeSummary, v3meeting, v3tools, v3settings, v3onboard, v3desk, v3chat, roomHistory, roomHistoryAside, roomHistoryNote, taskThread, fault, service, skillImport, doc, taskExamples, faultUi, capability, docUi, knowhowTabs, whatsNew20, memo, pcApproval, pcScheduleResult, pcRefine, pcExamples, suggest, browserView, pcUsage, pcOfficeAsk, pcLayoutFile, pcSettingsB, pcConnectPlace, phoneScreens }
+export const DICT_PARTS = { common, settings, featuresA, featuresB, shell, game, main, staff, logs, update, tools, knowledge, pack, gallery, tutorial, board, secretary, sceneExport, autonomy, deskPet, artifact, peer, memory, guideHint, chatStatus, chatMessenger, workSteps, tokenSaving, workspace, manualTemplates, manualStart, connect, connectGuide, roleInfo, staffCard, alertBar, orgCard, approvalTab, recordDay, officeMsg, helpers, workStatus, quickChat, tuning, v2shell, v2today, v2work, v2talk, v2staff, v2results, v2secretary, v3staff, v3org, v3report, v3knowhow, v3office, office3d, office3dPaper, office3dTaste, office3dSites, office3dTalk, v3shop, v3hire, v3staffEase, uxdTools, uxdMcp, uxdManual, uxdAuto, v3shell, changeSummary, v3meeting, v3tools, v3settings, v3onboard, v3desk, v3chat, roomHistory, roomHistoryAside, roomHistoryNote, taskThread, fault, service, skillImport, doc, taskExamples, faultUi, capability, docUi, knowhowTabs, whatsNew20, whatsNew21, memo, pcApproval, pcScheduleResult, pcRefine, pcExamples, suggest, browserView, pcUsage, pcOfficeAsk, pcLayoutFile, pcSettingsB, pcConnectPlace, phoneScreens, officeGuide, checks }
 
-export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...workSteps, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...connectGuide, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...v3staff, ...v3org, ...v3report, ...v3knowhow, ...v3office, ...v3shop, ...v3hire, ...v3staffEase, ...uxdTools, ...uxdMcp, ...uxdManual, ...uxdAuto, ...v3shell, ...changeSummary, ...v3meeting, ...v3tools, ...v3settings, ...v3onboard, ...v3desk, ...v3chat, ...roomHistory, ...roomHistoryAside, ...roomHistoryNote, ...taskThread, ...fault, ...service, ...skillImport, ...doc, ...taskExamples, ...faultUi, ...capability, ...docUi, ...knowhowTabs, ...whatsNew20, ...memo, ...pcApproval, ...pcScheduleResult, ...pcRefine, ...pcExamples, ...suggest, ...browserView, ...pcUsage, ...pcOfficeAsk, ...pcLayoutFile, ...pcSettingsB, ...pcConnectPlace, ...phoneScreens } satisfies Record<string, Entry>
+export const DICT = { ...common, ...settings, ...featuresA, ...featuresB, ...shell, ...game, ...main, ...staff, ...logs, ...update, ...tools, ...knowledge, ...pack, ...gallery, ...tutorial, ...board, ...secretary, ...sceneExport, ...autonomy, ...deskPet, ...artifact, ...peer, ...memory, ...guideHint, ...chatStatus, ...chatMessenger, ...workSteps, ...tokenSaving, ...workspace, ...manualTemplates, ...manualStart, ...connect, ...connectGuide, ...roleInfo, ...staffCard, ...alertBar, ...orgCard, ...approvalTab, ...recordDay, ...officeMsg, ...helpers, ...workStatus, ...quickChat, ...tuning, ...v2shell, ...v2today, ...v2work, ...v2talk, ...v2staff, ...v2results, ...v2secretary, ...v3staff, ...v3org, ...v3report, ...v3knowhow, ...v3office, ...office3d, ...office3dPaper, ...office3dTaste, ...office3dSites, ...office3dTalk, ...v3shop, ...v3hire, ...v3staffEase, ...uxdTools, ...uxdMcp, ...uxdManual, ...uxdAuto, ...v3shell, ...changeSummary, ...v3meeting, ...v3tools, ...v3settings, ...v3onboard, ...v3desk, ...v3chat, ...roomHistory, ...roomHistoryAside, ...roomHistoryNote, ...taskThread, ...fault, ...service, ...skillImport, ...doc, ...taskExamples, ...faultUi, ...capability, ...docUi, ...knowhowTabs, ...whatsNew20, ...whatsNew21, ...memo, ...pcApproval, ...pcScheduleResult, ...pcRefine, ...pcExamples, ...suggest, ...browserView, ...pcUsage, ...pcOfficeAsk, ...pcLayoutFile, ...pcSettingsB, ...pcConnectPlace, ...phoneScreens, ...officeGuide, ...checks } satisfies Record<string, Entry>
 export type TKey = keyof typeof DICT

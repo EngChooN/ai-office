@@ -174,19 +174,6 @@ test('isTypedTextCut: 입력할 글이 요약에서 잘렸을 때만 true', () =
 
 // ── 화면 파일 (원문 확인)
 
-test('바탕화면 비서 카드: 보낼 글이 있으면 승인 대신 열기, 앞으로 자동 승인도 뺀다', () => {
-  const src = read('src/renderer/deskPet/parts/ApprovalCard.tsx')
-  const branch = src.match(/\{\s*hasSendText\(a\)\s*\?\s*\(([\s\S]*?)\)\s*:\s*\(\s*(<Button[\s\S]*?<\/Button>)\s*\)\s*\}/)
-  assert.ok(branch, '승인 버튼이 hasSendText(a)로 갈린다')
-  assert.match(branch[1], /open\(\{\s*kind:\s*["']staff["']/)
-  assert.doesNotMatch(branch[1], /decide\(/)
-  assert.match(branch[2], /actions\.decide\(\s*a,\s*true\s*\)/)
-  // 갈림 밖에 다른 승인 버튼이 없다
-  assert.equal(src.match(/decide\(\s*a,\s*true\s*\)/g)?.length, 1)
-  assert.match(src, /offer\s*&&[^?]*(?:\?\.[^?]*)*&&\s*!hasSendText\(a\)\s*\?\s*\[\s*\{\s*key:\s*["']always["'][\s\S]*?approveAlways\(\s*a\.id\s*\)[\s\S]*?\]\s*:\s*\[\s*\]/)
-  assert.equal(src.match(/approveAlways\(/g)?.length, 1)
-})
-
 test('조직 화면: 승인 버튼은 보낼 글이 없을 때만 보인다', () => {
   const src = read('src/renderer/features/OrgPage.tsx')
   assert.match(src, /\{\s*!hasSendText\(\s*it\.approval\s*\)\s*&&\s*\(\s*<Button\b(?:(?!<\/Button>)[\s\S])*?decide\(\s*true\s*\)(?:(?!<\/Button>)[\s\S])*<\/Button>\s*\)\s*\}/)
@@ -198,20 +185,14 @@ test('비서: needsFullText는 보낼 글이 있거나 요약에서 글이 잘�
   assert.match(src, /needsFullText:\s*\(id\)\s*=>[^\n]*(?:\n(?!\s*\w+:)[^\n]*)*?hasSendText\(\s*a\s*\)\s*\|\|\s*isTypedTextCut\(\s*a\s*\)/)
 })
 
-test("바탕화면 비서 '앱에서 열기': 결재 카드에서 열면 결재 탭, 그 밖에는 하던 대로", () => {
-  assert.equal(petOpenFocus({ kind: 'staff', staffId: 's1', tab: 'approvals' }), `${APPROVALS_FOCUS_PREFIX}s1`)
-  assert.equal(petOpenFocus({ kind: 'staff', staffId: 's1' }), 's1')
-  assert.equal(petOpenFocus({ kind: 'secretary' }), SECRETARY_PAGE_FOCUS)
-  assert.equal(petOpenFocus({ kind: 'app' }), undefined)
-
+test('결재 탭으로 여는 표시는 다른 표시와 겹치지 않는다', () => {
   assert.equal(approvalsFromFocus(`${APPROVALS_FOCUS_PREFIX}s1`), 's1')
   for (const other of ['s1', APPROVALS_FOCUS_PREFIX, SECRETARY_PAGE_FOCUS, `${PLAN_FOCUS_PREFIX}t1`]) assert.equal(approvalsFromFocus(other), null, other)
   assert.equal(viewFromFocus(`${APPROVALS_FOCUS_PREFIX}s1`), null, '화면 이동 표시와 겹치지 않는다')
-
-  // 카드의 여는 곳(질문·보낼 글·⋯ 메뉴)은 모두 결재 탭으로
-  const card = read('src/renderer/deskPet/parts/ApprovalCard.tsx')
-  const opens = card.match(/\bopen\(\{[^}]*\}\)/g) ?? []
-  assert.equal(opens.length, 3)
-  for (const o of opens) assert.match(o, /tab:\s*["']approvals["']/)
   assert.match(read('src/renderer/store.ts'), /approvalsFromFocus\(id\)\)[^\n]*openStaffApprovals\(/)
+})
+
+test("바탕화면 비서 작은 창 '앱에서 열기': 보던 화면을 큰 창에서 연다", () => {
+  assert.equal(viewFromFocus(petOpenFocus({ kind: 'view', view: 'inbox' })!), 'inbox')
+  assert.equal(petOpenFocus({ kind: 'app' }), undefined)
 })

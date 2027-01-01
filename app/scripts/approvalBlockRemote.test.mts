@@ -173,11 +173,12 @@ test('트레이: 메뉴를 연 사이 막히게 된 결재 — decide가 던져�
   assert.deepEqual(ok.calls, ['decide:a1:true', 'decide:a1:false'])
 })
 
-test('main 연결: 트레이·비서 decide는 막힘 오류를 삼키지 않는다 (트레이는 safeDecide가 사무실을 열고, 비서는 petDecide가 blocked로)', () => {
+test('main 연결: 트레이 decide는 막힘 오류를 삼키지 않는다 (safeDecide가 사무실을 연다). 비서 작은 창은 앱과 같은 통로·화면을 쓴다', () => {
   const src = fs.readFileSync(new URL('../src/main/index.ts', import.meta.url), 'utf8')
   const tray = src.slice(src.indexOf('decide: (approvalId, allow) => {'), src.indexOf('setAutoFull: (isFull)'))
   assert.match(tray, /office\.decide\(approvalId, allow\)/)
   assert.doesNotMatch(tray, /catch/)
-  const pet = src.slice(src.indexOf('const pet = new PetWindows'), src.indexOf('answerQuestion: (approvalId, answers)'))
-  assert.doesNotMatch(pet, /catch|return false/)
+  const pet = src.slice(src.indexOf('const pet = new PetWindows'), src.indexOf('const petSource = createPetSource'))
+  assert.match(pet, /panelPreloadPath: path\.join\(__dirname, 'preload\.cjs'\)/)
+  assert.doesNotMatch(pet, /decide/)
 })

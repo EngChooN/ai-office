@@ -1,3 +1,4 @@
+import { useIsViewOpen } from '@/features/officeWindow'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useOffice } from '@/store'
 import type { ChatGroup, Staff, StaffStatus, Team, Lab } from '@shared/types'
@@ -77,7 +78,7 @@ export type RoomEntry = {
  */
 export function useRoomEntries(current: string | undefined, allLabel: string): RoomEntry[] {
   const openChatRoom = useOffice((s) => s.openChatRoom)
-  const isChatView = useOffice((s) => s.view === 'chat')
+  const isChatView = useIsViewOpen('chat')
   // 빠른 대화를 보는 중이면 위 방들은 '보는 중'이 아니다 (빠른 대화 묶음이 따로 표시)
   const isQuickView = useOffice((s) => Boolean(quickStaffIdOf(s.chatRoom)))
   // 업무 대화방을 보는 동안은 같은 방이라도 단체방 글을 읽은 것이 아니다
@@ -99,14 +100,14 @@ export function useRoomEntries(current: string | undefined, allLabel: string): R
 /** 방 목록 맨 위 회의실 바로가기 (목록·띠 공용): 회의실 화면이면 선택됨, 대표 답을 기다리는 회의 결정 수 */
 export function useMeetingEntry() {
   const setView = useOffice((s) => s.setView)
-  const isActive = useOffice((s) => s.view === 'meeting')
+  const isActive = useIsViewOpen('meeting')
   const pending = usePendingMeetingDecisions()
   return { isActive, pending, select: () => setView('meeting') }
 }
 
 /** 방 목록 맨 위 빠른 대화 바로가기 (목록·띠 공용): 대화 화면의 빠른 대화 탭이면 선택됨 */
 export function useQuickEntry() {
-  const isChat = useOffice((s) => s.view === 'chat')
+  const isChat = useIsViewOpen('chat')
   const isQuickTab = useChatView((s) => s.tab === 'quick')
   return { isActive: isChat && isQuickTab, select: openQuickList }
 }

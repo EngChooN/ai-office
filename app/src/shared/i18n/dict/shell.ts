@@ -14,6 +14,7 @@ export default {
   'shell.tab.chat': { ko: '대화', en: 'Chat', ja: 'チャット', zh: '对话' },
   'shell.tab.board': { ko: '업무', en: 'Tasks', ja: '業務', zh: '任务' },
   'shell.tab.memo': { ko: '메모', en: 'Memo', ja: 'メモ', zh: '备忘录' },
+  'shell.tab.map': { ko: '사무실', en: 'Office', ja: 'オフィス', zh: '办公室' },
   'shell.tab.inbox': { ko: '결재', en: 'Inbox', ja: '決裁', zh: '审批' },
   'shell.moreDesc': { ko: '다른 메뉴로 가기', en: 'Go to another menu', ja: '他のメニューへ', zh: '前往其他菜单' },
   'shell.updates': { ko: '업데이트 소식', en: "What's new", ja: 'アップデート情報', zh: '更新动态' },

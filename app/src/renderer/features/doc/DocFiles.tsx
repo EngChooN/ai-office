@@ -98,14 +98,14 @@ function DocGroup({ kind, files, sub }: { kind: 'made' | 'input'; files: DocFile
       </span>
       <div className="flex flex-col gap-2">
         {files.map((f, i) => (
-          <div key={f.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) bg-(--surface) p-3 shadow-(--shadow-card) phone:p-3">
+          <div key={f.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-(--r-card) bg-(--surface) p-4 shadow-(--shadow-card)">
             <DocIcon kind={f.docKind} size={36} />
             <span className="flex min-w-0 flex-1 basis-40 flex-col">
               <b className="text-sm leading-5 font-semibold [overflow-wrap:anywhere] phone:text-base">{f.name}</b>
               <span className="text-muted-foreground text-[13px] phone:text-[15px]">{[kindName(f), sizeLabel(f.size)].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="flex flex-wrap gap-2 phone:w-full">
-              <Button size="sm" variant="secondary" className="text-primary phone:h-11 phone:flex-1" onClick={() => openDocViewer(files, i, sub)}>
+              <Button size="sm" variant="secondary" className="text-primary phone:h-9 phone:flex-1" onClick={() => openDocViewer(files, i, sub)}>
                 <EyeIcon />
                 {t('docUi.preview')}
               </Button>
@@ -115,7 +115,7 @@ function DocGroup({ kind, files, sub }: { kind: 'made' | 'input'; files: DocFile
                   {t('docUi.open')}
                 </Button>
               )}
-              <Button size="sm" variant="secondary" className="phone:h-11 phone:flex-1" onClick={() => void downloadFile(f)}>
+              <Button size="sm" variant="secondary" className="phone:h-9 phone:flex-1" onClick={() => void downloadFile(f)}>
                 <DownloadIcon />
                 {t('docUi.download')}
               </Button>
@@ -216,7 +216,7 @@ export function DocViewer() {
                 role="tab"
                 aria-selected={i === index}
                 onClick={() => setIndex(i)}
-                className={cn('focus-ring inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold phone:min-h-11 phone:text-[15px]', i === index ? 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) hover:bg-(--fill-hover)')}
+                className={cn('focus-ring inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold phone:min-h-9 phone:text-[15px]', i === index ? 'bg-foreground text-white dark:bg-(--sel) dark:text-foreground' : 'bg-(--fill) hover:bg-(--fill-hover)')}
               >
                 <DocIcon kind={f.docKind} size={16} />
                 {f.name}

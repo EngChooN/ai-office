@@ -27,6 +27,7 @@ import { useBackLayer } from '@/mobile/backStack'
 import { UNDO_MS, useIslandUi, type PendingStop } from './islandUi'
 import { AutoApproveBadge, AutoApproveChip } from '../AutoApproveMark'
 import { FirstHint } from '../FirstHint'
+import type { IslandBand } from '../islandBand'
 
 // 다이나믹 아일랜드 (34절, 시안 renewal/island/mockup.html · 대표 결정 B안).
 // 평소 알약 → 새 일이 생기면 한 줄 알림(자동) → 누를 때만 크게 펼친 카드. PC는 창 맨 위 줄 가운데, 폰은 화면 맨 위 가운데.
@@ -104,9 +105,10 @@ type IslandData = ReturnType<typeof useIslandData>
 
 /**
  * 아일랜드 전체 — 평소 알약 / 한 줄 알림 / 펼친 카드 중 하나를 그린다.
- * 다른 PC 창(features/PcIsland)은 lead(연결 칸)를 한 줄 알림 앞에 붙이고, 평소 알약 대신 idle을, 알림 줄보다 먼저 status(다시 연결·끊김)를 그린다
+ * 다른 PC 창(features/PcIsland)은 lead(연결 칸)를 한 줄 알림 앞에 붙이고, 평소 알약 대신 idle을, 알림 줄보다 먼저 status(다시 연결·끊김)를 그린다.
+ * band(features/islandBand)는 이어지는 상태(브라우저 열어 둠 등) 한 줄 — 알림이 없을 때 평소 알약 자리에
  */
-export function IslandView({ variant, note, lead, idle, status }: { variant: Variant; note: IslandNote | null; lead?: ReactNode; idle?: ReactNode; status?: ReactNode }) {
+export function IslandView({ variant, note, lead, idle, status, band }: { variant: Variant; note: IslandNote | null; band?: IslandBand | null; lead?: ReactNode; idle?: ReactNode; status?: ReactNode }) {
   const data = useIslandData()
   const { isOpen, dismissed, stops, open, dismiss } = useIslandUi()
   const { held: isCardHeld, isOpen: isCardOpen } = useHeld(isOpen || null, EXIT_MS.island)
@@ -155,7 +157,7 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
 
   // 처음 한 번 힌트: 허락 묻기·일 끝남 한 줄 알림이 실제로 떠 있을 때만 띄워 아일랜드 자리를 가리킨다 (사용량 경고·일반 알림·연결 상태 줄에는 안 띄운다).
   // 가리키는 자리(data-tour)는 늘 달아 둔다 — 완료 줄이 4초 뒤 알약으로 돌아가도 말풍선이 화면 아래로 튀지 않게
-  const isAlertLine = !isCardHeld && !stop && !note && !status && (line?.kind === 'ask' || line?.kind === 'done')
+  const isAlertLine = !isCardHeld && !stop && !note && !status && !band?.isUrgent && (line?.kind === 'ask' || line?.kind === 'done')
 
   let body: ReactNode
   if (isCardHeld)
@@ -163,7 +165,9 @@ export function IslandView({ variant, note, lead, idle, status }: { variant: Var
   else if (stop) body = <StopLine variant={variant} stop={stop} />
   else if (note) body = <NoteLine variant={variant} note={note} more={lineMore(data.alerts, null)} />
   else if (status) body = status
+  else if (band?.isUrgent) body = band.node
   else if (line) body = <AlertLine variant={variant} alert={line} data={data} more={lineMore(data.alerts, line)} onOpen={openCard} />
+  else if (band) body = band.node
   else if (idle) body = idle
   // 폰은 평소 알약을 그리지 않는다 — 알림이 올 때만 섬이 뜨고, 평소엔 위 자리도 비우지 않는다 (12-11 대표 지시). 태블릿 가로·PC는 그대로
   else if (variant === 'pc')
@@ -214,17 +218,20 @@ function Pill({ ref, variant, working, asks, more, onOpen }: { ref: React.Ref<HT
 /* ---------- 한 줄 알림 ---------- */
 type Tone = 'ok' | 'err' | 'prog' | 'wait'
 
-function LineShell({ variant, tone, icon, title, sub, more, act, onAct, onBody, onClose, timer, role = 'status' }: {
+export function LineShell({ variant, tone, icon, title, sub, more, second, act, onAct, onBody, onClose, timer, role = 'status' }: {
   variant: Variant
   tone: Tone
   icon?: ReactNode
   title: string
   sub?: string
   more?: number
+  /** act 앞에 놓는 덜 중요한 버튼 */
+  second?: { label: string; run(): void }
   act?: ReactNode
   onAct?: () => void
   onBody?: () => void
-  onClose(): void
+  /** 없으면 ✕가 없다 (상태가 끝나야 사라지는 줄) */
+  onClose?: () => void
   /** 남은 시간 줄 (ms) */
   timer?: number
   role?: 'status' | 'alert'
@@ -250,6 +257,11 @@ function LineShell({ variant, tone, icon, title, sub, more, act, onAct, onBody, 
         <div className="isl-tt">{text}</div>
       )}
       {!!more && <span className="isl-more">{t('island.more', { n: more })}</span>}
+      {second && (
+        <button type="button" onClick={second.run} className="isl-lk is-second focus-ring">
+          {second.label}
+        </button>
+      )}
       {act && (
         <button type="button" onClick={onAct} className="isl-lk focus-ring">
           {act}
@@ -257,9 +269,11 @@ function LineShell({ variant, tone, icon, title, sub, more, act, onAct, onBody, 
       )}
       {/* 폰은 평소 알약이 없어 완전 자율 칩을 알림 줄 닫기 앞에 둔다 */}
       {variant === 'phone' && <AutoApproveChip />}
-      <button type="button" onClick={onClose} aria-label={t('toast.close')} className="isl-xb focus-ring">
-        <XIcon className={variant === 'phone' ? 'size-[18px]' : 'size-[15px]'} strokeWidth={2.2} />
-      </button>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label={t('toast.close')} className="isl-xb focus-ring">
+          <XIcon className={variant === 'phone' ? 'size-[18px]' : 'size-[15px]'} strokeWidth={2.2} />
+        </button>
+      )}
       {timer && <i aria-hidden className="isl-timer" style={{ '--t': `${timer}ms` } as React.CSSProperties} />}
     </div>
   )

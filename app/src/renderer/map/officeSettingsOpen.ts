@@ -28,7 +28,7 @@ import.meta.hot?.dispose(() => {
 })
 
 /** 지금 폰 배치인지 — 화면(map)은 useLayout 훅을 쓰지 않으므로(mobile.test) 같은 판정(layoutState — 모바일 설치 install.ts만 바꾸고 데스크톱은 늘 false)을 한 번 읽는다 */
-const isPhoneNow = () => getLayoutState().isPhone
+const isPhoneNow = () => getLayoutState().isPhone || document.querySelector('[data-office3d][data-layout=phone]') !== null
 
 /** 다른 화면(설정 페이지)에서 '사무실 설정'으로 가기: 사무실 보기 안쪽으로 옮기고 연다. 업무 모드엔 사무실이 없어 열지 않는다.
  *  직원이 없으면 사무실 그림(과 층 막대의 톱니)이 없어 열 곳이 없다 — 사무실 보기로만 옮기고 알린다 */

@@ -1,6 +1,6 @@
 // 데모데이 진행 중 띠 (시안 fill-spec B8 '진행 중 띠', v1-diff 1641): 발표장을 닫아 둔 동안 본문 맨 위에
 //   '🎤 데모데이 진행 중 · 2/5번째 발표 [발표장 가기]' — 순번이 없을 때(첫 발표 전·총평 중)는 그 부분을 뺀다.
-// 발표장이 열려 있거나 진행 중인 데모데이가 없으면 아무것도 그리지 않는다. 앱 틀(App.tsx) 본문 위 띠 자리에 한 번 붙인다
+// 발표장이 열려 있거나 진행 중인 데모데이가 없으면 아무것도 그리지 않는다. 폰 머리 줄 아래에 붙이고, PC는 아일랜드가 그린다 (islandBand.tsx)
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { BandMotion } from '@/components/band-motion'
@@ -16,10 +16,15 @@ export function DemoLiveBand({ className }: { className?: string }) {
   return <BandMotion>{live?.demo && !stageId && <DemoLiveBandBody demo={live.demo} onGo={() => setStageId(live.id)} className={className} />}</BandMotion>
 }
 
-function DemoLiveBandBody({ demo, onGo, className }: { demo: NonNullable<NonNullable<ReturnType<typeof liveDemoOf>>['demo']>; onGo: () => void; className?: string }) {
-  const { index, total, phase, presenterId } = demo
-  // 발표하는 사람이 있고 순번이 맞을 때만 'n/m번째 발표' (총평은 순번이 아니다)
-  const hasTurn = !!presenterId && phase !== 'remark' && index > 0 && total > 0 && index <= total
+type LiveDemo = NonNullable<NonNullable<ReturnType<typeof liveDemoOf>>['demo']>
+
+/** 'n/m번째 발표'. 발표하는 사람이 있고 순번이 맞을 때만 (총평은 순번이 아니다) */
+export function demoTurnText({ index, total, phase, presenterId }: LiveDemo): string | undefined {
+  return presenterId && phase !== 'remark' && index > 0 && total > 0 && index <= total ? t('v3demo.band.turn', { index, total }) : undefined
+}
+
+function DemoLiveBandBody({ demo, onGo, className }: { demo: LiveDemo; onGo: () => void; className?: string }) {
+  const turn = demoTurnText(demo)
   return (
     <div
       role="status"
@@ -30,7 +35,7 @@ function DemoLiveBandBody({ demo, onGo, className }: { demo: NonNullable<NonNull
     >
       <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
         {t('v3demo.band.live')}
-        {hasTurn && ` · ${t('v3demo.band.turn', { index, total })}`}
+        {turn && ` · ${turn}`}
       </span>
       <Button size="sm" variant="secondary" onClick={onGo}>
         {t('v3demo.band.go')}

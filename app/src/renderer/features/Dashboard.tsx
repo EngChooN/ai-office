@@ -145,13 +145,11 @@ export function Dashboard() {
                     <TabSearch query={filter.query} onChange={(query) => update({ query })} label={t('v3staff.search')} />
                   </div>
                 </div>
-                {/* 상태 하나만 고르기라 Segmented (25절). 칸이 넘치면 두 줄 — 상태 이름과 수가 늘 다 보이게 (꾸미기 서랍 종류 막대와 같은 모양) */}
+                {/* 상태 하나만 고르기라 Segmented (25절). 늘 한 줄 (12-31 대표 지시): 이 좁은 목록에서만 칸 옆 여백을 10으로 줄이고, 상태가 많아 그래도 넘치면 막대 안에서 옆으로 민다 */}
                 <div className="px-4 pt-2 pb-3">
                   <Segmented<StaffStatusFilter>
                     aria-label={t('v3staff.filter.status')}
-                    // 칸 = 글자 + 양옆 16 (97절, 12-11 대표 결정 — 꽉 채움 대신)
-                    className="flex-wrap rounded-[24px]"
-                    itemClassName="gap-1"
+                    itemClassName="gap-1 px-2.5"
                     value={filter.status}
                     onValueChange={(status) => update({ status })}
                     options={[

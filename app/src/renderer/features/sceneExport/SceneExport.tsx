@@ -137,7 +137,7 @@ function RecordPanel() {
       role="status"
       aria-label={t('v3demo.rec.label')}
       // 떠 있는 알림 판은 폰 안내 줄(F2)과 같은 메뉴 유리, 안 버튼은 plate (86절 후속)
-      className="glass-menu phone:left-4 phone:right-4 phone:bottom-[110px] phone:w-auto phone:text-base fixed right-6 bottom-6 z-[60] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-(--r-card) p-3 text-sm leading-5 text-foreground shadow-(--shadow-win)"
+      className="glass-menu phone:left-4 phone:right-4 phone:bottom-[110px] phone:w-auto phone:text-base fixed right-6 bottom-6 z-[60] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2 rounded-(--r-card) p-4 text-sm leading-5 text-foreground shadow-(--shadow-win)"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {isRecording ? (

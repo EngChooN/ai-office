@@ -1,5 +1,5 @@
 // 새로워진 점 창 — 업데이트 뒤 처음 켜면 한 번 뜬다.
-// 1.x에서 2.x로 올라온 사람은 여덟 항목을 눌러 보는 2.0 창(WhatsNew20), 그 밖의 업데이트는 그 버전의 소식 글 (시안 report/a/dlg-system.js whats-new)
+// 2.1보다 앞선 버전에서 올라온 사람은 새 사무실 안내(WhatsNew21), 그 밖의 업데이트는 그 버전의 소식 글 (시안 report/a/dlg-system.js whats-new)
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -7,12 +7,14 @@ import { APP_VERSION, releasesFor } from '@/lib/changelog'
 import { isNewPhoneSession } from '@/lib/phoneIntro'
 import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { isFromV1, whatsNewAction } from '@/lib/whatsNew'
+import { isBefore21, whatsNewAction } from '@/lib/whatsNew'
 import { useOffice } from '@/store'
 import { fmtDate, t } from '@shared/i18n'
 import { ReleaseNotes } from './UpdatesPage'
+import { useIsOfficeOnly } from './officeOnly'
 import { WhatsNew20 } from './WhatsNew20'
-import { closeWhatsNew, openWhatsNew, useWhatsNewStore } from './whatsNewStore'
+import { WhatsNew21, WhatsNewIntro } from './WhatsNew21'
+import { closeWhatsNew, endWhatsNewIntro, openWhatsNew, useWhatsNewStore } from './whatsNewStore'
 
 const SEEN_KEY = 'office:lastSeenVersion'
 
@@ -49,18 +51,29 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
   const isOnboarded = useOffice((s) => s.settings.isOnboarded)
   const isTutorialOn = useOffice((s) => Boolean(s.tutorial?.scenario))
   const setView = useOffice((s) => s.setView)
-  const { isOpen, isReplay, openSeq } = useWhatsNewStore()
+  const { isOpen, isReplay, openSeq, edition, isIntro } = useWhatsNewStore()
+  const isOfficeOnly = useIsOfficeOnly()
+  // 3D를 모르는 예전 버전 PC에 이어 보는 중이면 새 사무실이 없다
+  const hasOffice3d = useOffice((s) => s.office3d !== undefined)
   const lang = useLang()
   const release = releasesFor(lang).find((r) => r.version === APP_VERSION)
   // 켤 때 본 버전 — 닫으면 바로 지금 버전으로 적히므로, 닫히는 동안 내용이 바뀌지 않게 처음 값을 쓴다
   const [seenAtStart] = useState(readSeen)
+  const isFor21 = hasOffice3d && isBefore21(seenAtStart, APP_VERSION)
 
   useEffect(() => {
     if (isOpen) return
     const action = whatsNewAction({ isLoaded, isOnboarded, isBusy: isBusy || isTutorialOn, seen: readSeen(), version: APP_VERSION, hasRelease: Boolean(release), isNewPhone: isNewPhoneSession() })
-    if (action === 'open') openWhatsNew()
-    else if (action === 'markSeen') writeSeen()
-  }, [isOpen, isLoaded, isOnboarded, isBusy, isTutorialOn, release])
+    if (action === 'open') {
+      const hasIntro = isFor21 && isOfficeOnly
+      // 첫 장면은 사무실 밖에서 시작한다
+      if (hasIntro) {
+        setView('map')
+        useOffice.getState().setInside(false)
+      }
+      openWhatsNew(hasIntro)
+    } else if (action === 'markSeen') writeSeen()
+  }, [isOpen, isLoaded, isOnboarded, isBusy, isTutorialOn, release, isFor21, isOfficeOnly, setView])
 
   const close = () => {
     if (!isReplay) writeSeen()
@@ -71,10 +84,18 @@ export function WhatsNew({ isBusy }: { isBusy: boolean }) {
     setView('updates')
   }
 
-  if (isReplay || isFromV1(seenAtStart, APP_VERSION)) {
+  const handleOpenChange = (open: boolean) => !open && close()
+  if (isReplay && edition === '2.0') {
     return (
-      <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <WhatsNew20 key={openSeq} isReplay={isReplay} onClose={close} onHistory={handleHistory} />
+      </Dialog>
+    )
+  }
+  if (isReplay || isFor21) {
+    return (
+      <Dialog key={isIntro ? 'intro' : 'list'} open={isOpen} onOpenChange={handleOpenChange}>
+        {isIntro ? <WhatsNewIntro onSee={endWhatsNewIntro} onClose={close} /> : <WhatsNew21 key={openSeq} isReplay={isReplay} onClose={close} onHistory={handleHistory} />}
       </Dialog>
     )
   }
