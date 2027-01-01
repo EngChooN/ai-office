@@ -6,8 +6,8 @@
 //   crop/x: 대화 화면 조각. 360×640 화면의 [위, 아래]·[왼쪽, 오른쪽] 픽셀. 바탕은 사무실 그림(bg)에 보라를 덮은 것
 //     right: 조각 오른쪽에 붙일 흰 여백 픽셀 (오른쪽 끝 단추를 x 900 안으로 들일 때. 바탕이 흰 화면만)
 //     say: 화면 속 작은 글의 핵심을 카드 아래에 크게 다시 쓴 것 (화면에 있는 말 그대로)
-//   pc: 앱 창 전체(1280×792를 2배로 찍은 것)를 모니터 그림 안에. 창 단추 셋은 캡처에 안 잡혀 앱의 실제 자리에 그려 넣는다
-//     say: 화면 속 말을 모니터 아래에 크게 / lens: [x, y, 폭, 높이] 창의 그 부분을 살아 있는 채로 크게. 둘 다 sayAt(녹화 시각)에 나타난다
+//   view: PC 창(1100×792) 녹화를 화면 가득. [[녹화 시각, 왼쪽, 위, 폭], …] 자리 사이를 부드럽게 옮기며 확대한다 (높이는 폭×16/9, 폭은 445까지). 위쪽은 흐린 앱 화면에 보라를 덮어 제목을 얹는다
+//     lens: [왼쪽, 위, 폭, 높이] 창의 그 부분을 살아 있는 채로 크게, sayAt(녹화 시각)에 나타난다. 인스타 글에 가리는 맨 아래 입력칸에만 쓴다
 // 글자는 x 180~900 안에서 가운데, 중요한 것은 y 270~1240 안 (../style.md)
 import { homedir } from 'node:os'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -54,13 +54,27 @@ const title = (text, top = 362, size = 92) => mid(top, `font-size:${size}px;line
 const shade = (y = 610) => `<div style="position:absolute;inset:0;background:linear-gradient(#6041DB 0,#6041DB ${y}px,rgba(96,65,219,0) ${y + 170}px)"></div>`
 const tinted = (f, a) => `<img src="${url(`${TMP}/${f}`)}" style="position:absolute;left:-40px;top:-70px;width:1160px;filter:blur(5px)"><div style="position:absolute;inset:0;background:rgba(96,65,219,${a})"></div>`
 const plate = (h) => `position:absolute;left:${X}px;top:${TOP}px;width:${W}px;height:${h}px;border-radius:${R}px`
-// PC: 화면 840×520, 테두리 14
-const PY = 612, PH = 520, LENS = { w: 720, bottom: 1238 }
-const monitor = (y, inside = '') => `<div style="position:absolute;left:470px;top:${y + PH}px;width:140px;height:112px;background:linear-gradient(#b9bccb,#e4e6ef);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)"></div>
-  <div style="position:absolute;left:380px;top:${y + PH + 110}px;width:320px;height:18px;border-radius:12px 12px 6px 6px;background:#eceef5;box-shadow:0 16px 34px rgba(27,18,86,.5)"></div>
-  <div style="position:absolute;left:${X - 14}px;top:${y - 14}px;width:${W + 28}px;height:${PH + 28}px;border-radius:26px;background:#15171c;box-shadow:0 28px 80px rgba(27,18,86,.5)"></div>${inside}`
-const lights = (y) => ['#ff5f57', '#febc2e', '#28c840'].map((c, i) => `<i style="position:absolute;left:${X + (16 + i * 20) * W / 1280}px;top:${y + 15 * W / 1280}px;width:9px;height:9px;border-radius:50%;background:${c}"></i>`).join('')
+// PC 창 녹화(CSS 1100×792)를 세로 화면으로 자르기
+const PC = [1100, 792], LENS = { w: 640, bottom: 1200 }
 const lensH = (s) => Math.round((s.lens[3] * LENS.w) / s.lens[2] / 2) * 2
+/** 자리표를 ffmpeg 식으로: 누른 장면 n번째 그림(on)의 왼쪽·위·폭. 자리 사이는 천천히 출발해 천천히 멈춘다 */
+const along = (s, i) => {
+  const at = (v) => ((v[0] - s.from) / s.speed) * FPS
+  let e = String(s.view.at(-1)[i])
+  for (let k = s.view.length - 2; k >= 0; k--) {
+    const [a, b] = [s.view[k], s.view[k + 1]], u = `clip((on-${at(a).toFixed(2)})/${(at(b) - at(a)).toFixed(2)},0,1)`
+    e = `if(lt(on,${at(b).toFixed(2)}),${a[i]}+${(b[i] - a[i]).toFixed(3)}*${u}*${u}*(3-2*${u}),${e})`
+  }
+  return e
+}
+const glide = (s) => {
+  for (const [t, x, y, w] of s.view) if (x < 0 || y < 0 || x + w > PC[0] || y + (w * 16) / 9 > PC[1] + 0.1) throw new Error(`${s.id} ${t}: 창 밖을 비춤`)
+  const [x, y, w] = [1, 2, 3].map((i) => along(s, i)), L = `(${x})/${PC[0]}*W`, T = `(${y})/${PC[1]}*H`, R = `(${x}+${w})/${PC[0]}*W`, B = `(${y}+(${w})*16/9)/${PC[1]}*H`
+  return `perspective=x0='${L}':y0='${T}':x1='${R}':y1='${T}':x2='${L}':y2='${B}':x3='${R}':y3='${B}':interpolation=cubic:sense=source:eval=frame,scale=1080:1920:flags=lanczos,setsar=1`
+}
+/** 위쪽을 흐리게 깔아 제목 뒤로 앱 화면이 비치게 */
+const haze = (i) => [`split[v0][v1]`, `[v1]gblur=sigma=16,format=gbrp[h]`, `[${i}:v]format=gray[hm]`, '[h][hm]alphamerge,format=gbrap[hz]', '[v0]format=gbrp[vg]', '[vg][hz]overlay=format=gbrp[r]']
+const veil = (y = 610) => `<div style="position:absolute;inset:0;background:linear-gradient(rgba(96,65,219,.9) 0,rgba(96,65,219,.86) ${y}px,rgba(96,65,219,0) ${y + 150}px)"></div>`
 const shot = async (file, body, clear = false) => {
   await page.setContent(`<!doctype html><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:${clear ? 'transparent' : '#6041DB'};font-family:'Apple SD Gothic Neo',sans-serif;-webkit-font-smoothing:antialiased}</style>${body}`)
   await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]))
@@ -71,16 +85,15 @@ const shot = async (file, body, clear = false) => {
   if (over.length) throw new Error(`안전 자리 밖: ${over.join(' / ')}`)
   await page.screenshot({ path: file, omitBackground: clear, ...(file.endsWith('.jpg') ? { type: 'jpeg', quality: 94 } : {}) })
 }
+const hazeMask = (y, f) => shot(`${TMP}/${f}`, `<div style="position:absolute;inset:0;background:linear-gradient(#fff 0,#fff ${y}px,#000 ${y + 150}px)"></div>`)
+await hazeMask(610, 'haze.png')
 let t = 0
 for (const s of scenes) {
   s.speed ??= 1
   s.len = Math.round(((s.to - s.from) / s.speed + (s.freeze ?? 0)) * FPS) / FPS
   s.start = t; t += s.len
-  if (s.pc) {
-    await shot(`${TMP}/base-${s.id}.png`, `${tinted('bg.png', 0.88)}${monitor(PY)}`)
-    await shot(`${TMP}/mask-${s.id}.png`, `<div style="position:absolute;inset:0;background:#000"></div><div style="position:absolute;left:${X}px;top:${PY}px;width:${W}px;height:${PH}px;border-radius:14px;background:#fff"></div>`)
-    if (s.say) await shot(`${TMP}/say-${s.id}.png`, `<div data-in style="position:absolute;left:50%;bottom:${1920 - LENS.bottom}px;transform:translateX(-50%);padding:16px 40px;border-radius:34px;background:#fff;color:#4A2FC0;font-size:60px;line-height:1.24;font-weight:800;letter-spacing:-.02em;text-align:center;white-space:nowrap;box-shadow:0 0 0 5px #6041DB,0 18px 50px rgba(27,18,86,.5)">${br(s.say)}</div>`, true)
-    if (s.lens) await shot(`${TMP}/say-${s.id}.png`, `<div style="position:absolute;left:${540 - LENS.w / 2 - 22}px;top:${LENS.bottom - lensH(s) - 6}px;width:${LENS.w + 44}px;height:${lensH(s) + 12}px;border-radius:34px;background:#fff;box-shadow:0 0 0 5px #6041DB,0 18px 50px rgba(27,18,86,.5)"></div>`, true)
+  if (s.view) {
+    if (s.lens) await shot(`${TMP}/say-${s.id}.png`, `<div style="position:absolute;left:${540 - LENS.w / 2 - 26}px;top:${LENS.bottom - lensH(s) - 12}px;width:${LENS.w + 52}px;height:${lensH(s) + 24}px;border-radius:44px;background:#fff;box-shadow:0 0 0 5px #6041DB,0 18px 50px rgba(27,18,86,.5)"></div>`, true)
   } else if (!s.full) {
     s.x ??= [49, 360]; s.right ??= 0
     s.h = Math.round(((s.crop[1] - s.crop[0]) * W) / (s.x[1] - s.x[0] + s.right) / 2) * 2
@@ -89,8 +102,7 @@ for (const s of scenes) {
     await shot(`${TMP}/mask-${s.id}.png`, `<div style="position:absolute;inset:0;background:#000"></div><div style="${plate(s.h)};background:#fff"></div>`)
   }
   s.text = `${TMP}/text-${s.id}.png`
-  if (s.pc) await shot(s.text, `${lights(PY)}${s.brand ? pill(262 + 8, s.brand, 46, true) : pill(276, '예시 회사 화면')}${title(s.cap, 354, 90)}${s.brand ? pill(1166, '예시 회사 화면') : ''}`, true)
-  else await shot(s.text, `${s.full ? shade() : ''}${s.brand ? pill(272, s.brand, 50, true) : pill(280, '예시 회사 화면')}${title(s.cap, s.brand ? 384 : 362)}${s.brand ? pill(626, '예시 회사 화면') : ''}${s.say ? mid(TOP + s.h + 28, 'padding:18px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:64px;line-height:1.26;font-weight:800;letter-spacing:-.02em', s.say) : ''}`, true)
+  await shot(s.text, `${s.view ? veil() : s.full ? shade() : ''}${s.brand ? pill(272, s.brand, 50, true) : pill(280, '예시 회사 화면')}${title(s.cap, s.brand ? 384 : 362)}${s.brand ? pill(626, '예시 회사 화면') : ''}${s.say ? mid(TOP + s.h + 28, 'padding:18px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:64px;line-height:1.26;font-weight:800;letter-spacing:-.02em', s.say) : ''}`, true)
 }
 const end = { start: t, len: ending.len ?? 3 }
 const total = t + end.len
@@ -99,9 +111,11 @@ await shot(`${TMP}/ending.png`, `${tinted('bg.png', 0.9)}<img src="${url(join(HE
   ${mid(806, 'font-size:50px;line-height:1.3;font-weight:700;letter-spacing:-.03em;color:#fff', ending.more)}
   ${mid(900, 'padding:20px 44px;border-radius:36px;background:#fff;color:#6041DB;font-size:50px;line-height:1.3;font-weight:800', '프로필 링크에서\nAI Office 무료 다운로드')}
   ${mid(1106, 'font-size:42px;line-height:1.4;font-weight:700;color:#fff', '맥(M1 이후)·윈도우\nAI 사용량은 내 계정에 잡혀요')}`)
-if (cover.pc) await shot(join(DAY, 'cover.jpg'), `${tinted('bg.png', 0.88)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}
-  ${monitor(830, `<img src="${url(`${TMP}/cover.png`)}" style="position:absolute;left:${X}px;top:830px;width:${W}px;height:${PH}px;border-radius:14px">`)}${lights(830)}`)
-else await shot(join(DAY, 'cover.jpg'), `<img src="${url(`${TMP}/cover.png`)}" style="position:absolute;left:0;top:${cover.dy ?? 0}px;width:1080px">${shade(680)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}`)
+if (cover.view) {
+  await hazeMask(700, 'haze-cover.png')
+  await ff(['-i', `${TMP}/cover.png`, '-i', `${TMP}/haze-cover.png`, '-filter_complex', `[0:v]${glide({ id: 'cover', from: 0, speed: 1, view: [[0, ...cover.view]] })},${haze(1).join(';')}`, '-map', '[r]', '-frames:v', '1', `${TMP}/cover-v.png`])
+  await shot(join(DAY, 'cover.jpg'), `<img src="${url(`${TMP}/cover-v.png`)}" style="position:absolute;inset:0">${veil(700)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}`)
+} else await shot(join(DAY, 'cover.jpg'), `<img src="${url(`${TMP}/cover.png`)}" style="position:absolute;left:0;top:${cover.dy ?? 0}px;width:1080px">${shade(680)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}`)
 await browser.close()
 
 // ── 장면 자르기 (한꺼번에) → 잇기 ──
@@ -110,13 +124,15 @@ const still = (f) => ['-loop', '1', '-framerate', String(FPS), '-i', f]
 await Promise.all([...scenes.map((s) => {
   const cut = `[0:v]trim=start=${s.from.toFixed(3)}:end=${s.to.toFixed(3)},setpts=(PTS-STARTPTS)/${s.speed},fps=${FPS},tpad=stop_duration=${(s.freeze ?? 0) + 1}:stop_mode=clone`
   const out = ['-map', '[out]', '-t', s.len.toFixed(4), ...enc, `${TMP}/${s.id}.mp4`]
-  if (s.pc) {
-    const at = s.sayAt === undefined ? 0 : (s.sayAt - s.from) / s.speed, fade = `format=rgba,fade=in:st=${at.toFixed(3)}:d=0.2:alpha=1`
-    const g = [`${cut},split=2[a][z]`, `[a]scale=${W}:${PH}:flags=lanczos,setsar=1,pad=1080:1920:${X}:${PY},format=gbrp[v]`, '[2:v]format=gray[m]', '[v][m]alphamerge,format=gbrap[p]', '[1:v]format=gbrp[b]', '[b][p]overlay=format=gbrp[q]', '[q][3:v]overlay=format=gbrp[r0]']
-    if (s.say || s.lens) g.push(`[4:v]${fade}[k]`, `[r0][k]overlay=format=gbrp[r1]`)
-    if (s.lens) g.push(`[z]crop=${s.lens[2] * 2}:${s.lens[3] * 2}:${s.lens[0] * 2}:${s.lens[1] * 2},scale=${LENS.w}:${lensH(s)}:flags=lanczos,setsar=1,${fade}[l]`, `[r1][l]overlay=${540 - LENS.w / 2}:${LENS.bottom - lensH(s)}:format=gbrp[out]`)
-    else g.push('[z]nullsink', `[${s.say ? 'r1' : 'r0'}]null[out]`)
-    return ff(['-i', `${REC}/${s.raw}.mp4`, ...still(`${TMP}/base-${s.id}.png`), '-i', `${TMP}/mask-${s.id}.png`, '-i', s.text, ...(s.say || s.lens ? still(`${TMP}/say-${s.id}.png`) : []), '-filter_complex', g.join(';'), ...out])
+  if (s.view) {
+    const g = [`${cut}${s.lens ? ',split=2[a][z];[a]' : ','}${glide(s)},${haze(1).join(';')}`, '[r][2:v]overlay=format=gbrp[t]']
+    if (!s.lens) g.push('[t]null[out]')
+    else {
+      const k = `crop=iw*${s.lens[2] / PC[0]}:ih*${s.lens[3] / PC[1]}:iw*${s.lens[0] / PC[0]}:ih*${s.lens[1] / PC[1]},scale=${LENS.w}:${lensH(s)}:flags=lanczos,setsar=1`
+      const fade = `format=rgba,fade=in:st=${((s.sayAt - s.from) / s.speed).toFixed(3)}:d=0.2:alpha=1`
+      g.push(`[3:v]${fade}[k]`, `[z]${k},${fade}[l]`, '[t][k]overlay=format=gbrp[t1]', `[t1][l]overlay=${540 - LENS.w / 2}:${LENS.bottom - lensH(s)}:format=gbrp[out]`)
+    }
+    return ff(['-i', `${REC}/${s.raw}.mp4`, '-i', `${TMP}/haze.png`, '-i', s.text, ...(s.lens ? still(`${TMP}/say-${s.id}.png`) : []), '-filter_complex', g.join(';'), ...out])
   }
   if (s.full) return ff(['-i', `${REC}/${s.raw}.mp4`, '-i', s.text, '-filter_complex', `${cut},pad=1080:1920+${s.dy ?? 0}:0:${s.dy ?? 0},crop=1080:1920:0:0,format=gbrp[v];[v][1:v]overlay=format=gbrp[out]`, ...out])
   return ff(['-i', `${REC}/${s.raw}.mp4`, ...still(`${TMP}/base-${s.id}.png`), '-i', `${TMP}/mask-${s.id}.png`, '-i', s.text, '-filter_complex', [

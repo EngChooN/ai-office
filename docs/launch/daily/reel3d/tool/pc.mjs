@@ -1,7 +1,20 @@
-// PC 창 촬영 공통: 1280×792 창, 마우스 화살표, 대화 창 열기
+// PC 창 촬영 공통: 1100×792 창 (세로 화면에 잘라 쓰므로 높이가 기준), 마우스 화살표, 대화 창 열기
 import { p, size, wait, mark } from './act.mjs'
-export const PW = 1280, PH = 792
-export const pcSize = () => size(PW, PH, 2)
+import { go } from './cam.mjs'
+import { pointOf } from './nav.mjs'
+export const PW = 1100, PH = 792
+/** 잘라 확대해도 흐리지 않은 배율. 카메라가 움직이면 MOVE(창 높이 = 1920, 30fps가 나온다), 글을 크게 보일 때는 READ. 대화 칸은 앱에서 끌어 줄일 수 있는 가장 좁은 폭(340) */
+export const MOVE = 1920 / PH, READ = 3
+export const px = (scale) => [Math.round(PW * scale / 2) * 2, Math.round(PH * scale / 2) * 2]
+export const pcSize = async (scale) => {
+  await size(PW, PH, scale)
+  const isNew = await p.evaluate(() => {
+    const w = JSON.stringify({ talk: 340, chat: 340 })
+    if (localStorage.getItem('office:staffPanelWidth') === '340' && localStorage.getItem('office:windowWidths') === w) return false
+    localStorage.setItem('office:staffPanelWidth', '340'); localStorage.setItem('office:windowWidths', w); location.reload(); return true
+  })
+  if (isNew) await wait(6000)
+}
 /** 화살표를 (x, y)로 옮긴다. down이면 누른 모양 */
 export const cursor = (x, y, ms = 0, down = false) => p.evaluate(([x, y, ms, down]) => {
   let e = document.getElementById('pc-cursor')
@@ -29,4 +42,11 @@ export const openTeam = async (name) => {
   if (!(await row.isVisible())) { await chat.getByRole('button', { name: /뒤로|목록/ }).first().click(); await wait(700) }
   await row.click(); await wait(1000)
   if (!(await chat.innerText()).includes(`${name}\n팀 ·`)) throw new Error('다른 방이 열림')
+}
+/** 직원 k가 화면 가로 x에 오게 하는 카메라 자리 (잘라 낸 화면에서 대화 칸 옆에 걸쳐 보이게) */
+export const beside = async (k, x, to) => {
+  const look = async (q) => { await go(q); await wait(500); return (await pointOf(k))[0] }
+  const yaw = await p.evaluate(() => window.office3d.yaw), right = (n) => ({ ...to, x: to.x + n * Math.cos(yaw), z: to.z - n * Math.sin(yaw) })
+  const a = await look(to), b = await look(right(1))
+  return right((x - a) / (b - a))
 }
