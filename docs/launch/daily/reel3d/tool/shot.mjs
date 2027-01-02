@@ -1,4 +1,5 @@
-// 지금 화면 한 장: node shot.mjs 이름
-import { p } from './act.mjs'
-import { pcSize } from './pc.mjs'
-await pcSize(2.6); await p.waitForTimeout(600); await p.screenshot({ path: `/tmp/reel-3d/work/${process.argv[2]}.png`, scale: 'css' }); process.exit(0)
+import { connect, D } from './c.mjs'
+const p = await connect()
+await p.screenshot({ path: `${D}/work/${process.argv[2] ?? 'look'}.png`, scale: 'css' })
+console.log(await p.evaluate(() => [innerWidth, innerHeight, devicePixelRatio, document.body.innerText.slice(0, 700)].join(' | ')))
+process.exit(0)
