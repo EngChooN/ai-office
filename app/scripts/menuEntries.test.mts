@@ -16,17 +16,22 @@ function sources(dir: string): string[] {
 }
 const filesWith = (re: RegExp) => sources(ROOT).filter((p) => re.test(readFileSync(p, 'utf8'))).map((p) => relative(ROOT, p)).sort()
 
-test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 위 막대 ＋)과 연습·첫 실행 안내, 비서 링크뿐', () => {
+test('고용 창을 바로 여는 곳은 직원·조직 화면(PC 머리·폰 위 막대 ＋)과 연습·첫 실행 안내, AI 팀 만들기 창의 [직접 만들기], 비서 링크뿐', () => {
   assert.deepEqual(filesWith(/setHireOpen\(true\)/), [
     'features/Dashboard.tsx',
     'features/Tutorial.tsx',
     'features/WaysIntro.tsx', // 처음 안내 끝 창 뒤 '이런 방법도 있어요' 한 장의 [첫 직원 데려오기]·직원이 필요한 카드 (처음 안내 2.0 12-2, 끝 창에서 옮김)
     'features/examples/ExampleFillDialog.tsx', // 업무 예시 '직원 뽑고 맡기기' — 고용 창에 다녀와 그 직원에게 맡긴다 (v2-features 기획서 §1.6)
+    'features/life/LifeDialogs.tsx', // 새 기능 안내에서 연 AI 팀 만들기 창의 [직접 만들기] — 그 창을 닫고 고용 창으로 (01-03)
     'layout/PaneTools.tsx', // 3D 사무실의 좁은 기능 칸 — 폰 위 막대 ＋와 같은 자리
     'layout/PhoneShell.tsx',
     'lib/openView.ts', // 비서 답의 '직원 추가' 링크
     'mobile/preview/main.ts', // 폰 미리보기 개발 도구
   ])
+  // AI 팀 만들기 창에서는 [직접 만들기] 하나만, 겹치지 않게 그 창을 닫고 연다
+  const life = read('features/life/LifeDialogs.tsx')
+  assert.equal(life.match(/setHireOpen\(true\)/g)?.length, 1)
+  assert.match(life, /onManual=\{\(\) => \{\s*closeTeam\(\)\s*useOffice\.getState\(\)\.setHireOpen\(true\)/)
   // 폰은 직원 목록 화면 위 막대에서만
   const phone = read('layout/PhoneShell.tsx')
   assert.equal(phone.match(/setHireOpen\(true\)/g)?.length, 1)
