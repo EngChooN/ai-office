@@ -1540,6 +1540,62 @@ const impl: Record<string, (...args: never[]) => unknown> = {
       { id: `${id}-r3`, scheduleId: id, staffId: 's1', date: day(3), trigger: 'auto', startedAt: at(3), endedAt: at(3), result: 'missed', reason: 'missed' },
     ]
   },
+  draftProject: ({ request }: { request: string }) =>
+    new Promise((done) =>
+      setTimeout(
+        () =>
+          done({
+            kind: 'shop',
+            name: '빵집 알리기',
+            goal: request.slice(0, 80),
+            members: [
+              { staffId: null, name: '하늘', role: '마케터', duty: '홍보 계획과 글을 써요', guide: '- 올리기 전에 먼저 보여 줘요' },
+              { staffId: null, name: '다온', role: '디자이너', duty: '그림 시안을 만들어요', guide: '- 시안을 두 개 보여 줘요' },
+            ],
+            tasks: [
+              { title: '가게 이야기 묻기', detail: '대표에게 가게 이름과 여는 날을 물어봐 주세요.', doneWhen: '필요한 내용이 모두 적혀 있어요', by: 0 },
+              { title: '홍보 그림 만들기', detail: '앞에서 정한 내용으로 그림 시안을 만들어 주세요.', doneWhen: '고를 수 있는 시안이 두 개 있어요', by: 1 },
+            ],
+          }),
+        1000,
+      ),
+    ),
+  prepareTalks: async () => {},
+  talkTold: async () => {},
+  replyWord: async () => {},
+  careAct: async () => {},
+  officeStory: async () => ({ day: '2027-01-02', doneCount: 0, done: [], talks: [], praised: [], pals: [] }),
+  draftCompany: () =>
+    new Promise((done) =>
+      setTimeout(
+        () =>
+          done({
+            name: '빵집 홍보팀',
+            work: '동네 빵집',
+            members: [{ staffId: null, name: '한소담', role: '마케터', duty: '인스타 글과 사진 계획', guide: '- 짧고 친근하게 써요' }],
+            tasks: [{ title: '이번 주에 올릴 글 3개 써 보기', detail: '빵집 인스타에 올릴 글 3개를 써 주세요.', by: 0 }],
+            repeats: [{ title: '이번 주 글 계획 세우기', detail: '이번 주에 올릴 글 계획을 세워 주세요.', by: 0, weekdays: [1], time: '09:00' }],
+          }),
+        1000,
+      ),
+    ),
+  draftGuide: ({ guide, request }: { guide: string; request: string }) => new Promise((done) => setTimeout(() => done([guide, `- ${request}`].filter(Boolean).join('\n')), 1000)),
+  draftStaffChange: () => new Promise((done) => setTimeout(() => done({ set: { isAutonomous: true, effort: 'high', guide: '- 스스로 정하고 끝나면 알려 줘요' }, cant: ['approval'] }), 1000)),
+  draftTeam: ({ request }: { request: string }) =>
+    new Promise((done) =>
+      setTimeout(
+        () =>
+          done({
+            name: '빵집 홍보팀',
+            description: request.slice(0, 40),
+            members: [
+              { staffId: null, name: '하늘', role: '마케터', duty: '인스타 글과 사진 문구를 써요', guide: '- 친근한 말투로 써요\n- 올리기 전에 먼저 보여 줘요' },
+              { staffId: null, name: '다온', role: '고객 응대(CS)', duty: '손님 문의에 답장 초안을 써요', guide: '- 보내기 전에 먼저 보여 줘요' },
+            ],
+          }),
+        2000,
+      ),
+    ),
   // 초안 만들기: 직원이 쓰는 동안('초안을 쓰는 중…')을 볼 수 있게 몇 초 뒤에 돌려준다
   draftManual: (_staffId: string, request: string) =>
     new Promise((done) => setTimeout(() => done({ name: 'customer-reply', title: '고객 문의 답장', description: request.slice(0, 40), body: `1. ${request}`, steps: [] }), 6000)),

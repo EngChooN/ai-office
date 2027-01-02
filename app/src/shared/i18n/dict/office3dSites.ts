@@ -2,8 +2,8 @@
 export default {
   // 목표 고르기
   'd3.start': { ko: '목표 고르기', en: 'Pick a goal', ja: '目標を選ぶ', zh: '选择目标' },
-  'd3.start.title': { ko: '어떤 회사를 만들까요?', en: 'What kind of company will you build?', ja: 'どんな会社を作りますか？', zh: '想打造一家什么样的公司？' },
-  'd3.start.lead': { ko: '고르면 담당 직원과 할 일이 준비돼요.', en: 'Pick one and we\'ll set up the staff and to-dos.', ja: '選ぶと、担当スタッフとやることが用意されます。', zh: '选好后，会为你备好负责的员工和待办。' },
+  'd3.start.title': { ko: '어떤 일부터 시작할까요?', en: 'What would you like to start with?', ja: '何から始めますか？', zh: '先从什么事开始？' },
+  'd3.start.lead': { ko: '고르면 프로젝트가 생기고, 담당 직원과 할 일이 준비돼요. 나중에 더 만들 수 있어요.', en: 'Pick one to create a project with staff and to-dos ready. You can add more later.', ja: '選ぶとプロジェクトができ、担当スタッフとやることが用意されます。あとから追加できます。', zh: '选好后会创建项目，并备好负责的员工和待办。以后还可以再添加。' },
   'd3.start.app': { ko: '앱·홈페이지 만들기', en: 'Build an app or website', ja: 'アプリ・サイトを作る', zh: '制作应用或网站' },
   'd3.start.shop': { ko: '가게 알리기', en: 'Promote my shop', ja: 'お店を知ってもらう', zh: '宣传我的店铺' },
   'd3.start.write': { ko: '글 꾸준히 쓰기', en: 'Write regularly', ja: '文章を書き続ける', zh: '坚持写文章' },

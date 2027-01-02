@@ -44,7 +44,7 @@ export function RemoteUpgradeNotice() {
     <WorkDialog
       open={isOpen}
       onOpenChange={(open) => !open && close()}
-      size="confirm"
+      isAppWide size="confirm"
       isVertical
       title={t('remoteUpgrade.title')}
       desc={t('remoteUpgrade.body')}
@@ -102,7 +102,7 @@ export function RemoteLanNotice() {
     <WorkDialog
       open={isOpen}
       onOpenChange={(open) => !open && close()}
-      size="confirm"
+      isAppWide size="confirm"
       isVertical
       title={t('v3dev.option.title')}
       desc={t('v3dev.option.desc')}

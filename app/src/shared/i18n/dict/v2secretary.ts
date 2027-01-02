@@ -10,8 +10,6 @@ export default {
   'v2sec.clear': { ko: '대화 지우기', en: 'Clear chat', ja: '会話を消す', zh: '清空对话' },
   'v2sec.clear.title': { ko: '비서와 나눈 대화를 지울까요?', en: 'Clear the conversation with the secretary?', ja: '秘書との会話を消しますか？', zh: '要清空与秘书的对话吗？' },
   'v2sec.clear.cancel': { ko: '취소', en: 'Cancel', ja: 'キャンセル', zh: '取消' },
-  'v2sec.mode.afterHint': { ko: '하던 답을 마친 뒤 이어서 답해요', en: 'Answered after the current reply', ja: '今の回答が終わってから答えます', zh: '完成当前回答后再回答' },
-  'v2sec.mode.nowHint': { ko: '하던 답을 멈추고 먼저 답해요', en: 'Stops the current reply and answers this first', ja: '今の回答を止めて先に答えます', zh: '停下当前回答，先回答这条' },
   'v2sec.placeholder': { ko: '비서에게 묻거나 시켜 보세요', en: 'Ask or tell the secretary', ja: '秘書に聞くか頼んでみてください', zh: '向秘书提问或安排任务' },
   'v2sec.send': { ko: '보내기', en: 'Send', ja: '送信', zh: '发送' },
   'v2sec.empty.desc': { ko: '사용법을 묻거나, 사무실 현황을 물어보거나, “팀 만들고 직원 뽑아 줘”처럼 시켜 보세요. 무언가를 바꾸는 일은 확인 카드로 먼저 보여 드려요.', en: 'Ask how to use the app, check on the office, or say something like “make a team and hire staff.” Anything that changes things is shown first as a confirm card.', ja: '使い方を聞いたり、オフィスの状況を尋ねたり、「チームを作ってスタッフを採用して」のように頼んでみてください。何かを変える作業は、まず確認カードでお見せします。', zh: '可以询问用法、了解办公室现状，或像“建个团队并招聘员工”这样安排。会改变内容的操作会先用确认卡给你看。' },
@@ -39,7 +37,7 @@ export default {
   // 줄 종류·배지
   'v2sec.kind.card': { ko: '확인 카드', en: 'Confirm card', ja: '確認カード', zh: '确认卡' },
   'v2sec.kind.edit': { ko: '첨삭', en: 'Edit suggestion', ja: '添削', zh: '修改建议' },
-  'v2sec.kind.ask': { ko: '허락 요청', en: 'Permission request', ja: '許可の依頼', zh: '许可请求' },
+  'v2sec.kind.ask': { ko: '결재 요청', en: 'Permission request', ja: '許可の依頼', zh: '许可请求' },
   'v2sec.kind.approval': { ko: '결재', en: 'Approval', ja: '決裁', zh: '审批' },
   'v2sec.badge.wait': { ko: '확인 대기', en: 'To confirm', ja: '確認待ち', zh: '待确认' },
   'v2sec.badge.run': { ko: '실행 중', en: 'Running', ja: '実行中', zh: '执行中' },
@@ -97,7 +95,7 @@ export default {
   'v2sec.band.failedDesc': { ko: '연결을 확인한 뒤 다시 보내 주세요. 쓴 글은 그대로 둘게요.', en: 'Check the connection and send again. What you wrote stays here.', ja: '接続を確認してからもう一度送ってください。書いた内容はそのままにします。', zh: '请检查连接后重新发送。你写的内容会保留。' },
   'v2sec.band.limited': { ko: '오늘 비서 사용량이 한도에 닿았어요', en: "Today's secretary usage hit the limit", ja: '今日の秘書の使用量が上限に達しました', zh: '今日秘书用量已达上限' },
   // 비서 답 안 결재 요청
-  'v2sec.ask.title': { ko: '{title} · 허락 요청', en: '{title} · permission request', ja: '{title} · 許可の依頼', zh: '{title} · 许可请求' },
+  'v2sec.ask.title': { ko: '{title} · 결재 요청', en: '{title} · permission request', ja: '{title} · 許可の依頼', zh: '{title} · 许可请求' },
   'v2sec.ask.openInbox': { ko: '결재함에서 열어 보기', en: 'Open in Approvals', ja: '決裁箱で開く', zh: '在审批箱中打开' },
   'v2sec.ask.allInbox': { ko: '결재함에서 모두 보기 {n}건', en: 'See all {n} in Approvals', ja: '決裁箱ですべて見る {n}件', zh: '在审批箱查看全部 {n} 项' },
   'v2sec.ask.busy': { ko: '처리 중…', en: 'Processing…', ja: '処理中…', zh: '处理中…' },

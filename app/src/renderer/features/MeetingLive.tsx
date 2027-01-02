@@ -59,7 +59,7 @@ export function RoundLine({ meeting: m, progress }: { meeting: Meeting; progress
   const last = m.messages.at(-1)?.ts
   return (
     <div className="text-muted-foreground phone:text-base flex flex-wrap items-center gap-2 text-xs leading-[18px]">
-      <span className="tabular-nums">{t('v3meet.round', { n: progress.round, total: progress.rounds, spoken, all: total })}</span>
+      <span className="tabular-nums">{t('v3meet.round', { n: progress.round, spoken })}</span>
       <div className="h-1.5 min-w-40 flex-[1_1_160px] overflow-hidden rounded-full bg-(--fill)" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={spoken}>
         <span className="bg-primary block h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${total ? Math.round((spoken / total) * 100) : 0}%` }} />
       </div>

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { create } from 'zustand'
 import { useOffice } from '@/store'
-import { shownViewNow, useOfficeWindow } from '@/features/officeWindow'
+import { isViewOpenNow, useOfficeWindow } from '@/features/officeWindow'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { useMobileUi } from '@/mobile/ui'
 import { showToast } from '@/lib/toast'
@@ -47,9 +47,7 @@ export const useResults = create<ResultsState>((set) => ({
 }))
 
 const resetTabAway = () => {
-  // 본문이 먼저 바뀌고 창이 따라오는 사이에는 둘 중 하나만 결과물 화면이다
-  const views = [useOffice.getState().view, shownViewNow()]
-  if (!views.includes('gallery') && !views.includes('report')) useResults.setState({ tab: 'items' })
+  if (!isViewOpenNow('gallery') && !isViewOpenNow('report')) useResults.setState({ tab: 'items' })
 }
 useOffice.subscribe((s, prev) => {
   if (s.view !== prev.view) resetTabAway()

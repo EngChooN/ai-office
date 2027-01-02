@@ -2,7 +2,7 @@ import { SettingsIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/select'
+import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
 import { PopMenu } from '@/components/pop-menu'
 import { showToast } from '@/lib/toast'
@@ -20,7 +20,6 @@ const DAY_NIGHT: { value: DayNight; labelKey: TKey }[] = [
   { value: 'day', labelKey: 'settingsPage.dayNight.day' },
   { value: 'evening', labelKey: 'settingsPage.dayNight.evening' },
   { value: 'night', labelKey: 'settingsPage.dayNight.night' },
-  { value: 'off', labelKey: 'settingsPage.dayNight.off' },
 ]
 
 const save = (patch: Partial<Settings>) => void window.office.updateSettings(patch).catch(() => showToast(t('v3office.settings.saveFail')))
@@ -56,16 +55,10 @@ function OfficeSettingsBody() {
           <p className="text-muted-foreground phone:text-[15px] m-0 text-[13px] leading-5">{t('simple.desc')}</p>
         </div>
       )}
-      <label className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <b className="font-semibold">{t('settingsPage.dayNight.title')}</b>
-        <NativeSelect value={dayNight} onChange={(e) => save({ dayNight: e.target.value as DayNight })} className="w-full">
-          {DAY_NIGHT.map((d) => (
-            <option key={d.value} value={d.value}>
-              {t(d.labelKey)}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+        <Segmented aria-label={t('settingsPage.dayNight.title')} value={dayNight} onValueChange={(v) => save({ dayNight: v })} options={DAY_NIGHT.map((d) => ({ value: d.value, label: t(d.labelKey) }))} />
+      </div>
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <b id="office-work-hours" className="font-semibold">

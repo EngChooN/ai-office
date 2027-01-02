@@ -17,6 +17,9 @@ const make = (key: string, lang: Lang) => tr({ key, params: VARS } as Parameters
 const INSIDE = '안내·지시 글의 가운데나 뒤에 들어가는 조각 — 맨 앞에 오지 않는다'
 const AFTER_LOG = '기록을 남긴 뒤 직원에게 보낼 때만 붙는다 — 지시 기록에 없다'
 const EXEMPT: Record<string, string> = {
+  'staff.msg.aside': '일하는 중에 도구 결과 뒤로 들려주는 글 — 지시 기록에는 대표가 쓴 말만 남는다',
+  'staff.msg.asideHow': '일하는 중에 도구 결과 뒤로 들려주는 글 — 지시 기록에는 대표가 쓴 말만 남는다',
+  'staff.msg.resumeWork': AFTER_LOG,
   'staff.msg.boardMark': "'업무 보드'라는 낱말 — 문장이 아니다",
   'staff.msg.reworkPrevReport': INSIDE,
   'staff.msg.memberReportCut': INSIDE,

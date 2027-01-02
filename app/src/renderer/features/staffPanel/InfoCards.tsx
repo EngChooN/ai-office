@@ -12,6 +12,7 @@ import { useOffice, useWorkMode } from '@/store'
 import { type AiProvider, type DailyRecord, type ModelChoice, type Staff } from '@shared/types'
 import { ENGINE_NAME } from '@shared/engineModel'
 import { EquipCard } from '../EquipmentTab'
+import { GuideAi } from '../GuideAi'
 import { RefDocsEditor } from '../RefDocsEditor'
 import { Avatar } from '../StaffCard'
 import { SkillRows } from '../SkillCard'
@@ -28,7 +29,6 @@ import { fmtDate, t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { IS_REMOTE_SCREEN } from '@/shell'
 import { PcOnlyState } from '@/components/pc-only-state'
-import { ApprovalStatusChips } from '../AutoApprove'
 import { MoreDetails, PANE, SETTING_DESC, SettingRow } from './parts'
 import { LookDialog } from './PanelMenu'
 import { Dialog } from '@/components/ui/dialog'
@@ -110,7 +110,7 @@ function EngineSelect({ staff }: { staff: Staff }) {
       </NativeSelect>
       {isBusy && <span className={SETTING_DESC}>{t('staffPanel.engine.busyHint')}</span>}
       {note && <span className={SETTING_DESC}>{note}</span>}
-      <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)}>
+      <Dialog open={isPendingOpen} onOpenChange={(v) => !v && setPending(null)} win="ask">
         <ConfirmDialogContent>
           <ConfirmTitle>{t('v3tools.engine.title')}</ConfirmTitle>
           <ConfirmDesc>{shownPending && t('v3tools.engine.desc', { name: staff.name, from: ENGINE_NAME[staff.provider], to: ENGINE_NAME[shownPending] })}</ConfirmDesc>
@@ -138,6 +138,8 @@ function InstructionsCard({ staff }: { staff: Staff }) {
   // 고치는 중인 글 (null = 고치는 중 아님) — 다른 탭·페이지에 갔다 와도 편집창과 글이 남는다
   const [editing, setEditing] = useDraft<string | null>(`staff:${staff.id}:guide`, null)
   const isEditing = editing !== null
+  /** 'AI가 써 주기'로 편집을 열었으면 그 칸을 펼친 채로 */
+  const [isAiFirst, setIsAiFirst] = useState(false)
   const text = editing ?? staff.systemPrompt
   const setText = (v: string) => setEditing(v)
   const isBusy = staff.status === 'working' || staff.status === 'waiting'
@@ -152,6 +154,7 @@ function InstructionsCard({ staff }: { staff: Staff }) {
       {isEditing ? (
         <div className="flex flex-col gap-2 text-sm leading-[22px] phone:text-base phone:leading-6">
           <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} className="text-sm phone:text-base" aria-label={t('staffPanel.profile.card.instructions')} />
+          <GuideAi role={staff.role} guide={text} onApply={setText} startsOpen={isAiFirst} />
           <div className="flex flex-wrap gap-2">
             {GUIDE_CHIPS.map((k) => (
               <Chip key={k} onClick={() => setText(addGuideLine(text, t(k)))}>
@@ -172,9 +175,12 @@ function InstructionsCard({ staff }: { staff: Staff }) {
       ) : (
         <div className="flex flex-col gap-2 text-sm leading-[22px] phone:text-base phone:leading-6">
           <p className={cn('selectable line-clamp-6 whitespace-pre-wrap', !staff.systemPrompt.trim() && 'text-muted-foreground')}>{staff.systemPrompt.trim() || t('staffPanel.instructions.empty')}</p>
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => setEditing(staff.systemPrompt)}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => (setIsAiFirst(false), setEditing(staff.systemPrompt))}>
               {t('staffPanel.instructions.edit')}
+            </Button>
+            <Button size="sm" variant="secondary" disabled={isBusy} onClick={() => (setIsAiFirst(true), setEditing(staff.systemPrompt))}>
+              <SparklesIcon /> {t('aiGuide.open')}
             </Button>
             {isBusy && <span className="text-muted-foreground text-xs phone:text-base">{t('staffPanel.instructions.busy')}</span>}
           </div>
@@ -186,30 +192,6 @@ function InstructionsCard({ staff }: { staff: Staff }) {
 
 /** 카드 제목 한 줄 (이름·직무·생김새 판) */
 export const PaneTitle = ({ children }: { children: string }) => <b className="text-[15px] leading-[22px] phone:text-base phone:leading-6">{children}</b>
-
-/** 승인 방식 한 줄 요약 — 고용 때 정한 방식과 회사 전체 자동결재 상태를 늘 보이게 (여기서 바꾸는 칸은 아님) */
-export function ApprovalSummaryCard({ staff }: { staff: Staff }) {
-  return (
-    <section className={PANE}>
-      {/* 이름 아래 작은 글씨: 고른 방식이 뜻하는 것 + 어디서 바꾸는지. 오른쪽: 고른 방식·자동결재 상태 */}
-      <SettingRow
-        className="min-h-0 border-t-0 py-0"
-        label={t('hire.approval')}
-        desc={
-          <>
-            {t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits.hint' : 'hire.approval.ask.hint')}
-            <span className="block">{t('staffPanel.profile.approvalNote')}</span>
-          </>
-        }
-      >
-        <div className="flex min-w-0 flex-[1_1_180px] flex-col items-start gap-1.5">
-          <span className="text-sm leading-5 font-medium phone:text-base phone:leading-6">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
-          <ApprovalStatusChips />
-        </div>
-      </SettingRow>
-    </section>
-  )
-}
 
 export function NameRoleCard({ staff }: { staff: Staff }) {
   return (

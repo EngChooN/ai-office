@@ -48,7 +48,7 @@ export default {
 
   // ── 기록 ──
   'log.autonomousSkip': {
-    ko: '🤖 자율 진행: 위험 작업이라 건너뜀 — {tool} {summary}',
+    ko: '🤖 중간 확인 없이 끝까지: 위험 작업이라 건너뜀 — {tool} {summary}',
     en: '🤖 Autonomous: skipped a risky action — {tool} {summary}',
     ja: '🤖 自律進行: 危険な作業のためスキップ — {tool} {summary}',
     zh: '🤖 自主推进：危险操作已跳过 — {tool} {summary}',
@@ -84,37 +84,37 @@ export default {
     zh: '其他操作',
   },
   'log.autonomousAnswer': {
-    ko: '🤖 자율 진행: 비서가 답하지 못해 추천(첫 번째) 선택지로 답함 — {text}',
+    ko: '🤖 중간 확인 없이 끝까지: 비서가 답하지 못해 추천(첫 번째) 선택지로 답함 — {text}',
     en: '🤖 Autonomous: the secretary could not answer, so the recommended (first) option was chosen — {text}',
     ja: '🤖 自律進行: 秘書が回答できなかったため、おすすめ（最初の）選択肢で回答 — {text}',
     zh: '🤖 自主推进：秘书未能回答，已按推荐（第一个）选项作答 — {text}',
   },
   'log.autonomousTextAsk': {
-    ko: '🤖 자율 진행: 글 질문을 결재함에 올리지 않고 스스로 판단해 계속하라고 다시 지시함 ({n}/{max}) — {question}',
+    ko: '🤖 중간 확인 없이 끝까지: 글 질문을 결재함에 올리지 않고 스스로 판단해 계속하라고 다시 지시함 ({n}/{max}) — {question}',
     en: '🤖 Autonomous: instead of filing the written question, told the employee to decide and continue ({n}/{max}) — {question}',
     ja: '🤖 自律進行: 文中の質問を決裁箱に上げず、自分で判断して続けるよう再指示 ({n}/{max}) — {question}',
     zh: '🤖 自主推进：未把文字提问放进审批箱，已重新指示其自行判断并继续 ({n}/{max}) — {question}',
   },
 
   // ── 화면 ──
-  'autonomy.via': { ko: '🤖 자율 진행', en: '🤖 Autonomous', ja: '🤖 自律進行', zh: '🤖 自主推进' },
-  'autonomy.label': { ko: '자율 진행', en: 'Autonomous', ja: '自律進行', zh: '自主推进' },
+  'autonomy.via': { ko: '🤖 중간 확인 없이 끝까지', en: '🤖 Autonomous', ja: '🤖 自律進行', zh: '🤖 自主推进' },
+  'autonomy.label': { ko: '중간 확인 없이 끝까지', en: 'Autonomous', ja: '自律進行', zh: '自主推进' },
   'autonomy.hint': {
     ko: '묻지 않고 끝까지 진행 · 위험 작업은 건너뛰고 보고',
     en: 'Runs to the end without asking · skips risky actions and reports them',
     ja: '質問せず最後まで進行 · 危険な作業はスキップして報告',
     zh: '不提问、推进到完成 · 跳过危险操作并汇报',
   },
-  'autonomy.badge': { ko: '자율 진행 중 — 묻지 않고 끝까지', en: 'Autonomous — runs to the end without asking', ja: '自律進行中 — 質問せず最後まで', zh: '自主推进中 — 不提问、推进到完成' },
-  'autonomy.turnOff': { ko: '자율 진행 끄기', en: 'Turn off autonomous', ja: '自律進行をオフ', zh: '关闭自主推进' },
-  'autonomy.turnOn': { ko: '자율 진행 켜기', en: 'Turn on autonomous', ja: '自律進行をオン', zh: '开启自主推进' },
-  'autonomy.pcOnly': { ko: '자율 진행은 안전을 위해 PC에서만 켤 수 있어요. 그 PC 앞에서 켜 주세요', en: 'For safety, autonomous mode can only be turned on at the PC. Please turn it on there', ja: '自律進行は安全のため PC でのみオンにできます。その PC の前でオンにしてください', zh: '为了安全，自主推进只能在电脑上开启。请在那台电脑前开启' },
+  'autonomy.badge': { ko: '중간 확인 없이 끝까지 하는 중', en: 'Autonomous — runs to the end without asking', ja: '自律進行中 — 質問せず最後まで', zh: '自主推进中 — 不提问、推进到完成' },
+  'autonomy.turnOff': { ko: '중간 확인 받기로 바꾸기', en: 'Turn off autonomous', ja: '自律進行をオフ', zh: '关闭自主推进' },
+  'autonomy.turnOn': { ko: '중간 확인 없이 끝까지 하기', en: 'Turn on autonomous', ja: '自律進行をオン', zh: '开启自主推进' },
+  'autonomy.pcOnly': { ko: '중간 확인 없이 끝까지 하기는 안전을 위해 PC에서만 켤 수 있어요. 그 PC 앞에서 켜 주세요', en: 'For safety, autonomous mode can only be turned on at the PC. Please turn it on there', ja: '自律進行は安全のため PC でのみオンにできます。その PC の前でオンにしてください', zh: '为了安全，自主推进只能在电脑上开启。请在那台电脑前开启' },
   'autonomy.full': { ko: '완전 자율', en: 'Fully autonomous', ja: '完全自律', zh: '完全自主' },
   'autonomy.fullShort': { ko: '모든 결재를 승인 · 위험한 작업 포함', en: 'Approves everything · risky actions included', ja: 'すべての決裁を承認 · 危険な作業も含む', zh: '批准所有审批 · 包括危险操作' },
   'autonomy.fullActive': { ko: '완전 자율 중', en: 'Fully autonomous', ja: '完全自律中', zh: '完全自主中' },
   'autonomy.fullHint': { ko: '켜져 있는 동안 직원별 승인 설정과 상관없이 모든 결재를 승인해요. 위험한 명령·삭제·코드 올리기·배포·외부 전송도 포함돼요. 질문은 비서가(안 되면 추천안으로) 대신 답하고, 기획안도 승인해요. 끌 때까지 계속 켜져 있고, PC에서만 켤 수 있어요.', en: "While on, every approval is granted whatever each employee's setting says — risky commands, deletions, code uploads, deploys and sending things out included. Questions are answered for them (by the secretary, or with the recommended option) and plans are approved. It stays on until you turn it off, and can only be turned on from the PC.", ja: 'オンの間は、スタッフごとの承認設定に関係なくすべての決裁を承認します。危険なコマンド・削除・コードのアップロード・デプロイ・外部送信も含みます。質問は秘書が（無理ならおすすめ案で）代わりに答え、企画案も承認します。オフにするまでオンのままで、PC でのみオンにできます。', zh: '开启期间，无论每位员工的审批设置如何，都会批准所有审批，包括危险命令、删除、上传代码、部署和对外发送。问题由秘书代答（不行则按推荐项），规划方案也会批准。直到你关闭为止一直保持开启，只能在电脑上开启。' },
   'autonomy.skipped': { ko: '건너뜀(자율)', en: 'Skipped (autonomous)', ja: 'スキップ（自律）', zh: '已跳过（自主）' },
-  'autonomy.planApproved': { ko: '기획안 자동 승인', en: 'Plan auto-approved', ja: '企画案を自動承認', zh: '规划方案已自动批准' },
+  'autonomy.planApproved': { ko: '기획안 바로 승인', en: 'Plan auto-approved', ja: '企画案を自動承認', zh: '规划方案已自动批准' },
   'autonomy.reviewPassed': { ko: '🤖 완전 자율이라 "{title}" 검토를 자동으로 넘겼어요.', en: '🤖 Full autonomy is on, so the review of "{title}" was passed automatically.', ja: '🤖 完全自律のため「{title}」のレビューを自動で通しました。', zh: '🤖 完全自主已开启，已自动通过“{title}”的审核。' },
   'autonomy.checkPassed': { ko: '🤖 완전 자율이라 "{name}" {step} 단계 확인을 자동으로 넘겼어요.', en: '🤖 Full autonomy is on, so the check on step "{step}" of "{name}" was passed automatically.', ja: '🤖 完全自律のため「{name}」の{step}段階の確認を自動で通しました。', zh: '🤖 完全自主已开启，已自动通过“{name}”的 {step} 步骤确认。' },
 } satisfies Record<string, Entry>

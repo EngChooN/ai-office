@@ -6,6 +6,7 @@ import { t } from '@shared/i18n'
 import { addDraftFiles } from '@/components/attachments'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
 import { Button } from '@/components/ui/button'
+import { WindowLights } from '@/components/window-lights'
 import { copyText } from '@/lib/copyText'
 import { appendText, readDraft } from '@/lib/drafts'
 import { showToast } from '@/lib/toast'
@@ -14,7 +15,8 @@ import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useBackLayer } from '@/mobile/backStack'
 import { useLeaveLayer } from '@/lib/leaveLayers'
 import { useOffice } from '@/store'
-import { shownViewNow, useOfficeWindow, useShownView } from '@/features/officeWindow'
+import { useWindowFrame } from '@/features/officeFloat'
+import { BROWSER_WINDOW, closeWindow, isViewOpenNow, lowerWindow, raiseWindow, shownViewNow, useIsViewOpen, useOfficeWindow, setWindowFull, setWindowWide } from '@/features/officeWindow'
 import { askConfirm } from '../settingsKit'
 import { hhmm, isPhoneNow } from '../talkKit'
 import { useThread } from '../roomWork/thread'
@@ -39,6 +41,8 @@ import { TabHistory } from './TabHistory'
 /** 판이 이보다 좁으면 창으로 꺼내기·크게·표시해서 보내기를, 더 좁으면 앞으로까지 더보기로 옮긴다 */
 const NARROW = 605
 const TINY = 440
+/** 이 폭부터 도구 줄이 넓어진다 — 창을 끄는 중에도 바로 바꾼다 */
+const BREAKS = [TINY + 1, NARROW + 1]
 
 // 오른쪽 브라우저 칸 (시안 docs/design-refresh/browser-frame-compare.html '가', 12-22 대표): 둥근 판·바깥 여백 없이 칸을 꽉 채운다(12-30 대표). 위 도구 줄 → 탭 줄 → 페이지(폭 전부) → 아래 도구 모음(PageTools, 늘 보인다).
 // 좁으면 일부 도구는 더보기로 간다. 맨 오른쪽 ✕는 칸만 닫는다 — 탭과 직원이 하던 일은 그대로 (12-23 대표).
@@ -50,18 +54,21 @@ export function BrowserPane({ isPhone = false }: { isPhone?: boolean }) {
   const { openId, openView, states } = useBrowserPane()
   const office = useOffice(useShallow((s) => ({ staff: s.staff, teams: s.teams, labs: s.labs, chatGroups: s.chatGroups })))
   const owner = openId ? browserOwner(openId, office) : null
-  const view = useShownView()
-  const isHere = useOffice((s) => (openId && isRoomBrowser(openId) ? isInRoomOf(openId, { view, chatRoom: s.chatRoom }) : view === openView || s.selectedId === openId))
+  const isChatOpen = useIsViewOpen('chat')
+  const isViewOpen = useIsViewOpen(openView)
+  // 사무실에서는 따로 떠 있는 창이라 다른 창을 닫아도 남는다 (방 브라우저는 그 방 대화가 열려 있는 동안)
+  const isFloating = useOfficeWindow((s) => s.stage !== null) && !isPhone
+  const isHere = useOffice((s) => (openId && isRoomBrowser(openId) ? isInRoomOf(openId, { view: isChatOpen ? 'chat' : s.view, chatRoom: s.chatRoom }) : isFloating || isViewOpen || s.selectedId === openId))
   useEffect(() => window.officeBrowser?.onState(receiveStates), [])
   // 칸을 열 때마다 지금 상태를 다시 묻는다 — 소식을 한 번 놓쳐도 단추가 모두 꺼진 채로 남지 않게
   useEffect(() => {
     void window.officeBrowser?.state().then(receiveStates)
   }, [openId])
   if (!openId || !owner || !isHere) return null
-  return <Pane key={openId} id={openId} owner={owner} state={states.find((b) => b.staffId === openId)} isPhone={isPhone} />
+  return <Pane key={openId} isFloating={isFloating} id={openId} owner={owner} state={states.find((b) => b.staffId === openId)} isPhone={isPhone} />
 }
 
-function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; state: BrowserViewState | undefined; isPhone: boolean }) {
+function Pane({ id, owner, state, isPhone, isFloating }: { isFloating: boolean; id: string; owner: BrowserOwner; state: BrowserViewState | undefined; isPhone: boolean }) {
   const isFull = useBrowserPane((s) => s.isFull)
   const fit = usePaneFit()
   const [ratio, setRatio] = useState(readRatio)
@@ -81,30 +88,36 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
   useEffect(() => {
     if (!isPicking) setPickedAt(null)
   }, [isPicking])
-  const isCover = !!fit && (isFull || !fit.canSplit)
+  const isCover = !isFloating && !!fit && (isFull || !fit.canSplit)
+  const isScreen = useOfficeWindow((s) => s.full === BROWSER_WINDOW)
+  const { ref: frameRef, frame, bar, edges, width: frameWidth } = useWindowFrame(BROWSER_WINDOW, { isOn: isFloating, breaks: BREAKS })
+  useEffect(() => {
+    if (!isFloating) return
+    raiseWindow(BROWSER_WINDOW)
+    return () => closeWindow(BROWSER_WINDOW)
+  }, [isFloating])
   // 휴대폰 뒤로 가기와 같은 규칙: 덮은 화면은 하나씩 접힌다
   const leaveCover = owner.kind === 'room' ? hideBrowserPane : foldBrowserPane
   useBackLayer(isCover, leaveCover, 'panel')
   useLeaveLayer(isCover, { isCovering: () => true, isDirty: () => marks.length > 0, close: leaveCover })
   // 덮인 본문·대화 칸은 탭 키로 들어가지 못하게
-  const isOverWindow = isCover && fit.isOverWindow
-  /** 대화(입력칸)가 이 칸에 덮였는지 — 사무실에서는 대화가 오른쪽 기능 칸에 있어 본문을 덮어도 그대로 보인다 */
-  const isChatCovered = useOfficeWindow((s) => s.view === null) ? isCover : isOverWindow
+  /** 대화(입력칸)가 이 칸에 덮였는지 — 사무실에서는 대화가 위에 뜬 창에 있어 본문을 덮어도 그대로 보인다 */
+  const isChatCovered = useOfficeWindow((s) => s.view === null) && isCover
   useEffect(() => {
     if (!isCover) return
-    const covered = document.querySelectorAll<HTMLElement>(isOverWindow ? '.app-body > main, [data-office-window]' : '.app-body > main')
+    const covered = document.querySelectorAll<HTMLElement>('.app-body > main')
     for (const el of covered) el.inert = true
     return () => {
       for (const el of covered) el.inert = false
     }
-  }, [isCover, isOverWindow])
+  }, [isCover])
   // 끊긴 순간의 시각만 남긴다 (그림마다 다시 그리지 않게)
   const isGone = !state
   useEffect(() => {
     if (isGone) setLastAt(lastAtRef.current)
   }, [isGone])
   if (!fit) return null
-  const width = isCover ? fit.room : paneWidth(fit.room, ratio)
+  const width = isFloating ? frameWidth : isCover ? fit.room : paneWidth(fit.room, ratio)
   const isUsable = canUse(state)
   const hasPage = hasFrame && isUsable && activeUrl(state) !== ''
   const startMark = async (tool: MarkTool) => {
@@ -149,7 +162,7 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
     setPickedAt(null)
     if (tab) goToInput(elementNote(el, tab))
   }
-  const inputOf = () => markTarget(id, { ...useOffice.getState(), view: shownViewNow() }, useThread.getState().openId)
+  const inputOf = () => markTarget(id, { ...useOffice.getState(), view: isViewOpenNow('chat') ? 'chat' : shownViewNow() }, useThread.getState().openId)
   /** 이 직원·방의 대화 입력칸으로 간다. 글이 있으면 쓰던 글 뒤에 붙인다 */
   const goToInput = (text: string) => {
     const office = useOffice.getState()
@@ -161,7 +174,8 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
     } else if (text) office.setChatDraft(appendText(readDraft(`${target.key}:draft`, ''), text))
     // 입력칸을 덮고 있으면 비켜 준다 (PC에서 직원 패널은 덮이지 않는다)
     if (!isChatCovered || (target.place === 'panel' && !isPhoneNow())) return
-    if (fit.canSplit) useBrowserPane.setState({ isFull: false })
+    if (isFloating) setWindowWide(BROWSER_WINDOW, false)
+    else if (fit.canSplit) useBrowserPane.setState({ isFull: false })
     else leaveCover()
   }
   /** 화면 배율 키는 페이지·주소칸 어디에 커서가 있어도 이 칸이 먼저 받는다 (앱 전체 배율로 가지 않게) */
@@ -208,19 +222,21 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
   }
   return (
     <>
-      {!isCover && <PaneHandle room={fit.room} ratio={ratio} onRatio={setRatio} />}
+      {!isCover && !isFloating && <PaneHandle room={fit.room} ratio={ratio} onRatio={setRatio} />}
       <section
+        ref={frameRef}
         onKeyDownCapture={handleZoomKey}
         data-browser-pane
         aria-label={ownerTitle(owner)}
         style={isCover ? { left: fit.left, width } : { width }}
-        className={cn('bg-surface flex min-h-0 shrink-0 flex-col overflow-hidden', isCover ? 'absolute inset-y-0 z-20' : 'border-line border-l', isOverWindow && 'z-40')}
+        {...frame}
+        className={cn('bg-surface flex min-h-0 shrink-0 flex-col overflow-hidden', isFloating ? cn('border-line absolute', !isScreen && 'rounded-(--r-card) border shadow-(--shadow-dialog)') : isCover ? 'absolute inset-y-0 z-20' : 'border-line border-l')}
       >
         <div inert={!!shot} className={cn('shrink-0', shot && 'opacity-50')}>
-          <OwnerRow id={id} owner={owner}>
+          <OwnerRow id={id} owner={owner} bar={bar} isFloating={isFloating} lights={isFloating && <WindowLights winKey={BROWSER_WINDOW} closeLabel={isRoomBrowser(id) ? closeRoomLabel(state) : undefined} onClose={() => void foldBrowserPane()} />}>
             <StatusLine owner={owner} state={state} />
           </OwnerRow>
-          <ToolRow staffId={id} state={state} width={width} canExpand={fit.canSplit} isFull={isFull} />
+          <ToolRow staffId={id} state={state} width={width} canExpand={!isFloating && fit.canSplit} isFull={isFull} isFloating={isFloating} />
           {state && <TabBar staffId={id} state={state} isUsable={isUsable} />}
         </div>
         {page}
@@ -236,6 +252,7 @@ function Pane({ id, owner, state, isPhone }: { id: string; owner: BrowserOwner; 
             )}
           </>,
         )}
+        {edges}
       </section>
     </>
   )
@@ -247,7 +264,7 @@ async function moveBrowser(staffId: string, place: BrowserViewState['place']) {
   if (moved === 'busy' || moved === 'failed') showToast({ kind: 'err', title: t(moved === 'busy' ? 'browserView.moveBusy' : 'browserView.failed') })
 }
 
-function ToolRow({ staffId, state, width, canExpand, isFull }: { staffId: string; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean }) {
+function ToolRow({ staffId, state, width, canExpand, isFull, isFloating }: { isFloating: boolean; staffId: string; state: BrowserViewState | undefined; width: number; canExpand: boolean; isFull: boolean }) {
   const isUsable = canUse(state)
   const tab = state?.tabs.find((x) => x.id === state.activeId)
   const isNarrow = width <= NARROW
@@ -313,9 +330,11 @@ function ToolRow({ staffId, state, width, canExpand, isFull }: { staffId: string
           </>
         )}
       </PopMenu>
-      <Button type="button" size="icon" variant="secondary" className="text-foreground ml-1 size-8" aria-label={foldLabel} title={foldLabel} onClick={() => void foldBrowserPane()}>
-        <XIcon />
-      </Button>
+      {!isFloating && (
+        <Button type="button" size="icon" variant="secondary" className="text-foreground ml-1 size-8" aria-label={foldLabel} title={foldLabel} onClick={() => void foldBrowserPane()}>
+          <XIcon />
+        </Button>
+      )}
     </div>
   )
 }

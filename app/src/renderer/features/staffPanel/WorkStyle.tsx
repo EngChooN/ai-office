@@ -25,11 +25,10 @@ const EFFORT_MAIN: { value: EffortChoice; key: TKey }[] = [
 const MEMORY: MemoryLength[] = ['short', 'normal', 'long', 'full']
 
 /**
- * '일하는 방식' 카드: 중간 확인 없이 끝까지 · 빠르게 하기 · 생각 깊이 · 대화 기억.
- * 중간 확인 없이(자율 진행)는 지시 한 번마다 붙는 값이라 패널이 들고 있다가 다음에 보내는 지시에 붙인다.
- * 나머지는 직원 설정이라 바로 저장된다(일하는 중이면 다음 단계부터)
+ * '일하는 방식' 카드: 빠르게 하기 · 생각 깊이 · 대화 기억. ('중간 확인 없이 끝까지'는 일을 맡기는 창 한 곳에서만 켠다)
+ * 직원 설정이라 바로 저장된다(일하는 중이면 다음 단계부터)
  */
-export function WorkStyleCard({ staff, isAutonomous, onAutonomous }: { staff: Staff; isAutonomous: boolean; onAutonomous: (isOn: boolean) => void }) {
+export function WorkStyleCard({ staff }: { staff: Staff }) {
   const effort: EffortChoice = staff.effort ?? 'default'
   // 예전에 고른 낮게·보통·매우 높게도 지우지 않고 넷째 칸으로 보여 준다
   const effortOptions = [...EFFORT_MAIN.map((o) => ({ value: o.value, label: t(o.key) })), ...(EFFORT_MAIN.some((o) => o.value === effort) ? [] : [{ value: effort, label: t(`tuning.effort.${effort}` as TKey) }])]
@@ -39,7 +38,6 @@ export function WorkStyleCard({ staff, isAutonomous, onAutonomous }: { staff: St
       <h3 className="m-0 text-base leading-6 font-bold phone:text-lg phone:leading-[26px]">{t('v3tools.ws.title')}</h3>
       <p className="text-muted-foreground mt-1 mb-2 text-[13px] leading-5 phone:text-base phone:leading-6">{t('v3tools.ws.desc')}</p>
       {/* 쓸 AI(모델)는 기본 칸 'AI 엔진과 모델'로 옮겼다 (12-16 C안). 설명은 '자세히'로 접지 않고 모두 이름 아래 작은 글씨로 늘 보인다 */}
-      <SwitchRow label={t('v3tools.ws.auto')} desc={t('v3tools.ws.autoDesc')} checked={isAutonomous} onChange={onAutonomous} />
       <SwitchRow label={t('v3tools.ws.fast')} desc={t('tuning.fast.hint')} checked={staff.fast === true} onChange={(fast) => void window.office.updateStaff(staff.id, { fast })} />
       <Row label={t('tuning.effort.label')} desc={t('v3tools.ws.effortDesc')}>
         <Segmented

@@ -43,7 +43,7 @@ const KIND: Record<AssignRoom['kind'], TKey> = { team: 'memo.assign.room.kind.te
 export function AssignDialog({ session, lineIds, onClose, onDone }: { session: MemoSession; lineIds: string[] | null; onClose(): void; onDone(): void }) {
   const { held, isOpen } = useHeld(lineIds)
   return (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()} win={{ w: 600 }}>
       {held && (
         <DialogContent
           className="flex max-w-[min(480px,calc(100vw-32px))] flex-col gap-4"

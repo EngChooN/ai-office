@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { AiProjectDialog } from '@/features/AiProjectDialog'
+import { AiTeamCard } from '@/features/AiTeamDialog'
 import { openResult, useResults } from '@/features/results/useResults'
 import { coinText } from '@/features/shop/coin'
 import { openAssign, openWorkCard, runWork } from '@/features/work/workUi'
@@ -17,7 +19,7 @@ import { BUILD_KINDS, fullDoc, type Office3dDoc } from '@shared/office3d'
 import { COLOR_OF_KIND, FINALE, KIND_OF_START, SITE_COLORS, SITE_DECOS, SITE_KINDS, SITE_SLOTS, START_KEYS, type Site3dInfo, type SiteColor, type SiteKind, type SiteLook, type StartKey } from '@shared/office3dSites'
 import { PASS_AFTER, passesLeft, START_DONE_COINS, START_PLANS, START_STEP_COINS, START_STEPS, STEP_MAX, STEP_TITLE_MAX, TOPIC_MAX, type StepEdit } from '@shared/office3dStarts'
 import type { Task } from '@shared/types'
-import { ROOM_LABEL } from './DecorDrawer3d'
+import { ROOM_LABEL } from '@shared/office3d'
 import { saveSites } from './decor3d'
 import { SITE_HEX } from './sites3d'
 import { openSiteWindow, stageName, useSites, useSiteWindow } from './sitesUi3d'
@@ -50,7 +52,7 @@ export function SiteWindows3d() {
   const doc = fullDoc(saved)
   const close = () => openSiteWindow(null)
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && close()}>
+    <Dialog open onOpenChange={(isOpen) => !isOpen && close()} win={{ w: 600 }}>
       {open.kind === 'start' ? <StartWindow /> : open.kind === 'street' ? <StreetWindow doc={doc} /> : <SiteWindow key={open.id} id={open.id} doc={doc} />}
     </Dialog>
   )
@@ -60,6 +62,7 @@ export function SiteWindows3d() {
 
 function StartWindow() {
   const [key, setKey] = useState<StartKey | null>(null)
+  const [isAiOpen, setIsAiOpen] = useState(false)
   return (
     <DialogContent className="max-w-[620px]">
       <DialogHeader>
@@ -70,6 +73,8 @@ function StartWindow() {
         <StartForm key={key} pick={key} onBack={() => setKey(null)} />
       ) : (
         <>
+          <AiProjectDialog open={isAiOpen} onClose={() => setIsAiOpen(false)} onDone={(id) => openSiteWindow({ kind: 'site', id })} />
+          <AiTeamCard title="aiProject.card.title" desc="aiProject.card.desc" onOpen={() => setIsAiOpen(true)} />
           <ul className="grid grid-cols-3 gap-2.5 phone:grid-cols-2">
             {START_KEYS.map((k) => {
               const kind = KIND_OF_START[k]

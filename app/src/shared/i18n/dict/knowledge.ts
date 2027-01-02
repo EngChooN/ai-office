@@ -3,7 +3,7 @@ import type { Entry } from './index.ts'
 /** "앞으로 항상 승인" 규칙 · 회사 지식 창고 */
 export default {
   // 앞으로 항상 승인 규칙
-  'rule.button': { ko: '앞으로 자동 승인', en: 'Always allow', ja: '今後は自動承認', zh: '以后自动批准' },
+  'rule.button': { ko: '앞으로 묻지 않기', en: 'Always allow', ja: '今後は自動承認', zh: '以后自动批准' },
   'rule.buttonHint': {
     ko: '이번 요청을 승인하고, 앞으로 {name} 님의 "{rule}" 요청은 묻지 않고 승인해요',
     en: 'Approve this request and auto-approve {name}\'s "{rule}" requests from now on',
@@ -11,16 +11,16 @@ export default {
     zh: '批准本次请求，以后 {name} 的“{rule}”请求将不再询问直接批准',
   },
   'rule.confirm': {
-    ko: '앞으로 {name} 님의 "{rule}" 요청은 묻지 않고 자동 승인할까요?\n위험한 명령·코드 올리기·외부 전송은 계속 결재를 받아요. 설정에서 언제든 지울 수 있어요.\n작업용 스크립트(npm 스크립트) 안에 적힌 명령까지는 따로 검사하지 않아요.',
+    ko: '앞으로 {name} 님의 "{rule}" 요청은 묻지 않고 진행할까요?\n위험한 명령·코드 올리기·외부 전송은 계속 결재를 받아요. 설정에서 언제든 지울 수 있어요.\n작업용 스크립트(npm 스크립트) 안에 적힌 명령까지는 따로 검사하지 않아요.',
     en: 'Auto-approve {name}\'s "{rule}" requests from now on without asking?\nRisky commands, code uploads and external transfers still need your approval. You can remove this rule in Settings anytime.\nCommands written inside task scripts (npm scripts) are not checked separately.',
     ja: '今後 {name} さんの「{rule}」リクエストを確認せずに自動承認しますか？\n危険なコマンド・コードのアップロード・外部送信は引き続き決裁が必要です。設定からいつでも削除できます。\n作業用スクリプト（npm スクリプト）の中に書かれたコマンドまでは別途チェックしません。',
     zh: '以后 {name} 的“{rule}”请求不再询问、自动批准吗？\n危险命令、代码上传和外部传输仍需审批。可随时在设置中删除。\n任务脚本（npm 脚本）里写的命令不会另行检查。',
   },
   'rule.label.command': { ko: '명령 {patterns}', en: 'Command {patterns}', ja: 'コマンド {patterns}', zh: '命令 {patterns}' },
   'rule.label.tool': { ko: '{tool} 전부', en: 'All {tool}', ja: '{tool} すべて', zh: '全部 {tool}' },
-  'rule.title': { ko: '자동 승인 규칙', en: 'Auto-approve rules', ja: '自動承認ルール', zh: '自动批准规则' },
+  'rule.title': { ko: '묻지 않기 규칙', en: 'Auto-approve rules', ja: '自動承認ルール', zh: '自动批准规则' },
   'rule.desc': {
-    ko: '결재 승인 옆 "앞으로 자동 승인"으로 만든 규칙이에요. 완전 자율과 상관없이 늘 적용돼요.',
+    ko: '결재 승인 옆 "앞으로 묻지 않기"로 만든 규칙이에요. 완전 자율과 상관없이 늘 적용돼요.',
     en: 'Rules made with "Always allow" next to Approve. They apply all the time, regardless of auto-approval hours.',
     ja: '承認ボタン横の「今後は自動承認」で作ったルールです。完全自律に関係なく常に適用されます。',
     zh: '这些规则来自审批按钮旁的“以后自动批准”。无论完全自主是否开启，始终生效。',
@@ -34,24 +34,24 @@ export default {
   'rule.empty': { ko: '아직 만든 규칙이 없어요.', en: 'No rules yet.', ja: 'まだルールはありません。', zh: '还没有规则。' },
   'rule.delete': { ko: '규칙 지우기', en: 'Delete rule', ja: 'ルールを削除', zh: '删除规则' },
   'rule.confirmDelete': {
-    ko: '{name} 님의 "{rule}" 자동 승인 규칙을 지울까요? 다음부터는 다시 결재를 받아요.',
+    ko: '{name} 님의 "{rule}" 묻지 않기 규칙을 지울까요? 다음부터는 다시 결재를 받아요.',
     en: 'Delete the auto-approve rule "{rule}" for {name}? Their requests will need approval again.',
     ja: '{name} さんの「{rule}」自動承認ルールを削除しますか？次回から再び承認が必要になります。',
     zh: '删除 {name} 的“{rule}”自动批准规则吗？之后将重新需要审批。',
   },
-  'log.ruleApprove': { ko: '규칙으로 자동 승인: {tool} {summary}', en: 'Auto-approved by rule: {tool} {summary}', ja: 'ルールで自動承認: {tool} {summary}', zh: '按规则自动批准：{tool} {summary}' },
-  'log.ruleAdded': { ko: '자동 승인 규칙 추가: {rule}', en: 'Auto-approve rule added: {rule}', ja: '自動承認ルールを追加: {rule}', zh: '已添加自动批准规则：{rule}' },
+  'log.ruleApprove': { ko: '규칙대로 승인: {tool} {summary}', en: 'Auto-approved by rule: {tool} {summary}', ja: 'ルールで自動承認: {tool} {summary}', zh: '按规则自动批准：{tool} {summary}' },
+  'log.ruleAdded': { ko: '묻지 않기 규칙 추가: {rule}', en: 'Auto-approve rule added: {rule}', ja: '自動承認ルールを追加: {rule}', zh: '已添加自动批准规则：{rule}' },
 
   // 브라우저 자동 허용 (장비 설정 browserAuto — 규칙과 따로)
-  'browserAuto.button': { ko: '브라우저 자동 허용', en: 'Auto-allow browser', ja: 'ブラウザを自動許可', zh: '自动允许浏览器' },
+  'browserAuto.button': { ko: '브라우저 묻지 않기', en: 'Auto-allow browser', ja: 'ブラウザを自動許可', zh: '自动允许浏览器' },
   'browserAuto.confirm': {
-    ko: '이번 요청을 승인하고, 앞으로 {name} 님이 완전 자율·자율 진행 중에 하는 브라우저 이동·클릭·입력·게시·전송·파일 올리기를 묻지 않고 진행할까요?\n로그인·결제 칸 입력과 페이지 코드 실행·쿠키 조작은 계속 결재를 받아요. 직원 장비 탭에서 언제든 끌 수 있어요.',
+    ko: '이번 요청을 승인하고, 앞으로 {name} 님이 완전 자율이나 중간 확인 없이 끝까지 하는 동안의 브라우저 이동·클릭·입력·게시·전송·파일 올리기를 묻지 않고 진행할까요?\n로그인·결제 칸 입력과 페이지 코드 실행·쿠키 조작은 계속 결재를 받아요. 직원 장비 탭에서 언제든 끌 수 있어요.',
     en: 'Approve this request and, from now on, let {name} navigate, click, type, post, submit and upload files in the browser without asking during full autonomy or autonomous work?\nTyping into login or payment fields, running page code and changing cookies still need approval. You can turn this off anytime in the staff Equipment tab.',
     ja: 'このリクエストを承認し、今後 {name} さんが完全自律・自律進行中に行うブラウザの移動・クリック・入力・投稿・送信・ファイルのアップロードを確認せずに進めますか？\nログイン・決済欄への入力、ページのコード実行、Cookie の操作は引き続き承認が必要です。スタッフの装備タブでいつでもオフにできます。',
     zh: '批准本次请求，并且以后 {name} 在完全自主或自主进行期间的浏览器跳转、点击、输入、发布、提交和上传文件都不再询问吗？\n在登录或支付栏输入、运行页面代码和修改 Cookie 仍需审批。可随时在员工装备页关闭。',
   },
-  'log.browserAutoOn': { ko: '브라우저 자동 허용을 켰어요', en: 'Browser auto-allow turned on', ja: 'ブラウザの自動許可をオンにしました', zh: '已开启浏览器自动允许' },
-  'log.browserAutoOff': { ko: '브라우저 자동 허용을 껐어요', en: 'Browser auto-allow turned off', ja: 'ブラウザの自動許可をオフにしました', zh: '已关闭浏览器自动允许' },
+  'log.browserAutoOn': { ko: '브라우저 묻지 않기를 켰어요', en: 'Browser auto-allow turned on', ja: 'ブラウザの自動許可をオンにしました', zh: '已开启浏览器自动允许' },
+  'log.browserAutoOff': { ko: '브라우저 묻지 않기를 껐어요', en: 'Browser auto-allow turned off', ja: 'ブラウザの自動許可をオフにしました', zh: '已关闭浏览器自动允许' },
   'staff.tool.browserAuto.desc': {
     ko: '브라우저 자동 허용 켜기·끄기. 대표가 "브라우저 조작(게시·전송 포함)을 알아서 해도 된다"고 분명히 말했을 때만 on=true로 부르세요 — 결재함에 올라가 대표가 승인해야 켜져요. 켜지면 완전 자율·자율 진행 중 이동·클릭·입력·제출을 결재 없이 하고, 로그인·결제 칸 입력은 계속 결재를 받아요. 대표가 그만하라고 하면 on=false로 바로 끄세요.',
     en: 'Turn browser auto-allow on or off. Call with on=true only when the CEO clearly says you may operate the browser (including posting and sending) on your own — it goes to the inbox and turns on only after the CEO approves. While on, navigating, clicking, typing and submitting need no approval during full autonomy or autonomous work; typing into login or payment fields still does. When the CEO says to stop, call with on=false right away.',

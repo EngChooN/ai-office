@@ -1,8 +1,8 @@
 import path from 'node:path'
-import type { AiProvider, Approval, ApprovalWaitReason, Attachment, CheckRound, ReportStyle, Staff, StaffFault, StaffQuestion, TaskPace } from '../shared/types'
+import type { AiProvider, Approval, ApprovalWaitReason, Attachment, CheckRound, ReportStyle, Staff, StaffCapture, StaffFault, StaffQuestion, TaskPace } from '../shared/types'
 import { faultInfoOf } from '../shared/faultTriage.ts'
 import { findRiskyCommand, isBashPolicyMark, isReadOnlyCommand, READ_ONLY_BASH, RISKY_BASH } from '../shared/bashPolicy'
-import { autoWaitReason, isEditTool } from '../shared/autoApprove'
+import { autoWaitReason, deletesFiles, isEditTool } from '../shared/autoApprove'
 import { toQuestions } from './external'
 import { isRefDocRead } from '../shared/refDocs'
 import { ruleDraftFor } from '../shared/approvalRules'
@@ -82,6 +82,10 @@ export interface HiredHooks {
   /** 서비스 연결 도구인데 이 직원이 쓸 수 있는 범위 밖인가 — 도구를 부르는 순간마다 다시 본다 (범위를 줄여도 열린 세션에서 바로 막힌다) */
   serviceToolBlocked?(staffId: string, toolName: string): boolean
   /** 자동결재가 대표를 기다리게 한 이유 (이번 결재 카드에 붙인다) */
+  /** 일하는 중에 대표가 한 말 (지금 턴에 끼워 넣을 글). 없으면 null */
+  takeAside?(staffId: string): string | null
+  /** 끼워 넣지 못했다 — 다시 기다리게 */
+  asideMissed?(staffId: string): void
   takeWaitReason(staffId: string): ApprovalWaitReason | undefined
   /** 지금 자율 진행 중인가 (위험 명령 금지를 강제로 켠다) */
   isAutonomous(staffId: string): boolean
@@ -138,8 +142,8 @@ export interface HiredHooks {
   /** 세션 시작 시 정하는 참고 문서: 프롬프트 안내와 결재 없이 읽을 경로 (둘이 어긋나지 않게 한 번에 받는다) */
   refDocs(staffId: string): { prompt: string; paths: string[] }
   /** 지급된 MCP 서버 설정 (장비) */
-  /** 설정의 '직원 화면 캡처 허용' (꺼지면 장비로 지급받은 직원만 캡처) */
-  isScreenCaptureOn(): boolean
+  /** 설정의 '직원이 내 화면 찍을 때' — 모든 직원에게 똑같다 */
+  staffCapture(): StaffCapture
   /** 설정의 '보고 말투' (없으면 쉬운 말) */
   reportStyle?(): ReportStyle | undefined
   /** 지금 턴이 대표의 말(대화방·직원 창)에서 시작했는가 — 그런 턴의 GPT 예고 줄은 일을 시작할 때까지 붙잡는다 */
@@ -161,6 +165,7 @@ export const DRAFT_FLUSH_MS = 80
 export const tuningOf = (s: Pick<Staff, 'effort' | 'fast'>): RuntimeTuning => ({ ...(s.effort ? { effort: s.effort } : {}), fast: s.fast === true })
 
 const OFFICE_TOOL_PREFIX = 'mcp__office__'
+const CAPTURE_TOOL = `${OFFICE_TOOL_PREFIX}capture_screen`
 const QUESTION_TOOL = 'AskUserQuestion'
 /** GPT 직원이 묻는 사무실 도구 (Claude의 AskUserQuestion 자리) — 결재·기록은 AskUserQuestion과 같게 남긴다 */
 export const ASK_USER_TOOL = 'ask_user'
@@ -344,6 +349,10 @@ class Worker {
     this.pending.clear()
     this.questionInputs.clear()
     return had
+  }
+
+  poke() {
+    if (this.isRunning && !this.stopping) this.rt.poke?.()
   }
 
   async interrupt(followUp?: FollowUp) {
@@ -639,16 +648,20 @@ class Worker {
       if (browserVerdict(toolName, input) === 'allow' || computerVerdict(toolName, input) === 'allow') return Promise.resolve<ToolDecision>({ behavior: 'allow' })
       const command = toolName === 'Bash' && typeof input.command === 'string' ? input.command : null
       // 사무실 내부 도구(팀 조회·위임)와 장비로 허용한 도구는 결재 없이 쓴다
-      // 화면 캡처는 대표 화면이 그대로 찍히므로, 설정의 '직원 화면 캡처 허용'이 켜져 있으면(기본) 모두, 꺼지면 장비에서 "화면 캡처 자율"을 켠 직원만 결재 없이 찍는다
+      // 화면 캡처는 대표 화면이 그대로 찍히므로 설정 한 곳에서만 정한다: 알아서면 바로, 물어보기(기본)면 결재, 못 찍게면 거절
       // 브라우저 자동 허용 켜기는 장비·규칙과 상관없이 늘 대표 승인을 거친다 (끄기는 바로)
       const isBrowserAutoGrant = toolName === BROWSER_AUTO_TOOL && input.on !== false
       if (this.hooks.serviceToolBlocked?.(s.id, toolName) === true) return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('service.deny.scope') })
       const mustAsk = this.hooks.mustAskTool?.(s.id, toolName) === true
       if (mustAsk) return this.askApproval(toolName, input, signal)
+      const isCapture = toolName === CAPTURE_TOOL
+      if (isCapture && this.hooks.staffCapture() === 'never') return Promise.resolve<ToolDecision>({ behavior: 'deny', message: t('staff.deny.capture') })
+      // 파일 고치기·프로그램 실행을 통째로 맡겼어도 지우기·설치·돈·외부로 보내기·실행 위험 경로는 아래 평소 흐름(결재함·자동결재 판정)으로 묻는다
+      const isHeldBack = (command !== null || isEditTool(toolName)) && (autoWaitReason(toolName, input) !== null || (command !== null && deletesFiles(command)))
       const isAllowed =
         !isBrowserAutoGrant &&
-        (toolName === STEPS_TOOL || (toolName.startsWith(OFFICE_TOOL_PREFIX) && (toolName !== `${OFFICE_TOOL_PREFIX}capture_screen` || this.hooks.isScreenCaptureOn() || s.equipment.allowedTools.includes(toolName))) ||
-        s.equipment.allowedTools.some((t) => toolName === t || toolName.startsWith(`mcp__${t}__`)) ||
+        (toolName === STEPS_TOOL || (toolName.startsWith(OFFICE_TOOL_PREFIX) && (!isCapture || this.hooks.staffCapture() === 'auto')) ||
+        (!isCapture && !isHeldBack && s.equipment.allowedTools.some((t) => toolName === t || toolName.startsWith(`mcp__${t}__`))) ||
         (command !== null && s.equipment.allowedTools.includes(READ_ONLY_BASH) && isReadOnlyCommand(command)) ||
         // 등록된 참고 문서를 읽는 건 결재 없이 ("모두 결재" 직원도)
         isRefDocRead(toolName, input, refDocPaths, os.homedir()))
@@ -672,7 +685,7 @@ class Worker {
       approvalMode: s.approvalMode === 'acceptEdits' ? 'acceptEdits' : 'ask',
       tuning: tuningOf(s),
       // 직원 지침은 정체성 바로 뒤 — 맨 끝에 두면 참고 문서가 길 때 한도(PROMPT_MAX)에 먼저 잘려 특기가 사라진다
-      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t('staff.captureGuide'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider), model: checkerModelNote(s), brief: t(s.provider === 'codex' ? 'staff.checkerAsk' : 'staff.checkerMark', { brief: t('staff.checkerBrief') }) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
+      systemPromptAppend: withAnswerGuide(s, capPrompt([this.hooks.companyContext?.() ?? '', t('staff.identity', { name: s.name, role: s.role }), capPrompt(s.systemPrompt, PERSONA_MAX), t('staff.language'), t('staff.asideGuide'), reportStyleRule(this.hooks.reportStyle?.()), this.hooks.context(s.id), refDocs.prompt, browserGuide, computerGuide, t(this.hooks.staffCapture() === 'auto' ? 'staff.captureGuide' : 'staff.captureGuide.ask'), countsAsStaff(s) ? t('staff.startReport') : '', countsAsStaff(s) ? t('staff.reportProof') : '', stepsGuide, countsAsStaff(s) ? t('staff.bigWorkGuide', { tool: helperToolName(s.provider), model: checkerModelNote(s), brief: t(s.provider === 'codex' ? 'staff.checkerAsk' : 'staff.checkerMark', { brief: t('staff.checkerBrief') }) }) : '', isHelpersOn(s) ? t('staff.helpers.guide', { tool: helperToolName(s.provider) }) : ''].filter(Boolean).join('\n'), PROMPT_MAX)),
       turnNote: s.provider === 'codex' ? `${t('staff.stepsTurn.codex')}\n${t('staff.askTurn.codex')}` : undefined,
       mcpServers: { ...mcpServers, office: this.hooks.officeTools(s.id) },
       selectedMcp: s.equipment.mcpServers,
@@ -699,6 +712,9 @@ class Worker {
         this.hooks.log(s.id, 'status', tk('log.runNudge'))
         return t('staff.runNudge')
       },
+      // 끊는 중이면 들려주지 않는다 (끊긴 턴은 답할 수 없다)
+      takeAside: () => (this.isRunning && !this.stopping ? (this.hooks.takeAside?.(s.id) ?? null) : null),
+      onAsideMissed: () => this.hooks.asideMissed?.(s.id),
       onHelperSaid: (text) => this.tellChecks(this.checks.helperSaid(text, Date.now())),
       onToolUse: (toolName, toolInput, fromHelper, callId) => {
         this.lookStarted(toolName, toolInput, callId)
@@ -758,6 +774,8 @@ class Worker {
         const text = `${toolDisplayName(shownTool)} ${summarizeInput(toolInput, shownTool)}`.slice(0, ACTIVITY_MAX)
         this.hooks.update(s.id, { activity: text })
         this.hooks.log(s.id, 'tool', text)
+        // Claude는 '파일 수정 자동' 상태에서 작업 폴더 안 rm을 묻지 않고 돌린다 — 지우기는 결재 판단으로 보낸다
+        if (s.approvalMode === 'acceptEdits' && typeof command === 'string' && deletesFiles(command)) return { ask: true }
         // 확인을 맡기는 부탁이면 확인하는 방법을 앱이 붙인다 (Claude만)
         const briefed = fromHelper || s.provider === 'codex' ? null : withCheckerBrief(toolName, toolInput)
         return briefed && { input: briefed }
@@ -1113,6 +1131,11 @@ export class HiredStaffManager {
 
   instruct(staffId: string, text: string, attachments: Attachment[] = [], fresh = false, sendId?: string) {
     this.workers.get(staffId)?.send(text, attachments, fresh, sendId)
+  }
+
+  /** 일하는 중에 대표가 말을 걸었다 — 바로 끼워 넣을 수 있는 엔진이면 지금 */
+  poke(staffId: string) {
+    this.workers.get(staffId)?.poke()
   }
 
   interrupt(staffId: string, followUp?: FollowUp) {

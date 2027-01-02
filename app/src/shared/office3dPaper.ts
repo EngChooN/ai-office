@@ -1,4 +1,5 @@
-// 주간 신문 — 지난 한 주의 실제 기록으로 신문 한 부를 만든다. AI를 부르지 않고, 글은 말 번호와 숫자로만 적어 두어 화면이 지금 언어로 푼다.
+// 주간 신문 — 지난 한 주의 실제 기록으로 신문 한 부를 만든다. 글은 말 번호와 숫자로만 적어 두어 화면이 지금 언어로 푼다.
+// 제목·기사·인터뷰는 나중에 AI가 덧쓴다(paperText.ts). 못 쓰면 여기서 정한 말 그대로다.
 // 1면은 '얼마나 드문 일인가'로 고른다. 앞 주와 같은 특집은 쓰지 않고, 최근 여덟 부에 쓴 제목과 최근 세 부에 나온 코너는 쉰다. 테스트: scripts/office3dPaper.test.mts
 import type { BuildKind, Office3dDoc } from './office3d.ts'
 import { bondsOf, type BondLevel } from './office3dBonds.ts'
@@ -9,6 +10,7 @@ import { tastesOf, type Taste } from './office3dTastes.ts'
 import { wishOrder, type WishKind } from './office3dWishes.ts'
 import { todayKey } from './economy.ts'
 import { isDoneNotQuit } from './taskQuit.ts'
+import type { PaperText } from './paperText.ts'
 import type { Lab, Meeting, Staff, Task } from './types.ts'
 
 /** 네 가지 특집 */
@@ -71,6 +73,8 @@ export interface Paper3d {
   corners: Corner[]
   /** 사무실 화보의 사진 (JPEG data URL) — 화면이 찍어 보낸다 */
   image?: string
+  /** AI가 쓴 제목·기사·인터뷰 */
+  ai?: PaperText
 }
 /** 신문이 견줄 지난 모습 — 메인만 바꾼다 */
 export interface News3d {
@@ -89,7 +93,13 @@ export interface News3d {
   /** 펴 본 특집 */
   kinds: string[]
   hasStand?: true
+  /** AI가 글을 쓰는 중 — 다 쓰거나 못 쓸 때까지 나왔다고 알리지 않는다 */
+  writing?: string[]
+  /** AI가 마지막으로 글을 쓴 신문 (화면이 다시 읽는다) */
+  written?: string
 }
+/** 나왔다고 알릴 신문, 최근 것부터 */
+export const unreadPapers = (news: News3d | undefined) => news?.unread.filter((id) => !news.writing?.includes(id)) ?? []
 export const STAND_ITEM = 'd3-newsStand'
 /** 1년 치와 호외 */
 export const PAPER_MAX = 64

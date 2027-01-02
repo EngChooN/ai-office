@@ -10,6 +10,10 @@ export interface WaitingMessage<O, A, R = never> {
   shown?: string
   /** 직원 패널 답장 대상 — 보내는 순간 복사해 둔다 (기다리는 동안 기록이 지워져도 전해지게) */
   reply?: R
+  /** 일하는 직원에게 이미 들려줬다 (답을 기다리는 중). 답 없이 일이 끝나면 평소처럼 지시로 보낸다 */
+  isHeard?: boolean
+  /** 직원이 '하던 일 끝나고 할게요'라고 답했다 — 일이 끝나면 지시로 보낸다 */
+  isPromised?: boolean
 }
 
 /** 패널 지시를 대기 메시지로 들고 있을까 — 일하는 중일 때만. 결재·질문을 기다리는 중(대표 말이 결재를 거둔다)·/명령(멈추기 같은 제어)·빈 글은 바로 전한다 */
@@ -42,6 +46,16 @@ export class WaitingMessages<O, A, R = never> {
     if (!msg) return null
     this.set(staffId, list.filter((m) => m !== msg))
     return msg
+  }
+
+  /** 대기 중인 말의 표시만 고친다 (순서는 그대로) */
+  mark(staffId: string, id: string, patch: { isHeard?: boolean; isPromised?: boolean }) {
+    this.set(staffId, this.list(staffId).map((m) => (m.id === id ? { ...m, ...patch } : m)))
+  }
+
+  /** 새 일을 시작했다 — 앞 일 동안 들려준 표시를 지워 다시 들려준다 */
+  unhear(staffId: string) {
+    this.set(staffId, this.list(staffId).map((m) => (m.isHeard && !m.isPromised ? { ...m, isHeard: false } : m)))
   }
 
   /** 받은 순서대로 맨 앞 하나를 꺼낸다 (하던 일이 끝났을 때) */

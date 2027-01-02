@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { useOffice, useWorkMode } from '@/store'
 import { useIsOffice3d } from '@/map/office3d/office3dMode'
-import { useOfficeWindow } from './officeWindow'
+import { openOfficeWindow } from './officeWindow'
 
 /** 메뉴판 없이 3D 사무실 안에서 모두 하는 '사무실 모드'인지. 안내(둘러보기·연습·도움말)도 이 모드용 한 벌을 쓴다. 예전 사무실로 보면 메뉴판을 그대로 둔다 */
 export function useIsOfficeOnly(): boolean {
@@ -18,7 +18,7 @@ export function useStayInOffice(isOn: boolean) {
   useEffect(() => {
     const now = useOffice.getState().view // 두 번 불려도 옮긴 뒤의 화면을 본다
     if (isOn && now !== 'map') {
-      if (wasOn.current) useOfficeWindow.setState({ view: now })
+      if (wasOn.current) openOfficeWindow(now)
       useOffice.setState({ view: 'map' })
     }
     wasOn.current = isOn

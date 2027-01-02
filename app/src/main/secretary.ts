@@ -4,7 +4,7 @@
 // - 대화는 DB에 30일, 사용량은 usage 표에 SECRETARY_ID로 따로 쌓는다 (급여 명세서·대시보드에 "비서")
 
 import { getLang, t, type TKey } from '../shared/i18n/index.ts'
-import { navOutline, STAFF_INFO_SECTION_LABEL, STAFF_PANEL_TAB_LABEL, viewLinkList } from '../renderer/features/navGroups'
+import { navOutline, STAFF_PANEL_TAB_LABEL, viewLinkList } from '../renderer/features/navGroups'
 import { reportStyleRule } from '../shared/reportStyle'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,6 +31,7 @@ import type { SuggestState } from '../shared/suggest'
 import { awayAnswers, decideAway, mustHoldQuestion, RateWindow, SecretaryDesk, wrapDocument, type EditTarget } from './secretaryCore'
 import { maskSecrets } from '../shared/redact'
 import { hasSendText, isTypedTextCut } from '../shared/approvalEffectUi'
+import { line } from '../shared/teamDraft'
 import { AskQueue, ASK_TEXT_MAX, type QueuedAsk, type SecretaryAskResult } from '../shared/secretaryQueue'
 import { isSecretaryImage, isSecretaryText, pickSecretaryAttachments, SECRETARY_ATTACH_MAX, SECRETARY_TEXT_READ_BYTES, secretaryAttachPrompt, type AttachDropped } from '../shared/secretaryAttach'
 import { attachmentById } from './attachments'
@@ -84,11 +85,11 @@ const ko = (key: TKey) => t(key, undefined, 'ko')
 const VIEWS = `hire(직원 추가 창 열기) ${viewLinkList(ko)}`
 /** 왼쪽 메뉴 안내. 정의에 없는 설명(직원 패널 탭·사무실 설정, 설정 보기)만 덧붙인다 */
 const NAV_GUIDE = navOutline(ko, {
-  map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')} 탭, 머리의 이름이나 탭 줄 오른쪽 끝 톱니로 ${ko('staffPanel.settings.title')} 창(${Object.values(STAFF_INFO_SECTION_LABEL).map(ko).join('·')}), 톱니 옆 ⋯ 메뉴의 ${ko('v2staff.assign')}로 이 직원에게 새 업무를 맡김. 매뉴얼로 시키려면 입력칸 ＋의 ${ko('v2staff.plus.manual')}.층 막대의 ${ko('v3office.settings')}(톱니)에서 ${ko('settingsPage.dayNight.title')}·${ko('settingsPage.workHours.title')}(그림 속 출퇴근만 — 시간 밖에도 말을 걸면 일함)`,
+  map: `직원을 누르면 직원 패널: ${Object.values(STAFF_PANEL_TAB_LABEL).map(ko).join('·')} 탭, 머리의 이름이나 탭 줄 오른쪽 끝 톱니로 ${ko('staffPanel.settings.title')} 창(${ko('staffTalk.card.title')}·${ko('trust.title')}·업무 지침, 나머지는 ${ko('v2staff.tab.adv')}), 톱니 옆 ⋯ 메뉴의 ${ko('v2staff.assign')}로 이 직원에게 새 업무를 맡김. 매뉴얼로 시키려면 입력칸 ＋의 ${ko('v2staff.plus.manual')}.층 막대의 ${ko('v3office.settings')}(톱니)에서 ${ko('settingsPage.dayNight.title')}·${ko('settingsPage.workHours.title')}(그림 속 출퇴근만 — 시간 밖에도 말을 걸면 일함)`,
   talk: '단체방에서 @이름으로 지시',
   config: `설정은 ${ko('v3set.e.simple')}|${ko('v3set.e.all')} 두 보기 — ${ko('settingsPage.workMode.title')}·완전 자율·${ko('settingsPage.remote.title')}(휴대폰·다른 PC)`,
 })
-const STAFF_TOOLS_TAB = `${ko('staffPanel.settings.title')} 창(직원 패널 탭 줄 오른쪽 끝 톱니)의 ${ko(STAFF_INFO_SECTION_LABEL.way)}`
+const STAFF_TOOLS_TAB = `${ko('staffPanel.settings.title')} 창(직원 패널 탭 줄 오른쪽 끝 톱니)의 ${ko('v2staff.tab.adv')}`
 
 const SYSTEM_PROMPT = `당신은 AI Office의 비서입니다. 대표(사용자)가 말로 앱을 쓰도록 돕습니다. AI Office는 Claude Code 세션을 "직원"으로 고용해 사무실처럼 보여 주는 앱입니다.
 
@@ -299,7 +300,7 @@ export class Secretary {
   }
 
   /** 토큰 한도(일·주·월) 중 하나라도 100%에 닿았는지 — 닿으면 조회·사용법 답만 (제안·AI 조회·대신 답하기는 쉰다) */
-  private isLimited() {
+  isLimited() {
     const month = new Date().toISOString().slice(0, 7)
     return this.office.payslip(month).periods.some((p) => p.limitTokens > 0 && p.usedTokens >= p.limitTokens)
   }
@@ -352,7 +353,8 @@ export class Secretary {
   // ── 대표가 부르는 기능 (OfficeApi) ─────────────────────
 
   /** mode now = 답하는 중이면 그 답을 멈추고 이 질문에 먼저 답한다 (끼어들기) — 차례를 기다리던 질문은 그 뒤에 그대로 */
-  ask(text: string, attachments?: Attachment[], mode: ChatSendMode = 'wait'): SecretaryAskResult {
+  ask(text: string, attachments?: Attachment[], mode: ChatSendMode = 'wait', rawPlace?: string): SecretaryAskResult {
+    const place = line(rawPlace, 40)
     const body = String(text ?? '').trim().slice(0, ASK_TEXT_MAX)
     // 붙인 파일은 id로 저장소에서 다시 찾는다 (화면·휴대폰이 보낸 경로·이름은 믿지 않는다) — 크기·개수 상한은 대화방 첨부와 같은 규칙
     const { kept, dropped } = pickSecretaryAttachments(ownAttachments(attachments))
@@ -364,7 +366,7 @@ export class Secretary {
     if (isInterrupt) this.add({ role: 'notice', text: t('secretary.interrupted') })
     const mine = this.add({ role: 'me', text: body, ...(kept.length ? { attachments: kept } : {}) })
     if (dropped.length) this.add({ role: 'notice', text: droppedNotice(dropped) })
-    const item: QueuedAsk = { msgId: mine.id, text: body || '첨부한 파일을 확인해 주세요.', remote: isRemoteCall(), ...(kept.length ? { attachments: kept } : {}) }
+    const item: QueuedAsk = { msgId: mine.id, text: body || '첨부한 파일을 확인해 주세요.', remote: isRemoteCall(), ...(kept.length ? { attachments: kept } : {}), ...(place ? { place } : {}) }
     if (isInterrupt) {
       this.queue.pushFirst(item)
       this.markStopped()
@@ -656,11 +658,11 @@ export class Secretary {
       this.changed()
       return
     }
-    await this.turn(item.text, item.remote, null, item.attachments ?? [], item.msgId)
+    await this.turn(item.text, item.remote, null, item.attachments ?? [], item.msgId, item.place)
   }
 
   /** 질문 하나(또는 이어 하기 한 번)에 답하고 다음 질문으로 */
-  private async turn(text: string, remote: boolean, resume: SecretaryResume | null, attachments: Attachment[] = [], msgId = 0) {
+  private async turn(text: string, remote: boolean, resume: SecretaryResume | null, attachments: Attachment[] = [], msgId = 0, place = '') {
     const gen = this.generation
     const seq = ++this.turnSeq
     this.turnMsgId = msgId
@@ -674,8 +676,9 @@ export class Secretary {
     this.turnQuestion = text
     this.turnResume = resume
     this.turnStartId = this.messages.at(-1)?.id ?? 0
+    this.queue.unhear()
     this.changed()
-    await this.answer(resume ? resumePrompt(resume, this.recentContext().includes(resume.question)) : `대표의 새 질문: ${text}`, attachments)
+    await this.answer(resume ? resumePrompt(resume, this.recentContext().includes(resume.question)) : `${place ? `대표는 지금 '${place}' 화면을 보며 말한다. '이거'처럼 가리키는 말은 그 화면에 있는 것이다.\n` : ''}대표의 새 질문: ${text}`, attachments)
     if (gen === this.generation && seq === this.turnSeq) {
       this.endSteps()
       this.pendingResumeId = null
@@ -758,6 +761,7 @@ export class Secretary {
       maxBudgetUsd: TURN_BUDGET_USD,
       toolsName: 'secretary',
       tools: toolsHandle.config,
+      takeAside: () => (seq === this.turnSeq && startGen === this.generation ? this.takeAside() : null),
       webSearch: this.office.snapshot().settings.isSecretaryWebOn,
     })
     this.q = q
@@ -787,6 +791,13 @@ export class Secretary {
       if (this.toolsHandle === toolsHandle) this.toolsHandle = null
       if (this.q === q) this.q = null
     }
+  }
+
+  /** 답하는 중에 대표가 한 다음 말 — 지금 답에 끼워 넣을 글로. 줄에서 빼지 않는다 (먼저 답하지 않으면 제 차례에 답한다) */
+  private takeAside(): string | null {
+    const heard = this.queue.hear(this.turnRemote)
+    if (!heard.length) return null
+    return `${heard.map((x) => t('staff.msg.aside', { id: String(x.msgId), text: x.text })).join('\n\n')}\n\n${t('secretary.asideHow')}`
   }
 
   /** 질문마다 새 query라 누적값이 곧 이번 질문의 사용량 */
@@ -886,6 +897,17 @@ export class Secretary {
           '할 일이 3단계 이상일 때만: 단계 목록을 카드로 보여 준다. 시작할 때 전체를 한 번, 단계가 끝날 때마다 전체 목록을 다시 보내면 같은 카드가 바뀐다. 짧은 조회·답에는 쓰지 않는다.',
           { steps: z.array(z.object({ text: z.string(), status: z.enum(['todo', 'doing', 'done']) })).min(1).max(12) },
           async (input) => text(this.showSteps(input) ? '단계 카드를 고쳤어요. 이어서 하세요.' : '단계가 비어 있어요.'),
+        ),
+        defineTool(
+          'answer_owner',
+          '답하는 중에 대표가 새로 한 말([대표의 말 · id])에 먼저 답한다. 답은 대화에 바로 보인다. 그 뒤 하던 답을 이어서 마친다.',
+          { id: z.string(), text: z.string().min(1) },
+          async ({ id, text: answer }) => {
+            const asked = this.queue.answered(Number(id))
+            if (!asked) return text('그 말은 취소됐거나 없는 번호예요. 답하지 말고 하던 답을 이어서 하세요.')
+            this.add({ role: 'secretary', text: answer.trim(), answerTo: asked.text.replace(/\s+/g, ' ').slice(0, 120) })
+            return text('대표에게 바로 보였어요. 같은 말을 되풀이하지 말고 하던 답을 이어서 마치세요.')
+          },
         ),
         defineTool(
           'overview',

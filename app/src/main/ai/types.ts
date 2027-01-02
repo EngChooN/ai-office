@@ -74,6 +74,10 @@ export interface RuntimeStartOpts {
   onToolUse(toolName: string, input: unknown, fromHelper: boolean, callId?: string): { deny: string } | { ask: true } | { input: Record<string, unknown> } | null
   /** 직원이 턴을 끝내려 한다 — 글을 돌려주면 끝내지 않고 그 말을 듣고 이어 한다. 한 지시에 한 번만 묻는다 */
   onTurnEnding?(): string | null
+  /** 일하는 중에 대표가 한 말 — 있으면 지금 턴에 바로 끼워 넣을 글을 돌려준다 (한 말은 한 번만). 하던 일은 끊지 않는다 */
+  takeAside?(): string | null
+  /** takeAside로 꺼낸 글을 끝내 넣지 못했다 (Codex) — 다시 기다리게 한다 */
+  onAsideMissed?(): void
   /** 도우미가 끝나며 한 마지막 말 (Claude만) */
   onHelperSaid?(text: string): void
   /** 브라우저 도구가 끝났다. error: 실패한 까닭 (성공이면 null) */
@@ -101,6 +105,8 @@ export interface AgentRuntime {
   cancelQueued(id: string): Promise<CancelQueued>
   /** 지금 턴을 끊는다 (결과는 result 이벤트로 온다) */
   interrupt(): Promise<void>
+  /** 대표가 일하는 중에 말을 걸었다 — 바로 끼워 넣을 수 있는 엔진(Codex)이면 지금 넣는다. 없으면 다음 도구가 끝날 때 */
+  poke?(): void
   setModel(modelId: string | undefined): void
   /** 생각 깊이·빠른 모드를 바꾼다 — 세션이 열려 있으면 다음 모델 호출부터, 아니면 다음 start에서 */
   setTuning(tuning: RuntimeTuning): void
@@ -151,6 +157,8 @@ export interface SecretaryRunOpts {
   tools: RuntimeMcpServer
   /** 웹 검색·웹 읽기를 연다 (설정 '비서 웹 검색'). 파일·명령 도구는 이와 상관없이 막는다 */
   webSearch: boolean
+  /** 답하는 중에 대표가 한 다음 질문 — 도구가 끝날 때마다 묻고, 있으면 지금 답에 끼워 넣는다 */
+  takeAside?(): string | null
   /** 대표가 붙인 그림 — 질문과 함께 AI가 직접 본다 (png·jpeg·gif·webp, 5MB까지만 넘긴다 — shared/secretaryAttach) */
   images?: { path: string; mime: string }[]
 }

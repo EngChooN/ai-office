@@ -5,18 +5,17 @@ import { CheckIcon, FlaskConicalIcon, MinusIcon, PlayIcon, UsersIcon } from 'luc
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
-import { Segmented } from '@/components/ui/segmented'
 import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { useOffice } from '@/store'
 import type { Meeting } from '@shared/types'
 import { meetingRoomOf, nextMeetingRoomLevel } from '@shared/officeLevel'
+import { MEETING_ROUNDS_MAX } from '@shared/meetingOutcome'
 import { t } from '@shared/i18n'
 import { buildGroups, groupState, toggleGroup, type PickGroup } from '../meetingPick'
 import { DetailFrame, Face } from '../today/parts'
 
-const ROUND_OPTIONS = ['1', '2', '3'] as const
 
 export type MeetingFormState = ReturnType<typeof useMeetingForm>
 
@@ -24,7 +23,6 @@ export type MeetingFormState = ReturnType<typeof useMeetingForm>
 export function useMeetingForm() {
   const [topic, setTopic] = useState('')
   const [picked, setPicked] = useState<string[]>([])
-  const [rounds, setRounds] = useState(2)
   const [notice, setNotice] = useState<string | null>(null)
   const level = useOffice((s) => s.company.level)
   const capacity = meetingRoomOf(level).capacity
@@ -39,7 +37,7 @@ export function useMeetingForm() {
     setPicked([])
     setNotice(null)
   }
-  return { topic, setTopic, picked, setPicked, rounds, setRounds, notice, setNotice, level, capacity, reset }
+  return { topic, setTopic, picked, setPicked, notice, setNotice, level, capacity, reset }
 }
 
 export function MeetingForm({
@@ -60,7 +58,7 @@ export function MeetingForm({
   const labs = useOffice((s) => s.labs)
   const groups = useMemo(() => buildGroups(staff, teams, labs), [staff, teams, labs])
   const [isStarting, setIsStarting] = useState(false)
-  const { topic, picked, capacity, rounds } = form
+  const { topic, picked, capacity } = form
   const isFull = picked.length >= capacity
   const nextLevel = nextMeetingRoomLevel(form.level)
   const canStart = topic.trim() !== '' && picked.length >= 2 && !running && !isStarting
@@ -83,7 +81,7 @@ export function MeetingForm({
     if (!canStart) return
     setIsStarting(true)
     try {
-      const m = await window.office.startMeeting({ topic: topic.trim(), participantIds: picked, rounds })
+      const m = await window.office.startMeeting({ topic: topic.trim(), participantIds: picked, rounds: MEETING_ROUNDS_MAX })
       form.reset()
       onStarted(m)
     } catch {
@@ -148,17 +146,6 @@ export function MeetingForm({
             </div>
           )}
           {nextLevel && <div className="text-muted-foreground phone:text-base text-xs">{t('meeting.roomGrows', { level: nextLevel, capacity: meetingRoomOf(nextLevel).capacity })}</div>}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="phone:text-base text-[13px] font-semibold">{t('meeting.rounds')}</span>
-          {/* 트랙은 글자 폭만큼(25절, 늘이지 않음) */}
-          <Segmented
-            aria-label={t('meeting.rounds')}
-            itemClassName="text-[13px] font-semibold"
-            value={String(rounds) as (typeof ROUND_OPTIONS)[number]}
-            onValueChange={(v) => form.setRounds(Number(v))}
-            options={ROUND_OPTIONS.map((r) => ({ value: r, label: t('meeting.roundN', { n: r }) }))}
-          />
         </div>
         <div className="phone:hidden flex flex-wrap items-center gap-3">
           {startButton()}

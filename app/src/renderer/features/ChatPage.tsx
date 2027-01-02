@@ -17,7 +17,7 @@ import { manualLabel } from '@shared/manualName'
 import { useOffice } from '@/store'
 import { suggestAsk, suggestLabel } from '@shared/suggest'
 import { useSuggestions } from './useSuggestions'
-import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatSendMode, ChatTaskTarget, Lab, Staff, Team } from '@shared/types'
+import type { Approval, ChatApproval, ChatApprovalResult, ChatGroup, ChatMessage, ChatTaskTarget, Lab, Staff, Team } from '@shared/types'
 import { reportKindOf } from '@shared/types'
 import { chatApprovalView } from '@shared/chatApproval'
 import { messagesInRoom, chatResponder, chatRoomMembers, chatRoomMentionTargets, findRoom, parseRoom, type ChatRoomInfo } from '@shared/chatRooms'
@@ -63,7 +63,6 @@ import { FootSpacer, useFloatingFoot } from '@/components/floating-foot'
 import { RoomScreenBar, useRoomScreen } from './browserPane/RoomScreenBar'
 import { RoomSettingsMenu } from './GroupRoomAbout'
 import { PopMenuItem } from '@/components/pop-menu'
-import { SendModeMenu } from '@/components/send-mode-menu'
 import { useChatView, type FailedSend } from './chatView'
 import { Adv, ComposerHintLine, FailBox, hhmm, Impact, keyHintProps, useFitPlaceholder, LoadingNote, OlderTop, Pane, PRESS_SURFACE_CLASS, RoomBackButton, RoomTitlePill, Sk } from './talkKit'
 import { useLoadOlderOnTop } from '@/components/useLoadOlderOnTop'
@@ -177,7 +176,7 @@ function RoomChatPage() {
   useEffect(() => setIsMediaOpen(false), [room?.room])
   // 원래 메시지로 가기: 폰은 모음 화면이 대화를 덮고 있어 먼저 닫는다 (PC는 칸을 둔 채 대화만 옮긴다)
   const gotoMessage = useCallback((id: number) => {
-    if (isSmallScreen()) setIsMediaOpen(false)
+    if (isSmallScreen('chat')) setIsMediaOpen(false)
     void goToMessage(id)
   }, [])
   // 업무 대화방: 가운데가 그 업무의 대화로 바뀐다. 단체방 목록은 숨긴 채 그대로 두어 뒤로 왔을 때 보던 자리가 남는다
@@ -395,7 +394,7 @@ function ThreadHello({ thread }: { thread: OpenThread }) {
 const flat = (text: string) => text.replace(/\s+/g, ' ').replace(/…$/, '').trim()
 
 /**
- * 이 방에서 보낸 대기 메시지 (일하는 직원에게 '끝나면 전달'로 보낸 말) — 입력칸 바로 위.
+ * 이 방에서 보낸 대기 메시지 (일하는 직원에게 보내 아직 답을 받지 못한 말) — 입력칸 바로 위.
  * 업무 대화방에서 보낸 말은 그 업무 대화방에, 단체방에서 보낸 말은 단체방에만 (대기 줄에는 업무가 없어 그 말풍선을 찾아 정한다)
  */
 function RoomWaiting({ room, taskId }: { room: string | undefined; taskId?: string }) {
@@ -1141,9 +1140,6 @@ function FoldableText({ text, children }: { text: string; children: ReactNode })
   )
 }
 
-/** 전달 방식: 지금 전달(하던 일을 멈추고 바로) / 끝나면 전달(하던 일이 끝나면) */
-const MODE_LABEL: Record<ChatSendMode, TKey> = { now: 'talk.mode.now', wait: 'talk.mode.wait' }
-
 function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room: RoomInfo | undefined; /** 업무 대화방이면 그 업무 — 쓰던 글·받는 업무가 단체방과 따로다 */ thread: OpenThread | null; onSend: (input: SendInput) => Promise<boolean>; isDisabled?: boolean; footRef?: React.Ref<HTMLDivElement> }) {
   // 방마다 쓰던 글·첨부를 따로 들고 있는다 — 다른 방·페이지에 갔다 와도 남는다
   const taskId = thread?.task.id
@@ -1230,11 +1226,9 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
   }, [reply?.id, reply?.mode])
   // 방을 옮기면 답장 줄을 내린다 (다른 방 메시지에 답하지 않게)
   useEffect(() => () => setReply(null), [room?.room, setReply])
-  // 전달 방식(시안 '전달 방식 고르기'): 기본 '끝나면 보내기'(일하는 직원은 하던 일이 끝나면 받는다), '지금 끼어들기'는 하던 일을 멈추고 바로.
-  // 받는 직원이 일하는 중일 때만 고르는 단추가 보이고(직원 패널과 같은 규칙·문구, ux10 8번), 쉬는 중이면 기본(wait)으로 바로 보낸다
-  const [mode, setMode] = useState<ChatSendMode>('wait')
+  // 일하는 직원에게도 그냥 보낸다 — 하던 일을 멈추지 않고 들으며 답한다 (office.ts takeAside)
   const [menu, setMenu] = useState<'plus' | 'reserve' | 'target' | null>(null)
-  const handleSend = async (typed = draft, sendMode: ChatSendMode = busy.length > 0 ? mode : 'wait') => {
+  const handleSend = async (typed = draft) => {
     const text = typed.trim()
     if (!text && draftFiles.files.length === 0) return
     // 보낼 글·첨부를 떼어 두고 먼저 비운다 — 연타로 두 번 가지 않고, 그새 붙인 새 파일은 지우지 않는다. 못 보내면 '보내지 못했어요' 상자로
@@ -1250,9 +1244,9 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
     setMenu(null)
     try {
       const attachments = await draftFiles.upload(files)
-      if (!(await onSend({ text, attachments, room: room?.room, mode: sendMode, replyTo, taskTarget, withScreen }))) throw new Error('send failed')
+      if (!(await onSend({ text, attachments, room: room?.room, mode: 'wait', replyTo, taskTarget, withScreen }))) throw new Error('send failed')
     } catch {
-      addFailed({ room: roomKey(room?.room), text, files, mode: sendMode, replyTo, ...(taskTarget ? { taskTarget } : {}), ...(withScreen ? { withScreen } : {}), ...(skipped.length ? { skipped } : {}) })
+      addFailed({ room: roomKey(room?.room), text, files, mode: 'wait', replyTo, ...(taskTarget ? { taskTarget } : {}), ...(withScreen ? { withScreen } : {}), ...(skipped.length ? { skipped } : {}) })
     }
   }
   // 방 브라우저에서 보고 있는 화면 (예약·반복에는 붙이지 않는다 — 보낼 때는 다른 화면일 수 있다)
@@ -1475,7 +1469,7 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
           {isBusySend && (
             <p className="text-muted-foreground m-0 flex items-center gap-1.5 text-xs max-md:text-sm">
               <span className="bg-status-working size-1.5 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
-              {t('talk.busyNote', { names: busy.map((s) => s.name).join(', '), mode: t(MODE_LABEL[mode]) })}
+              {t('talk.busyNote', { names: busy.map((s) => s.name).join(', ') })}
             </p>
           )}
         </div>
@@ -1525,16 +1519,6 @@ function Composer({ room, thread, onSend, isDisabled = false, footRef }: { room:
             placeholder={isDisabled ? t('talk.loadingInput') : fitPlaceholder}
             className={COMPOSER_TEXT}
           />
-          {/* 전달 방식 = 직원 패널과 같은 부품(굵은 이름·설명·체크, 펼쳐지며 뜸) — 단체방 설명은 '일하는 직원은 …' (110절) */}
-          {busy.length > 0 && (
-            <SendModeMenu
-              mode={mode === 'now' ? 'now' : 'after'}
-              onPick={(m) => setMode(m === 'now' ? 'now' : 'wait')}
-              label={t('talk.mode.label')}
-              hints={{ after: 'talk.mode.waitHint', now: 'talk.mode.nowHint' }}
-              isDisabled={isDisabled}
-            />
-          )}
         </div>
         <ComposerSend onClick={() => void handleSend()} disabled={!hasDraft || isDisabled} title={t('secretary.send')} aria-label={t('secretary.send')} data-tour="tut-send" />
       </ComposerField>

@@ -118,7 +118,7 @@ export function MeetingOutcomeDialog({ meeting: m, onClose, onResolved }: { meet
     pick === 'plan' ? t('v3meet.dlg.pickPlan') : t('v3meet.dlg.pickArtifact', { format: t(format === 'html' ? 'v3meet.format.html' : 'v3meet.format.md'), name: chairName || t('v3meet.dlg.chairFallback') })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !isBusy && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !isBusy && onClose()} win={{ w: 600 }}>
       <DialogContent className={cn('flex flex-col gap-4', isLong && 'max-w-[min(800px,calc(100vw-32px))]')}>
         <div className="flex flex-col gap-1 pr-8">
           <DialogTitle>{t('v3meet.dlg.title')}</DialogTitle>

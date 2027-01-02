@@ -10,11 +10,11 @@ import { showToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
-import { fmtDate, fmtNumber, t, type TKey } from '@shared/i18n'
+import { fmtDate, fmtNumber, getLang, t, type TKey } from '@shared/i18n'
 import { boughtName } from '@shared/ledgerText'
 import type { Corner, ExtraWhat, Lead, Paper3d, Person } from '@shared/office3dPaper'
 import type { Wish3d } from '@shared/office3dWishes'
-import { ROOM_LABEL } from './DecorDrawer3d'
+import { ROOM_LABEL } from '@shared/office3d'
 import { nameOf } from './decor3d'
 import { closePaper, markRead, openPaper, usePapers } from './papers3d'
 import { stageName } from './sitesUi3d'
@@ -36,8 +36,15 @@ function Face({ who, isBust = true, className }: { who: Person; isBust?: boolean
 }
 
 const whatOf = (x: ExtraWhat) => (x.what === 'season' ? t(`d3.season.${x.season}`) : t(`d3.paper.extra.${x.what}`, { n: x.n }))
+/** AI가 쓴 글. 업무 이야기가 섞여 있어 가리는 동안과, 다른 언어로 볼 때는 정해 둔 말로 */
+function usePaperText(paper: Paper3d) {
+  const isHidden = useContext(HiddenContext)
+  return !isHidden && paper.ai?.lang === getLang() ? paper.ai : undefined
+}
 export function useHeadline(paper: Paper3d): string {
   const secret = useSecret()
+  const ai = usePaperText(paper)
+  if (ai) return ai.head
   const { lead, title } = paper
   const args: Record<string, string> =
     lead.kind === 'work' ? { name: secret(lead.name) } : lead.kind === 'people' ? { a: (lead.pair?.[0] ?? lead.hires[0])?.name ?? '', b: lead.pair?.[1].name ?? '' } : lead.kind === 'extra' ? { what: whatOf(lead) } : {}
@@ -95,12 +102,12 @@ function PeopleCover({ lead }: { lead: Of<'people'> }) {
     </div>
   )
 }
-function PeopleLead({ lead }: { lead: Of<'people'> }) {
+function PeopleLead({ lead, hasTalk }: { lead: Of<'people'>; hasTalk: boolean }) {
   const did = [lead.meetings && t('d3.paper.pair.meet', { n: lead.meetings }), lead.shared && t('d3.paper.pair.share', { n: lead.shared })].filter(Boolean).join(', ')
   return (
     <div className="flex flex-col gap-3">
       {did && <Block label={t('d3.paper.pair.did')}>{did}</Block>}
-      <Block label={lead.pair ? t('d3.paper.pair.ask', { a: lead.pair[1].name, b: lead.pair[0].name }) : t('d3.paper.hire.ask', { a: lead.hires[0]?.name ?? '' })}>{lead.pair ? say(`d3.paper.quip.people.${lead.quip + 1}`) : t('d3.paper.quip.people.2')}</Block>
+      {!hasTalk && <Block label={lead.pair ? t('d3.paper.pair.ask', { a: lead.pair[1].name, b: lead.pair[0].name }) : t('d3.paper.hire.ask', { a: lead.hires[0]?.name ?? '' })}>{lead.pair ? say(`d3.paper.quip.people.${lead.quip + 1}`) : t('d3.paper.quip.people.2')}</Block>}
       {lead.hires.length > 0 && <Block label={t('d3.paper.hires')}>{lead.hires.map((h) => t('d3.paper.hire.day', { name: h.name, day: dayName(h.day, 'long') })).join(' ')}</Block>}
     </div>
   )
@@ -166,11 +173,12 @@ function ExtraLead({ lead }: { lead: Of<'extra'> }) {
 }
 function LeadBody({ paper }: { paper: Paper3d }) {
   const { lead } = paper
+  const ai = usePaperText(paper)
   switch (lead.kind) {
     case 'work':
       return <WorkLead lead={lead} />
     case 'people':
-      return <PeopleLead lead={lead} />
+      return <PeopleLead lead={lead} hasTalk={!!ai?.interviews.length} />
     case 'office':
       return <OfficeLead lead={lead} image={paper.image} />
     case 'record':
@@ -180,7 +188,7 @@ function LeadBody({ paper }: { paper: Paper3d }) {
     case 'card':
       return (
         <div className="flex flex-col gap-1">
-          <p>{say(`d3.paper.quip.card.${lead.quip + 1}`)}</p>
+          {!ai && <p>{say(`d3.paper.quip.card.${lead.quip + 1}`)}</p>}
           {paper.done > 0 && <p>{t('d3.paper.card.n', { n: paper.done })}</p>}
         </div>
       )
@@ -271,17 +279,41 @@ function CornerBody({ corner: c, onWish }: { corner: Corner; onWish: ((wish: Wis
 /** 지면 한 장 */
 function Sheet({ paper, onWish }: { paper: Paper3d; onWish: ((wish: Wish3d) => void) | null }) {
   const headline = useHeadline(paper)
+  const ai = usePaperText(paper)
+  const talks = ai?.interviews ?? []
+  // AI가 쓴 인터뷰가 있으면 정해 둔 인터뷰는 쉰다
+  const corners = talks.length ? paper.corners.filter((c) => c.key !== 'talk') : paper.corners
   return (
     <article className="np" data-kind={paper.kind}>
       {paper.lead.kind === 'people' && <PeopleCover lead={paper.lead} />}
       <div className="np-front">
         <Masthead paper={paper} />
         <h3 className="np-head">{headline}</h3>
+        {ai && <p className="np-story">{ai.story.join(' ')}</p>}
         <LeadBody paper={paper} />
       </div>
-      {paper.corners.length > 0 && (
+      {corners.length + talks.length > 0 && (
         <section className="np-back" aria-label={t('d3.paper.back')}>
-          {paper.corners.map((c) => (
+          {talks.length > 0 && (
+            <div className="np-corner np-wide np-talk">
+              <h4>
+                {t('d3.corner.talk')} <small>{t('d3.paper.fun')}</small>
+              </h4>
+              <div className="flex flex-col gap-3">
+                {talks.map((x) => (
+                  <div key={x.who.id} className="flex items-start gap-3">
+                    <Face who={x.who} className="size-14 shrink-0 rounded-full bg-black/5" />
+                    <p className="min-w-0">
+                      <b>{x.q}</b>
+                      <br />
+                      {x.who.name}: {x.a}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {corners.map((c) => (
             <div key={c.key} className={cn('np-corner', c.key === 'comic' && 'np-wide')}>
               <h4>
                 {t(`d3.corner.${c.key}`)} {FUN.has(c.key) && <small>{t('d3.paper.fun')}</small>}
@@ -331,7 +363,7 @@ export function PaperWindow({ openWishes, onWish }: { openWishes: readonly Wish3
     onWish(wish)
   }
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && closePaper()}>
+    <Dialog open onOpenChange={(isOpen) => !isOpen && closePaper()} win={{ w: 620 }}>
       <DialogContent className="max-w-[620px] gap-0 p-0! phone:p-0!" aria-describedby={undefined}>
         <DialogTitle className="px-5 pt-4 pb-3 text-base">{t(paper.kind === 'extra' ? 'd3.paper.extra' : 'd3.paper')}</DialogTitle>
         <HiddenContext value={isSaving && isHidden}>

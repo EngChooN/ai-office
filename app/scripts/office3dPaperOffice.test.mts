@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import type { Office3dDoc } from '../src/shared/office3d.ts'
-import { mondayOf, STAND_ITEM } from '../src/shared/office3dPaper.ts'
+import { mondayOf, STAND_ITEM, unreadPapers } from '../src/shared/office3dPaper.ts'
 import type { Task } from '../src/shared/types.ts'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'office3d-paper-'))
@@ -59,6 +59,22 @@ test('지난주에 끝낸 일로 한 부만 만들고, 저장해 둔 것을 다�
   print()
   assert.equal(office.office3dPapers().length, all)
   assert.deepEqual(db.loadPapers3d(), office.office3dPapers())
+})
+
+test('AI가 글을 쓰는 동안은 알리지 않고, 다 쓰거나 못 쓰면 알린다', () => {
+  const [paper] = weekly()
+  const inner3 = inner as unknown as { office3d: Office3dDoc }
+  const was = news()
+  inner3.office3d = { ...inner3.office3d, news: { ...was, unread: [paper.id], writing: [paper.id] } }
+  assert.deepEqual(unreadPapers(news()), [])
+  office.finishPaper(paper.id, null)
+  assert.deepEqual(unreadPapers(news()), [paper.id])
+  assert.equal(news().writing, undefined)
+  const ai = { lang: 'ko' as const, head: '제목', story: ['글'], interviews: [] }
+  office.finishPaper(paper.id, ai)
+  assert.equal(news().written, paper.id)
+  assert.deepEqual(db.loadPapers3d().find((p) => p.id === paper.id)?.ai, ai)
+  inner3.office3d = { ...inner3.office3d, news: was }
 })
 
 test('화면이 보낸 꾸미기 저장은 신문 기록을 지우거나 바꾸지 못한다', () => {

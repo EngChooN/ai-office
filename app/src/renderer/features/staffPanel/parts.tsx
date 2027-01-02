@@ -66,9 +66,9 @@ export function impactShortItems(imp: ApprovalImpact): string[] {
 }
 
 /** 고급 접기 (시안 R.adv): 처음 쓰는 사람에게 필요 없는 설정을 접어 둔다(기본 닫힘). note는 접힌 줄 설명 */
-export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, className }: { note: string; label?: string; children: ReactNode; className?: string }) {
+export function AdvDetails({ note, label = t('v2staff.tab.adv'), children, className, defaultOpen }: { note: string; label?: string; children: ReactNode; className?: string; defaultOpen?: boolean }) {
   return (
-    <details className={cn('group bg-(--surface) min-w-0 rounded-(--r-in)', className)}>
+    <details open={defaultOpen} className={cn('group bg-(--surface) min-w-0 rounded-(--r-in)', className)}>
       <summary className="text-muted-foreground flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-[13px] leading-5 font-semibold phone:min-h-10 phone:text-base phone:leading-6 [&::-webkit-details-marker]:hidden">
         <span className="bg-(--fill) text-foreground inline-flex h-[22px] shrink-0 items-center rounded-(--r-pill) px-2.5 text-xs phone:h-auto phone:text-base">{label}</span>
         <span className="min-w-0 [overflow-wrap:anywhere]">{note}</span>

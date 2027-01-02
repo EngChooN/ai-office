@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import fs from 'node:fs'
 import { app } from 'electron'
-import type { Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { HookCallback, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { withLanguageTail, withLanguageTurn } from './languageRule.ts'
 import type { Attachment, ClaudeModel, HelperRun, ModelChoice } from '../../shared/types'
 import { helperEnded, helperStarted, isHelperTask, pruneEnded } from '../../shared/helpers.ts'
@@ -111,6 +111,16 @@ const usageTotals = (modelUsage: Record<string, { inputTokens: number; cacheRead
 type CancelableQuery = Query & { cancelAsyncMessage?(uuid: string): Promise<boolean> }
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+
+/** 도구 하나가 끝날 때마다 대표가 그사이 한 말을 도구 결과 뒤에 붙여 준다 — 턴을 끊지 않는다. 도우미(agent_id)가 부른 도구에는 붙이지 않는다 */
+export const asideHook =
+  (take: (() => string | null) | undefined): HookCallback =>
+  async (input) => {
+    const name = input.hook_event_name
+    if ((name !== 'PostToolUse' && name !== 'PostToolUseFailure') || input.agent_id !== undefined) return {}
+    const additionalContext = take?.()
+    return additionalContext ? { hookSpecificOutput: { hookEventName: name, additionalContext } } : {}
+  }
 
 /** 직원 1명 = 스트리밍 입력 query 1개. 지시가 오면 큐에 넣는다 */
 export class ClaudeRuntime implements AgentRuntime {
@@ -354,8 +364,8 @@ export class ClaudeRuntime implements AgentRuntime {
               ],
             },
           ],
-          PostToolUse: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUse' && o.onBrowserToolDone(input.tool_use_id, browserToolError(input.tool_response)), {})] }],
-          PostToolUseFailure: [{ matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUseFailure' && o.onBrowserToolDone(input.tool_use_id, input.error || 'failed'), {})] }],
+          PostToolUse: [{ hooks: [asideHook(o.takeAside)] }, { matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUse' && o.onBrowserToolDone(input.tool_use_id, browserToolError(input.tool_response)), {})] }],
+          PostToolUseFailure: [{ hooks: [asideHook(o.takeAside)] }, { matcher: `${BROWSER_TOOL_PREFIX}.*`, hooks: [async (input) => (input.hook_event_name === 'PostToolUseFailure' && o.onBrowserToolDone(input.tool_use_id, input.error || 'failed'), {})] }],
         },
       },
     })
@@ -494,6 +504,7 @@ export class ClaudeBackend implements AiBackend {
         settingSources: [],
         mcpServers: { [o.toolsName]: o.tools },
         systemPrompt: o.system,
+        ...(o.takeAside ? { hooks: { PostToolUse: [{ hooks: [asideHook(o.takeAside)] }], PostToolUseFailure: [{ hooks: [asideHook(o.takeAside)] }] } } : {}),
         canUseTool: async (toolName) =>
           toolName.startsWith(`mcp__${o.toolsName}__`) || (o.webSearch && SECRETARY_WEB_TOOLS.includes(toolName)) ? { behavior: 'allow' } : { behavior: 'deny', message: '비서는 이 도구를 쓸 수 없어요.' },
       },

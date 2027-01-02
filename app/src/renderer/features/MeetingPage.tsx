@@ -13,7 +13,7 @@ import { useOffice } from '@/store'
 import { ChatRoomSide, useIsRoomListFolded } from './ChatRoomSide'
 import { isMeetingLive, type Meeting, type MeetingDecision } from '@shared/types'
 import { meetingChairId } from '@shared/meetingProgress'
-import { parseActionItems, shouldOpenOutcome } from '@shared/meetingOutcome'
+import { justAutoResolved, parseActionItems, shouldOpenOutcome } from '@shared/meetingOutcome'
 import { t } from '@shared/i18n'
 import { CEO_NAME, decisionView, type DecisionState, type DecisionView } from '@shared/meetingDecisions'
 import { DuoIcon } from '@/components/duo-icon'
@@ -80,11 +80,18 @@ export function MeetingPage() {
     setIsPhoneDetail(true)
   }
 
-  // 결과 고르기 창: 이 화면에서 진행 중이던 회의가 회의록을 내는 순간 저절로 연다 (닫으면 '지금' 탭 결과 고르기 줄에서 다시)
+  // 끝난 회의는 앱이 결과까지 정리한다(할 일이 있으면 결재함에) — 그 회의를 열어 알린다. 앱이 못 했을 때만 결과 고르기 창
   const prevMeetings = useRef(meetings)
   useEffect(() => {
     const before = prevMeetings.current
     prevMeetings.current = meetings
+    for (const m of meetings) {
+      const kind = justAutoResolved(before.find((b) => b.id === m.id), m)
+      if (!kind) continue
+      setJustDone({ id: m.id, kind })
+      openMeeting(m.id, 'past', true)
+      return
+    }
     const ended = meetings.find((m) => shouldOpenOutcome(before.find((b) => b.id === m.id), m))
     if (!ended) return
     setOutcomeId(ended.id)
@@ -266,7 +273,7 @@ export function MeetingPage() {
           key={r.key}
           face={<Face staff={chair} />}
           title={m.topic}
-          kind={m.isPractice || m.kind === 'demo' ? undefined : t('meeting.live.round', { n: rounds, total: m.rounds })}
+          kind={m.isPractice || m.kind === 'demo' ? undefined : t('v3meet.meta.rounds', { n: rounds })}
           badge={isPaused ? <StatusBadge tone="wait">{t('v3meet.badge.paused')}</StatusBadge> : <MeetingBadge meeting={m} />}
           meta={<span>{t('v3meet.row.live', { n: m.participantIds.length, dur: fmtDur(now - m.createdAt) })}</span>}
           isSelected={isSelected}

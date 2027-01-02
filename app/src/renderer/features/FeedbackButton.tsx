@@ -53,7 +53,7 @@ export function useFeedback() {
   const now = Date.now()
 
   const dialog = (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && setErrors(null)}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && setErrors(null)} win={{ w: 520 }}>
       <DialogContent className="max-w-[min(520px,calc(100vw-32px))]">
         <DialogHeader>
           <DialogTitle>{t('settingsPage.guide.feedback')}</DialogTitle>

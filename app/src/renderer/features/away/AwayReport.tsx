@@ -57,7 +57,7 @@ export function AwayDialog() {
     else useOffice.getState().setView('gallery')
   }
   return (
-    <Dialog open={isOpen && report !== null} onOpenChange={(v) => !v && closeAway()}>
+    <Dialog open={isOpen && report !== null} onOpenChange={(v) => !v && closeAway()} win={{ w: 520, isAlone: true }}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t('away.title')}</DialogTitle>

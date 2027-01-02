@@ -28,6 +28,7 @@ export default {
   'officeMsg.prOpened': { ko: '🚀 검토 요청을 올렸어요: {title}', en: '🚀 Opened a review request: {title}', ja: '🚀 レビュー依頼を出しました: {title}', zh: '🚀 已提交审阅请求：{title}' },
   'officeMsg.noWorkDir': { ko: '작업 폴더를 찾을 수 없어요.', en: 'Could not find the working folder.', ja: '作業フォルダが見つかりません。', zh: '找不到工作文件夹。' },
   'officeMsg.minutes': { ko: '📋 회의록 — {topic}\n{summary}', en: '📋 Minutes — {topic}\n{summary}', ja: '📋 議事録 — {topic}\n{summary}', zh: '📋 会议纪要 — {topic}\n{summary}' },
+  'officeMsg.meetingNothing': { ko: '더할 말이 없어요. 지금까지 이야기한 대로 좋아요.', en: 'Nothing to add. I agree with what’s been said.', ja: '付け足すことはありません。これまでの話で良いと思います。', zh: '没有要补充的，同意目前的讨论。' },
   'officeMsg.meetingAsk': { ko: '🙋 회의 "{topic}" 결정 부탁드려요: {question}', en: '🙋 Meeting "{topic}" needs your decision: {question}', ja: '🙋 会議「{topic}」の決定をお願いします: {question}', zh: '🙋 会议“{topic}”需要您决定：{question}' },
   'officeMsg.meetingDecided': { ko: '✅ 결정: {question} → {answer}', en: '✅ Decision: {question} → {answer}', ja: '✅ 決定: {question} → {answer}', zh: '✅ 决定：{question} → {answer}' },
   'officeMsg.meetingDecideForMe': { ko: '알아서 정해 주세요', en: 'Decide for me', ja: 'おまかせします', zh: '请帮我决定' },

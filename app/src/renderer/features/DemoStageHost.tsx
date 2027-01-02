@@ -1,5 +1,5 @@
 // 데모데이 발표장을 앱 전체에 한 번 붙이는 자리 — 새 데모데이가 시작되면 발표장으로 옮긴다.
-// 발표장 화면(DemoStage.tsx)은 Phaser를 쓰므로 발표장을 열 때만 불러온다 (첫 화면에 싣지 않게)
+// 발표장 화면(DemoStage.tsx)은 3D를 그리므로 발표장을 열 때만 불러온다 (첫 화면에 싣지 않게)
 // 발표장은 본문 자리에만 덮는다 — PC 왼쪽 메뉴판·다른 PC 띠, 폰 위 막대·아래 탭은 그대로 보인다 (dev-plan dlg-system ③-②)
 // '데모데이 열기'는 바로 시작하지 않고 확인 창을 먼저 띄운다: 결과물 수·직원·발표 순서 3줄·약 n분, 없으면 빈 상태 창 (시안 dlg-system demoday-open·demoday-empty)
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'

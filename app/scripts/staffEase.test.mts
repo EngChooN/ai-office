@@ -85,7 +85,7 @@ test('화면 연결: 고용 창은 카드(Claude·GPT 같은 모양)·칩·기�
   assert.match(hire, /<CodexModelCards/)
   assert.match(hire, /guideAfterRoleChange/)
   assert.doesNotMatch(hire, /· \{tpl\.source\}/)
-  assert.match(src('src/renderer/features/staffPanel/InfoCards.tsx'), /t\('hire\.approval'\)/)
+  assert.match(src('src/renderer/features/staffPanel/TrustCard.tsx'), /window\.office\.setTrust/)
   assert.match(src('src/renderer/features/today/PendingDetail.tsx'), /\{ruleBtn\}/)
   assert.match(src('src/renderer/features/Autonomy.tsx'), /autonomy\.full/)
 })

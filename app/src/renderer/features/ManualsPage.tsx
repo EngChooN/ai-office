@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { useHeld } from '@/lib/motion'
 import { useOffice } from '@/store'
 import { manualLabel } from '@shared/manualName'
+import { pickManualUser } from '@shared/manualUser'
 import type { Lab, Manual, ManualInput, Staff, Team } from '@shared/types'
 import { fmtDate, t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
@@ -168,15 +169,35 @@ export function ManualsPage() {
     }
     void refresh()
   }
-  // 새로 만든 매뉴얼은 저장하자마자 누가 쓸지 고르게 한다 (고치기는 닫기만)
+  // 새로 만든 매뉴얼은 내용에 맞는 직원(팀)이 바로 쓴다 — 바꾸고 싶으면 알림의 [바꾸기]. 앱이 고를 수 없을 때만 고르는 창을 연다
   const handleSaved = (saved: Manual) => {
     const isNew = !editing?.previousPath
     setEditing(null)
     setSelPath(saved.path)
     setJustSaved({ path: saved.path, at: Date.now() })
     void refresh()
-    showToast({ kind: 'ok', title: t(isNew ? 'v3know.manuals.toastSaved' : 'v3know.manuals.toastEdited'), desc: isNew ? t('v3know.manuals.toastPick', { name: manualLabel(saved) }) : manualLabel(saved) })
-    if (isNew) setTraining({ manual: saved, isJustSaved: true })
+    if (isNew) void giveManual(saved)
+    else showToast({ kind: 'ok', title: t('v3know.manuals.toastEdited'), desc: manualLabel(saved) })
+  }
+  const giveManual = async (saved: Manual) => {
+    const s = useOffice.getState()
+    const picked = pickManualUser(
+      saved,
+      s.staff.filter((x) => x.kind === 'hired' && !x.isQuick),
+      s.teams.filter((tm) => tm.kind === 'hired'),
+      s.labs,
+    )
+    const choose = () => setTraining({ manual: saved, isJustSaved: true })
+    if (!picked) return choose()
+    const { user, isNew } = picked
+    try {
+      if (isNew) await (user.kind === 'staff' ? window.office.trainStaff(saved.name, user.ids) : window.office.trainGroups(saved.name, user.kind === 'lab' ? [user.id] : [], user.kind === 'team' ? [user.id] : []))
+    } catch {
+      return choose()
+    }
+    void refresh()
+    const name = user.kind !== 'staff' ? user.name : user.names.length > 1 ? t('v3know.manuals.autoMany', { name: user.names[0], n: user.names.length - 1 }) : user.names[0]
+    showToast({ kind: 'ok', title: t('v3know.manuals.autoTitle', { name }), desc: manualLabel(saved), actions: [{ label: t('v3know.manuals.autoChange'), onClick: () => setTraining({ manual: saved }) }] })
   }
   const startEdit = (m: Manual) => setEditing({ input: { ...m, title: manualLabel(m) }, previousPath: m.path })
 

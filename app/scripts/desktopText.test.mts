@@ -52,7 +52,7 @@ test('링크 주소 가운데 생략: 짧으면 그대로, 길면 호스트는 �
 test('알림 19종 제목은 시안(fill-spec §4-3) 쉬운 말', () => {
   assert.equal(t('notify.attention', { name: '표테스트' }), '표테스트 님이 확인을 기다려요')
   assert.equal(t('notify.question', { name: '류분석' }), '류분석 님이 질문했어요')
-  assert.equal(t('notify.approval', { name: '표테스트' }), '허락 요청 · 표테스트')
+  assert.equal(t('notify.approval', { name: '표테스트' }), '결재 요청 · 표테스트')
   assert.equal(t('notify.report', { name: '류분석' }), '류분석 님이 보고를 올렸어요')
   assert.equal(t('notify.processDone'), '매뉴얼대로 다 끝났어요')
   assert.equal(t('notify.remoteChange'), '다른 기기에서 바꿨어요')

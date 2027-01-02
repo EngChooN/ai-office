@@ -136,7 +136,7 @@ export function QuickStartDialog() {
   const setOpen = useOffice((s) => s.setQuickStartOpen)
   if (!held) return null
   return (
-    <Dialog open={isOpen} onOpenChange={(v) => !v && setOpen(false)}>
+    <Dialog open={isOpen} onOpenChange={(v) => !v && setOpen(false)} win={{ w: 560 }}>
       <DialogContent className="max-w-[560px]">
         <StartForm onClose={() => setOpen(false)} />
       </DialogContent>

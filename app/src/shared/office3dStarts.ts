@@ -56,6 +56,14 @@ export interface StartInput {
   steps?: string[]
   /** 직접 정하기에서 고른 담당 */
   staffId?: string | null
+  /** 말로 적어 만들기에서 확인한 계획 — 있으면 정해 둔 담당·할 일 대신 이대로 만든다 */
+  plan?: StartPlanInput
+}
+export interface StartPlanInput {
+  goal: string
+  /** 첫 사람이 리더 */
+  memberIds: string[]
+  tasks: { title: string; detail: string; doneWhen: string; staffId: string | null }[]
 }
 export interface StartResult {
   ok: boolean
@@ -66,10 +74,26 @@ export type StepEdit = { add: string } | { remove: string }
 
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? [...v.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ').trim()].slice(0, max).join('').trim() : '')
 export const cleanStep = (v: unknown) => clean(v, STEP_TITLE_MAX)
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max).trim() : '')
+function checkPlan(v: unknown): StartPlanInput | null {
+  if (typeof v !== 'object' || v === null) return null
+  const { goal, memberIds, tasks } = v as Record<string, unknown>
+  const ids = Array.isArray(memberIds) ? memberIds.filter((x): x is string => typeof x === 'string').slice(0, STEP_MAX) : []
+  const list = (Array.isArray(tasks) ? tasks : [])
+    .slice(0, STEP_MAX)
+    .map((x) => (typeof x === 'object' && x !== null ? (x as Record<string, unknown>) : {}))
+    .map((x) => ({ title: cleanStep(x.title), detail: text(x.detail, 2000), doneWhen: text(x.doneWhen, 300), staffId: typeof x.staffId === 'string' ? x.staffId : null }))
+    .filter((x) => x.title)
+  return list.length ? { goal: text(goal, 300), memberIds: ids, tasks: list } : null
+}
 export function checkStart(v: unknown): StartInput | null {
   if (typeof v !== 'object' || v === null) return null
-  const { key, what, who, steps, staffId } = v as Record<string, unknown>
+  const { key, what, who, steps, staffId, plan } = v as Record<string, unknown>
   if (!START_KEYS.includes(key as StartKey) || !clean(what, TOPIC_MAX)) return null
+  if (plan !== undefined) {
+    const ok = checkPlan(plan)
+    return ok && { key: key as StartKey, what: clean(what, TOPIC_MAX), who: '', plan: ok }
+  }
   const list = Array.isArray(steps) ? steps.map(cleanStep).filter(Boolean).slice(0, STEP_MAX) : []
   if (key === 'free' && !list.length) return null
   return { key: key as StartKey, what: clean(what, TOPIC_MAX), who: clean(who, TOPIC_MAX), ...(key === 'free' ? { steps: list, staffId: typeof staffId === 'string' ? staffId : null } : {}) }

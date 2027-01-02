@@ -9,6 +9,7 @@ import { todayKey } from '@shared/economy'
 import { t } from '@shared/i18n'
 import { fullDoc } from '@shared/office3d'
 import { advicesOf, closeAdvice, EMPTY_ADVICE, nextAdvice, type Advice, type AdviceLog } from '@shared/office3dAdvice'
+import { unreadPapers } from '@shared/office3dPaper'
 import { DEFAULT_SETTINGS } from '@shared/types'
 import { LineShell } from './island/IslandView'
 import { useSimpleView } from './simpleView'
@@ -115,7 +116,7 @@ export function useAdviceBand(): IslandBand | null {
   // 처음 값(DEFAULT_SETTINGS)은 대표가 정한 예산이 아니다
   const budget = limit > 0 && limit !== DEFAULT_SETTINGS.monthlyBudgetUsd ? cost / limit : null
   const all = useMemo(() => (isOn ? advicesOf({ tasks, staff, sites: sites.all, starts: doc.starts, budget, now }) : []), [isOn, tasks, staff, sites, doc.starts, budget, now])
-  const unread = isOn ? doc.news?.unread[0] : undefined
+  const unread = isOn ? unreadPapers(doc.news)[0] : undefined
   const hasPaper = !!unread && unread !== closedPaper
   const day = todayKey(new Date(now))
   useEffect(() => {

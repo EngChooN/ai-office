@@ -73,6 +73,9 @@ export class CodexRuntime implements AgentRuntime {
   /** 이번 지시에서 이미 한 번 돌려보냈다 */
   private isNudged = false
   private interruptPending = false
+  /** 대표 말을 지금 턴에 넣는 중 / 이 턴은 받지 않는다 (정리·검토 명령 턴) */
+  private isSteering = false
+  private unsteerable: string | null = null
   /** 세션을 다시 열 때마다 올려서 이전 프로세스의 늦은 이벤트를 버린다 */
   private generation = 0
   private nextId = 0
@@ -125,6 +128,27 @@ export class CodexRuntime implements AgentRuntime {
     this.autoTurns = 0
     this.inbox.push({ id, text, attachments, slash: codexSlash(text) ?? undefined })
     void this.pump()
+  }
+
+  poke() {
+    void this.steer()
+  }
+
+  /** 일하는 중에 대표가 한 말을 지금 턴에 끼워 넣는다 (turn/steer — 턴을 끊지 않는다). 못 넣으면 되돌려 일이 끝난 뒤 전한다 */
+  private async steer() {
+    const turnId = this.turnId
+    if (this.isSteering || !this.threadId || !turnId || !this.turnActive || this.interruptPending || this.quietStop || this.unsteerable === turnId) return
+    const text = this.opts?.takeAside?.()
+    if (!text) return
+    const { opts, generation } = this
+    this.isSteering = true
+    const r = await this.call('turn/steer', { threadId: this.threadId, expectedTurnId: turnId, input: toCodexInput(text, []) })
+    if (generation !== this.generation) return
+    this.isSteering = false
+    if (r.error) {
+      this.unsteerable = turnId
+      opts?.onAsideMissed?.()
+    } else void this.steer() // 그사이 또 온 말
   }
 
   async interrupt() {
@@ -398,7 +422,7 @@ export class CodexRuntime implements AgentRuntime {
       if (this.interruptPending) {
         this.interruptPending = false
         void this.interrupt()
-      }
+      } else void this.steer()
     }
     // 계정 사용량이 바뀌면 알려 준다 (app-server가 보내는 알림 — 없으면 새로 고침 때 읽는다)
     if (method === 'account/rateLimits/updated') {
@@ -413,7 +437,10 @@ export class CodexRuntime implements AgentRuntime {
       if (item?.type === 'subAgentActivity') this.setHelpers(codexHelperActivity(this.helpers, item, Date.now()))
       else this.onItemStarted(item)
     }
-    if (method === 'item/completed') this.onItemDone(params.item as Json | undefined)
+    if (method === 'item/completed') {
+      this.onItemDone(params.item as Json | undefined)
+      void this.steer()
+    }
     if (method === 'turn/completed' && this.keepGoing(params, gen)) return
     // 한도를 넘어 끊은 턴은 사용량 외에는 앱에 알리지 않는다 (업무로 받지 않았다)
     const events = translateNotification(method, params, this.state)

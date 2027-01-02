@@ -29,7 +29,7 @@ export function ResultViewer({ item, shown, onChange, onClose }: { item: ResultI
   // 연 단추로 초점을 돌려준다 (Radix는 트리거 없이 연 창의 초점을 돌려주지 않는다). 목록은 그대로 있어 보던 자리도 그대로
   const fromRef = useRef<HTMLElement | null>(null)
   return (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()} win={{ w: 900, h: 2000, isAlone: true }}>
       <DialogContent
         isFloatOff
         onOpenAutoFocus={() => {
@@ -87,7 +87,7 @@ function ViewerContent({ item, shown, isOpen, onChange, onClose }: { item: Resul
   return (
     <>
       <div className="flex shrink-0 items-center gap-2.5 px-4 pt-4 pb-3 phone:px-3 phone:pt-[calc(var(--island-top,0px)+0.75rem)]">
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('common.close')} className="rounded-full">
+        <Button data-own-close variant="ghost" size="icon" onClick={onClose} aria-label={t('common.close')} className="rounded-full">
           <XIcon className="phone:hidden size-5" />
           <ChevronLeftIcon className="phone:block hidden size-6" />
         </Button>

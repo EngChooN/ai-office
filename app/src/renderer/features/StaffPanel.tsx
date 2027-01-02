@@ -35,7 +35,6 @@ import { useStaffRecord } from './useStaffRecord'
 import { dayStarts } from '@shared/recordLogs'
 import { DuoIcon } from '@/components/duo-icon'
 import { PopMenu, PopMenuItem } from '@/components/pop-menu'
-import { SendModeMenu } from '@/components/send-mode-menu'
 import { Banner, BubbleSkeleton, FailBox, LoadingNote, ToneMark } from './staffPanel/parts'
 import { PanelMenu } from './staffPanel/PanelMenu'
 import { shownHold, staffStatusText, staffTone } from './staffPanel/staffTone'
@@ -43,7 +42,9 @@ import { StartNowButton, holdStartText, useHeldOfStaff } from '@/components/hold
 import { useBackLayer } from '@/mobile/backStack'
 import { useLeaveLayer } from '@/lib/leaveLayers'
 import { ResizeHandle, readPanelWidth, usePanelFit } from './staffPanel/panelWidth'
-import { closeOfficeWindow, useOfficeWindow } from './officeWindow'
+import { WindowLights } from '@/components/window-lights'
+import { useWindowFrame } from './officeFloat'
+import { closeWindow, lowerWindow, raiseWindow, STAFF_WINDOW } from './officeWindow'
 import { DayDivider, LogItem, OlderLogsTop, continuedKeys, logKey } from './staffPanel/LogItems'
 import { withLiveLogs } from '@shared/recordLogs'
 import { ReviewRow, RunStrip, reviewTaskOf } from './staffPanel/RunReview'
@@ -85,13 +86,23 @@ function writeConversationOnly(isOn: boolean) {
 }
 
 
-export function StaffPanel() {
+/** isFloating: 3D 사무실 위에 떠 있는 창 (아니면 본문 오른쪽에 붙는 칸) */
+export function StaffPanel({ isFloating = false }: { isFloating?: boolean }) {
   const staff = useOffice((s) => s.staff.find((x) => x.id === s.selectedId))
   const [width, setWidth] = useState(readPanelWidth)
   // 보이는 폭은 사람이 고른 폭을 지금 창에 맞춰 자른 것 (창을 줄였다 키우면 고른 폭으로 돌아온다)
-  const fit = usePanelFit(width, Boolean(staff))
+  const fit = usePanelFit(width, Boolean(staff) && !isFloating)
+  const id = staff?.id
+  // 다른 직원을 골라도 같은 창이다 — 자리는 그대로 두고 앞으로만 가져온다
+  const isWindow = isFloating && id !== undefined
+  useEffect(() => {
+    if (isWindow) return () => closeWindow(STAFF_WINDOW)
+  }, [isWindow])
+  useEffect(() => {
+    if (isWindow) raiseWindow(STAFF_WINDOW)
+  }, [isWindow, id])
   if (!staff) return null
-  return <PanelBody key={staff.id} staff={staff} width={fit.shown} onResize={setWidth} />
+  return <PanelBody key={staff.id} staff={staff} width={fit.shown} onResize={setWidth} isFloating={isFloating} />
 }
 
 /** 탭 이름은 비서 지침과 같은 표(navGroups STAFF_PANEL_TAB_LABEL). 직원 종류·폭·기기와 상관없이 늘 대화 · 결재 n · 바뀐 파일 (ux10 10번, 바뀐 파일은 12-16 설정 창 기록 칸에서 옮김).
@@ -138,12 +149,11 @@ interface FailedSend {
   text: string
   files: File[]
   choice: ManualChoice | null
-  isNow: boolean
   /** 답장할 원래 말 (답장이 아니면 null) */
   reply: LogReplyTo | null
 }
 
-function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; onResize: (width: number) => void }) {
+function PanelBody({ staff, width, onResize, isFloating }: { staff: Staff; width: number; onResize: (width: number) => void; isFloating: boolean }) {
   const select = useOffice((s) => s.select)
   const setView = useOffice((s) => s.setView)
   const liveLogs = useOffice((s) => s.liveLogs)
@@ -206,7 +216,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     wantsComposer.current = false
     focusComposer()
   }, [isFirstLoading, staffDraft, focusComposer])
-  // 칸이 좁으면(폰에서 '끝나면 보내기 ▾'가 같이 있을 때·긴 이름·게임 테마) 키 안내 → 이름 → '지시하기' 순으로 줄인다
+  // 칸이 좁으면(긴 이름·게임 테마) 키 안내 → 이름 → '지시하기' 순으로 줄인다
   const composerPhFull = t('v2staff.composer.ph', { name: staff.name })
   const composerPh = useFitPlaceholder(composerEl, [...new Set([keyHintProps(composerPhFull).placeholder, composerPhFull, t('v2staff.composer.phShort')])])
 
@@ -335,19 +345,15 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     })
   }, [staffFocus, quoteJump, staff.id, tab, history.logs, history.hasMore, history.older, history.loadOlder, shownLogs, clearStaffFocus, scrollToItem])
 
-  // 3D 사무실에서 다른 기능을 보다가 열었으면 ‹로 보던 화면에 돌아가고, ✕는 둘 다 닫는다
-  const hasWindow = useOfficeWindow((s) => s.view !== null)
   const handleBack = () => select(null)
-  const handleClose = () => {
-    closeOfficeWindow()
-    select(null)
-  }
+  const handleClose = handleBack
+  const { ref: frameRef, frame, bar, edges } = useWindowFrame(STAFF_WINDOW, { isOn: isFloating })
   useBackLayer(true, handleBack, 'panel')
   // 폰·좁은 창에서는 이 패널이 본문을 덮는다 — 글 속 화면 링크를 누르면 닫는다. 지시 글은 저장되고, 질문에 직접 쓰던 답만 묻는다
   useLeaveLayer(true, {
     isCovering: () => {
       const panel = bodyRef.current?.closest('[data-staff-panel]')
-      return !!panel && getComputedStyle(panel).position !== 'relative'
+      return !isFloating && !!panel && getComputedStyle(panel).position !== 'relative'
     },
     isDirty: () => [...(bodyRef.current?.querySelectorAll<HTMLInputElement>('[data-unsaved]') ?? [])].some((f) => f.value.trim() !== ''),
     close: handleClose,
@@ -359,11 +365,9 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   const storeAutonomous = useOffice((s) => s.setAutonomous)
   const setIsAutonomous = (isOn: boolean) => storeAutonomous(staff.id, isOn)
   const isBusy = staff.status === 'working' || staff.status === 'waiting'
-  /** 일하는 중에 보낼 때: 끝나면 보내기(기본) · 지금 끼어들기 (시안 progress 고르기 칩) */
-  const [sendMode, setSendMode] = useState<'after' | 'now'>('after')
 
   /** 실제로 보낸다 — 못 보내면 throw (부른 쪽이 실패 상자로 남긴다) */
-  const deliver = async ({ text, files, choice, isNow, reply }: FailedSend) => {
+  const deliver = async ({ text, files, choice, reply }: FailedSend) => {
     const attachments: Attachment[] | undefined = await draftFiles.upload(files)
     if (choice?.scope) {
       // 매뉴얼·대상 팀이 사라졌으면 main이 실행하지 않고 null을 돌려준다 — 실패로 본다
@@ -374,23 +378,21 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
     const body = text || (attachments?.length ? '첨부한 파일을 확인해 주세요.' : '')
     const instruction = choice ? `[업무 매뉴얼: ${choice.name}] "${choice.name}" 스킬(매뉴얼)을 사용해서 처리해 주세요.${body ? `\n${body}` : ''}` : body
     // 답장이 아니면 replyTo 칸도, 빈 네 번째 값도 넣지 않는다 — 답장을 모르는 예전 PC에도 전과 같은 모양으로 간다
-    if (isNow) await window.office.interrupt(staff.id, instruction, attachments, ...(reply ? [{ replyTo: reply.id }] : []))
-    else await window.office.instruct(staff.id, instruction, attachments, isAutonomous || reply ? { ...(isAutonomous ? { isAutonomous: true } : {}), ...(reply ? { replyTo: reply.id } : {}) } : undefined)
+    await window.office.instruct(staff.id, instruction, attachments, isAutonomous || reply ? { ...(isAutonomous ? { isAutonomous: true } : {}), ...(reply ? { replyTo: reply.id } : {}) } : undefined)
   }
-  // now: 일하는 중이면 하던 일을 멈추고 바로 전한다 (끼어들기) · 아니면 하던 일이 끝난 뒤 이어서 처리한다
+  // 일하는 중이어도 그냥 보낸다 — 직원이 일하면서 듣고 답한다 (office.ts takeAside). 정말 멈출 때는 '멈추기'
   // command: 명령 목록에서 Enter로 바로 실행한 명령 (입력칸 글 대신 보낸다)
-  const handleSend = async (isNow = false, command?: string) => {
+  const handleSend = async (command?: string) => {
     const text = (command ?? draft).trim().replace(/^\/\S*\s*/, (m) => (pickedManual ? '' : m))
     // 매뉴얼을 골랐으면 덧붙일 말 없이도 보낼 수 있다
     if (!text && draftFiles.files.length === 0 && !pickedManual) return
     // 보낼 글·첨부·매뉴얼을 떼어 두고 먼저 모두 비운다 — 연타로 두 번 가지 않고, 늦게 끝난 보내기가 그새 새로 쓴 것을 지우지 않는다
-    const payload: FailedSend = { text, files: draftFiles.files, choice: pickedManual, isNow, reply: command || (!pickedManual && parseSlash(text)) ? null : reply }
+    const payload: FailedSend = { text, files: draftFiles.files, choice: pickedManual, reply: command || (!pickedManual && parseSlash(text)) ? null : reply }
     setDraft('')
     draftFiles.clear()
     setPickedManual(null)
     setReply(null)
     setFailed(null)
-    setSendMode('after')
     // 내가 보낸 지시는 위를 읽던 중이어도 바로 보이게
     logScroll.scrollToBottom()
     try {
@@ -472,7 +474,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
       const command = slashCommands[i - manualChoices.length]
       // Codex는 스킬을 '$이름'으로 부른다(번들 app-server 확인) — 메뉴는 '/'로 열어도 넣는 건 '$이름'
       const mark = staff.provider === 'codex' ? '$' : '/'
-      if (isEnter && runsOnEnter(command)) return void handleSend(false, `${mark}${command.name}`)
+      if (isEnter && runsOnEnter(command)) return void handleSend(`${mark}${command.name}`)
       return setDraft(`${mark}${command.name} `)
     }
     setPickedManual(manualChoices[i])
@@ -480,7 +482,7 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   }
   const slashKeys = useSlashKeys(slashItems?.length ?? 0, slashQuery, handleSlashPick, { level: 'panel' })
 
-  const sendNow = () => void handleSend(isBusy && sendMode === 'now')
+  const sendNow = () => void handleSend()
   // Esc는 Claude Code처럼 하던 일을 멈춘다 (쓰던 글은 그대로 둔다)
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (slashKeys.onKeyDown(e)) return
@@ -528,16 +530,19 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
   )
   return (
     <aside
+      ref={frameRef}
       data-staff-panel
       style={{ width }}
+      {...frame}
       className={cn(
         // 판: 옆 칸·폰 전체 화면은 불투명, 좁은 창(compact)에서 본문 위에 겹칠 때만 진한 유리 (45절 ④)
         // 창 변형은 옆 칸 / 본문 위 겹침(compact·폰 전체 화면) 둘뿐 — 안쪽 배치는 같다 (ux10 10번, 폴드 분할도 한 줄 쌓기)
         'glass-panel panel-opaque compact:panel-glass @container/panel phone:fixed',
         'phone:inset-0 phone:mt-(--pocket-bar,0px) phone:bottom-[var(--ime,0px)] phone:h-auto phone:z-40 phone:w-full! phone:border-l-0 phone:pr-[env(safe-area-inset-right)] phone:pl-[env(safe-area-inset-left)] short:overflow-y-auto compact:absolute compact:inset-y-0 compact:right-0 compact:z-30 compact:max-w-[calc(100%-3rem)] compact:shadow-(--shadow-dialog) relative flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-l',
+        isFloating && 'absolute rounded-(--r-card) border shadow-(--shadow-dialog)',
       )}
     >
-      <ResizeHandle width={width} onResize={onResize} />
+      {isFloating ? edges : <ResizeHandle width={width} onResize={onResize} />}
       <div ref={bodyRef} className="relative flex min-h-0 flex-1 flex-col">
         {/* 머리 판 (12-10 대표 결정 3안, feedback-1210/staff-panel-chat): 막힌 띠 없이 판 하나가 떠 있고, 그 안에 [‹ · 얼굴 · 이름 · "직무 · 상태" · ✕] · [탭 · 톱니 · ⋯] · 상태 줄.
             톱니·⋯는 12-16 3차에서 탭 줄로 옮겼고 5차에 탭은 왼쪽, 두 버튼은 오른쪽 끝에 나란히 놓았으며, 일 시키기는 ⋯ 메뉴 맨 위에 있다. 상태 줄이 없으면 판이 줄어든다.
@@ -549,8 +554,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
         >
           <LayerProvider value="plate">
             <div className="glass glass-btn staff-plate flex min-h-0 flex-col rounded-[30px] px-2 pt-1.5 pb-1">
-              <header className="flex min-h-[52px] min-w-0 shrink-0 items-center gap-2">
-                <Button variant="ghost" size="icon" layer="content" className={cn('size-10 shrink-0 rounded-full phone:inline-flex', !hasWindow && 'hidden')} onClick={handleBack} aria-label={t('v2staff.back')} title={t('v2staff.back')}>
+              <header {...bar} className={cn('flex min-h-[52px] min-w-0 shrink-0 items-center gap-2', isFloating && 'cursor-grab touch-none select-none active:cursor-grabbing')}>
+                <Button variant="ghost" size="icon" layer="content" className="hidden size-10 shrink-0 rounded-full phone:inline-flex" onClick={handleBack} aria-label={t('v2staff.back')} title={t('v2staff.back')}>
                   <ChevronLeftIcon className="size-[22px]" />
                 </Button>
                 {/* 얼굴·이름을 누르면 '직원 설정' 창 (12-16 C안 — 톱니와 같은 곳). 빠른 대화 임시 직원·외부 직원은 설정할 것이 없어 글자 그대로 */}
@@ -559,7 +564,8 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   disabled={Boolean(settingsBlocked)}
                   onClick={() => openStaffSettings(staff.id)}
                   aria-label={`${staff.name} · ${t('staffPanel.settings.title')}`}
-                  className="focus-visible:outline-(--focus) flex min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-2 disabled:cursor-default"
+                  // 떠 있는 창에서는 글자만큼만 — 나머지 줄은 잡아 끌거나 두 번 눌러 최대화한다
+                  className={cn('focus-visible:outline-(--focus) flex min-w-0 items-center gap-2 rounded-xl text-left focus-visible:outline-2 disabled:pointer-events-none', isFloating ? 'mr-auto' : 'flex-1')}
                 >
                 <Avatar avatar={staff.avatar} name={staff.name} teamId={staff.teamId} className="ml-1 size-[34px] shrink-0 rounded-[11px] phone:ml-0" />
                 <div className="min-w-0 flex-1">
@@ -572,9 +578,12 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                   </span>
                 </div>
                 </button>
-                <Button variant="ghost" size="icon" className="size-[38px] shrink-0 rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
-                  <XIcon />
-                </Button>
+                {isFloating && <WindowLights winKey={STAFF_WINDOW} onClose={handleClose} className="mr-1" />}
+                {!isFloating && (
+                  <Button variant="ghost" size="icon" className="size-[38px] shrink-0 rounded-full phone:hidden" onClick={handleClose} aria-label={t('common.close')}>
+                    <XIcon />
+                  </Button>
+                )}
               </header>
               <PanelTabs
                 tab={tab}
@@ -786,7 +795,6 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           </>
                         )}
                       </PopMenu>
-                      {/* 일하는 중일 때만 보내기 왼쪽에 보내는 방식 ▾ — 끝나면 보내기(기본) · 지금 끼어들기. 쉬는 중엔 바로 보낸다 */}
                       <div className="flex min-w-0 flex-1 items-end gap-1.5">
                         <Textarea
                           ref={bindComposer}
@@ -800,20 +808,12 @@ function PanelBody({ staff, width, onResize }: { staff: Staff; width: number; on
                           aria-label={t('v2staff.composer.ph', { name: staff.name })}
                           className={cn(COMPOSER_TEXT, 'max-h-40 phone:max-h-32')}
                         />
-                        {isBusy && (
-                          <SendModeMenu
-                            mode={sendMode}
-                            onPick={(m) => (setSendMode(m), composerRef.current?.focus())}
-                            label={t('v2staff.composer.mode')}
-                            hints={{ after: 'v2staff.composer.afterHint', now: 'v2staff.composer.nowHint' }}
-                          />
-                        )}
                       </div>
                       <ComposerSend
                         onClick={sendNow}
                         disabled={!hasDraft || isFirstLoading}
-                        aria-label={isBusy && sendMode === 'now' ? t('v2staff.composer.now') : t('v2staff.composer.send')}
-                        title={isBusy ? t(sendMode === 'now' ? 'staffPanel.composer.interruptTitle' : 'staffPanel.composer.queueTitle') : t('staffPanel.composer.sendTitle')}
+                        aria-label={t('v2staff.composer.send')}
+                        title={t(isBusy ? 'staffPanel.composer.queueTitle' : 'staffPanel.composer.sendTitle')}
                       />
                     </ComposerField>
                     <ComposerHintLine isFiles isSlash />

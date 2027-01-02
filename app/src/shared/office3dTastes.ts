@@ -1,4 +1,4 @@
-// 직원의 취향 — 쉴 때 가는 곳·쓰는 기구·몸짓·혼잣말·소원만 달라진다. AI에게 보내는 글에는 절대 넣지 않는다.
+// 직원의 취향 — 쉴 때 가는 곳·쓰는 기구·몸짓·혼잣말·소원만 달라진다. 업무를 시키는 글에는 절대 넣지 않는다 (직원끼리의 잡담을 쓸 때만 쓴다: officeLife.ts).
 // 정하지 않은 직원은 번호로 두 가지가 저절로 정해지고, 대표가 바꾼 것만 저장한다. 테스트: scripts/office3dTastes.test.mts
 import { hashOf } from './hash.ts'
 import type { WishKind } from './office3dWishes.ts'

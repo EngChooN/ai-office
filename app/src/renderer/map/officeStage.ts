@@ -7,6 +7,7 @@
 //   (같은 층을 두 장면이 따로 움직이지 않게 — 지도와 미니 뷰 동작이 어긋나지 않는다).
 // - 지도 화면이 닫혀 있어도 게임은 숨은 자리(parking)에서 미니 뷰만 그린다. 그릴 창이 없으면 루프를 재운다.
 
+import { AWAY_GAP_MS, onRest, restNow } from '@/lib/resting'
 import * as Phaser from 'phaser'
 import { IS_TOUCH } from '@/shell'
 import { useOffice, viewLevelOf } from '@/store'
@@ -139,6 +140,9 @@ class OfficeStage {
     this.isWindowShown = isShown
     this.updateLoop()
   }
+  refreshRest() {
+    this.updateLoop()
+  }
   setCovered(isCovered: boolean) {
     if (this.isCovered === isCovered) return
     this.isCovered = isCovered
@@ -269,7 +273,9 @@ class OfficeStage {
       return
     }
     // 지도가 열려 있으면 지도 빠르기 그대로, 아니면 미니 뷰 중 가장 빠른 것에 맞춘다 (창이 최소화·숨김이면 위에서 이미 재웠다)
-    const limit = this.mapHost ? 0 : Math.max(...[...this.views].map((v) => this.fpsOf(v)))
+    const base = this.mapHost ? 0 : Math.max(...[...this.views].map((v) => this.fpsOf(v)))
+    // 다른 앱을 쓰는 동안은 드물게
+    const limit = restNow() === 'away' ? 1000 / AWAY_GAP_MS : base
     if (game.loop.fpsLimit !== limit) game.loop.setFPSLimit(limit)
     if (!game.loop.running) game.loop.wake()
   }
@@ -603,6 +609,7 @@ class OfficeStage {
 }
 
 export const officeStage = new OfficeStage()
+const offRest = onRest(() => officeStage.refreshRest())
 const offWindowShown = window.officeWindow?.onShown((isShown) => officeStage.setWindowShown(isShown))
 // 새로고침하면 지난 window:shown을 모르고 '보임'으로 시작한다 — 가려진 채 다시 불러와도 절전이 맞게 지금 값을 묻는다
 void window.officeWindow
@@ -614,5 +621,6 @@ void window.officeWindow
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
     offWindowShown?.()
+    offRest()
     officeStage.destroy()
   })

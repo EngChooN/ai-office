@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpenIcon, CameraIcon, CheckIcon, FilePenIcon, LockIcon, PlusIcon, SearchIcon, TerminalIcon, TriangleAlertIcon } from 'lucide-react'
+import { BookOpenIcon, CheckIcon, PlusIcon, TriangleAlertIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LayerProvider } from '@/components/ui/layer'
 import { Chip as UiChip } from '@/components/ui/chip'
@@ -8,7 +8,6 @@ import { showToast } from '@/lib/toast'
 import type { Equipment, EquipmentCatalog, Staff } from '@shared/types'
 import { changedRows, levelOf, policyLevels, policyRow, withLevel, type PolicyLevel, type PolicyRowId, type PolicyState } from '@shared/toolPolicyRows'
 import { McpSection } from './McpSection'
-import { ToolPresetPicker } from './ToolPresetPicker'
 import { fmtDate, t } from '@shared/i18n'
 import type { TKey } from '@shared/i18n'
 import { PcOnlyState } from '@/components/pc-only-state'
@@ -36,7 +35,6 @@ const DETAIL: Partial<Record<`${PolicyRowId}.${PolicyLevel}`, TKey>> = {
   'shell.auto': 'equipment.preset.autoShell.detail',
   'readOnly.auto': 'equipment.preset.autoRead.detail',
   'risky.block': 'equipment.preset.noRisky.detail',
-  'capture.auto': 'equipment.preset.autoCapture.detail',
 }
 const ROW_TITLE: Record<PolicyRowId, TKey> = {
   edit: 'policy.edit.title',
@@ -44,15 +42,7 @@ const ROW_TITLE: Record<PolicyRowId, TKey> = {
   shell: 'policy.shell.title',
   readOnly: 'policy.readOnly.title',
   risky: 'policy.risky.title',
-  capture: 'policy.capture.title',
 }
-/** 기본 카드로 보이는 권한 4가지 */
-const CARD_ROWS: { id: PolicyRowId; icon: ReactNode; desc: TKey }[] = [
-  { id: 'edit', icon: <FilePenIcon />, desc: 'policy.edit.desc' },
-  { id: 'web', icon: <SearchIcon />, desc: 'policy.web.desc' },
-  { id: 'shell', icon: <TerminalIcon />, desc: 'policy.shell.desc' },
-  { id: 'capture', icon: <CameraIcon />, desc: 'policy.capture.desc' },
-]
 const HM: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false }
 
 /** 일 하나에 카드 한 장: 아이콘·제목·한 줄 설명, 아래에 내용 (소개 탭의 지침 카드도 같이 쓴다) */
@@ -158,8 +148,8 @@ function HelpersCard({ isOn, isChanged, onChange }: { isOn: boolean; isChanged: 
   )
 }
 
-/** 도구 탭. top = 맨 위 '일하는 방식'·'터미널에서 이어 하기' (고용 직원만, 패널이 넣어 줌) */
-export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) {
+/** 직원 설정 창 내용. top = 늘 보이는 세 가지(말로 바꾸기·업무 지침·어디까지 맡길까요?), more·end = '고급' 안 도구 위·아래에 둘 카드 */
+export function EquipmentTab({ staff, top, more, end, isAdvOpen }: { staff: Staff; isAdvOpen?: boolean; top?: ReactNode; more?: ReactNode; end?: ReactNode }) {
   const [catalog, setCatalog] = useState<EquipmentCatalog | null>(null)
   const [eq, setEq] = useState<Equipment>(staff.equipment)
   const [savedAt, setSavedAt] = useState(0)
@@ -174,6 +164,14 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
   }, [staff.cwd, retry])
   // 브라우저 자동 허용은 결재 카드·직원 요청으로도 바뀐다 — 열어 둔 탭에도 따라 바꿔 저장할 때 되돌리지 않게
   useEffect(() => setEq((e) => ({ ...e, browserAuto: staff.equipment.browserAuto })), [staff.equipment.browserAuto])
+
+  // '어디까지 맡길까요?'는 바로 저장된다 — 고치던 다른 칸은 두고 권한 줄만 맞춘다
+  const { allowedTools, disallowedTools } = staff.equipment
+  const savedRules = JSON.stringify([allowedTools, disallowedTools])
+  useEffect(() => {
+    const [allowed, disallowed] = JSON.parse(savedRules) as [string[], string[]]
+    setEq((e) => ({ ...e, allowedTools: allowed, disallowedTools: disallowed }))
+  }, [savedRules])
 
   const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   // 바꾼 것 수: 권한 행 + 그 밖의 장비 칸 (연결된 서비스 승인 없이 쓰기는 allowedTools라 '연결된 서비스' 한 칸으로 센다)
@@ -199,11 +197,6 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
   }
   // 도구 허용·금지는 PC에서만 (PC가 휴대폰에서 온 값을 버린다) — 휴대폰은 지금 상태만 보여 준다
   const isLocked = IS_REMOTE_SCREEN
-  const pcBadge = isLocked ? (
-    <span className="bg-(--fill) text-muted-foreground inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] phone:text-sm" title={t('pcOnly.hint')}>
-      <LockIcon className="size-2.5" /> PC
-    </span>
-  ) : undefined
   const isShellBlocked = levelOf(eq, policyRow('shell')) === 'block'
   const editLevel = levelOf(eq, policyRow('edit'))
   const details = (Object.keys(DETAIL) as (keyof typeof DETAIL)[]).filter((k) => {
@@ -218,6 +211,8 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
       <div className="flex flex-col gap-3 px-4 pb-4">
         {top}
 
+        <AdvDetails note={isDirty ? `${t('trust.advNote')} · ${t('v3tools.rules.changed', { n: changed })}` : t('trust.advNote')} defaultOpen={isAdvOpen} className="[&>div]:gap-3">
+        {more}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <b className="text-base leading-6">{t('v3tools.tools.title')}</b>
@@ -230,17 +225,7 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
         </div>
         {isLocked && <PcOnlyState />}
 
-        {/* D3 권한 3단 — 아래 카드는 '세부 조정' */}
-        <ToolPresetPicker eq={eq} setEq={setEq} disabled={isLocked} />
-        <b className="-mb-1 text-[13px] leading-5 phone:text-base">{t('uxd.preset.tuning')}</b>
-        {/* 기본: 쓸 수 있는지(켜짐·꺼짐)와 지금 방식 한 줄만 — 막기·승인 받기·승인 없이는 아래 '고급' */}
         <div className="grid gap-3 @min-[560px]/panel:grid-cols-2">
-          {CARD_ROWS.map((r) => (
-            <EquipCard key={r.id} icon={r.icon} title={t(ROW_TITLE[r.id])} desc={t(r.desc)} badge={isRowChanged(r.id) ? <ChangedBadge /> : pcBadge}>
-              <StateLine state={levelOf(eq, policyRow(r.id))} />
-            </EquipCard>
-          ))}
-
           <EquipCard icon={<BookOpenIcon />} title={t('equipment.skills.title')} desc={t('v3tools.skills.desc')} badge={isSkillsChanged ? <ChangedBadge /> : undefined}>
             <div className="flex flex-wrap gap-1.5">
               {/* 밖에서 업무 방법 가져오기 — 매뉴얼 탭 '매뉴얼 추가' 창의 가져오기 갈래로 (옛 '능력 추가' 창, 시안 knowhow-2026) */}
@@ -310,9 +295,6 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
             {staff.provider === 'codex' && (
               <SwitchRow className={SUB_ROW} label={t('equipment.shellNetwork')} desc={t('equipment.shellNetwork.hint')} checked={eq.shellNetwork === true} onChange={(isOn) => setEq((x) => ({ ...x, shellNetwork: isOn }))} />
             )}
-            <RuleRow title={t('policy.capture.title')} desc={t('policy.capture.desc')} isChanged={isRowChanged('capture')}>
-              <LevelPicker id="capture" eq={eq} setEq={setEq} disabled={isLocked} />
-            </RuleRow>
             {/* 브라우저 자동 허용: 자동결재·자율 진행 중 브라우저 조작을 승인 없이 (PC에서만 바꾼다 — 휴대폰 값은 PC가 무시한다). 제목 줄 + 스위치 줄을 한 줄로 */}
             {!IS_REMOTE_SCREEN && (
               <SwitchRow
@@ -358,6 +340,8 @@ export function EquipmentTab({ staff, top }: { staff: Staff; top?: ReactNode }) 
               </ul>
             </div>
           )}
+        </AdvDetails>
+        {end}
         </AdvDetails>
       </div>
 

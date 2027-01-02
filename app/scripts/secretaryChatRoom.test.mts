@@ -21,7 +21,7 @@ test('확인 카드: 받는 방(팀·프로젝트·전체·없어진 방) · 보
   const team = describeStep('sendChat', ['안녕', [], 'team-d', 'wait'], nameOf)
   assert.match(team, /보낼 말: "안녕"/)
   assert.match(team, /받는 방: 디자인팀/)
-  assert.match(team, /하던 일이 끝나면 전해요/)
+  assert.match(team, /일하면서 답해요/)
   assert.match(describeStep('sendChat', ['x', [], 'lab:lab-1', 'now'], nameOf), /받는 방: 오피스 랩[\s\S]*지금 끼어들어/)
   assert.match(describeStep('sendChat', ['x'], nameOf), /받는 방: 전체 방[\s\S]*바로 보내요/)
   assert.match(describeStep('sendChat', ['x', [], null, 'wait'], nameOf), /받는 방: 전체 방/)

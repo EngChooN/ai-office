@@ -103,8 +103,8 @@ test('Secretary: 꽉 차거나 잦으면 말풍선 없이 ok:false, 답할 때�
   // 받지 않을 때는 add(말풍선) 전에 돌아간다
   assert.ok(ask.indexOf("reason: 'full'") < ask.indexOf("this.add({ role: 'me'"))
   assert.ok(ask.indexOf("reason: 'rate'") < ask.indexOf("this.add({ role: 'me'"))
-  assert.match(ask, /const item: QueuedAsk = \{ msgId: mine\.id, text: body \|\| '[^']+', remote: isRemoteCall\(\), \.\.\.\(kept\.length \? \{ attachments: kept \} : \{\}\) \}/)
-  assert.match(src, /await this\.turn\(item\.text, item\.remote, null, item\.attachments \?\? \[\], item\.msgId\)/)
+  assert.match(ask, /const item: QueuedAsk = \{ msgId: mine\.id, text: body \|\| '[^']+', remote: isRemoteCall\(\), \.\.\.\(kept\.length \? \{ attachments: kept \} : \{\}\), \.\.\.\(place \? \{ place \} : \{\}\) \}/)
+  assert.match(src, /await this\.turn\(item\.text, item\.remote, null, item\.attachments \?\? \[\], item\.msgId, item\.place\)/)
   assert.match(src, /this\.turnRemote = remote\n/)
   assert.match(src, /queued: this\.queue\.ids\(\)/)
   assert.match(src, /private closeSession\(\) \{[\s\S]*?this\.queue\.clear\(\)/)

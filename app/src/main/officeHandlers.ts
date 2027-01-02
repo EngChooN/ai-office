@@ -34,6 +34,8 @@ import { t } from '../shared/i18n/index.ts'
 import { peerErrorKey } from './peer/peerErrors'
 import type { PeerManager } from './peer/peerManager'
 import type { Secretary } from './secretary'
+import type { OfficeLife } from './officeLife'
+import type { CareAction, LifeReply } from '../shared/officeLife'
 import { claudeStatus, openClaudeLogin, openCodexLogin, providerStatus } from './setup'
 import { startGoal } from './officeStart'
 import { hireMarket } from './staffPack'
@@ -60,7 +62,7 @@ async function saveLogFile(log: { title: string; text: string } | null): Promise
 
 export type OfficeHandlers = { [K in OfficeMethod]: (...args: never[]) => unknown }
 
-export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager, viewAsk: Pick<ViewAsk, 'hold' | 'isBoxOpen'>): OfficeHandlers {
+export function createOfficeHandlers(office: Office, remoteApi: () => RemoteService, secretary: () => Secretary, peerApi: () => PeerManager, viewAsk: Pick<ViewAsk, 'hold' | 'isBoxOpen'>, life: () => OfficeLife): OfficeHandlers {
   // 연결·짝짓기 실패는 화면 언어의 쉬운 문장으로 알린다 (원인 코드는 문구 키로 옮긴다)
   const peerCall = async <T>(run: () => T | Promise<T>): Promise<T> => {
     try {
@@ -190,6 +192,11 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     hooksStatus: () => ({ installed: hooksInstalled(), isAskInstalled: askHookInstalled(), port: HOOK_PORT }),
     setHooksInstalled: (installed: boolean) => ({ installed: setHooksInstalled(installed), isAskInstalled: askHookInstalled(), port: HOOK_PORT }),
     setAskHookInstalled: (installed: boolean) => ({ installed: hooksInstalled(), isAskInstalled: setAskHookInstalled(installed), port: HOOK_PORT }),
+    draftTeam: (input: unknown) => office.draftTeam(input),
+    draftProject: (input: unknown) => office.draftProject(input),
+    draftGuide: (input: unknown) => office.draftGuide(input),
+    draftCompany: (input: unknown) => office.draftCompany(input),
+    draftStaffChange: (staffId: string, request: string, isAutonomous: boolean) => office.draftStaffChange(staffId, request, isAutonomous),
     createTeam: (name: string, color: string) => office.createTeam(name, color),
     updateTeam: (id: string, patch: Parameters<Office['updateTeam']>[1]) => office.updateTeam(id, patch),
     deleteTeam: (id: string) => office.deleteTeam(id),
@@ -375,6 +382,7 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     saveCustomMcp: (input: Parameters<Office['saveCustomMcp']>[0], prevName?: string) => office.saveCustomMcp(input, prevName),
     deleteCustomMcp: (name: string) => office.deleteCustomMcp(name),
     loadStaffCommands: (staffId: string) => office.loadStaffCommands(staffId),
+    setTrust: (id: string, trust: Parameters<Office['setTrust']>[1]) => office.setTrust(id, trust),
     setEquipment: (id: string, eq: Parameters<Office['setEquipment']>[1]) => office.setEquipment(id, eq),
     workChanges: (id: string) => office.workChanges(id),
     suggestCommitMessage: (id: string) => office.suggestCommitMessage(id),
@@ -383,7 +391,13 @@ export function createOfficeHandlers(office: Office, remoteApi: () => RemoteServ
     revertWork: (id: string) => office.revertWork(id),
     pushAndCreatePr: (id: string, title: string, body: string) => office.pushAndCreatePr(id, title, body),
     // 비서: 실행(secretaryRun)은 대표가 카드에서 누른 것 — 카드 안의 단계는 이 표의 다른 처리 함수로 돈다
-    secretaryAsk: (text: string, attachments?: Attachment[], mode?: string) => secretary().ask(text, attachments, mode === 'now' ? 'now' : 'wait'),
+    secretaryAsk: (text: string, attachments?: Attachment[], mode?: string, place?: string) => secretary().ask(text, attachments, mode === 'now' ? 'now' : 'wait', place),
+    // 살아 있는 사무실·먼저 챙기는 비서 (officeLife.ts)
+    prepareTalks: () => life().prepareTalks(),
+    talkTold: (id: string) => life().talkTold(id),
+    replyWord: (id: string, reply: LifeReply) => life().replyWord(id, reply),
+    careAct: (id: string, action: CareAction) => life().careAct(id, action),
+    officeStory: () => life().story(),
     secretaryCancelQueued: (msgId: number) => secretary().cancelQueued(msgId),
     secretaryCancelAsk: (msgId: number) => secretary().cancelAsk(msgId),
     secretaryStop: () => secretary().stopAnswer(),

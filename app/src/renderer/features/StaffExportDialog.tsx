@@ -102,7 +102,7 @@ export function StaffExportDialog({ open, onOpenChange, initialId }: { open: boo
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} win={{ w: 560 }}>
       <DialogContent>
         <DialogHeader className="pr-8">
           <DialogTitle>{t('pack.export.title')}</DialogTitle>

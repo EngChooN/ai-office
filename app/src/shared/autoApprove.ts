@@ -867,6 +867,9 @@ export function commandWaits(command: string): boolean {
   return false
 }
 
+/** 파일을 지우는 명령인가 — 한 개라도. 완전 자율 판정(commandWaits)은 작은 지우기를 넘기지만 '어디까지 맡길까요?'는 지우기를 늘 묻는다고 약속한다 */
+export const deletesFiles = (command: string): boolean => lexSegments(command).some((seg) => ['rm', 'rmdir', 'unlink', 'trash'].includes(base(resolveCommand(seg).cmd ?? ''))) || /(?:^|[\s;&|(`])(?:rm|rmdir|unlink)\s/.test(command)
+
 /** 이 토막이 만들거나 쓰는 폴더: git clone·init 대상, cp·mv·rsync·tar·curl 이 쓰는 폴더, 리다이렉트 대상의 상위 */
 function createdDirs(seg: Segment): string[] {
   const { cmd, args } = resolveCommand(seg)

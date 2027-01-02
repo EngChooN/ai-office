@@ -55,10 +55,14 @@ test('분류표: OfficeApi 메서드와 빠짐없이 같은 이름 (더하거나
   // R +3: cancelSent·secretaryCancelAsk·secretaryStop(보낸 말 취소·비서 중지 — 폰에서도)
   // R +1: stopAllWork(모든 일 멈추기 — 비서 카드, 폰에서도)
   // R +2: saveOffice3d·office3dGift(3D 사무실 꾸미기 저장·손님 선물)
+  // P +1: setTrust(어디까지 맡길까요 — PC에서만)
   // R +2: office3dAlbum·saveOffice3dPhoto(3D 사무실 회사 앨범)
   // R +2: startGoal·editGoalStep(목표 고르기 — 폰에서도)
   // R +2: office3dPapers·editOffice3dNews(주간 신문)
-  assert.deepEqual(count, { R: 171, S: 19, P: 57, C: 2, U: 1 })
+  // R +1: draftTeam(말로 적어 팀·직원 초안 — 폰에서도)
+  // R +3: draftProject·draftGuide·draftStaffChange(프로젝트·지침·직원 설정 초안 — 저장하지 않는다)
+  // R +6: prepareTalks·talkTold·replyWord·careAct·officeStory·draftCompany(직원 대화·비서 챙기기·회사 차리기 — 폰에서도)
+  assert.deepEqual(count, { R: 181, S: 19, P: 58, C: 2, U: 1 })
   // PC 전용은 모두 대신할 길(alternative)을 알려 준다
   for (const [name, s] of Object.entries(V2_METHODS)) if (s.cls === 'P') assert.ok(s.alternative, name)
 })
@@ -1259,7 +1263,7 @@ test('0단계 4: 화면 보기 열쇠에도 휴대폰과 같은 서버 허용 �
     const run = async (token: string) => {
       const before = t.calls.length
       const bodies = [
-        { method: 'updateSettings', args: [{ defaultCwd: '/etc', isStaffCaptureOn: true, uiMode: 'x', language: 'ko' }] },
+        { method: 'updateSettings', args: [{ defaultCwd: '/etc', staffCapture: 'auto', uiMode: 'x', language: 'ko' }] },
         { method: 'hire', args: [{ name: 'k', cwd: '/etc', approvalMode: 'auto-edit' }] },
       ]
       const out: unknown[] = []
@@ -1272,7 +1276,7 @@ test('0단계 4: 화면 보기 열쇠에도 휴대폰과 같은 서버 허용 �
     assert.deepEqual(view, phone) // 휴대폰과 한 글자도 다르지 않다
     assert.equal(view.pc, 'pc_only')
     const [upd, hire] = view.forwarded
-    assert.deepEqual(upd.args, [{ isStaffCaptureOn: undefined, language: 'ko' }].map(() => ({ language: 'ko' })))
+    assert.deepEqual(upd.args, [{ staffCapture: undefined, language: 'ko' }].map(() => ({ language: 'ko' })))
     assert.deepEqual(hire.args, [{ name: 'k', cwd: '/safe/default', approvalMode: 'ask' }])
     assert.ok(view.forwarded.every((c) => c.isRemote))
   } finally {

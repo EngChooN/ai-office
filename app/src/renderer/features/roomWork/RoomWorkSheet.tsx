@@ -71,7 +71,7 @@ export function RoomWorkSheet({ room, open, onClose, people, staffCount }: { roo
     nav.setTab('now')
   }, [open])
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} win={{ w: 560, h: 720 }}>
       <DialogContent
         ref={boxRef}
         aria-describedby={undefined}

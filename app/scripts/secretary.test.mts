@@ -39,7 +39,7 @@ function setup(over: Partial<DeskDeps> = {}) {
 
 const hireArgs = (name: string) => [{ name, role: '프론트엔드 개발', avatar: 3, model: 'default', cwd: '', systemPrompt: '', approvalMode: 'ask', teamId: '$1.id' }]
 
-test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 110(+비서 자신)으로 빠짐없이', () => {
+test('분류표: OfficeApi 메서드 전부를 조회 35·변경 96·제외 110(+비서 자신)으로 빠짐없이', () => {
   assert.deepEqual(Object.keys(SECRETARY_TOOLS).sort(), [...OFFICE_METHODS].sort())
   // 예약 실행 기록·데모데이 미리보기·기록 있는 날(조회 +3), 예약 실행 멈추기·프로젝트 보관·다시 열기·보류 하나 시작(변경 +4), 멈춘 직원 다시 맡기기(변경 +1)
   assert.equal(methodsOfKind('read').length, 35)
@@ -47,7 +47,8 @@ test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 110(
   // 매일 쓰는 조작(plan-secretary.md 1-4): 다시 요청·요청 옮기기·고장 다시 켜기·잠금 풀기·수정 요청·예약 결과 확인·단체방 만들기/지우기·
   // 기다리는 메시지·보낸 말 취소·완전 자율 끄기·빠른 대화 시작/닫기(제외 → 변경 +13), 모든 일 멈추기(+1). 고장 점검은 조회로(+1)
   // 상점·꾸미기: 사기·벽지와 바닥·책상과 의자·미션 보상·칭호(제외 → 변경 +5)
-  assert.equal(methodsOfKind('change').length, 95)
+  // 어디까지 맡길까요(setTrust — 변경 +1)
+  assert.equal(methodsOfKind('change').length, 96)
   // 통로 자동 고치기·새 휴대폰 승인(제외 +2), 지식 연결 문서 열기(+1)
   // 능력 설치 승인 통로(skillGrant) 제외 +1, 휴대폰 한 대 끊기(revokeRemotePhone) 제외 +1, 하위 업무 보고 찾기(findTaskReport — 화면 이동용) 제외 +1
   // Tailscale 앱 열기(openTailscaleApp) 제외 +1
@@ -57,7 +58,10 @@ test('분류표: OfficeApi 메서드 전부를 조회 35·변경 95·제외 110(
   // 시안 12개 뒤쪽 처리: 수정 요청·예약 결과 확인·지시문 다듬기·배치 저장 5개(layout*)는 화면 버튼 전용 (제외 +8)
   // 보낸 말 취소(cancelSent) 제외 +1 (비서 취소·중지는 비서 자신 쪽에서 센다)
   // 3D 사무실 꾸미기 저장·손님 선물은 화면 전용 (제외 +2)
-  assert.equal(methodsOfKind('exclude').length, 110 + SECRETARY_SELF_METHODS.length)
+  // 말로 적어 팀 만들기 초안(draftTeam)은 화면 전용 (제외 +1)
+  // 프로젝트·지침·직원 설정 초안(draftProject·draftGuide·draftStaffChange)도 화면 전용 (제외 +3)
+  // 살아 있는 사무실 5개(prepareTalks·talkTold·replyWord·careAct·officeStory)와 한마디로 회사 차리기(draftCompany)도 화면 전용 (제외 +6)
+  assert.equal(methodsOfKind('exclude').length, 120 + SECRETARY_SELF_METHODS.length)
   // 연결·보안·코드 저장은 비서 도구에 없다
   for (const m of ['regenerateRemoteQr', 'setRemoteEnabled', 'commitChanges', 'revertWork', 'pushAndCreatePr', 'pickFolder', 'setHooksInstalled', 'fireExternal', 'secretaryRun']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].kind, 'exclude', m)
   for (const m of ['fire', 'deleteTeam', 'mergeTeams', 'deleteLab', 'deleteManual', 'deleteChatGroup']) assert.equal(SECRETARY_TOOLS[m as keyof typeof SECRETARY_TOOLS].risk, 'danger', m)

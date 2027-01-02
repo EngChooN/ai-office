@@ -7,6 +7,7 @@ import { friendlyError } from '@shared/ipcError'
 import { alwaysApproveConfirm, alwaysApproveOffer, ruleLabel, type ApprovalRule } from '@shared/approvalRules'
 import { maskSecrets } from '@shared/redact'
 import type { Approval, AutoHandled, Staff } from '@shared/types'
+import { trustOf } from '@shared/toolPreset'
 import { fmtDate, t, trOr } from '@shared/i18n'
 import { toolDisplayName } from '@shared/computerTools'
 import { IS_REMOTE_SCREEN } from '@/shell'
@@ -111,7 +112,7 @@ export function ApprovalStatusChips({ staff }: { staff?: Staff }) {
       {staff?.kind === 'hired' && (
         <span className={chip}>
           <span className="text-muted-foreground shrink-0">{t('approvalStatus.staffMode')}</span>
-          <span className="truncate font-medium">{t(staff.approvalMode === 'acceptEdits' ? 'hire.approval.acceptEdits' : 'hire.approval.ask')}</span>
+          <span className="truncate font-medium">{t(`trust.${trustOf(staff)}`)}</span>
         </span>
       )}
       <span className={cn(chip, auto.isActive && 'bg-status-working/15 text-status-working')}>

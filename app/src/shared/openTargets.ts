@@ -21,12 +21,12 @@ export const OPEN_TARGETS = {
   'settings:ui-mode': set('화면 모드', 'ui-mode'),
   'settings:transparency': set('투명 효과 줄이기', 'transparency'),
   'settings:work-mode': set('업무 모드', 'work-mode'),
-  'settings:providers': set('AI 계정', 'providers'),
+  'settings:providers': set('일하는 AI', 'providers'),
   'settings:report-style': set('보고 말투', 'report-style'),
   'settings:secretary': set('비서 매일 요약·웹 검색', 'secretary'),
-  'settings:internal-ai': set('비서·요약에 쓸 AI', 'internal-ai'),
+  'settings:internal-ai': set('비서·요약을 맡는 AI', 'internal-ai'),
   'settings:auto': set('완전 자율', 'auto-approve'),
-  'settings:approval-rules': set('자동 승인 규칙', 'approval-rules'),
+  'settings:approval-rules': set('묻지 않기 규칙', 'approval-rules'),
   'settings:capture': set('직원 화면 찍기', 'capture', true),
   'settings:saver': set('토큰 절약 모드', 'saver'),
   'settings:quick-approval': set('빠른 대화에서 파일 고칠 때', 'quick-approval', true),
@@ -119,5 +119,5 @@ export function openTargetGuide(isRemote: boolean): string {
   const keys = Object.keys(OPEN_TARGETS) as OpenTargetKey[]
   const open = keys.filter((k) => !(isRemote && isPcOnlyPlace(k)))
   const pc = isRemote ? keys.filter(isPcOnlyPlace).map(placeLabel) : []
-  return [`칸 바로 열기 링크: ${open.map((k) => `${k}(${placeLabel(k)})`).join(' ')} staff:<직원 id>(그 직원 설정 창) staff:<직원 id>:way(그 직원의 일하는 방식·연결 도구).`, ...(pc.length ? [`PC에서만 되는 칸(지금은 휴대폰이라 링크를 주지 말고 "PC 앞에서 열어 주세요"라고 답합니다): ${pc.join(' · ')}.`] : [])].join('\n')
+  return [`칸 바로 열기 링크: ${open.map((k) => `${k}(${placeLabel(k)})`).join(' ')} staff:<직원 id>(그 직원 설정 창) staff:<직원 id>:way(그 직원 설정의 고급·연결 도구).`, ...(pc.length ? [`PC에서만 되는 칸(지금은 휴대폰이라 링크를 주지 말고 "PC 앞에서 열어 주세요"라고 답합니다): ${pc.join(' · ')}.`] : [])].join('\n')
 }

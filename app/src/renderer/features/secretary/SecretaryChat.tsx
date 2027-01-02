@@ -29,7 +29,6 @@ import { Banner, Clamp } from '../staffPanel/parts'
 import { CopyMenuBubble } from '../talkKit'
 import { StepsCard } from '../StepsCard'
 import { CancelButton, StopButton } from '../StopControls'
-import { SendModeMenu, type SendMode } from '@/components/send-mode-menu'
 import { TypingDots } from '@/components/typing-dots'
 import { continuesRun } from '@shared/chatRun'
 
@@ -192,9 +191,13 @@ export const SecretaryBubble = memo(function SecretaryBubble({ message: m, onRet
             // 매일 요약은 정해 주실 것이 접혀 가려지지 않게 다 편다
             <Markdown>{m.text}</Markdown>
           ) : (
-            <Clamp lines={3} moreKey="v2sec.more" lessKey="v2sec.less">
-              <Markdown>{m.text}</Markdown>
-            </Clamp>
+            <>
+              {/* 다른 답을 하는 중에 먼저 답한 말 — 어느 말의 답인지 한 줄로 */}
+              {m.answerTo && <span className="text-muted-foreground mb-1 block truncate border-l-2 border-(--line) pl-2 text-xs phone:text-sm">{m.answerTo}</span>}
+              <Clamp lines={3} moreKey="v2sec.more" lessKey="v2sec.less">
+                <Markdown>{m.text}</Markdown>
+              </Clamp>
+            </>
           )}
         </CopyMenuBubble>
       )
@@ -367,17 +370,8 @@ export function SecretaryMessages({ since, className, empty, searchQuery = '', f
 
 const SEARCH_GO_DELAY_MS = 250
 
-/** 비서가 답하는 중일 때만 보이는 보내는 방식 — 비서 화면·⌘K·바탕화면 비서 공통. 쉬는 중이면 늘 바로 보낸다 */
-export function useSecretarySendMode() {
-  const isBusy = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).isBusy)
-  const [mode, setMode] = useState<SendMode>('after')
-  return { isBusy, mode, setMode, isNow: isBusy && mode === 'now' }
-}
-
-export const SecretarySendMode = ({ mode, onPick, className }: { mode: SendMode; onPick: (m: SendMode) => void; className?: string }) => <SendModeMenu className={className} mode={mode} onPick={onPick} label={t('v2staff.composer.mode')} hints={{ after: 'v2sec.mode.afterHint', now: 'v2sec.mode.nowHint' }} />
-
-/** 비서에게 보내기 — 끼어들 때만 셋째 자리를 붙인다 (예전 버전 PC는 두 자리만 받는다) */
-export const askSecretary = (text: string, attachments: Attachment[], isNow: boolean) => (isNow ? window.office.secretaryAsk(text, attachments, 'now') : window.office.secretaryAsk(text, attachments.length ? attachments : undefined))
+/** 비서에게 보내기 — 답하는 중이어도 그냥 보낸다: 답하면서 듣고, 먼저 답하지 못한 말은 차례대로 답한다 */
+export const askSecretary = (text: string, attachments: Attachment[]) => window.office.secretaryAsk(text, attachments.length ? attachments : undefined)
 
 /** 비서 대화 찾기 줄 (#18): 단체방 찾기 줄을 그대로 쓰고, 결과는 화면에 있는 비서 대화에서 바로 찾는다 */
 export function SecretarySearch({ onClose, onQuery, onGo }: { onClose: () => void; onQuery: (q: string) => void; onGo: (id: number) => void }) {
@@ -453,7 +447,7 @@ export function SecretaryComposer({
   const files = useDraftAttachments(draftKey ? `${draftKey}:files` : undefined)
   // 바탕화면 비서 펼침 창(onSubmit)은 글만 보낸다
   const canAttach = !onSubmit
-  const sendMode = useSecretarySendMode()
+  const isBusy = useOffice((s) => (s.secretary ?? EMPTY_SECRETARY).isBusy)
   const ref = useRef<HTMLTextAreaElement>(null)
   const prefill = useSecretaryDraft((s) => s.prefill)
   // 채우기 신호는 한 번만 쓴다 — 남겨 두면 다른 페이지에 갔다 와서 다시 그려질 때 고쳐 쓴 글을 덮어쓴다
@@ -483,7 +477,7 @@ export function SecretaryComposer({
       // 비서: 기다리는 줄이 꽉 찼거나 너무 잦으면 main이 받지 않는다 — 대화에 남지 않으니 입력창에 그대로 둔다
       void files
         .upload(picked)
-        .then((attachments) => askSecretary(text, attachments, sendMode.isNow))
+        .then((attachments) => askSecretary(text, attachments))
         .then((r) => {
           if (r && !r.ok) restore(r.reason === 'empty' ? null : { kind: r.reason })
         })
@@ -518,10 +512,9 @@ export function SecretaryComposer({
           {...(canAttach ? files.bind : { onPaste: pasteCodeBlock })}
           rows={1}
           aria-label={t('v2sec.placeholder')}
-          placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH || sendMode.isBusy ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
+          placeholder={disabled ? t('v2sec.loadingPh') : (placeholder ?? (IS_TOUCH || isBusy ? t('v2sec.placeholder') : t('secretary.placeholder', { hint: String(NEWLINE_HINT) })))}
           className={COMPOSER_TEXT}
         />
-        {!onSubmit && sendMode.isBusy && <SecretarySendMode mode={sendMode.mode} onPick={(m) => (sendMode.setMode(m), ref.current?.focus())} />}
         <ComposerSend onClick={send} disabled={(!draft.trim() && !hasFiles) || disabled} aria-label={t('secretary.send')} />
       </ComposerField>
     </div>

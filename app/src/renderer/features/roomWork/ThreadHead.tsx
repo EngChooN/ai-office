@@ -72,7 +72,7 @@ export function ThreadSummaryLine({ task, room }: { task: Task; room: string | u
         <span className="text-muted-foreground min-w-0 flex-1 truncate">{text}</span>
         <ChevronRightIcon aria-hidden className="size-4 shrink-0 opacity-70" />
       </button>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={setIsOpen} win={{ w: 560, h: 720 }}>
         <DialogContent aria-describedby={undefined} className="content-start gap-0 px-0 pt-0 [--dlg-px:0px] h-[min(80vh,720px)] phone:h-[92dvh] phone:px-0 phone:pt-[18px] phone:[--dlg-px:0px]">
           <DialogTitle className="px-4 pt-4 pr-14 pb-2 text-[22px] leading-7 font-bold">{t('thread.info')}</DialogTitle>
           <RoomWorkDetail room={room} taskId={task.id} onLeave={() => setIsOpen(false)} />

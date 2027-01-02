@@ -18,7 +18,7 @@ export default {
   'officeAsk.multi': { ko: '여러 개 고를 수 있어요', en: 'You can pick more than one', ja: '複数選べます', zh: '可以多选' },
   'officeAsk.toList': { ko: '목록으로', en: 'Back to list', ja: '一覧へ', zh: '返回列表' },
   'officeAsk.kind.question': { ko: '질문', en: 'Question', ja: '質問', zh: '提问' },
-  'officeAsk.kind.approval': { ko: '허락 요청', en: 'Permission request', ja: '許可の依頼', zh: '许可请求' },
+  'officeAsk.kind.approval': { ko: '결재 요청', en: 'Permission request', ja: '許可の依頼', zh: '许可请求' },
   'officeAsk.kind.plan': { ko: '계획 확인', en: 'Plan to check', ja: '計画の確認', zh: '确认计划' },
   'officeAsk.sent.title': { ko: '답변 전달됨', en: 'Answer delivered', ja: '回答を伝えました', zh: '回答已送达' },
   'officeAsk.sent.decided': { ko: '결정 전달됨', en: 'Decision delivered', ja: '決定を伝えました', zh: '决定已送达' },

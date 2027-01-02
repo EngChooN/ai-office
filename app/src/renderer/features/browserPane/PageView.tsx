@@ -30,6 +30,9 @@ export function pictureBox(img: HTMLImageElement) {
   return { left: r.left + (r.width - width) / 2, top: r.top, width, height }
 }
 
+/** 칸 크기를 끄는 동안 페이지 크기를 다시 맞추는 틈 */
+const FOLLOW_MS = 200
+
 /** 칸 크기를 재서 중계를 켠다. 보지 않으면 멈춘다. isHeld인 동안 바뀐 크기는 풀린 뒤에 전한다 */
 function useWatch(staffId: string, isOn: boolean, isHeld: boolean) {
   const ref = useRef<HTMLDivElement>(null)
@@ -49,10 +52,13 @@ function useWatch(staffId: string, isOn: boolean, isHeld: boolean) {
       if (width > 0 && height > 0) void window.officeBrowser?.watch(staffId, { width, height, scale: window.devicePixelRatio })
     }
     watch()
-    // 너비를 끄는 동안에는 기다렸다가 한 번만 페이지 크기를 바꾼다
+    // 너비를 끄는 동안에도 페이지가 따라오되, 걸음마다 바꾸지는 않는다
     const ro = new ResizeObserver(() => {
-      clearTimeout(timer)
-      timer = setTimeout(() => (held.current.isHeld ? void (held.current.watch = watch) : watch()), 200)
+      timer ??= setTimeout(() => {
+        timer = undefined
+        if (held.current.isHeld) held.current.watch = watch
+        else watch()
+      }, FOLLOW_MS)
     })
     ro.observe(el)
     const off = window.officeWindow?.onShown((isShown) => (isShown ? watch() : void window.officeBrowser?.watch(null)))

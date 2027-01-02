@@ -173,7 +173,7 @@ export function ExternalActions({ staff }: { staff: Staff }) {
       <Button className="h-11 min-w-0 flex-1 rounded-full phone:h-10" onClick={() => setIsOpen(true)}>
         {t('staffPanel.external.bring')}
       </Button>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={setIsOpen} win={{ w: 560 }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('staffPanel.external.bring')}</DialogTitle>

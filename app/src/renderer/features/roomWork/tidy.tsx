@@ -125,7 +125,7 @@ export function TidyConfirm({ kind, ids, onClose, onDone }: { kind: TidyKind | n
     void runTidy(kind, picked).then((ok) => ok && onDone?.())
   }
   return (
-    <Dialog open={!!kind && n > 0} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!kind && n > 0} onOpenChange={(o) => !o && onClose()} win="ask">
       <ConfirmDialogContent>
         <ConfirmTitle>{title}</ConfirmTitle>
         {n > 1 && (

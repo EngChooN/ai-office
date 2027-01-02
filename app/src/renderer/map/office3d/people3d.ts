@@ -37,7 +37,9 @@ export interface Person3d {
 /** 머리 위에 띄울 말. id = 직원, say = 몇 번째 이야기의 어느 쪽 말인지 (잠은 zzz, 회의에서 말하는 중은 …) */
 export interface Say3d {
   id: string
-  say: TalkSay | GearSay | ShortSay | MurmurSay | ToySay | 'zzz' | 'dots' | CheckSay
+  /** AI가 쓴 이야기의 한 줄 (say는 'ai') */
+  talk?: { id: string; text: string }
+  say: 'ai' | TalkSay | GearSay | ShortSay | MurmurSay | ToySay | 'zzz' | 'dots' | CheckSay
 }
 /** 확인 담당의 말과, 다음 담당에게 일을 넘기는 직원의 말 — 실제 진행에서만 나온다 */
 export type CheckSay = 'check.come' | `check.${CheckStage}` | 'hand.give'
@@ -59,6 +61,14 @@ interface Checker {
   /** 써 본 초, 알려 준 초 */
   t: number
 }
+/** AI가 미리 쓴 이야기 (shared/officeLife.ts) */
+export interface Script3d {
+  id: string
+  a: string
+  b: string
+  act: 'rest' | 'work'
+  lines: readonly { by: 'a' | 'b'; text: string }[]
+}
 interface Chat {
   a: string
   b: string
@@ -67,7 +77,10 @@ interface Chat {
   kind: keyof typeof TALKS
   n: number
   t: number
+  script?: Script3d
 }
+const linesOf = (c: Chat) => c.script?.lines.length ?? TALKS[c.kind].lines
+const lineSeconds = (c: Chat) => (c.script ? SCRIPT_SECONDS : LINE_SECONDS)
 
 interface Trip {
   path: Point[]
@@ -82,6 +95,8 @@ interface Trip {
   /** 놀이 기구의 몇 번째 자리로 가는지. isOn = 올라타서 노는 중 */
   play?: { on: PlacedToy; i: number; isOn: boolean }
   end?: () => void
+  /** 이 이야기를 하러 가는 길 */
+  script?: Script3d
   /** 좋아하는 가구를 써 보러 가는 길 — 다 쓰면 고맙다고 한다 */
   isThanks?: boolean
 }
@@ -125,6 +140,9 @@ const PONG_SECONDS = 0.62
 const SCALE = 1.1
 /** 한마디가 떠 있는 초와 한 번에 이야기하는 쌍 */
 const LINE_SECONDS = 2.8
+/** AI가 쓴 말은 더 길어 읽을 틈을 준다 */
+const SCRIPT_SECONDS = 4.2
+const NEXT_SCRIPT = [5, 11] as const
 /** 이만큼 가까우면 앉은 채로 이야기한다 */
 const NEAR = 3.4
 const DRINK_SECONDS = 24
@@ -244,6 +262,12 @@ export class People {
   private cheerLeft = 0
   private chats: Chat[] = []
   private nextChat = 2.5
+  private scripts: readonly Script3d[] = []
+  /** 이번에 이미 나눈 이야기 */
+  private readonly toldScripts = new Set<string>()
+  private nextScript = 4
+  /** 미리 쓴 이야기를 나누기 시작했다 */
+  onTold: (id: string) => void = () => {}
   private tempo = TEMPO_3D.free
   private moods: (Exclude<Policy3d, 'free'> | Season3d)[] = []
   private mood: { id: string; say: ShortSay; left: number } | null = null
@@ -638,15 +662,61 @@ export class People {
       const a = this.actors.get(id)
       return !!a && !a.isLeaving && a.p.act === act && (!a.trip || a.trip.act === 'chat')
     }
-    this.chats = this.chats.filter((c) => c.t < LINE_SECONDS * TALKS[c.kind].lines && isOn(c.a, c.act) && isOn(c.b, c.act))
+    this.chats = this.chats.filter((c) => {
+      if (c.t < lineSeconds(c) * linesOf(c) && isOn(c.a, c.act) && isOn(c.b, c.act)) return true
+      // 이야기가 끊기면 찾아간 사람도 바로 제자리로
+      const trip = c.script && this.actors.get(c.a)?.trip
+      if (trip?.script) trip.stay = Math.min(trip.stay, 0.2)
+      return false
+    })
+    this.stepScripts(dt)
     this.deskTalk(dt)
     if (this.motion.isCalm || (this.nextChat -= dt) > 0) return
     this.nextChat = between(2.4, 5) * this.tempo.chat
     if (this.chats.length >= this.maxChats()) return
     const free = [...this.actors.values()].filter((a) => a.p.act === 'rest' && !a.trip && !a.isLeaving && !a.isDozing && !this.chatOf(a) && !['queue', 'pong', 'run', 'arcade', 'desk'].includes(a.spot.kind))
-    const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.roomId === b.p.roomId && Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) < NEAR ? [[a, b] as const] : [])))
+    const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.roomId === b.p.roomId && !this.hasScript(a, b, 'rest') && Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) < NEAR ? [[a, b] as const] : [])))
     const close = pairs.filter(([a, b]) => this.isFriend(a, b))
     if (pairs.length) this.startChat(...oneOf(close.length && Math.random() < FRIEND_FIRST ? close : pairs), 'rest')
+  }
+  setScripts(list: readonly Script3d[]) {
+    this.scripts = list
+  }
+  /** 곧 AI가 쓴 이야기를 나눌 둘은 정해 둔 말을 먼저 하지 않는다 (그 말이 늘 자리를 차지해 이야기를 못 한다) */
+  private hasScript = (a: Actor, b: Actor, act: Chat['act']) => this.scripts.some((s) => s.act === act && !this.toldScripts.has(s.id) && ((s.a === a.p.id && s.b === b.p.id) || (s.a === b.p.id && s.b === a.p.id)))
+  /** AI가 쓴 이야기가 있는 둘은 떨어져 있어도 한 사람이 다가가 이야기한다 */
+  private stepScripts(dt: number) {
+    if (this.motion.isCalm || (this.nextScript -= dt) > 0) return
+    if (this.chats.some((c) => c.script)) {
+      this.nextScript = between(...NEXT_SCRIPT)
+      return
+    }
+    // 둘이 함께 비는 틈은 짧다 — 자주 살핀다
+    this.nextScript = 0.4
+    const all = [...this.actors.values()]
+    if (all.some((a) => a.trip?.script)) return
+    for (const s of this.scripts) {
+      if (this.toldScripts.has(s.id)) continue
+      const [a, b] = [this.actors.get(s.a), this.actors.get(s.b)]
+      if (!a || !b || !this.canChat(a, s.act) || !this.canChat(b, s.act)) continue
+      if (a.p.roomId === b.p.roomId && Math.hypot(a.g.position.x - b.g.position.x, a.g.position.z - b.g.position.z) < NEAR) return this.startScript(a, b, s)
+      if (this.isBusyOutside(all)) return
+      this.standUp(a)
+      const at = b.spot.exit
+      if (this.go(a, at, { stay: SCRIPT_SECONDS * s.lines.length + 0.5, act: 'chat', script: s, ry: Math.atan2(b.spot.x - at[0], b.spot.z - at[1]), end: () => this.walkToSpot(a) })) return
+      this.settle(a)
+      this.nextScript = NEXT_SCRIPT[1]
+      return
+    }
+  }
+  private canChat = (a: Actor, act: Chat['act']) =>
+    act === 'work' ? this.atDesks().includes(a) : a.p.act === 'rest' && !a.trip && !a.isLeaving && !a.isDozing && !a.hello && !a.joy && !this.chatOf(a) && !['queue', 'pong', 'run', 'arcade'].includes(a.spot.kind)
+  private startScript(a: Actor, b: Actor, script: Script3d) {
+    this.quit(a)
+    this.quit(b)
+    this.toldScripts.add(script.id)
+    this.chats.push({ a: script.a, b: script.b, act: script.act, kind: script.act, n: 0, t: 0, script })
+    this.onTold(script.id)
   }
   /** 사람이 많으면 더 여러 쌍이 이야기한다 */
   private maxChats = () => Math.min(8, Math.max(this.tempo.chats, Math.round((this.tempo.chats * this.actors.size) / 12)))
@@ -656,7 +726,7 @@ export class People {
     this.nextDeskChat = between(...NEXT_DESK_CHAT) * this.tempo.chat
     if (this.chats.length >= this.maxChats()) return
     const free = this.atDesks()
-    const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.homeId === b.p.homeId && Math.hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z) < DESK_NEAR ? [[a, b] as const] : [])))
+    const pairs = free.flatMap((a, i) => free.slice(i + 1).flatMap((b) => (a.p.homeId === b.p.homeId && !this.hasScript(a, b, 'work') && Math.hypot(a.spot.x - b.spot.x, a.spot.z - b.spot.z) < DESK_NEAR ? [[a, b] as const] : [])))
     if (pairs.length) this.startChat(...oneOf(pairs), 'work')
   }
   /** 제 책상에서 일하고 있고 지금 불러도 되는 직원 */
@@ -825,13 +895,14 @@ export class People {
     this.K.drive(a.g, dt, { ...this.K.motionAt('wave', HELLO_SECONDS - left), hy: turn, ty: a.isSeated ? turn * 0.25 : 0 }, 14)
   }
   /** 번갈아 한마디씩: a → b → … */
-  private speakerOf = (c: Chat) => (this.turnOf(c) % 2 ? 'b' : 'a')
+  private speakerOf = (c: Chat) => c.script?.lines[this.turnOf(c)].by ?? (this.turnOf(c) % 2 ? 'b' : 'a')
   private readonly lately = new Map<string, number[]>()
-  private turnOf = (c: Chat) => Math.min(TALKS[c.kind].lines - 1, Math.floor(c.t / LINE_SECONDS))
+  private turnOf = (c: Chat) => Math.min(linesOf(c) - 1, Math.floor(c.t / lineSeconds(c)))
   /** 화면에는 바뀔 때만 알린다 */
   private tellSays() {
     const list: Say3d[] = this.chats.flatMap((c): Say3d[] => {
       const who = this.speakerOf(c)
+      if (c.script) return [{ id: c[who], say: 'ai', talk: { id: c.script.id, text: c.script.lines[this.turnOf(c)].text } }]
       return [{ id: c[who], say: `${c.kind}.${c.n}.${TURNS[this.turnOf(c)]}` }]
     })
     if (this.mood && !list.some((q) => q.id === this.mood?.id) && this.actors.get(this.mood.id)?.trip === null && !this.actors.get(this.mood.id)?.joy) list.push({ id: this.mood.id, say: this.mood.say })
@@ -851,7 +922,7 @@ export class People {
     for (const a of this.actors.values()) if (a.trip?.act === 'give' && a.trip.t > 0 && !checkedBy(a.p.id) && !this.checkers.has(a.p.id)) list.push({ id: a.p.id, say: 'hand.give' })
     const talker = this.talkerId ? this.actors.get(this.talkerId) : undefined
     if (talker && !talker.trip && talker.p.act === 'meet' && !this.motion.isCalm) list.push({ id: talker.p.id, say: 'dots' })
-    const key = list.map((q) => `${q.id}=${q.say}`).join()
+    const key = list.map((q) => `${q.id}=${q.say}${q.talk?.text ?? ''}`).join()
     if (key === this.saidKey) return
     this.saidKey = key
     this.onSay(list)
@@ -864,7 +935,7 @@ export class People {
     const base: Pose = held === 'mug' || held === 'can' ? MUG : held === 'book' ? (this.K.motionAt('book', 0.75) ?? {}) : {}
     if (c[this.speakerOf(c)] !== a.p.id) {
       // 마지막 말에는 웃기도 하고, 아니면 끄덕이거나 갸웃한다
-      const isLast = this.turnOf(c) === TALKS[c.kind].lines - 1
+      const isLast = this.turnOf(c) === linesOf(c) - 1
       if (isLast && c.n % 2 === 0) return { ...base, ...restAct({ k: 'giggle', t: c.t % LINE_SECONDS, d: LINE_SECONDS, n: 0, q: 0, side: 1 }, { K: this.K, isSeated: false }), hy: turn }
       return { ...base, hy: turn, ty: turn * 0.2, hx: c.t % 1.9 < 0.32 ? 0.2 : 0, hz: (this.turnOf(c) + c.n) % 3 === 1 ? 0.14 : 0 }
     }
@@ -1282,6 +1353,13 @@ export class People {
 
   /** 동료 자리에 닿으면 이야기를 시작한다. 그 사이 동료가 떠났으면 바로 돌아간다 */
   private meetMate(a: Actor) {
+    const script = a.trip?.script
+    if (script) {
+      const mate = this.actors.get(script.b)
+      if (mate && a.p.act === script.act && this.canChat(mate, script.act)) this.startScript(a, mate, script)
+      else if (a.trip) a.trip.stay = 0.2
+      return
+    }
     const b = [...this.actors.values()].find((q) => q !== a && !q.trip && q.spot.kind === 'desk' && q.p.act === 'work' && !this.chatOf(q) && Math.hypot(q.g.position.x - a.g.position.x, q.g.position.z - a.g.position.z) < 1.4)
     if (b && a.p.act === 'work') this.startChat(a, b, 'work')
     else if (a.trip) a.trip.stay = 0.2

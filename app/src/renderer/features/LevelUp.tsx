@@ -81,6 +81,8 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
   const { held: from, isOpen } = useHeld(liveFrom)
   /** 개편 첫 실행 안내: 예전 10단계 기준 레벨 (null = 보통 축하) */
   const [revampFrom, setRevampFrom] = useState<number | null>(null)
+  /** 소식 창을 본 때의 레벨 — 닫자마자 축하 창이 또 뜨지 않게, 그 레벨의 축하는 다음에 켤 때로 미룬다 (01-02) */
+  const newsLevel = useRef<number | null>(null)
 
   useEffect(() => {
     if (!isLoaded) return
@@ -96,7 +98,8 @@ export function LevelUp({ isBusy }: { isBusy: boolean }) {
       return
     }
     // 소식 창은 바로 앞 형제(App WhatsNew)의 effect가 같은 차례에 연다 — 그린 때의 값은 아직 false라 지금 값을 읽는다
-    if (isBusy || isTutorialOn || useWhatsNewStore.getState().isOpen) return
+    if (useWhatsNewStore.getState().isOpen) newsLevel.current = level
+    if (isBusy || isTutorialOn || useWhatsNewStore.getState().isOpen || newsLevel.current === level) return
     // 업무 모드에선 축하 창을 띄우지 않고, 본 것으로 쳐서 모드를 끈 뒤에 몰아서 뜨지 않게 한다
     const isRevampLive = MAX_LEVEL > OLD_LEVEL_COUNT
     if (isWorkMode) {

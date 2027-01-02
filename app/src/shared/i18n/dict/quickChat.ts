@@ -30,7 +30,7 @@ export default {
   'quick.start.failed': { ko: '시작하지 못했어요. AI 계정에 로그인되어 있는지 확인한 뒤 다시 눌러 주세요.', en: 'Couldn\'t start. Check that you\'re signed in to the AI account, then try again.', ja: '開始できませんでした。AIアカウントにログインしているか確認してから、もう一度お試しください。', zh: '无法开始。请确认已登录 AI 账号后再试。' },
   'quick.approval.label': { ko: '파일을 고칠 때는요?', en: 'What about editing files?', ja: 'ファイルを直すときは？', zh: '修改文件时怎么办？' },
   'quick.approval.ask': { ko: '하나씩 물어보기 (권장)', en: 'Ask each time (recommended)', ja: '1つずつ確認（おすすめ）', zh: '逐个询问（推荐）' },
-  'quick.approval.acceptEdits': { ko: '자동 허용', en: 'Allow automatically', ja: '自動で許可', zh: '自动允许' },
+  'quick.approval.acceptEdits': { ko: '알아서 하기', en: 'Allow automatically', ja: '自動で許可', zh: '自动允许' },
   'quick.approval.acceptEditsHint': {
     ko: '고른 폴더 안 파일은 묻지 않고 고쳐요. 명령을 실행하거나 위험해 보이는 곳은 그래도 물어봐요.',
     en: "Files in the chosen folder are edited without asking. Running commands or anything risky-looking still asks first.",

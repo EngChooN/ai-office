@@ -5,6 +5,7 @@ import { petOpacity, petSize, PET_OPACITY_RANGE, PET_SIZE_RANGE } from './deskPe
 import { COMPANY_TEXT_MAX, companyLength } from './companyInfo.ts'
 import { UI_MODES } from './uiTheme.ts'
 import type { Settings } from './types.ts'
+import { STAFF_CAPTURES } from './types.ts'
 
 /** instant = 바로 바꾸고 [되돌리기] · card = 확인 카드 · none = 비서가 바꾸지 않는 값(앱이 스스로 쓰는 기록 등) */
 export type SettingAsk = 'instant' | 'card' | 'none'
@@ -35,14 +36,14 @@ const card = (guide: string, check: SettingSpec['check'], more: Partial<SettingS
 const instant = (guide: string, check: SettingSpec['check'], more: Partial<SettingSpec> = {}): SettingSpec => ({ ask: 'instant', guide, check, ...more })
 const none: SettingSpec = { ask: 'none', guide: '', check: () => false }
 
-const DAY_NIGHTS: Settings['dayNight'][] = ['auto', 'day', 'evening', 'night', 'off']
+const DAY_NIGHTS: Settings['dayNight'][] = ['auto', 'day', 'evening', 'night']
 const BUDGET_WHY = '사용량·비용 한도가 바뀌어요'
 
 export const SECRETARY_SETTINGS: Record<keyof Settings, SettingSpec> = {
   // 바로: 되돌리기 쉽고 돈·권한·직원 일과 무관한 것만
   language: instant(`언어 ${['auto', ...LANGS].map((l) => `"${l}"`).join('|')} (auto = 기기 언어)`, oneOf(['auto', ...LANGS])),
   uiMode: instant('화면 모드 "system"(기기 따라)|"light"(밝게)|"dark"(어둡게)', oneOf(UI_MODES)),
-  dayNight: instant('사무실 그림의 낮과 밤 "auto"|"day"|"evening"|"night"|"off"', oneOf(DAY_NIGHTS)),
+  dayNight: instant('사무실 그림의 낮과 밤 "auto"|"day"|"evening"|"night"', oneOf(DAY_NIGHTS)),
   deskPetSize: instant(`바탕화면 비서 크기 ${PET_SIZE_RANGE.min}~${PET_SIZE_RANGE.max}(기본 ${PET_SIZE_RANGE.default})`, (v) => typeof v === 'number' && v >= PET_SIZE_RANGE.min && v <= PET_SIZE_RANGE.max, { fit: petSize }),
   deskPetOpacity: instant(`바탕화면 비서 투명도(%) ${PET_OPACITY_RANGE.min}~${PET_OPACITY_RANGE.max}(100 = 또렷함)`, (v) => typeof v === 'number' && v >= PET_OPACITY_RANGE.min && v <= PET_OPACITY_RANGE.max, { fit: petOpacity }),
   isHintsOff: instant('처음 힌트 모두 끄기 boolean (다시 보기는 { isHintsOff: false, seenHints: [] })', bool),
@@ -53,8 +54,10 @@ export const SECRETARY_SETTINGS: Record<keyof Settings, SettingSpec> = {
   isWorkMode: card('업무 모드 boolean', bool),
   tokenSaverMode: card('토큰 절약 모드 boolean (새 직원에게만)', bool),
   isSecretaryBriefOn: card('비서 매일 요약 boolean', bool),
+  isSecretaryCareOn: card('비서가 작은 일을 해 두고 먼저 묻기 boolean', bool),
+  isStaffTalkOn: card('직원끼리의 대화·한마디·회사 신문을 AI가 쓰기 boolean', bool),
   isSecretaryWebOn: card('비서 웹 검색 boolean', bool),
-  internalAi: card('비서·요약에 쓸 AI "claude"|"codex"(GPT)', oneOf(['claude', 'codex'])),
+  internalAi: card('비서·요약을 맡는 AI "claude"|"codex"(GPT)', oneOf(['claude', 'codex'])),
   demoDay: card('데모데이 { isEnabled, weekday: 0(일)~6(토), time: "HH:MM", isAi: 직원이 직접 발표 }', shape({ isEnabled: bool, weekday: (v) => int(v, 0, 6), time: clock, isAi: bool })),
   workHours: card('사무실 그림 속 근무시간 { isEnabled, start: "HH:MM", end: "HH:MM" }', shape({ isEnabled: bool, start: clock, end: clock })),
   launchAtLogin: card('로그인할 때 자동 실행 boolean', bool),
@@ -63,7 +66,7 @@ export const SECRETARY_SETTINGS: Record<keyof Settings, SettingSpec> = {
   isKeepAwakeOn: card('휴대폰 연결 중 PC 잠들지 않게 boolean', bool),
 
   // 권한이 넓어지는 쪽만 주의 (끄기는 보통)
-  isStaffCaptureOn: card('직원 화면 찍기 허용 boolean', bool, { caution: (v) => (v === true ? '직원이 결재 없이 이 PC 화면을 찍을 수 있게 돼요' : null) }),
+  staffCapture: card('직원이 내 화면을 찍을 때 "ask"(물어보기)|"auto"(알아서)|"never"(못 찍게)', oneOf(STAFF_CAPTURES), { caution: (v) => (v === 'auto' ? '직원이 결재 없이 이 PC 화면을 찍을 수 있게 돼요' : null) }),
   sharedBrowserLogin: card('브라우저 로그인 같이 쓰기 boolean', bool, { caution: (v) => (v === true ? '모든 직원이 브라우저 로그인을 함께 쓰게 돼요' : null) }),
   quickApproval: card('빠른 대화에서 파일 고칠 때 "ask"(매번 묻기)|"acceptEdits"(묻지 않기)', oneOf(['ask', 'acceptEdits']), { caution: (v) => (v === 'acceptEdits' ? '빠른 대화에서 묻지 않고 파일을 고치게 돼요' : null) }),
   company: card('우리 회사 { name: 회사 이름, work: 하는 일, customers: 고객, tone: 말투 } (합쳐서 500자까지)', (v) => shape({ name: text, work: text, customers: text, tone: text })(v) && companyLength(v as Settings['company']) <= COMPANY_TEXT_MAX, { caution: () => '모든 직원의 새 대화 맨 앞에 붙는 글이 바뀌어요' }),

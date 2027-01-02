@@ -317,7 +317,7 @@ function ConfirmHost() {
     useConfirmStore.setState({ req: null })
   }
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && close(false)}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && close(false)} win="ask">
       {req && (
         <ConfirmDialogContent {...(req.desc ? {} : { 'aria-describedby': undefined })}>
           <ConfirmTitle>{req.title}</ConfirmTitle>

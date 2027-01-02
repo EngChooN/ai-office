@@ -9,7 +9,7 @@ import path from 'node:path'
 import { artifactFileFor, serveArtifacts } from './artifacts'
 import { migrateCustomMcpSecrets } from './equipment'
 import { sweepImportTmp } from './skillImport'
-import { cleanupLegacyPeer, closeDb, loadRemoteConfig, openDb, peerStore, saveRemoteConfig } from './db'
+import { cleanupLegacyPeer, closeDb, loadRemoteConfig, officeLife, openDb, peerStore, saveOfficeLife, saveRemoteConfig } from './db'
 import { attachmentById, attachmentsRoot, registerAttachmentScheme, removeAttachment, saveUpload, serveAttachments } from './attachments'
 import { Office } from './office'
 import { registerBrowserView } from './browserView'
@@ -34,6 +34,8 @@ import { PeerManager } from './peer/peerManager'
 import { fileTokenVault } from './peer/peerRegistry'
 import { createOpenStream, createPairTransport, createPeerHttp } from './peer/peerTransport'
 import { Secretary } from './secretary'
+import { OfficeLife } from './officeLife'
+import type { OfficeSnapshot } from '../shared/types'
 import { PLAN_FOCUS_PREFIX, SECRETARY_FOCUS, VIEW_FOCUS_PREFIX } from '../shared/types'
 import { t } from '../shared/i18n/index.ts'
 import { ipcErrorText } from '../shared/ipcError'
@@ -75,6 +77,9 @@ const syncKeepAwake = () => {
 let handlers: OfficeHandlers | null = null
 // 비서: 처리 함수 표로 카드 단계를 실행하고, 자동결재 중 직원 질문에 대신 답한다 (DB를 연 뒤에 만든다)
 let secretary: Secretary | null = null
+let life: OfficeLife | null = null
+let lifeTimer: NodeJS.Timeout | null = null
+const LIFE_TICK_MS = 20_000
 // 업데이트 확인: 켤 때 한 번 + 6시간마다 (DB를 연 뒤에 만든다 — 건너뛴 버전을 읽는다)
 let updates: UpdateChecker | null = null
 // 다른 PC 연결 (docs/specs/multi-pc-protocol.md): A컴 쪽 짝짓기·연결 유지(peerManager) — DB를 연 뒤에 만든다
@@ -377,9 +382,27 @@ function createWindow(isHidden = false) {
 const isPetSender = (sender: Electron.WebContents) => pet.windows().some((w) => w.webContents === sender)
 const isLocalSender = (sender: Electron.WebContents) => sender === win?.webContents || isPetSender(sender)
 
+/** 직원 대화·비서 챙기기 (officeLife.ts): 가장 새 스냅숏을 보며 몇십 초마다 한 번 살핀다 */
+function createLife(): OfficeLife {
+  let snap: OfficeSnapshot | null = null
+  office.on('snapshot', (s: OfficeSnapshot) => (snap = s))
+  const made = new OfficeLife({
+    office,
+    snapshot: () => office.snapshot(),
+    ask: (o) => office.lifeAsk(o),
+    load: officeLife,
+    save: saveOfficeLife,
+    isLimited: () => secretary?.isLimited() ?? false,
+    changed: () => office.secretaryChanged(),
+  })
+  office.lifeState = () => made.state()
+  lifeTimer = setInterval(() => void made.tick(snap ?? undefined), LIFE_TICK_MS)
+  return made
+}
+
 /** renderer가 부르는 사무실 API — 채널 이름 = office:<메서드>. 이 PC 창이 보낸 것만 처리한다 */
 function registerIpc() {
-  handlers = createOfficeHandlers(office, remoteApi, () => secretary!, peerApi, viewAsk)
+  handlers = createOfficeHandlers(office, remoteApi, () => secretary!, peerApi, viewAsk, () => life!)
   for (const [name, fn] of Object.entries(handlers))
     ipcMain.handle(`office:${name}`, (e, ...args) => {
       if (!isLocalSender(e.sender)) throw new Error('not_local_window')
@@ -488,6 +511,7 @@ app.whenReady().then(async () => {
   secretary = new Secretary(office, () => handlers!)
   office.secretaryState = () => secretary?.state()
   office.suggestState = (snap) => secretary?.suggestions(snap)
+  life = createLife()
   office.answerWhileAway = (staff, questions) => secretary!.answerWhileAway(staff, questions)
   createPeer()
   remote = createRemote()
@@ -545,6 +569,7 @@ app.on('before-quit', (e) => {
   pet.close()
   workspaces?.closeAll()
   secretary?.stop()
+  if (lifeTimer) clearInterval(lifeTimer)
   updates?.stop()
   office.stop()
   office.browserLive?.dispose()

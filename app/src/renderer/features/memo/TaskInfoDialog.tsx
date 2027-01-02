@@ -41,7 +41,7 @@ export function TaskInfoDialog({ session, view: live, onClose }: { session: Memo
     onClose()
   }
   return (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()} win={{ w: 460 }}>
       <DialogContent className="max-w-[min(460px,calc(100vw-32px))]">
         <DialogHeader className="pr-10">
           <DialogTitle>{view.taskTitle ?? t('memo.info.title')}</DialogTitle>

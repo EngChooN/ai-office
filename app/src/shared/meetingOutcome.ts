@@ -55,6 +55,8 @@ export function parseActionItems(text: string) {
     }
     const bullet = line.match(/^[-*•]\s*(?:\[[^\]]*\]\s*)?(.+)$/)
     if (isInTodo && bullet) {
+      // '- 없음'은 할 일이 아니다
+      if (/^(할 일\s*)?없음\.?$/.test(bullet[1].trim())) continue
       const m = bullet[1].match(/^(.*?)\s*\((?:담당 제안|담당)\s*[:：]?\s*([^)]*)\)\s*$/)
       items.push(m ? { title: m[1].trim(), assignee: m[2].trim() || null } : { title: bullet[1].trim(), assignee: null })
     } else if (isInTodo && line && !bullet) isInTodo = false
@@ -81,4 +83,21 @@ export function buildMeetingPlan(
     return { title: it.title.slice(0, 80), detail: labels.itemDetail, assigneeId: who.id, assigneeName: who.name }
   })
   return { title: m.topic.slice(0, 60), spec: `${labels.spec}\n\n${m.summary}`, subtasks }
+}
+
+/** 회의를 길게 끌지 않게: 새로 더할 말이 없는 직원이 발언 대신 적는 표시 */
+export const MEETING_NOTHING_MARK = '[더할 말 없음]'
+/** 앱이 정하는 가장 긴 바퀴 수 — 이야기가 정리되면 그 전에 끝난다 */
+export const MEETING_ROUNDS_MAX = 3
+
+/** 한 바퀴를 돌았는데 더할 말 없는 사람이 절반을 넘으면 이야기가 정리된 것으로 본다 */
+export const isMeetingSettled = (nothing: number, people: number) => people > 0 && nothing * 2 > people
+
+/** 회의록이 나오면 앱이 고르는 결과: 할 일이 있으면 결재함에, 없으면 회의록만 */
+export const autoOutcome = (summary: string): MeetingOutcomeChoice => (parseActionItems(summary).length > 0 ? { kind: 'plan' } : { kind: 'skip' })
+
+/** 이 화면이 진행 중이던 회의가 방금 끝나 앱이 결과까지 처리했는지 (띄울 안내의 종류, 아니면 null) */
+export function justAutoResolved(prev: Pick<Meeting, 'status'> | undefined, next: Pick<Meeting, 'status' | 'outcome'>): 'plan' | 'skip' | null {
+  if (!isLive(prev) || next.status !== 'done') return null
+  return next.outcome?.state === 'plan' ? 'plan' : next.outcome?.state === 'skipped' ? 'skip' : null
 }

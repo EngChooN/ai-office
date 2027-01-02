@@ -377,7 +377,8 @@ export function deleteRoomChats(room: string) {
   run('DELETE FROM chat WHERE room = ?', room)
 }
 
-export function updateStaffRow(id: string, patch: { teamId?: string | null; name?: string; role?: string; model?: ModelChoice; avatar?: number; systemPrompt?: string; cwd?: string; memory?: Staff['memory']; effort?: EffortChoice; fast?: boolean }) {
+export function updateStaffRow(id: string, patch: { teamId?: string | null; name?: string; role?: string; model?: ModelChoice; avatar?: number; systemPrompt?: string; cwd?: string; memory?: Staff['memory']; effort?: EffortChoice; fast?: boolean; approvalMode?: Staff['approvalMode'] }) {
+  if (patch.approvalMode !== undefined) run('UPDATE staff SET approval_mode = ? WHERE id = ?', patch.approvalMode, id)
   if (patch.memory !== undefined) run('UPDATE staff SET memory = ? WHERE id = ?', patch.memory, id)
   if (patch.effort !== undefined) run('UPDATE staff SET effort = ? WHERE id = ?', patch.effort === 'default' ? null : patch.effort, id)
   if (patch.fast !== undefined) run('UPDATE staff SET fast = ? WHERE id = ?', patch.fast ? 1 : null, id)
@@ -1574,6 +1575,20 @@ export function secretarySuggest(): SuggestStore | null {
 
 export function saveSecretarySuggest(s: SuggestStore) {
   run("INSERT INTO setting (key, value) VALUES ('secretarySuggest', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(s))
+}
+
+/** 직원 대화·비서 챙기기 기록 (main/officeLife.ts). 없거나 깨졌으면 null — 모양은 그쪽이 다시 본다 */
+export function officeLife(): unknown {
+  const raw = get<{ value: string }>("SELECT value FROM setting WHERE key = 'officeLife'")?.value
+  try {
+    return raw ? (JSON.parse(raw) as unknown) : null
+  } catch {
+    return null
+  }
+}
+
+export function saveOfficeLife(s: unknown) {
+  run("INSERT INTO setting (key, value) VALUES ('officeLife', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(s))
 }
 
 export function clearSecretaryMessages() {

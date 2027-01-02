@@ -39,10 +39,12 @@ if (window.officePet) {
   // 첫 화면(store.ts의 처음 view = 오늘의 업무)은 App과 동시에 받기 시작해, 둘 다 오면 그린다 — 틀만 뜨고 본문이 비는 순간이 없게.
   // 받지 못해도 앱은 띄우고 그 자리는 "다시 시도" 안내로 (LoadErrorBoundary)
   const firstPage = loadPage('today').catch(() => {})
-  // PixelLab 직원 그림(약 660KB)도 같이 — 첫 화면의 아바타부터 새 그림으로 (못 읽으면 옛 그림)
-  const sheets = import('./map/iso/pixelLabSprite').then((m) => m.preloadPixelLab()).catch(() => {})
+  // 예전 사무실로 보는 사람만: 도트 직원 그림(약 660KB)도 같이 — 첫 화면의 아바타부터 새 그림으로 (못 읽으면 옛 그림).
+  // 3D로 보면 도트 그림은 읽지 않는다 (쓰게 되면 office3d/usePortrait3d loadPixelArt가 그때 읽는다)
+  const isOld = import('./map/office3d/office3dMode').then((m) => !m.useOffice3dMode.getState().isOn).catch(() => true)
+  const sheets = isOld.then((yes) => (yes ? import('./map/iso/pixelLabSprite').then((m) => m.preloadPixelLab()) : undefined)).catch(() => {})
   // 사무실 그림(png 240장)은 뒤에서 미리 읽기만 한다 — 첫 화면은 기다리지 않는다. 사무실 화면은 다 읽은 뒤에만 그린다(예전 그림이 잠깐 보이지 않게)
-  void import('./map/iso/officeSprite').then((m) => m.preloadOfficeArt()).catch(() => {})
+  void isOld.then((yes) => (yes ? import('./map/iso/officeSprite').then((m) => m.preloadOfficeArt()) : undefined)).catch(() => {})
   // 바탕화면 비서 옆 작은 창: 휴대폰 배치를 먼저 켠다
   const pocket = window.officePocket ? import('./pocket/install') : null
   void Promise.all([import('./App'), firstPage, sheets, pocket]).then(([{ default: App }]) =>

@@ -7,7 +7,7 @@ export default {
   'chat.delivery.working': { ko: '{name} 작업 중', en: '{name} working', ja: '{name} 作業中', zh: '{name} 工作中' },
   'chat.delivery.minutes': { ko: '{count}분째', en: '{count} min', ja: '{count}分経過', zh: '已 {count} 分钟' },
   'chat.delivery.queued': { ko: '{name} 차례 기다림', en: '{name} up next', ja: '{name} 順番待ち', zh: '{name} 排队中' },
-  'chat.delivery.waiting': { ko: '{name} 하던 일 끝나면 전해요', en: 'Goes to {name} after the current work', ja: '{name} 今の仕事が終わったら伝えます', zh: '{name} 完成手头工作后转达' },
+  'chat.delivery.waiting': { ko: '{name} 일하면서 답해요', en: '{name} will answer while working', ja: '{name} 作業しながら答えます', zh: '{name} 会边工作边回答' },
   'chat.delivery.approval': { ko: '{name} 결재 기다리는 중', en: '{name} waiting for approval', ja: '{name} 承認待ち', zh: '{name} 等待审批' },
   'chat.delivery.done': { ko: '{name} 완료', en: '{name} done', ja: '{name} 完了', zh: '{name} 已完成' },
   'chat.delivery.error': { ko: '{name} 오류로 멈춤', en: '{name} stopped by an error', ja: '{name} エラーで停止', zh: '{name} 因错误停止' },

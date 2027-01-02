@@ -508,7 +508,7 @@ function Conversation({ staff: s }: { staff: Staff }) {
           {permit && <QuickActBar key={permit.id} approvalId={permit.id} />}
         </div>
       </div>
-      <Dialog open={isDeleteOpen} onOpenChange={(open) => !isDeleting && setIsDeleteOpen(open)}>
+      <Dialog open={isDeleteOpen} onOpenChange={(open) => !isDeleting && setIsDeleteOpen(open)} win="ask">
         <ConfirmDialogContent>
           <ConfirmTitle>{t('quick.delete')}</ConfirmTitle>
           <ConfirmDesc className="whitespace-pre-line">{t('quick.confirmDelete', { title })}</ConfirmDesc>
@@ -618,7 +618,7 @@ function QuickFoot({ staff: s, state, lastTs, longAnswer, onTask, onKnow, hasAns
   )
 }
 
-/** 빠른 대화 입력 줄: ＋(첨부) · 글(자리표시에 키 안내) · 보내기. 전달 방식은 없다(일하는 중이면 끝나면 보내기). 닫힌 대화도 보내면 다시 열린다 */
+/** 빠른 대화 입력 줄: ＋(첨부) · 글(자리표시에 키 안내) · 보내기. 일하는 중에 보내면 일하면서 답한다. 닫힌 대화도 보내면 다시 열린다 */
 function QuickComposer({ staff: s, onSend, hasActBar }: { staff: Staff; onSend: ReturnType<typeof usePendingSends>['send']; hasActBar: boolean }) {
   const room = quickRoomId(s.id)
   const [draft, setDraft] = useDraft(`chat:${room}:draft`, '')

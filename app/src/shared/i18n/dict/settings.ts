@@ -10,7 +10,7 @@ export default {
   },
   'settings.language.auto': { ko: '기기 언어 따르기', en: 'System language', ja: '端末の言語', zh: '跟随系统' },
   'settings.language.label': { ko: '앱 언어', en: 'App language', ja: 'アプリの言語', zh: '应用语言' },
-  'provider.section.title': { ko: 'AI 계정', en: 'AI accounts', ja: 'AIアカウント', zh: 'AI 账号' },
+  'provider.section.title': { ko: '일하는 AI', en: 'AI accounts', ja: 'AIアカウント', zh: 'AI 账号' },
   'provider.section.desc': {
     ko: '직원을 움직이는 AI 종류(Claude·GPT)의 계정이에요. 하나만 연결돼 있어도 사무실을 쓸 수 있어요.',
     en: 'Accounts for the AI types (Claude, GPT) that power your staff. The office works with just one of them connected.',
@@ -56,7 +56,7 @@ export default {
     zh: '由于尚未登录 Claude，无法回答。秘书和员工使用的是单独的 **Claude Code** 登录，而不是 Claude 桌面应用。\n\n1. 在[打开 Claude 登录页面](#view=providers)中点击[登录]。如果您会用终端，也可以在终端（Windows 为 PowerShell）中运行 `claude`，然后输入 `/login`。\n2. 登录完成后点击[重新检查]，再回到这里点击[重新发送]。',
   },
   'claude.loginNeeded.staff': {
-    ko: 'Claude 로그인이 안 돼 있어 일을 하지 못했어요. 설정 > AI·업무 > AI 계정에서 Claude [로그인]을 누르거나, 터미널(윈도우는 PowerShell)에서 claude를 실행해 /login 한 뒤 다시 지시해 주세요. (Claude 데스크톱 앱 로그인과는 따로예요)',
+    ko: 'Claude 로그인이 안 돼 있어 일을 하지 못했어요. 설정 > AI·업무 > 일하는 AI에서 Claude [로그인]을 누르거나, 터미널(윈도우는 PowerShell)에서 claude를 실행해 /login 한 뒤 다시 지시해 주세요. (Claude 데스크톱 앱 로그인과는 따로예요)',
     en: "Couldn't work because Claude isn't signed in. Press Claude [Sign in] in Settings > AI & work > AI accounts, or run claude in a terminal (PowerShell on Windows) and type /login, then give the instruction again. (This is separate from the Claude desktop app sign-in.)",
     ja: 'Claudeにログインしていないため、作業できませんでした。設定 > AI・業務 > AIアカウントでClaudeの[ログイン]を押すか、ターミナル（WindowsはPowerShell）で claude を実行して /login したあと、もう一度指示してください。（Claudeデスクトップアプリのログインとは別です）',
     zh: '由于尚未登录 Claude，无法工作。请在 设置 > AI与工作 > AI 账号 中点击 Claude 的[登录]，或在终端（Windows 为 PowerShell）中运行 claude 并输入 /login，然后重新下达指示。（这与 Claude 桌面应用的登录是分开的）',
@@ -103,7 +103,7 @@ export default {
     zh: '现在也可以添加 GPT（Codex）员工了。去设置里连接 GPT（Codex）吧。',
   },
   'provider.banner.open': { ko: '연결하러 가기', en: 'Connect', ja: 'つなげる', zh: '去连接' },
-  'onboarding.provider.title': { ko: 'AI 계정 연결', en: 'Connect an AI account', ja: 'AIアカウントの接続', zh: '连接 AI 账号' },
+  'onboarding.provider.title': { ko: '일하는 AI 연결', en: 'Connect an AI account', ja: 'AIアカウントの接続', zh: '连接 AI 账号' },
   'onboarding.provider.checkingDesc': {
     ko: 'Claude와 ChatGPT(Codex) 계정을 함께 확인하고 있어요. 둘 중 하나만 연결돼 있으면 충분해요.',
     en: 'Checking your Claude and ChatGPT (Codex) accounts. Either one is enough.',

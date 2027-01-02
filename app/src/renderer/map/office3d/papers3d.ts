@@ -6,7 +6,7 @@ import { IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
 import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import { EXTRAS_3D, extra3d, extraName } from '@shared/office3d'
-import type { Paper3d } from '@shared/office3dPaper'
+import { unreadPapers, type Paper3d } from '@shared/office3dPaper'
 import { SHOP_ITEMS } from '@shared/economy'
 import { modelRefOf } from './catalog3d'
 import { openDex } from './decor3d'
@@ -16,16 +16,20 @@ import type { Office3dScene } from './scene3d'
 export const usePapers = create<{ papers: Paper3d[] | null; openId: string | null }>(() => ({ papers: null, openId: null }))
 export const loadPapers = () =>
   window.office.office3dPapers().then(
-    (papers) => usePapers.setState({ papers }),
+    // 펴 보고 있는 신문은 읽는 도중에 글이 바뀌지 않게 둔다
+    (papers) => usePapers.setState(({ papers: old, openId }) => ({ papers: papers.map((p) => (p.ai && p.id === openId ? { ...(old?.find((x) => x.id === openId && !x.ai) ?? p), ...(p.image ? { image: p.image } : {}) } : p)) })),
     () => usePapers.setState({ papers: null }),
   )
-export const closePaper = () => usePapers.setState({ openId: null })
+export const closePaper = () => {
+  usePapers.setState({ openId: null })
+  void loadPapers()
+}
 
 /** 신문을 펼친다. id가 없으면 아직 안 본 것, 그것도 없으면 가장 최근 것 */
 export async function openPaper(id?: string) {
   if (!usePapers.getState().papers?.some((p) => p.id === id)) await loadPapers()
   const { papers } = usePapers.getState()
-  const want = id ?? useOffice.getState().office3d?.news?.unread[0]
+  const want = id ?? unreadPapers(useOffice.getState().office3d?.news)[0]
   const paper = papers?.find((p) => p.id === want) ?? papers?.[0]
   if (paper) usePapers.setState({ openId: paper.id })
 }

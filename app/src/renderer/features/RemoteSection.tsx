@@ -107,7 +107,7 @@ export function RemoteGuide({
   const isPortValid = Number.isInteger(portNumber) && portNumber >= 1024 && portNumber <= 65535
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange} win={{ w: 512 }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

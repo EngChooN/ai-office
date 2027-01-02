@@ -125,7 +125,7 @@ const TABLE: [string, string, string, RegExp][] = [
   ['25 꾸미기', 'map/OfficeMap.tsx', 'OfficeMap', /useBackLayer\(isInsideWanted && isDecorating, .*setDecorating\(false\), 'page'\)/],
   ['3D 사무실 안', 'map/office3d/Office3dView.tsx', 'Stage', /useBackLayer\(isInsideWanted, .*setInside\(false\), 'page'\)/],
   ['3D 사무실 꾸미기', 'map/office3d/Office3dView.tsx', 'Stage', /useBackLayer\(isDecorating, stepBack, 'page'\)/],
-  ['3D 사무실 기능 칸', 'map/office3d/Office3dWindow.tsx', 'WindowBody', /useBackLayer\(!isCovered, stepBack\)/],
+  ['3D 사무실 기능 창', 'map/office3d/Office3dWindow.tsx', 'WindowBody', /useBackLayer\(!isGhost && !isLow, \(\) => stepBack\(win\)\)/],
   ['26 질문·결재 판', 'map/OfficeAskPanel.tsx', 'AskPanel', /useBackLayer\(true, .*closeOfficeAsk, 'page'\)/],
   ['27 찾기 칸', 'components/ui/phone-search.tsx', 'usePhoneSearch', /useBackSearch\(/],
   ['27 탭 줄 찾기', 'components/filter-menu.tsx', 'TabSearch', /useBackSearch\(/],

@@ -6,11 +6,58 @@ import { isToastPress } from '@/lib/toastHost'
 import { t } from '@shared/i18n'
 import { useTallSheet } from '@/components/use-tall-sheet'
 import { useSheetDrag, useSheetMark } from '@/components/use-sheet-drag'
+import { WindowLights } from '@/components/window-lights'
 import { LayerProvider } from '@/components/ui/layer'
 import { useBackLayer } from '@/mobile/backStack'
 import { isAskingLeave, useLeaveLayer } from '@/lib/leaveLayers'
+import { dragWindow, passedEsc, pressedWindow, useWindowFrame, windowEl, WindowHost } from '@/features/officeFloat'
+import { closeWindow, growWindow, holdWindow, nameWindow, raiseWindow, useOfficeWindow, type WindowSize } from '@/features/officeWindow'
 
-const Dialog = DialogPrimitive.Root
+/** 3D 사무실에서 뜨는 방식. host가 있으면 그 창 안에서 올라오는 판, 없으면 혼자 떠 있는 창 */
+interface Float {
+  key: string
+  size: WindowSize
+  host: string | null
+  isAsk: boolean
+}
+/** 이 창이 떠 있는 창·창 안 판이면 그 이름과 크기 (모달이면 null) */
+const FloatContext = React.createContext<Float | null>(null)
+/** 이 내용을 담은 사무실 창 이름 — 누른 곳을 모를 때(글쇠로 연 것 등) 여기에 붙인다 */
+const InWindow = React.createContext<string | null>(null)
+
+/** 떠 있는 창의 크기. h가 없으면 내용만큼. isAlone: 혼자서도 쓸모 있는 것(문서·결과물 보기, 직원 설정)이라 부른 창에 붙이지 않고 따로 띄운다 */
+export type DialogWin = (WindowSize & { isAlone?: boolean }) | 'ask'
+const ASK_SIZE: WindowSize = { w: 360 }
+
+/** win: 3D 사무실에서는 앱 전체를 막는 모달 대신 이렇게 연다 (01-02 대표, 시안 docs/design-refresh/feedback-0102/windows/child.html 1안).
+ *  - 크기만: 부른 창에 딸린 일(새 업무·직원 추가) — 그 창 안에서 판이 올라오고 그 창만 어두워진다. 부른 창이 없으면(사무실에서 바로) 떠 있는 창
+ *  - isAlone: 늘 따로 떠 있는 창
+ *  - 'ask': 확인 — 묻는 창만 막는다. 부른 창이 없으면 원래대로 모달
+ *  앱 전체에 뜨는 안내(처음 안내·앱 업데이트·기기 요청)에는 주지 않는다. 업무 모드·폰과, 모달이 이미 떠 있을 때는 늘 모달이다 */
+function Dialog({ win, modal, ...props }: React.ComponentProps<typeof DialogPrimitive.Root> & { win?: DialogWin }) {
+  const id = React.useId()
+  const isOffice = useOfficeWindow((s) => s.stage !== null)
+  // 열리는 순간에 정한다 — 모달 뒤에 깔려 누를 수 없는 창이 되지 않게
+  const underModal = React.useRef(false)
+  const host = React.useRef<string | null>(null)
+  const inWindow = React.useContext(InWindow)
+  const wasOpen = React.useRef(false)
+  if (props.open && !wasOpen.current) {
+    // 메뉴의 폰 전용 덮개는 PC에서 그려지지 않는다 — 보이는 덮개만 센다
+    underModal.current = [...document.querySelectorAll('.mo-overlay[data-state="open"]')].some((el) => el.getClientRects().length > 0)
+    host.current = !isOffice || (typeof win === 'object' && win.isAlone) ? null : (pressedWindow() ?? inWindow)
+  }
+  wasOpen.current = Boolean(props.open)
+  const isAsk = win === 'ask'
+  const isFloat = win !== undefined && isOffice && !underModal.current && !(isAsk && host.current === null)
+  const { w, h } = isAsk || !win ? ASK_SIZE : win
+  const float = React.useMemo(() => (isFloat ? { key: `dialog${id}`, size: { w, h }, host: host.current, isAsk } : null), [isFloat, id, w, h, isAsk])
+  return (
+    <FloatContext.Provider value={float}>
+      <DialogPrimitive.Root modal={isFloat ? false : modal} {...props} />
+    </FloatContext.Provider>
+  )
+}
 const DialogTrigger = DialogPrimitive.Trigger
 const DialogClose = DialogPrimitive.Close
 
@@ -28,6 +75,7 @@ function DialogContent({
   leave,
   ref,
   onInteractOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   /** 폰에서 오른쪽 위 ×를 숨긴다 — 아래에 '닫기' 버튼이 따로 있는 시트 (시안 R.win은 × 없음) */
@@ -42,6 +90,7 @@ function DialogContent({
   // 판은 진한 유리(45절 ④). 폰 시트가 화면 70% 이상이면 더 불투명
   const [el, setEl] = React.useState<HTMLDivElement | null>(null)
   const closeRef = React.useRef<HTMLButtonElement>(null)
+  const float = React.useContext(FloatContext)
   useTallSheet(el)
   useMoreBelow(el)
   useSheetMark(el)
@@ -51,7 +100,7 @@ function DialogContent({
   useBackLayer(el !== null, () => (el?.dataset.state === 'open' ? void el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true })) : false))
   // 글 속 화면 링크로 다른 화면에 갈 때 이 창을 닫는다 (lib/openView)
   const hasTyped = useHasTyped(el)
-  useLeaveLayer(el !== null, { isCovering: () => el?.dataset.state === 'open', isDirty: () => !leave?.isStuck && (Boolean(leave?.isDirty) || hasTyped()), close: () => (leave?.isStuck ? undefined : leave?.close ? leave.close() : closeRef.current?.click()) })
+  useLeaveLayer(el !== null, { isCovering: () => !float && el?.dataset.state === 'open', isDirty: () => !leave?.isStuck && (Boolean(leave?.isDirty) || hasTyped()), close: () => (leave?.isStuck ? undefined : leave?.close ? leave.close() : closeRef.current?.click()) })
   const setRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       setEl(node)
@@ -60,9 +109,13 @@ function DialogContent({
     },
     [ref],
   )
-  return (
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="mo-overlay fixed inset-0 z-50 bg-overlay" />
+  /** 이 창에 온 Esc를 창마다 정한 길(묻고 닫기 등)로 */
+  const closeByEsc = () => {
+    const ask = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    onEscapeKeyDown?.(ask)
+    if (!ask.defaultPrevented) closeRef.current?.click()
+  }
+  const content = (
       <DialogPrimitive.Content
         ref={setRef}
         data-slot="dialog"
@@ -76,9 +129,20 @@ function DialogContent({
           // 폰: 아래에서 올라오는 시트 (내용·버튼은 그대로), 키보드가 열리면 그 위로. 위 여백 25 = 손잡이(8+5+12)
           'phone:top-auto phone:bottom-[var(--ime,0px)] phone:left-0 phone:max-h-[calc(92dvh-var(--ime,0px))] phone:max-w-none phone:translate-x-0 phone:translate-y-0 phone:rounded-t-(--r-card) phone:rounded-b-none phone:pt-[25px] phone:pr-[max(1rem,env(safe-area-inset-right))] phone:pl-[max(1rem,env(safe-area-inset-left))] phone:[--dlg-pb:max(1.5rem,env(safe-area-inset-bottom))] phone:[--dlg-px:1rem] short:max-h-[calc(96dvh-var(--ime,0px))] short:[--dlg-pb:1rem]',
           className,
+          // 떠 있는 창: 자리·크기는 바깥 틀(FloatFrame)이 정한다
+          float && 'static h-auto max-h-none min-h-0 w-full max-w-none flex-1 translate-none rounded-none',
         )}
+        onEscapeKeyDown={(e) => {
+          // 떠 있는 창이 여럿이면 맨 위 창이 Esc를 먼저 받는다 — 초점이 다른 곳에 있으면 넘긴다
+          const isFront = e.target === document.body && useOfficeWindow.getState().order.at(-1) === (el?.closest('[data-win-key]')?.getAttribute('data-win-key') ?? float?.key)
+          if (!float || isFront || el?.contains(e.target as Node)) return onEscapeKeyDown?.(e)
+          e.preventDefault()
+          passedEsc.add(e)
+        }}
         // 알림 판([되돌리기] 등)을 눌러도 창은 닫지 않는다 (51절 — 시트 안에서 그만둔 뒤 되돌리기)
         onInteractOutside={(e) => {
+          // 떠 있는 창은 다른 창을 만져도 그대로 둔다
+          if (float) return e.preventDefault()
           // '닫을까요?'를 묻는 창이 초점을 가져간 것은 바깥 누름이 아니다
           if (isAskingLeave()) return e.preventDefault()
           if (isToastPress(e.target)) return e.preventDefault()
@@ -92,12 +156,179 @@ function DialogContent({
         <LayerProvider value="content">{children}</LayerProvider>
         {/* 닫기 ✕: 판 위 버튼과 같은 흐림 없는 유리 질감 동그라미(.mat-plate) — 시트·도움말 서랍 ✕도 같은 모양(86절 후속). 게임 테마는 투명 동그라미 그대로.
             확인 창은 아래 취소 버튼이 있어 ✕를 숨긴다(12-15 대표) — 지우지 않는다: 시트 끌어 닫기가 숨은 ✕를 누른다 */}
-        <DialogPrimitive.Close ref={closeRef} data-dialog-close className={cn('mat-plate hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden', isConfirm && 'hidden')}>
+        <DialogPrimitive.Close
+          ref={closeRef}
+          data-dialog-close
+          // 떠 있는 창은 ✕로 닫는 일이 잦다 — 쓰던 글이 있으면 Esc처럼 먼저 묻는다. 코드가 누른 것(끌어 닫기·이미 물은 뒤)은 바로 닫는다
+          onClick={(e) => {
+            if (!float || !e.nativeEvent.isTrusted) return
+            const ask = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+            onEscapeKeyDown?.(ask)
+            if (ask.defaultPrevented) e.preventDefault()
+          }}
+          className={cn('mat-plate hit-44 text-primary phone:size-10 phone:top-(--dlg-close-top,0.5rem) phone:right-2 absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-transparent hover:bg-(--fill) focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-(--focus) focus-visible:outline-offset-2', isPhoneCloseHidden && 'phone:hidden', isConfirm && 'hidden')}>
           <XIcon className="size-5" />
           <span className="sr-only">{t('common.close')}</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
+  )
+  if (float)
+    return (
+      <FloatPortal float={float} onEsc={closeByEsc}>
+        {content}
+      </FloatPortal>
+    )
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="mo-overlay fixed inset-0 z-50 bg-overlay" />
+      {content}
     </DialogPrimitive.Portal>
+  )
+}
+
+/** 창 위쪽 이만큼은 어디를 잡아도 끌린다 (제목 줄) */
+const BAR_H = 64
+/** 떠 있는 창은 그 위에 창 단추 줄이 더 있다 */
+const WINDOW_BAR_H = 84
+
+/** 판 위로 남기는 창의 머리 — 어느 창에 딸렸는지 보이게 */
+const SHEET_TOP = 44
+const SHEET_GAP = 10
+/** 창이 이보다 작으면 판이 떠 있는 동안 넓힌다 */
+const SHEET_MIN = { w: 480, h: 620 }
+const ASK_MIN = { w: 340, h: 320 }
+
+/** 판이 들어갈 자리를 만들어 붙인다. 부른 창이 닫히거나 다른 화면으로 바뀌면 판만 떼어 떠 있는 창으로 남긴다 — 자리를 통째로 옮겨 쓰던 글이 그대로다 */
+function FloatPortal({ float, onEsc, children }: { float: Float; onEsc: () => void; children: React.ReactNode }) {
+  // 부른 창이 닫히며 화면에서 빠지면 초점도 사라진다 — 쓰던 칸을 기억해 두었다가 돌려준다 (첫 초점부터 들으려고 만들 때 붙인다)
+  const focused = React.useRef<HTMLElement | null>(null)
+  const [slot] = React.useState(() => {
+    const el = Object.assign(document.createElement('div'), { className: 'contents' })
+    el.setAttribute('data-win-slot', '')
+    el.addEventListener('focusin', (e) => void (focused.current = e.target as HTMLElement))
+    return el
+  })
+  const [host, setHost] = React.useState(float.host)
+  // 안쪽부터 붙는 차례라 먼저 자리를 넣어 둔다 — 첫 칸에 초점이 가려면 화면에 있어야 한다
+  const [hostEl] = React.useState(() => (float.host === null ? null : windowEl(float.host)))
+  if (!slot.isConnected && slot.parentElement === null) (hostEl ?? document.querySelector('.app-body'))?.append(slot)
+  React.useLayoutEffect(() => {
+    if (host !== null || slot.parentElement?.matches('.app-body')) return
+    document.querySelector('.app-body')?.append(slot)
+    // 자리를 잡기 전에는 숨겨져 있어 초점을 받지 못한다
+    requestAnimationFrame(() => document.activeElement === document.body && focused.current?.focus())
+  }, [host, slot])
+  React.useEffect(() => {
+    // 개발 모드의 두 번 붙이기에서도 남아 있게 떼어 낸 것은 다시 넣는다
+    if (!slot.isConnected) (hostEl?.isConnected ? hostEl : document.querySelector('.app-body'))?.append(slot)
+    return () => slot.remove()
+  }, [slot, hostEl])
+  React.useEffect(() => {
+    if (host === null) return
+    const check = () => {
+      const { order, low } = useOfficeWindow.getState()
+      if ((!order.includes(host) && !low.includes(host)) || windowEl(host) !== hostEl) setHost(null)
+    }
+    // 창이 바뀐 것이 화면에 그려진 뒤에 본다
+    let frame = 0
+    const later = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(check)
+    }
+    const stop = useOfficeWindow.subscribe(later)
+    return () => {
+      stop()
+      cancelAnimationFrame(frame)
+    }
+  }, [host, hostEl])
+  return (
+    <DialogPrimitive.Portal container={slot}>
+      <FloatFrame float={float} host={host} onEsc={onEsc}>
+        {children}
+      </FloatFrame>
+    </DialogPrimitive.Portal>
+  )
+}
+
+/** 떠 있는 창·창 안 판의 틀 (features/officeFloat) — 내용은 그대로 DialogContent가 그린다. 열려 있는 동안만 있다 */
+function FloatFrame({ float, host, onEsc, children, ref: portalRef, ...props }: { float: Float; host: string | null; onEsc: () => void } & React.ComponentProps<'div'>) {
+  const { key, size, isAsk } = float
+  const isSheet = host !== null
+  const { ref, frame, bar, edges } = useWindowFrame(key, { size, isOn: !isSheet })
+  const page = React.useContext(WindowHost)
+  React.useEffect(() => {
+    if (isSheet) return
+    raiseWindow(key)
+    return () => closeWindow(key)
+  }, [key, isSheet])
+  React.useEffect(() => (page === null ? undefined : holdWindow(page)), [page])
+  React.useLayoutEffect(() => {
+    if (host === null) return
+    const min = isAsk ? ASK_MIN : SHEET_MIN
+    return growWindow(host, min.w, size.h ? Math.max(min.h, Math.min(size.h, 720)) : min.h)
+  }, [host, isAsk, size])
+  // 판 뒤의 창 내용은 누르거나 글쇠로 들어갈 수 없다
+  React.useEffect(() => {
+    const slot = ref.current?.parentElement
+    if (!isSheet || !slot?.parentElement) return
+    const behind = [...slot.parentElement.children].filter((el) => el !== slot && !el.hasAttribute('inert'))
+    for (const el of behind) el.setAttribute('inert', '')
+    return () => {
+      for (const el of behind) el.removeAttribute('inert')
+    }
+  }, [isSheet, ref])
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      ref.current = node
+      if (typeof portalRef === 'function') portalRef(node)
+      else if (portalRef) portalRef.current = node
+    },
+    [ref, portalRef],
+  )
+  // 판 위에 또 올라온 판이면 덜 어둡게 — 두 번 겹쳐 뒤가 새까매지지 않게
+  const [isStacked] = React.useState(() => host !== null && (windowEl(host)?.querySelectorAll('[data-window-sheet]').length ?? 0) > 0)
+  const isMine = (e: React.SyntheticEvent) => ref.current?.contains(e.target as Node) ?? false
+  return (
+    <div
+      {...props}
+      ref={setRef}
+      data-dialog-window
+      {...(isSheet ? { 'data-window-sheet': '' } : { 'data-win-key': key, style: frame.style })}
+      onPointerDownCapture={(e) => isMine(e) && raiseWindow(host ?? key)}
+      onPointerDown={(e) => {
+        // 안에서 연 창(React로는 자식)에서 온 누름은 그 창의 것이다
+        if (!isMine(e)) return
+        const panel = isSheet ? ref.current?.lastElementChild : ref.current
+        const isScrim = isSheet && e.target === ref.current?.firstElementChild
+        const top = (isScrim ? ref.current : panel)?.getBoundingClientRect().top ?? 0
+        if (e.clientY - top < (isSheet ? BAR_H : WINDOW_BAR_H)) return isSheet ? dragWindow(host, e) : bar.onPointerDown?.(e)
+      }}
+      onDoubleClick={(e) => !isSheet && isMine(e) && e.clientY - (ref.current?.getBoundingClientRect().top ?? 0) < WINDOW_BAR_H && bar.onDoubleClick?.(e)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !passedEsc.has(e.nativeEvent) || !isMine(e)) return
+        passedEsc.delete(e.nativeEvent)
+        onEsc()
+      }}
+      className={isSheet ? 'absolute inset-0 z-40 flex flex-col items-center justify-end overflow-hidden' : 'glass-panel panel-opaque border-line absolute flex flex-col overflow-hidden rounded-(--r-card) border shadow-(--shadow-dialog)'}
+    >
+      {isSheet ? (
+        // 어두운 곳을 누르면 닫는다 (쓰던 글이 있으면 먼저 묻는다). 맨 위는 잡고 끌면 창이 움직인다
+        <div aria-hidden data-sheet-scrim="" className={cn('bg-overlay absolute inset-0', isStacked && 'opacity-40')} onClick={onEsc} />
+      ) : (
+        // 창 단추 줄. 내용의 ✕는 숨긴다 (index.css [data-own-close]) — 닫기는 Esc와 같은 길로 (쓰던 글이 있으면 먼저 묻는다)
+        <div className="relative z-20 -mb-3 flex h-10 shrink-0 cursor-grab touch-none items-center justify-end px-4 pt-1 active:cursor-grabbing">
+          <WindowLights winKey={key} onClose={onEsc} canGrow={size.h !== undefined} />
+        </div>
+      )}
+      <div
+        data-sheet-panel={isSheet ? '' : undefined}
+        className={isSheet ? 'panel-opaque glass-panel border-line relative flex min-h-0 flex-col overflow-hidden rounded-3xl border shadow-(--shadow-dialog)' : 'contents'}
+        style={isSheet ? { width: `calc(100% - ${SHEET_GAP * 2}px)`, maxWidth: size.w + 120, height: size.h, maxHeight: `calc(100% - ${SHEET_TOP + SHEET_GAP}px)`, marginBottom: SHEET_GAP } : undefined}
+      >
+        <InWindow.Provider value={host ?? key}>{children}</InWindow.Provider>
+      </div>
+      {edges}
+    </div>
   )
 }
 
@@ -186,7 +417,13 @@ function DialogFooter({ className, children, ...props }: React.ComponentProps<'d
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('text-xl leading-7 font-semibold [overflow-wrap:anywhere]', className)} {...props} />
+  const float = React.useContext(FloatContext)
+  const ref = React.useRef<HTMLHeadingElement>(null)
+  // 떠 있는 창이면 아래 메뉴에 이 제목으로 보인다 (단계마다 제목이 바뀌기도 한다)
+  React.useEffect(() => {
+    if (float) nameWindow(float.key, ref.current?.textContent ?? '')
+  })
+  return <DialogPrimitive.Title ref={ref} className={cn('text-xl leading-7 font-semibold [overflow-wrap:anywhere]', className)} {...props} />
 }
 
 function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {

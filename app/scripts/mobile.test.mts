@@ -809,10 +809,6 @@ test('낮은 세로 폰(12-22): 키보드가 열려 남는 높이가 500 미만�
   assert.match(quick, /<DialogFooter className="tight:relative tight:bottom-0 /)
   assert.match(quick, /className="tight:flex-none /)
   assert.match(read('src/renderer/mobile/install.ts'), /'tight' in root\.dataset[^\n]*selectionEnd === el\.value\.length\) el\.scrollTop = el\.scrollHeight/) // 칸이 낮아져도 마지막 줄이 보인다
-  // 긴 글: 버튼 줄이 있을 때만 남는 높이에 맞춰 줄인다 (비서·단체방·직원 패널 공통 규칙 하나)
-  const css = read('src/renderer/index.css')
-  const rule = css.slice(css.indexOf('.lgx-field:has(.send-mode) {'))
-  assert.match(rule.slice(0, rule.indexOf('\n}')), /& textarea \{ max-height: min\(8rem, calc\(100dvh - var\(--ime, 0px\)/)
 })
 
 test('비서 휴대폰 화면(12-22): 단체방처럼 위 막대·아래 탭 없이 뒤로 버튼, 휴대폰 뒤로 가기도 같은 길(RoomBackButton) — 지난 화면, 없으면 홈', () => {
@@ -942,8 +938,8 @@ test('분할: 대화방은 768 미만이면 방 목록 화면과 방 화면 중 
 
 test('폰 대화 탭(12-11): 아래 탭·단체방 칸은 폰 한 칸이면 목록부터, 밖에서 연 방은 같은 방이어도 방으로, 방 안에선 위 막대 숨김', () => {
   const view = read('src/renderer/features/chatView.ts')
-  assert.match(view, /export const isPhoneOneColumn = isOneColumnNow/)
-  assert.match(read('src/renderer/layout/pane.ts'), /isOneColumnNow = \(\) => isPane \|\| \(getLayoutState\(\)\.isPhone && isSmallWindow\(\)\)/)
+  assert.match(view, /export const isPhoneOneColumn = \(\) => isOneColumnNow\('chat'\)/)
+  assert.match(read('src/renderer/layout/pane.ts'), /isOneColumnNow = \(view: View\) => panes\.has\(view\) \|\| \(getLayoutState\(\)\.isPhone && isSmallWindow\(\)\)/)
   assert.match(view, /useChatView\.setState\(\{ tab: 'rooms', isPhoneList: isPhoneOneColumn\(\) \}\)/)
   assert.match(view, /if \(s\.chatRoom === prev\.chatRoom && s\.chatOpenSeq === prev\.chatOpenSeq\) return/)
   assert.match(read('src/renderer/store.ts'), /openChatRoom: \(chatRoom\) => set\(\(s\) => \(\{ chatRoom, chatOpenSeq: s\.chatOpenSeq \+ 1,/)

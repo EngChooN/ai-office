@@ -138,7 +138,7 @@ export default {
     zh: '在这里写下要交办的工作，或点示例发送。接收的员工就在旁边选。',
   },
   'firstHint.island': {
-    ko: '직원이 허락을 묻거나 일을 끝내면 여기 한 줄로 떠요. 누르면 바로 처리할 수 있어요.',
+    ko: '직원이 결재를 올리거나 일을 끝내면 여기 한 줄로 떠요. 누르면 바로 처리할 수 있어요.',
     en: 'When staff ask for permission or finish work, it shows up here as a single line. Tap it to handle it right away.',
     ja: '社員が許可をたずねたり仕事を終えたりすると、ここに1行で表示されます。押すとすぐ対応できます。',
     zh: '员工需要你允许，或完成工作时，会在这里显示一行。点一下就能马上处理。',

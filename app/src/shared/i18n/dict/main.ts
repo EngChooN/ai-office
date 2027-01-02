@@ -118,7 +118,7 @@ export default {
   'chat.threadMoved': { ko: '➡️ 여기서 하신 말은 새 업무 "{title}"(으)로 옮겨 이어가요', en: '➡️ What you said here moved to a new task, "{title}", and continues there', ja: '➡️ ここでのお話は新しい業務「{title}」に移して進めます', zh: '➡️ 您在这里说的内容已转到新任务“{title}”继续处理' },
   'chat.runFinished': { ko: '🏁 "{manual}" 매뉴얼 단계 진행을 마쳤어요 ({scope})', en: '🏁 Finished the manual steps of "{manual}" ({scope})', ja: '🏁 「{manual}」のマニュアル段階進行を終えました（{scope}）', zh: '🏁 已完成“{manual}”手册步骤（{scope}）' },
   'notify.chatDone': { ko: '업무를 마쳤어요.', en: 'Finished the work.', ja: '作業を終えました。', zh: '已完成工作。' },
-  'notify.approval': { ko: '허락 요청 · {name}', en: 'Permission request · {name}', ja: '許可の依頼 · {name}', zh: '许可请求 · {name}' },
+  'notify.approval': { ko: '결재 요청 · {name}', en: 'Permission request · {name}', ja: '許可の依頼 · {name}', zh: '许可请求 · {name}' },
   'notify.autoSummary': { ko: '자리 비운 동안 대신 처리했어요', en: 'Handled for you while you were away', ja: '不在の間に代わりに処理しました', zh: '你离开期间已代为处理' },
   'notify.planConfirm': { ko: '기획안을 확인해 주세요 · {name}', en: 'Please check the plan · {name}', ja: '企画案を確認してください · {name}', zh: '请确认方案 · {name}' },
   'notify.planChanged': { ko: '계획이 바뀌어요 · {name}', en: 'The plan is changing · {name}', ja: '計画が変わります · {name}', zh: '计划有变动 · {name}' },

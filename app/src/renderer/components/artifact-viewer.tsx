@@ -53,7 +53,7 @@ export function ArtifactViewer({ artifact, returnFocusRef, onClose }: { artifact
   // 닫힘 움직임 동안 마지막 결과물을 그려 둔다 (29절)
   const { held, isOpen } = useHeld(artifact)
   return (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()} win={{ w: 820, h: 2000, isAlone: true }}>
       <DialogContent className="flex h-[85vh] max-w-5xl flex-col" onCloseAutoFocus={handleCloseAutoFocus}>
         {held && <ArtifactViewerBody key={held.id} artifact={held} />}
       </DialogContent>

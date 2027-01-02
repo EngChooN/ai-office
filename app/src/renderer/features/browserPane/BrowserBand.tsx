@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useShallow } from 'zustand/react/shallow'
 import { useOffice } from '@/store'
-import { useShownView } from '@/features/officeWindow'
+import { useIsViewOpen, useOfficeWindow } from '@/features/officeWindow'
 import { browserOwner, OwnerBadge, OwnerIcon } from './BrowserOwner'
 import { DoneButton } from './BrowserStatus'
 import { closeRoomBrowser, isElsewhere, isGuardedWait, isInRoomOf, isMyTurn, isTalkingWith, openBrowserPane, useBrowserPane } from './browserStore'
@@ -26,11 +26,13 @@ export function useBrowserRow() {
   const { states, openId, openView } = useBrowserPane()
   const office = useOffice(useShallow((s) => ({ staff: s.staff, teams: s.teams, labs: s.labs, chatGroups: s.chatGroups })))
   const { staff } = office
-  const view = useShownView()
+  const isOpenView = useIsViewOpen(openView)
+  const isChatOpen = useIsViewOpen('chat')
+  const isFloating = useOfficeWindow((s) => s.stage !== null)
   const selectedId = useOffice((s) => s.selectedId)
   // 방을 바꾸면 '이 직원과 대화 중'을 다시 본다
   const chatRoom = useOffice((s) => s.chatRoom)
-  const isShown = (id: string) => id === openId && (view === openView || selectedId === id)
+  const isShown = (id: string) => id === openId && (isFloating || isOpenView || selectedId === id)
   const nameOf = (id: string | null | undefined) => staff.find((s) => s.id === id)?.name ?? ''
   const askOf = (s: Staff | undefined) => browserAskOf(s?.approvals ?? [])
   /** 바깥 창으로 꺼내 두어 직원이 '다 했어요'를 기다린다 */
@@ -41,7 +43,7 @@ export function useBrowserRow() {
   const waiting = (window.officeBrowser?.isRoomsOnly ? [] : staff).filter((s) => askOf(s) === 'secret' && !isInRoom(s.id) && !states.some((b) => b.staffId === s.id) && !isShown(s.id)).map((s): Row => ({ id: s.id, kind: 'secret' }))
   const rows = states.flatMap((b): Row[] => {
     if (isRoomBrowser(b.staffId)) {
-      if (b.status !== 'live' || !b.isOpen || isInRoomOf(b.staffId, { view, chatRoom })) return []
+      if (b.status !== 'live' || !b.isOpen || isInRoomOf(b.staffId, { view: isChatOpen ? 'chat' : '', chatRoom })) return []
       const isSecret = askOf(staff.find((s) => s.id === b.turn)) === 'secret'
       if (isGuardedWait(b) && !isSecret) return [{ id: b.staffId, kind: 'secret', staff: nameOf(b.waiting[0]) }]
       if (isOut(b) && !isSecret) return [b.waiting.length ? { id: b.staffId, kind: 'waiting', staff: nameOf(b.waiting[0]) } : { id: b.staffId, kind: 'window' }]

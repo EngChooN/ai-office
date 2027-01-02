@@ -61,7 +61,7 @@ export function StaffMarketDialog({ open, onOpenChange, onHired }: { open: boole
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} win={{ w: 560 }}>
       <DialogContent>
         <DialogHeader className="pr-8">
           <DialogTitle>{t('pack.market.title')}</DialogTitle>

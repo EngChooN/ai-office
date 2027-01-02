@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { IS_TOUCH } from '@/shell'
 import { useOffice } from '@/store'
 import { isInSeason, priceOf, SHOP_ITEMS, shopItem } from '@shared/economy'
-import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, GRADE_PRICE, gradeCost, isPlaceable3d, LAND_MAX, LAND_PRICES, ownedOf, ROOM_MAX, ROOM_MIN, ROOM_NAME_MAX, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
+import { BUILD_KINDS, EXTRAS_3D, extra3d, INDOOR_CATS, GRADE_PRICE, gradeCost, isPlaceable3d, LAND_MAX, LAND_PRICES, ownedOf, ROOM_LABEL, ROOM_MAX, ROOM_MIN, ROOM_NAME_MAX, ROOM_PRICE, roomCost, YARD_CATS, type BuildKind, type Cat3d, type Finish3d } from '@shared/office3d'
 import { t, type TKey } from '@shared/i18n'
 import { fitsPass, PASS_SIZE, passesLeft } from '@shared/office3dStarts'
 import { workOf } from '@shared/office3dWorks'
@@ -27,7 +27,6 @@ import { useWorksNow, WorkLeft } from './shown3d'
 type SceneRef = RefObject<Office3dScene | null>
 type Cat = Cat3d | 'mine'
 const TABS: readonly DecorTab[] = ['in', 'out', 'room', 'finish']
-export const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', gym: 'd3.room.gym', garden: 'd3.room.garden', lab: 'd3.room.lab', studio: 'd3.room.studio', nap: 'd3.room.nap', free: 'd3.room.free' }
 /** 방 종류를 보여 주는 모형 */
 const ROOM_MODEL: Partial<Record<BuildKind, string>> = { lounge: 'sofa', cafe: 'coffee', play: 'pingpong', archive: 'shelf', gym: 'gymBike', garden: 'smallFountain', lab: 'printer3d', studio: 'piano', nap: 'sleepPod' }
 

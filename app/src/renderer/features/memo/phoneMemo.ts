@@ -16,7 +16,7 @@ const IS_TEST_APP = typeof __MEMO_PHONE_WRITE__ !== 'undefined' && __MEMO_PHONE_
 export const CAN_WRITE = !IS_TOUCH || IS_PHONE_WRITE_READY || IS_TEST_APP
 
 /** 목록과 글이 한 칸에 번갈아 보이는 폰 (대화 화면과 같은 선: 폭 768 미만) */
-export const isOneColumn = isOneColumnNow
+export const isOneColumn = () => isOneColumnNow('memo')
 export const useIsOneColumn = () => useSyncExternalStore(subscribeOneColumn, isOneColumn)
 
 /** PC와 끊긴 동안 — 마지막으로 본 글을 읽기만 한다. PC 창은 늘 거짓 */

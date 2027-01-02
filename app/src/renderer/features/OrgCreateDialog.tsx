@@ -20,6 +20,8 @@ import { shortPath } from './status'
 import { Face, FailBox, ImpactTable, StatusBadge } from './today/parts'
 import { addToTeam, blockedReason, errorText, freeNameExamples, nextColor, sameNameTeam, TEAM_DESC_MAX, type OrgGroup } from './orgGroup'
 import { ErrorDetail } from './ErrorDetail'
+import { AiProjectDialog } from './AiProjectDialog'
+import { AiTeamCard, AiTeamDialog } from './AiTeamDialog'
 import { friendlyToastText } from '@shared/ipcError'
 
 type Kind = OrgGroup['kind']
@@ -61,6 +63,7 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
   // 같은 이름으로 거절된 뒤에는 확인 단계에 이름 칸을 계속 보여 준다 (고치는 동안 사라지지 않게)
   const [isNameOpen, setIsNameOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isAiOpen, setIsAiOpen] = useState(false)
 
   // 같은 이름 팀은 화면에서 미리 막는다 (프로젝트는 이름이 겹쳐도 된다 — 메인 규칙과 같다)
   const taken = kind === 'team' ? sameNameTeam(name, teams) : null
@@ -156,8 +159,27 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
   )
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} win={{ w: 560 }}>
       <DialogContent className="max-w-xl">
+        <AiTeamDialog
+          open={open && isAiOpen && kind === 'team'}
+          onClose={() => setIsAiOpen(false)}
+          onDone={({ teamId, staffIds }) => {
+            setIsAiOpen(false)
+            if (teamId) onCreated(teamId)
+            else useOffice.getState().select(staffIds[0])
+            onClose()
+          }}
+        />
+        <AiProjectDialog
+          open={open && isAiOpen && kind === 'project'}
+          onClose={() => setIsAiOpen(false)}
+          onDone={(labId) => {
+            setIsAiOpen(false)
+            onCreated(labId)
+            onClose()
+          }}
+        />
         {/* 시안 R.win steps: 막대 + 'n/3 이름'을 제목 위에 */}
         <DialogHeader className="pr-8">
           <div className="text-muted-foreground phone:text-base phone:leading-6 mb-1 flex flex-wrap items-center gap-1.5 text-xs leading-[18px]">
@@ -188,6 +210,7 @@ export function OrgCreateDialog({ open = true, initialKind, onClose, onCreated, 
                 <span className="text-muted-foreground phone:text-base text-xs">{t(kind === 'team' ? 'orgCard.create.teamDesc' : 'orgCard.create.projectDesc')}</span>
               </div>
             )}
+            {kind === 'team' ? <AiTeamCard onOpen={() => setIsAiOpen(true)} /> : <AiTeamCard title="aiProject.card.title" desc="aiProject.card.desc" onOpen={() => setIsAiOpen(true)} />}
             {nameField}
             {!name.trim() && (
               <span className="-mt-2 flex flex-wrap gap-1.5">

@@ -7,7 +7,7 @@ import { getLang, LANG_NAMES, type Lang } from '../shared/i18n/index.ts'
 import { maskSecrets } from '../shared/redact.ts'
 import { isSuggestText, type SuggestKind, type SuggestLine, type Suggestion, type SuggestState } from '../shared/suggest.ts'
 import { isDoneNotQuit, isQuitTask } from '../shared/taskQuit.ts'
-import type { OfficeSnapshot, Task } from '../shared/types.ts'
+import type { OfficeSnapshot, Schedule, Task } from '../shared/types.ts'
 import { clip, digits, finishedAt, hasDevWords, plain, topOfTasks } from './secretaryBrief.ts'
 import { wrapDocument } from './secretaryCore.ts'
 
@@ -50,10 +50,36 @@ function similarity(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   return (2 * same) / (a.size + b.size)
 }
 
-const titleOf = (x: Task) => clip(plain(x.title), TITLE_MAX)
+export const titleOf = (x: Task) => clip(plain(x.title), TITLE_MAX)
 
 /** 대표가 직접 시킨 카드인가 — 하위 업무, 직원이 일하다 만든 카드, 회의 결과 카드는 아니다 */
-const isOwnersTask = (x: Task) => !x.parentId && !x.meetingId && (x.room === undefined || Boolean(x.fromChat))
+export const isOwnersTask = (x: Task) => !x.parentId && !x.meetingId && (x.room === undefined || Boolean(x.fromChat))
+
+export interface RepeatGroup {
+  latest: Task
+  words: ReadonlySet<string>
+  /** 최근 것부터 */
+  all: Task[]
+}
+/** 비슷한 지시 묶기: 최근 카드부터, 제목이 비슷하면 같은 일 */
+export function repeatGroups(tasks: readonly Task[], now: number): RepeatGroup[] {
+  const groups: RepeatGroup[] = []
+  const orders = tasks.filter((x) => !x.isPractice && isOwnersTask(x) && now - x.createdAt <= REPEAT_KEEP_MS && !isQuitTask(x) && !isSuggestText(`${x.title}\n${x.detail}`))
+  for (const x of orders.sort((a, b) => b.createdAt - a.createdAt).slice(0, REPEAT_SCAN)) {
+    const key = norm(plain(x.title))
+    if (key.length < REPEAT_MIN) continue
+    const words = pairs(key)
+    const g = groups.find((o) => similarity(o.words, words) >= SIMILAR)
+    if (g) g.all.push(x)
+    else groups.push({ latest: x, words, all: [x] })
+  }
+  return groups
+}
+/** 이미 예약으로 도는 일인지 */
+export function scheduledIn(schedules: readonly Pick<Schedule, 'label' | 'instruction'>[]): (g: RepeatGroup) => boolean {
+  const list = schedules.flatMap((s) => [pairs(norm(s.label)), pairs(norm(s.instruction).slice(0, 80))])
+  return (g) => list.some((s) => similarity(s, g.words) >= SIMILAR)
+}
 
 /** 일하다 멈춘 때 (멈춘 적이 없으면 0): 오류로 돌아온 카드이거나, 시작했다가 할 일로 되돌아온 카드 */
 function stoppedAt(x: Task): number {
@@ -89,23 +115,14 @@ export function collectSuggestions(snap: SuggestSnap, now: number): SuggestCandi
     stuck.push(make('stuck', top, at, x.failure?.reason ?? ''))
   }
 
-  // 비슷한 지시 묶기: 최근 카드부터, 제목이 비슷하면 같은 일. 예약으로 이미 저절로 도는 일은 뺀다
-  const scheduled = (snap.schedules ?? []).flatMap((s) => [pairs(norm(s.label)), pairs(norm(s.instruction).slice(0, 80))])
-  const groups: { latest: Task; words: Set<string>; n: number }[] = []
-  const orders = tasks.filter((x) => isOwnersTask(x) && now - x.createdAt <= REPEAT_KEEP_MS && !isQuitTask(x) && !isSuggestText(`${x.title}\n${x.detail}`))
-  for (const x of orders.sort((a, b) => b.createdAt - a.createdAt).slice(0, REPEAT_SCAN)) {
-    const key = norm(plain(x.title))
-    if (key.length < REPEAT_MIN) continue
-    const words = pairs(key)
-    const g = groups.find((o) => similarity(o.words, words) >= SIMILAR)
-    if (g) g.n++
-    else groups.push({ latest: x, words, n: 1 })
-  }
+  // 예약으로 이미 저절로 도는 일은 뺀다
+  const isScheduled = scheduledIn(snap.schedules ?? [])
+  const groups = repeatGroups(tasks, now)
   const repeat: SuggestCandidate[] = []
-  for (const g of groups.filter((o) => o.n >= 2).sort((a, b) => b.n - a.n || b.latest.createdAt - a.latest.createdAt)) {
+  for (const g of groups.filter((o) => o.all.length >= 2).sort((a, b) => b.all.length - a.all.length || b.latest.createdAt - a.latest.createdAt)) {
     const x = g.latest
     // 마지막으로 시킨 것이 아직 안 끝났으면 또 맡기라고 하지 않는다
-    if (repeat.length >= EACH_MAX || used.has(x.id) || !(x.status === 'review' || isDoneNotQuit(x)) || scheduled.some((s) => similarity(s, g.words) >= SIMILAR)) continue
+    if (repeat.length >= EACH_MAX || used.has(x.id) || !(x.status === 'review' || isDoneNotQuit(x)) || isScheduled(g)) continue
     used.add(x.id)
     const text = maskSecrets(x.requests?.find((r) => r.kind === 'initial')?.text || x.detail || x.title).trim()
     repeat.push(make('repeat', x, x.createdAt, '', text && text.length <= INSTRUCTION_MAX ? { instruction: text } : {}))

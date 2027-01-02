@@ -26,7 +26,7 @@ const DANGER_VERB: Record<string, TKey> = { fire: 'secretary.danger.fire', delet
 
 /** 끝난 카드 [결과 보기]가 여는 화면 — 마지막으로 성공한 단계의 일 */
 const RESULT_VIEW: Record<string, View> = {
-  hire: 'org', updateStaff: 'org', fire: 'org', changeEngine: 'org', setEquipment: 'org', setRefDocs: 'org', moveStaff: 'org', recruitExternal: 'org',
+  hire: 'org', updateStaff: 'org', fire: 'org', changeEngine: 'org', setEquipment: 'org', setTrust: 'org', setRefDocs: 'org', moveStaff: 'org', recruitExternal: 'org',
   createTeam: 'org', updateTeam: 'org', deleteTeam: 'org', mergeTeams: 'org', createLab: 'org', updateLab: 'org', deleteLab: 'org',
   createTask: 'board', updateTask: 'board', assignTask: 'board', deleteTask: 'board', deleteTasks: 'board', mergeTasks: 'board', startTasks: 'board', stopTask: 'board', resumePlan: 'board', quitPlan: 'board', quitTask: 'board', quitTasks: 'board', reopenQuitTasks: 'board', reviewPlan: 'board',
   instruct: 'chat', interrupt: 'chat', sendChat: 'chat', saveChatReservation: 'chat', chatReservationAction: 'chat',

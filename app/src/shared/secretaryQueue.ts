@@ -18,6 +18,10 @@ export interface QueuedAsk {
   remote: boolean
   /** 이 질문에 붙인 파일 (저장소에서 다시 찾은 것만 — shared/secretaryAttach) */
   attachments?: Attachment[]
+  /** 말한 창의 이름 — 비서에게만 들려준다 */
+  place?: string
+  /** 답하는 중인 비서에게 이미 들려줬다 — 먼저 답하면 줄에서 빠지고, 아니면 제 차례에 답한다 */
+  isHeard?: boolean
 }
 
 /** dropped: 붙인 파일 중 크기·개수 상한으로 뺀 것 (없으면 생략) */
@@ -46,6 +50,24 @@ export class AskQueue {
 
   push(item: QueuedAsk) {
     this.items.push(item)
+  }
+
+  /** 답하는 중에 들려줄 말 — 같은 곳(PC·휴대폰)에서 온 글만. 붙인 파일이 있으면 제 차례에 */
+  hear(remote: boolean): QueuedAsk[] {
+    const fresh = this.items.filter((x) => !x.isHeard && x.remote === remote && !x.attachments?.length)
+    for (const x of fresh) x.isHeard = true
+    return fresh
+  }
+
+  /** 들려준 말에 먼저 답했다 — 줄에서 뺀다. 없으면(취소했거나 모르는 번호) null */
+  answered(msgId: number): QueuedAsk | null {
+    const i = this.items.findIndex((x) => x.isHeard && x.msgId === msgId)
+    return i < 0 ? null : this.items.splice(i, 1)[0]
+  }
+
+  /** 새 질문을 시작했다 — 남은 말은 이번 답에서 다시 들려준다 */
+  unhear() {
+    for (const x of this.items) x.isHeard = false
   }
 
   /** 끼어들기: 맨 앞에 — 부르는 쪽이 바로 꺼내 답하므로 한도(QUEUE_MAX)를 보지 않는다 */

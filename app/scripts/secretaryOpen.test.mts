@@ -85,7 +85,7 @@ test('칸 링크: 설정 칸 id가 화면에 실제로 있고 접는 줄은 펼�
 
 /** 설정마다 기본값과 다른 맞는 값 */
 const NEXT: Partial<Record<keyof Settings, unknown>> = {
-  language: 'ja', uiMode: DEFAULT_SETTINGS.uiMode === 'dark' ? 'light' : 'dark', dayNight: 'night', deskPetSize: 152, deskPetOpacity: 50, isHintsOff: !DEFAULT_SETTINGS.isHintsOff,
+  language: 'ja', uiMode: DEFAULT_SETTINGS.uiMode === 'dark' ? 'light' : 'dark', dayNight: 'night', staffCapture: 'auto', deskPetSize: 152, deskPetOpacity: 50, isHintsOff: !DEFAULT_SETTINGS.isHintsOff,
   reportStyle: 'expert', internalAi: DEFAULT_SETTINGS.internalAi === 'codex' ? 'claude' : 'codex', quickApproval: 'acceptEdits', demoDay: { time: '09:10' }, workHours: { start: '08:10' }, company: { name: '플리토' }, monthlyBudgetUsd: 77, tokenBudget: { day: 1234 },
 }
 
@@ -126,13 +126,15 @@ test('없는 이름·틀린 값·이미 같은 값은 카드가 되지 않는다
 })
 
 test('주의는 넓히는 쪽만: 켜기는 주의, 끄기는 보통', () => {
-  for (const k of ['isStaffCaptureOn', 'sharedBrowserLogin'] as const) {
-    const s = setup()
-    s.patch({ [k]: false })
-    assert.equal(cardOf(s.propose('updateSettings', { [k]: true })).risk, 'caution', k)
-    s.patch({ [k]: true })
-    assert.equal(cardOf(s.propose('updateSettings', { [k]: false })).risk, 'normal', k)
-  }
+  const s = setup()
+  s.patch({ sharedBrowserLogin: false })
+  assert.equal(cardOf(s.propose('updateSettings', { sharedBrowserLogin: true })).risk, 'caution')
+  s.patch({ sharedBrowserLogin: true })
+  assert.equal(cardOf(s.propose('updateSettings', { sharedBrowserLogin: false })).risk, 'normal')
+  // 화면 찍기: 알아서만 주의, 못 찍게는 보통
+  s.patch({ staffCapture: 'ask' })
+  assert.equal(cardOf(s.propose('updateSettings', { staffCapture: 'auto' })).risk, 'caution')
+  assert.equal(cardOf(s.propose('updateSettings', { staffCapture: 'never' })).risk, 'normal')
   assert.equal(cardOf(setup().propose('updateSettings', { monthlyBudgetUsd: 9 })).risk, 'caution')
   assert.equal(cardOf(setup().propose('updateSettings', { reportStyle: 'expert' })).risk, 'normal')
   // 섞어 부탁해도 까닭이 모두 보인다
@@ -164,7 +166,7 @@ test('다른 일이나 카드가 필요한 설정이 섞이면 바로 바꾸지 
 })
 
 test('휴대폰: 막힌 설정 11가지는 만들기·바로 바꾸기·되돌리기 모두 안 된다', async () => {
-  assert.deepEqual([...REMOTE_BLOCKED_SETTINGS].sort(), ['company', 'connectGuide', 'deskPetOpacity', 'deskPetSize', 'defaultCwd', 'isDeskPetOn', 'isKeepAwakeOn', 'isStaffCaptureOn', 'isTrayOn', 'launchAtLogin', 'sharedBrowserLogin'].sort())
+  assert.deepEqual([...REMOTE_BLOCKED_SETTINGS].sort(), ['company', 'connectGuide', 'deskPetOpacity', 'deskPetSize', 'defaultCwd', 'isDeskPetOn', 'isKeepAwakeOn', 'isTrayOn', 'launchAtLogin', 'sharedBrowserLogin', 'staffCapture'].sort())
   assert.deepEqual([...REMOTE_BLOCKED_METHODS], ['openFoundFile'])
   const phone = setup({ isRemote: true })
   for (const k of REMOTE_BLOCKED_SETTINGS) assert.match(errorOf(phone.propose('updateSettings', { [k]: NEXT[k] ?? true })), /PC/, k)

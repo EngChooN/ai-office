@@ -202,6 +202,12 @@ export function MeetingDetail({
       actions={
         <>
           {primary()}
+          {/* 앱이 회의록만 남긴 회의도 나중에 결재함에 올리거나 결과물로 만들 수 있다 */}
+          {m.outcome?.state === 'skipped' && hasSummary && (
+            <Button variant="secondary" onClick={onChooseOutcome}>
+              {t('meeting.outcome.choose')}
+            </Button>
+          )}
           {copyBtn()}
         </>
       }
@@ -219,7 +225,7 @@ export function MeetingDetail({
             <div role="status" className="rounded-(--r-card) bg-(--ok-bg) p-4">
               <div className="flex items-center gap-1.5 text-base leading-6 font-bold text-(--ok)">
                 <CheckIcon className="size-5" />
-                {t(justDone.kind === 'plan' ? 'v3meet.done.planTitle' : 'v3meet.done.artifactTitle')}
+                {justDone.kind === 'plan' ? t('v3meet.done.planTitle', { n: Math.max(items.length, 1) }) : t('v3meet.done.artifactTitle')}
               </div>
               <div className="phone:text-base mt-1 text-[13px] leading-5">{justDone.kind === 'plan' ? t('v3meet.done.planDesc', { topic: m.topic }) : t('v3meet.done.artifactDesc', { name: chairName })}</div>
               {view && (
@@ -395,9 +401,8 @@ function AfterCard(): ReactNode {
     <Pane pad>
       <div className="text-muted-foreground phone:text-base mb-1.5 text-xs font-semibold">{t('v3meet.aside.after')}</div>
       <ul className="phone:text-base m-0 flex list-none flex-col gap-1 p-0 text-[13px] leading-5">
-        <li>• {t('v3meet.outcome.plan')}</li>
-        <li>• {t('v3meet.aside.artifact')}</li>
-        <li>• {t('v3meet.outcome.skip')}</li>
+        <li>• {t('v3meet.aside.hasTodo')}</li>
+        <li>• {t('v3meet.aside.noTodo')}</li>
       </ul>
       <div className="text-muted-foreground phone:text-base mt-2 text-xs">{t('v3meet.aside.afterWhy')}</div>
     </Pane>

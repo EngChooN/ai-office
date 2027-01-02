@@ -722,7 +722,7 @@ export function ConfirmButton({
         {icon}
         {label}
       </Button>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={setIsOpen} win="ask">
         <ConfirmDialogContent {...(desc ? {} : { 'aria-describedby': undefined })}>
           <ConfirmTitle>{title}</ConfirmTitle>
           {desc && <ConfirmDesc>{desc}</ConfirmDesc>}

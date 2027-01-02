@@ -54,16 +54,10 @@ test('⋯ 메뉴 맨 위 일 시키기 (12-16 3차): 이 직원 담당 새 업�
   assert.ok(items.indexOf("v2staff.assign") < items.indexOf('role="menuitemcheckbox"'))
 })
 
-test('대화 탭: 멈추기는 진행 띠로, 일하는 중에만 입력칸 안 "끝나면 보내기·지금 끼어들기" 고르기(12-06 3단계 B안) + 보내기 버튼 하나', () => {
+test('대화 탭: 멈추기는 진행 띠로, 보내는 방식 고르기 없이 보내기 버튼 하나 (일하면서 듣고 답한다, 01-02 대표)', () => {
   const panel = read('StaffPanel.tsx')
   assert.match(panel, /<RunStrip /)
-  // 전달 방식 메뉴는 단체방과 같은 부품 (110절): 굵은 이름·설명·고른 줄 체크, PopMenu라 펼쳐지며 뜬다
-  assert.match(panel, /\{isBusy && \(\s*<SendModeMenu/)
-  assert.match(panel, /setSendMode\(m\)/)
-  const modeMenu = read('../components/send-mode-menu.tsx')
-  assert.match(modeMenu, /<PopMenu/)
-  assert.match(modeMenu, /\(\['after', 'now'\] as const\)\.map/)
-  assert.match(modeMenu, /<CheckIcon /)
+  assert.doesNotMatch(panel, /SendModeMenu|sendMode/)
   assert.equal((panel.match(/<ComposerSend\s/g) ?? []).length, 1)
   assert.doesNotMatch(panel, /<ZapIcon|staffPanel\.composer\.queue\)|CircleStopIcon/)
   // 보내기 실패는 알림 대신 내 말풍선 아래 실패 상자 (다시 보내기·계정 연결 확인·고쳐 보내기) — 알림은 외부 직원 분신 보내기에만 남는다
@@ -136,7 +130,10 @@ test('직원 정보 C안(12-16 2차): 정보는 직원 설정 창에서만, 칸 
   const view = read('staffPanel/StaffInfoView.tsx')
   // 탭 줄은 대화·결재 막대 하나, 칸 고르기는 창 머리에만
   assert.equal((panel.match(/<Segmented/g) ?? []).length, 1)
-  assert.match(view, /<StaffInfoPicker staff=\{staff\} section=\{section\} onSection=\{setSection\} \/>/)
+  // 01-02: 칸 고르기 없이 한 장 — 세 가지만 보이고 나머지는 '고급'
+  assert.doesNotMatch(view, /StaffInfoPicker/)
+  assert.match(view, /i === 'instructions' \|\| i === 'approval'/)
+  assert.match(view, /isAdvOpen=\{section === 'way'\}/)
   assert.match(view, /<StaffInfoView staff=\{staff\}/)
   // 입력칸 ＋ '일하는 방식 바꾸기'는 창의 일하는 방식 칸으로
   assert.match(panel, /openStaffSettings\(staff\.id, 'way'\)/)
@@ -150,33 +147,15 @@ test('직원 정보 C안(12-16 2차): 정보는 직원 설정 창에서만, 칸 
   assert.equal((read('staffList/StaffProfile.tsx').match(/openStaffSettings\(staff\.id\)/g) ?? []).length, 2)
 })
 
-test('단체방 입력줄(ux10 8번): 전달 방식 단추는 받는 직원이 일하는 중일 때만, 예약은 ＋ 메뉴로', () => {
+test('단체방 입력줄(ux10 8번): 전달 방식 단추는 없고, 예약은 ＋ 메뉴로', () => {
   const chat = read('ChatPage.tsx')
-  assert.match(chat, /\{busy\.length > 0 && \(\s*<SendModeMenu/)
-  assert.doesNotMatch(chat, /function ModeMenu/) // 따로 만든 판 대신 직원 패널과 같은 부품 (110절)
+  assert.doesNotMatch(chat, /SendModeMenu|function ModeMenu/)
   assert.match(chat, /talk\.plus\.reserve/)
 })
 
-test("보내는 방식 단추(12-22): 비서 화면·⌘K도 같은 부품, '지금 끼어들기'도 '끝나면 보내기'와 같은 모양", () => {
-  assert.match(read('secretary/SecretaryChat.tsx'), /\{!onSubmit && sendMode\.isBusy && <SecretarySendMode /)
-  assert.match(read('secretary/QuickSecretary.tsx'), /sendMode\.isBusy \? <SecretarySendMode /)
-  const modeMenu = read('../components/send-mode-menu.tsx')
-  assert.doesNotMatch(modeMenu, /--wait/) // 고른 방식에 따라 색이 바뀌지 않는다
-  assert.doesNotMatch(modeMenu, /buttonClassName\?/) // 화면마다 모양을 따로 넘기지 않는다
-})
-
-test('세로 폰(12-22): 보내는 방식 단추가 들어오면 글 칸이 윗줄을 다 쓴다 — 320 폭에서 31px까지 좁아졌다', () => {
-  const css = read('../index.css')
-  const start = css.indexOf("[data-layout='phone']:not([data-short]) .lgx-field:has(.send-mode) {")
-  assert.ok(start >= 0) // PC(data-layout 없음)·가로로 돌린 폰(data-short)에는 걸리지 않는다
-  const rule = css.slice(start, css.indexOf('\n}', start))
-  assert.match(rule, /flex-wrap: wrap/)
-  assert.match(rule, /:has\(\+ \.send-mode\) \{ order: -1; flex: 1 0 100%/)
-  assert.match(read('../components/send-mode-menu.tsx'), /cn\('send-mode', className\)/)
-  // 규칙은 '단추 바로 앞 = 글 칸'에 기댄다 — 사이에 다른 것이 끼면 깨진다
-  assert.match(read('StaffPanel.tsx'), /<Textarea[^]*?\/>\s*\{isBusy && \(\s*<SendModeMenu/)
-  assert.match(read('ChatPage.tsx'), /<MentionTextarea[^]*?\/>\s*\{\/\*[^]*?\*\/\}\s*\{busy\.length > 0 && \(\s*<SendModeMenu/)
-  assert.match(read('secretary/SecretaryChat.tsx'), /<Textarea[^]*?\/>\s*\{!onSubmit && sendMode\.isBusy && <SecretarySendMode /)
+test('보내는 방식 단추는 비서·빠른 비서에도 없다 — 그냥 보내면 답하면서 듣는다 (01-02 대표)', () => {
+  for (const f of ['secretary/SecretaryChat.tsx', 'secretary/QuickSecretary.tsx']) assert.doesNotMatch(read(f), /SendMode|sendMode/)
+  assert.doesNotMatch(read('../index.css'), /send-mode/)
 })
 
 test('입력칸 자리표시(91절 후속): 칸이 좁으면 글자 중간에서 자르지 않고 키 안내 → 이름 → 지시하기 순으로 줄인다', () => {
@@ -212,9 +191,9 @@ test('⋯ 메뉴 움직임(12-16 3차): 다른 메뉴처럼 useExit로 열고 �
 test('직원 설정 창 머리(12-16 3차): ✕는 판 구석 대신 머리 줄 칸 고르기 옆 — 같은 높이, 공통 ✕는 숨기기만(시트 끌어 닫기용)', () => {
   const view = read('staffPanel/StaffInfoView.tsx')
   assert.match(view, /\[&>\[data-dialog-close\]\]:hidden/)
-  assert.match(view, /<StaffInfoPicker staff=\{staff\} section=\{section\} onSection=\{setSection\} \/>\n\s*<DialogClose className="[^"]*size-9[^"]*phone:size-10">/)
+  assert.match(view, /<DialogClose className="[^"]*size-9[^"]*phone:size-10" data-own-close>/)
   assert.match(view, /<DialogHeader className="flex-row items-center gap-3 px-\(--dlg-px\)">/)
   assert.match(view, /t\('common\.close'\)/)
   // hit-44 누르는 범위(::after absolute)가 판 전체를 덮지 않게 ✕ 자신이 기준(relative) — 빠지면 창 안 어디를 눌러도 닫힌다(12-16)
-  assert.match(view, /<DialogClose className="[^"]*\bhit-44\b[^"]*\brelative\b[^"]*">/)
+  assert.match(view, /<DialogClose className="[^"]*\bhit-44\b[^"]*\brelative\b[^"]*" data-own-close>/)
 })

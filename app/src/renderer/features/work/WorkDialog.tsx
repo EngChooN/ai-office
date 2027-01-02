@@ -9,6 +9,9 @@ import { askConfirm } from '@/features/settingsKit'
 import { cn } from '@/lib/utils'
 import { t } from '@shared/i18n'
 
+/** 3D 사무실에서 떠 있는 창으로 열 때의 처음 크기 (components/ui/dialog) */
+const WINDOW_SIZES = { wide: { w: 600 }, viewer: { w: 820, h: 2000, isAlone: true } }
+
 export function WorkDialog({
   open,
   onOpenChange,
@@ -17,6 +20,7 @@ export function WorkDialog({
   head,
   above,
   size = 'wide',
+  isAppWide,
   isFull,
   isVertical,
   isPhoneCloseHidden,
@@ -36,6 +40,8 @@ export function WorkDialog({
   /** 제목 위 한 줄 (시안 R.win steps: 단계 막대 + '1/2 시작 방법') */
   above?: ReactNode
   size?: 'wide' | 'confirm' | 'viewer'
+  /** 어느 창에도 딸리지 않는 앱 전체 안내 (기기 요청 등) — 3D 사무실에서도 모달로 */
+  isAppWide?: boolean
   /** 폰에서 전체 화면 (새 업무) */
   isFull?: boolean
   /** 폰에서 버튼을 세로로 (취소 → … → 주 버튼이 맨 아래) */
@@ -84,7 +90,7 @@ export function WorkDialog({
     }
   }, [open, bodyEl])
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} win={isAppWide ? undefined : size === 'confirm' ? 'ask' : WINDOW_SIZES[size]}>
       <DialogContent
         isPhoneCloseHidden={isPhoneCloseHidden}
         isConfirm={isConfirm}
@@ -95,7 +101,8 @@ export function WorkDialog({
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0 phone:px-0 phone:pt-0 phone:pb-0 phone:pr-0 phone:pl-0',
           // ✕는 숨기기만 한다 — 폰 시트 끌어 닫기가 숨은 ✕를 눌러 닫는다(ui/dialog)
-          isBig && '[&>[data-dialog-close]]:hidden',
+          // 떠 있는 창(3D 사무실)에는 창답게 ✕를 보인다
+          isBig && '[&>[data-dialog-close]]:hidden in-data-dialog-window:[&>[data-dialog-close]]:flex',
           size === 'wide' && 'max-w-[min(800px,calc(100vw-32px))]',
           size === 'viewer' && 'h-[85vh] max-w-[min(1100px,calc(100vw-32px))]',
           size === 'confirm' && 'max-w-[min(560px,calc(100vw-32px))]',
@@ -104,7 +111,7 @@ export function WorkDialog({
           isFull && 'phone:h-[calc(100dvh-var(--ime,0px))] phone:max-h-[calc(100dvh-var(--ime,0px))] phone:rounded-none phone:[&>div:first-child]:hidden phone:panel-opaque phone:[--dlg-close-top:calc(var(--island-top)+0.5rem)]',
         )}
       >
-        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 phone:px-4 phone:pt-[25px]', !isBig && !isConfirm && 'pr-14 phone:pr-14', isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
+        <div className={cn('flex shrink-0 flex-col gap-2 px-6 pt-6 phone:px-4 phone:pt-[25px]', !isConfirm && (isBig ? 'in-data-dialog-window:pr-14' : 'pr-14 phone:pr-14'), isFull && 'phone:pt-[calc(var(--island-top)+1rem)]')}>
           {above}
           <DialogTitle className="[word-break:keep-all]">{title}</DialogTitle>
           {desc ? <DialogDescription asChild><div>{desc}</div></DialogDescription> : <DialogDescription className="sr-only">{typeof title === 'string' ? title : ''}</DialogDescription>}

@@ -85,9 +85,9 @@ function PixelImg({ avatar, bust = false, className }: { avatar: number; bust?: 
   )
 }
 
-/** 직원 그림: 3D 사무실을 쓰면 같은 모형으로 찍은 그림, 예전 사무실로 보면 도트 그림. isPixel = 도트 무대(발표) 위라 늘 도트로 */
-export function StaffImg({ avatar, bust = false, className, isPixel }: { avatar: number; bust?: boolean; className?: string; isPixel?: boolean }) {
-  const shot = usePortrait3d(avatar, bust, isPixel)
+/** 직원 그림: 3D 사무실을 쓰면 같은 모형으로 찍은 그림, 예전 사무실로 보면 도트 그림. */
+export function StaffImg({ avatar, bust = false, className }: { avatar: number; bust?: boolean; className?: string }) {
+  const shot = usePortrait3d(avatar, bust)
   if (shot === 'pixel') return <PixelImg avatar={avatar} bust={bust} className={className} />
   if (!shot) return <span aria-hidden className={cn('inline-block', className)} />
   return <img src={shot} alt="" draggable={false} className={cn('object-contain', className)} />

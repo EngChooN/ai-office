@@ -1,6 +1,6 @@
 // 새 업무 창 (대표 확정, 시안 report/a/dlg-work.js new·new-detail). store.newTask가 있으면 열린다 — 보드 머리·오늘의 업무 '＋ 새 업무', 폰 아래 ＋.
-// 칸: 무엇을(필수) → 누구에게(직원 → 팀) → 프로젝트 → 자세한 설명 → 완료 기준(선택) → 첨부 → 자세히(매뉴얼) → 고급(중간 확인 없이).
-// 버튼: [취소] [할 일에 넣기] [▶ 맡기고 시작] — 담당을 안 고르거나 무엇을이 비면 맡기고 시작은 끄고 이유를 적는다(리더 없는 팀은 목록에 까닭과 함께 꺼 둔다). 쓰던 내용은 닫아도 남는다(lib/drafts)
+// 칸: 무엇을(필수) → 누구에게(기본 '알아서' — 적은 일에 맞는 직원을 앱이 고른다) → 첨부 → 고급(자세한 설명·꼼꼼함·프로젝트·완료 기준·매뉴얼·중간 확인 없이). 01-02 대표: 시안 feedback-0102/choices 4번.
+// 버튼: [취소] [▶ 맡기고 시작] — '나중에 정하기'를 골랐거나 직원이 없으면 [할 일에 넣기]. 무엇을이 비면 끄고 이유를 적는다. 쓰던 내용은 닫아도 남는다(lib/drafts)
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FileIcon, FileTextIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -20,6 +20,7 @@ import { t } from '@shared/i18n'
 import { roleLabel } from '@shared/roleLabel'
 import { BRIEF_MAX } from '@shared/taskBrief'
 import { appendRequest, filePlanButtonKind, filePlanFill, isBigFile, middleEllipsis, toOneLine } from '@shared/refineFilePlanUi'
+import { pickResponder } from '@shared/mention'
 import { RefineBar, startVars } from './RefineBar'
 import { skillOf } from '@shared/checks'
 import type { Attachment, Task, TaskPace } from '@shared/types'
@@ -32,6 +33,8 @@ import { useHeld } from '@/lib/motion'
 import { timeText } from '../skillText'
 
 const K = 'work:new:'
+/** '누구에게'의 나중에 정하기 (빈 값 = 알아서) */
+const LATER = 'later'
 const PACES = ['auto', 'fast', 'careful'] as const
 
 export function NewTaskDialog() {
@@ -76,7 +79,7 @@ export function NewTaskDialog() {
   }, [title, detail, doneWhen, who, labId, files.files.length, hasContent])
 
   // 담당: 직원 id 또는 팀(→ 리더)
-  const target = useMemo(() => {
+  const picked = useMemo(() => {
     const [kind, id] = who.split(':')
     if (kind === 'staff') {
       const s = staff.find((x) => x.id === id)
@@ -89,6 +92,16 @@ export function NewTaskDialog() {
     }
     return null
   }, [who, staff, teams])
+  // 알아서: 적은 일에 맞는 직무 → 팀장 → 한가한 직원 (멘션 없이 대화방에 쓴 글을 받을 직원과 같은 규칙). 프로젝트를 골랐으면 그 사람들 안에서
+  const auto = useMemo(() => {
+    const text = `${title} ${detail}`.trim()
+    if (who === LATER || !text) return null
+    const members = labs.find((l) => l.id === labId)?.memberIds ?? []
+    const inLab = staff.filter((s) => members.includes(s.id))
+    const leads = new Set([...teams, ...labs].map((x) => x.leadId))
+    const id = pickResponder(text, (inLab.length ? inLab : staff).map((s) => ({ id: s.id, role: s.role, status: s.status, isOverBudget: false, isLead: leads.has(s.id) })))
+    return staff.find((s) => s.id === id) ?? null
+  }, [who, title, detail, labId, labs, teams, staff])
 
   // 매뉴얼: 프로젝트·팀에 교육된 매뉴얼 (프로젝트를 골랐으면 그 프로젝트 것 먼저)
   const manualOptions = useMemo(() => {
@@ -99,13 +112,16 @@ export function NewTaskDialog() {
   }, [labs, teams, labId, labelOf])
   const manualPick = manualOptions.some((o) => o.value === manual) ? manual : ''
 
+  // 매뉴얼대로 할 때는 매뉴얼을 쓰는 팀·프로젝트가 맡는다 — 사람을 직접 고르지 않았으면 앱이 정해 두지 않는다
+  const target = picked ?? (auto && !manualPick ? { assigneeId: auto.id, teamId: auto.teamId ?? null, name: auto.name } : null)
   const tasks = useOffice((s) => s.tasks)
-  const record = useMemo(() => (target ? skillOf(target.assigneeId, tasks).minutesMs : null), [target, tasks])
+  const record = useMemo(() => (target ? skillOf(target.assigneeId, tasks).minutesMs : null), [target?.assigneeId, tasks]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!preset) return null
-  const canStart = Boolean(title.trim()) && (Boolean(target) || Boolean(manualPick))
-  // 맡기고 시작이 꺼진 까닭: 담당(또는 매뉴얼)을 안 골랐으면 담당 안내, 골랐는데 무엇을이 비었으면 그 칸 안내
-  const why = canStart ? '' : !target && !manualPick ? t('wk.new.why') : t('wk.new.whyTitle')
+  /** 시작하지 않고 할 일에만 두는가: 나중에 정하기, 또는 맡을 직원이 없을 때 */
+  const isLater = !manualPick && (who === LATER || staff.length === 0)
+  const canStart = Boolean(title.trim()) && !isLater && (Boolean(target) || Boolean(manualPick))
+  const why = staff.length === 0 && !manualPick ? t('wk.new.whyNoStaff') : title.trim() ? '' : t(isLater ? 'wk.new.whyTodo' : 'wk.new.whyTitle')
   // 10번 '이 파일로 계획 만들기': 첨부가 있을 때만. 누르면 위 칸에 요청을 채운다(보내지 않음). 글이 있으면 덮어쓰지 않고 [뒤에 추가]/[취소]
   const planKind = filePlanButtonKind(files.files.length)
   const planRequest = t(planKind === 'many' ? 'filePlan.fill.many' : 'filePlan.fill.one')
@@ -189,13 +205,16 @@ export function NewTaskDialog() {
           <Button variant="outline" onClick={dismiss}>
             {t('common.cancel')}
           </Button>
-          <Button variant="secondary" disabled={!title.trim()} onClick={() => void send(false)}>
-            {t('wk.new.todo')}
-          </Button>
-          <Button disabled={!canStart} onClick={() => void send(true)}>
-            <PlayIcon />
-            {t('wk.new.start')}
-          </Button>
+          {isLater ? (
+            <Button disabled={!title.trim()} onClick={() => void send(false)}>
+              {t('wk.new.todo')}
+            </Button>
+          ) : (
+            <Button disabled={!canStart} onClick={() => void send(true)}>
+              <PlayIcon />
+              {t('wk.new.start')}
+            </Button>
+          )}
         </>
       }
     >
@@ -254,7 +273,8 @@ export function NewTaskDialog() {
       <label className="flex flex-col gap-1.5">
         <span className={label}>{t('wk.new.who')}</span>
         <NativeSelect value={who} onChange={(e) => setWho(e.target.value)} className="w-full">
-          <option value="">{t('wk.new.whoNone')}</option>
+          <option value="">{auto ? t('wk.new.whoAutoName', { name: auto.name, role: roleLabel(auto.role) }) : t('wk.new.whoAuto')}</option>
+          <option value={LATER}>{t('wk.new.whoNone')}</option>
           {staff.length > 0 && (
             <optgroup label={t('wk.new.staffGroup')}>
               {staff.map((s) => (
@@ -277,39 +297,6 @@ export function NewTaskDialog() {
             </optgroup>
           )}
         </NativeSelect>
-      </label>
-      {/* 매뉴얼은 단계마다 정해진 방식이 있어 고르지 않는다 */}
-      {!manualPick && (
-        <div className="flex flex-col gap-1.5">
-          <span className={label}>{t('wk.pace.title')}</span>
-          <Segmented aria-label={t('wk.pace.title')} value={pace} onValueChange={(v) => setPace(v as TaskPace | 'auto')} options={PACES.map((value) => ({ value, label: t(`wk.pace.${value}`) }))} />
-          <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">
-            {t(`wk.pace.${pace}Desc`)}
-            {record !== null && target && ` ${t('wk.pace.record', { name: target.name, time: timeText(record) })}`}
-          </span>
-        </div>
-      )}
-      {labs.length > 0 && (
-        <label className="flex flex-col gap-1.5">
-          <span className={label}>{t('wk.new.project')}</span>
-          <NativeSelect value={labId} onChange={(e) => setLabId(e.target.value)} className="w-full">
-            <option value="">{t('wk.new.projectNone')}</option>
-            {labs.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-      )}
-      <label className="flex flex-col gap-1.5">
-        <span className={label}>{t('wk.new.detail')}</span>
-        <Textarea value={detail} onChange={(e) => setDetail(e.target.value)} {...files.bind} placeholder={t('wk.new.detailPh')} className="max-h-72 min-h-24" />
-      </label>
-      <label className="flex flex-col gap-1.5">
-        <span className={label}>{t('wk.new.doneWhen')}</span>
-        <Textarea value={doneWhen} onChange={(e) => setDoneWhen(e.target.value)} maxLength={BRIEF_MAX} rows={2} placeholder={t('wk.new.doneWhenPh')} className="max-h-40 min-h-16" />
-        <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.doneWhenHint')}</span>
       </label>
       <div className="flex flex-col gap-1.5">
         <span className={label}>{t('wk.new.attach')}</span>
@@ -339,8 +326,42 @@ export function NewTaskDialog() {
         <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.attachHelp')}</span>
         {hasBigFile && <span className="text-sm leading-5 font-semibold text-(--wait) phone:text-base">{t('filePlan.big')}</span>}
       </div>
+      <Adv label={t('wk.new.adv')} note={t('wk.new.advNote')} defaultOpen={Boolean(detail || doneWhen || labId || manualPick || isAutonomous || pace !== 'auto')}>
+        <div className="flex min-w-0 flex-col gap-4">
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>{t('wk.new.detail')}</span>
+        <Textarea value={detail} onChange={(e) => setDetail(e.target.value)} {...files.bind} placeholder={t('wk.new.detailPh')} className="max-h-72 min-h-24" />
+      </label>
+      {/* 매뉴얼은 단계마다 정해진 방식이 있어 고르지 않는다 */}
+      {!manualPick && (
+        <div className="flex flex-col gap-1.5">
+          <span className={label}>{t('wk.pace.title')}</span>
+          <Segmented aria-label={t('wk.pace.title')} value={pace} onValueChange={(v) => setPace(v as TaskPace | 'auto')} options={PACES.map((value) => ({ value, label: t(`wk.pace.${value}`) }))} />
+          <span className="text-muted-foreground text-[13px] leading-5 phone:text-base phone:leading-6">
+            {t(`wk.pace.${pace}Desc`)}
+            {record !== null && target && ` ${t('wk.pace.record', { name: target.name, time: timeText(record) })}`}
+          </span>
+        </div>
+      )}
+      {labs.length > 0 && (
+        <label className="flex flex-col gap-1.5">
+          <span className={label}>{t('wk.new.project')}</span>
+          <NativeSelect value={labId} onChange={(e) => setLabId(e.target.value)} className="w-full">
+            <option value="">{t('wk.new.projectNone')}</option>
+            {labs.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      )}
+      <label className="flex flex-col gap-1.5">
+        <span className={label}>{t('wk.new.doneWhen')}</span>
+        <Textarea value={doneWhen} onChange={(e) => setDoneWhen(e.target.value)} maxLength={BRIEF_MAX} rows={2} placeholder={t('wk.new.doneWhenPh')} className="max-h-40 min-h-16" />
+        <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.doneWhenHint')}</span>
+      </label>
       {manualOptions.length > 0 && (
-        <Adv label={t('wk.new.more')} note={t('wk.new.manual')} defaultOpen={Boolean(manualPick)}>
           <label className="flex flex-col gap-1.5">
             <span className={label}>{t('wk.new.manual')}</span>
             <NativeSelect value={manualPick} onChange={(e) => setManual(e.target.value)} className="w-full">
@@ -353,10 +374,8 @@ export function NewTaskDialog() {
             </NativeSelect>
             <span className="text-muted-foreground text-[13px] phone:text-base">{t('wk.new.manualHelp')}</span>
           </label>
-        </Adv>
       )}
       {!IS_REMOTE_SCREEN && (
-        <Adv label={t('wk.new.adv')} note={t('wk.new.advNote')} defaultOpen={isAutonomous}>
           <button type="button" role="switch" aria-checked={isAutonomous} onClick={() => setIsAutonomous(!isAutonomous)} className="focus-ring flex min-w-0 items-start gap-3 rounded-(--r-in) text-left phone:min-h-10 phone:items-center">
             <span className="min-w-0 flex-1">
               <b className="block text-sm leading-5 phone:text-base phone:leading-6">{t('wk.new.auto')}</b>
@@ -364,8 +383,9 @@ export function NewTaskDialog() {
             </span>
             <SwitchTrack checked={isAutonomous} className="mt-0.5" />
           </button>
-        </Adv>
       )}
+        </div>
+      </Adv>
     </WorkDialog>
   )
 }

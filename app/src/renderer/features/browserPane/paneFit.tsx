@@ -1,6 +1,5 @@
 import { useLayoutEffect, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { t } from '@shared/i18n'
-import { useIsWindowCovered, useOfficeWindow } from '@/features/officeWindow'
 
 // 브라우저 칸 자리: 본문(대화) 오른쪽에 나란히. 직원 패널까지 열려 자리가 모자라거나 창이 좁으면 본문을 덮는다 (접기로 돌아간다)
 
@@ -15,8 +14,6 @@ export interface PaneFit {
   left: number
   room: number
   canSplit: boolean
-  /** 좁은 창에서 겹쳐 뜬 사무실 기능 칸(대화) 위까지 덮어야 하는지 — 나란히 두면 그 칸 뒤에 가려진다 */
-  isOverWindow: boolean
 }
 
 /** 칸 폭 = 본문 자리 × 비율, 양쪽 최소 폭 안에서 */
@@ -42,35 +39,31 @@ function writeRatio(ratio: number) {
 /** 본문이 쓸 수 있는 자리를 잰다 — 창 크기·메뉴판·직원 패널이 바뀔 때마다 */
 export function usePaneFit(): PaneFit | null {
   const [fit, setFit] = useState<PaneFit | null>(null)
-  // 겹쳐 뜬 기능 칸은 열리고 닫혀도 본문 폭이 그대로라 따로 다시 잰다
-  const officeWindow = useOfficeWindow((s) => s.view)
-  const isWindowCovered = useIsWindowCovered()
   useLayoutEffect(() => {
     const main = document.querySelector<HTMLElement>('.app-body > main')
     const body = main?.parentElement
     if (!main || !body) {
       // 폰 틀: 나란히 둘 본문이 없다 — 화면 전체
       const root = document.documentElement
-      const ro = new ResizeObserver(() => setFit({ left: 0, room: root.clientWidth, canSplit: false, isOverWindow: false }))
+      const ro = new ResizeObserver(() => setFit({ left: 0, room: root.clientWidth, canSplit: false }))
       ro.observe(root)
       return () => ro.disconnect()
     }
     const measure = () => {
       const box = body.getBoundingClientRect()
       const left = main.getBoundingClientRect().left - box.left
-      // 직원 패널이 본문 위에 겹쳐 뜰 때는 자리를 차지하지 않는다
-      const panel = body.querySelector<HTMLElement>('[data-staff-panel]') ?? body.querySelector<HTMLElement>('[data-office-window]')
+      // 직원 패널이 본문 위에 겹치거나 사무실 창으로 떠 있을 때는 자리를 차지하지 않는다
+      const panel = body.querySelector<HTMLElement>('[data-staff-panel]')
       const right = panel && getComputedStyle(panel).position !== 'absolute' ? panel.getBoundingClientRect().left - box.left : box.width
       const room = Math.round(right - left)
-      const isOverWindow = !!panel?.matches('[data-office-window]') && getComputedStyle(panel).position === 'absolute'
-      setFit((f) => (f && f.left === left && f.room === room && f.isOverWindow === isOverWindow ? f : { left, room, canSplit: !isOverWindow && room >= MIN_CHAT + MIN_PANE, isOverWindow }))
+      setFit((f) => (f && f.left === left && f.room === room ? f : { left, room, canSplit: room >= MIN_CHAT + MIN_PANE }))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(main)
     ro.observe(body)
     return () => ro.disconnect()
-  }, [officeWindow, isWindowCovered])
+  }, [])
   return fit
 }
 

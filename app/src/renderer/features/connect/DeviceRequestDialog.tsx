@@ -62,7 +62,7 @@ export function DeviceRequestDialog() {
   const { held: heldEnded } = useHeld(ended)
   if (heldEnded && held === heldEnded)
     return (
-      <WorkDialog open={isOpen} onOpenChange={(open) => !open && close()} size="confirm" isVertical title={t('connect.device.ended')} desc={t('connect.device.endedDesc')} actions={<Button onClick={close}>{t('common.close')}</Button>}>
+      <WorkDialog open={isOpen} onOpenChange={(open) => !open && close()} isAppWide size="confirm" isVertical title={t('connect.device.ended')} desc={t('connect.device.endedDesc')} actions={<Button onClick={close}>{t('common.close')}</Button>}>
         <DeviceRows req={heldEnded} />
       </WorkDialog>
     )
@@ -73,7 +73,7 @@ export function DeviceRequestDialog() {
       onOpenChange={(open) => !open && close()}
       // 닫으면 이 요청을 다시 물을 수 없어, 글 속 화면 링크로는 닫지 않는다
       leave={{ isStuck: true }}
-      size="confirm"
+      isAppWide size="confirm"
       isVertical
       title={t('connect.device.askTitle')}
       desc={t('connect.device.askDesc')}

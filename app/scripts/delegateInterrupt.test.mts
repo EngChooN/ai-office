@@ -136,7 +136,7 @@ test('continue: 하던 일을 끊고 새 지시를 먼저 전한다. 카드는 �
   await flush()
   assert.equal(reply, t('staff.tool.delegate.interrupted', { name: '최팀원' }))
   assert.equal(rt(member).interrupts, 1, '하던 턴을 끊는다')
-  assert.equal(rt(member).sent.at(-1), delegated('버튼 색부터 바꿔 주세요'))
+  assert.equal(rt(member).sent.at(-1), `${delegated('버튼 색부터 바꿔 주세요')}\n\n${t('staff.msg.resumeWork')}`, '끊긴 일도 이어서 하라고 함께 전한다')
   assert.ok(hasLog(member, 'log.delegateInterrupt'), '팀원 기록에 누가 멈췄는지 남는다')
   assert.ok(hasLog(lead, 'log.delegateInterrupt'), '팀장 기록에도 남는다')
   // 끊긴 턴의 결과는 보고로 치지 않는다 — 카드도 그대로, 팀장에게 아무것도 가지 않는다

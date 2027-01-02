@@ -117,7 +117,7 @@ export default {
   'hireGuide.roleNote': { ko: '칩을 누르면 칸에 들어가요. 직접 써도 돼요.', en: 'Tap a chip to fill the box, or type your own.', ja: 'チップを押すと入力欄に入ります。直接書いてもOKです。', zh: '点击标签会填入输入框，也可以自己输入。' },
 
   // D6 업무 카드 자율 체크
-  'autonomy.fullRun': { ko: '끝까지 알아서 진행', en: 'Run to the end on its own', ja: '最後まで自分で進める', zh: '自行推进到完成' },
+  'autonomy.fullRun': { ko: '중간 확인 없이 끝까지', en: 'Run to the end on its own', ja: '最後まで自分で進める', zh: '自行推进到完成' },
   'autonomy.fullRunNote': { ko: '중간에 묻지 않아요. 위험한 일은 건너뛰고 보고에 남겨요.', en: 'Won’t stop to ask. Risky actions are skipped and noted in the report.', ja: '途中で質問しません。危険な作業はスキップして報告に残します。', zh: '中途不会提问。危险的操作会跳过并记录在报告中。' },
 
   'staffEase.adv.ai': { ko: '일하는 AI', en: 'AI type', ja: '使うAI', zh: '使用的 AI' },

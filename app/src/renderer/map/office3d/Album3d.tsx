@@ -143,7 +143,7 @@ export function Album3d({ sceneRef }: { sceneRef: SceneRef }) {
           </li>
         ))}
       </ul>
-      <Dialog open={!!opened} onOpenChange={(isOpen) => !isOpen && setOpenKey(null)}>
+      <Dialog open={!!opened} onOpenChange={(isOpen) => !isOpen && setOpenKey(null)} win={{ w: 720 }}>
         {opened && (
           <DialogContent className="max-w-[720px]" aria-describedby={undefined}>
             <DialogTitle>{nameOf(opened.key)}</DialogTitle>

@@ -361,7 +361,7 @@ export function TutorialDone() {
     <WorkDialog
       open={isOpen}
       onOpenChange={(open) => !open && end()}
-      size="confirm"
+      isAppWide size="confirm"
       isVertical
       title={t('v3onb.done.title')}
       left={

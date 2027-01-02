@@ -22,7 +22,6 @@ test('행마다 고를 수 있는 칸: 묶음이 없는 칸은 뺀다', () => {
   assert.deepEqual(policyLevels(policyRow('shell')), ['block', 'ask', 'auto'])
   // 파일 수정·화면 찍기·보기만 하는 실행은 '막기' 묶음이 없다 (새 기능을 만들지 않는다)
   assert.deepEqual(policyLevels(policyRow('edit')), ['ask', 'auto'])
-  assert.deepEqual(policyLevels(policyRow('capture')), ['ask', 'auto'])
   assert.deepEqual(policyLevels(policyRow('readOnly')), ['ask', 'auto'])
   assert.deepEqual(policyLevels(policyRow('risky')), ['block', 'ask'])
 })

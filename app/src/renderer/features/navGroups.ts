@@ -125,13 +125,9 @@ export const STAFF_PANEL_TAB_LABEL: Record<StaffPanelTab, TKey> = {
   approvals: 'approvalTab.tab',
   changes: 'staffPanel.tab.changes',
 }
-/** '직원 설정' 창(톱니)의 칸 (12-16 C안 → 바뀐 파일을 패널 탭으로 옮기며 '기록' 칸을 없앰: 기본 · 일하는 방식). 순서 = 화면 순서 */
+/** '직원 설정' 창(톱니) 항목의 두 묶음. 화면은 한 장이고(01-02), 'way'로 열면 '고급'을 펼친 채 연다 */
 export type StaffInfoSection = 'basic' | 'way'
 export const STAFF_INFO_SECTIONS: readonly StaffInfoSection[] = ['basic', 'way']
-export const STAFF_INFO_SECTION_LABEL: Record<StaffInfoSection, TKey> = {
-  basic: 'staffPanel.section.basic',
-  way: 'staffPanel.section.way',
-}
 
 /** 정보 항목 — 옛 소개·도구 칸에 있던 것을 하나도 빼지 않고 새 칸에 나눈다 (시안 staff-info-concepts '지금 항목은 어디로 가나요?'). 바뀐 파일은 패널 탭 */
 export type StaffInfoItem =
@@ -151,7 +147,7 @@ export type StaffInfoItem =
 /** 칸마다 항목 순서 = 화면 순서. 엔진·모델은 한 카드(엔진 → 모델) */
 export const STAFF_INFO_ITEMS: Record<StaffInfoSection, readonly StaffInfoItem[]> = {
   basic: ['nameRole', 'engineModel', 'place', 'look', 'taste', 'usage'],
-  way: ['approval', 'instructions', 'refDocs', 'schedules', 'workStyle', 'tools', 'resume'],
+  way: ['instructions', 'approval', 'refDocs', 'schedules', 'workStyle', 'tools', 'resume'],
 }
 /** 이 항목이 있는 칸 */
 export const sectionOfItem = (item: StaffInfoItem): StaffInfoSection => STAFF_INFO_SECTIONS.find((s) => STAFF_INFO_ITEMS[s].includes(item))!

@@ -126,7 +126,7 @@ export function AwaitingBand({ tasks, onOpen }: { tasks: Task[]; onOpen: (task: 
 function AwaitingList({ tasks, now, isOpen, onOpenChange, onOpen }: { tasks: Task[]; now: number; isOpen: boolean; onOpenChange: (v: boolean) => void; onOpen: (task: Task) => void }) {
   const staff = useOffice((s) => s.staff)
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onOpenChange} win={{ w: 512 }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('workStatus.band.dialogTitle')}</DialogTitle>

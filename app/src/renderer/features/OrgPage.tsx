@@ -979,7 +979,7 @@ function EndProjectButton({ lab, onEnded }: { lab: Lab; onEnded: (id: string) =>
       <Button variant="ghost" onClick={() => (setError(''), setIsOpen(true))}>
         {t('orgCard.menu.endProject')}
       </Button>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={setIsOpen} win="ask">
         <ConfirmDialogContent>
           <ConfirmTitle>{t('v3org.end.title', { name: lab.name })}</ConfirmTitle>
           <ConfirmDesc>{t('v3org.end.desc')}</ConfirmDesc>

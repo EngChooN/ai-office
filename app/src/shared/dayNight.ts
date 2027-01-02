@@ -3,9 +3,8 @@ import type { Settings } from './types.ts'
 
 export type TimeOfDay = 'day' | 'evening' | 'night'
 
-/** 자동일 때 시간대: 17~19시 저녁(노을), 19시~아침 7시 밤, 나머지 낮. 'off'(끄기)는 늘 낮 모습 */
+/** 자동일 때 시간대: 17~19시 저녁(노을), 19시~아침 7시 밤, 나머지 낮 */
 export function timeOfDay(settings: Pick<Settings, 'dayNight'>, hour = new Date().getHours()): TimeOfDay {
-  if (settings.dayNight === 'off') return 'day'
   if (settings.dayNight !== 'auto') return settings.dayNight
   if (hour >= 19 || hour < 7) return 'night'
   return hour >= 17 ? 'evening' : 'day'

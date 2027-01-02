@@ -65,7 +65,7 @@ export function ProgressLine({ staff, progress, variant, writing, onStop }: { st
 }
 
 /** 대기 메시지 한 건 — name을 주면 "OO 님에게 ·"를 붙인다 (대화방은 여러 직원 것을 함께 보여 준다) */
-export type WaitingItem = { staffId: string; id: string; text: string; name?: string }
+export type WaitingItem = { staffId: string; id: string; text: string; name?: string; /** 직원이 이미 들었다 (now = 곧 답한다 · later = 하던 일 끝나고 한다) */ heard?: 'now' | 'later' }
 
 /** 대기 메시지를 펼쳐 두는 최대 수 — 넘으면 "대기 N건"으로 접는다 */
 const WAITING_OPEN_MAX = 3
@@ -80,7 +80,7 @@ export function WaitingCards({ items, className }: { items: readonly WaitingItem
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-status-waiting flex items-center gap-1.5 text-[11px] font-medium">
           <span className="bg-status-waiting size-1.5 shrink-0 rounded-full" />
-          {w.name ? t('progress.waiting.labelTo', { name: w.name }) : t('progress.waiting.label')}
+          {w.heard ? `${w.name ? `${w.name} · ` : ''}${t(w.heard === 'later' ? 'progress.waiting.later' : 'progress.waiting.heard')}` : w.name ? t('progress.waiting.labelTo', { name: w.name }) : t('progress.waiting.label')}
         </span>
         <p title={w.text} className="line-clamp-2 min-w-0 text-xs break-words whitespace-pre-line">
           {internalName(w.text) ?? w.text}

@@ -65,7 +65,7 @@ export default {
     zh: '秘书在大厅前台。说出您想做的事，秘书会交给合适的员工或直接回答。在任何地方都可以按 {modKey}+K 呼叫。',
   },
   'og.inbox.body': {
-    ko: '대표실 책상을 누르면 열려요. 직원이 허락이나 답을 기다리면 대표실로 와서 서 있어요. 읽고 승인하면 일이 이어져요.',
+    ko: '대표실 책상을 누르면 열려요. 직원이 결재나 답을 기다리면 대표실로 와서 서 있어요. 읽고 승인하면 일이 이어져요.',
     en: 'Opens from the desk in your room. Staff who need permission or an answer come and stand there. Read it and approve, and the work goes on.',
     ja: '社長室の机をクリックすると開きます。許可や返事が必要なスタッフは社長室に来て待ちます。読んで承認すると仕事が続きます。',
     zh: '点击总裁室的桌子即可打开。需要许可或答复的员工会来总裁室等候。阅读并批准后，工作会继续。',
@@ -135,13 +135,13 @@ export default {
     zh: '已打开状态板（今日工作）。来给练习员工{lead}分配一项工作吧。点击示例“{example}”，再点击[交给 {lead}]。',
   },
   'og.tut.x2': {
-    ko: '{lead} 이름 앞에 ?가 떴어요. 대표님의 허락을 기다린다는 뜻이에요. 화면 위 알림이나 직원을 눌러 허락해 보세요.',
+    ko: '{lead} 이름 앞에 ?가 떴어요. 대표님의 결재를 기다린다는 뜻이에요. 화면 위 알림이나 직원을 눌러 승인해 보세요.',
     en: 'A ? appeared before {lead}’s name. It means they are waiting for your permission. Click the alert at the top or the staff member and give permission.',
     ja: '{lead}さんの名前の前に?が出ました。許可を待っているという意味です。画面上の通知かスタッフをクリックして許可してください。',
     zh: '{lead}的名字前出现了 ?，表示正在等您许可。点击顶部通知或该员工，给予许可。',
   },
   'og.tut.x2wait': {
-    ko: '허용했어요. 직원이 자리로 돌아가 일을 시작했어요. ‘착수 보고’도 보냈어요.',
+    ko: '승인했어요. 직원이 자리로 돌아가 일을 시작했어요. ‘착수 보고’도 보냈어요.',
     en: 'You allowed it. The staff member went back to their desk and started working. They also sent a start report.',
     ja: '許可しました。スタッフが席に戻って仕事を始めました。「着手報告」も送りました。',
     zh: '已允许。员工回到座位开始工作，并发送了“开工报告”。',
@@ -179,13 +179,13 @@ export default {
 
   // 처음 안내
   'og.onb.desc': {
-    ko: 'AI 직원들이 일하는 내 사무실이에요. 직원을 눌러 일을 맡기고, 허락할 일만 확인하고, 결과를 받아요.',
+    ko: 'AI 직원들이 일하는 내 사무실이에요. 직원을 눌러 일을 맡기고, 결재할 일만 확인하고, 결과를 받아요.',
     en: 'Your own office, staffed by AI. Click a staff member to give them work, approve only what matters, and get the results.',
     ja: 'AIスタッフが働く、あなたのオフィスです。スタッフをクリックして仕事を任せ、必要なことだけ許可し、結果を受け取ります。',
     zh: '这是由 AI 员工工作的您的办公室。点击员工分配工作，只确认需要许可的事，然后收取结果。',
   },
   'og.onb.taskDesc': { ko: '직원이나 상황판을 눌러 할 일을 적어요', en: 'Click a staff member or the status board and write the job', ja: 'スタッフか状況ボードを押して仕事を書きます', zh: '点击员工或状态板，填写工作' },
-  'og.onb.approveDesc': { ko: '이름 앞에 ?가 뜬 직원을 눌러 허락해요', en: 'Click the staff member with a ? and allow it', ja: '名前の前に?が出たスタッフを押して許可します', zh: '点击名字前有 ? 的员工并许可' },
+  'og.onb.approveDesc': { ko: '이름 앞에 ?가 뜬 직원을 눌러 승인해요', en: 'Click the staff member with a ? and allow it', ja: '名前の前に?が出たスタッフを押して許可します', zh: '点击名字前有 ? 的员工并许可' },
   'og.onb.resultDesc': { ko: '상황판과 진열대에 모여요', en: 'Kept on the status board and display shelf', ja: '状況ボードと陳列棚に集まります', zh: '汇总在状态板和陈列架上' },
   'og.onb.laterNote': {
     ko: '나중에 하기를 누르면 안내를 닫고 사무실로 가요. 도움말이나 설정 › 안내의 ‘처음 안내 다시 보기’에서 언제든 다시 열 수 있어요.',

@@ -70,7 +70,7 @@ export default {
   'browserView.history': { ko: '이 탭의 방문 기록', en: 'History of this tab', ja: 'このタブの履歴', zh: '此标签页的浏览记录' },
   'browserView.history.empty': { ko: '아직 없어요', en: 'Nothing yet', ja: 'まだありません', zh: '暂无' },
   'browserView.staffTurn': { ko: '{name} 님이 쓰는 중', en: '{name} is using it', ja: '{name}さんが使用中', zh: '{name}正在使用' },
-  'browserView.asking': { ko: '{name} 님이 허락을 기다려요', en: '{name} is waiting for your approval', ja: '{name}さんが承認を待っています', zh: '{name}正在等待您的批准' },
+  'browserView.asking': { ko: '{name} 님이 결재를 기다려요', en: '{name} is waiting for your approval', ja: '{name}さんが承認を待っています', zh: '{name}正在等待您的批准' },
   'browserView.secret': { ko: '로그인·결제 칸이에요. {name} 님이 기다려요', en: 'This is a sign-in or payment field. {name} is waiting', ja: 'ログイン・決済の欄です。{name}さんが待っています', zh: '这是登录或付款栏。{name}正在等待' },
   'browserView.secret.hint': { ko: '직접 입력하고 로그인까지 마친 뒤 눌러 주세요.', en: 'Type it yourself, finish signing in, then press the button.', ja: 'ご自身で入力し、ログインまで済ませてから押してください。', zh: '请亲自输入并完成登录后再点击。' },
   'browserView.secret.elsewhere': { ko: '조작 중인 기기에서 마쳐 주세요.', en: 'Finish on the device in use.', ja: '操作中の端末で済ませてください。', zh: '请在正在操作的设备上完成。' },

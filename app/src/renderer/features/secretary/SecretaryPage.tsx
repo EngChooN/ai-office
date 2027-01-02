@@ -23,6 +23,7 @@ import { RoomBackButton, RoomTitlePill } from '../talkKit'
 import { useIsPhonePane } from '@/layout/pane'
 import { PhoneFinds } from './HitRows'
 import { SecretaryFace } from './SecretaryFace'
+import { CareAskCard } from '../life/CareCards'
 import { requestSecretaryDraft } from './draft'
 import { CanHelpCard, CardShelf, useShelf } from './CardShelf'
 import { NOT_REPEATABLE } from './cardView'
@@ -96,7 +97,7 @@ function PendingFold({ onGo, selectedId }: { onGo: (msgId: number) => void; sele
         </span>
         <ChevronRightIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
       </button>
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={setIsOpen} win={{ w: 560 }}>
         <DialogContent className="gap-3">
           <DialogTitle>{t('v2sec.side.label')}</DialogTitle>
           <DialogDescription className="sr-only">{t('v2sec.phone.pendingHint')}</DialogDescription>
@@ -115,7 +116,7 @@ function PendingFold({ onGo, selectedId }: { onGo: (msgId: number) => void; sele
 }
 
 export function SecretaryPage() {
-  const isPane = useIsPhonePane()
+  const isPane = useIsPhonePane('secretary')
   const foot = useFloatingFoot()
   // 쓰는 값만 꺼낸다 — 스냅샷마다 비서 상태가 새 객체로 와도 값이 같으면 화면 틀을 다시 그리지 않는다 (대화 목록은 SecretaryMessages가 따로)
   const { usageTodayTokens, isLimited, hasMessages } = useOffice(
@@ -202,6 +203,7 @@ export function SecretaryPage() {
               </PopMenu>
             </div>
             {isLoading && <LoadingNote>{t('v2sec.loading')}</LoadingNote>}
+            <CareAskCard />
             <div className="phone:empty:hidden">
               <PendingFold onGo={goTo} selectedId={focus?.id ?? null} />
             </div>
@@ -244,7 +246,7 @@ export function SecretaryPage() {
           {!isLoading && <CanHelpCard />}
         </aside>
       </div>
-      <Dialog open={isClearOpen} onOpenChange={setIsClearOpen}>
+      <Dialog open={isClearOpen} onOpenChange={setIsClearOpen} win="ask">
         <ConfirmDialogContent>
           <ConfirmTitle>{t('v2sec.clear.title')}</ConfirmTitle>
           <ConfirmDesc>{t('secretary.clearConfirm')}</ConfirmDesc>

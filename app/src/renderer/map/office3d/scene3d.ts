@@ -7,6 +7,7 @@ import type { Event3d } from '@shared/office3dEvents'
 import type { Print3d } from '@shared/office3dPrints'
 import { POLICY_COLORS, type Policy3d } from '@shared/office3dPolicy'
 import type { Season3d } from '@shared/office3dSeasons'
+import { drawLoop, restNow } from '@/lib/resting'
 import type { View } from '@/store'
 import { Batcher, freeObject } from './batch'
 import { checkResize, checkRoom, checkSpot, doorZone, overlaps, rectOf, roomAt, zoneAt, type No3d } from './build3d'
@@ -21,7 +22,7 @@ import { makeModels, type Models, type ModelWords } from './models'
 import { boundsOf, Movers } from './motion3d'
 import { makeNav, type Point, type Solid } from './nav3d'
 import { HEAT_COLORS } from './heat3d'
-import { People, type Check3d, type Friends, type Person3d, type Say3d } from './people3d'
+import { People, type Check3d, type Friends, type Person3d, type Say3d, type Script3d } from './people3d'
 import type { PersonLook } from './look3d'
 import { Secretary3d } from './secretary3d'
 import { buildSeason, Falling, policyFlags } from './season3d'
@@ -96,6 +97,8 @@ interface Options {
   onPlay: (model: string) => void
   /** 직원이 말하거나 잠들 때 */
   onSay: (list: Say3d[]) => void
+  /** 미리 쓴 이야기를 나누기 시작했다 */
+  onTold: (id: string) => void
   /** 그래픽 장치를 잃었을 때 */
   onLost: () => void
 }
@@ -110,7 +113,9 @@ const LOST_WAIT_MS = 6000
 const DRAG_PX = 6
 /** 60장. 30장이면 걷는 직원이 뚝뚝 끊겨 보인다 (2027-01-02) */
 const FAST_GAP_MS = 12
-/** 30장: 기기가 60장을 못 따라가거나, 다른 창을 보거나, 휴대폰을 한동안 만지지 않을 때 — 배터리와 열을 아낀다 */
+/** 한 번에 움직이는 가장 긴 시간 — 이보다 길면 벽을 건너뛴다 */
+const STEP_SECONDS = 0.06
+/** 30장: 기기가 60장을 못 따라가거나, 휴대폰을 한동안 만지지 않을 때 — 배터리와 열을 아낀다. 다른 앱을 쓰는 동안은 4장 (lib/resting) */
 const CALM_GAP_MS = 29
 const IDLE_AFTER_MS = 60_000
 /** 그린 간격의 가운데 값이 이보다 길면 60장을 못 따라가는 기기로 본다 */
@@ -269,7 +274,9 @@ export class Office3dScene {
   /** 화면 아래 가려진 높이(px) */
   private foot = 0
   private readonly projects: Projects
-  private raf = 0
+  private loop: ReturnType<typeof drawLoop> | null = null
+  /** 앱 안의 전체화면 창이 사무실을 다 덮었다 */
+  private isCovered = false
   private lostAt: number | null = null
   private last = 0
   private clock = 0
@@ -347,7 +354,14 @@ export class Office3dScene {
     this.observer.observe(host)
     if (options.foot) this.observer.observe(options.foot)
     this.resize()
-    this.raf = requestAnimationFrame(this.frame)
+    this.loop = drawLoop(this.frame, { isFast: () => performance.now() < this.fastUntil, isOff: () => this.isCovered })
+  }
+
+  /** 전체화면 창에 다 가려진 동안은 그리지 않는다 */
+  setCovered(isCovered: boolean) {
+    if (this.isCovered === isCovered) return
+    this.isCovered = isCovered
+    this.loop?.wake()
   }
 
   // ── 자료 ──
@@ -523,6 +537,12 @@ export class Office3dScene {
     this.people?.handOver(fromId, toId)
   }
 
+  private scripts: readonly Script3d[] = []
+  /** AI가 쓴, 아직 나누지 않은 이야기 */
+  setScripts(list: readonly Script3d[]) {
+    this.scripts = list
+    this.people?.setScripts(list)
+  }
   setFriends(friends: Friends) {
     this.friends = friends
     this.people?.setFriends(friends)
@@ -659,7 +679,7 @@ export class Office3dScene {
   }
 
   dispose() {
-    cancelAnimationFrame(this.raf)
+    this.loop?.stop()
     this.observer.disconnect()
     this.canvas.removeEventListener('webglcontextlost', this.handleLost)
     window.removeEventListener('pointerdown', this.wake, true)
@@ -759,6 +779,8 @@ export class Office3dScene {
       this.people = new People(this.K, this.place, nav, this.gateOf(f), this.options, this.options.onSay)
       this.people.others = () => [...this.visitors.bodies(), ...(this.secretary ? [this.secretary.body] : [])]
       this.people.onPlay = this.options.onPlay
+      this.people.onTold = this.options.onTold
+      this.people.setScripts(this.scripts)
       this.people.setMood(this.policy, this.season)
       this.inside.add(this.place.group, this.people.group)
       if (this.place.secretary) {
@@ -826,6 +848,8 @@ export class Office3dScene {
     const isFirst = !this.size.w
     this.size = { w, h }
     this.renderer.setSize(w, h, false)
+    // 크기를 바꾸면 그림이 지워진다 — 쉬는 중이어도 바로 다시 그린다
+    this.wake()
     if (isFirst) this.fit(true)
   }
 
@@ -866,7 +890,6 @@ export class Office3dScene {
   }
 
   private frame = (ms: number) => {
-    this.raf = requestAnimationFrame(this.frame)
     // 보이지 않는 동안은 쉰다
     if (document.hidden || !this.world || !this.size.w || !this.canvas.offsetParent) {
       this.last = ms
@@ -881,7 +904,7 @@ export class Office3dScene {
       if (gap > 1000) this.lostAt = ms
       this.last = ms
       if (ms - this.lostAt < LOST_WAIT_MS) return
-      cancelAnimationFrame(this.raf)
+      this.loop?.stop()
       return this.options.onLost()
     }
     const isIdle = this.options.isTouch ? ms - Math.max(this.fastUntil, this.openedAt) > IDLE_AFTER_MS : !document.hasFocus()
@@ -893,7 +916,18 @@ export class Office3dScene {
     // 일부러 천천히 그리는 동안은 60장을 못 따라가는 기기로 보지 않는다. 쉬다 온 간격도 세지 않는다
     if (ms - this.openedAt < WARM_UP_MS || (isIdle && !this.isHalf)) this.gaps = []
     else if (gap < 1000) this.govern(gap)
-    const dt = Math.min(0.06, gap / 1000)
+    // 드물게 그리는 동안도 걷는 빠르기는 그대로 — 지난 시간을 잘게 나눠 움직인다
+    const dt = Math.min(restNow() === 'away' ? 0.3 : STEP_SECONDS, gap / 1000)
+    for (let left = dt; left > 0.0001; left -= STEP_SECONDS) this.advance(Math.min(STEP_SECONDS, left), ms)
+    this.moveCamera(dt)
+    this.batcher.update(dt)
+    if (this.photos.length && this.rise === 1 && !this.moving) this.takePhotos()
+    this.renderer.render(this.scene, this.camera)
+    this.options.onFrame()
+  }
+
+  /** dt초만큼 움직인다 */
+  private advance(dt: number, ms: number) {
     this.clock += dt
     this.people?.step(this.clock, dt)
     this.visitors.step(this.clock, dt)
@@ -929,16 +963,12 @@ export class Office3dScene {
       this.movers.gather([this.outside, this.inside])
     }
     this.movers.step(dt, this.options.isCalm)
-    this.moveCamera(dt)
-    this.batcher.update(dt)
-    if (this.photos.length && this.rise === 1 && !this.moving) this.takePhotos()
-    this.renderer.render(this.scene, this.camera)
-    this.options.onFrame()
   }
 
   /** 이름표나 단추를 톡 쳐도 쉬던 화면이 바로 60장으로 돌아온다 */
   private wake = () => {
     this.fastUntil = Math.max(this.fastUntil, performance.now() + 500)
+    this.loop?.wake()
   }
 
   private moveCamera(dt: number) {
@@ -1677,7 +1707,7 @@ export class Office3dScene {
   private handleWheel = (e: WheelEvent) => {
     e.preventDefault()
     this.zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.004))
-    this.fastUntil = this.last + 500
+    this.wake()
   }
 
   private shelfAt(clientX: number, clientY: number): Pick3d | null {

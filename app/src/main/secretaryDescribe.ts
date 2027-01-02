@@ -77,7 +77,8 @@ function objectLines(o: Record<string, unknown>, nameOf: NameOf, label: (k: stri
 /** 고르는 설정값의 화면 이름 (설정 화면과 같은 사전 키) */
 const CHOICE_KEY: Record<string, [string, readonly string[]]> = {
   uiMode: ['settingsPage.uiMode.', ['system', 'light', 'dark']],
-  dayNight: ['settingsPage.dayNight.', ['auto', 'day', 'evening', 'night', 'off']],
+  dayNight: ['settingsPage.dayNight.', ['auto', 'day', 'evening', 'night']],
+  staffCapture: ['v3set.e.capture.', ['ask', 'auto', 'never']],
   reportStyle: ['v3set.reportStyle.', ['easy', 'expert']],
   quickApproval: ['secretary.v.quickApproval.', ['ask', 'acceptEdits']],
 }
@@ -348,6 +349,7 @@ export function stepRisk(method: OfficeMethod, args: unknown[]): { risk: Secreta
   if (method === 'updateStaff' && o1.memory === 'full') up('대화를 오래 기억해 AI 사용량이 늘 수 있어요')
   if (method === 'openFoundFile') up(a1 === 'reveal' ? 'PC에서 파인더(탐색기)가 열려요' : 'PC에서 그 파일이 열려요')
   if (method === 'changeEngine') up('이전 대화 맥락이 이어지지 않고 새로 시작돼요')
+  if (method === 'setTrust') up('직원이 묻지 않고 하는 일이 바뀌어요')
   if (method === 'setEquipment') up('직원이 쓸 수 있는 도구·결재 없이 쓰는 도구가 바뀌어요')
   // 자동결재가 기다리게 한 명령도 이 카드 한 번으로 승인되므로 (Round 2 B3)
   if (method === 'decide' && a1 === true) up('직원이 기다리는 결재를 대표 대신 승인해요 — 승인할 명령을 확인하세요')

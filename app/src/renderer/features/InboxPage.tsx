@@ -595,7 +595,7 @@ function BulkDialog({ isOpen, onClose, items, ctx }: { isOpen: boolean; onClose:
     else showToast({ title: t('inboxv2.bulk.done', { n: items.length }), desc: t('inboxv2.bulk.doneDesc') })
   }
   return (
-    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(o) => !o && onClose()} win={{ w: 600 }}>
       <DialogContent className="max-w-[min(640px,calc(100vw-32px))]">
         <DialogHeader>
           <DialogTitle>{t('inboxv2.bulk.title', { n: items.length })}</DialogTitle>

@@ -131,6 +131,16 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   setHooksInstalled: P('open_on_pc', 'b'),
   setAskHookInstalled: P('open_on_pc', 'b'),
   createTeam: R('s s'),
+  draftTeam: R('o'),
+  draftProject: R('o'),
+  draftGuide: R('o'),
+  draftCompany: R('o'),
+  prepareTalks: R(),
+  talkTold: R('s'),
+  replyWord: R('s o'),
+  careAct: R('s s'),
+  officeStory: R(),
+  draftStaffChange: R('s s b'),
   updateTeam: R('s o'),
   deleteTeam: R('s'),
   mergeTeams: R('s s'),
@@ -155,6 +165,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   saveCustomMcp: P('open_on_pc', 'o s?'),
   deleteCustomMcp: P('open_on_pc', 's'),
   setEquipment: R('s o'),
+  setTrust: P('open_on_pc', 's s'),
   claudeStatus: R(),
   providerStatus: R(),
   openClaudeLogin: P('open_on_pc'),
@@ -317,7 +328,7 @@ export const V2_METHODS: Record<OfficeMethod, MethodSpec> = {
   payslip: R('s'),
   updateSettings: S('o'),
   // 비서: 말 보내기·카드 실행(대표가 [실행]을 누른 것)·취소·지우기 — 휴대폰에서도 같은 화면
-  secretaryAsk: R('s a? s?', [1]),
+  secretaryAsk: R('s a? s? s?', [1]),
   secretaryCancelQueued: R('n'),
   secretaryCancelAsk: R('n'),
   secretaryStop: R(),
@@ -346,7 +357,13 @@ const fieldsExcept = <M extends OfficeMethod, I extends number, X extends keyof 
 export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> = {
   // owned·today·founded·works·best는 메인이 가진 값만 쓴다
   saveOffice3d: { 0: ['v', 'items', 'base', 'rooms', 'surfaces', 'land', 'grades', 'names', 'policy', 'sites', 'tastes', 'prints'] },
-  startGoal: { 0: fieldsOf('startGoal', 0, { key: true, what: true, who: true, steps: true, staffId: true }) },
+  draftTeam: { 0: fieldsOf('draftTeam', 0, { request: true, draft: true, change: true }) },
+  draftProject: { 0: fieldsOf('draftProject', 0, { request: true, draft: true, change: true }) },
+  draftCompany: { 0: fieldsOf('draftCompany', 0, { request: true, draft: true, change: true }) },
+  // 종류마다 필드가 달라 직접 적는다
+  replyWord: { 1: ['kind', 'text'] },
+  draftGuide: { 0: fieldsOf('draftGuide', 0, { role: true, guide: true, request: true }) },
+  startGoal: { 0: fieldsOf('startGoal', 0, { key: true, what: true, who: true, steps: true, staffId: true, plan: true }) },
   // 더하기와 빼기의 필드가 달라 직접 적는다
   editGoalStep: { 1: ['add', 'remove'] },
   editOffice3dNews: { 0: ['read', 'spots', 'photo'] },
@@ -403,7 +420,7 @@ export const V2_FIELDS: Partial<Record<OfficeMethod, Record<number, string[]>>> 
     // 막는 목록은 REMOTE_BLOCKED_SETTINGS 한 곳 — 비서 카드 실행도 같은 목록으로 막는다 (secretaryCore)
     // 화면 캡처 허용·공용 브라우저 로그인은 PC에서만 (폰에서 대표 화면 캡처 권한을 켜지 못하게). 바탕화면 비서·로그인 시 자동 실행·메뉴 막대도 PC에서만 (화면 모드는 폰에서도 바꾼다 — 모르는 값은 restrictRemoteArgs가 버린다. 옛 색 테마 uiTheme은 허용 필드가 아니라 조용히 빠진다)
     // 기본 작업 폴더도 PC에서만 (원격에서 바꾸면 새 고용·지시의 작업 폴더 제한이 우회된다). 효과 없는 옛 설정(RETIRED_SETTINGS)은 받지 않는다
-    0: fieldsExcept('updateSettings', 0, [...REMOTE_BLOCKED_SETTINGS, ...RETIRED_SETTINGS], { monthlyBudgetUsd: true, tokenBudget: true, dayNight: true, uiMode: true, uiSkin: true, isSecretaryBriefOn: true, workHours: true, layout: true, isOnboarded: true, seenHints: true, isHintsOff: true, isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isSecretaryWebOn: true, tokenSaverMode: true, reportStyle: true, quickApproval: true }),
+    0: fieldsExcept('updateSettings', 0, [...REMOTE_BLOCKED_SETTINGS, ...RETIRED_SETTINGS], { monthlyBudgetUsd: true, tokenBudget: true, dayNight: true, uiMode: true, uiSkin: true, isSecretaryBriefOn: true, isSecretaryCareOn: true, isStaffTalkOn: true, workHours: true, layout: true, isOnboarded: true, seenHints: true, isHintsOff: true, isWorkMode: true, isFullAccessNoticeSeen: true, isProviderBannerSeen: true, internalAi: true, language: true, demoDay: true, isSecretaryWebOn: true, tokenSaverMode: true, reportStyle: true, quickApproval: true }),
   },
 }
 

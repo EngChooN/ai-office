@@ -3,7 +3,7 @@ export default {
   // ── 첫 실행 창 틀 ──
   'v3onb.step': { ko: '{n}/{total}단계 · {name}', en: 'Step {n} of {total} · {name}', ja: 'ステップ {n}/{total} · {name}', zh: '第 {n}/{total} 步 · {name}' },
   'v3onb.stepName.welcome': { ko: '환영', en: 'Welcome', ja: 'ようこそ', zh: '欢迎' },
-  'v3onb.stepName.account': { ko: 'AI 계정 연결', en: 'Connect AI account', ja: 'AIアカウント接続', zh: '连接 AI 账号' },
+  'v3onb.stepName.account': { ko: '일하는 AI 연결', en: 'Connect AI account', ja: 'AIアカウント接続', zh: '连接 AI 账号' },
   'v3onb.stepName.practice': { ko: '연습', en: 'Practice', ja: '練習', zh: '练习' },
   'v3onb.stepName.done': { ko: '끝', en: 'Done', ja: '完了', zh: '完成' },
   'v3onb.map.title': { ko: '‘사무실 보기’도 쓸까요?', en: 'Use ‘Office view’ too?', ja: '「オフィスを見る」も使いますか？', zh: '也使用“查看办公室”吗？' },
@@ -25,7 +25,7 @@ export default {
 
   // ── 환영 (1/4) ──
   'v3onb.welcome.desc': {
-    ko: 'AI 직원에게 일을 맡기고, 허락할 일만 확인하고, 결과를 받아 보는 사무실이에요.',
+    ko: 'AI 직원에게 일을 맡기고, 결재할 일만 확인하고, 결과를 받아 보는 사무실이에요.',
     en: 'An office where you hand work to AI staff, approve only what matters, and get the results.',
     ja: 'AI社員に仕事を任せ、許可が必要なことだけ確認して、結果を受け取るオフィスです。',
     zh: '在这间办公室里，你把工作交给 AI 员工，只确认需要你批准的事，然后收结果。',
@@ -38,7 +38,7 @@ export default {
     zh: '这些员工会陪你练习。你真正的公司还空着，练习结束后就请来第一位员工。',
   },
   'v3onb.welcome.flow.taskDesc': { ko: '직원에게 할 일을 적어 보내요', en: 'Write a task and send it to staff', ja: '社員にやることを書いて送ります', zh: '写下要做的事发给员工' },
-  'v3onb.welcome.flow.approveDesc': { ko: '설치·발송처럼 중요한 일만 허락해요', en: 'Approve only important things like installs or sending', ja: 'インストールや送信など大事なことだけ許可します', zh: '只批准安装、发送这类重要的事' },
+  'v3onb.welcome.flow.approveDesc': { ko: '설치·발송처럼 중요한 일만 결재해요', en: 'Approve only important things like installs or sending', ja: 'インストールや送信など大事なことだけ許可します', zh: '只批准安装、发送这类重要的事' },
   'v3onb.welcome.flow.resultDesc': { ko: '보고·결과물에 모여요', en: 'Everything lands in Reports & Results', ja: '報告・成果物に集まります', zh: '都汇总到报告·成果里' },
   'v3onb.welcome.note': {
     ko: '계정 연결 → 연습 한 번 → 끝. 연습은 AI 사용량이 들지 않아요.',
@@ -48,7 +48,7 @@ export default {
   },
 
   // ── AI 계정 (2/4) ──
-  'v3onb.account.title': { ko: 'AI 계정을 연결해 주세요', en: 'Connect your AI account', ja: 'AIアカウントを接続してください', zh: '请连接你的 AI 账号' },
+  'v3onb.account.title': { ko: '일하는 AI를 연결해 주세요', en: 'Connect your AI account', ja: 'AIアカウントを接続してください', zh: '请连接你的 AI 账号' },
   'v3onb.account.desc': {
     ko: '직원은 대표님의 AI 계정으로 일해요. 이미 쓰는 계정을 고르면 돼요.',
     en: 'Your staff work using your AI account. Just pick one you already use.',
@@ -57,7 +57,7 @@ export default {
   },
   'v3onb.account.claude': { ko: 'Claude 계정 · 추천', en: 'Claude account · Recommended', ja: 'Claudeアカウント · おすすめ', zh: 'Claude 账号 · 推荐' },
   'v3onb.account.codex': { ko: 'ChatGPT 계정', en: 'ChatGPT account', ja: 'ChatGPTアカウント', zh: 'ChatGPT 账号' },
-  'v3onb.account.others': { ko: '다른 AI 계정 고르기 (ChatGPT)', en: 'Choose another AI account (ChatGPT)', ja: 'ほかのAIアカウントを選ぶ（ChatGPT）', zh: '选择其他 AI 账号（ChatGPT）' },
+  'v3onb.account.others': { ko: '다른 AI 고르기 (ChatGPT)', en: 'Choose another AI account (ChatGPT)', ja: 'ほかのAIアカウントを選ぶ（ChatGPT）', zh: '选择其他 AI 账号（ChatGPT）' },
   'v3onb.account.ready': { ko: '연결됐어요 · {account}', en: 'Connected · {account}', ja: '接続済み · {account}', zh: '已连接 · {account}' },
   'v3onb.account.loginHint': { ko: '로그인 창에서 로그인해요', en: 'Sign in from the login window', ja: 'ログイン画面でログインします', zh: '在登录窗口中登录' },
   'v3onb.account.openedAt': { ko: '로그인 창 열림 · {time}', en: 'Login window opened · {time}', ja: 'ログイン画面を開きました · {time}', zh: '已打开登录窗口 · {time}' },
@@ -112,7 +112,7 @@ export default {
   },
   'v3onb.pick.task': { ko: '업무 맡기기 · 추천', en: 'Assign a task · Recommended', ja: '業務を任せる · おすすめ', zh: '分配任务 · 推荐' },
   'v3onb.pick.taskDesc': {
-    ko: '{lead}에게 일 맡기기 → 허락하기 → 결과 받기 · 약 {n}분',
+    ko: '{lead}에게 일 맡기기 → 결재하기 → 결과 받기 · 약 {n}분',
     en: 'Give {lead} a task → allow → get the result · about {n} min',
     ja: '{lead}に仕事を任せる → 許可する → 結果を受け取る · 約{n}分',
     zh: '把工作交给 {lead} → 允许 → 拿到结果 · 约 {n} 分钟',
@@ -148,7 +148,7 @@ export default {
   // ── 끝 (4/4) ──
   'v3onb.done.title': { ko: '해냈어요!', en: 'You did it!', ja: 'できました！', zh: '完成啦！' },
   'v3onb.done.sub': { ko: '처음부터 끝까지 한 번 해 봤어요', en: 'You went through it once, start to finish', ja: '最初から最後まで一度やってみました', zh: '你已经从头到尾试了一次' },
-  'v3onb.done.flow': { ko: '일 시키기 → 허락하기 → 결과 받기', en: 'Assign → Allow → Get results', ja: '仕事を頼む → 許可する → 結果を受け取る', zh: '分配工作 → 允许 → 拿到结果' },
+  'v3onb.done.flow': { ko: '일 시키기 → 결재하기 → 결과 받기', en: 'Assign → Allow → Get results', ja: '仕事を頼む → 許可する → 結果を受け取る', zh: '分配工作 → 允许 → 拿到结果' },
   'v3onb.done.nextTitle': { ko: '다음: 이런 방법도 있어요', en: 'Next: other ways to work', ja: '次へ：こんな使い方もあります', zh: '下一步：还可以这样用' },
   'v3onb.done.nextDesc': {
     ko: '일 시키는 다른 방법을 한 장으로 보여 드려요. 그다음 첫 직원을 데려와요.',
@@ -199,10 +199,10 @@ export default {
   },
   'ways.tools.title': { ko: '직원에게 도구와 매뉴얼 쥐여 주기', en: 'Give staff tools and manuals', ja: '社員に道具とマニュアルを渡す', zh: '给员工配上工具和手册' },
   'ways.tools.body': {
-    ko: '‘직원 설정’의 ‘일하는 방식’에서 ‘연결된 서비스’와 ‘업무 매뉴얼’을 켜 주면 그 직원이 할 수 있는 일이 늘어요.',
-    en: 'Turn on ‘Connected services’ and ‘Work manuals’ under ‘How they work’ in ‘Staff settings’, and that staff member can do more.',
-    ja: '「スタッフ設定」の「働き方」で「接続サービス」と「業務マニュアル」をオンにすると、その社員にできることが増えます。',
-    zh: '在“员工设置”的“工作方式”中打开“已连接的服务”和“工作手册”，这位员工能做的事就会变多。',
+    ko: '‘직원 설정’의 ‘고급’에서 ‘연결된 서비스’와 ‘업무 매뉴얼’을 켜 주면 그 직원이 할 수 있는 일이 늘어요.',
+    en: 'Turn on ‘Connected services’ and ‘Work manuals’ under ‘Advanced’ in ‘Staff settings’, and that staff member can do more.',
+    ja: '「スタッフ設定」の「詳細」で「接続サービス」と「業務マニュアル」をオンにすると、その社員にできることが増えます。',
+    zh: '在“员工设置”的“高级”中打开“已连接的服务”和“工作手册”，这位员工能做的事就会变多。',
   },
   'ways.secretary.title': { ko: '어려우면 비서에게 말로', en: 'Stuck? Just tell the secretary', ja: '難しければ秘書に頼む', zh: '觉得难，就直接跟秘书说' },
   'ways.secretary.body': {
@@ -224,17 +224,17 @@ export default {
   'ways.skipToast': { ko: '도움말(?)의 ‘이런 방법도 있어요’에서 다시 볼 수 있어요.', en: 'You can see this again from ‘Other ways to work’ in Help (?).', ja: 'ヘルプ（?）の「こんな使い方もあります」からもう一度見られます。', zh: '之后可以在帮助（?）的“还可以这样用”中再次查看。' },
   'ways.needStaff': { ko: '먼저 직원을 한 명 데려와 주세요. 데려온 뒤 다시 눌러 보세요.', en: 'Bring in one staff member first, then tap this again.', ja: 'まず社員を1人迎えてください。迎えたあと、もう一度押してください。', zh: '先请来一位员工，然后再点一次。' },
   'ways.more.phone': { ko: '휴대폰 연결', en: 'Connect your phone', ja: 'スマホ接続', zh: '手机连接' },
-  'ways.more.phoneDesc': { ko: '밖에서도 허락하고 결과를 볼 수 있어요', en: "Allow requests and see results while you're out", ja: '外出先でも許可したり結果を見たりできます', zh: '在外面也能允许请求、查看结果' },
+  'ways.more.phoneDesc': { ko: '밖에서도 결재하고 결과를 볼 수 있어요', en: "Allow requests and see results while you're out", ja: '外出先でも許可したり結果を見たりできます', zh: '在外面也能允许请求、查看结果' },
   'phoneIntro.title': { ko: '휴대폰에서는 이렇게 써요', en: 'How to use it on your phone', ja: 'スマホではこう使います', zh: '在手机上这样用' },
   'phoneIntro.can.title': { ko: '휴대폰에서 되는 일', en: 'What you can do on your phone', ja: 'スマホでできること', zh: '手机上能做的事' },
   'phoneIntro.can.1': { ko: '일 맡기기', en: 'Assign work', ja: '仕事を任せる', zh: '分配工作' },
-  'phoneIntro.can.2': { ko: '허락하기', en: 'Allow requests', ja: '許可する', zh: '允许请求' },
+  'phoneIntro.can.2': { ko: '결재하기', en: 'Allow requests', ja: '許可する', zh: '允许请求' },
   'phoneIntro.can.3': { ko: '결과 보기', en: 'See results', ja: '結果を見る', zh: '查看结果' },
   'phoneIntro.can.4': { ko: '메모 읽기·체크·시키기', en: 'Read, check off and assign memos', ja: 'メモを読む・チェックする・依頼する', zh: '备忘录查看·勾选·交办' },
   'phoneIntro.pc.title': { ko: 'PC에서만 되는 일', en: 'Only on the PC', ja: 'PCだけでできること', zh: '仅限电脑' },
   'phoneIntro.pc.1': { ko: '메모 글쓰기', en: 'Writing memos', ja: 'メモを書く', zh: '写备忘录' },
   'phoneIntro.pc.2': { ko: '연습해 보기', en: 'Try practice', ja: '練習してみる', zh: '练习一下' },
-  'phoneIntro.pc.3': { ko: 'AI 계정 연결', en: 'Connecting an AI account', ja: 'AIアカウントの接続', zh: '连接 AI 账号' },
+  'phoneIntro.pc.3': { ko: '일하는 AI 연결', en: 'Connecting an AI account', ja: 'AIアカウントの接続', zh: '连接 AI 账号' },
   'phoneIntro.pc.4': { ko: '직원 작업 폴더 바꾸기', en: "Changing a staff member's work folder", ja: '社員の作業フォルダの変更', zh: '更改员工工作文件夹' },
   'phoneIntro.way.chat.title': { ko: '대화로 시키기', en: 'Give work in chat', ja: '会話で頼む', zh: '在对话中分配' },
   'phoneIntro.way.chat.body': { ko: '대화에서 @이름을 붙여 말하면 그 직원이 일을 받아요.', en: 'Add @name in a chat and that staff member takes the work.', ja: '会話で @名前 をつけて話すと、その社員が仕事を受け取ります。', zh: '在对话中加上 @名字 说话，那位员工就会接下工作。' },

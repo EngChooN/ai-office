@@ -1,6 +1,10 @@
 // main ↔ renderer 공용 타입
 
+import type { TrustId } from './toolPreset'
 import type { RefineResult } from './refineInstruction'
+import type { TeamDraft, TeamDraftInput } from './teamDraft'
+import type { ProjectDraft, ProjectDraftInput } from './projectDraft'
+import type { GuideDraftInput, StaffChange } from './staffTalk'
 import type { LayoutApplyResult, LayoutPreview, LayoutSaveResult } from './officeLayoutTypes'
 import type { ScheduleResultItem } from './scheduleResultQueue'
 import type { ApprovalDetail } from './approvalDetail'
@@ -21,6 +25,8 @@ import type { SecretaryResume, SecretaryResumeResult } from './secretaryProgress
 import type { PlanHoldState } from './planHold'
 import type { OfficeNotice } from './officeNotice'
 import type { SuggestState } from './suggest'
+import type { CareAction, DayStory, LifeReply, LifeState } from './officeLife'
+import type { CompanyDraft, CompanyDraftInput } from './companyDraft'
 import type { ChangeSummary } from './changeSummary'
 import type { ChatTargetPreview, TaskThreadPage } from './taskThread'
 import type { ApprovalRule, ApprovalRuleDraft } from './approvalRules'
@@ -66,6 +72,10 @@ export type ApprovalMode = 'ask' | 'acceptEdits'
  * 새로 뽑는 직원(고용·외부 직원 정식 채용)의 기본 결재 방식 — PC는 '파일 수정만 자동'(위험 경로 쓰기는 훅이 결재로 돌린다),
  * 휴대폰은 자동 승인이 PC 전용이라 '모두 결재'. 외부 연동 직원·팩·체험 직원·기존 직원 저장값은 이 값을 쓰지 않는다
  */
+/** 직원이 내 화면을 찍으려 할 때: 물어보기·알아서·못 찍게 (모든 직원에게 똑같이) */
+export const STAFF_CAPTURES = ['ask', 'auto', 'never'] as const
+export type StaffCapture = (typeof STAFF_CAPTURES)[number]
+
 export const newStaffApprovalMode = (isMobile: boolean): ApprovalMode => (isMobile ? 'ask' : 'acceptEdits')
 /** 대화 기억 길이: 대화가 얼마나 길어지면 새 대화로 넘길지 (짧게·보통·길게·최대=넘기지 않음) */
 export type MemoryLength = 'short' | 'normal' | 'long' | 'full'
@@ -218,7 +228,7 @@ export interface StaffProgress {
   /** 현재 지시 뒤에 대기 중인 지시 수 */
   queued: number
   /** 대기 메시지: 일하는 중에 직원 패널에서 보낸 지시 (받은 순서, 입력칸 위에 표시) — 없으면 생략. id는 '지금 보내기'·'취소'에 쓴다 */
-  waiting?: { id: string; text: string; /** 대화방에서 보낸 대기 메시지면 그 방 (없으면 직원 패널·전체 방) */ room?: string }[]
+  waiting?: { id: string; text: string; /** 대화방에서 보낸 대기 메시지면 그 방 (없으면 직원 패널·전체 방) */ room?: string; /** 일하는 직원이 이미 들었다: now = 곧 답한다 · later = 하던 일 끝나고 하겠다고 답했다 */ heard?: 'now' | 'later' }[]
   /** 현재 지시가 동료의 도움 요청이면 부탁한 직원 이름 ("OO 님이 부탁한 일" 꼬리표) */
   requestedBy?: string
   /** 지금 하는 지시가 대화방 메시지면 그 id */
@@ -1266,8 +1276,8 @@ export interface ChatApproval {
 }
 
 export type ThemeId = 'wood' | 'mint' | 'night' | 'pastel'
-/** 낮밤: 자동·항상 낮·항상 저녁·항상 밤·끄기(늘 낮 모습) */
-export type DayNight = 'auto' | 'day' | 'evening' | 'night' | 'off'
+/** 낮밤: 시간 따라·낮·저녁·밤 */
+export type DayNight = 'auto' | 'day' | 'evening' | 'night'
 
 export type BudgetPeriod = 'day' | 'week' | 'month'
 /** 기간별 토큰 상한 (0 = 제한 없음) */
@@ -1315,6 +1325,10 @@ export interface Settings {
   isChatterOn: boolean
   /** 오래 비웠다 돌아와 비서를 열면 밤사이 요약 한 번 */
   isSecretaryBriefOn: boolean
+  /** 비서가 작은 일을 해 두고, 필요할 때 먼저 묻는다 (main/officeLife.ts) */
+  isSecretaryCareOn: boolean
+  /** 직원끼리의 대화와 대표에게 건네는 한마디를 AI가 쓴다 */
+  isStaffTalkOn: boolean
   /** 근무시간 밖이면 사무실 그림 속 쉬던 직원은 퇴근한다 (그림만 — 말을 걸면 시간 밖에도 일한다). 사무실 보기 '사무실 설정'에서 바꾼다 */
   workHours: { isEnabled: boolean; start: string; end: string }
   /** 꾸미기 모드에서 옮긴 소품 위치 (소품 키 → 기본 위치에서의 이동량) */
@@ -1356,7 +1370,7 @@ export interface Settings {
   /** 데모데이: 매주 정한 시간에 회의실에서 결과물을 보여 주고 단체방에 요약 */
   demoDay: DemoDayConfig
   /** 직원이 일하며 화면을 캡처해 보고에 붙이는 걸 결재 없이 허용 (끄면 장비로 지급받은 직원만). 기본 켬 */
-  isStaffCaptureOn: boolean
+  staffCapture: StaffCapture
   /** 비서가 웹 검색·웹 읽기로 최신 정보를 찾아 답한다 (Claude·GPT 비서 모두). 기본 켬 */
   isSecretaryWebOn: boolean
   /** 모든 직원이 브라우저 로그인(프로필)을 하나로 같이 쓴다. 없으면 꺼짐 — 직원별 따로 */
@@ -1415,6 +1429,8 @@ export interface OfficeSnapshot {
   secretary?: SecretaryState
   /** 예시 칸에 보일 기록 맞춤 제안 (옛 main이면 없다 → 고정 예시) */
   suggest?: SuggestState
+  /** 직원 대화·한마디, 비서가 묻는 것과 해 둔 일 (옛 main이면 없다) */
+  life?: LifeState
   /** 직원별 /명령어 자동완성 목록 (세션을 연 적 있는 직원만 — 없으면 loadStaffCommands로 불러온다). 막힌 기본 명령은 이미 빠져 있다 */
   staffCommands?: Record<string, StaffCommand[]>
   /** 첫 업무 튜토리얼 진행 상태 (옛 main이면 없다) */
@@ -1748,7 +1764,16 @@ export interface OfficeApi {
   /** 줄이 꽉 찼거나 너무 잦으면 받지 않고 ok:false — 화면은 입력창에 글을 남긴다 */
   /** attachments: saveAttachments로 저장한 첨부 (id로 저장소에서 다시 찾는다 — 20MB 넘는 것·10개 넘는 것은 빼고 결과 dropped로 알린다). 글 없이 첨부만 보내도 된다 */
   /** mode now = 답하는 중이면 그 답을 멈추고 먼저 답한다 (끼어들기). 기본 wait = 차례를 기다린다 */
-  secretaryAsk(text: string, attachments?: Attachment[], mode?: ChatSendMode): Promise<SecretaryAskResult>
+  /** place: 말한 창의 이름 ('이거'가 무엇인지 비서가 알게) */
+  secretaryAsk(text: string, attachments?: Attachment[], mode?: ChatSendMode, place?: string): Promise<SecretaryAskResult>
+  /** 사무실을 보는 동안: 직원끼리 나눌 이야기가 적으면 미리 써 둔다 (shared/officeLife.ts) */
+  prepareTalks(): Promise<void>
+  /** 그 이야기를 사무실에서 나눴다 */
+  talkTold(id: string): Promise<void>
+  replyWord(id: string, reply: LifeReply): Promise<void>
+  /** 비서가 물은 것에 답하거나(yes·no), 해 둔 일을 되돌린다(undo) */
+  careAct(id: string, action: CareAction): Promise<void>
+  officeStory(): Promise<DayStory>
   /** 차례를 기다리는 질문 빼기 · 대기 질문을 하나로 합쳐 묻기 (이미 답을 시작했으면 false) */
   secretaryCancelQueued(msgId: number): Promise<boolean>
   secretaryMergeQueued(): Promise<boolean>
@@ -1882,6 +1907,8 @@ export interface OfficeApi {
   saveCustomMcp(input: CustomMcpInput, prevName?: string): Promise<CustomMcp[]>
   deleteCustomMcp(name: string): Promise<CustomMcp[]>
   setEquipment(staffId: string, equipment: Equipment): Promise<void>
+  /** 직원 설정 '어디까지 맡길까요?' — 결재 방식과 도구 줄을 한꺼번에 (PC에서만) */
+  setTrust(staffId: string, trust: TrustId): Promise<void>
 
   // ── 고장 도우미 (2.0) ──
   /** 연결 점검: 인터넷→프로그램→로그인→짧은 시험→브라우저 잠금 5단계 결과 (직원 종류에 맞게) */
@@ -1932,6 +1959,16 @@ export interface OfficeApi {
   listManuals(): Promise<Manual[]>
   saveManual(input: ManualInput, previousPath?: string): Promise<Manual>
   deleteManual(path: string): Promise<void>
+  /** 적은 말로 팀·직원 초안을 만든다 (AI 한 번, 저장하지 않음 — 확인한 뒤 화면이 createTeam·hire로 만든다) */
+  draftTeam(input: TeamDraftInput): Promise<TeamDraft>
+  /** 적은 말로 프로젝트 초안을 만든다 (AI 한 번, 저장하지 않음 — 확인한 뒤 hire·startGoal(plan)로 만든다) */
+  draftProject(input: ProjectDraftInput): Promise<ProjectDraft>
+  /** 한마디로 직원·첫 업무·반복할 일 초안을 만든다 (AI 한 번, 저장하지 않음) */
+  draftCompany(input: CompanyDraftInput): Promise<CompanyDraft>
+  /** 업무 지침을 대신 써 준다 (AI 한 번, 저장하지 않음) */
+  draftGuide(input: GuideDraftInput): Promise<string>
+  /** 직원 설정에서 바꿀 값을 말에서 찾아 준다 (AI 한 번, 저장하지 않음). isAutonomous: 화면이 들고 있는 '중간 확인 없이' 값 */
+  draftStaffChange(staffId: string, request: string, isAutonomous: boolean): Promise<StaffChange>
   /** 직원에게 매뉴얼 초안을 맡긴다 (저장하지 않고 양식에 채울 내용을 돌려줌) */
   draftManual(staffId: string, request: string, kind: ManualKind): Promise<Pick<ManualInput, 'name' | 'title' | 'description' | 'body' | 'steps'>>
   /** 개인 매뉴얼 교육: 직원 목록을 통째로 정한다 */
@@ -2190,6 +2227,8 @@ export const DEFAULT_SETTINGS: Settings = {
   plants: 3,
   isChatterOn: true,
   isSecretaryBriefOn: true,
+  isSecretaryCareOn: true,
+  isStaffTalkOn: true,
   workHours: { isEnabled: false, start: '09:00', end: '19:00' },
   layout: {},
   isTrayOn: true,
@@ -2210,15 +2249,18 @@ export const DEFAULT_SETTINGS: Settings = {
   internalAi: 'claude',
   language: 'auto',
   demoDay: { isEnabled: false, weekday: 5, time: '17:00', isAi: true },
-  isStaffCaptureOn: true,
+  staffCapture: 'ask',
   isSecretaryWebOn: true,
 }
 
 /** 저장된(또는 옛 버전) 설정의 빈 칸을 기본값으로 채운다 — 토큰 예산이 없던 설정은 USD 예산은 두고 토큰 한도를 "제한 없음"으로 */
 export function withSettingsDefaults(saved: Partial<Settings>): Settings {
   // 옛 색 테마 값(uiTheme: 'retro' 등)이 남아 있어도 조용히 버린다 — 색 테마는 없어졌다
-  const { uiTheme: _oldUiTheme, ...rest } = saved as Partial<Settings> & { uiTheme?: unknown }
+  // 옛 '직원 화면 찍기 허용'(isStaffCaptureOn)은 처음부터 켜져 있어 고른 값인지 알 수 없다 — 버리고 '물어보기'로 시작한다
+  const { uiTheme: _oldUiTheme, isStaffCaptureOn: _oldCapture, ...rest } = saved as Partial<Settings> & { uiTheme?: unknown; isStaffCaptureOn?: unknown }
   saved = rest
+  // '끄기(늘 낮 모습)'는 '낮'과 같아 없앴다
+  if ((saved.dayNight as string) === 'off') saved.dayNight = 'day'
   return { ...DEFAULT_SETTINGS, ...saved, ...sanitizeUi(saved), seenHints: initialSeenHints(saved), connectGuide: sanitizeConnectGuide(saved.connectGuide), company: sanitizeCompany(saved.company), tokenBudget: { ...DEFAULT_SETTINGS.tokenBudget, ...saved.tokenBudget }, demoDay: { ...DEFAULT_SETTINGS.demoDay, ...saved.demoDay } }
 }
 
@@ -2389,6 +2431,8 @@ export interface SecretaryMessage {
   resume?: SecretaryResume
   /** 대표가 질문('me')에 붙인 파일 */
   attachments?: Attachment[]
+  /** 다른 일을 하는 중에 먼저 답한 질문 — 답 위에 그 질문을 한 줄로 보인다 */
+  answerTo?: string
   /** 답하는 중에 취소한 질문 (흐리게 '취소됨') */
   isCanceled?: boolean
   /** 끼어들어 답을 멈춘 질문 ('답을 멈춤'). none = 답한 것이 없어 앞 대화·요약에서 뺀다, partial = 답하던 데까지는 앞 대화에 남긴다 */

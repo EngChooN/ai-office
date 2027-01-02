@@ -21,6 +21,9 @@ import { engineReason, isBothReady } from './ProviderPicker'
 import { defaultProvider } from '@shared/engineModel'
 import { shortPath } from './status'
 import { StaffMarketDialog } from './StaffMarketDialog'
+import { AiTeamCard, AiTeamDialog } from './AiTeamDialog'
+import { CompanyCard, useHasNoStaff } from './life/CompanyCard'
+import { GuideAi } from './GuideAi'
 import { CodexModelCards, ModelCards } from './ModelCards'
 import { addGuideLine, GUIDE_CHIPS, guideAfterRoleChange } from '@shared/hireGuide'
 import { showToast } from '@/lib/toast'
@@ -154,6 +157,8 @@ export function HireDialog() {
   const [failText, setFailText] = useState<{ title: string; desc: string } | null>(null)
   // 직원 마켓은 어디서나(원격 v2로도), 파일 가져오기는 파일 대화상자가 있는 PC 앱에서만 (모바일 빌드에는 officePack이 없다)
   const canImportFile = typeof window.officePack !== 'undefined'
+  const [isAiOpen, setIsAiOpen] = useState(false)
+  const hasNoStaff = useHasNoStaff()
   const isMarketOpen = useOffice((s) => s.isMarketOpen)
   const setMarketOpen = useOffice((s) => s.setMarketOpen)
   const providers = useProviders(isOpen)
@@ -367,7 +372,7 @@ export function HireDialog() {
     )
 
   return (
-    <Dialog open={isOpen} onOpenChange={setHireOpen}>
+    <Dialog open={isOpen} onOpenChange={setHireOpen} win={{ w: 560 }}>
       <DialogContent>
         <StaffMarketDialog
           open={isMarketOpen}
@@ -375,6 +380,15 @@ export function HireDialog() {
           onHired={(id) => {
             setHireOpen(false)
             select(id)
+          }}
+        />
+        <AiTeamDialog
+          open={isOpen && isAiOpen}
+          onClose={() => setIsAiOpen(false)}
+          onDone={({ staffIds }) => {
+            setIsAiOpen(false)
+            setHireOpen(false)
+            select(staffIds[0])
           }}
         />
         <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-4">
@@ -387,6 +401,8 @@ export function HireDialog() {
           {/* ① 직무 — 카드마다 무슨 일을 하는 사람인지 한 줄 */}
           {step === 0 && (
             <>
+              {/* 첫 직원이면 첫 업무·반복할 일까지 한 번에, 그 뒤에는 팀만 */}
+              {hasNoStaff ? <CompanyCard onOpen={() => useOffice.getState().setHireOpen(false)} /> : <AiTeamCard onOpen={() => setIsAiOpen(true)} />}
               <div role="radiogroup" aria-label={t('hire.role')} className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {ROLE_PRESETS.map((r) => (
                   <Option
@@ -667,6 +683,7 @@ export function HireDialog() {
                   <Label htmlFor="hire-prompt">{t('hireGuide.promptLabel')}</Label>
                   <Textarea id="hire-prompt" value={form.systemPrompt} onChange={(e) => update({ systemPrompt: e.target.value })} placeholder={t('hire.prompt.placeholder')} className="max-h-48 min-h-20" />
                   <span className="text-muted-foreground text-xs phone:text-base">{t('hireGuide.promptNote')}</span>
+                  <GuideAi role={form.role} guide={form.systemPrompt} onApply={(systemPrompt) => update({ systemPrompt })} />
                   <span className="text-muted-foreground text-xs font-bold phone:text-base">{t('hireGuide.chipsLabel')}</span>
                   <div className="flex flex-wrap gap-2">
                     {GUIDE_CHIPS.map((k) => (

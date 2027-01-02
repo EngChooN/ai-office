@@ -2,7 +2,7 @@
 // 예전 사무실의 칸 배치(shop.grid)와는 따로 둔다: 산 가구(shop.owned)는 함께 쓰지만 어느 쪽에 놓았는지는 서로 모른다.
 // 화면(놓기 규칙)과 메인(저장·값 치르기)이 함께 쓰는 계산만 둔다. 테스트: scripts/office3dDecor.test.mts
 import { isGridFurniture, shopItem, type ShopState } from './economy.ts'
-import { tx } from './i18n/index.ts'
+import { tx, type TKey } from './i18n/index.ts'
 import { isPolicy3d, type Policy3d } from './office3dPolicy.ts'
 import { checkSites, type Sites3d } from './office3dSites.ts'
 import type { News3d } from './office3dPaper.ts'
@@ -302,3 +302,6 @@ export function checkDoc(input: unknown, prev: Office3dDoc, shop: Pick<ShopState
   if (tastes === null || prints === null) return null
   return { v: 1, items, base, rooms, surfaces, land, grades, ...(Object.keys(names).length ? { names } : {}), owned: prev.owned, ...(policy ? { policy } : {}), ...(tastes ? { tastes } : {}), ...(prints ? { prints } : {}), ...(prev.news ? { news: prev.news } : {}), ...(prev.goals ? { goals: prev.goals } : {}), ...(prev.starts ? { starts: prev.starts } : {}), ...(sites ? { sites } : {}), ...(prev.seasons ? { seasons: prev.seasons } : {}), ...(prev.today ? { today: prev.today } : {}), ...(prev.founded ? { founded: prev.founded } : {}), ...(prev.works ? { works: prev.works } : {}), ...(prev.wishes ? { wishes: prev.wishes } : {}) }
 }
+
+/** 방 종류의 이름 */
+export const ROOM_LABEL: Record<BuildKind, TKey> = { lounge: 'v3office.d3.room.lounge', cafe: 'v3office.d3.room.cafe', play: 'v3office.d3.room.play', archive: 'v3office.d3.room.archive', gym: 'd3.room.gym', garden: 'd3.room.garden', lab: 'd3.room.lab', studio: 'd3.room.studio', nap: 'd3.room.nap', free: 'd3.room.free' }

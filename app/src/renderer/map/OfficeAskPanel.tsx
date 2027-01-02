@@ -102,7 +102,7 @@ function AskPanel({ target, mapRef }: { target: OfficeAskTarget; mapRef: RefObje
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
-      if (document.querySelector('[data-slot="dialog"], [role="alertdialog"]')) return
+      if (document.querySelector('[data-slot="dialog"]:not([data-dialog-window] *), [role="alertdialog"]')) return
       closeOfficeAsk()
     }
     window.addEventListener('keydown', onKey)

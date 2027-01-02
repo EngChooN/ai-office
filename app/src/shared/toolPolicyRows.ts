@@ -8,7 +8,7 @@ export type PolicyLevel = 'block' | 'ask' | 'auto'
 /** 저장값이 한 칸으로 정해지지 않음 (일부 도구만 있거나 허용·금지가 함께 있음) — 칸을 누를 때만 정리한다 */
 export type PolicyState = PolicyLevel | 'custom'
 
-export type PolicyRowId = 'edit' | 'web' | 'shell' | 'readOnly' | 'risky' | 'capture'
+export type PolicyRowId = 'edit' | 'web' | 'shell' | 'readOnly' | 'risky'
 
 export interface PolicyRow {
   id: PolicyRowId
@@ -24,7 +24,6 @@ export const POLICY_ROWS: readonly PolicyRow[] = [
   { id: 'shell', allow: ['Bash'], deny: ['Bash'] },
   { id: 'readOnly', allow: [READ_ONLY_BASH] },
   { id: 'risky', deny: [RISKY_BASH] },
-  { id: 'capture', allow: ['mcp__office__capture_screen'] },
 ]
 
 export const policyRow = (id: PolicyRowId) => POLICY_ROWS.find((r) => r.id === id)!

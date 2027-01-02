@@ -41,7 +41,7 @@ for (const key of REMOTE_BLOCKED_SETTINGS) {
 
 test('원격 질문: 묶음 안의 막힌 설정도 막는다', () => {
   const { desk } = setup({ isRemote: () => true })
-  const r = desk.propose({ title: '설정', steps: [{ method: 'batch', items: [{ method: 'updateSettings', args: [{ isStaffCaptureOn: true }] }] }] })
+  const r = desk.propose({ title: '설정', steps: [{ method: 'batch', items: [{ method: 'updateSettings', args: [{ staffCapture: 'auto' }] }] }] })
   assert.ok('error' in r)
 })
 
@@ -52,11 +52,11 @@ test('원격 질문이어도 막히지 않은 설정은 카드가 만들어진�
 
 test('PC 앞: 화면 캡처 허용 카드를 만들고 실행하면 그대로 바뀐다 (기존 동작)', async () => {
   const { desk, calls } = setup({ isRemote: () => false })
-  const r = desk.propose({ title: '설정', steps: [{ method: 'updateSettings', args: [{ isStaffCaptureOn: true }] }] })
+  const r = desk.propose({ title: '설정', steps: [{ method: 'updateSettings', args: [{ staffCapture: 'auto' }] }] })
   assert.ok('card' in r)
   const done = await desk.run((r as { card: { id: string } }).card.id)
   assert.equal(done?.status, 'done')
-  assert.deepEqual(calls, [{ method: 'updateSettings', args: [{ isStaffCaptureOn: true }] }])
+  assert.deepEqual(calls, [{ method: 'updateSettings', args: [{ staffCapture: 'auto' }] }])
 })
 
 test('PC에서 만든 카드를 원격에서 [실행]해도 막힌 설정은 실행되지 않는다', async () => {

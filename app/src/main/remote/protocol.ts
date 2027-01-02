@@ -88,7 +88,7 @@ const ERROR_MESSAGE: Record<ErrorCode, string> = {
   internal_error: 'PC에서 문제가 생겼어요',
   office_unavailable: 'PC의 AI Office가 준비 중이에요',
   review_on_pc: '내용이 길어 휴대폰에는 일부만 보였어요. PC에서 전체를 확인해 주세요',
-  blocked: '확인하지 못한 내용이 있어 허락할 수 없어요. 반려하거나 PC에서 확인해 주세요',
+  blocked: '확인하지 못한 내용이 있어 승인할 수 없어요. 반려하거나 PC에서 확인해 주세요',
   approval_pending: 'PC에서 연결을 허락해 주세요',
   approval_denied: 'PC에서 연결을 거절했어요',
   approval_timeout: 'PC에서 허락하지 않아 연결을 멈췄어요. 새 QR로 다시 연결하세요',

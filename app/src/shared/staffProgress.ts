@@ -21,14 +21,14 @@ export function buildStaffProgress(a: {
   queued: number
   hasApproval: boolean
   nameOf?: (id: string) => string | undefined
-  waiting?: readonly { id: string; text: string; room?: string }[]
+  waiting?: readonly { id: string; text: string; room?: string; heard?: 'now' | 'later' }[]
 }): StaffProgress | null {
   const cur = a.origins[0]
   if (!cur) return null
   const state: StaffProgress['state'] = a.status === 'error' ? 'error' : a.status === 'netWait' ? 'netWait' : a.hasApproval || a.status === 'waiting' ? 'approval' : a.status === 'working' ? 'working' : 'queued'
   // 동료의 도움 요청으로 받은 일이면 부탁한 사람 이름을 붙인다 (그 직원이 없어졌으면 생략)
   const requestedBy = cur.kind === 'help' && cur.fromId ? a.nameOf?.(cur.fromId) : undefined
-  const waiting = (a.waiting ?? []).map((w) => ({ id: w.id, text: w.text.slice(0, WAITING_TEXT_MAX), ...(w.room ? { room: w.room } : {}) }))
+  const waiting = (a.waiting ?? []).map((w) => ({ id: w.id, text: w.text.slice(0, WAITING_TEXT_MAX), ...(w.room ? { room: w.room } : {}), ...(w.heard ? { heard: w.heard } : {}) }))
   // 대화방에서 받은 지시들 (맨 앞 = 지금 하는 것) — 내 말풍선 아래 '작업 중·차례 기다림' 표시에 쓴다
   const chatIds = a.origins.flatMap((o) => (o.chatId ? [o.chatId] : []))
   // 한 턴에 여러 방의 지시가 섞였으면 다른 방의 지시도 그 방 상태 줄에 뜨도록 방마다 첫 지시를 싣는다

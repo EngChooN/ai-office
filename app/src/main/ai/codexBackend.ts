@@ -38,6 +38,8 @@ export interface OneShotOpts {
   allowTool?: (toolName: string) => boolean
   /** 중립 이벤트 (text·result·error) */
   onEvent: (e: RuntimeEvent) => void
+  /** 답하는 중에 온 말 — 도구나 글 하나가 끝날 때마다 묻고, 있으면 지금 턴에 끼워 넣는다 */
+  takeAside?: () => string | null
   /** 도구 호출이 시작될 때 */
   onToolStart?: (name: string, input: Record<string, unknown>) => void
   /** 모델 호출 중간의 누적 비용 확인 — true를 돌려주면 턴을 끊는다 */
@@ -130,6 +132,13 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
       }
     })
 
+    // 답하는 중에 온 다음 질문을 지금 턴에 끼워 넣는다 (못 넣으면 부르는 쪽 줄에 남아 다음 차례에 답한다)
+    const steer = () => {
+      if (stopped || !threadId || !turnId) return
+      const text = o.takeAside?.()
+      if (text) void call('turn/steer', { threadId, expectedTurnId: turnId, input: [{ type: 'text', text, text_elements: [] }] })
+    }
+
     const onMessage = (m: Rpc) => {
       if (m.id !== undefined && !m.method) {
         pending.get(m.id as number)?.(m)
@@ -166,6 +175,7 @@ export function runCodexOneShot(o: OneShotOpts): Promise<void> {
           o.onToolStart?.(t.toolName, t.input)
         }
       }
+      if (method === 'item/completed') steer()
       for (const e of translateNotification(method, params, state)) {
         o.onEvent(e)
         if (e.type === 'error') return end(new Error(String(e.error)))
@@ -246,6 +256,7 @@ export class CodexBackend implements AiBackend {
       webSearch: o.webSearch,
       noShell: true,
       requireFinal: true,
+      takeAside: o.takeAside,
       signal: ac.signal,
       onToolStart: (name, input) => push({ type: 'tool', name, input }),
       shouldStop: ({ toolCalls, costUsd }) => {

@@ -301,7 +301,8 @@ export interface DemoStage {
   mvpId: string | null
 }
 
-export const DEMO_ENTER_MS = 1_500
+/** 자리에서 무대까지 걸어 나오는 시간 (office3d/stageVenues3d walkSpeed) */
+export const DEMO_ENTER_MS = 3_200
 export const DEMO_CLAP_MS = 2_500
 export const DEMO_REMARK_MS = 4_000
 export const DEMO_PRESENT_MIN_MS = 3_000

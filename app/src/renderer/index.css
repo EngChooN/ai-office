@@ -493,12 +493,14 @@
 .np-mast b { font-size: 24px; line-height: 1.15; }
 .np-mast span { font-size: 13px; }
 .np-head { margin: 14px 0 12px; font-size: 25px; line-height: 1.3; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+.np-story { margin-bottom: 16px; word-break: keep-all; overflow-wrap: anywhere; }
 .np-label { display: block; font-size: 13px; }
 .np-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
 .np-scene { display: flex; justify-content: center; margin-bottom: 16px; background: linear-gradient(#d6e8fb 58%, #dcefd6 58%); }
 .np-back { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin: 0 24px; padding: 4px 0 22px; border-top: 1px solid rgb(23 32 44 / .25); }
 .np-corner { min-width: 0; padding-top: 14px; font-size: 14px; overflow-wrap: anywhere; }
-.np-corner:nth-child(3), .np-wide { grid-column: 1 / -1; }
+.np-corner:nth-child(3), .np-wide, .np-talk ~ .np-corner:last-child:nth-child(even) { grid-column: 1 / -1; }
+.np-talk ~ .np-corner:nth-child(3):not(.np-wide) { grid-column: auto; }
 .np-corner h4 { margin-bottom: 4px; font-size: 15px; font-weight: 800; }
 .np-corner small { white-space: nowrap; margin-left: 4px; font-size: 12px; font-weight: 400; opacity: .7; }
 .np-comic { position: relative; display: flex; align-items: end; justify-content: center; gap: 14px; background: #eaf2fc; border: 2px solid #17202c; padding: 14px 14px 0; color: #17202c; }
@@ -960,6 +962,10 @@ body:where(:root[data-solid] *) { background: var(--page); }
 :root:not([data-skin='game']) .app-top { z-index: 40; }
 :root:not([data-skin='game']) .app-body { margin-top: -44px; }
 :root:not([data-skin='game']) .app-body > :not(main) { margin-top: 44px; height: auto; } /* h-full이면 윗줄만큼 넘친다 — 늘이기(stretch)가 여백을 빼고 채운다 */
+:root:not([data-skin='game']) .app-body > [data-win-slot] > * { margin-top: 44px; } /* 떠 있는 창의 자리(ui/dialog FloatPortal)는 display:contents라 안쪽이 받는다 */
+/* 떠 있는 작은 창은 창 단추로 닫는다 (components/window-lights) — 내용의 ✕는 겹치니 숨긴다 */
+[data-dialog-window][data-win-key] > * > .dialog-surface { background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+[data-dialog-window][data-win-key] :is([data-dialog-close], [data-own-close]) { display: none !important; }
 :root:not([data-skin='game']) .app-body > main { padding-top: 44px; }
 :root:not([data-skin='game']) .app-body > main:has(> .mo-page:first-child > [data-page-scroll]) { padding-top: 0; }
 /* 사무실 모드의 사무실: 창 끝까지 꽉 채우고 맨 윗줄 버튼은 그림 위에 뜬다 (12-30 대표). 사무실 안 떠 있는 단추는 윗줄 아래에서 시작한다(--hud-top). 본문 위 띠가 있으면 띠 아래부터 */
@@ -1307,7 +1313,7 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   backdrop-filter: var(--lg-menu-blur);
   box-shadow: inset 0 0 0 1px var(--line), var(--shadow-card);
 }
-/* 유리 입력칸 안 작은 단추('끝나면 보내기 ▾', 받는 직원이 일하는 중일 때만): PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
+/* 유리 입력칸 안 작은 단추: PC는 칸 안에 도드라진 작은 유리, 폰은 칸과 한 몸(투명) */
 /* 대화방 진행 요약 띠(ChatRoomAside 떠 있는 판, .lgx-plate): 머리 판들과 같이 입력칸 진하기 (12-10 대표 결정 '③ 입력칸과 같게').
    굴절 꺼짐은 --lg-bg·--lg-blur, 켜짐은 ⑧ 입력칸 값(아래). 상태 색 기운(--lg-tint)은 그대로 위에 얹는다 */
 :root:not([data-skin='game']) .lg-plate.lgx-plate {
@@ -1334,18 +1340,6 @@ html[data-mode='dark'] .bg-primary.text-primary-foreground:not(:disabled, .bubbl
   :is(.lg-plate, :root:not([data-skin='game']) .lg-plate.lgx-plate) { background: linear-gradient(var(--lg-tint, transparent), var(--lg-tint, transparent)), var(--glass-solid); }
   .glass-send:not(:disabled) { background: var(--primary-fill); }
   .glass-send:disabled { background: var(--glass-solid); }
-}
-/* 세로 폰에서 보내는 방식 버튼(.send-mode)이 들어온 입력칸: 글 칸이 윗줄을 다 쓰고, 버튼들은 아랫줄(＋ 왼쪽 · 보내는 방식과 보내기 오른쪽). 대화방·직원 패널·비서 공통 (빠른 비서는 찾기 칸이라 QuickSecretary에서).
-   가로로 돌린 폰(data-short)은 높이가 모자라 한 줄 그대로, PC는 data-layout이 없어 그대로 */
-[data-layout='phone']:not([data-short]) .lgx-field:has(.send-mode) {
-  flex-wrap: wrap;
-  row-gap: 2px;
-  /* 글 칸과 버튼을 묶은 안쪽 상자(대화방·직원 패널)를 풀어 한 묶음으로 줄을 나눈다 */
-  & > :has(> .send-mode) { display: contents; }
-  & :has(+ .send-mode) { order: -1; flex: 1 0 100%; padding-inline: 8px; } /* 버튼 바로 앞 = 글 칸. 둥근 모서리에 글이 붙지 않게 8px */
-  & .send-mode { margin-left: auto; }
-  /* 버튼이 아랫줄로 가 높아진 만큼, 낮은 폰에서 긴 글 윗부분이 머리 밑으로 들어가지 않게 남는 높이에 맞춰 줄인다 */
-  & textarea { max-height: min(8rem, calc(100dvh - var(--ime, 0px) - env(safe-area-inset-top) - 204px)); }
 }
 /* 떠 있는 입력줄: 받침 띠 없이 유리 입력칸·버튼만 대화 위에 뜬다 (12-06 대표 지적: 영역 흐림 띠 없애기) */
 .foot-float { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; }
@@ -2090,6 +2084,12 @@ html:not([data-layout='phone']) .mo-dialog[data-rail-sheet][data-state='closed']
 @keyframes mo-level { from { opacity: 0; transform: scale(.85); } 60% { opacity: 1; transform: scale(1.04); } }
 
 /* 1·2 대화창: PC·태블릿은 가운데서 커짐, 폰은 아래에서 올라오는 시트. 덮개는 서서히 */
+/* 3D 사무실: 창 안에서 올라오는 판 (ui/dialog FloatFrame) — 움직임은 바깥 판이 맡는다 */
+[data-sheet-scrim] { animation: mo-fade-in .2s var(--ease-out); }
+[data-sheet-panel] { animation: window-sheet-in .24s var(--ease-out); }
+[data-window-sheet] .mo-dialog { animation: none; }
+@keyframes window-sheet-in { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-sheet-panel] { animation: none; } }
 .mo-overlay[data-state='open'] { animation: mo-fade-in var(--dur-dialog-in) var(--ease-out); }
 .mo-overlay[data-state='closed'] { animation: mo-fade-out var(--dur-dialog-out) var(--ease-in) forwards; }
 .mo-dialog[data-state='open'] { animation: mo-zoom-in var(--dur-dialog-in) var(--ease-out); }

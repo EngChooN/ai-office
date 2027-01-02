@@ -4,6 +4,7 @@
 // 요약이 세 번째 칸에 없을 때는 머리(폰은 직원 칸 머리)의 [상세·오늘]로 띄운다.
 // 건물 밖(외관)은 안내 상자 + [다음 확장 보기][들어가기], 꾸미기는 목록 자리를 서랍이 대신한다(폰은 아래 판).
 // 지도를 못 그리면 지도 칸만 덮개 + [다시 시도], 직원 목록은 그대로 쓴다
+import { drawLoop } from '@/lib/resting'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { ChevronLeftIcon, LockIcon, MaximizeIcon, MinusIcon, PanelRightIcon, PencilIcon, PlusIcon, RotateCcwIcon, SignpostIcon, UsersIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { filterPillClass } from '@/components/ui/filter-pill'
 import { Page } from '@/components/ui/page'
 import { Segmented } from '@/components/ui/segmented'
 import { cn } from '@/lib/utils'
+import { CompanyCard } from '@/features/life/CompanyCard'
 import { modKey } from '@/lib/platform'
 import { IS_REMOTE_SCREEN, IS_TOUCH } from '@/shell'
 import { useOffice, useViewLevel, viewLevelOf } from '@/store'
@@ -259,7 +261,6 @@ function ExteriorStreet({ layout, level, phase, zoomRef }: { layout: BlockLayout
     c.imageSmoothingEnabled = false
     let glow = 0
     let last = performance.now()
-    let raf = 0
     const tick = (now: number) => {
       const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
       last = now
@@ -278,10 +279,8 @@ function ExteriorStreet({ layout, level, phase, zoomRef }: { layout: BlockLayout
         c.drawImage(outline, layout.building.x - 1, layout.building.y - 1)
         c.globalAlpha = 1
       }
-      raf = requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    return drawLoop(tick).stop
   }, [layout, phase])
 
   const handleEnter = () => {
@@ -527,6 +526,9 @@ export function EmptyStage({ onStart }: { onStart?: () => void }) {
         desc={t('v3office.empty.desc')}
         action={
           <div className="flex flex-col items-center gap-1">
+            <div className="mb-2 flex w-full flex-col">
+              <CompanyCard />
+            </div>
             {onStart && (
               <Button size="lg" onClick={onStart}>
                 <SignpostIcon /> {t('d3.start.title')}

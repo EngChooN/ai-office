@@ -173,7 +173,7 @@ export function AvatarEditor({ value, onChange, isDraft = false, name }: { value
 /** 생김새 바꾸기 창 (시안 dlg-hire look, 넓은 창): 고르면 바로 그 직원에게 저장된다. 업무 모드에서는 여는 버튼 자체를 숨긴다 */
 export function AvatarLookDialog({ staff, open, onOpenChange }: { staff: { id: string; name: string; avatar: number }; open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} win={{ w: 760 }}>
       <DialogContent className="max-w-[min(760px,calc(100vw-32px))]">
         <DialogHeader className="pr-8">
           <DialogTitle>{t('v2staff.look.title', { name: staff.name })}</DialogTitle>

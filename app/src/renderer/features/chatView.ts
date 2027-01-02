@@ -48,7 +48,7 @@ let seq = 0
  * 폰 틀에서 대화 화면이 한 칸(목록 또는 방)만 보이는지 — 폭 768 미만(ChatPage max-md:·index.css data-phone-room과 같은 선).
  * 600~767은 틀이 '나란히 보기'여도 대화 화면은 한 칸이라 넣는다(12-11 폴더블 펼침에서 방 위에 '대화' 머리가 남았다). PC는 3D 사무실의 좁은 기능 칸에서만 참 (layout/pane.ts)
  */
-export const isPhoneOneColumn = isOneColumnNow
+export const isPhoneOneColumn = () => isOneColumnNow('chat')
 
 export const useChatView = create<ChatViewState>((set) => ({
   tab: quickStaffIdOf(useOffice.getState().chatRoom) ? 'quick' : 'rooms',

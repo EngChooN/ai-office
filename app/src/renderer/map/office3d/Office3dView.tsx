@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button'
 import { FloatLayer } from '@/components/ui/layer'
 import { Segmented } from '@/components/ui/segmented'
 import { FirstHint } from '@/features/FirstHint'
-import { NAV_GROUPS, useNavBadges, useOpenGroup } from '@/features/nav'
-import { groupBadge, groupOfView } from '@/features/navGroups'
-import { catchOfficeMoves, closeOfficeWindow, selectFromOffice, useOfficeWindow } from '@/features/officeWindow'
+import { NAV_GROUPS, useNavBadges } from '@/features/nav'
+import { groupOfView } from '@/features/navGroups'
+import { catchOfficeMoves, closeOfficeWindow, selectFromOffice, useIsWindowFull, useOfficeWindow } from '@/features/officeWindow'
 import { staffStatusText } from '@/features/staffPanel/staffTone'
 import { coinSigned } from '@/features/shop/coin'
 import { useNow } from '@/features/status'
@@ -41,7 +41,8 @@ import { useOfficeSettingsOpen } from '../officeSettingsOpen'
 import { OfficeStaffList, useOfficeStaff, useStaffFloors } from '../OfficeStaffList'
 import { personLook } from './look3d'
 import type { PropCounts } from './furniture'
-import { checkedBy, checkerOf, type Check3d, type CheckSay, type Person3d, type Say3d } from './people3d'
+import { openTalk, openWord, useLife, useLifeUi } from '@/features/life/lifeUi'
+import { checkedBy, checkerOf, type Check3d, type CheckSay, type Person3d, type Say3d, type Script3d } from './people3d'
 import { SHELF_MAX, type ShelfItem } from './furniture'
 import { openResult, useResults, useResultsSync } from '@/features/results/useResults'
 import { useSimpleOpened, useSimpleView } from '@/features/simpleView'
@@ -54,6 +55,7 @@ import { SiteWindows3d } from './SiteWindows3d'
 import { useWhatsNewStore } from '@/features/whatsNewStore'
 import { openSiteWindow, projectOf, stageName, useFirstStart, useGoalPay, useSiteGrowth, useSites, useSiteWindow } from './sitesUi3d'
 import { Star3d } from './Star3d'
+import { unreadPapers } from '@shared/office3dPaper'
 import { PaperWindow } from './Paper3d'
 import { PrintWindow } from './Prints3d'
 import { loadPapers, openPaper, usePaperPhoto, useSpotCounts } from './papers3d'
@@ -67,6 +69,7 @@ import { PcPill } from '@/features/PcLine'
 import { CompanyPill } from './CompanyPill'
 import { heatOf, type HeatMode } from './heat3d'
 import { HeatPanel, heatText, useMonthCosts } from './HeatPanel'
+import { Dock3d } from './Dock3d'
 import { DecorDrawer3d, noText, PickedMenu, Stars, tierName } from './DecorDrawer3d'
 import type { Project3d } from './projects3d'
 import { planOffice, type Plan3d, type Room3d } from './plan3d'
@@ -315,9 +318,9 @@ function Stage({ onFail }: { onFail: () => void }) {
     if (await takeGift(`goal:${id}`)) sceneRef.current?.celebrate()
   }
   const [isStarOpen, setIsStarOpen] = useState(false)
-  const unread = isSimple ? undefined : real.news?.unread[0]
-  const newestPaper = real.news?.unread[0]
-  useEffect(() => void loadPapers(), [newestPaper])
+  const newestPaper = unreadPapers(real.news)[0]
+  const unread = isSimple ? undefined : newestPaper
+  useEffect(() => void loadPapers(), [newestPaper, real.news?.written])
   const countSpot = useSpotCounts()
   const openBiz = () => {
     setIsBizOpen(true)
@@ -392,6 +395,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         onVisitors: (visitors) => useTalk.setState({ visitors }),
         onPlay: (model) => countSpot(model),
         onSay: (says) => useTalk.setState({ says }),
+        onTold: (id) => void window.office.talkTold(id).catch(() => {}),
         onFrame: () => tagsRef.current && placeTags(scene, tagsRef.current),
         onLost: () => failRef.current(),
       })
@@ -411,6 +415,10 @@ function Stage({ onFail }: { onFail: () => void }) {
   }, [])
   // 직원을 먼저 알려야 새 층이 처음부터 제자리에 앉은 모습으로 열린다
   useEffect(() => sceneRef.current?.setStaff(people), [people])
+  // 데모데이 발표장도 사무실을 다 가린다
+  const isStageOpen = useOffice((s) => s.demoStageId !== null)
+  const isCovered = useIsWindowFull() || isStageOpen
+  useEffect(() => sceneRef.current?.setCovered(isCovered), [isCovered])
   const isSecretaryBusy = useOffice((s) => s.secretary?.isBusy ?? false)
   useEffect(() => sceneRef.current?.setSecretaryBusy(isSecretaryBusy), [isSecretaryBusy])
   useEffect(() => sceneRef.current?.setWorld({ plan, floor, doc, colorOf: (id) => teams.find((x) => x.id === id)?.color, gearOf: (id) => gear[id], counts, best, site, town: town.stage, projects, crowd }), [plan, floor, doc, teams, gear, counts, best, site, town.stage, projects, crowd])
@@ -445,6 +453,7 @@ function Stage({ onFail }: { onFail: () => void }) {
     townSeen.current = town.stage
   }, [town.stage, isSimple])
   useEffect(() => sceneRef.current?.setFriends(friends), [friends])
+  useStaffLife(sceneRef, floor !== null && !isDecorating)
   const paintRooms = heatRooms ?? (spotRoom && spotRoom.floor === floor && !isDecorating ? spotRoom.rooms : null)
   useEffect(() => sceneRef.current?.setHeat(paintRooms), [paintRooms])
   useAlbumShots(sceneRef, { plan, doc, tier, town: town.stage, floor, events, day: date, isPaused: isDecorating || heatRooms !== null, move })
@@ -652,7 +661,7 @@ function Stage({ onFail }: { onFail: () => void }) {
         )}
         {/* 처음 한 번: 직원과 물건을 눌러 보라고 알린다 */}
         {createPortal(<FirstHint id="office" target="office-prop-today|office-staff" sides={['below', 'right', 'left']} isOn={floor !== null && !isDecorating && !windowView} />, document.body)}
-        {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : isNarrow ? <OfficeMenu hasHelp={false} /> : <Dock badges={badges} />}
+        {isDecorating ? <DecorDrawer3d plan={plan} basePlan={basePlan} floor={floor} hiddenCount={hiddenCount} sceneRef={sceneRef} onClose={() => useOffice.getState().setDecorating(false)} /> : isNarrow ? <OfficeMenu hasHelp={false} /> : <Dock3d badges={badges} />}
         {/* 폰: 오른쪽 아래는 ⋯ 메뉴 자리라 왼쪽에, ⋯ 과 가운데를 맞춘다 */}
         {!isDecorating && <ZoomButtons zoom={zoomRef} className="@max-[639px]/page:flex-col phone:flex-row! short:hidden phone:right-auto phone:left-4 phone:bottom-[calc(23px+env(safe-area-inset-bottom,0px))]">
           <Button variant="ghost" size="icon" data-tour="office-heat" aria-pressed={heatRooms !== null} aria-label={t('d3.map')} title={t('d3.map')} onClick={toggleHeat} className={cn('glass-field text-foreground size-10 rounded-full phone:size-10', heatRooms && 'text-primary')}>
@@ -852,9 +861,12 @@ function useCoinPops(staff: readonly { id: string; todayDone: number }[]) {
   return pops
 }
 
-const TAG = 'absolute top-0 left-0 inline-flex h-auto max-w-32 items-center gap-1 overflow-hidden rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
+// 처음에는 숨긴다 — placeTags가 자리를 정해 보이게 하기 전에 왼쪽 위 구석에 잠깐 보이지 않게
+const TAG = 'invisible absolute top-0 left-0 inline-flex h-auto max-w-32 items-center gap-1 overflow-hidden rounded-(--r-pill) px-2 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap will-change-transform phone:h-auto phone:min-h-7 phone:min-w-0 phone:px-2.5 phone:text-xs'
 /** 직원의 말풍선: 이름표와 구분되게 꼬리가 있는 흰 말풍선 */
 const SAY_TAG = 'w-max max-w-60 whitespace-normal rounded-[10px] rounded-bl-[3px] bg-white hover:bg-white active:bg-white text-[#1f2937] font-medium shadow-md'
+/** 누르면 전체 대화·답하기가 열리는 말풍선 */
+const AI_SAY = 'pointer-events-auto max-w-64 cursor-pointer flex-col items-start justify-start gap-0.5 text-left text-xs hover:text-[#1f2937]'
 const GLASS_TAG = 'glass-field text-foreground'
 // 버튼 기본 호버색은 비치는 회색이라, 칠한 이름표는 올려도 제 색을 지킨다 (2027-01-02)
 const ASK_TAG = 'bg-(--wait) hover:bg-(--wait) text-white hover:text-white shadow-lg hover:brightness-110 dark:text-black dark:hover:text-black dark:hover:bg-(--wait)'
@@ -912,10 +924,50 @@ function GuestTags({ rooms, doc, onTake }: { rooms: readonly Room3d[]; doc: Offi
   )
 }
 
+const PREPARE_MS = 60_000
+/** AI가 쓴 이야기를 장면에 넘기고, 사무실을 보는 동안 모자라면 더 써 두게 한다. 칭찬받은 직원은 기뻐한다 */
+function useStaffLife(sceneRef: RefObject<Office3dScene | null>, isOn: boolean) {
+  const { talks } = useLife()
+  const key = JSON.stringify(talks.filter((x) => x.toldAt === null).map(({ id, a, b, act, lines }): Script3d => ({ id, a, b, act, lines })))
+  useEffect(() => sceneRef.current?.setScripts(JSON.parse(key) as Script3d[]), [key])
+  useEffect(() => {
+    if (!isOn || isReducedMotion()) return
+    const ask = () => document.visibilityState === 'visible' && void window.office.prepareTalks().catch(() => {})
+    const first = window.setTimeout(ask, 4000)
+    const timer = window.setInterval(ask, PREPARE_MS)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(timer)
+    }
+  }, [isOn])
+  const cheer = useLifeUi((s) => s.cheer)
+  const seen = useRef(cheer)
+  useEffect(() => {
+    if (!cheer || cheer === seen.current) return
+    seen.current = cheer
+    sceneRef.current?.rejoice(cheer.staffId)
+  }, [cheer])
+}
+
 function SayTags({ people, staff }: { people: readonly Person3d[]; staff: ReturnType<typeof useOfficeStaff> }) {
-  const says = useTalk((s) => s.says)
+  const { words } = useLife()
+  const open = words.filter((w) => people.some((p) => p.id === w.staffId))
+  const says = useTalk((s) => s.says).filter((q) => isCheckSay(q) || !open.some((w) => w.staffId === q.id))
+  const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? ''
   return (
     <>
+      {open.map((w) => (
+        <Button key={w.id} variant="ghost" size="sm" data-tag={`say:${w.staffId}`} data-rank={3} onClick={() => openWord(w.id)} className={cn(TAG, SAY_TAG, AI_SAY)}>
+          <b className="text-[10px] leading-3 text-[#1d4ed8]">{nameOf(w.staffId)}</b>
+          <span>{w.text}</span>
+        </Button>
+      ))}
+      {says.map((q) => q.talk && (
+        <Button key={q.id} variant="ghost" size="sm" data-tag={`say:${q.id}`} data-rank={2} onClick={() => q.talk && openTalk(q.talk.id)} className={cn(TAG, SAY_TAG, AI_SAY)}>
+          <b className="text-[10px] leading-3 text-[#1d4ed8]">{nameOf(q.id)}</b>
+          <span>{q.talk.text}</span>
+        </Button>
+      ))}
       {says.filter(isCheckSay).map((q) => {
         const maker = staff.find((s) => s.id === (checkedBy(q.id) ?? q.id))
         if (!maker) return null
@@ -937,7 +989,7 @@ function SayTags({ people, staff }: { people: readonly Person3d[]; staff: Return
           </span>
         )
       })}
-      {says.filter((q) => !isCheckSay(q)).map((q) => (
+      {says.filter((q) => !isCheckSay(q) && !q.talk).map((q) => (
         <span key={q.id} aria-hidden={q.say === 'dots' || q.say === 'zzz' || undefined} data-tag={`say:${q.id}`} data-rank={29} className={cn(TAG, SAY_TAG)}>
           {q.say === 'dots' ? <span className="tracking-widest">···</span> : q.say === 'zzz' ? 'Zzz' : talkText(q.say as Parameters<typeof talkText>[0])}
         </span>
@@ -956,7 +1008,7 @@ function placeTags(scene: Office3dScene, host: HTMLElement) {
   const props = new Map<string, readonly [number, number]>(scene.propPoints().map((p) => [p.view, p.at]))
   // 막대·단추 밑에는 이름표를 깔지 않는다
   const base = host.getBoundingClientRect()
-  const placed: Box[] = [...(host.parentElement?.querySelectorAll('[data-hud]') ?? [])].map((el) => {
+  const placed: Box[] = [...(host.parentElement?.querySelectorAll('[data-hud]') ?? []), ...document.querySelectorAll('[data-dock-layer] [data-hud]')].map((el) => {
     const b = el.getBoundingClientRect()
     return [b.left - base.left, b.top - base.top, b.right - base.left, b.bottom - base.top]
   })
@@ -1088,7 +1140,6 @@ function TopBar({ isSimple, level, work, goal, nextFloors, isRoof, fame, hasGoal
   )
 }
 
-/** 아래 기능 막대 — 메뉴와 같은 묶음. 누르면 사무실 위에 창으로 열린다 */
 /** 사무실 자리가 이보다 좁으면 모바일 사무실과 같은 배치로 그린다 — 위 단추 줄이 한 줄에 다 들어가는 폭 (12-30 대표) */
 const NARROW_WIDTH = 620
 /** 폰 틀이 알려 주던 위·아래 막대 높이를 대신 준다: 아래는 ⋯ 단추 자리(바닥 16 + 54 + 숨 8), 꾸밀 때는 단추가 없다 */
@@ -1109,24 +1160,3 @@ function useIsNarrow(ref: RefObject<HTMLElement | null>) {
   return isNarrow
 }
 
-/** 아래 메뉴. 한 줄(12칸 802 + 확대 단추 자리 양옆 144)이 다 안 들어가는 폭 950부터는 잘리거나 스크롤되기 전에 두 줄로 (12-30 대표).
- *  두 줄이면 모서리 칸이 판의 둥근 모서리(36)에 붙어 보여 안쪽 여백 12, 칸 모서리는 판과 나란한 24로 */
-function Dock({ badges }: { badges: Partial<Record<View, number>> }) {
-  const openGroup = useOpenGroup()
-  const opened = useOfficeWindow((s) => s.view)
-  const openedId = opened && groupOfView(NAV_GROUPS, opened)?.id
-  return (
-    <nav data-hud data-tour="office-dock" aria-label={t('v3office.d3.dock')} className="glass-panel panel-glass phone:hidden absolute bottom-3 left-1/2 z-10 flex w-max -translate-x-1/2 gap-0.5 rounded-(--r-card) p-1.5 @max-[950px]/page:grid @max-[950px]/page:grid-cols-6 @max-[950px]/page:gap-1 @max-[950px]/page:p-3">
-      {NAV_GROUPS.filter((g) => g.id !== 'map').map((g) => {
-        const n = groupBadge(g, badges, false)
-        return (
-          <Button key={g.id} variant="ghost" data-tour={`nav-${g.id}`} aria-pressed={openedId === g.id} onClick={() => openGroup(g)} className={cn('text-foreground relative h-auto w-16 cursor-pointer flex-col gap-1 rounded-(--r-in) px-1 py-1.5 text-[11px] leading-4 font-normal @max-[950px]/page:rounded-[24px]', openedId === g.id && 'text-primary bg-(--sel) font-semibold')}>
-            <g.icon aria-hidden className="size-5" />
-            <span className="max-w-full truncate">{g.label}</span>
-            {n > 0 && <span className="bg-primary text-primary-foreground absolute top-0.5 right-1.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 tabular-nums">{n}</span>}
-          </Button>
-        )
-      })}
-    </nav>
-  )
-}

@@ -19,8 +19,8 @@ test('아일랜드 순서: 기다리는 직원 → 결재·오류 알림 → 이
   assert.deepEqual(at, [...at].sort((a, b) => a - b))
 })
 
-test('브라우저를 열면 넓게 보던 기능 칸은 원래 폭으로, 넓게 보면 브라우저는 숨는다', () => {
+test('브라우저를 열면 넓게 보던 기능 창은 원래 크기로, 이미 뜬 브라우저 창은 앞으로 온다', () => {
   const open = read('features/browserPane/browserStore.ts').split('export function openBrowserPane')[1].split('\n}')[0]
-  assert.match(open, /useOfficeWindow\.setState\(\{ isWide: false \}\)/)
-  assert.match(read('map/office3d/Office3dWindow.tsx'), /if \(isWide\) hideBrowserPane\(\)/)
+  assert.match(open, /narrowWindows\(\)/)
+  assert.match(open, /raiseWindow\(BROWSER_WINDOW\)/)
 })

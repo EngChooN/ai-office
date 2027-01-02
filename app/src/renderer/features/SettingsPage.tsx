@@ -41,7 +41,7 @@ import { FOLD_SECTIONS, SECTION_ID, SIMPLE_SECTIONS, simpleHiddenRows } from './
 import { openOfficeSettings } from '@/map/officeSettingsOpen'
 import { QuickApprovalToggle } from './QuickChat'
 import { InternalAiRow, PROVIDER_SECTION_ID, PROVIDERS, ProviderAccountRows, ProviderBadges, useProviders } from './ProviderCards'
-import { COMPANY_LEVELS, type HooksStatus, type RemoteStatus } from '@shared/types'
+import { COMPANY_LEVELS, STAFF_CAPTURES, type HooksStatus, type RemoteStatus, type StaffCapture } from '@shared/types'
 import { claudeModelLabel } from '@shared/modelNames'
 import type { UiMode } from '@shared/uiTheme'
 import { setReduceTransparency, useReduceTransparency } from '@/lib/uiTheme'
@@ -292,6 +292,8 @@ function SecretaryRows() {
         onChange={(v) => save('isSecretaryBriefOn', { isSecretaryBriefOn: v })}
         after={<More><p>{t('settingsPage.secretaryBrief.desc')}</p></More>}
       />
+      <SwitchRow rowKey="isSecretaryCareOn" icon={ic(HeartIcon, ORANGE)} label={t('life.set.care')} desc={t('life.set.care.desc')} checked={settings.isSecretaryCareOn} onChange={(v) => save('isSecretaryCareOn', { isSecretaryCareOn: v })} />
+      <SwitchRow rowKey="isStaffTalkOn" icon={ic(SparklesIcon, BLUE)} label={t('life.set.talk')} desc={t('life.set.talk.desc')} checked={settings.isStaffTalkOn} onChange={(v) => save('isStaffTalkOn', { isStaffTalkOn: v })} />
       <SwitchRow rowKey="isSecretaryWebOn" icon={ic(SearchIcon, BLUE)} label={t('v3set.web.label')} desc={t('v3set.e.web.desc')} checked={settings.isSecretaryWebOn} onChange={(v) => save('isSecretaryWebOn', { isSecretaryWebOn: v })} />
     </>
   )
@@ -311,17 +313,21 @@ function ApprovalRulesFold() {
 }
 
 function CaptureRow() {
-  const isStaffCaptureOn = useOffice((s) => s.settings.isStaffCaptureOn)
+  const staffCapture = useOffice((s) => s.settings.staffCapture)
   const save = useSaveSetting()
   const more = <More><p>{t('v3set.capture.desc')}</p></More>
   // 화면 찍기 허용은 PC에서만 (PC가 휴대폰에서 온 값을 버린다)
   if (IS_REMOTE_SCREEN)
     return (
       <SetRow id={SECTION_ID.capture} icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} after={more}>
-        <PcOnlyState isOn={isStaffCaptureOn} />
+        <span className="flex items-center gap-2 text-sm phone:text-base">{t(`v3set.e.capture.${staffCapture}`)}<PcOnlyState /></span>
       </SetRow>
     )
-  return <SwitchRow id={SECTION_ID.capture} rowKey="isStaffCaptureOn" icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} checked={isStaffCaptureOn} onChange={(v) => save('isStaffCaptureOn', { isStaffCaptureOn: v })} after={more} />
+  return (
+    <SetRow id={SECTION_ID.capture} icon={ic(CameraIcon, PINK)} label={t('v3set.e.capture.label')} desc={t('v3set.e.capture.desc')} after={more}>
+      <Segmented<StaffCapture> aria-label={t('v3set.e.capture.label')} value={staffCapture} onValueChange={(v) => save('staffCapture', { staffCapture: v })} options={STAFF_CAPTURES.map((v) => ({ value: v, label: t(`v3set.e.capture.${v}`) }))} size="sm" />
+    </SetRow>
+  )
 }
 
 function SaverRow() {

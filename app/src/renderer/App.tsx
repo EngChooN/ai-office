@@ -18,8 +18,8 @@ import { Sidebar, SidebarToggle } from '@/features/Sidebar'
 import { OfficeTopTools } from '@/features/OfficeTopTools'
 import { useIsOfficeOnly, useStayInOffice } from '@/features/officeOnly'
 import { StaffPanel } from '@/features/StaffPanel'
-import { useIsWindowWide } from '@/features/officeWindow'
-import { Office3dWindow } from '@/map/office3d/Office3dWindow'
+import { useIsWindowFull } from '@/features/officeWindow'
+import { Office3dWindows } from '@/map/office3d/Office3dWindow'
 import { BrowserPane } from '@/features/browserPane/BrowserPane'
 import { LevelUp } from '@/features/LevelUp'
 import { DemoStage } from '@/features/DemoStageHost'
@@ -30,6 +30,8 @@ import { DeviceRequestDialog } from '@/features/connect/DeviceRequestDialog'
 import { ConnectDraftWatch } from '@/features/connect/ConnectDraftWatch'
 import { ConnectGuideDialog } from './features/connect/ConnectGuideDialog'
 import { QuickSecretary } from '@/features/secretary/QuickSecretary'
+import { CareDoneNotice, CareFloat } from '@/features/life/CareCards'
+import { LifeDialogs } from '@/features/life/LifeDialogs'
 import { IS_MOBILE_SHELL, IS_POCKET, IS_REMOTE_SCREEN } from '@/shell'
 import { PocketBar } from '@/pocket/PocketBar'
 import { OfficeNoticeToast } from '@/features/OfficeNoticeToast'
@@ -125,6 +127,10 @@ function AppBody() {
       {!IS_POCKET && <LevelUp isBusy={isTourOpen || isPickerOpen} />}
       {/* 빠른 비서(⌘K): PC는 가운데 창, 폰은 아래 시트 (폰은 위 막대 찾기 버튼으로 연다) */}
       <QuickSecretary />
+      {/* 직원 대화·한마디·하루 이야기·회사 차리기 창과, 비서가 먼저 묻는 카드 */}
+      <LifeDialogs />
+      <CareFloat />
+      <CareDoneNotice />
       {/* PC 주인에게만 (휴대폰에서 QR을 다시 만들면 그 휴대폰이 끊긴다) */}
       {!IS_REMOTE_SCREEN && !IS_POCKET && <RemoteUpgradeNotice />}
       {/* 다른 기기 화면: PC 앱 알림 대신 못 본 안내를 한 줄로 */}
@@ -171,8 +177,8 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
   // 사무실 모드: 기능이 모두 사무실 안에 있어 메뉴판을 뺀다 (12-30 대표 결정)
   const isOfficeOnly = useIsOfficeOnly()
   useStayInOffice(isOfficeOnly)
-  // 기능 칸을 넓게 보는 동안은 맨 윗줄 뒤로 사무실이 비치지 않게 한다
-  const isWideWindow = useIsWindowWide()
+  // 기능 창을 넓게 보는 동안은 맨 윗줄 뒤로 사무실이 비치지 않게 한다
+  const isFullWindow = useIsWindowFull()
 
   // 12-06 2단계 나안(두 줄 머리): 첫 줄은 창 맨 위 44px 줄 — 왼쪽 맥 신호등(main trafficLightPosition으로 이 줄 가운데에 맞춤)·
   // 오른쪽 윈도우 창 버튼(titleBarOverlay height 44) 자리를 비우고, 가운데에 알림 알약(Island)을 둔다. 빈 곳은 창 끌기.
@@ -194,8 +200,9 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
           <HelpButton variant="pill" className="h-8 win:right-[150px] absolute top-1/2 right-3 -translate-y-1/2" />
         </FloatLayer>
       </div>
-      {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]) */}
-      <div data-office-full={(isOfficeOnly && view === 'map' && !isWideWindow) || undefined} className="app-body relative flex min-h-0 flex-1 overflow-hidden">
+      {/* app-body: 다른 PC 창이 끊기면 이 칸 전체(메뉴판·본문·직원)가 회색·반투명 (index.css [data-ws-offline]).
+          clip: 밖으로 걸친 사무실 창 속 입력칸에 커서를 둘 때 칸 전체가 밀려 올라가지 않게 (hidden은 밀린다) */}
+      <div data-office-full={(isOfficeOnly && view === 'map' && !isFullWindow) || undefined} className="app-body relative flex min-h-0 flex-1 overflow-clip">
         {/* 메뉴판 칸 머리 흐림 — 본문 머리 흐림과 이어지게 (114절, index.css .side-head-blur). 폭 = 왼쪽 여백 12 + 메뉴판.
             넓은 PC(1024 이상)는 메뉴판이 창 맨 위부터 붙은 판이라 필요 없다 (121절 3안) */}
         {!isOfficeOnly && <div aria-hidden className={cn('side-head-blur', isTablet ? 'w-[84px]' : 'w-[84px] min-[1024px]:!hidden')} />}
@@ -217,8 +224,8 @@ function DesktopShell({ children, isTablet = false }: { children?: React.ReactNo
         </main>
         {/* 브라우저 칸: 본문 오른쪽에 나란히, 자리가 모자라면 본문을 덮는다. 다른 PC 창에는 방 브라우저만 */}
         {window.officeBrowser && <BrowserPane />}
-        <Office3dWindow />
-        <StaffPanel />
+        <Office3dWindows isOn={isOfficeOnly} />
+        <StaffPanel isFloating={isOfficeOnly} />
       </div>
       {children}
     </div>
