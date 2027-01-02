@@ -90,6 +90,7 @@ AI Office 앱의 예약 업무로 매주 목요일 반복이 **된다**(2.0.0 �
 
 ## 5. 만드는 사람에게
 
+- **2027-01-03부터 릴스는 3D 사무실 이야기 느낌**(style.md 맨 위)으로 `reel3d/`에서 만든다(`reel3d/README.md`). 아래의 `reel/record.mjs`(2D 폰 화면)는 쓰지 않는다.
 - 날마다 폴더 하나: `<월일>/caption.md`(인스타 글), `threads.md`(본문·답글 칸, 각 500자), 영상이면 `reel.mjs → reel.mp4·cover.jpg`, 카드면 `make-cards.py → cards/*.png`.
 - 영상: `reel/record.mjs`로 폰 화면을 녹화하고 `node reel/edit.mjs <월일>`로 만든다. 장면·자막은 그날 폴더의 `reel.mjs`에 적는다(본보기: `1226`, `1228`, `1231`).
 - 카드: `cards.py`의 조각을 불러 쓴다(본보기: `1227`, `1229`, `1230`).
