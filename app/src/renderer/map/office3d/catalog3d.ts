@@ -41,8 +41,8 @@ export const wantOf = (itemId: string): Want | null => {
 /** 직원이 앉을 수 있는 물건: [옆으로, 앞으로, 높이][] */
 export const SITS: Record<string, { kind: 'sofa' | 'bean'; at: readonly (readonly [side: number, front: number, y: number])[] }> = {
   sofa: { kind: 'sofa', at: [[-0.4, 0.1, 0.09], [0.4, 0.1, 0.09]] },
-  armchair: { kind: 'sofa', at: [[0, 0.08, 0.05]] },
-  beanbag: { kind: 'bean', at: [[0, 0, 0.02]] },
+  armchair: { kind: 'sofa', at: [[0, 0.13, 0.1]] },
+  beanbag: { kind: 'bean', at: [[0, 0.12, 0.09]] },
 }
 
 const CATS: Partial<Record<Cat3d, readonly string[]>> = {

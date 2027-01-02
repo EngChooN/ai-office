@@ -18,7 +18,7 @@ import { BrowserBand } from '@/features/browserPane/BrowserBand'
 import { BrowserPane } from '@/features/browserPane/BrowserPane'
 import { StaffPanel } from '@/features/StaffPanel'
 import { HelpDrawer } from '@/features/HelpMenu'
-import { AutoApproveBadge } from '@/features/AutoApproveMark'
+import { PcLine } from '@/features/PcLine'
 import { DemoLiveBand } from '@/features/DemoLiveBand'
 import { cn } from '@/lib/utils'
 import { useBump, useSlideThumb } from '@/lib/motion'
@@ -127,8 +127,6 @@ export function PhoneShell({ bar, children }: { bar?: React.ReactNode; children?
           <ConnectionBanner />
           <BrowserBand />
           <div className="phone-room-hide contents">
-            {/* 자동 승인 켜짐: 폰은 위 막대 대신 본문 첫 줄 (시안 shell auto-on .shell-auto-ph). 누르면 설정 › 자동 승인 */}
-            <AutoApproveBadge variant="phone" className="mx-4 mb-2 w-auto" />
             {/* 데모데이 진행 중 띠 (시안 shell demoday-live). 업무 모드에선 숨김 */}
             {!isWorkMode && <DemoLiveBand className="mx-4" />}
             {/* 묶음 화면 위쪽 탭 (PC와 같은 탭 줄) */}
@@ -175,7 +173,7 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
   // 대화는 단체방|빠른 대화 칸을 바꿔도 접는다
   useEffect(() => setPageSearchOpen(false), [view, isRoomsList, setPageSearchOpen])
   return (
-    // 시안 .appbar: 높이 64(버튼 40 + 위아래 12), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (PC 칩이 이 안에 들어간다)
+    // 시안 .appbar: 높이 64(버튼 40 + 위아래 12), 좌우 16. 막대는 바탕에 바로, 버튼만 유리. 가로 폰에서도 제목 줄을 보인다 (제목 밑 줄에 PC 칩이 놓인다)
     // 시안 폰 머리 버튼은 화면에 필요한 1~2개: 기본 비서 ✨ + 찾기, 업무 보드는 찾기 하나 (kit.js R.shell · board.js phoneActions)
     <header className="pc-header split:h-[56px] short:h-[52px] flex h-16 shrink-0 items-center gap-2 px-4">
       {/* 사무실 모드에는 아래 탭이 없다 — 사무실로 돌아가는 버튼을 제목 앞에 */}
@@ -184,8 +182,12 @@ function PhoneTopBar({ onHelp }: { onHelp: () => void }) {
           <ChevronLeftIcon className="size-5" />
         </Button>
       )}
-      <h1 className="min-w-0 flex-1 truncate pl-1 text-[20px] leading-7 font-bold">{labelOf(view)}</h1>
-      {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 코인은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에, 자동 승인은 본문 첫 줄에 (390폭에서 제목이 밀려 사라졌음) */}
+      {/* 제목 밑 한 줄: PC 이름과 완전 자율 (2027-01-02 대표: 1안 — ‹는 늘 맨 왼쪽, 자율이 본문 자리를 차지하지 않게) */}
+      <div className="flex min-w-0 flex-1 flex-col pl-1">
+        <h1 className="truncate text-[18px] leading-6 font-bold">{labelOf(view)}</h1>
+        <PcLine />
+      </div>
+      {/* 시안 폰 머리는 제목 + 아이콘 몇 개뿐: 코인은 상점·급여 명세서에, 결재 대기 수는 아래 탭 결재함 숫자에, 완전 자율은 제목 밑 줄에 (390폭에서 제목이 밀려 사라졌음) */}
       <div className="glass glass-btn flex shrink-0 items-center rounded-full">
         {/* ? 도움말 — 지금 화면 설명·연습·둘러보기 (12-07 대표 2번: 위 막대에도 둔다) */}
         <Button size="icon" variant="ghost" className={HEADER_ICON} onClick={onHelp} aria-label={t('helpMenu.open')} data-tour="help">

@@ -26,6 +26,8 @@ interface Pack {
 /** 함께 움직이는 무리 하나. 무리마다 따로 모아, 손에 든 것이 바뀌어도 의자까지 다시 모으지 않는다 */
 interface Crew {
   of: () => T.Object3D[]
+  /** 이 무리에서 빼는 것 (다른 무리가 그린다) — 손에 든 물건 */
+  without: () => T.Object3D[]
   src: { o: T.Mesh; geometry: T.BufferGeometry; material: T.Mesh['material'] }[]
   out: T.SkinnedMesh[]
 }
@@ -107,10 +109,10 @@ export class Batcher {
   constructor(
     private readonly scene: T.Scene,
     groups: (() => T.Object3D[])[],
-    movers: (() => T.Object3D[])[],
+    movers: { of: () => T.Object3D[]; without?: () => T.Object3D[] }[],
   ) {
     scene.matrixWorldAutoUpdate = false
-    this.crews = movers.map((of) => ({ of, src: [], out: [] }))
+    this.crews = movers.map(({ of, without = () => [] }) => ({ of, without, src: [], out: [] }))
     this.packs = groups.map((of) => ({ of, src: [], out: [], wait: 0 }))
   }
 
@@ -199,7 +201,13 @@ export class Batcher {
 
   private partsOf(c: Crew) {
     const list: T.Mesh[] = []
-    for (const g of c.of()) g.traverse((o) => isMergeable(o) && list.push(o))
+    const out = new Set(c.without())
+    const walk = (o: T.Object3D) => {
+      if (out.has(o)) return
+      if (isMergeable(o)) list.push(o)
+      for (const q of o.children) walk(q)
+    }
+    c.of().forEach(walk)
     // 의자의 움직이는 부품은 의자로도, 부품으로도 들어온다
     return [...new Set(list)]
   }
@@ -258,6 +266,8 @@ export class Batcher {
       m.bindMode = T.DetachedBindMode
       m.bind(new T.Skeleton(bones, list.map(() => new T.Matrix4())), new T.Matrix4())
       m.frustumCulled = false
+      // 비워 두면 three가 점마다 뼈를 곱해 크기를 잰다 (느린 폰에서 0.3초 멈춤). 늘 그리므로 쓸 일이 없다
+      m.boundingSphere = new T.Sphere()
       copyLook(m, list[0])
       crew.out.push(m)
       this.scene.add(m)

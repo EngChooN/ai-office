@@ -108,12 +108,15 @@ const MAX_ZOOM = 3.4
 const LOST_WAIT_MS = 6000
 /** 끌기로 보는 움직임 (px) */
 const DRAG_PX = 6
-/** 움직이는 동안 60장, 평소 30장 */
+/** 60장. 30장이면 걷는 직원이 뚝뚝 끊겨 보인다 (2027-01-02) */
 const FAST_GAP_MS = 12
+/** 30장: 기기가 60장을 못 따라가거나, 다른 창을 보거나, 휴대폰을 한동안 만지지 않을 때 — 배터리와 열을 아낀다 */
 const CALM_GAP_MS = 29
-/** 휴대폰에서 한동안 만지지 않으면 20장 — 배터리와 열을 아낀다 */
-const IDLE_GAP_MS = 45
-const IDLE_AFTER_MS = 15_000
+const IDLE_AFTER_MS = 60_000
+/** 그린 간격의 가운데 값이 이보다 길면 60장을 못 따라가는 기기로 본다 */
+const SMOOTH_GAP_MS = 24
+/** 문을 연 직후에는 모형을 만드느라 느리므로 재지 않는다 */
+const WARM_UP_MS = 5000
 /** 누를 수 있는 거리 (px) */
 const PICK_PX = 34
 /** 화질 단계: [선명도 상한, 그림자 크기, 그림자를 몇 장마다]. 느린 기기에서 스스로 내려간다 */
@@ -274,6 +277,9 @@ export class Office3dScene {
   private quality = 0
   private gaps: number[] = []
   private slowRuns = 0
+  /** 60장을 못 따라가 30장으로 그리는 중. 화면을 껐다 켜면 다시 60장부터 */
+  private isHalf = false
+  private openedAt = 0
   private drawn = 0
   private readonly pointers = new Map<number, { x: number; y: number }>()
   private isDragged = false
@@ -318,14 +324,19 @@ export class Office3dScene {
     this.visitors = new Visitors(this.K, this.scene, options, options.onVisitors)
     this.visitors.others = () => [...(this.people?.bodies() ?? []), ...(this.secretary ? [this.secretary.body] : [])]
     this.batcher = new Batcher(this.scene, [() => [this.inside], () => [this.outside]], [
-      () => [...(this.people?.objects() ?? []), ...this.visitors.objects(), ...(this.secretary ? [this.secretary.g] : []), ...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.projects.objects(), ...(this.moving?.objects() ?? [])],
-      () => [...(this.place?.rigs.flatMap((r) => [r.chair, r.top].filter((o) => o !== null)) ?? []), ...this.movers.objects()],
+      // 따로 바뀌는 것끼리 나눈다 — 컵 하나를 들 때 사람과 차까지 다시 합치지 않게
+      { of: () => this.staffBodies(), without: () => this.heldThings() },
+      { of: () => this.visitors.objects() },
+      { of: () => this.heldThings() },
+      { of: () => [...(this.works?.objects() ?? []), ...(this.outdoors?.street.objects() ?? []), ...this.projects.objects(), ...(this.moving?.objects() ?? [])] },
+      { of: () => [...(this.place?.rigs.flatMap((r) => [r.chair, r.top].filter((o) => o !== null)) ?? []), ...this.movers.objects()] },
     ])
     this.setQuality(options.isLight ? 1 : 0)
     this.setPhase('day')
     host.prepend(this.canvas)
     this.canvas.addEventListener('webglcontextlost', this.handleLost)
     this.canvas.addEventListener('webglcontextrestored', this.handleRestored)
+    window.addEventListener('pointerdown', this.wake, true)
     this.canvas.addEventListener('pointerdown', this.handleDown)
     this.canvas.addEventListener('pointermove', this.handleMove)
     this.canvas.addEventListener('pointerup', this.handleUp)
@@ -651,6 +662,7 @@ export class Office3dScene {
     cancelAnimationFrame(this.raf)
     this.observer.disconnect()
     this.canvas.removeEventListener('webglcontextlost', this.handleLost)
+    window.removeEventListener('pointerdown', this.wake, true)
     this.canvas.removeEventListener('webglcontextrestored', this.handleRestored)
     this.people?.dispose()
     this.visitors.clear()
@@ -682,6 +694,9 @@ export class Office3dScene {
     g.removeFromParent()
     freeObject(g)
   }
+
+  private staffBodies = (): T.Object3D[] => [...(this.people?.objects() ?? []), ...(this.secretary ? [this.secretary.g] : [])]
+  private heldThings = (): T.Object3D[] => this.staffBodies().flatMap((g) => (g.userData.prop ? [g.userData.prop as T.Object3D] : []))
 
   /** 물건이 새로 놓였다: 다음 장에서 다시 합치고 움직이는 부품을 다시 모은다 */
   private rebuilt() {
@@ -830,14 +845,20 @@ export class Office3dScene {
     this.gaps = []
   }
 
-  /** 그린 간격이 계속 길면 화질을 한 단계씩 낮춘다 */
+  /** 그린 간격이 계속 길면 먼저 30장으로 내리고, 그래도 길면 화질을 한 단계씩 낮춘다 */
   private govern(gap: number) {
-    const every = QUALITY[this.quality][2]
-    if (every > 1 && ++this.drawn % every === 0) this.sun.shadow.needsUpdate = true
     this.gaps.push(gap)
     if (this.gaps.length < 5 || this.gaps.reduce((a, b) => a + b, 0) < 1500) return
     const middle = this.gaps.sort((a, b) => a - b)[this.gaps.length >> 1]
     this.gaps = []
+    if (!this.isHalf) {
+      // 화질을 낮추기 전에 먼저 30장으로 내린다
+      this.slowRuns = middle > SMOOTH_GAP_MS ? this.slowRuns + 1 : 0
+      if (this.slowRuns < 2) return
+      this.slowRuns = 0
+      this.isHalf = true
+      return
+    }
     this.slowRuns = middle > SLOW_GAP_MS ? this.slowRuns + 1 : 0
     if (this.slowRuns < 2 || this.quality >= QUALITY.length - 1) return
     this.slowRuns = 0
@@ -849,6 +870,8 @@ export class Office3dScene {
     // 보이지 않는 동안은 쉰다
     if (document.hidden || !this.world || !this.size.w || !this.canvas.offsetParent) {
       this.last = ms
+      this.openedAt = ms
+      this.isHalf = false
       return
     }
     if (this.pointers.size || this.goal || this.zoomTo !== null || Math.abs(this.yawTo - this.yaw) > 0.001) this.fastUntil = ms + 500
@@ -861,11 +884,15 @@ export class Office3dScene {
       cancelAnimationFrame(this.raf)
       return this.options.onLost()
     }
-    const isIdle = this.options.isTouch && ms - this.fastUntil > IDLE_AFTER_MS
-    if (gap < (ms < this.fastUntil ? FAST_GAP_MS : isIdle ? IDLE_GAP_MS : CALM_GAP_MS)) return
+    const isIdle = this.options.isTouch ? ms - Math.max(this.fastUntil, this.openedAt) > IDLE_AFTER_MS : !document.hasFocus()
+    const isResting = ms >= this.fastUntil && (isIdle || this.isHalf)
+    if (gap < (isResting ? CALM_GAP_MS : FAST_GAP_MS)) return
     this.last = ms
-    // 일부러 천천히 그리는 동안은 느린 기기로 보지 않는다
-    this.govern(isIdle ? Math.max(0, gap - IDLE_GAP_MS + CALM_GAP_MS) : gap)
+    const every = QUALITY[this.quality][2]
+    if (every > 1 && ++this.drawn % every === 0) this.sun.shadow.needsUpdate = true
+    // 일부러 천천히 그리는 동안은 60장을 못 따라가는 기기로 보지 않는다. 쉬다 온 간격도 세지 않는다
+    if (ms - this.openedAt < WARM_UP_MS || (isIdle && !this.isHalf)) this.gaps = []
+    else if (gap < 1000) this.govern(gap)
     const dt = Math.min(0.06, gap / 1000)
     this.clock += dt
     this.people?.step(this.clock, dt)
@@ -907,6 +934,11 @@ export class Office3dScene {
     if (this.photos.length && this.rise === 1 && !this.moving) this.takePhotos()
     this.renderer.render(this.scene, this.camera)
     this.options.onFrame()
+  }
+
+  /** 이름표나 단추를 톡 쳐도 쉬던 화면이 바로 60장으로 돌아온다 */
+  private wake = () => {
+    this.fastUntil = Math.max(this.fastUntil, performance.now() + 500)
   }
 
   private moveCamera(dt: number) {

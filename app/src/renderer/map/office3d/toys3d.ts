@@ -57,6 +57,8 @@ const ballOf = (color: string, r: number) => (K: Models) => new K.Bits().add(K.g
 const doing = (k: Act, t: number) => ({ k, t, d: 60, n: 0, q: 0, side: 1 })
 const anyone = (ts: readonly number[]) => Math.max(...ts)
 const GUARD: Pose = { aLx: -1.05, aLz: 0.2, eLx: -1.5, aRx: -1.05, aRz: -0.2, eRx: -1.5 }
+/** 발 받침에 다리를 뻗는다 — 무릎을 굽히면 의자 속에 묻혀 안 보인다 */
+const ON_REST: Pose = { hL: -1.36, kL: 0.62, hR: -1.4, kR: 0.7 }
 const KNEES: Pose = { hL: -0.2, kL: 0.38, hR: -0.2, kR: 0.38, y: -0.02 }
 const CHEER: Pose = { aLx: 0, aLz: -2.6, eLx: 0, eLz: 0, aRx: 0, aRz: 2.6, eRx: 0, eRz: 0, hx: -0.18 }
 
@@ -181,9 +183,9 @@ export const TOYS: Record<string, Toy> = {
     },
   },
   massage: {
-    spots: [facing(0, 0.02, 0, -1.05, { y: 0.07, isSeat: true })],
+    spots: [facing(0, 0.1, 0, -1.05, { y: 0.2, isSeat: true })],
     seconds: [18, 34],
-    play: (t, { K }) => ({ rate: 24, pose: deskAct(doing('massage', t), 0.02, { K, isSeated: true, screens: 1 }).pose }),
+    play: (t, { K }) => ({ rate: 24, pose: { ...deskAct(doing('massage', t), 0.02, { K, isSeated: true, screens: 1 }).pose, ...ON_REST } }),
   },
   drum: {
     spots: [facing(0, -0.5, 0, 0.7, { y: 0.02, isSeat: true })],

@@ -1841,8 +1841,13 @@ function setGrid(grid: OfficeSnapshot['shop']['grid']) {
  *  글자색도 셸처럼: 화면이 알린 dark로 고르고, 없으면 폰 시스템 테마. chipsys=1이면 dark를 무시하는 옛 셸(폰 다크·앱 라이트에서 흰 글자가 묻히던 12-21 문제) */
 function drawFakeChip(msg: { show: boolean; x?: number; y?: number; w?: number; pad?: boolean; dark?: boolean }) {
   const name = params.get('chip')
+  const root = document.documentElement
   document.getElementById('fake-pc-chip')?.remove()
-  if (!name || !msg.show) return
+  if (!name || !msg.show) {
+    root.style.removeProperty('--pc-chip')
+    root.removeAttribute('data-pcchip')
+    return
+  }
   const chip = document.body.appendChild(document.createElement('div'))
   chip.id = 'fake-pc-chip'
   const w = msg.w ?? 0
@@ -1857,6 +1862,9 @@ function drawFakeChip(msg: { show: boolean; x?: number; y?: number; w?: number; 
   caret.style.cssText = 'opacity:.6;flex:none;font-size:12px'
   caret.textContent = '⌄'
   chip.style.left = `${msg.pad ? (msg.x ?? 0) : (msg.x ?? 0) + Math.max(0, (w - chip.offsetWidth) / 2)}px`
+  // 셸처럼 칩 오른쪽 끝을 화면에 알린다 (pad가 아니면 비킬 것이 없어 0)
+  root.style.setProperty('--pc-chip', `${msg.pad ? (msg.x ?? 0) + chip.offsetWidth : 0}px`)
+  root.toggleAttribute('data-pcchip', !!msg.pad)
 }
 
 /** 셸 Theme.kt onSurface(다크 F2F2F2·라이트 13161C)를 고르는 기준 */

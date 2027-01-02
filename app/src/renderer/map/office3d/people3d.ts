@@ -774,7 +774,7 @@ export class People {
       const at = sides.find((q) => !this.nav.isStopped(q) && this.nav.route([a.g.position.x, a.g.position.z], q))
       if (!toy && !at) continue
       a.isDozing = false
-      let isGone = !!toy && a.p.act === 'rest' && this.sendToToy(a, toy, 0, WELCOME_SECONDS)
+      let isGone = !!toy && a.p.act === 'rest' && this.sendToToy(a, toy, toy.spots.findIndex((_, i) => !this.isToyTaken(toy, i)), WELCOME_SECONDS)
       if (!isGone && at) {
         this.standUp(a)
         isGone = this.go(a, at, { stay: 2.5, act: 'view', ry: Math.atan2(x - at[0], z - at[1]), end: () => this.walkToSpot(a) })
@@ -950,9 +950,11 @@ export class People {
     }
     if (sent) this.lastToy = toy.key
   }
+  private isToyTaken = (toy: PlacedToy, i: number) => this.playersOf(toy).some((a) => a.trip?.play?.i === i)
+  /** 그 자리를 누가 쓰거나 쓰러 가는 중이면 보내지 않는다 — 겹쳐 앉지 않게 */
   private sendToToy(a: Actor, on: PlacedToy, i: number, stay: number): boolean {
     const spot = on.spots[i]
-    if (!this.nav.route([a.g.position.x, a.g.position.z], spot.at)) return false
+    if (!spot || this.isToyTaken(on, i) || !this.nav.route([a.g.position.x, a.g.position.z], spot.at)) return false
     this.standUp(a)
     const isOk = this.go(a, spot.at, { stay, play: { on, i, isOn: false }, end: () => this.walkToSpot(a) })
     if (!isOk) this.settle(a)
@@ -1092,10 +1094,23 @@ export class People {
         used.add(seats.length + k)
         return { key: `${room}#${seats.length + k}`, spot: more[k] }
       }
-      i = Math.max(0, seats.length - 1)
+      // 방이 꽉 찼으면 제 책상으로, 책상도 없으면 다른 방의 빈자리로 — 남이 앉은 자리에 겹쳐 앉히지 않는다
+      if (desk) return { key: `desk:${p.homeId}#${p.seat}`, spot: desk }
+      for (const [id, { others }] of this.place.seats) {
+        const k = others.findIndex((_, n) => !setOf(taken, id).has(n))
+        if (k < 0) continue
+        setOf(taken, id).add(k)
+        return { key: `${id}#${k}`, spot: others[k] }
+      }
+      // 층 전체가 꽉 찼다: 드나드는 곳에 나란히 선다
+      const line = setOf(taken, 'gate')
+      const n = line.size
+      line.add(n)
+      const at: Point = [this.gate[0] + ((n % 2 ? 1 : -1) * Math.ceil(n / 2)) * STANDS_GAP, this.gate[1]]
+      return { key: `gate#${n}`, spot: { kind: 'stand', x: at[0], z: at[1], ry: 0, exit: at } }
     }
     used.add(i)
-    return { key: `${room}#${i}`, spot: seats[i] ?? { kind: 'stand', x: this.gate[0], z: this.gate[1], ry: 0, exit: this.gate } }
+    return { key: `${room}#${i}`, spot: seats[i] }
   }
 
   private readonly stands = new Map<string, Seat[]>()

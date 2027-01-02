@@ -824,11 +824,6 @@
 /* 메뉴판 이름 칸 점: 끊기면 빈 동그라미 */
 [data-ws-offline] .ws-brand-dot { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--text-3); }
 
-/* 폰 앱이 제목 줄 왼쪽에 PC 칩을 얹을 때(셸이 --pc-chip을 넣음) 제목 줄은 칩 오른쪽부터 시작한다 */
-html[data-pcchip] .pc-header { padding-inline-start: calc(var(--pc-chip, 0px) + 8px); }
-/* 칩 자리를 위해 제목 옆 직원 얼굴 묶음은 뺀다 */
-html[data-pcchip] .pc-header .pc-header-avatars { display: none; }
-
 /* 컴포넌트 층: Tailwind 유틸(fixed·sticky 등)이 이 규칙을 이기게 */
 @layer components {
 /* ===== 유리 (시안 theme.css '유리' 절) — 떠 있는 막대·메뉴판·떠 있는 버튼에만 =====
@@ -1438,6 +1433,10 @@ html[data-input='key'] [data-slot='segmented'] > button:focus-visible { outline:
 /* 어두운 화면 호버 규칙([data-mode='dark'] …)이 이 규칙을 이겨 반투명 흰색이 되지 않게 같은 선택자를 함께 적는다 (12-30) */
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *),
 [data-mode='dark'] :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) :is([data-slot='button']:not([data-variant='default']), .help-button):hover:not(:disabled):where(:root[data-solid] *) { background: linear-gradient(var(--fill-hover), var(--fill-hover)) var(--glass-solid); }
+/* 유리 버튼(.glass-field — 3D 사무실 이름표·둥근 버튼 등)도 같다: 위 호버 규칙이 불투명 규칙(:where라 점수가 낮다)을 이겨 투명도를 꺼도 비쳤다 (2027-01-02) */
+.glass-field:is(button):hover:not(:disabled):where(:root[data-solid] *),
+[data-mode='dark'] .glass-field:is(button):hover:not(:disabled):where(:root[data-solid] *),
+.lg-dark.lg-viewer:is(button):hover:not(:disabled):where(:root[data-solid] *) { background: linear-gradient(var(--fill-hover), var(--fill-hover)) var(--glass-solid); }
 .glass-field:is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *),
 :is(.page-actions, html:not([data-layout='phone']) .pc-header, :root:not([data-skin='game']) [data-layer-root='float']) [data-slot='button']:not([data-variant='default']):is([aria-expanded='true'], [aria-pressed='true']):where(:root[data-solid] *) { background: linear-gradient(var(--glass-sel), var(--glass-sel)) var(--glass-solid); box-shadow: var(--glass-sel-edge); }
 @media (prefers-contrast: more) {

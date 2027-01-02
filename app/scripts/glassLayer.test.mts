@@ -360,3 +360,8 @@ test('T12 브라우저 칸 판은 굴절 유리에서 뺀다 — 걸면 중계 �
   assert.match(pane, /className=\{cn\('bg-surface /)
   assert.doesNotMatch(pane, /glass/)
 })
+
+test('투명도를 줄이면 유리 버튼은 마우스를 올려도 비치지 않는다 (밝음·어둠)', () => {
+  // 호버 규칙이 :where로 쓴 불투명 규칙보다 점수가 높아, 올리는 순간 비치는 흰색으로 돌아갔다 (2027-01-02)
+  for (const head of ['', "[data-mode='dark'] "]) assert.ok(CSS.includes(`${head}.glass-field:is(button):hover:not(:disabled):where(:root[data-solid] *)`), `${head}유리 버튼의 불투명 호버 규칙이 없습니다`)
+})

@@ -486,7 +486,7 @@ function IslandCard({ variant, data, isClosing }: { variant: Variant; data: Isla
             {t('island.fold')}
           </button>
         </div>
-        <AutoApproveBadge variant="island" className="isl-auto" />
+        <AutoApproveBadge className="isl-auto" />
 
         <div className="isl-body">
           {hasTop && (
