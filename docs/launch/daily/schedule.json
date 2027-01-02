@@ -4,7 +4,7 @@
  "hour": 21,
  "minute": 0,
  "windowMinutes": 150,
- "_보류설명": "held는 실행기가 읽지 않는 칸. 12-28은 1228-v2(게임 만들기), 12-29는 1229-v2(웹사이트 만들기), 12-30은 1230-v2(이렇게 말했어요), 12-31은 1231-v2(새해 목표 체크 앱)를 대신 올려서 뺐다. 2027-01-01~03(0101-v2·0102-v2·0103-v2)은 대표 결정으로 멈춤(예전 2D 화면). 되살리려면 days로 옮기고 --승인.",
+ "_보류설명": "held는 실행기가 읽지 않는 칸. 12-28은 1228-v2(게임 만들기), 12-29는 1229-v2(웹사이트 만들기), 12-30은 1230-v2(이렇게 말했어요), 12-31은 1231-v2(새해 목표 체크 앱)를 대신 올려서 뺐다. 2027-01-01~03(0101-v2·0102-v2·0103-v2)은 대표 결정으로 멈춤(예전 2D 화면). 1-3부터는 3D 화면으로 다시 예약. 되살리려면 days로 옮기고 --승인.",
  "held": {
   "2027-01-01": { "title": "말해서 만든 새해 덕담 뽑기", "instagram": { "video": "0101-v2/reel.mp4", "cover": "0101-v2/cover.jpg", "caption": "0101-v2/caption.md" }, "threads": { "text": "0101-v2/threads.md", "media": ["0101-v2/reel.mp4"] } },
   "2027-01-02": { "title": "만드는 동안 생긴 일", "instagram": { "images": ["0102-v2/cards/01.png", "0102-v2/cards/02.png", "0102-v2/cards/03.png", "0102-v2/cards/04.png", "0102-v2/cards/05.png", "0102-v2/cards/06.png"], "caption": "0102-v2/caption.md" }, "threads": { "text": "0102-v2/threads.md", "media": ["0102-v2/cards/02.png", "0102-v2/cards/03.png", "0102-v2/cards/04.png", "0102-v2/cards/05.png"] } },
@@ -15,6 +15,7 @@
   "2026-12-31": { "title": "12월 지출 정리, 메모 한 줄로", "instagram": { "video": "1231/reel.mp4", "cover": "1231/cover.jpg", "caption": "1231/caption.md" }, "threads": { "text": "1231/threads.md", "media": ["1231/reel.mp4"] } }
  },
  "days": {
+  "2027-01-03": { "title": "AI 직원에게 일 맡기는 법", "instagram": { "video": "0103-3d/reel.mp4", "cover": "0103-3d/cover.jpg", "caption": "0103-3d/caption.md" }, "threads": { "text": "0103-3d/threads.md", "media": ["0103-3d/reel.mp4"] } },
   "2026-12-26": { "title": "뭘 시킬지 모르겠다면", "instagram": { "video": "1226/reel.mp4", "cover": "1226/cover.jpg", "caption": "1226/caption.md" }, "threads": { "text": "1226/threads.md", "media": ["1226/reel.mp4"] } },
   "2026-12-27": { "title": "주말 심부름", "instagram": { "images": ["1227/cards/01.png", "1227/cards/02.png", "1227/cards/03.png", "1227/cards/04.png", "1227/cards/05.png"], "caption": "1227/caption.md" }, "threads": { "text": "1227/threads.md", "media": ["1227/cards/02.png", "1227/cards/03.png"] } },
   "2026-12-29": { "title": "단체방에 말해서 웹사이트 만들기", "instagram": { "video": "1229-v2/reel.mp4", "cover": "1229-v2/cover.jpg", "caption": "1229-v2/caption.md" }, "threads": { "text": "1229-v2/threads.md", "media": ["1229-v2/reel.mp4"] } },
