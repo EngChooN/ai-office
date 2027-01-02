@@ -6,5 +6,5 @@ export const D = process.env.REEL_DIR ?? '/tmp/reel-3d'
 export const ids = existsSync(`${D}/ids.json`) ? JSON.parse(readFileSync(`${D}/ids.json`, 'utf8')) : {}
 export const connect = async () => {
   const b = await chromium.connectOverCDP('http://127.0.0.1:9334')
-  return b.contexts()[0].pages().find((p) => !p.url().includes('view=pet'))
+  return b.contexts()[0].pages().find((p) => (process.env.REEL_VIEW ? p.url().includes('view=' + process.env.REEL_VIEW) : !p.url().includes('view=')))
 }

@@ -24,6 +24,7 @@
   "2027-01-04": { "title": "월요일의 회사 신문", "instagram": { "video": "0104-3d/reel.mp4", "cover": "0104-3d/cover.jpg", "caption": "0104-3d/caption.md" }, "threads": { "text": "0104-3d/threads.md", "media": ["0104-3d/reel.mp4"] } },
   "2027-01-05": { "title": "일을 끝내면 건물이 자라요", "instagram": { "video": "0105-3d/reel.mp4", "cover": "0105-3d/cover.jpg", "caption": "0105-3d/caption.md" }, "threads": { "text": "0105-3d/threads.md", "media": ["0105-3d/reel.mp4"] } },
   "2027-01-06": { "title": "말로 맡기면 파일로 돌아와요", "instagram": { "images": ["0106-3d/cards/01.png", "0106-3d/cards/02.png", "0106-3d/cards/03.png", "0106-3d/cards/04.png", "0106-3d/cards/05.png", "0106-3d/cards/06.png"], "caption": "0106-3d/caption.md" }, "threads": { "text": "0106-3d/threads.md", "media": ["0106-3d/cards/02.png", "0106-3d/cards/05.png"] } },
-  "2027-01-07": { "title": "내 사무실을 내 맘대로", "instagram": { "video": "0107-3d/reel.mp4", "cover": "0107-3d/cover.jpg", "caption": "0107-3d/caption.md" }, "threads": { "text": "0107-3d/threads.md", "media": ["0107-3d/reel.mp4"] } }
+  "2027-01-07": { "title": "내 사무실을 내 맘대로", "instagram": { "video": "0107-3d/reel.mp4", "cover": "0107-3d/cover.jpg", "caption": "0107-3d/caption.md" }, "threads": { "text": "0107-3d/threads.md", "media": ["0107-3d/reel.mp4"] } },
+  "2027-01-08": { "title": "폰 속에 내 사무실", "instagram": { "video": "0108-3d/reel.mp4", "cover": "0108-3d/cover.jpg", "caption": "0108-3d/caption.md" }, "threads": { "text": "0108-3d/threads.md", "media": ["0108-3d/reel.mp4"] } }
  }
 }
