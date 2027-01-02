@@ -63,7 +63,7 @@
 - **신문 편**(0104-3d): `seed-week.py`(지난주 업무 기록) → `news.mjs`·`press.mjs`.
 - **목표 편**(0105-3d): `goal-set.mjs` → `goal-run.mjs 초`(할 일을 차례로 실제 실행) → `goal.mjs pick|desk|grow 1 5|look|last`. 건물이 자라는 순간은 끝난 할 일을 검토로 되돌렸다가 하나씩 완료로 바꾸며 찍는다.
 - **결과물 카드**(0106-3d): `docs.mjs`로 문서 3종을 맡기고, 문서 그림은 `qlmanage -p -o`로 뽑아 `snap.swift`로 찍는다. 카드는 `0106-3d/make-cards.py`.
-- **꾸미기 편**(0107-3d): `deco.mjs room|live|build|cafe|open|party`. 직원이 쉬는 상태에서 찍는다(일하면 방 번호가 바뀌어 다른 방에 깔림). 카페 공사 3분은 건너뛸 수 없어 실제로 기다린다.
+- **꾸미기 편**(0107-3d): `deco.mjs room|live|build|cafe|open|party`. 직원이 쉬는 상태에서 찍는다(일하면 방 번호가 바뀌어 다른 방에 깔림). 카페 공사 3분은 건너뛸 수 없어 실제로 기다린다. v2.1.0에는 가구를 놓아도 빨간 "겹쳐요"가 남는 문제가 있으니, 촬영용 작업본의 `scene3d.ts`에 고친 것(`office3dPlace.test.mts`와 함께 저장된 변경)을 넣고 찍는다. 자료는 `data-0105-end`에서 시작한다.
 - **폰 편**(0108-3d): `pet-on.mjs`(바탕화면 비서의 작은 창 = 휴대폰과 같은 화면) → `ph-set.mjs wr` → `REEL_VIEW=panel phone.mjs look|ask|answer|done` → `phone-pc.mjs` → `phone-frame.py 녹화이름…`(폰 틀 씌우기, `-f` 녹화가 나옴). 같은 질문에 한 번 답하면 앱이 기억해 다음부턴 묻지 않으니, 다시 찍을 땐 자료 사본으로 되돌리고 그 직원의 `session_id`를 비운다. `answer`는 직원이 대표실에 도착한 뒤에 돌린다(걸어오는 장면을 따로 쓰려면 바로 돌려 `pr-walk`로 이름을 바꾼다).
   첫 장면은 표시가 두 줄이라 `PHONE_Y=600 phone-frame.py pr-look`로 폰을 내린다. 보내자마자 질문이 뜨니 그 전에 장면을 끊는다.
 
