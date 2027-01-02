@@ -8,7 +8,7 @@ export default ({ 'pr-ask-f': a, 'pr-answer-f': r, 'pr-done-f': d, 'pr-pc': c })
   scenes: [
     { id: 'hook', raw: 'pr-look-f', view: ALL, brand: 'AI Office', from: 0.2, to: 3.4, cap: '폰 속에 내 사무실', veil: 440 },
     { id: 'staff', raw: 'pr-ask-f', view: ALL, from: 0.3, to: a.staff + 1, taps: [a.staff], cap: '직원을 누르고', veil: 440 },
-    { id: 'type', raw: 'pr-ask-f', view: ALL, from: a.type - 0.05, to: a.send + 0.75, taps: [a.send], cap: '할 일을 적어 보내요', veil: 440 },
+    { id: 'type', raw: 'pr-ask-f', view: ALL, from: a.type - 0.05, to: a.send + 0.42, freeze: 0.5, taps: [a.send], cap: '할 일을 적어 보내요', veil: 440 },
     { id: 'walk', raw: 'pr-walk-f', view: ALL, from: 0, to: 3.2, dings: [0.15], cap: '물어보러 오네요', veil: 440 },
     { id: 'open', raw: 'pr-answer-f', view: ALL, from: 0.5, to: r.open + 1.3, taps: [r.open], cap: '눌러서 질문을 봐요', veil: 440 },
     { id: 'pick', raw: 'pr-answer-f', view: ALL, from: r.open + 1.3, to: r.send + 1.5, taps: [r.pick, r.send], dings: [r.send + 0.5], cap: '고르고 보내면 끝', veil: 440 },
