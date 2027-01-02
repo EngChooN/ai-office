@@ -2,7 +2,7 @@
 import { p, size, wait, mark } from './act.mjs'
 import { go } from './cam.mjs'
 import { pointOf } from './nav.mjs'
-export const PW = 1100, PH = 792
+export const PW = 1100, PH = +(process.env.REEL_PH ?? 792) // 신문처럼 큰 창은 1100으로 키워 찍는다 (장면표의 pc도 같이)
 /** 잘라 확대해도 흐리지 않은 배율. 카메라가 움직이면 MOVE(창 높이 = 1920), 글을 크게 보일 때는 READ. 대화 칸은 앱에서 끌어 줄일 수 있는 가장 좁은 폭(340) */
 export const MOVE = 1920 / PH, READ = 3
 export const px = (scale) => [Math.round(PW * scale / 2) * 2, Math.round(PH * scale / 2) * 2]

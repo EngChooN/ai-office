@@ -6,7 +6,7 @@
 //   crop/x: 대화 화면 조각. 360×640 화면의 [위, 아래]·[왼쪽, 오른쪽] 픽셀. 바탕은 사무실 그림(bg)에 보라를 덮은 것
 //     right: 조각 오른쪽에 붙일 흰 여백 픽셀 (오른쪽 끝 단추를 x 900 안으로 들일 때. 바탕이 흰 화면만)
 //     say: 화면 속 작은 글의 핵심을 카드 아래에 크게 다시 쓴 것 (화면에 있는 말 그대로)
-//   view: PC 창(1100×792) 녹화를 화면 가득. [[녹화 시각, 왼쪽, 위, 폭], …] 자리 사이를 부드럽게 옮기며 확대한다 (높이는 폭×16/9, 폭은 445까지). 위쪽은 흐린 앱 화면에 보라를 덮어 제목을 얹는다
+//   view: PC 창 녹화를 화면 가득 (창 크기는 녹화의 css, 없으면 1100×792). [[녹화 시각, 왼쪽, 위, 폭], …] 자리 사이를 부드럽게 옮기며 확대한다 (높이는 폭×16/9, 높이 792면 폭은 445까지). 위쪽은 흐린 앱 화면에 보라를 덮어 제목을 얹는다
 //     veil: 위쪽 보라가 끝나기 시작하는 높이 (기본 610). 제목이 한 줄이면 줄여서 화면을 더 보인다
 //     lens: [왼쪽, 위, 폭, 높이] 창의 그 부분을 살아 있는 채로 크게, sayAt(녹화 시각)에 나타난다. 인스타 글에 가리는 맨 아래 입력칸에만 쓴다
 // 글자는 x 180~900 안에서 가운데, 중요한 것은 y 270~1240 안 (../style.md)
@@ -61,7 +61,7 @@ const shade = (y = 610) => `<div style="position:absolute;inset:0;background:lin
 const tinted = (f, a) => `<img src="${url(`${TMP}/${f}`)}" style="position:absolute;left:-40px;top:-70px;width:1160px;filter:blur(5px)"><div style="position:absolute;inset:0;background:rgba(96,65,219,${a})"></div>`
 const plate = (h) => `position:absolute;left:${X}px;top:${TOP}px;width:${W}px;height:${h}px;border-radius:${R}px`
 // PC 창 녹화(CSS 1100×792)를 세로 화면으로 자르기
-const PC = [1100, 792], LENS = { w: 640, bottom: 1200 }
+const sizes = Object.fromEntries(table.raws.map((k) => [k, JSON.parse(readFileSync(`${REC}/${k}.json`, 'utf8')).css ?? [1100, 792]])), LENS = { w: 640, bottom: 1200 }
 const lensH = (s) => Math.round((s.lens[3] * LENS.w) / s.lens[2] / 2) * 2
 /** 자리표를 ffmpeg 식으로: 누른 장면 n번째 그림(on)의 왼쪽·위·폭. 자리 사이는 천천히 출발해 천천히 멈춘다 */
 const along = (s, i) => {
@@ -74,6 +74,7 @@ const along = (s, i) => {
   return e
 }
 const glide = (s) => {
+  const PC = sizes[s.raw]
   for (const [t, x, y, w] of s.view) if (x < 0 || y < 0 || x + w > PC[0] || y + (w * 16) / 9 > PC[1] + 0.1) throw new Error(`${s.id} ${t}: 창 밖을 비춤`)
   const [x, y, w] = [1, 2, 3].map((i) => along(s, i)), L = `(${x})/${PC[0]}*W`, T = `(${y})/${PC[1]}*H`, R = `(${x}+${w})/${PC[0]}*W`, B = `(${y}+(${w})*16/9)/${PC[1]}*H`
   return `perspective=x0='${L}':y0='${T}':x1='${R}':y1='${T}':x2='${L}':y2='${B}':x3='${R}':y3='${B}':interpolation=cubic:sense=source:eval=frame,scale=1080:1920:flags=lanczos,setsar=1`
@@ -124,7 +125,7 @@ await shot(`${TMP}/ending.png`, `${tinted('bg.png', 0.9)}<img src="${url(join(HE
   ${mid(1106, 'font-size:42px;line-height:1.4;font-weight:700;color:#fff', '맥(M1 이후)·윈도우\nAI 사용량은 내 계정에 잡혀요')}`)
 if (cover.view) {
   await hazeMask(700, 'haze-cover.png')
-  await ff(['-i', `${TMP}/cover.png`, '-i', `${TMP}/haze-cover.png`, '-filter_complex', `[0:v]${glide({ id: 'cover', from: 0, speed: 1, view: [[0, ...cover.view]] })},${haze(1).join(';')}`, '-map', '[r]', '-frames:v', '1', `${TMP}/cover-v.png`])
+  await ff(['-i', `${TMP}/cover.png`, '-i', `${TMP}/haze-cover.png`, '-filter_complex', `[0:v]${glide({ id: 'cover', raw: cover.raw, from: 0, speed: 1, view: [[0, ...cover.view]] })},${haze(1).join(';')}`, '-map', '[r]', '-frames:v', '1', `${TMP}/cover-v.png`])
   await shot(join(DAY, 'cover.jpg'), `<img src="${url(`${TMP}/cover-v.png`)}" style="position:absolute;inset:0">${veil(700)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}`)
 } else await shot(join(DAY, 'cover.jpg'), `<img src="${url(`${TMP}/cover.png`)}" style="position:absolute;left:0;top:${cover.dy ?? 0}px;width:1080px">${shade(680)}${pill(290, cover.brand, 50, true)}${title(cover.title, 400, 112)}${pill(700, cover.note)}`)
 await browser.close()
@@ -137,6 +138,7 @@ await Promise.all([...scenes.map((s) => {
   const out = ['-map', '[out]', '-t', s.len.toFixed(4), ...enc, `${TMP}/${s.id}.mp4`]
   if (s.view) {
     const g = [`${cut}${s.lens ? ',split=2[a][z];[a]' : ','}${glide(s)},${haze(1).join(';')}`, '[r][2:v]overlay=format=gbrp[t]']
+    const PC = sizes[s.raw]
     if (!s.lens) g.push('[t]null[out]')
     else {
       const k = `crop=iw*${s.lens[2] / PC[0]}:ih*${s.lens[3] / PC[1]}:iw*${s.lens[0] / PC[0]}:ih*${s.lens[1] / PC[1]},scale=${LENS.w}:${lensH(s)}:flags=lanczos,setsar=1`

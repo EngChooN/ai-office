@@ -1,6 +1,6 @@
 // 공통: 창 비율, 손가락 표시, 누르기, 녹화
 import { connect, D, ids } from './c.mjs'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from './join.mjs'
 import { clock } from './clock.mjs'
 export { D, ids }
@@ -8,6 +8,8 @@ export const p = await connect()
 p.setDefaultTimeout(4000)
 export const c = await p.context().newCDPSession(p)
 export const FPS = 60
+const gap = existsSync(`${D}/offset`) ? +readFileSync(`${D}/offset`, 'utf8') : 0 // REEL_NOW로 켰을 때 화면의 날짜도 같이 옮긴다
+if (gap) await p.addInitScript((gap) => { const R = Date; if (R.isMoved) return; window.Date = class extends R { static isMoved = true; constructor(...a) { if (a.length) super(...a); else super(R.now() + gap) } static now() { return R.now() + gap } } }, gap)
 await p.addInitScript(clock)
 if (!await p.evaluate(() => !!window.__clock)) { await p.reload(); await p.waitForTimeout(5000) }
 await p.addStyleTag({ content: '*{caret-animation:manual}' }) // 글 깜빡이는 막대는 실제 시간으로 깜빡여 떨리므로 켜 둔다
@@ -63,8 +65,10 @@ export const record = async (name, w, h, run, isLater = false) => {
   // 화면 받기로 받되, 넘긴 뒤에 그려진 그림만 그 장면으로 친다. 안 오면(바뀐 것이 없을 때) 따로 한 장 찍는다
   let last = null, got = null, before = ''
   const on = (f) => { c.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); last = [f.metadata.timestamp, f.data]; got?.() }
-  const [vw, vh] = await p.evaluate(() => [innerWidth * devicePixelRatio, innerHeight * devicePixelRatio])
+  const scale = await p.evaluate(() => devicePixelRatio)
+  const css = await p.evaluate(() => [innerWidth, innerHeight]), [vw, vh] = css.map((x) => x * scale)
   c.on('Page.screencastFrame', on); await c.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: Math.ceil(vw), maxHeight: Math.ceil(vh) })
+  if (Math.abs(css[0] / css[1] - w / h) > 0.01) throw new Error(`창(${css})과 영상(${w}×${h})의 비율이 다름`)
   n = 0; await p.evaluate(() => window.__clock.start()); let shots = 0
   const act = run().then(() => mark('end'), (e) => { failed = e }).finally(() => { isDone = true })
   while (!isDone) {
@@ -75,7 +79,7 @@ export const record = async (name, w, h, run, isLater = false) => {
     // 앱 안에 연 게임 창(iframe)은 따로 그려져 한 박자 늦는다. 먼저 넘겨 다 그리게 한 뒤 앱을 넘긴다
     const step = (f, isInner) => f.evaluate(async ([dt, isInner]) => { const t = await (window.__clock?.step(dt) ?? 0); if (t && isInner) await window.__clock.drawn(); return t }, [1000 / FPS, isInner]).catch(() => 0)
     await Promise.all(p.frames().filter((f) => f !== p.mainFrame()).map((f) => step(f, true)))
-    const at = await step(p.mainFrame(), false)
+    const at = await step(p.mainFrame(), false) - gap / 1000
     for (const t = Date.now(); !(last && last[0] >= at && last[1] !== before) && Date.now() - t < 140; ) await Promise.race([new Promise((go) => { got = go }), sleep(20)])
     let data = last?.[0] >= at && last[1] !== before ? last[1] : null // 앞 장과 똑같은 그림이면 아직 안 그려진 것일 수 있다
     before = last?.[1] ?? ''
@@ -87,7 +91,7 @@ export const record = async (name, w, h, run, isLater = false) => {
   await Promise.all(p.frames().map((f) => f.evaluate(() => window.__clock?.stop()).catch(() => {})))
   await act; if (failed) throw failed
   const ev = Object.fromEntries(Object.entries(events).filter(([, t]) => t !== null).map(([k, t]) => [k, +t.toFixed(4)]))
-  writeFileSync(`${dir}.json`, JSON.stringify({ fps: FPS, frames: count, events: ev }, null, 1))
+  writeFileSync(`${dir}.json`, JSON.stringify({ fps: FPS, frames: count, css, events: ev }, null, 1))
   console.log(name, count, '장', (count / FPS).toFixed(1), '초. 찍는 데', ((Date.now() - T) / 1000).toFixed(0), '초, 따로 찍은 장', shots, JSON.stringify(ev))
   if (isLater) later.push([dir, w, h]); else await join(dir, w, h)
 }
