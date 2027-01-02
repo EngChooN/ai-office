@@ -12,6 +12,7 @@ import { t } from '@shared/i18n'
 import { FIX_MAX, type DayStory, type LifeTalk, type LifeWord } from '@shared/officeLife'
 import { Face, LoadingNote } from '../today/parts'
 import { openWorkCard } from '../work/workUi'
+import { AiTeamDialog } from '../AiTeamDialog'
 import { CompanyDialog } from './CompanyDialog'
 import { tellFail, useLife, useLifeUi } from './lifeUi'
 
@@ -219,12 +220,26 @@ function StoryDialog() {
 
 export function LifeDialogs() {
   const isCompanyOpen = useLifeUi((s) => s.isCompanyOpen)
+  const isTeamOpen = useLifeUi((s) => s.isTeamOpen)
+  const closeTeam = () => useLifeUi.setState({ isTeamOpen: false })
   return (
     <>
       <TalkDialog />
       <WordDialog />
       <StoryDialog />
       <CompanyDialog open={isCompanyOpen} onClose={() => useLifeUi.setState({ isCompanyOpen: false })} />
+      <AiTeamDialog
+        open={isTeamOpen}
+        onClose={closeTeam}
+        onManual={() => {
+          closeTeam()
+          useOffice.getState().setHireOpen(true)
+        }}
+        onDone={({ staffIds }) => {
+          closeTeam()
+          useOffice.getState().select(staffIds[0])
+        }}
+      />
     </>
   )
 }

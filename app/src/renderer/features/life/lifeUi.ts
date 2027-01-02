@@ -18,13 +18,16 @@ interface LifeUi {
   wordId: string | null
   isStoryOpen: boolean
   isCompanyOpen: boolean
+  /** 말로 적어 직원·팀 준비하기를 바로 연 창 */
+  isTeamOpen: boolean
   /** 칭찬받은 직원 — 3D 사무실에서 기뻐한다 */
   cheer: { staffId: string; n: number } | null
 }
-export const useLifeUi = create<LifeUi>(() => ({ talkId: null, wordId: null, isStoryOpen: false, isCompanyOpen: false, cheer: null }))
+export const useLifeUi = create<LifeUi>(() => ({ talkId: null, wordId: null, isStoryOpen: false, isCompanyOpen: false, isTeamOpen: false, cheer: null }))
 export const openTalk = (talkId: string) => useLifeUi.setState({ talkId })
 export const openWord = (wordId: string) => useLifeUi.setState({ wordId })
 export const openStory = () => useLifeUi.setState({ isStoryOpen: true })
+export const openTeamAsk = () => useLifeUi.setState({ isTeamOpen: true })
 export const openCompany = () => useLifeUi.setState({ isCompanyOpen: true })
 
 /** '매일' · '평일마다' · '매주 월요일' */

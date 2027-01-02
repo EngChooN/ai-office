@@ -51,6 +51,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // -Pslim: 폰으로 바로 보낼 작은 시험용 APK. 안 쓰는 코드와 PC 칩(x86)용 파일을 뺀다 (기능은 같다)
+            if (project.hasProperty("slim")) {
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+                ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            }
         }
     }
 

@@ -10,9 +10,9 @@ const MEMO_UNSAVED = 'office.memo.unsaved:'
 export const MEMO_UNSAVED_PC_PREFIX = 'office.memo.unsaved.pc:'
 /** 본 앱 안내 번호 (features/OfficeNoticeToast) — PC를 오가도 못 본 안내를 놓치지 않게 PC별로 */
 const NOTICE_SEEN_PREFIX = 'office:noticeSeen:'
-/** PC가 바뀌어도 남기는 기기 단위 값 — 본 업데이트 소식 버전은 폰 앱 하나에 한 번만 보이면 된다 (WhatsNew의 SEEN_KEY) */
+/** PC가 바뀌어도 남기는 기기 단위 값 — 본 업데이트 소식 버전은 폰 앱 하나에 한 번만 보이면 된다 (WhatsNew의 SEEN_KEY · LATER_KEY) */
 /** office:phoneIntro — 휴대폰 '연결 직후 한 장'도 폰 앱 하나에 한 번 (lib/phoneIntro.ts) */
-export const DEVICE_KEYS: ReadonlySet<string> = new Set(['office:lastSeenVersion', 'office:phoneIntro'])
+export const DEVICE_KEYS: ReadonlySet<string> = new Set(['office:lastSeenVersion', 'office:newsTourLater', 'office:phoneIntro'])
 
 type KeyStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 

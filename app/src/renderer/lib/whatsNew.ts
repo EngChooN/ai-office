@@ -1,3 +1,5 @@
+import { isBefore22 } from './newsTour.ts'
+
 /** 업데이트 소식 창을 지금 어떻게 할지 — open: 띄운다 · markSeen: 띄우지 않고 이번 버전을 본 것으로 적는다 · wait: 나중에 다시 본다 */
 export type WhatsNewAction = 'open' | 'markSeen' | 'wait'
 
@@ -20,8 +22,8 @@ export function whatsNewAction(i: WhatsNewInput): WhatsNewAction {
   if (!i.isOnboarded) return 'markSeen'
   // 새로 연결한 폰은 연결 직후 한 장만 띄운다 — 두 창이 연달아 뜨지 않게 이번 버전은 본 것으로 (기획 11-4)
   if (i.isNewPhone) return 'markSeen'
-  // 소식 글이 없는 버전이라도 새 사무실을 처음 보는 사람에게는 2.1 안내 창을 보여 준다
-  if (i.seen === i.version || (!i.hasRelease && !isBefore21(i.seen, i.version))) return 'markSeen'
+  // 소식 글이 없는 버전이라도 새 사무실(2.1)이나 새 기능(2.2)을 처음 보는 사람에게는 안내를 보여 준다
+  if (i.seen === i.version || (!i.hasRelease && !isBefore21(i.seen, i.version) && !isBefore22(i.seen, i.version))) return 'markSeen'
   return i.isBusy ? 'wait' : 'open'
 }
 

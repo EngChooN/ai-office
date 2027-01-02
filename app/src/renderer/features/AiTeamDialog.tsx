@@ -48,7 +48,8 @@ export function AiTeamCard({ onOpen, title = 'aiTeam.card.title', desc = 'aiTeam
   )
 }
 
-export function AiTeamDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (r: AiTeamResult) => void }) {
+/** onManual: [직접 만들기] — 없으면 닫기만 한다 (직접 만드는 창 위에 겹쳐 연 경우) */
+export function AiTeamDialog({ open, onClose, onDone, onManual = onClose }: { open: boolean; onClose: () => void; onDone: (r: AiTeamResult) => void; onManual?: () => void }) {
   const teams = useOffice(useShallow((s) => s.teams.filter((x) => x.kind === 'hired')))
   const staff = useOffice((s) => s.staff)
   const providers = useProviders(open)
@@ -139,7 +140,7 @@ export function AiTeamDialog({ open, onClose, onDone }: { open: boolean; onClose
             </Button>
           )
         ) : (
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onManual}>
             {t('aiTeam.manual')}
           </Button>
         )

@@ -41,7 +41,7 @@ test('열림 상태: 다시 보기는 따로 표시되고, 열 때마다 처음�
 
 test('다시 보기는 본 버전을 적지 않는다', () => {
   const src = readFileSync(new URL('../src/renderer/features/WhatsNew.tsx', import.meta.url), 'utf8')
-  assert.match(src, /if \(!isReplay\) writeSeen\(\)/)
+  assert.match(src, /if \(!isReplay\) writeSeen\(/)
   assert.doesNotMatch(readFileSync(new URL('../src/renderer/features/WhatsNew20.tsx', import.meta.url), 'utf8'), /localStorage/)
 })
 

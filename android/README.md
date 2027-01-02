@@ -38,6 +38,7 @@ export CLAUDE_OFFICE_STORE_PASSWORD="$(security find-generic-password -a claude-
 unset CLAUDE_OFFICE_STORE_PASSWORD
 ```
 - 결과: `android/app/build/outputs/apk/release/app-release.apk`
+- 폰으로 바로 보낼 시험용(원래 앱과 따로 설치, 서명 비밀번호 필요 없음): `./gradlew assembleDebug -Pslim` → `outputs/apk/debug/app-debug.apk` (약 54MB → 30MB 아래)
 - 서명 확인: `~/Library/Android/sdk/build-tools/34.0.0/apksigner verify --verbose --print-certs <APK>`
 - 키체인 설정이 없으면 릴리스 APK는 서명 없이 나옵니다(`app/build.gradle.kts`).
 - 버전 규칙(`app/build.gradle.kts`): **`versionName`은 PC `app/package.json`의 `version`과 같게**, **`versionCode`는 매 빌드 +1**(줄면 기존 앱 위에 업데이트가 안 됩니다).

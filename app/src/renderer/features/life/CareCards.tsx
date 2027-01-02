@@ -12,6 +12,7 @@ import { useOffice } from '@/store'
 import { t } from '@shared/i18n'
 import type { CareAsk, CareDone } from '@shared/officeLife'
 import { isTutorialRunning } from '@shared/tutorial'
+import { useSecretarySeat } from '../secretary/useSecretarySeat'
 import { SecretaryFace } from '../secretary/SecretaryFace'
 import { answerAsk, askText, doneText, openStory, undoDone, useLife } from './lifeUi'
 
@@ -49,9 +50,6 @@ export function CareAskCard({ className }: { className?: string }) {
   )
 }
 
-const EDGE_GAP = 16
-/** 아래 메뉴에 마우스를 올리면 뜨는 이름표가 카드 단추를 가리지 않게 */
-const DOCK_GAP = 48
 /** 사무실 위: 아래 메뉴의 비서 단추 위에 떠서 묻는다. 창이 열려 있으면 가리지 않게 알림 한 번으로 대신한다 */
 export function CareFloat() {
   const { ask } = useLife()
@@ -62,20 +60,7 @@ export function CareFloat() {
   const isNewsOpen = useIsWhatsNewOpen()
   const isBlocked = isTutorial || isNewsOpen || isDecorating
   const isFloating = Boolean(ask) && isOffice && !hasWindow && !isBlocked
-  const box = useRef<HTMLElement>(null)
-  const [at, setAt] = useState<{ x: number; bottom: number } | null>(null)
-  useEffect(() => {
-    if (!isFloating) return
-    const place = () => {
-      const r = document.querySelector('[data-tour="nav-secretary"]')?.getBoundingClientRect()
-      const w = box.current?.offsetWidth ?? 360
-      const x = r?.width ? r.left + r.width / 2 : window.innerWidth / 2
-      setAt({ x: Math.max(EDGE_GAP + w / 2, Math.min(window.innerWidth - EDGE_GAP - w / 2, x)), bottom: (r?.width ? window.innerHeight - r.top : 96) + DOCK_GAP })
-    }
-    place()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
-  }, [isFloating, ask?.id])
+  const { box, style } = useSecretarySeat(isFloating)
 
   // 뜬 카드로 보이지 않을 때: 새 물음마다 한 번만 알림으로
   const told = useRef('')
@@ -101,7 +86,7 @@ export function CareFloat() {
       aria-label={t('life.ask.label')}
       data-hud
       className="glass-panel panel-opaque border-line text-foreground motion-safe:animate-[mo-zoom-in_200ms_ease-out] fixed z-40 flex w-[min(380px,calc(100vw-32px))] -translate-x-1/2 items-start gap-3 rounded-(--r-card) border p-4 shadow-(--shadow-dialog)"
-      style={at ? { left: at.x, bottom: at.bottom } : { visibility: 'hidden' }}
+      style={style}
     >
       <SecretaryFace className="size-10 shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">

@@ -15,7 +15,7 @@ import type { DuoName } from '@shared/iconText'
 import { fmtDate, t, type TKey } from '@shared/i18n'
 import { RELEASES_PAGE_URL } from '@shared/updateCheck'
 import { CanceledNote, DownloadProgress, fmtMb, InstallConfirm, InstallError } from './AppUpdate'
-import { openWhatsNewAgain } from './whatsNewStore'
+import { openWhatsNewAgain, type WhatsNewEdition } from './whatsNewStore'
 import { EmptyCard, FailBox, LoadingNote, Pane, SectionHead, StatusBadge } from './today/parts'
 
 type DetailKind = 'feature' | 'improve' | 'fix'
@@ -130,13 +130,15 @@ export function ReleaseNotes({ release, isUntrusted = false }: { release: Releas
   )
 }
 
-/** 큰 안내 창이 있던 버전의 글 아래 [다시 보기] — ReleaseNotes는 소식 창·설치 전 새 버전 칸도 같이 쓰므로 그 바깥에 둔다 */
+const AGAIN: Partial<Record<string, WhatsNewEdition>> = { '2.0.0': '2.0', '2.1.0': '2.1', '2.2.0': '2.2' }
+const AGAIN_LABEL: Record<WhatsNewEdition, TKey> = { '2.0': 'wn20.again', '2.1': 'wn21.again', '2.2': 'wn22.again' }
+/** 큰 안내가 있던 버전의 글 아래 [다시 보기] — ReleaseNotes는 소식 창·설치 전 새 버전 칸도 같이 쓰므로 그 바깥에 둔다 */
 function WhatsNewAgain({ version }: { version: string }) {
-  if (version !== '2.0.0' && version !== '2.1.0') return null
-  const edition = version === '2.0.0' ? '2.0' : '2.1'
+  const edition = AGAIN[version]
+  if (!edition) return null
   return (
     <Button variant="secondary" className="phone:w-full w-fit" onClick={() => openWhatsNewAgain(edition)}>
-      {t(edition === '2.0' ? 'wn20.again' : 'wn21.again')}
+      {t(AGAIN_LABEL[edition])}
     </Button>
   )
 }

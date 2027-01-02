@@ -34,6 +34,7 @@ Please update the PC and phone apps together.
 - Windows adjust their contents while you are still dragging to resize. One button minimizes or arranges them all.
 - The 3D office rests when you are not looking at the app, so your computer has less to do.
 - The company newspaper is now written by AI from what happened that week, with staff interviews.
+- After an update, your assistant shows you three new features one by one, and you can try each right away.
 
 ### Bug fixes
 - Fixed the 3D office stuttering, and staff sitting on top of each other when resting.
