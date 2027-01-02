@@ -11,6 +11,35 @@ Writing rules
 - Leave out: internal or development matters, re-fixes of features added in the same version, how a security hole worked (if needed, one line on the result), minor wording or spacing tweaks.
 - Couldn't do it before → new feature; easier than before → improvement; was working wrongly → bug fix.
 
+## [2.2.0] - 2027-01-03
+
+Please update the PC and phone apps together.
+
+### At a glance
+- **New** Say what you need, your secretary sets it up
+- **New** Staff have personalities and chat together
+- **New** A 3D Demo Day that grows with your company
+- **Better** Open several windows side by side in the office
+- **Fixed** The 3D office no longer stutters
+
+### New features
+- Describe what you want and your secretary prepares staff, teams, projects, and work instructions. You see everything before it is made, and you can change staff settings in plain words too.
+- Your secretary looks after things first. It offers to take over work you often ask for and restarts work stopped by connection problems. You can undo anything you do not like.
+- Each staff member has a personality, and their conversations are different every time. They talk to you when they finish, and in the evening your secretary tells you the story of the day.
+- Demo Day is now in 3D. The venue changes with your company level, seven in all from a garage to an outdoor festival, and staff present in a voice that fits their personality.
+- In the office, screens open as floating windows so you can use several at once. The bottom menu is new, and you can talk to your secretary at the bottom of each window.
+
+### Improvements
+- When you message staff who are working, the app handles the timing. You no longer choose between interrupting and waiting.
+- Windows adjust their contents while you are still dragging to resize. One button minimizes or arranges them all.
+- The 3D office rests when you are not looking at the app, so your computer has less to do.
+- The company newspaper is now written by AI from what happened that week, with staff interviews.
+
+### Bug fixes
+- Fixed the 3D office stuttering, and staff sitting on top of each other when resting.
+- Fixed buttons and name tags turning see-through and hard to read when you point at them.
+- Fixed the self-running notice taking up too much room on phones. It is now one line under the title.
+
 ## [2.1.0] - 2026-12-31
 
 Please update the PC and phone apps together. The previous office stays available for now in "Office settings".
