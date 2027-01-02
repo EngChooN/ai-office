@@ -228,6 +228,8 @@ export class Office3dScene {
   private readonly mark = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false, depthTest: false }))
   private selected: string | null = null
   private hoverKey = ''
+  /** 방금 놓은 자리. 거기 그대로 있는 동안은 놓은 물건과 겹친다고 하지 않는다 */
+  private placedAt: string | null = null
   private roomFrom: Point | null = null
   /** 끌고 있는 방의 변: -1 서·북, 1 동·남 */
   private grip: { x: -1 | 0 | 1; z: -1 | 0 | 1 } | null = null
@@ -1007,8 +1009,11 @@ export class Office3dScene {
     const was = this.tool
     this.tool = tool
     this.hoverKey = ''
+    this.placedAt = null
     this.roomFrom = null
     this.grip = null
+    // 내려놓은 도구로 마지막에 띄운 까닭이 남지 않게
+    this.tellHover(null, null)
     const key = tool?.kind === 'place' ? tool.ref.join() : tool?.kind === 'print' ? tool.print.id : ''
     if (key !== this.ghostKey) {
       if (this.ghost) this.drop(this.ghost)
@@ -1140,17 +1145,24 @@ export class Office3dScene {
     const can = makeNav(f, [...solids, ...solidsOf(r)], entry).reach(gate)
     return { floor, r, no: this.open.seats.every(can) ? null : 'path' }
   }
-  private showGhost([gx, gz]: Point) {
+  private showGhost([gx, gz]: Point, isAsked = false) {
     const { tool } = this
     if (tool?.kind !== 'place' || !this.ghost) return null
     const [x, z] = [snap(gx), snap(gz)]
     const got = this.checkPlace(tool, x, z)
+    const spot = [got.floor, x, z, tool.rot].join()
+    if (spot !== this.placedAt) this.placedAt = null
+    else if (got.no === 'hit' && !isAsked) {
+      this.ghost.visible = this.mark.visible = false
+      this.tellHover(null, null)
+      return null
+    }
     this.ghost.visible = true
     this.ghost.position.set(x, 0, z)
     this.ghost.rotation.y = (tool.rot * Math.PI) / 2
     this.showMark(got.r, !got.no)
     this.tellHover(got.no, null)
-    return { ...got, x, z }
+    return { ...got, x, z, spot }
   }
   private tellHover(no: No3d | null, r: Rect | null) {
     const key = JSON.stringify([no, r])
@@ -1295,12 +1307,14 @@ export class Office3dScene {
     }
   }
   private placeAt(at: Point) {
-    const got = this.showGhost(at)
-    if (got && !got.no && this.tool?.kind === 'place') this.options.onTool({ type: 'place', floor: got.floor, x: got.x, z: got.z, rot: this.tool.rot })
+    const got = this.showGhost(at, true)
+    if (!got || got.no || this.tool?.kind !== 'place') return
+    this.placedAt = got.spot
+    this.options.onTool({ type: 'place', floor: got.floor, x: got.x, z: got.z, rot: this.tool.rot })
   }
   /** 짚어 둔 자리에 놓는다 (손가락으로 쓰는 기기의 [놓기]) */
   placeHere() {
-    if (this.ghost?.visible) this.placeAt([this.ghost.position.x, this.ghost.position.z])
+    if (this.ghost && (this.ghost.visible || this.placedAt)) this.placeAt([this.ghost.position.x, this.ghost.position.z])
   }
   private handleLeave = () => {
     if (this.options.isTouch || this.pointers.size || !this.tool || this.tool.kind === 'pick' || this.tool.kind === 'resize') return
